@@ -148,5 +148,23 @@
       "entityPending": "{entity}: in progress",
       "pausedNote": "Paused. Resume to continue."
     }
+  },
+  "glossary": {
+    "title": "Glossary",
+    "description": "Attribute, spec and option terms from your catalog, in each language. Correct a translation or approve the machine's.",
+    "search": "Search terms",
+    "filterLabel": "Show",
+    "filters": {
+      "all": "All",
+      "review": "To review",
+      "missing": "Not translated",
+      "human": "Approved"
+    },
+    "approve": "Approve",
+    "approved": "Translation approved",
+    "empty": "No terms match.",
+    "emptyCatalog": "No terms yet. They are collected from live products on the next translation run.",
+    "translationOf": "{term} in {language}",
+    "noun": "terms"
   }
 }

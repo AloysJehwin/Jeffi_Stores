@@ -35,13 +35,13 @@ export default function CategoryShowcase({
       {/* Category title; below lg the name alone links to the category (no room for "See all" too). */}
       <div className="px-4 pt-4 pb-2 flex items-center justify-between">
         <Link
-          href={`/categories/${cat.slug}`}
+          href={`/categories/${encodeURIComponent(cat.link_slug ?? cat.slug)}`}
           className="flex min-h-11 -my-3 min-w-0 items-center font-bold text-foreground hover:text-accent-500 transition-colors text-sm leading-tight"
         >
           {cat.name}
         </Link>
         <Link
-          href={`/categories/${cat.slug}`}
+          href={`/categories/${encodeURIComponent(cat.link_slug ?? cat.slug)}`}
           className="hidden lg:flex min-h-11 min-w-11 -my-3 items-center justify-end text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 flex-shrink-0"
         >
           {t('seeAll')}

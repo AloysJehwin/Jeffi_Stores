@@ -180,18 +180,27 @@ the job steps in `catalog-jobs.ts`.
   Codes and numbers (`M6`, `40mm`) are left out. Reads: `localizeProductPage` translates the columns and option names
   and passes `term_labels` for the spec table; `labelFacets` adds a `label` beside each facet `value`, so filters,
   URLs and counts keep the raw value; cart and wishlist lines, the variants API and compare cards translate theirs.
+  Order lines (`localizeOrderLines`, `/api/orders` and `/api/orders/[id]`) translate the snapshot's "Variant / Option"
+  part by part and put the translated suffix back on the product name. The **glossary** (Products → Glossary,
+  `/admin/products/glossary`) lists every term in one language at a time, searchable and filtered by to review, not
+  translated or approved; approving saves the machine's text as human. It reads
+  `/api/admin/translations/glossary` (`products:read`) and writes through `/api/admin/translations`.
 - **FAQs and media** (`product_faq`, `category_faq`, `product_media`): staff questions and answers, photo alt text and
   captions, on the product and category pages.
 - **Reviews** (`review`, `perRowLanguage`): each review is in its author's language (`detectScriptLocale`, by
   script), so it is translated into every store language but its own, the content language included. The reviews
   API (`?locale=`) returns `original_title`, `original_comment` and `translated_from`; `ProductReviews` shows
-  "Translated from Tamil · Show original". Homepage testimonials show the translation.
+  "Translated from Tamil · Show original". Homepage testimonials show the translation. The public reviews GET returns
+  approved reviews only, plus the signed-in shopper's own pending one.
 - **Slugs** (`content_slugs`, products and categories): after each drain a translated name gets its own slug in that
   language (`unicodeSlug`: letters and marks of any script, never another record's slug in any language, `-2` ...
   on a clash). A changed name gets a new slug and the old one stays as history. A page reached by any slug of a
   record, the store's own included, permanently redirects to the request language's slug (query kept); APIs and the
   business pages resolve any slug to the store's (`storeSlug`). hreflang alternates, the canonical and the sitemap
   use each language's slug. Category filter values (`?category=`) stay the store's slug. Brands keep one slug.
+  Data shared with filters or the app keeps the store's `slug` and adds `link_slug` for web links (`withLinkSlugs`,
+  `applyLinkSlugs`): `/api/categories`, the homepage model's main categories, showcase and fallback hero. Site menu
+  links to `/products/…` and `/categories/…` are rewritten for shoppers in `getSiteChrome` (`localizeCatalogHrefs`).
 - **Search**: a query with a non-Latin word also finds products whose material, finish, colour or a spec value
   matches a translated term (`termMatchClause`).
 - Product rails that load their own rows (frequently bought together, also viewed, for you, buy again, business

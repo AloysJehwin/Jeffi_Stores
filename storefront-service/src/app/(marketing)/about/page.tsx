@@ -4,13 +4,14 @@ import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import CategoryOffer, { type OfferCategory } from '@/components/visitor/CategoryOffer'
 import { renderSitePage } from '@/components/visitor/site/SitePage'
+import { CATEGORY_LINK, contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
 
 export default async function AboutPage({ searchParams }: { searchParams: Promise<{ preview?: string; layout?: string }> }) {
   // The store's Site Builder About page when it has one (or its preview); else the built-in one below.
   const site = await renderSitePage({ audience: 'store', page: 'about' }, await searchParams)
   if (site) return site
   const t = await getTranslations('marketing.about')
-  const [identity, rows] = await Promise.all([
+  const [identity, sourceRows, locale] = await Promise.all([
     getStoreIdentity(),
     queryMany<{
       id: string
@@ -24,7 +25,10 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
          FROM categories WHERE is_active = true
         ORDER BY display_order ASC NULLS LAST, name ASC`
     ).catch(() => []),
+    contentLocaleForRequest(),
   ])
+  // Names and link slugs in the visitor's language; the slug here is only a link.
+  const rows = await localizeRows(sourceRows, locale, CATEGORY_LINK)
 
   const subsByParent = new Map<string, Array<{ id: string; name: string; slug: string | null }>>()
   for (const r of rows) {

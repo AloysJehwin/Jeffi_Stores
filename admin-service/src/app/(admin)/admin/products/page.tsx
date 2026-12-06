@@ -4,7 +4,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
-import { Plus } from 'lucide-react'
+import { Languages, Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
 import { cookies, headers } from 'next/headers'
 import { ap } from '@/lib/shared/admin-path'
@@ -36,6 +36,7 @@ import { TabLinks, TabMemory } from './_components/catalog-overview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { getContentLocales } from '@/lib/i18n/content/source'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -316,6 +317,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const q = normalizeQuery(PRODUCTS_ENTITY, sp)
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
+  const tg = await getTranslations('admin.content.glossary')
+  // The glossary only matters once the store offers a second language.
+  const multilingual = (await getContentLocales().catch(() => null))?.targets.length
 
   return (
     <PageBody>
@@ -331,13 +335,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           { id: 'drafts', label: <DraftsTabLabel type="product" /> },
         ]}
         actions={
-          canWrite && (
-            <TabAction
-              href={ap('/admin/products/add', host)}
-              icon={<Plus className="w-4 h-4" />}
-              label={t('products.page.addNew')}
-            />
-          )
+          <>
+            {!!multilingual && <TabAction href={ap('/admin/products/glossary', host)} icon={<Languages className="w-4 h-4" />} label={tg('title')} />}
+            {canWrite && (
+              <TabAction
+                href={ap('/admin/products/add', host)}
+                icon={<Plus className="w-4 h-4" />}
+                label={t('products.page.addNew')}
+              />
+            )}
+          </>
         }
       />
       <Suspense fallback={null}>

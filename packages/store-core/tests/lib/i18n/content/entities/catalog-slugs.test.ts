@@ -10,6 +10,7 @@ vi.mock('@/lib/shared/db', () => ({
 import {
   allLocalizedSlugs,
   decodeSlugParam,
+  localizeCatalogHrefs,
   localizedSlugs,
   slugPath,
   slugPaths,
@@ -129,5 +130,31 @@ describe('localizedSlugs / allLocalizedSlugs', () => {
     const all = await allLocalizedSlugs('product')
     expect(all.get('p1')).toEqual({ hi: 'a', ta: 'b' })
     expect(all.get('p2')).toEqual({ hi: 'c' })
+  })
+})
+
+describe('localizeCatalogHrefs', () => {
+  it('rewrites product and category links that have a slug in the language, keeping the query', async () => {
+    db.queryMany.mockImplementation(async (_sql: string, [entity]: string[]) =>
+      entity === 'category' ? [{ source: 'tools', slug: 'औज़ार' }] : [{ source: 'blue-mug', slug: 'नीला-मग' }]
+    )
+    const map = await localizeCatalogHrefs(['/categories/tools?sort=new', '/products/blue-mug', '/products/red-mug', '/about', null, 'https://x.test/products/a'], 'hi')
+    expect([...map]).toEqual([
+      ['/categories/tools?sort=new', `/categories/${encodeURIComponent('औज़ार')}?sort=new`],
+      ['/products/blue-mug', `/products/${encodeURIComponent('नीला-मग')}`],
+    ])
+    expect(db.queryMany).toHaveBeenCalledTimes(2)
+    expect(db.queryMany.mock.calls.find(c => c[1][0] === 'product')![1]).toEqual(['product', 'hi', ['blue-mug', 'red-mug']])
+  })
+
+  it('reads nothing without a language or catalog links', async () => {
+    expect((await localizeCatalogHrefs(['/products/a'], null)).size).toBe(0)
+    expect((await localizeCatalogHrefs(['/about', '#top'], 'hi')).size).toBe(0)
+    expect(db.queryMany).not.toHaveBeenCalled()
+  })
+
+  it('keeps the links when the read fails', async () => {
+    db.queryMany.mockRejectedValue(new Error('down'))
+    expect((await localizeCatalogHrefs(['/products/a'], 'hi')).size).toBe(0)
   })
 })

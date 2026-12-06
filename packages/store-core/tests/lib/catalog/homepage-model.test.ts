@@ -10,6 +10,10 @@ vi.mock('@/lib/i18n/content/overlay', () => ({
   localizeOne: vi.fn(async (row: unknown) => row ?? null),
   localizeGroups: vi.fn(async (rows: unknown[]) => rows),
 }))
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({
+  linkSlugs: vi.fn(async () => new Map()),
+  applyLinkSlugs: (rows: unknown[]) => rows,
+}))
 vi.mock('@/lib/i18n/content/site-content', () => ({
   HERO_SLIDE: [],
   localizeSectionRows: vi.fn(async (rows: unknown[]) => rows),
@@ -253,10 +257,10 @@ describe('loadSectionData in the visitor language', () => {
     contentLocale.mockResolvedValueOnce('hi')
     planDataNeeds.mockReturnValue({ heroSlides: true } as never)
     queryMany.mockImplementation((async (sql: string) =>
-      String(sql).includes('FROM categories') ? [{ id: 'c1', name: 'Kitchen', slug: 'kitchen', hero_image_mobile: null, hero_image_desktop: null }] : []) as never)
+      String(sql).includes('FROM categories') ? [{ category_id: 'c1', name: 'Kitchen', slug: 'kitchen', hero_image_mobile: null, hero_image_desktop: null }] : []) as never)
     await loadSectionData([section({ type: 'hero' })])
     const { localizeRows } = await import('@/lib/i18n/content/overlay')
-    expect(localizeRows).toHaveBeenCalledWith([expect.objectContaining({ id: 'c1', name: 'Kitchen' })], 'hi', [{ entity: 'category', fields: ['name'] }])
+    expect(localizeRows).toHaveBeenCalledWith([expect.objectContaining({ category_id: 'c1', name: 'Kitchen' })], 'hi', [{ entity: 'category', id: 'category_id', fields: ['name'] }])
   })
 })
 

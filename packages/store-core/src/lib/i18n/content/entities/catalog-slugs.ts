@@ -148,3 +148,43 @@ export async function allLocalizedSlugs(entity: SlugEntity): Promise<Map<string,
 export function slugPaths(prefix: string, sourceSlug: string, slugs: Partial<Record<Locale, string>>): Partial<Record<Locale, string>> {
   return Object.fromEntries(Object.entries(slugs).map(([locale, slug]) => [locale, slugPath(prefix, slug ?? sourceSlug)]))
 }
+
+const CATALOG_HREF = /^\/(products|categories)\/([^/?#]+)(.*)$/s
+const HREF_ENTITY = { products: 'product', categories: 'category' } as const
+
+/**
+ * Store links to a product or category page (`/products/<slug>...`, as owners type them in menus) moved to `locale`'s
+ * own slugs: original href -> localized one, only for those that change.
+ */
+export async function localizeCatalogHrefs(hrefs: readonly (string | null | undefined)[], locale: Locale | null): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  if (!locale) return out
+  const wanted = new Map<SlugEntity, Set<string>>()
+  for (const href of hrefs) {
+    const m = href ? CATALOG_HREF.exec(href) : null
+    if (!m) continue
+    const entity = HREF_ENTITY[m[1] as keyof typeof HREF_ENTITY]
+    wanted.set(entity, (wanted.get(entity) ?? new Set()).add(decodeSlugParam(m[2])))
+  }
+  if (!wanted.size) return out
+  const found = new Map<string, string>()
+  await Promise.all(
+    [...wanted].map(async ([entity, slugs]) => {
+      const { table } = contentEntity(entity)
+      const rows = await queryMany<{ source: string; slug: string }>(
+        `SELECT s.slug AS source, cs.slug FROM content_slugs cs JOIN ${table} s ON s.id::text = cs.entity_id
+          WHERE cs.entity = $1 AND cs.locale = $2 AND cs.is_current AND s.slug = ANY($3::text[])`,
+        [entity, locale, [...slugs]]
+      ).catch(() => [])
+      for (const r of rows) found.set(`${entity}:${r.source}`, r.slug)
+    })
+  )
+  for (const href of hrefs) {
+    const m = href ? CATALOG_HREF.exec(href) : null
+    if (!m || out.has(href!)) continue
+    const slug = found.get(`${HREF_ENTITY[m[1] as keyof typeof HREF_ENTITY]}:${decodeSlugParam(m[2])}`)
+    if (slug) out.set(href!, `${slugPath(`/${m[1]}`, slug)}${m[3]}`)
+  }
+  return out
+}
+

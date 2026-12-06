@@ -20,7 +20,7 @@ export default function CategoryGrid({ categories, title, eyebrow, carousel = fa
   const heading = title ?? t('listing.shopByCategory')
   // Phones: a compact 4-up icon grid (icon tile + label, no card); the card tile is sm and up.
   const items = categories.map(category => (
-    <Link key={category.id} href={`/categories/${category.slug}`} className="group">
+    <Link key={category.id} href={`/categories/${encodeURIComponent(category.link_slug ?? category.slug)}`} className="group">
       <div
         className={aspect ? `${TILE} shape-box justify-center overflow-hidden` : TILE}
         style={aspect ? { aspectRatio: aspect } : undefined}

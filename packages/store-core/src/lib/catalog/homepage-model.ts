@@ -65,10 +65,14 @@ import { publicProducts } from '@/lib/catalog/public-product'
 import { siteLayoutState } from '@/lib/site/store'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { SHELL, cachedProductRow } from '@/lib/catalog/catalog-cache'
-import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { applyLinkSlugs, linkSlugs } from '@/lib/i18n/content/entities/catalog-read'
 import { HERO_SLIDE, localizeSectionRows, localizeStorefrontContent } from '@/lib/i18n/content/site-content'
 import type { Locale } from '@jeffi/i18n'
 import { OFFER } from '@/lib/i18n/content/entities/commerce'
+
+// The fallback hero's slides are categories (getHeroSlides); admin slides carry no category_id and are left alone.
+const LEGACY_HERO: LocalizeSpec[] = [{ entity: 'category', id: 'category_id', fields: ['name'] }]
 
 /** What each home section reads (SectionRenderer's data prop). */
 export interface SectionData {
@@ -156,15 +160,15 @@ async function getHeroSlides(surface: HomepageSurface, audience: HomepageAudienc
     }))
   }
 
-  // Legacy fallback: 4 parent categories, shuffled deterministically per day. The id carries the name's translation.
+  // Legacy fallback: 4 parent categories, shuffled deterministically per day. category_id carries the name's translation and link slug.
   const all = await queryMany<{
-    id: string
+    category_id: string
     name: string
     slug: string
     hero_image_mobile: string | null
     hero_image_desktop: string | null
   }>(`
-    SELECT id, name, slug, hero_image_mobile, hero_image_desktop
+    SELECT id::text AS category_id, name, slug, hero_image_mobile, hero_image_desktop
     FROM categories
     WHERE parent_category_id IS NULL AND is_active = true
     ORDER BY display_order ASC
@@ -192,7 +196,7 @@ async function getHeroSlides(surface: HomepageSurface, audience: HomepageAudienc
 /** Hero slides in the visitor's language: managed slides by their own rows, the legacy fallback by category name. */
 function localizeHero(slides: Record<string, unknown>[], locale: Locale | null) {
   const legacy = slides.length > 0 && !('title' in slides[0])
-  return localizeRows(slides, locale, legacy ? [{ entity: 'category', fields: ['name'] }] : HERO_SLIDE)
+  return localizeRows(slides, locale, legacy ? LEGACY_HERO : HERO_SLIDE)
 }
 
 async function getTopBrands() {
@@ -419,12 +423,17 @@ export async function loadSectionData(
     })
   )
   const localizedRows = await localizeGroups(rowResults.map(([key, products]) => ({ key, products })), locale, [], 'products', PRODUCT_CARD)
+  // Category links (grid, showcase, fallback hero) go to the language's own slug; `slug` stays the store's for the app.
+  const categoryLinks = locale
+    ? await linkSlugs('category', [...mainCategories, ...categoryShowcase, ...heroSlides.map((h: any) => ({ id: h.category_id, slug: h.slug }))], locale)
+    : new Map<string, string>()
   const rowsByKey = new Map(localizedRows.map(r => [r.key, r.products] as const))
-  const [localMainCategories, localShowcase, localDeals, localOffers] = await Promise.all([
-    localizeRows(mainCategories, locale, CATEGORY),
-    localizeGroups(categoryShowcase, locale, CATEGORY, 'products', PRODUCT_CARD),
+  const [localMainCategories, localShowcase, localDeals, localOffers, localHero] = await Promise.all([
+    localizeRows(mainCategories, locale, CATEGORY).then(rows => applyLinkSlugs(rows, categoryLinks)),
+    localizeGroups(categoryShowcase, locale, CATEGORY, 'products', PRODUCT_CARD).then(rows => applyLinkSlugs(rows, categoryLinks)),
     localizeRows(dealOfTheDay, locale, PRODUCT_CARD),
     localizeRows(offers, locale, OFFER),
+    Promise.resolve(applyLinkSlugs(heroSlides as Record<string, unknown>[], categoryLinks, 'category_id')),
   ])
   const extras = await extrasPromise
   const productRows = new Map<string, any[]>()
@@ -442,7 +451,7 @@ export async function loadSectionData(
   const businessSignupUrl = isLocal ? '/business/signup' : `${businessOrigin}/signup`
 
   return {
-    heroSlides,
+    heroSlides: localHero,
     offers: localOffers,
     mainCategories: localMainCategories,
     topBrands,
@@ -626,6 +635,7 @@ export function toHomeModelJson({ audience, sections, data }: HomeModel): HomeMo
         id: c.id,
         name: c.name,
         slug: c.slug,
+        ...(c.link_slug ? { link_slug: c.link_slug } : {}),
         products: cards(c.products),
       })),
       extras,

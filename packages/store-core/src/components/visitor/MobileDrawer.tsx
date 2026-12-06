@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
@@ -18,7 +18,7 @@ interface MobileDrawerProps {
   onClose: () => void
 }
 
-type DrawerCategory = { id: string; name: string; slug: string; parent_category_id: string | null }
+type DrawerCategory = { id: string; name: string; slug: string; link_slug?: string; parent_category_id: string | null }
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -37,6 +37,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   const pathname = useBarePathname()
   const t = useTranslations('storefront.chrome')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const labels = useChromeLabels()
   const { user, logout } = useAuth()
   const { cartCount } = useCart()
@@ -69,7 +70,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   useEffect(() => {
     if (!isOpen || categories) return
     let active = true
-    fetch('/api/categories')
+    fetch(`/api/categories?locale=${encodeURIComponent(locale)}`)
       .then(r => (r.ok ? r.json() : { categories: [] }))
       .then(d => {
         if (!active) return
@@ -80,7 +81,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
     return () => {
       active = false
     }
-  }, [isOpen, categories])
+  }, [isOpen, categories, locale])
 
   // Focus moves into the panel, Tab stays inside it, Esc closes and focus returns to the opener.
   useEffect(() => {
@@ -181,7 +182,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                   {shown.map(c => (
                     <li key={c.id}>
                       <LocaleLink
-                        href={`/categories/${c.slug}`}
+                        href={`/categories/${encodeURIComponent(c.link_slug ?? c.slug)}`}
                         className={`${row} text-sm text-foreground-secondary hover:bg-surface-secondary`}
                       >
                         <span className="truncate">{c.name}</span>
