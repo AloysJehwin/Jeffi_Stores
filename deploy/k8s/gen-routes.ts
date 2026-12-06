@@ -15,10 +15,14 @@ const backends = Object.fromEntries(
   (['controller', 'storefront', 'admin', 'business'] as AppName[]).map(app => [app, { name: `jeffi-stores-${app}-service`, port: 3000 }])
 ) as Record<AppName, { name: string; port: number }>
 const strip = { name: 'strip-client-cert', namespace: EDGE_NS }
+// The hosts distribution E1M6ZFCWXAMF26 serves; its origin is https-only (docs/plans/GRPC_EDGE_RESEARCH.md 1.4). Their budgets
+// key on the viewer address CloudFront appends to X-Forwarded-For (the -cf classes). vault. and the rest have no CDN.
+const FRONTED = [ROOT, `www.${ROOT}`, `forms.${ROOT}`]
 
 const INGRESS: { name: string; entryPoints: string[]; groups: HostGroup[]; middlewares?: { name: string; namespace: string }[]; band: number; cloudFront?: boolean; tls?: object }[] = [
   {
-    // CloudFront reaches the apex over plain HTTP; it terminates TLS itself.
+    // CloudFront's plain-HTTP origin route. The distribution connects over HTTPS now, so this takes no traffic; it stays
+    // so that setting the origin back to HTTP is not an outage.
     name: 'jeffi-stores-cloudfront-origin',
     entryPoints: ['web'],
     groups: [{ classes: ['store'], match: hostMatch([ROOT, `www.${ROOT}`]) }],
@@ -26,10 +30,20 @@ const INGRESS: { name: string; entryPoints: string[]; groups: HostGroup[]; middl
     cloudFront: true,
   },
   {
+    // CloudFront's HTTPS origin route: the same hosts as above plus forms., on the chains keyed on the viewer address.
+    name: 'jeffi-stores-cloudfront-tls',
+    entryPoints: ['websecure'],
+    groups: [{ classes: ['store'], match: hostMatch(FRONTED) }],
+    middlewares: [strip],
+    band: PRIORITY_BAND.named,
+    cloudFront: true,
+    tls: {},
+  },
+  {
     name: 'jeffi-stores',
     entryPoints: ['websecure'],
     groups: [
-      { classes: ['store'], match: hostMatch([ROOT, `www.${ROOT}`, `forms.${ROOT}`, `vault.${ROOT}`]) },
+      { classes: ['store'], match: hostMatch([`vault.${ROOT}`]) },
       { classes: ['business'], match: hostMatch([`business.${ROOT}`]) },
       { classes: ['console'], match: hostMatch([`certificate.${ROOT}`, `ecom.${ROOT}`]) },
     ],

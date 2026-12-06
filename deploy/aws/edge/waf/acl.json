@@ -1,0 +1,6 @@
+{
+  "Name": "jeffi-site",
+  "Description": "Jeffi Stores site: AWS managed baseline plus per-IP rate limits (deploy/aws/edge/site-cdn.sh)",
+  "DefaultAction": { "Allow": {} },
+  "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "jeffi-site" }
+}
