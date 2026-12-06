@@ -142,6 +142,7 @@ export function subscriptionAttention(
       severity: 'critical',
       title: `${s.halted} subscription${s.halted === 1 ? '' : 's'} halted after failed renewals`,
       sub: 'Razorpay stopped retrying; the customer must update the mandate',
+      i18n: { title: 'subscriptions.halted.title', sub: 'subscriptions.halted.sub', params: { count: s.halted } },
       href: list('halted'),
     })
   if (s.retrying)
@@ -149,6 +150,7 @@ export function subscriptionAttention(
       key: 'retrying',
       severity: 'warning',
       title: `${s.retrying} renewal${s.retrying === 1 ? '' : 's'} failed and retrying`,
+      i18n: { title: 'subscriptions.retrying.title', params: { count: s.retrying } },
       href: list('pending'),
     })
   if (s.due)
@@ -157,6 +159,7 @@ export function subscriptionAttention(
       severity: 'info',
       title: `${s.due} renewal${s.due === 1 ? '' : 's'} due in the next ${DUE_DAYS} days`,
       sub: `₹${Math.round(s.dueAmount).toLocaleString('en-IN')} expected; check stock for physical items`,
+      i18n: { title: 'subscriptions.due.title', sub: 'subscriptions.due.sub', params: { count: s.due, days: DUE_DAYS, amount: Math.round(s.dueAmount).toLocaleString('en-IN') } },
       href: list('active'),
     })
   if (s.ending)
@@ -164,6 +167,7 @@ export function subscriptionAttention(
       key: 'ending',
       severity: 'info',
       title: `${s.ending} active subscription${s.ending === 1 ? '' : 's'} set to cancel at cycle end`,
+      i18n: { title: 'subscriptions.ending.title', params: { count: s.ending } },
       href: list('active'),
     })
   if (s.abandoned)
@@ -171,6 +175,7 @@ export function subscriptionAttention(
       key: 'abandoned',
       severity: 'info',
       title: `${s.abandoned} checkout${s.abandoned === 1 ? '' : 's'} started but never authorised`,
+      i18n: { title: 'subscriptions.abandoned.title', params: { count: s.abandoned } },
       href: list('created'),
     })
   return out

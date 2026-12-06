@@ -33,6 +33,7 @@ export function auditAttention(t: {
       key: 'failed_admin',
       severity: 'critical',
       title: `${plural(t.failed_admin, 'failed sign-in')} using a team member's email`,
+      i18n: { title: 'audit.failedAdmin.title', params: { count: t.failed_admin } },
       href: '/admin/audit?view=list',
     })
   if (t.failed >= FAILED_SPIKE)
@@ -41,6 +42,7 @@ export function auditAttention(t: {
       severity: 'warning',
       title: `${plural(t.failed, 'failed sign-in')} on the store`,
       sub: 'Check for credential stuffing',
+      i18n: { title: 'audit.failed.title', sub: 'audit.failed.sub', params: { count: t.failed } },
       href: '/admin/audit?view=list',
     })
   if (t.deletes)
@@ -49,6 +51,7 @@ export function auditAttention(t: {
       severity: 'info',
       title: `${plural(t.deletes, 'delete')} in this period`,
       sub: 'Review that they were intended',
+      i18n: { title: 'audit.deletes.title', sub: 'audit.deletes.sub', params: { count: t.deletes } },
       href: '/admin/audit?view=list&action=delete',
     })
   else if (t.risky)
@@ -56,6 +59,7 @@ export function auditAttention(t: {
       key: 'risky',
       severity: 'info',
       title: `${plural(t.risky, 'risky action')} in this period`,
+      i18n: { title: 'audit.risky.title', params: { count: t.risky } },
       href: '/admin/audit?view=list&risky=true',
     })
   return out

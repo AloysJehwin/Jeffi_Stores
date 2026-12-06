@@ -17,6 +17,7 @@ export interface AttentionItem {
   title: string
   sub?: string
   href?: string
+  i18n?: { title: string; sub?: string; params?: Record<string, string | number> }
 }
 
 const OPEN = `('draft', 'sent', 'partial')`
@@ -134,6 +135,11 @@ export function poAttention(
       severity: late.some(p => p.days_late > 7) ? 'critical' : 'warning',
       title: `${plural(late.length, 'purchase order')} past the expected date`,
       sub: `Latest: ${w.po_number}${w.supplier_name ? ` (${w.supplier_name})` : ''}, ${w.days_late} d late`,
+      i18n: {
+        title: 'po.overdue.title',
+        sub: w.supplier_name ? 'po.overdue.sub' : 'po.overdue.subNoSupplier',
+        params: { count: late.length, number: w.po_number, supplier: w.supplier_name ?? '', days: w.days_late },
+      },
       href: late.length > 1 ? list({ overdue: 'true' }) : `/admin/purchase-orders?tab=orders&po=${w.id}`,
     })
   }
@@ -145,6 +151,7 @@ export function poAttention(
       key: 'po_stalled',
       severity: 'warning',
       title: `${plural(stalled.length, 'partly received PO')} with no delivery in ${STALLED_PARTIAL_DAYS} days`,
+      i18n: { title: 'po.stalled.title', params: { count: stalled.length, days: STALLED_PARTIAL_DAYS } },
       sub: stalled
         .slice(0, 3)
         .map(p => p.po_number)
@@ -157,6 +164,7 @@ export function poAttention(
       key: 'po_no_date',
       severity: 'info',
       title: `${plural(noDate.length, 'sent PO')} without an expected delivery date`,
+      i18n: { title: 'po.noDate.title', params: { count: noDate.length } },
       href: `/admin/purchase-orders?tab=orders&po=${noDate[0].id}`,
     })
   if (payablesOverdue.count)
@@ -165,6 +173,7 @@ export function poAttention(
       severity: 'critical',
       title: `Rs ${Math.round(payablesOverdue.amount).toLocaleString('en-IN')} of supplier bills past due`,
       sub: plural(payablesOverdue.count, 'bill'),
+      i18n: { title: 'po.payables.title', sub: 'po.payables.sub', params: { amount: Math.round(payablesOverdue.amount).toLocaleString('en-IN'), count: payablesOverdue.count } },
       href: '/admin/financial?tab=payables',
     })
   if (staleDrafts)
@@ -172,6 +181,7 @@ export function poAttention(
       key: 'drafts',
       severity: 'info',
       title: `${plural(staleDrafts, 'draft PO')} not sent for over ${STALE_DRAFT_DAYS} days`,
+      i18n: { title: 'po.drafts.title', params: { count: staleDrafts, days: STALE_DRAFT_DAYS } },
       href: list({ status: 'draft' }),
     })
   return out

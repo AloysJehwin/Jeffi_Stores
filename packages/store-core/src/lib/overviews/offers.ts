@@ -105,6 +105,7 @@ const list = (rows: { title: string }[]) =>
     .map(r => r.title)
     .join(', ') + (rows.length > 3 ? ` and ${rows.length - 3} more` : '')
 const s = (n: number) => (n === 1 ? '' : 's')
+const listParams = (rows: { title: string }[]) => ({ names: rows.slice(0, 3).map(r => r.title).join(', '), more: Math.max(0, rows.length - 3) })
 
 export function offerAttention(rows: OfferRow[], now = new Date()): AttentionItem[] {
   const c = offerCounts(rows, now)
@@ -117,6 +118,7 @@ export function offerAttention(rows: OfferRow[], now = new Date()): AttentionIte
       severity: 'warning',
       title: `${empty.length} live offer${s(empty.length)} with no active products`,
       sub: list(empty),
+      i18n: { title: 'offers.liveEmpty.title', sub: 'names.sub', params: { count: empty.length, ...listParams(empty) } },
       href,
     })
   if (c.expiring.length)
@@ -125,6 +127,7 @@ export function offerAttention(rows: OfferRow[], now = new Date()): AttentionIte
       severity: 'warning',
       title: `${c.expiring.length} offer${s(c.expiring.length)} ending within ${EXPIRING_DAYS} days`,
       sub: list(c.expiring),
+      i18n: { title: 'offers.expiring.title', sub: 'names.sub', params: { count: c.expiring.length, days: EXPIRING_DAYS, ...listParams(c.expiring) } },
       href,
     })
   const noImage = rows.filter(r => (r.status === 'live' || r.status === 'scheduled') && r.noImage)
@@ -134,6 +137,7 @@ export function offerAttention(rows: OfferRow[], now = new Date()): AttentionIte
       severity: 'warning',
       title: `${noImage.length} live or scheduled offer${s(noImage.length)} with no image`,
       sub: list(noImage),
+      i18n: { title: 'offers.noImage.title', sub: 'names.sub', params: { count: noImage.length, ...listParams(noImage) } },
       href,
     })
   if (c.startingSoon.length)
@@ -142,6 +146,7 @@ export function offerAttention(rows: OfferRow[], now = new Date()): AttentionIte
       severity: 'info',
       title: `${c.startingSoon.length} offer${s(c.startingSoon.length)} starting within ${EXPIRING_DAYS} days`,
       sub: list(c.startingSoon),
+      i18n: { title: 'offers.starting.title', sub: 'names.sub', params: { count: c.startingSoon.length, days: EXPIRING_DAYS, ...listParams(c.startingSoon) } },
       href,
     })
   const drafts = rows.filter(r => r.hasDraft)
@@ -151,9 +156,10 @@ export function offerAttention(rows: OfferRow[], now = new Date()): AttentionIte
       severity: 'info',
       title: `${drafts.length} offer${s(drafts.length)} with unpublished changes`,
       sub: list(drafts),
+      i18n: { title: 'offers.drafts.title', sub: 'names.sub', params: { count: drafts.length, ...listParams(drafts) } },
       href,
     })
   if (!c.live && rows.length)
-    out.push({ key: 'none_live', severity: 'info', title: 'No offer is live on the storefront', href })
+    out.push({ key: 'none_live', severity: 'info', title: 'No offer is live on the storefront', i18n: { title: 'offers.noneLive.title' }, href })
   return out
 }

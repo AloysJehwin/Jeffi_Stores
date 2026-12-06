@@ -139,6 +139,7 @@ const names = (rows: { name: string }[]) =>
     .slice(0, 3)
     .map(r => r.name)
     .join(', ') + (rows.length > 3 ? ` and ${rows.length - 3} more` : '')
+const nameParams = (rows: { name: string }[]) => ({ names: rows.slice(0, 3).map(r => r.name).join(', '), more: Math.max(0, rows.length - 3) })
 
 export function groupAttention(
   dim: GroupDim,
@@ -149,6 +150,7 @@ export function groupAttention(
   const noun = dim === 'category' ? 'categor' : 'brand'
   const word = (n: number) => (dim === 'category' ? `${noun}${n === 1 ? 'y' : 'ies'}` : `${noun}${n === 1 ? '' : 's'}`)
   const base = dim === 'category' ? '/admin/categories' : '/admin/brands'
+  const K = dim === 'category' ? 'categories' : 'brands'
   const out: AttentionItem[] = []
   if (c.inactiveWithProducts.length)
     out.push({
@@ -156,6 +158,7 @@ export function groupAttention(
       severity: 'warning',
       title: `${c.inactiveWithProducts.length} inactive ${word(c.inactiveWithProducts.length)} still holding active products`,
       sub: names(c.inactiveWithProducts),
+      i18n: { title: `${K}.inactive.title`, sub: 'names.sub', params: { count: c.inactiveWithProducts.length, ...nameParams(c.inactiveWithProducts) } },
       href: `${base}?tab=list&active=false&products_min=1`,
     })
   if (unassigned)
@@ -163,6 +166,7 @@ export function groupAttention(
       key: 'unassigned',
       severity: 'warning',
       title: `${unassigned} active product${unassigned === 1 ? '' : 's'} with no ${dim}`,
+      i18n: { title: `${K}.unassigned.title`, params: { count: unassigned } },
       href: '/admin/products?tab=list',
     })
   if (c.empty.length)
@@ -171,6 +175,7 @@ export function groupAttention(
       severity: 'info',
       title: `${c.empty.length} active ${word(c.empty.length)} with no products`,
       sub: names(c.empty),
+      i18n: { title: `${K}.empty.title`, sub: 'names.sub', params: { count: c.empty.length, ...nameParams(c.empty) } },
       href: `${base}?tab=list&active=true&products_max=0`,
     })
   if (c.unused.length)
@@ -179,6 +184,7 @@ export function groupAttention(
       severity: 'info',
       title: `${c.unused.length} ${word(c.unused.length)} with no sale in ${UNUSED_DAYS} days`,
       sub: names([...c.unused].sort((a, b) => b.stockValue - a.stockValue)),
+      i18n: { title: `${K}.unused.title`, sub: 'names.sub', params: { count: c.unused.length, days: UNUSED_DAYS, ...nameParams([...c.unused].sort((a, b) => b.stockValue - a.stockValue)) } },
     })
   const noImage = rows.filter(r => r.isActive && r.noImage && r.activeProducts > 0)
   if (noImage.length)
@@ -187,6 +193,7 @@ export function groupAttention(
       severity: 'info',
       title: `${noImage.length} ${word(noImage.length)} with products but no ${dim === 'category' ? 'image' : 'logo'}`,
       sub: names(noImage),
+      i18n: { title: `${K}.noImage.title`, sub: 'names.sub', params: { count: noImage.length, ...nameParams(noImage) } },
     })
   return out
 }

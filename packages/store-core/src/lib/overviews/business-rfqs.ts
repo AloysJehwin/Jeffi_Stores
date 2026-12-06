@@ -92,6 +92,11 @@ export function rfqAttention(
       severity: over3d ? 'critical' : 'warning',
       title: `${plural(over1d, 'RFQ')} waiting over a day for a reply`,
       sub: `Oldest: ${oldest.rfq_number}${oldest.company_name ? ` from ${oldest.company_name}` : ''}`,
+      i18n: {
+        title: 'rfq.awaiting.title',
+        sub: oldest.company_name ? 'rfq.awaiting.subNamed' : 'rfq.awaiting.sub',
+        params: { count: over1d, number: oldest.rfq_number, company: oldest.company_name ?? '' },
+      },
       href: `/admin/business/rfqs/${oldest.id}/view`,
     })
   } else if (awaiting.length) {
@@ -99,6 +104,7 @@ export function rfqAttention(
       key: 'awaiting',
       severity: 'info',
       title: `${plural(awaiting.length, 'RFQ')} waiting for a reply`,
+      i18n: { title: 'rfq.waiting.title', params: { count: awaiting.length } },
       href: '/admin/business/rfqs?tab=list&status=pending',
     })
   }
@@ -107,6 +113,7 @@ export function rfqAttention(
       key: 'offer_accepted',
       severity: 'warning',
       title: `${plural(offerAccepted, 'accepted offer')} to turn into a quotation`,
+      i18n: { title: 'rfq.offerAccepted.title', params: { count: offerAccepted } },
       href: '/admin/business/rfqs?tab=list&status=offer_accepted',
     })
   if (staleQuotes)
@@ -115,6 +122,7 @@ export function rfqAttention(
       severity: 'info',
       title: `${plural(staleQuotes, 'RFQ quotation')} not ordered after ${STALE_QUOTE_DAYS} days`,
       sub: 'Follow up with the buyer',
+      i18n: { title: 'rfq.stale.title', sub: 'rfq.stale.sub', params: { count: staleQuotes, days: STALE_QUOTE_DAYS } },
       href: '/admin/business/rfqs?tab=list&status=converted',
     })
   return out
