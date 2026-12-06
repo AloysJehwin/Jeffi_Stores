@@ -7,7 +7,7 @@ vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ quer
 vi.mock('@/lib/i18n/principal', () => ({ currentPrincipal: m.principal }))
 
 import { getPreferredLocale, setPreferredLocale } from '@/lib/i18n/preference'
-import { saveLocaleAction } from '@/lib/i18n/set-locale-action'
+import { ownLocaleAction, saveLocaleAction } from '@/lib/i18n/set-locale-action'
 
 beforeEach(() => {
   m.query.mockResolvedValue({ rows: [] })
@@ -46,5 +46,13 @@ describe('saved language', () => {
     expect(await saveLocaleAction('xx')).toEqual({ saved: false })
     expect(await saveLocaleAction('ta')).toEqual({ saved: true })
     expect(m.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE users'), ['u1', 'ta'])
+  })
+
+  it('reads back only the caller’s own language', async () => {
+    expect(await ownLocaleAction()).toBeNull()
+    expect(m.queryOne).not.toHaveBeenCalled()
+    m.principal.mockResolvedValue({ type: 'admin', id: 'a1' })
+    expect(await ownLocaleAction()).toBe('ta')
+    expect(m.queryOne).toHaveBeenCalledWith(expect.stringContaining('FROM admins'), ['a1'])
   })
 })

@@ -1,5 +1,10 @@
 {
   "language": "Language",
+  "preferredLanguage": {
+    "label": "Preferred language",
+    "hint": "Pages, emails and messages follow the language you choose.",
+    "single": "This store is available in {language} only."
+  },
   "theme": {
     "label": "Theme",
     "toLight": "Switch to light mode",

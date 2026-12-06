@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
+import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
@@ -641,6 +642,8 @@ export default function AccountPage() {
                   </div>
                 </form>
               )}
+
+              <PreferredLanguageField className="mt-3 pt-3 border-t border-border-default" />
             </div>
 
             {/* Default address */}

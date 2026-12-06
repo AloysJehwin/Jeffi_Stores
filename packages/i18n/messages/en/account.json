@@ -534,9 +534,6 @@
       "update": "Failed to update profile"
     }
   },
-  "language": {
-    "hint": "Emails and messages follow the language you choose."
-  },
   "quotes": {
     "intro": "Track your RFQ submissions. Our team will review and respond.",
     "emptyTitle": "No quote requests yet",

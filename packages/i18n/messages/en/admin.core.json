@@ -3159,6 +3159,9 @@
     "scopes": "Scopes",
     "allAccess": "All Access",
     "noScopes": "No scopes assigned",
+    "language": {
+      "hint": "The admin panel and the emails sent to you follow this language."
+    },
     "twoFactor": {
       "title": "Two-Factor Authentication",
       "regenerateFailed": "Failed to regenerate",

@@ -12,6 +12,26 @@ export function rememberLocale(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`
 }
 
+export function readLocaleCookie(): Locale | null {
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=([^;]*)`))
+  const value = match ? decodeURIComponent(match[1]) : null
+  return isLocale(value) ? value : null
+}
+
+/** Cookie, the signed-in person's row, then a full load in the new language. */
+export async function switchLanguage(next: Locale, { defaultLocale, prefixed }: { defaultLocale: Locale; prefixed: boolean }) {
+  rememberLocale(next)
+  // A failed save still leaves the cookie, so the page changes language either way.
+  await saveLocaleAction(next).catch(() => null)
+  const { pathname, search, hash } = window.location
+  // A full load: <html lang dir> and every message change with the language.
+  if (prefixed) {
+    const path = localizeHref(pathname + search + hash, next, defaultLocale).replace(/^\/+/, '/')
+    window.location.assign(`${window.location.origin}${path.startsWith('/') ? path : '/'}`)
+  }
+  else window.location.reload()
+}
+
 const SELECT = 'rounded-lg border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary-500'
 // `bar` is the dark top bar and drawer of the staff panels.
 const TONES = {
@@ -37,16 +57,7 @@ export default function LanguageSwitcher({
   async function choose(next: string) {
     if (!isLocale(next) || next === locale) return
     setBusy(true)
-    rememberLocale(next)
-    // A failed save still leaves the cookie, so the page changes language either way.
-    await saveLocaleAction(next).catch(() => null)
-    const { pathname, search, hash } = window.location
-    // A full load: <html lang dir> and every message change with the language.
-    if (prefixed) {
-      const path = localizeHref(pathname + search + hash, next, defaultLocale).replace(/^\/+/, '/')
-      window.location.assign(`${window.location.origin}${path.startsWith('/') ? path : '/'}`)
-    }
-    else window.location.reload()
+    await switchLanguage(next, { defaultLocale, prefixed })
   }
 
   return (
