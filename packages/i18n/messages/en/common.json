@@ -85,7 +85,8 @@
       "autoDebitTerms": "Please accept the auto-debit terms",
       "messageOrFile": "Write a message or attach a file",
       "atLeastOne": "At least one field must be provided"
-    }
+    },
+    "translateFailed": "Couldn't translate this text"
   },
   "apiMessages": {
     "loginSuccessful": "Login successful",
@@ -94,5 +95,11 @@
     "businessAccountCreated": "Business account created successfully",
     "otpSent": "OTP sent",
     "mobileVerified": "Mobile number verified"
+  },
+  "translateText": {
+    "translate": "Translate",
+    "showOriginal": "Show original",
+    "translating": "Translating…",
+    "failed": "Couldn't translate. Try again"
   }
 }

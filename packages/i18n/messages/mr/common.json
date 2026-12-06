@@ -85,7 +85,8 @@
       "autoDebitTerms": "कृपया ऑटो-डेबिटच्या अटी स्वीकारा",
       "messageOrFile": "संदेश लिहा किंवा फाइल जोडा",
       "atLeastOne": "किमान एक फील्ड भरा"
-    }
+    },
+    "translateFailed": "या मजकुराचे भाषांतर होऊ शकले नाही"
   },
   "apiMessages": {
     "loginSuccessful": "लॉगिन झाले",
@@ -94,5 +95,11 @@
     "businessAccountCreated": "व्यवसाय खाते तयार झाले",
     "otpSent": "OTP पाठवला",
     "mobileVerified": "मोबाइल नंबर पडताळला"
+  },
+  "translateText": {
+    "translate": "भाषांतर करा",
+    "showOriginal": "मूळ दाखवा",
+    "translating": "भाषांतर होत आहे…",
+    "failed": "भाषांतर होऊ शकले नाही. पुन्हा प्रयत्न करा"
   }
 }

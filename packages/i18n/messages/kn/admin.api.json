@@ -128,5 +128,6 @@
   "dimensionMustBeOneOf": "dimension ಇವುಗಳಲ್ಲಿ ಒಂದಾಗಿರಬೇಕು: {value}",
   "aUnitWithThisNameAlreadyExists2": "ಈ ಉಪ-ವೇರಿಯಂಟ್‌ಗೆ ಈ ಹೆಸರಿನ ಘಟಕ ಈಗಾಗಲೇ ಇದೆ",
   "failedToCreateUnit": "ಘಟಕ ರಚಿಸಲು ವಿಫಲವಾಗಿದೆ",
-  "codeRequired": "code ಅಗತ್ಯವಿದೆ"
+  "codeRequired": "code ಅಗತ್ಯವಿದೆ",
+  "translateFailed": "ಈ ಪಠ್ಯವನ್ನು ಅನುವಾದಿಸಲು ಆಗಲಿಲ್ಲ"
 }

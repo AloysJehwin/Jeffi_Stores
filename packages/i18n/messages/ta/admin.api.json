@@ -128,5 +128,6 @@
   "dimensionMustBeOneOf": "dimension இவற்றில் ஒன்றாக இருக்க வேண்டும்: {value}",
   "aUnitWithThisNameAlreadyExists2": "இந்த துணை வகைக்கு இந்தப் பெயரில் அலகு ஏற்கெனவே உள்ளது",
   "failedToCreateUnit": "அலகை உருவாக்க முடியவில்லை",
-  "codeRequired": "code தேவை"
+  "codeRequired": "code தேவை",
+  "translateFailed": "இந்த உரையை மொழிபெயர்க்க முடியவில்லை"
 }

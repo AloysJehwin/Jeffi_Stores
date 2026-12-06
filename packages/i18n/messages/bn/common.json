@@ -85,7 +85,8 @@
       "autoDebitTerms": "অনুগ্রহ করে অটো-ডেবিটের শর্তাবলি মেনে নিন",
       "messageOrFile": "একটি বার্তা লিখুন বা ফাইল সংযুক্ত করুন",
       "atLeastOne": "অন্তত একটি ঘর পূরণ করুন"
-    }
+    },
+    "translateFailed": "এই লেখাটি অনুবাদ করা যায়নি"
   },
   "apiMessages": {
     "loginSuccessful": "লগইন সফল হয়েছে",
@@ -94,5 +95,11 @@
     "businessAccountCreated": "ব্যবসায়িক অ্যাকাউন্ট তৈরি হয়েছে",
     "otpSent": "OTP পাঠানো হয়েছে",
     "mobileVerified": "মোবাইল নম্বর যাচাই হয়েছে"
+  },
+  "translateText": {
+    "translate": "অনুবাদ করুন",
+    "showOriginal": "মূল দেখান",
+    "translating": "অনুবাদ হচ্ছে…",
+    "failed": "অনুবাদ করা যায়নি। আবার চেষ্টা করুন"
   }
 }

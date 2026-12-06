@@ -128,5 +128,6 @@
   "dimensionMustBeOneOf": "dimension వీటిలో ఒకటి అయి ఉండాలి: {value}",
   "aUnitWithThisNameAlreadyExists2": "ఈ సబ్-వేరియంట్‌కు ఈ పేరుతో యూనిట్ ఇప్పటికే ఉంది",
   "failedToCreateUnit": "యూనిట్‌ను సృష్టించడం విఫలమైంది",
-  "codeRequired": "code అవసరం"
+  "codeRequired": "code అవసరం",
+  "translateFailed": "ఈ వచనాన్ని అనువదించలేకపోయాం"
 }

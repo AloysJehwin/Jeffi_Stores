@@ -85,7 +85,8 @@
       "autoDebitTerms": "దయచేసి ఆటో-డెబిట్ నిబంధనలను అంగీకరించండి",
       "messageOrFile": "సందేశం రాయండి లేదా ఫైల్‌ను జతచేయండి",
       "atLeastOne": "కనీసం ఒక ఫీల్డ్ నింపండి"
-    }
+    },
+    "translateFailed": "ఈ వచనాన్ని అనువదించలేకపోయాం"
   },
   "apiMessages": {
     "loginSuccessful": "లాగిన్ విజయవంతమైంది",
@@ -94,5 +95,11 @@
     "businessAccountCreated": "వ్యాపార ఖాతా విజయవంతంగా సృష్టించబడింది",
     "otpSent": "OTP పంపబడింది",
     "mobileVerified": "మొబైల్ నంబర్ ధృవీకరించబడింది"
+  },
+  "translateText": {
+    "translate": "అనువదించు",
+    "showOriginal": "అసలు చూపించు",
+    "translating": "అనువదిస్తోంది…",
+    "failed": "అనువదించలేకపోయాం. మళ్లీ ప్రయత్నించండి"
   }
 }

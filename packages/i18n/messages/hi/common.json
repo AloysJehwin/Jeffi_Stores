@@ -85,7 +85,8 @@
       "autoDebitTerms": "कृपया ऑटो-डेबिट की शर्तें स्वीकार करें",
       "messageOrFile": "कोई संदेश लिखें या फ़ाइल जोड़ें",
       "atLeastOne": "कम से कम एक फ़ील्ड भरें"
-    }
+    },
+    "translateFailed": "इस टेक्स्ट का अनुवाद नहीं हो सका"
   },
   "apiMessages": {
     "loginSuccessful": "लॉगिन हो गया",
@@ -94,5 +95,11 @@
     "businessAccountCreated": "बिज़नेस खाता बन गया",
     "otpSent": "OTP भेज दिया गया",
     "mobileVerified": "मोबाइल नंबर सत्यापित हो गया"
+  },
+  "translateText": {
+    "translate": "अनुवाद करें",
+    "showOriginal": "मूल दिखाएँ",
+    "translating": "अनुवाद हो रहा है…",
+    "failed": "अनुवाद नहीं हो सका। फिर से कोशिश करें"
   }
 }
