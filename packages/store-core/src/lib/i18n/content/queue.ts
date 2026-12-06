@@ -196,10 +196,11 @@ export async function sweepChanges(state: JobState): Promise<{ state: JobState; 
     const def = contentEntity(entity)
     const since = cursors[entity]
     if (since && def.source?.all) {
-      // No change column: re-plan the ids already translated (new ones are the backfill's or the save's).
+      // No change column: re-plan every live id once the store translates this entity (a release can change a
+      // template or add a policy); a store that never did gets them from the backfill.
       const known = await queryMany<{ id: string }>(`SELECT DISTINCT entity_id AS id FROM content_translations WHERE entity = $1`, [entity])
-      const live = new Set(await def.source.all().catch(() => [] as string[]))
-      queued += await queueTranslations(entity, known.map(r => r.id).filter(id => live.has(id)))
+      const live = known.length ? await def.source.all().catch(() => [] as string[]) : []
+      queued += await queueTranslations(entity, live)
       cursors[entity] = (await queryOne<{ now: string }>(`SELECT now()::text AS now`))?.now ?? new Date().toISOString()
       continue
     }

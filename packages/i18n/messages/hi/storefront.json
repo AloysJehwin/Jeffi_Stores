@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "स्क्रैच कार्ड: {prize}",
       "youGot": "आपको मिला",
       "scratchToReveal": "देखने के लिए स्क्रैच करें",
-      "reveal": "दिखाएँ"
+      "reveal": "दिखाएँ",
+      "couponDescription": "रिवॉर्ड गेम: {prize}"
     },
     "preview": {
       "move": "↕ खिसकाएँ",

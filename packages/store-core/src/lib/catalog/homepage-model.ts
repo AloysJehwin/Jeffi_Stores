@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { heroSlideHref } from '@/lib/catalog/hero-slides'
 import {
@@ -30,6 +31,7 @@ import {
   sectionPlacement,
   copyDefaultsFor,
   defaultAboutCopy,
+  ABOUT_STAT_KEYS,
   honestTrustTiles,
   resolveAboutStats,
   tileDefaultsFor,
@@ -154,14 +156,15 @@ async function getHeroSlides(surface: HomepageSurface, audience: HomepageAudienc
     }))
   }
 
-  // Legacy fallback: 4 parent categories, shuffled deterministically per day.
+  // Legacy fallback: 4 parent categories, shuffled deterministically per day. The id carries the name's translation.
   const all = await queryMany<{
+    id: string
     name: string
     slug: string
     hero_image_mobile: string | null
     hero_image_desktop: string | null
   }>(`
-    SELECT name, slug, hero_image_mobile, hero_image_desktop
+    SELECT id, name, slug, hero_image_mobile, hero_image_desktop
     FROM categories
     WHERE parent_category_id IS NULL AND is_active = true
     ORDER BY display_order ASC
@@ -184,6 +187,12 @@ async function getHeroSlides(surface: HomepageSurface, audience: HomepageAudienc
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
   }
   return shuffled.slice(0, 4)
+}
+
+/** Hero slides in the visitor's language: managed slides by their own rows, the legacy fallback by category name. */
+function localizeHero(slides: Record<string, unknown>[], locale: Locale | null) {
+  const legacy = slides.length > 0 && !('title' in slides[0])
+  return localizeRows(slides, locale, legacy ? [{ entity: 'category', fields: ['name'] }] : HERO_SLIDE)
 }
 
 async function getTopBrands() {
@@ -338,6 +347,21 @@ export async function buildHomeModel(opts: PageModelOptions = {}): Promise<HomeM
   return { audience, sections, data: await loadSectionData(sections, { ...resolved, audience }) }
 }
 
+/**
+ * The About figures and story; the built-in ones (no stats or about copy saved) in the visitor's language, so the
+ * app's JSON reads like the web. A store's own words arrive translated by the overlay.
+ */
+async function builtInAbout(storefront: { statsJson: string; aboutCopy: string }, storeName: string, flagshipCopy: boolean) {
+  // Outside a request (scripts) the built-in copy stays English.
+  const t = await getTranslations('storefront.home.about').catch(() => null)
+  const own = resolveAboutStats(storefront.statsJson, false)
+  const stats = own.length
+    ? own
+    : resolveAboutStats('', flagshipCopy).map(s => (t && ABOUT_STAT_KEYS[s.label] ? { ...s, label: t(ABOUT_STAT_KEYS[s.label]) } : s))
+  const aboutCopy = storefront.aboutCopy.trim() || (t ? t('story', { storeName }) : defaultAboutCopy('', storeName))
+  return { stats, aboutCopy }
+}
+
 /** The data the given sections need, and nothing else. */
 export async function loadSectionData(
   sections: HomepageSection[],
@@ -353,10 +377,9 @@ export async function loadSectionData(
   // Platform hosts resolve to no tenant context: Jeffi Stores' own copy.
   const tenantId = await resolveTenantId().catch(() => null)
   const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
-  const stats = resolveAboutStats(storefront.statsJson, flagshipCopy)
   // Flagship copy is withheld from tenants; an unset value means a tenant that hasn't written one.
   const identity = await getStoreIdentity()
-  const aboutCopy = defaultAboutCopy(storefront.aboutCopy, identity.name)
+  const { stats, aboutCopy } = await builtInAbout(storefront, identity.name, flagshipCopy)
 
   const needs = planDataNeeds(sections, surface, page)
   const rowPlan = planProductRows(sections)
@@ -373,7 +396,7 @@ export async function loadSectionData(
     await Promise.all([
       needs.mainCategories ? cachedStoreRead('home.categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
       needs.heroSlides
-        ? getHeroSlides(surface, audience, draft?.heroSlides).then(slides => (draft ? slides : (localizeRows<(typeof slides)[number]>(slides, locale, HERO_SLIDE) as Promise<typeof slides>)))
+        ? getHeroSlides(surface, audience, draft?.heroSlides).then(slides => (draft ? slides : (localizeHero(slides as Record<string, unknown>[], locale) as Promise<typeof slides>)))
         : Promise.resolve([]),
       needs.offerSlider
         ? pickedOfferIds.length > 0

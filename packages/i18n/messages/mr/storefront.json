@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "स्क्रॅच कार्ड: {prize}",
       "youGot": "तुम्हाला मिळाले",
       "scratchToReveal": "पाहण्यासाठी स्क्रॅच करा",
-      "reveal": "दाखवा"
+      "reveal": "दाखवा",
+      "couponDescription": "रिवॉर्ड गेम: {prize}"
     },
     "preview": {
       "move": "↕ हलवा",

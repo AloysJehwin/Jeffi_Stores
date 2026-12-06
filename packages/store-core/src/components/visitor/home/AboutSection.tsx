@@ -2,13 +2,11 @@ import { useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
 import { responsiveImg } from '@/lib/shared/image-url'
-import { copyDefaultsFor, defaultAboutCopy } from '@/lib/catalog/homepage-sections'
+import { ABOUT_STAT_KEYS, copyDefaultsFor, defaultAboutCopy } from '@/lib/catalog/homepage-sections'
 
-// The built-in figures' labels; the store's own show as written.
-const STAT_LABELS = new Map([
-  ['Years in Business', 'years'],
-  ['Happy Customers', 'customers'],
-])
+// The built-in figures' labels (the data layer translates them already; a caller passing the raw ones still gets
+// them translated); the store's own show as written.
+const STAT_LABELS = new Map(Object.entries(ABOUT_STAT_KEYS))
 
 interface AboutSectionProps {
   aboutCopy: string

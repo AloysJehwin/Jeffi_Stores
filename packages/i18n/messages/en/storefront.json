@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "Scratch card: {prize}",
       "youGot": "You got",
       "scratchToReveal": "Scratch to reveal",
-      "reveal": "Reveal"
+      "reveal": "Reveal",
+      "couponDescription": "Rewards game: {prize}"
     },
     "preview": {
       "move": "↕ Move",

@@ -134,6 +134,27 @@ export async function queueStoreTextTranslations(keys: readonly string[]): Promi
   await translateAfterSave('store_text', [STORE_TEXT_ID])
 }
 
+/**
+ * After a change to the settings a policy is built from (its template changes only with a release, which the sweep
+ * re-plans): every policy, when the store translates policies at all. A store that never did gets them from the
+ * backfill, where it sees the price first. Only the lines whose text changed are sent.
+ */
+export async function queuePolicyTranslations(keys: readonly string[]): Promise<void> {
+  const { POLICY_INPUT_KEYS, invalidateStorePolicies } = await import('@/lib/legals/store-policies')
+  if (!keys.some(k => POLICY_INPUT_KEYS.includes(k))) return
+  invalidateStorePolicies()
+  const known = await queryMany<{ one: number }>(`SELECT 1 AS one FROM content_translations WHERE entity = 'store_policy' LIMIT 1`)
+  if (!known.length) return
+  const { translateAfterSave } = await import('./job')
+  await translateAfterSave('store_policy', await policyIds())
+}
+
+/** Everything a Site Controls save can change: the store texts and the policies. */
+export async function queueSettingTranslations(keys: readonly string[]): Promise<void> {
+  await queueStoreTextTranslations(keys)
+  await queuePolicyTranslations(keys)
+}
+
 /** The live homepage sections and slides, after a publish: only text that changed is sent. */
 export async function queueHomepageTranslations(): Promise<void> {
   const [sections, slides] = await Promise.all([
@@ -165,15 +186,15 @@ export function localizePolicies<P extends PolicyLike>(list: readonly P[], local
   return translateWalks('store_policy', list.map(p => ({ id: p.slug, value: p, walk: v => walkPolicy(p, v) })), locale)
 }
 
-/** The store's policies as this request's shopper reads them. */
-export async function shopperPolicies() {
-  const [list, locale] = await Promise.all([storePolicies(), contentLocaleForRequest()])
-  return localizePolicies(list, locale)
+/** The store's policies as this request's shopper reads them; `locale`: an explicit ?locale= (the app). */
+export async function shopperPolicies(locale?: string | null) {
+  const [list, shown] = await Promise.all([storePolicies(), contentLocaleForRequest(locale)])
+  return localizePolicies(list, shown)
 }
 
-export async function shopperPolicyBySlug(slug: string) {
+export async function shopperPolicyBySlug(slug: string, locale?: string | null) {
   const policy = (await storePolicies()).find(p => p.slug === slug)
-  return policy ? (await localizePolicies([policy], await contentLocaleForRequest()))[0] : undefined
+  return policy ? (await localizePolicies([policy], await contentLocaleForRequest(locale)))[0] : undefined
 }
 
 // ── Admin: what each editor's Translations card offers ───────────────────────────────────────────

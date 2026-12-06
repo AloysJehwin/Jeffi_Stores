@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "സ്ക്രാച്ച് കാർഡ്: {prize}",
       "youGot": "നിങ്ങൾക്ക് കിട്ടിയത്",
       "scratchToReveal": "കാണാൻ സ്ക്രാച്ച് ചെയ്യൂ",
-      "reveal": "കാണിക്കുക"
+      "reveal": "കാണിക്കുക",
+      "couponDescription": "സമ്മാന ഗെയിം: {prize}"
     },
     "preview": {
       "move": "↕ നീക്കുക",

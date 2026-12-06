@@ -52,6 +52,10 @@ vi.mock('@/lib/site/store', () => ({ siteLayoutState: vi.fn(async () => null) })
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => 't1'), FLAGSHIP_TENANT_ID: 'flagship-id' }))
 vi.mock('@/lib/tenancy/forms-host', () => ({ businessHostForHost: vi.fn(() => 'acme.business.example.com') }))
 vi.mock('@/lib/shipping/delivery-settings', () => ({ getDeliverySettings: vi.fn(async () => ({ freeThreshold: 999 })) }))
+// The built-in About copy comes from the catalog: the key shows which line was asked for.
+vi.mock('next-intl/server', () => ({
+  getTranslations: vi.fn(async (ns: string) => (key: string, v?: Record<string, unknown>) => `${ns}.${key}${v?.storeName ? `(${v.storeName})` : ''}`),
+}))
 
 import {
   resolvePageSections,
@@ -221,6 +225,38 @@ describe('loadSectionData', () => {
     const data = await loadSectionData([section({ type: 'hero' })])
     expect(data.businessLandingUrl).toBe('/business')
     expect(data.businessSignupUrl).toBe('/business/signup')
+  })
+})
+
+describe('loadSectionData in the visitor language', () => {
+  it("serves the flagship's built-in figures and story from the catalog", async () => {
+    const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
+    vi.mocked(resolveTenantId).mockResolvedValueOnce('flagship-id')
+    const data = await loadSectionData([section({ type: 'about' })])
+    expect(data.stats).toEqual([
+      { value: '10+', label: 'storefront.home.about.years' },
+      { value: '1000+', label: 'storefront.home.about.customers' },
+    ])
+    expect(data.aboutCopy).toBe('storefront.home.about.story(My Store)')
+  })
+
+  it("keeps a store's own figures and story, and gives a tenant without any no flagship figures", async () => {
+    const { getStorefrontContent } = await import('@/lib/catalog/site-controls')
+    vi.mocked(getStorefrontContent).mockResolvedValueOnce({ aboutCopy: 'We bake.', statsJson: '[{"value":"5","label":"Ovens"}]' } as never)
+    const own = await loadSectionData([section({ type: 'about' })])
+    expect(own.stats).toEqual([{ value: '5', label: 'Ovens' }])
+    expect(own.aboutCopy).toBe('We bake.')
+    expect((await loadSectionData([section({ type: 'about' })])).stats).toEqual([])
+  })
+
+  it('translates the legacy category hero by category name', async () => {
+    contentLocale.mockResolvedValueOnce('hi')
+    planDataNeeds.mockReturnValue({ heroSlides: true } as never)
+    queryMany.mockImplementation((async (sql: string) =>
+      String(sql).includes('FROM categories') ? [{ id: 'c1', name: 'Kitchen', slug: 'kitchen', hero_image_mobile: null, hero_image_desktop: null }] : []) as never)
+    await loadSectionData([section({ type: 'hero' })])
+    const { localizeRows } = await import('@/lib/i18n/content/overlay')
+    expect(localizeRows).toHaveBeenCalledWith([expect.objectContaining({ id: 'c1', name: 'Kitchen' })], 'hi', [{ entity: 'category', fields: ['name'] }])
   })
 })
 
