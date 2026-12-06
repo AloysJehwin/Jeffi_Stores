@@ -1,7 +1,8 @@
 #!/bin/bash
 # CloudFront's origin-facing addresses (AWS ip-ranges.json, service CLOUDFRONT_ORIGIN_FACING) against the manifests:
-# the `cf-only` allow list in 30-edge.yaml and the forwarded-header trustedIPs in 10-traefik.yaml and the Azure
-# overlay's copy of it.
+# the `cf-only` allow list in 30-edge.yaml (defined, not on any chain yet) and the forwarded-header trustedIPs in
+# 10-traefik.yaml and the Azure overlay's copy of it. The trustedIPs are in force: a prefix missing there means that
+# edge's X-Forwarded-For is not believed and its viewers share one rate-limit budget.
 #
 #   check  fails if an AWS origin-facing prefix is not inside one of the lists: that edge would get 403 from cf-only and
 #          its X-Forwarded-For would not be believed. A list wider than AWS's only reports a count; the manifests hold

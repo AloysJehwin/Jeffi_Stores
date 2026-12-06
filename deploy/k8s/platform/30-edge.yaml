@@ -92,8 +92,9 @@ spec:
   forwardingTimeouts: { dialTimeout: 5s, responseHeaderTimeout: 300s, idleConnTimeout: 4s }
 ---
 # Per client address and per route: rate = requests a second (average, burst), inflight = at once.
-# -cf variants are for the CloudFront origin routes: the viewer address is the last X-Forwarded-For entry, and cf-only
-# (below) comes first in their class chains.
+# -cf variants are for the CloudFront origin routes (apex, www and forms; gen-routes.ts): the viewer address is the
+# last X-Forwarded-For entry, which Traefik keeps only from CloudFront's addresses (10-traefik.yaml trustedIPs). From any
+# other source the header is dropped and the key is empty: one shared budget per route, as with a masqueraded address.
 # The others use the connection's address.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -292,11 +293,11 @@ spec:
     stsIncludeSubdomains: true
     stsPreload: true
 ---
-# The CloudFront origin lock, first in every -cf class: only CloudFront's addresses (the list 10-traefik.yaml trusts;
-# deploy/aws/edge/cloudfront-ranges.sh check compares it with AWS's) get through, anything else gets 403. It tests the
-# connection's own address, so Traefik must see real client addresses: behind k3s ServiceLB, which masquerades to a pod
-# address, it would 403 CloudFront as well. The -cf classes serve the plain-HTTP origin route on :80 and CloudFront
-# connects over HTTPS today, so this closes :80 for those hosts and no more (deploy/aws/edge/README.md, Origin lock).
+# NOT attached to any chain. A CloudFront-only allow list (the list 10-traefik.yaml trusts; deploy/aws/edge/
+# cloudfront-ranges.sh check compares it with AWS's), kept for later. It tests the connection's own address, so it may
+# go first in the -cf class chains only after the core Traefik's access log shows real CloudFront source addresses:
+# behind k3s ServiceLB, which masquerades to a pod address, it would 403 CloudFront itself. The origin lock in force is
+# the app's X-Jeffi-Edge check (EDGE_ORIGIN_ENFORCE; deploy/aws/edge/README.md).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: cf-only, namespace: jeffi-edge }
@@ -342,7 +343,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: class-static-cf, namespace: jeffi-edge }
 spec:
-  chain: { middlewares: [{ name: cf-only }, { name: rate-static-cf }, { name: inflight-static-cf }, { name: retry }, { name: compress }, { name: security-headers }] }
+  chain: { middlewares: [{ name: rate-static-cf }, { name: inflight-static-cf }, { name: retry }, { name: compress }, { name: security-headers }] }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -354,7 +355,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: class-page-cf, namespace: jeffi-edge }
 spec:
-  chain: { middlewares: [{ name: cf-only }, { name: rate-page-cf }, { name: inflight-page-cf }, { name: circuit-breaker }, { name: compress }] }
+  chain: { middlewares: [{ name: rate-page-cf }, { name: inflight-page-cf }, { name: circuit-breaker }, { name: compress }] }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -366,7 +367,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: class-page-get-cf, namespace: jeffi-edge }
 spec:
-  chain: { middlewares: [{ name: cf-only }, { name: rate-page-cf }, { name: inflight-page-cf }, { name: circuit-breaker }, { name: retry }, { name: compress }] }
+  chain: { middlewares: [{ name: rate-page-cf }, { name: inflight-page-cf }, { name: circuit-breaker }, { name: retry }, { name: compress }] }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -378,7 +379,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: class-admin-cf, namespace: jeffi-edge }
 spec:
-  chain: { middlewares: [{ name: cf-only }, { name: rate-admin-cf }, { name: inflight-admin-cf }, { name: circuit-breaker }] }
+  chain: { middlewares: [{ name: rate-admin-cf }, { name: inflight-admin-cf }, { name: circuit-breaker }] }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -390,7 +391,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: class-auth-cf, namespace: jeffi-edge }
 spec:
-  chain: { middlewares: [{ name: cf-only }, { name: rate-auth-cf }, { name: inflight-auth-cf }, { name: body-auth }, { name: circuit-breaker }] }
+  chain: { middlewares: [{ name: rate-auth-cf }, { name: inflight-auth-cf }, { name: body-auth }, { name: circuit-breaker }] }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -402,7 +403,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: class-webhook-cf, namespace: jeffi-edge }
 spec:
-  chain: { middlewares: [{ name: cf-only }, { name: rate-webhook-cf }, { name: inflight-webhook-cf }, { name: body-webhook }] }
+  chain: { middlewares: [{ name: rate-webhook-cf }, { name: inflight-webhook-cf }, { name: body-webhook }] }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
