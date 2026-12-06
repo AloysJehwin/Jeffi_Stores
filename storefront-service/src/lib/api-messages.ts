@@ -1,26 +1,12 @@
-// Customer-facing API routes answer in English (store-core and the routes share these texts), so each route is wrapped
-// to translate its JSON `error`, success `message` and per-field `fields` texts by exact text. An unknown text passes
-// through; non-JSON bodies are never read.
-// i18n-keys: common.apiErrors.*
-// i18n-keys: common.apiMessages.*
-// i18n-keys: auth.errors.business.*
-// i18n-keys: account.errors.sessions.*
-// i18n-keys: account.errors.notifications.*
-// i18n-keys: account.errors.aiAssistant.*
-// i18n-keys: account.errors.businessHome.*
-// i18n-keys: account.errors.quotes.*
-// i18n-keys: account.errors.vault.*
-// i18n-keys: ui.chat.errors.*
-// i18n-keys: portal.errors.forms.*
-// i18n-keys: storefront.errors.reviews.*
-// i18n-keys: storefront.errors.legal.*
+// Customer routes answer in English; each is wrapped to put its JSON `error`, `message` and `fields` texts into the
+// visitor's language by exact text. Unknown texts pass through; non-JSON bodies are never read.
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
 const MESSAGES: Record<string, string> = {
-  Unauthorized: 'common.apiErrors.unauthorized',
+  Unauthorized: 'common.apiErrors.unauthorized', // i18n-keys: common.apiErrors.*
   Forbidden: 'common.apiErrors.forbidden',
   'Not found': 'common.apiErrors.notFound',
   'Internal server error': 'common.apiErrors.internalError',
@@ -47,14 +33,14 @@ const MESSAGES: Record<string, string> = {
   'Write a message or attach a file': 'common.apiErrors.fields.messageOrFile',
   'At least one field must be provided': 'common.apiErrors.fields.atLeastOne',
 
-  'Login successful': 'common.apiMessages.loginSuccessful',
+  'Login successful': 'common.apiMessages.loginSuccessful', // i18n-keys: common.apiMessages.*
   'Logged out successfully': 'common.apiMessages.loggedOut',
   'Account created successfully': 'common.apiMessages.accountCreated',
   'Business account created successfully': 'common.apiMessages.businessAccountCreated',
   'OTP sent': 'common.apiMessages.otpSent',
   'Mobile number verified': 'common.apiMessages.mobileVerified',
 
-  'idToken or accessToken required': 'auth.errors.business.tokenRequired',
+  'idToken or accessToken required': 'auth.errors.business.tokenRequired', // i18n-keys: auth.errors.business.*
   'No business account found. Please sign up.': 'auth.errors.business.noAccount',
   'All fields are required': 'auth.errors.business.allFieldsRequired',
   'A business account with this email already exists': 'auth.errors.business.accountExists',
@@ -74,14 +60,14 @@ const MESSAGES: Record<string, string> = {
   'Too many failed attempts. Please request a new OTP.': 'auth.errors.otpTooManyAttempts',
   'Invalid OTP. Please try again.': 'auth.errors.otpInvalid',
 
-  'Session not found': 'account.errors.sessions.notFound',
-  'Notification not found': 'account.errors.notifications.notFound',
-  'Invalid signal': 'account.errors.aiAssistant.invalidSignal',
+  'Session not found': 'account.errors.sessions.notFound', // i18n-keys: account.errors.sessions.*
+  'Notification not found': 'account.errors.notifications.notFound', // i18n-keys: account.errors.notifications.*
+  'Invalid signal': 'account.errors.aiAssistant.invalidSignal', // i18n-keys: account.errors.aiAssistant.*
   'aiQueryId is required': 'account.errors.aiAssistant.queryIdRequired',
   'AI query not found': 'account.errors.aiAssistant.queryNotFound',
-  'Failed to load your business home': 'account.errors.businessHome.loadFailed',
+  'Failed to load your business home': 'account.errors.businessHome.loadFailed', // i18n-keys: account.errors.businessHome.*
 
-  'Account pending approval': 'account.errors.quotes.pendingApproval',
+  'Account pending approval': 'account.errors.quotes.pendingApproval', // i18n-keys: account.errors.quotes.*
   'At least one item is required': 'account.errors.quotes.itemRequired',
   'Cannot edit this quote': 'account.errors.quotes.cannotEdit',
   'Cannot message on a closed quote': 'account.errors.quotes.closed',
@@ -92,12 +78,12 @@ const MESSAGES: Record<string, string> = {
   'Only rejected RFQs can be resubmitted': 'account.errors.quotes.onlyRejectedResubmit',
   'Source RFQ has no items': 'account.errors.quotes.noItems',
 
-  'Invalid file': 'account.errors.vault.invalidFile',
+  'Invalid file': 'account.errors.vault.invalidFile', // i18n-keys: account.errors.vault.*
   'Download not available': 'account.errors.vault.downloadUnavailable',
   'Failed to open file': 'account.errors.vault.openFailed',
   'Invalid productId': 'account.errors.vault.invalidProduct',
 
-  'Could not start the chat': 'ui.chat.errors.startFailed',
+  'Could not start the chat': 'ui.chat.errors.startFailed', // i18n-keys: ui.chat.errors.*
   'Only closing a chat is supported': 'ui.chat.errors.onlyClose',
   'This chat is closed': 'ui.chat.errors.closed',
   'Attachment not found': 'ui.chat.errors.attachmentNotFound',
@@ -106,7 +92,7 @@ const MESSAGES: Record<string, string> = {
   'Upload failed': 'ui.chat.errors.uploadFailed',
   'Unsupported language': 'ui.chat.errors.unsupportedLanguage',
 
-  'Form not found': 'portal.errors.forms.notFound',
+  'Form not found': 'portal.errors.forms.notFound', // i18n-keys: portal.errors.forms.*
   'This form is no longer accepting submissions': 'portal.errors.forms.closed',
   'Invalid form data': 'portal.errors.forms.invalidData',
   'A valid email address is required': 'portal.errors.forms.emailRequired',
@@ -115,12 +101,12 @@ const MESSAGES: Record<string, string> = {
   'This email has already submitted a review for this form': 'portal.errors.forms.alreadySubmitted',
   'Failed to upload screenshot, please try again': 'portal.errors.forms.uploadFailed',
 
-  'Invalid rating': 'storefront.errors.reviews.invalidRating',
+  'Invalid rating': 'storefront.errors.reviews.invalidRating', // i18n-keys: storefront.errors.reviews.*
   'Comment required': 'storefront.errors.reviews.commentRequired',
   'Token expired or invalid': 'storefront.errors.reviews.tokenExpired',
   'Already reviewed': 'storefront.errors.reviews.alreadyReviewed',
 
-  'Failed to generate PDF': 'storefront.errors.legal.pdfFailed',
+  'Failed to generate PDF': 'storefront.errors.legal.pdfFailed', // i18n-keys: storefront.errors.legal.*
 }
 
 const PATTERNS: [RegExp, string, string[]][] = [
