@@ -29,6 +29,7 @@ export function packingAttention(s: PackingSnapshot, handlingDays: number): Atte
       key: 'late',
       severity: 'critical',
       title: `${s.late} ${s.late === 1 ? 'order is' : 'orders are'} past the ${handlingDays}-day dispatch window`,
+      i18n: { title: 'packing.late.title', params: { count: s.late, days: handlingDays } },
       href: '/admin/orders?tab=list&status=processing',
     })
   if (s.toPack)
@@ -36,6 +37,7 @@ export function packingAttention(s: PackingSnapshot, handlingDays: number): Atte
       key: 'to_pack',
       severity: 'info',
       title: `${s.toPack} ${s.toPack === 1 ? 'order' : 'orders'} to pack and ship`,
+      i18n: { title: 'packing.toPack.title', params: { count: s.toPack } },
       href: '/admin/orders?tab=list&status=confirmed',
     })
   return out

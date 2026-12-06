@@ -127,6 +127,7 @@ export function customerAttention(
       severity: 'warning',
       title: `${state.flagged} flagged customer${state.flagged === 1 ? '' : 's'}`,
       sub: 'Review before their next order ships.',
+      i18n: { title: 'customers.flagged.title', sub: 'customers.flagged.sub', params: { count: state.flagged } },
       href: filteredHref('/admin/customers', { status: 'flagged' }, query),
     })
   if (state.new_no_order)
@@ -135,6 +136,7 @@ export function customerAttention(
       severity: 'info',
       title: `${state.new_no_order} account${state.new_no_order === 1 ? '' : 's'} from the last 30 days without an order`,
       sub: 'A welcome coupon or follow-up can convert them.',
+      i18n: { title: 'customers.newNoOrder.title', sub: 'customers.newNoOrder.sub', params: { count: state.new_no_order } },
       href: filteredHref('/admin/customers', { segment: 'lead' }, query),
     })
   if (cur.guest_share != null && cur.guest_share > HIGH_GUEST_SHARE && cur.account_orders + cur.guest_orders >= 10)
@@ -143,12 +145,14 @@ export function customerAttention(
       severity: 'info',
       title: `${(cur.guest_share * 100).toFixed(0)}% of orders came from guests`,
       sub: 'Guests cannot be reached by loyalty or campaigns.',
+      i18n: { title: 'customers.guests.title', sub: 'customers.guests.sub', params: { percent: (cur.guest_share * 100).toFixed(0) } },
     })
   if (prev.new_accounts >= 10 && cur.new_accounts < prev.new_accounts * 0.5)
     out.push({
       key: 'signups_drop',
       severity: 'warning',
       title: `New accounts fell from ${prev.new_accounts} to ${cur.new_accounts}`,
+      i18n: { title: 'customers.signupsDrop.title', params: { from: prev.new_accounts, to: cur.new_accounts } },
     })
   return out
 }

@@ -77,6 +77,7 @@ export function delhiveryAttention(s: DelhiverySnapshot): AttentionItem[] {
       severity: 'critical',
       title: `${pl(s.ndr, 'shipment')} with a failed delivery attempt`,
       sub: 'Contact the customer before the courier returns it',
+      i18n: { title: 'delhivery.ndr.title', sub: 'delhivery.ndr.sub', params: { count: s.ndr } },
       href: '/admin/orders?tab=list&shipment_status=delivery_attempted',
     })
   if (s.failedPickups || s.missedPickups)
@@ -85,6 +86,7 @@ export function delhiveryAttention(s: DelhiverySnapshot): AttentionItem[] {
       severity: 'critical',
       title: `${pl(s.failedPickups + s.missedPickups, 'pickup request')} failed or missed`,
       sub: s.missedPickups ? `${s.missedPickups} still pending after the pickup date` : undefined,
+      i18n: { title: 'delhivery.pickups.title', sub: s.missedPickups ? 'delhivery.pickups.sub' : undefined, params: { count: s.failedPickups + s.missedPickups, missed: s.missedPickups } },
       href: '/admin/delhivery?tab=pickups',
     })
   if (s.awaitingPickupStale)
@@ -92,6 +94,7 @@ export function delhiveryAttention(s: DelhiverySnapshot): AttentionItem[] {
       key: 'awaiting_pickup',
       severity: 'warning',
       title: `${pl(s.awaitingPickupStale, 'shipment')} with an AWB but no pickup request for over a day`,
+      i18n: { title: 'delhivery.awaitingPickup.title', params: { count: s.awaitingPickupStale } },
       href: '/admin/delhivery?tab=pickups',
     })
   if (s.overdue)
@@ -99,6 +102,7 @@ export function delhiveryAttention(s: DelhiverySnapshot): AttentionItem[] {
       key: 'overdue',
       severity: 'warning',
       title: `${pl(s.overdue, 'shipment')} in transit past the promised date`,
+      i18n: { title: 'delhivery.overdue.title', params: { count: s.overdue } },
       href: '/admin/orders?tab=list&shipment_status=in_transit',
     })
   if (s.codStale)
@@ -106,6 +110,7 @@ export function delhiveryAttention(s: DelhiverySnapshot): AttentionItem[] {
       key: 'cod_stale',
       severity: 'warning',
       title: `${pl(s.codStale, 'COD order')} collected over ${COD_STALE_DAYS} days ago and not remitted`,
+      i18n: { title: 'delhivery.codStale.title', params: { count: s.codStale, days: COD_STALE_DAYS } },
       href: '/admin/orders?tab=list&cod_pending=true',
     })
   if (s.weightDisputes)
@@ -114,6 +119,7 @@ export function delhiveryAttention(s: DelhiverySnapshot): AttentionItem[] {
       severity: 'info',
       title: `${pl(s.weightDisputes, 'shipment')} billed at a higher weight than quoted`,
       sub: 'In the selected period',
+      i18n: { title: 'delhivery.weight.title', sub: 'delhivery.weight.sub', params: { count: s.weightDisputes } },
     })
   return out
 }

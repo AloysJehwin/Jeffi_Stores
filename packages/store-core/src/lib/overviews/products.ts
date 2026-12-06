@@ -256,6 +256,7 @@ export function productAttention(
           .slice(0, 3)
           .map(p => p.name)
           .join(', ') + (sellersOut.length > 3 ? ` and ${sellersOut.length - 3} more` : ''),
+      i18n: { title: 'products.sellersOut.title', sub: 'products.sellersOut.sub', params: { count: sellersOut.length, names: sellersOut.slice(0, 3).map(p => p.name).join(', '), more: Math.max(0, sellersOut.length - 3) } },
       href: '/admin/products?tab=list&stock=out',
     })
   if (h.no_price)
@@ -264,6 +265,7 @@ export function productAttention(
       severity: 'critical',
       title: `${plural(h.no_price, 'active product')} with no price`,
       sub: 'Shoppers cannot buy them',
+      i18n: { title: 'products.noPrice.title', sub: 'products.noPrice.sub', params: { count: h.no_price } },
       href: '/admin/products?tab=overview#health',
     })
   const tax = Math.max(h.no_hsn, h.no_gst)
@@ -273,6 +275,7 @@ export function productAttention(
       severity: 'warning',
       title: `${plural(tax, 'active product')} missing HSN code or GST rate`,
       sub: `${h.no_hsn} without HSN, ${h.no_gst} without GST rate; needed on GST invoices`,
+      i18n: { title: 'products.noTax.title', sub: 'products.noTax.sub', params: { count: tax, hsn: h.no_hsn, gst: h.no_gst } },
       href: '/admin/products?tab=overview#health',
     })
   if (h.no_image)
@@ -280,6 +283,7 @@ export function productAttention(
       key: 'no_image',
       severity: 'warning',
       title: `${plural(h.no_image, 'active product')} with no image`,
+      i18n: { title: 'products.noImage.title', params: { count: h.no_image } },
       href: '/admin/products?tab=overview#health',
     })
   if (h.no_cost)
@@ -288,6 +292,7 @@ export function productAttention(
       severity: h.active && h.no_cost / h.active > 0.5 ? 'warning' : 'info',
       title: `${plural(h.no_cost, 'active product')} with no cost price`,
       sub: 'Margin cannot be measured for them',
+      i18n: { title: 'products.noCost.title', sub: 'products.noCost.sub', params: { count: h.no_cost } },
       href: '/admin/products?tab=overview#health',
     })
   if (h.no_description)
@@ -295,6 +300,7 @@ export function productAttention(
       key: 'no_description',
       severity: 'info',
       title: `${plural(h.no_description, 'active product')} with no description`,
+      i18n: { title: 'products.noDescription.title', params: { count: h.no_description } },
       href: '/admin/products?tab=overview#health',
     })
   if (neverSold)
@@ -302,6 +308,7 @@ export function productAttention(
       key: 'never_sold',
       severity: 'info',
       title: `${plural(neverSold, 'product')} listed over 30 days and never sold`,
+      i18n: { title: 'products.neverSold.title', params: { count: neverSold } },
       href: '/admin/products?tab=overview#never-sold',
     })
   if (h.out_of_stock)
@@ -309,6 +316,7 @@ export function productAttention(
       key: 'out_of_stock',
       severity: 'info',
       title: `${plural(h.out_of_stock, 'active product')} out of stock`,
+      i18n: { title: 'products.outOfStock.title', params: { count: h.out_of_stock } },
       href: '/admin/products?tab=list&stock=out',
     })
   return out

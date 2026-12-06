@@ -184,6 +184,7 @@ export function couponAttention(state: CouponState, cur: CouponTotals, query = '
       severity: 'warning',
       title: `${state.exhausted} active coupon${state.exhausted === 1 ? ' has' : 's have'} hit the usage limit`,
       sub: 'Customers can no longer apply them; raise the limit or switch them off.',
+      i18n: { title: 'coupons.exhausted.title', sub: 'coupons.exhausted.sub', params: { count: state.exhausted } },
       href: list,
     })
   if (state.expiring)
@@ -191,6 +192,7 @@ export function couponAttention(state: CouponState, cur: CouponTotals, query = '
       key: 'expiring',
       severity: 'warning',
       title: `${state.expiring} coupon${state.expiring === 1 ? '' : 's'} expire within 7 days`,
+      i18n: { title: 'coupons.expiring.title', params: { count: state.expiring } },
       href: list,
     })
   if (state.near_limit)
@@ -198,6 +200,7 @@ export function couponAttention(state: CouponState, cur: CouponTotals, query = '
       key: 'near_limit',
       severity: 'info',
       title: `${state.near_limit} coupon${state.near_limit === 1 ? ' is' : 's are'} past 80% of the usage limit`,
+      i18n: { title: 'coupons.nearLimit.title', params: { count: state.near_limit } },
       href: list,
     })
   if (cur.discount_rate != null && cur.discount_rate > HIGH_DISCOUNT_RATE && cur.redemptions >= 5)
@@ -206,6 +209,7 @@ export function couponAttention(state: CouponState, cur: CouponTotals, query = '
       severity: 'warning',
       title: `Coupons gave away ${(cur.discount_rate * 100).toFixed(1)}% of the price on coupon orders`,
       sub: 'Check the high-value coupons in the top list.',
+      i18n: { title: 'coupons.discountRate.title', sub: 'coupons.discountRate.sub', params: { rate: (cur.discount_rate * 100).toFixed(1) } },
       href: filteredHref('/admin/coupons', { tab: 'list' }, query),
     })
   if (state.unused)
@@ -214,6 +218,7 @@ export function couponAttention(state: CouponState, cur: CouponTotals, query = '
       severity: 'info',
       title: `${state.unused} active coupon${state.unused === 1 ? ' has' : 's have'} never been used in 14+ days`,
       sub: 'Promote them or switch them off.',
+      i18n: { title: 'coupons.unused.title', sub: 'coupons.unused.sub', params: { count: state.unused } },
       href: list,
     })
   if (state.expired_active)
@@ -221,6 +226,7 @@ export function couponAttention(state: CouponState, cur: CouponTotals, query = '
       key: 'expired_active',
       severity: 'info',
       title: `${state.expired_active} expired coupon${state.expired_active === 1 ? ' is' : 's are'} still marked active`,
+      i18n: { title: 'coupons.expiredActive.title', params: { count: state.expired_active } },
       href: list,
     })
   return out

@@ -6717,6 +6717,275 @@
         "title": "{count, plural, one {{count} સક્રિય ફોર્મમાં આ સમયગાળામાં કોઈ સબમિશન આવ્યું નથી} other {{count} સક્રિય ફોર્મમાં આ સમયગાળામાં કોઈ સબમિશન આવ્યું નથી}}",
         "sub": "તાજેતરના ખરીદદારોને સંદેશમાં ફોર્મની લિંક શેર કરો."
       }
+    },
+    "suppliers": {
+      "payablesOverdue": {
+        "title": "₹{amount} ના સપ્લાયર બિલ નિયત તારીખ વટાવી ગયા છે",
+        "sub": "{count, plural, one {{count} બિલ} other {{count} બિલ}}"
+      },
+      "payablesDue": {
+        "sub": "{count, plural, one {{count} બિલ} other {{count} બિલ}}",
+        "title": "આગામી {days} દિવસમાં સપ્લાયરોને ₹{amount} ચૂકવવાના છે"
+      },
+      "poOverdue": {
+        "title": "{count, plural, one {{count} ખરીદ ઓર્ડર અપેક્ષિત તારીખ વટાવી ગયા છે} other {{count} ખરીદ ઓર્ડર અપેક્ષિત તારીખ વટાવી ગયા છે}}",
+        "sub": "તાજેતરનું: {po}, {days} દિવસ મોડું",
+        "subNamed": "તાજેતરનું: {po} ({supplier}), {days} દિવસ મોડું"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ડ્રાફ્ટ PO {days} દિવસથી વધુ સમયથી મોકલાયા નથી} other {{count} ડ્રાફ્ટ PO {days} દિવસથી વધુ સમયથી મોકલાયા નથી}}"
+      }
+    },
+    "agent": {
+      "pending": {
+        "title": "{count, plural, one {{count} એજન્ટ ક્રિયાઓ મંજૂરીની રાહ જોઈ રહી છે} other {{count} એજન્ટ ક્રિયાઓ મંજૂરીની રાહ જોઈ રહી છે}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} મંજૂર થયેલી ક્રિયાઓ આ સમયગાળામાં નિષ્ફળ ગઈ} other {{count} મંજૂર થયેલી ક્રિયાઓ આ સમયગાળામાં નિષ્ફળ ગઈ}}"
+      },
+      "tools": {
+        "title": "{count, plural, one {સમીક્ષા માટે {count} સૂચવેલા ટૂલ} other {સમીક્ષા માટે {count} સૂચવેલા ટૂલ}}"
+      },
+      "errors": {
+        "title": "{percent}% ટૂલ કૉલમાં ભૂલ આવી",
+        "sub": "{calls} માંથી {errors}"
+      }
+    },
+    "campaigns": {
+      "waCap": {
+        "title": "{count, plural, one {{count} WhatsApp ઝુંબેશ સંદેશા Metaની માર્કેટિંગ મર્યાદા (63049) ને કારણે રોકાયા} other {{count} WhatsApp ઝુંબેશ સંદેશા Metaની માર્કેટિંગ મર્યાદા (63049) ને કારણે રોકાયા}}",
+        "sub": "તાજેતરમાં તમારી સાથે ચેટ ન કરી હોય તેવા લોકોને Meta માર્કેટિંગ સંદેશા મર્યાદિત કરે છે; આનું બિલ થયું નથી. તેના બદલે ઇમેઇલ તેમના સુધી પહોંચે છે."
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} ઝુંબેશ WhatsApp/SMS મોકલણી નિષ્ફળ ગઈ} other {{count} ઝુંબેશ WhatsApp/SMS મોકલણી નિષ્ફળ ગઈ}}"
+      },
+      "unsub": {
+        "title": "{name}: {rate}% લોકોએ સબ્સ્ક્રિપ્શન છોડ્યું",
+        "sub": "આવર્તન અને સંદેશ તપાસો."
+      },
+      "bounce": {
+        "title": "{name}: {rate}% બાઉન્સ થયા",
+        "sub": "વધુ બાઉન્સ દરેક ઇમેઇલ માટે મોકલનારની પ્રતિષ્ઠાને નુકસાન પહોંચાડે છે."
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} ચાલુ ઝુંબેશોએ આ સમયગાળામાં કશું મોકલ્યું નથી} other {{count} ચાલુ ઝુંબેશોએ આ સમયગાળામાં કશું મોકલ્યું નથી}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} અને વધુ {more}}}"
+      }
+    },
+    "products": {
+      "sellersOut": {
+        "title": "{count, plural, one {{count} વેચાતા ઉત્પાદનો સ્ટોકમાં નથી} other {{count} વેચાતા ઉત્પાદનો સ્ટોકમાં નથી}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} અને વધુ {more}}}"
+      },
+      "noPrice": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોની કિંમત નથી} other {{count} સક્રિય ઉત્પાદનોની કિંમત નથી}}",
+        "sub": "ખરીદદારો આ ખરીદી શકતા નથી"
+      },
+      "noTax": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોમાં HSN કોડ અથવા GST દર નથી} other {{count} સક્રિય ઉત્પાદનોમાં HSN કોડ અથવા GST દર નથી}}",
+        "sub": "{hsn} માં HSN નથી, {gst} માં GST દર નથી; GST ઇન્વૉઇસ માટે જરૂરી"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોની છબી નથી} other {{count} સક્રિય ઉત્પાદનોની છબી નથી}}"
+      },
+      "noCost": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોની ખરીદ કિંમત નથી} other {{count} સક્રિય ઉત્પાદનોની ખરીદ કિંમત નથી}}",
+        "sub": "આમનું માર્જિન માપી શકાતું નથી"
+      },
+      "noDescription": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોનું વર્ણન નથી} other {{count} સક્રિય ઉત્પાદનોનું વર્ણન નથી}}"
+      },
+      "neverSold": {
+        "title": "{count, plural, one {{count} ઉત્પાદનો 30 દિવસથી વધુ સમયથી લિસ્ટેડ છે અને ક્યારેય વેચાયા નથી} other {{count} ઉત્પાદનો 30 દિવસથી વધુ સમયથી લિસ્ટેડ છે અને ક્યારેય વેચાયા નથી}}"
+      },
+      "outOfStock": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનો સ્ટોકમાં નથી} other {{count} સક્રિય ઉત્પાદનો સ્ટોકમાં નથી}}"
+      }
+    },
+    "customers": {
+      "flagged": {
+        "title": "{count, plural, one {{count} ફ્લેગ કરેલા ગ્રાહકો} other {{count} ફ્લેગ કરેલા ગ્રાહકો}}",
+        "sub": "તેમનો આગામી ઓર્ડર શિપ થાય તે પહેલાં સમીક્ષા કરો."
+      },
+      "newNoOrder": {
+        "title": "{count, plural, one {છેલ્લા 30 દિવસના {count} ખાતામાં કોઈ ઓર્ડર નથી} other {છેલ્લા 30 દિવસના {count} ખાતામાં કોઈ ઓર્ડર નથી}}",
+        "sub": "વેલકમ કૂપન કે ફૉલો-અપ તેમને ગ્રાહક બનાવી શકે છે."
+      },
+      "guests": {
+        "title": "{percent}% ઓર્ડર ગેસ્ટ તરફથી આવ્યા",
+        "sub": "લૉયલ્ટી કે ઝુંબેશ દ્વારા ગેસ્ટ સુધી પહોંચી શકાતું નથી."
+      },
+      "signupsDrop": {
+        "title": "નવા ખાતા {from} થી ઘટીને {to} થયા"
+      }
+    },
+    "scan": {
+      "unscannable": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોમાં બારકોડ કે GTIN નથી} other {{count} સક્રિય ઉત્પાદનોમાં બારકોડ કે GTIN નથી}}",
+        "sub": "આની ઓળખ ફક્ત SKU થી થાય છે"
+      }
+    },
+    "labels": {
+      "noBarcode": {
+        "title": "{count, plural, one {{count} સક્રિય ઉત્પાદનોમાં બારકોડ કે GTIN નથી} other {{count} સક્રિય ઉત્પાદનોમાં બારકોડ કે GTIN નથી}}",
+        "sub": "લેબલ SKU પર પાછા ફરે છે"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} બૅચ {days} દિવસમાં સમાપ્ત થાય છે} other {{count} બૅચ {days} દિવસમાં સમાપ્ત થાય છે}}",
+        "sub": "હજી સ્ટોકમાં છે"
+      }
+    },
+    "programs": {
+      "loyaltyOff": {
+        "title": "લૉયલ્ટી બંધ છે પણ સભ્યો પાસે હજી પૉઇન્ટ છે",
+        "sub": "{points} પૉઇન્ટ રિડીમ કરી શકાતા નથી."
+      },
+      "referralsOff": {
+        "title": "રેફર એન્ડ અર્ન બંધ છે"
+      },
+      "redeemable": {
+        "title": "{count, plural, one {{count} સભ્યો પાસે રિડીમ કરવા જેટલા પૉઇન્ટ છે અને આ સમયગાળામાં કોઈએ રિડીમ કર્યા નથી} other {{count} સભ્યો પાસે રિડીમ કરવા જેટલા પૉઇન્ટ છે અને આ સમયગાળામાં કોઈએ રિડીમ કર્યા નથી}}",
+        "sub": "ઓછામાં ઓછા {min} પૉઇન્ટ; રિમાઇન્ડર ઝુંબેશ તેમને પાછા લાવી શકે છે."
+      },
+      "staleJoined": {
+        "title": "{count, plural, one {{count} રેફર થયેલા સાઇનઅપે {days} દિવસમાં ઓર્ડર કર્યો નથી} other {{count} રેફર થયેલા સાઇનઅપે {days} દિવસમાં ઓર્ડર કર્યો નથી}}"
+      },
+      "rejected": {
+        "title": "{count, plural, one {{count} રેફરલ આ સમયગાળામાં નકારાયા} other {{count} રેફરલ આ સમયગાળામાં નકારાયા}}"
+      },
+      "reversals": {
+        "title": "જારી કરેલા {issued} પૉઇન્ટમાંથી {reversed} પૉઇન્ટ રિવર્સ થયા",
+        "sub": "વધુ રિવર્સલનો અર્થ સામાન્ય રીતે ઘણા ઓર્ડર રદ કે પરત થયા છે."
+      }
+    },
+    "packing": {
+      "late": {
+        "title": "{count, plural, one {{count} ઓર્ડર {days} દિવસની ડિસ્પેચ મર્યાદા વટાવી ગયા છે} other {{count} ઓર્ડર {days} દિવસની ડિસ્પેચ મર્યાદા વટાવી ગયા છે}}"
+      },
+      "toPack": {
+        "title": "{count, plural, one {{count} ઓર્ડર પૅક કરીને મોકલવાના છે} other {{count} ઓર્ડર પૅક કરીને મોકલવાના છે}}"
+      }
+    },
+    "coupons": {
+      "exhausted": {
+        "title": "{count, plural, one {{count} સક્રિય કૂપન ઉપયોગ મર્યાદાએ પહોંચ્યા છે} other {{count} સક્રિય કૂપન ઉપયોગ મર્યાદાએ પહોંચ્યા છે}}",
+        "sub": "ગ્રાહકો હવે આ લાગુ કરી શકતા નથી; મર્યાદા વધારો અથવા બંધ કરો."
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} કૂપન 7 દિવસમાં સમાપ્ત થાય છે} other {{count} કૂપન 7 દિવસમાં સમાપ્ત થાય છે}}"
+      },
+      "nearLimit": {
+        "title": "{count, plural, one {{count} કૂપન ઉપયોગ મર્યાદાના 80% વટાવી ગયા છે} other {{count} કૂપન ઉપયોગ મર્યાદાના 80% વટાવી ગયા છે}}"
+      },
+      "discountRate": {
+        "title": "કૂપન ઓર્ડર પર કૂપનોએ કિંમતના {rate}% છૂટ આપી",
+        "sub": "ટોચની યાદીમાં વધુ મૂલ્યના કૂપન તપાસો."
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} સક્રિય કૂપન 14+ દિવસથી ક્યારેય વપરાયા નથી} other {{count} સક્રિય કૂપન 14+ દિવસથી ક્યારેય વપરાયા નથી}}",
+        "sub": "આનો પ્રચાર કરો અથવા બંધ કરો."
+      },
+      "expiredActive": {
+        "title": "{count, plural, one {{count} સમાપ્ત કૂપન હજી સક્રિય તરીકે ચિહ્નિત છે} other {{count} સમાપ્ત કૂપન હજી સક્રિય તરીકે ચિહ્નિત છે}}"
+      }
+    },
+    "team": {
+      "mfa": {
+        "title": "{count, plural, one {{count} સક્રિય સભ્યો પાસે ટુ-ફેક્ટર સાઇન-ઇન નથી} other {{count} સક્રિય સભ્યો પાસે ટુ-ફેક્ટર સાઇન-ઇન નથી}}"
+      },
+      "certs": {
+        "title": "{count, plural, one {{count} પ્રમાણપત્ર {days} દિવસમાં સમાપ્ત થાય છે} other {{count} પ્રમાણપત્ર {days} દિવસમાં સમાપ્ત થાય છે}}",
+        "sub": "સમાપ્ત થાય તે પહેલાં ફરી જારી કરો, નહીં તો સભ્ય લૉક થઈ જશે"
+      },
+      "recovery": {
+        "title": "{count, plural, one {{count} સભ્યો પાસે 3 થી ઓછા રિકવરી કોડ બાકી છે} other {{count} સભ્યો પાસે 3 થી ઓછા રિકવરી કોડ બાકી છે}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} સક્રિય સભ્યો {days} દિવસથી સાઇન ઇન થયા નથી} other {{count} સક્રિય સભ્યો {days} દિવસથી સાઇન ઇન થયા નથી}}",
+        "sub": "વપરાશમાં ન હોય તેવા ખાતા નિષ્ક્રિય કરવાનું વિચારો"
+      }
+    },
+    "cashSale": {
+      "cancelled": {
+        "title": "{count, plural, one {આ સમયગાળામાં {count} રોકડ વેચાણ રદ થયા} other {આ સમયગાળામાં {count} રોકડ વેચાણ રદ થયા}}",
+        "sub": "₹{amount} રિવર્સ કર્યા",
+        "subRate": "₹{amount} રિવર્સ કર્યા, બિલના {rate}%"
+      },
+      "unlinked": {
+        "title": "{count, plural, one {{count} લાઇન કૅટલૉગ ઉત્પાદન વિના વેચાઈ} other {{count} લાઇન કૅટલૉગ ઉત્પાદન વિના વેચાઈ}}",
+        "sub": "₹{amount} સ્ટૉક સામે ટ્રૅક થયા નથી"
+      }
+    },
+    "tasks": {
+      "overdue": {
+        "title": "{count, plural, one {{count} કાર્ય મુદત વટાવી ગયા છે} other {{count} કાર્ય મુદત વટાવી ગયા છે}}",
+        "sub": "{urgent} ઉચ્ચ અથવા તાત્કાલિક"
+      },
+      "dueToday": {
+        "title": "{count, plural, one {{count} કાર્ય આજે બાકી છે} other {{count} કાર્ય આજે બાકી છે}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} ખુલ્લા કાર્યોમાં કોઈ સોંપાયેલ નથી} other {{count} ખુલ્લા કાર્યોમાં કોઈ સોંપાયેલ નથી}}"
+      }
+    },
+    "returns": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} રિટર્ન 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે} other {{count} રિટર્ન 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} રિટર્ન મંજૂરીની રાહ જુએ છે} other {{count} રિટર્ન મંજૂરીની રાહ જુએ છે}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} રિટર્ન મળ્યા છે અને તપાસની રાહ જુએ છે} other {{count} રિટર્ન મળ્યા છે અને તપાસની રાહ જુએ છે}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} રિટર્નની તપાસ થઈ પણ બંધ થયા નથી} other {{count} રિટર્નની તપાસ થઈ પણ બંધ થયા નથી}}",
+        "sub": "બંધ કરવા માટે રિફંડ આપો"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} રિટર્ન મંજૂર થયા પણ રિટર્ન પિકઅપ બુક થયું નથી} other {{count} રિટર્ન મંજૂર થયા પણ રિટર્ન પિકઅપ બુક થયું નથી}}"
+      }
+    },
+    "replacements": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} રિપ્લેસમેન્ટ 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે} other {{count} રિપ્લેસમેન્ટ 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} રિપ્લેસમેન્ટ મંજૂરીની રાહ જુએ છે} other {{count} રિપ્લેસમેન્ટ મંજૂરીની રાહ જુએ છે}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} રિપ્લેસમેન્ટ મળ્યા છે અને તપાસની રાહ જુએ છે} other {{count} રિપ્લેસમેન્ટ મળ્યા છે અને તપાસની રાહ જુએ છે}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} રિપ્લેસમેન્ટની તપાસ થઈ પણ બંધ થયા નથી} other {{count} રિપ્લેસમેન્ટની તપાસ થઈ પણ બંધ થયા નથી}}",
+        "sub": "બંધ કરવા માટે રિપ્લેસમેન્ટ મોકલો"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} રિપ્લેસમેન્ટ મંજૂર થયા પણ રિટર્ન પિકઅપ બુક થયું નથી} other {{count} રિપ્લેસમેન્ટ મંજૂર થયા પણ રિટર્ન પિકઅપ બુક થયું નથી}}"
+      }
+    },
+    "delhivery": {
+      "ndr": {
+        "title": "{count, plural, one {{count} શિપમેન્ટમાં ડિલિવરીનો પ્રયાસ નિષ્ફળ ગયો} other {{count} શિપમેન્ટમાં ડિલિવરીનો પ્રયાસ નિષ્ફળ ગયો}}",
+        "sub": "કુરિયર પરત મોકલે તે પહેલાં ગ્રાહકનો સંપર્ક કરો"
+      },
+      "pickups": {
+        "title": "{count, plural, one {{count} પિકઅપ વિનંતી નિષ્ફળ ગઈ અથવા ચૂકી ગઈ} other {{count} પિકઅપ વિનંતી નિષ્ફળ ગઈ અથવા ચૂકી ગઈ}}",
+        "sub": "{missed} પિકઅપ તારીખ પછી પણ બાકી છે"
+      },
+      "awaitingPickup": {
+        "title": "{count, plural, one {{count} શિપમેન્ટમાં AWB છે પણ એક દિવસથી વધુ સમયથી પિકઅપ વિનંતી નથી} other {{count} શિપમેન્ટમાં AWB છે પણ એક દિવસથી વધુ સમયથી પિકઅપ વિનંતી નથી}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} શિપમેન્ટ વચન આપેલી તારીખ પછી પણ રસ્તામાં છે} other {{count} શિપમેન્ટ વચન આપેલી તારીખ પછી પણ રસ્તામાં છે}}"
+      },
+      "codStale": {
+        "title": "{count, plural, one {{count} COD ઓર્ડર {days} દિવસથી વધુ પહેલાં વસૂલ થયા પણ જમા થયા નથી} other {{count} COD ઓર્ડર {days} દિવસથી વધુ પહેલાં વસૂલ થયા પણ જમા થયા નથી}}"
+      },
+      "weight": {
+        "title": "{count, plural, one {{count} શિપમેન્ટનું બિલ જણાવેલા કરતાં વધુ વજન પર થયું} other {{count} શિપમેન્ટનું બિલ જણાવેલા કરતાં વધુ વજન પર થયું}}",
+        "sub": "પસંદ કરેલા સમયગાળામાં"
+      }
     }
   }
 }

@@ -138,6 +138,11 @@ export function cashSaleAttention(a: {
       severity: cancelRate != null && cancelRate >= CANCEL_RATE_WARN ? 'warning' : 'info',
       title: `${cancelled} cash sale${cancelled === 1 ? '' : 's'} cancelled in this period`,
       sub: `₹${Math.round(cancelledValue).toLocaleString('en-IN')} reversed${cancelRate != null ? `, ${(cancelRate * 100).toFixed(1)}% of bills` : ''}`,
+      i18n: {
+        title: 'cashSale.cancelled.title',
+        sub: cancelRate != null ? 'cashSale.cancelled.subRate' : 'cashSale.cancelled.sub',
+        params: { count: cancelled, amount: Math.round(cancelledValue).toLocaleString('en-IN'), rate: cancelRate != null ? (cancelRate * 100).toFixed(1) : '' },
+      },
       href: '/admin/cash-sale?tab=list&payment=cancelled',
     })
   if (a.unlinkedLines)
@@ -146,6 +151,7 @@ export function cashSaleAttention(a: {
       severity: 'info',
       title: `${a.unlinkedLines} line${a.unlinkedLines === 1 ? '' : 's'} sold without a catalogue product`,
       sub: `₹${Math.round(a.unlinkedAmount).toLocaleString('en-IN')} not tracked against stock`,
+      i18n: { title: 'cashSale.unlinked.title', sub: 'cashSale.unlinked.sub', params: { count: a.unlinkedLines, amount: Math.round(a.unlinkedAmount).toLocaleString('en-IN') } },
     })
   return out
 }

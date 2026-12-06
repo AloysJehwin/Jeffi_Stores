@@ -26,6 +26,7 @@ export function teamAttention(s: TeamSnapshot): AttentionItem[] {
       key: 'mfa',
       severity: 'critical',
       title: `${plural(s.no_mfa, 'active member')} without two-factor sign-in`,
+      i18n: { title: 'team.mfa.title', params: { count: s.no_mfa } },
       href: '/admin/team?view=list',
     })
   if (s.certs_expiring)
@@ -34,6 +35,7 @@ export function teamAttention(s: TeamSnapshot): AttentionItem[] {
       severity: 'warning',
       title: `${plural(s.certs_expiring, 'certificate')} expiring within ${CERT_SOON_DAYS} days`,
       sub: 'Reissue before it lapses or the member is locked out',
+      i18n: { title: 'team.certs.title', sub: 'team.certs.sub', params: { count: s.certs_expiring, days: CERT_SOON_DAYS } },
       href: '/admin/team?view=list',
     })
   if (s.low_recovery)
@@ -41,6 +43,7 @@ export function teamAttention(s: TeamSnapshot): AttentionItem[] {
       key: 'recovery',
       severity: 'warning',
       title: `${plural(s.low_recovery, 'member')} with fewer than 3 recovery codes left`,
+      i18n: { title: 'team.recovery.title', params: { count: s.low_recovery } },
       href: '/admin/team?view=list',
     })
   if (s.idle)
@@ -49,6 +52,7 @@ export function teamAttention(s: TeamSnapshot): AttentionItem[] {
       severity: 'info',
       title: `${plural(s.idle, 'active member')} not signed in for ${IDLE_DAYS} days`,
       sub: 'Consider deactivating unused accounts',
+      i18n: { title: 'team.idle.title', sub: 'team.idle.sub', params: { count: s.idle, days: IDLE_DAYS } },
       href: '/admin/team?view=list',
     })
   return out

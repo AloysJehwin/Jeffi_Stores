@@ -21,6 +21,7 @@ export function labelsAttention(s: LabelsSnapshot): AttentionItem[] {
       severity: 'warning',
       title: `${s.expiringBatches} ${s.expiringBatches === 1 ? 'batch expires' : 'batches expire'} within ${EXPIRY_WINDOW_DAYS} days`,
       sub: 'Still in stock',
+      i18n: { title: 'labels.expiring.title', sub: 'labels.expiring.sub', params: { count: s.expiringBatches, days: EXPIRY_WINDOW_DAYS } },
       href: '/admin/inventory',
     })
   if (s.noBarcode)
@@ -29,6 +30,7 @@ export function labelsAttention(s: LabelsSnapshot): AttentionItem[] {
       severity: 'info',
       title: `${s.noBarcode} active ${s.noBarcode === 1 ? 'product has' : 'products have'} no barcode or GTIN`,
       sub: 'Labels fall back to the SKU',
+      i18n: { title: 'labels.noBarcode.title', sub: 'labels.noBarcode.sub', params: { count: s.noBarcode } },
       href: '/admin/products',
     })
   return out

@@ -186,6 +186,7 @@ export function campaignAttention(
       severity: 'warning',
       title: `${cap.count} WhatsApp campaign message${cap.count === 1 ? ' was' : 's were'} held back by Meta's marketing cap (63049)`,
       sub: "Meta limits marketing messages to people who haven't chatted with you recently; these were not billed. Email reaches them instead.",
+      i18n: { title: 'campaigns.waCap.title', sub: 'campaigns.waCap.sub', params: { count: cap.count } },
     })
   const otherFailed = failures.filter(f => f.key !== '63049').reduce((s, f) => s + f.count, 0)
   if (otherFailed)
@@ -198,6 +199,7 @@ export function campaignAttention(
         .slice(0, 2)
         .map(f => f.label)
         .join(', '),
+      i18n: { title: 'campaigns.failed.title', params: { count: otherFailed } },
     })
   for (const r of rows) {
     if (r.emails >= MIN_SAMPLE && r.unsubscribe_rate != null && r.unsubscribe_rate > HIGH_UNSUBSCRIBE)
@@ -206,6 +208,7 @@ export function campaignAttention(
         severity: 'warning',
         title: `${r.name}: ${(r.unsubscribe_rate * 100).toFixed(1)}% unsubscribed`,
         sub: 'Check the frequency and the message.',
+        i18n: { title: 'campaigns.unsub.title', sub: 'campaigns.unsub.sub', params: { name: r.name, rate: (r.unsubscribe_rate * 100).toFixed(1) } },
         href: `/admin/campaigns/${r.kind}`,
       })
     if (r.emails >= MIN_SAMPLE && r.bounce_rate != null && r.bounce_rate > HIGH_BOUNCE)
@@ -214,6 +217,7 @@ export function campaignAttention(
         severity: 'critical',
         title: `${r.name}: ${(r.bounce_rate * 100).toFixed(1)}% bounced`,
         sub: 'High bounces hurt sender reputation for every email.',
+        i18n: { title: 'campaigns.bounce.title', sub: 'campaigns.bounce.sub', params: { name: r.name, rate: (r.bounce_rate * 100).toFixed(1) } },
         href: `/admin/campaigns/${r.kind}`,
       })
   }
@@ -227,6 +231,7 @@ export function campaignAttention(
           .slice(0, 3)
           .map(i => i.name)
           .join(', ') + (idle.length > 3 ? ` and ${idle.length - 3} more` : ''),
+      i18n: { title: 'campaigns.idle.title', sub: 'campaigns.idle.sub', params: { count: idle.length, names: idle.slice(0, 3).map(i => i.name).join(', '), more: Math.max(0, idle.length - 3) } },
       href: idle.length === 1 ? `/admin/campaigns/${idle[0].kind}` : '/admin/campaigns?tab=list',
     })
   return out
