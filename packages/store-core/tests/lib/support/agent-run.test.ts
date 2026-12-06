@@ -31,6 +31,7 @@ vi.mock('@/lib/support/agent/tools', () => ({ SUPPORT_TOOLS: [], runSupportTool:
 vi.mock('@/lib/support/agent/actions', () => ({ attachActionsToMessage: vi.fn(), confirmCard: vi.fn(), createAction: vi.fn() }))
 
 import { runSupportTurn } from '@/lib/support/agent/run'
+import { runSupportTool } from '@/lib/support/agent/tools'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -73,6 +74,25 @@ describe('support assistant turn', () => {
     await runSupportTurn('s-1')
     expect(h.aiChat).not.toHaveBeenCalled()
     expect(h.botPayload).toHaveBeenCalled()
-    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', text: 'menu reply' }))
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', text: 'menu reply', lang: 'en' }))
+  })
+
+  it("the menu bot answers in the chat's language and stores it with that language", async () => {
+    h.aiAllowed.mockResolvedValue(false)
+    h.session.customer_lang = 'te'
+    await runSupportTurn('s-1')
+    expect(h.botPayload).toHaveBeenCalledWith('Where is my order?', [], expect.any(Array), expect.any(Function), 'Halo అసిస్టెంట్')
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'bot', lang: 'te' }))
+  })
+
+  it("a handover with no words of the model's says so in the chat's language", async () => {
+    h.session.customer_lang = 'gu'
+    vi.mocked(runSupportTool).mockResolvedValue({ handoff: { reason: 'refund dispute', summary: 'wants a person' } } as any)
+    h.aiChat
+      .mockResolvedValueOnce({ content: '', toolCalls: [{ id: 'c1', name: 'hand_off', arguments: {} }], provider: 'anthropic', model: 'm' })
+      .mockResolvedValueOnce({ content: '', provider: 'anthropic', model: 'm' })
+    await runSupportTurn('s-1')
+    expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'ai', text: expect.stringMatching(/^અમે અમારી ટીમમાંથી/), lang: 'gu' }))
+    expect(h.handOff).toHaveBeenCalledWith('s-1', 'refund dispute', 'wants a person')
   })
 })

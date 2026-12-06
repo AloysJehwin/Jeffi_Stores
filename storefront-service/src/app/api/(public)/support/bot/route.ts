@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getLocale } from 'next-intl/server'
+import { getTranslator } from '@jeffi/i18n/load'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { fetchUserOrders, getBotPayload } from '@/lib/shared/support-bot'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
@@ -19,7 +21,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const orders = await fetchUserOrders(authUser.userId)
-    const payload = getBotPayload(msg, orders, [], await currentBrandNameAsync())
+    const t = await getTranslator(await getLocale().catch(() => null), 'messaging')
+    const payload = getBotPayload(msg, orders, [], t, await currentBrandNameAsync())
     return NextResponse.json({ payload })
   } catch {
     return NextResponse.json({

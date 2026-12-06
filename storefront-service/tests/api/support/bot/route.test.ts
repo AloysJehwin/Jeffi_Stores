@@ -112,7 +112,7 @@ describe('GET /api/support/bot', () => {
     mockQueryMany.mockResolvedValue([])
     const res = await GET(makeRequest('track') as any)
     const body = await res.json()
-    expect(body.payload.text).toMatch(/don't have any orders/i)
+    expect(body.payload.text).toMatch(/haven't placed any orders|don't have any orders/i)
   })
 
   it('responds to payment keyword with payment info', async () => {
@@ -130,7 +130,7 @@ describe('GET /api/support/bot', () => {
     mockQueryMany.mockResolvedValue([])
     const res = await GET(makeRequest('invoice') as any)
     const body = await res.json()
-    expect(body.payload.text).toMatch(/don't have any orders/i)
+    expect(body.payload.text).toMatch(/haven't placed any orders|don't have any orders/i)
   })
 
   it('responds to cancel keyword', async () => {
