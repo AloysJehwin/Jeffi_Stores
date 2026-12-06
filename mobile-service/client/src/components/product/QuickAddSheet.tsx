@@ -16,7 +16,7 @@ import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useAuthStore } from '../../stores/authStore'
 import { useQuickAddStore } from '../../stores/quickAddStore'
 import { inr } from '../../lib/format'
-import { SITE_URL } from '../../lib/links'
+import { sitePageUrl } from '../../lib/links'
 import { status, useTokens } from '../../theme'
 import type { CardProduct } from '../../types/home'
 
@@ -118,7 +118,7 @@ function Header({ name, brand, image, productId, slug }: { name: string; brand: 
     wishlist.toggle()
   }
   const share = async () => {
-    const url = `${SITE_URL}/products/${slug}`
+    const url = sitePageUrl(`/products/${slug}`)
     try {
       await Share.share({ title: name, message: tr('shareMessage', { name, url }), url })
     } catch {}

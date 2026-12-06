@@ -1,8 +1,16 @@
 import { Linking, PixelRatio } from 'react-native'
 import type { useRouter } from 'expo-router'
+import { DEFAULT_LOCALE, localizeHref } from '@jeffi/i18n'
+import { useLocaleStore } from '../i18n/store'
 
 // Storefront assets (/images/…) are served by the web host, not the API host.
 export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://jeffistores.in').replace(/\/$/, '')
+
+/** A storefront page in the app's language, addressed as the web does (/hi/products/…; no prefix for the store's default). */
+export function sitePageUrl(path: string): string {
+  const { locale, offered } = useLocaleStore.getState()
+  return `${SITE_URL}${localizeHref(path, locale, offered?.default ?? DEFAULT_LOCALE)}`
+}
 
 /** An absolute URL for an image or link the storefront stores as a site-relative path. */
 export function absUrl(url: string | null | undefined): string | null {
