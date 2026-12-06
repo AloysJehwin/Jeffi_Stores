@@ -59,7 +59,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
     <View className={cn('overflow-hidden rounded-panel p-4', elevationClass('raised'))} style={shadow}>
       {dark ? <Gradient from={accent[900]} to={accent[800]} fromOpacity={0.4} toOpacity={0.2} radius={20} /> : <Gradient from={accent[100]} to={accent[50]} radius={20} />}
       <Overline className="text-accent-700 dark:text-accent-300">{tr('title')}</Overline>
-      <Text accessibilityRole="header" className="mt-1 font-display text-xl font-extrabold leading-7 text-foreground">{tr('share.inviteTitle', { points })}</Text>
+      <Text accessibilityRole="header" className="mt-1 font-display text-xl font-extrabold leading-7 text-foreground">{tr('share.inviteTitle', { count: data.program.rewardPoints, points })}</Text>
       <BodySmall className="mt-1">{tr('share.inviteBody')}</BodySmall>
 
       <View className="mt-4 flex-row items-center gap-2 rounded-field bg-surface-elevated py-1.5 pl-4 pr-1.5">
@@ -118,7 +118,7 @@ function HowItWorks({ program }: { program: ReferralsData['program'] }) {
   const steps = [
     tr('how.step1'),
     tr('how.step2'),
-    tr('how.step3', { days: program.qualifyDays, points }),
+    tr('how.step3', { days: program.qualifyDays, count: program.rewardPoints, points }),
   ]
   const notes = [
     tr('how.cap', { count: program.yearlyCap }),

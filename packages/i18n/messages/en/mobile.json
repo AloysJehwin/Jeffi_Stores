@@ -824,10 +824,10 @@
         "gst": "GST"
       },
       "condition": {
-        "new": "new",
-        "refurbished": "refurbished",
-        "used": "used",
-        "open_box": "open_box"
+        "new": "New",
+        "refurbished": "Refurbished",
+        "used": "Used",
+        "open_box": "Open box"
       },
       "warrantyType": {
         "manufacturer": "manufacturer",
@@ -939,8 +939,8 @@
     "returns": {
       "label": "Easy Returns",
       "sub": "{days}-day return policy",
-      "detail": "Hassle-free returns within {days} days of delivery.",
-      "raise": "Raise a return request within {days} days of delivery",
+      "detail": "Hassle-free returns within {days, plural, one {{days} day} other {{days} days}} of delivery.",
+      "raise": "Raise a return request within {days, plural, one {{days} day} other {{days} days}} of delivery",
       "unused": "Item must be unused and in original packaging",
       "refund": "Refund processed within 5–7 business days after pickup",
       "pickup": "Free pickup arranged from your doorstep",
@@ -958,8 +958,8 @@
     "replacement": {
       "label": "Free Replacement",
       "sub": "{days}-day guarantee",
-      "detail": "Free replacement within {days} days for defective or damaged products.",
-      "request": "Request replacement within {days} days of delivery",
+      "detail": "Free replacement within {days, plural, one {{days} day} other {{days} days}} for defective or damaged products.",
+      "request": "Request replacement within {days, plural, one {{days} day} other {{days} days}} of delivery",
       "applicable": "Applicable for manufacturing defects & damage on delivery",
       "photos": "Upload photos of the defect when raising the request",
       "dispatched": "Replacement dispatched within 2–3 business days of approval"
@@ -1061,10 +1061,10 @@
     "years": "{count, plural, one {{count} year} other {{count} years}}",
     "months": "{count, plural, one {{count} month} other {{count} months}}",
     "days": "{count, plural, one {{count} day} other {{count} days}}",
-    "ageRange": "{min} to {max} years",
+    "ageRange": "{min} to {max, plural, one {{max} year} other {{max} years}}",
     "ageFrom": "{min}+ years",
-    "ageUpTo": "Up to {max} years",
-    "units": "{count} units",
+    "ageUpTo": "Up to {max, plural, one {{max} year} other {{max} years}}",
+    "units": "{count, plural, one {{count} unit} other {{count} units}}",
     "condition": {
       "refurbished": "Refurbished",
       "used": "Used",
@@ -1690,8 +1690,8 @@
       "pending": "Pending",
       "partial": "Partial",
       "cancelled": "Cancelled",
-      "cod_pending": "Cod_pending",
-      "cod_collected": "Cod_collected"
+      "cod_pending": "COD pending",
+      "cod_collected": "COD collected"
     },
     "changes": {
       "processing": "Processing…",
@@ -2145,7 +2145,12 @@
     "deletedTitle": "Account deleted",
     "deletedMessage": "Your account and personal data have been deleted.",
     "networkTitle": "Network error",
-    "networkMessage": "Please check your connection and try again."
+    "networkMessage": "Please check your connection and try again.",
+    "blockers": {
+      "openOrders": "{count, plural, one {{count} order is still in progress. You can delete your account once it is delivered or cancelled.} other {{count} orders are still in progress. You can delete your account once they are delivered or cancelled.}}",
+      "openReturns": "{count, plural, one {{count} return or replacement request is still open.} other {{count} return or replacement requests are still open.}}",
+      "activeSubscription": "Cancel your active subscription first."
+    }
   },
   "notificationSettings": {
     "title": "Notification settings",
@@ -2503,7 +2508,7 @@
       "joined": "Joined"
     },
     "share": {
-      "inviteTitle": "Invite friends, earn {points} points each",
+      "inviteTitle": "Invite friends, earn {count, plural, one {{points} point} other {{points} points}} each",
       "inviteBody": "When a friend signs up with your link and their first order is delivered, the points are yours.",
       "message": "I shop at {store}. Create your account with my link: {link}",
       "copy": "Copy",
@@ -2522,7 +2527,7 @@
       "title": "How it works",
       "step1": "Share your link with a friend who has not shopped with us before.",
       "step2": "They create an account using your link.",
-      "step3": "When their first online order is delivered (within {days} days of signing up), you get {points} points.",
+      "step3": "When their first online order is delivered (within {days, plural, one {{days} day} other {{days} days}} of signing up), you get {count, plural, one {{points} point} other {{points} points}}.",
       "cap": "You can earn up to {count} referral rewards a year.",
       "returned": "If your friend returns or cancels that order, the points are taken back.",
       "tier": "Referral points can be spent like any other points but do not count toward your tier.",
@@ -2545,21 +2550,27 @@
       "name": "{name} tier",
       "multiplier": "{multiplier}x points",
       "available": "points available, worth {amount}",
-      "toNext": "{points} more points to reach {tier}",
+      "toNext": "{count, plural, one {{points} more point} other {{points} more points}} to reach {tier}",
       "highest": "You are at the highest tier",
-      "pending": "{points} points on the way.",
-      "pendingNext": "{points} points on the way, the next from {date}."
+      "pending": "{count, plural, one {{points} point} other {{points} points}} on the way.",
+      "pendingNext": "{count, plural, one {{points} point} other {{points} points}} on the way, the next from {date}.",
+      "names": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "platinum": "Platinum"
+      }
     },
     "redeem": {
       "title": "Redeem points",
-      "intro": "Turn points into a coupon. Each point is worth {value}, from {points} points.",
+      "intro": "Turn points into a coupon. Each point is worth {value}, from {count, plural, one {{points} point} other {{points} points}}.",
       "label": "Points to redeem",
       "tooMany": "You do not have that many points",
-      "atLeast": "Enter at least {points} points",
+      "atLeast": "Enter at least {count, plural, one {{points} point} other {{points} points}}",
       "getAmount": "Get {amount} coupon",
       "get": "Get coupon",
       "creating": "Creating coupon",
-      "need": "You need {points} more points to redeem.",
+      "need": "You need {count, plural, one {{points} more point} other {{points} more points}} to redeem.",
       "failed": "Could not redeem points",
       "ready": "Coupon {code} is ready"
     },
@@ -2603,7 +2614,7 @@
     "how": {
       "title": "How it works",
       "earn": "Earn 1 point for every {amount} you spend on online orders.",
-      "delay": "Points are added {days} days after your order is delivered.",
+      "delay": "Points are added {days, plural, one {{days} day} other {{days} days}} after your order is delivered.",
       "onDelivery": "Points are added once your order is delivered.",
       "returns": "Returned or cancelled orders do not earn points.",
       "tier": "Your tier is based on all the points you have earned, and redeeming never lowers it.",
@@ -2653,7 +2664,24 @@
     "cycleOrder": "Cycle {cycle} · {order}",
     "emptyTitle": "No subscriptions yet",
     "emptyMessage": "Subscribe to products you buy often and they arrive on schedule.",
-    "browse": "Browse products"
+    "browse": "Browse products",
+    "status": {
+      "active": "Active",
+      "created": "Awaiting payment",
+      "authenticated": "Starting",
+      "pending": "Payment retrying",
+      "halted": "Payment failed",
+      "paused": "Paused",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "expired": "Expired"
+    },
+    "interval": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Every 3 months",
+      "yearly": "Yearly"
+    }
   },
   "transactions": {
     "title": "Transactions",
@@ -2669,7 +2697,16 @@
     "method": {
       "cod": "Cash on Delivery",
       "bankTransfer": "Bank Transfer",
-      "na": "N/A"
+      "na": "N/A",
+      "cash": "Cash",
+      "cheque": "Cheque",
+      "card": "Card",
+      "netbanking": "Net banking",
+      "wallet": "Wallet",
+      "manual": "Manual",
+      "other": "Other",
+      "razorpayDispute": "Razorpay dispute",
+      "razorpayDashboard": "Razorpay dashboard"
     },
     "order": "Order {number}",
     "emptyTitle": "No transactions yet",

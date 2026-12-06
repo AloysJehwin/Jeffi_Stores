@@ -93,7 +93,9 @@ const LABEL: Record<string, string> = {
 const label = (type: string | null) => {
   const tr = getTranslations('mobile.tracking')
   const key = LABEL[type?.toUpperCase() ?? '']
-  return key ? tr(`status.${key}`) : type || tr('status.inProgress')
+  if (key) return tr(`status.${key}`)
+  // A code we don't know (UD, rto_lost) reads as in progress; a courier's own words show as sent.
+  return !type || /^[A-Z0-9-]+$/.test(type) || /^[a-z_]+$/.test(type) ? tr('status.inProgress') : type
 }
 
 const DATE_TIME: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
