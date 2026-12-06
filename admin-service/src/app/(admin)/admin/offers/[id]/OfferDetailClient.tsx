@@ -50,6 +50,7 @@ export default function OfferDetailClient({
   draftCount = 0,
   actions,
   notices,
+  translations,
 }: {
   offer: ProductOffer
   backHref: string
@@ -62,6 +63,8 @@ export default function OfferDetailClient({
   draftCount?: number
   actions?: ReactNode
   notices?: ReactNode
+  /** The offer's Translations panel, under the form. */
+  translations?: ReactNode
 }) {
   const router = useRouter()
   const t = useTranslations('admin.commerce')
@@ -318,6 +321,7 @@ export default function OfferDetailClient({
           </div>
         </div>
       </LockedFieldset>
+      {translations && <div className="mt-4">{translations}</div>}
 
       {canWrite && draftId && (
         <FormFooter
