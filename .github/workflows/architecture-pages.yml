@@ -1,11 +1,14 @@
-# Publishes architecture/ to GitHub Pages. Inert until Settings → Pages → Source is "GitHub Actions".
+# Builds architecture/ on PRs and publishes it to GitHub Pages from main.
+# Publishing waits until Settings → Pages → Source is "GitHub Actions"; until then only the build runs.
 name: Architecture site
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['architecture/**']
+    paths: ['architecture/**', '.github/workflows/architecture-pages.yml']
+  pull_request:
+    paths: ['architecture/**', '.github/workflows/architecture-pages.yml']
 
 permissions:
   contents: read
@@ -13,37 +16,35 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      enabled: ${{ steps.pages.outputs.enabled }}
+      publish: ${{ steps.pages.outputs.publish }}
     steps:
       - id: pages
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
-          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null | grep -qx workflow; then
-            echo enabled=true >> "$GITHUB_OUTPUT"
-          else
-            echo enabled=false >> "$GITHUB_OUTPUT"
-            echo "::notice::Pages is not set to GitHub Actions; skipping the architecture site."
-          fi
-      - if: steps.pages.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null | grep -qx workflow; then on=true; else on=false; fi
+          echo "enabled=$on" >> "$GITHUB_OUTPUT"
+          if [ "$on" = true ] && [ "$EVENT" != pull_request ]; then echo publish=true >> "$GITHUB_OUTPUT"; else echo publish=false >> "$GITHUB_OUTPUT"; fi
+          [ "$on" = true ] || echo "::notice::Pages is not set to GitHub Actions; building the architecture site without publishing it."
+      - uses: actions/checkout@v4
+      - run: test -s architecture/index.html
       - if: steps.pages.outputs.enabled == 'true'
         uses: actions/configure-pages@v5
-      - if: steps.pages.outputs.enabled == 'true'
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: architecture
 
   deploy:
     needs: build
-    if: needs.build.outputs.enabled == 'true'
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
