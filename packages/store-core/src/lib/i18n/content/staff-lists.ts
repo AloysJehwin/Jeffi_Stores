@@ -22,10 +22,15 @@ export const STAFF_CATEGORY_ROW: LocalizeSpec[] = [{ entity: 'category', fields:
 /** A category named in a list (parents, subcategories). */
 export const STAFF_CATEGORY_NAME: LocalizeSpec[] = [{ entity: 'category', fields: ['name'] }]
 
-/** Dashboard analytics: the most viewed and margin-by-product lists. */
-export async function staffDashboardAnalytics<T extends { insights: { topViewed: Named[]; marginByProduct: Named[] } }>(a: T): Promise<T> {
-  const lists = await localizeListsForStaff({ topViewed: a.insights.topViewed, marginByProduct: a.insights.marginByProduct }, STAFF_PRODUCT_ROW)
-  return { ...a, insights: { ...a.insights, ...lists } }
+/** Dashboard analytics: top categories, the most viewed and margin-by-product lists. */
+export async function staffDashboardAnalytics<T extends { topCategories: Named[]; insights: { topViewed: Named[]; marginByProduct: Named[] } }>(
+  a: T,
+): Promise<T> {
+  const [lists, topCategories] = await Promise.all([
+    localizeListsForStaff({ topViewed: a.insights.topViewed, marginByProduct: a.insights.marginByProduct }, STAFF_PRODUCT_ROW),
+    localizeForStaff(a.topCategories, STAFF_CATEGORY_NAME),
+  ])
+  return { ...a, topCategories, insights: { ...a.insights, ...lists } }
 }
 
 /** Dashboard metrics or activity: their top products. */

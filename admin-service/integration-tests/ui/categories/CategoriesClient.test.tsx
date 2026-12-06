@@ -115,7 +115,7 @@ describe('CategoriesClient', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Inactive' })).not.toBeInTheDocument())
     const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/categories/c2')!
     expect(patch[1].method).toBe('PATCH')
-    expect(JSON.parse(patch[1].body)).toMatchObject({ name: 'Hand Tools', is_active: true, parent_id: null })
+    expect(JSON.parse(patch[1].body)).toEqual({ is_active: true })
   })
 
   it('reverts the status and toasts when the update fails', async () => {
@@ -152,7 +152,8 @@ describe('CategoriesClient', () => {
   })
 
   it('saves a return policy override and closes the editor', async () => {
-    fetchMock.mockImplementation(async () => json(true, { id: 'c1', return_allowed: true, return_window_days: 14 }))
+    // The saved row comes back with the source name; the list keeps the name it shows.
+    fetchMock.mockImplementation(async () => json(true, { id: 'c1', name: 'Source name', return_allowed: true, return_window_days: 14 }))
     draw()
     fireEvent.click(screen.getAllByRole('button', { name: 'Policy' })[0])
     const days = screen.getAllByRole('spinbutton')[0]
@@ -160,8 +161,9 @@ describe('CategoriesClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Policy' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Policy saved', 'success'))
     const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/categories/c1')!
-    expect(JSON.parse(patch[1].body)).toMatchObject({ return_allowed: true, return_window_days: 14, replacement_allowed: true, replacement_window_days: 7 })
+    expect(JSON.parse(patch[1].body)).toEqual({ return_allowed: true, return_window_days: 14, replacement_allowed: true, replacement_window_days: 7 })
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save Policy' })).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'Power Tools' })).toBeInTheDocument()
   })
 
   it('a subcategory shows the inherited policy, can override it and reset to inherited', async () => {
@@ -173,7 +175,7 @@ describe('CategoriesClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset to inherited' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save Policy' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/categories/s1')).toBe(true))
-    expect(JSON.parse(fetchMock.mock.calls.find(c => c[0] === '/api/admin/categories/s1')![1].body)).toMatchObject({ parent_id: 'c1', return_allowed: null, return_window_days: null })
+    expect(JSON.parse(fetchMock.mock.calls.find(c => c[0] === '/api/admin/categories/s1')![1].body)).toEqual({ return_allowed: null, return_window_days: null, replacement_allowed: null, replacement_window_days: null })
   })
 
   it('toasts a policy save error', async () => {
