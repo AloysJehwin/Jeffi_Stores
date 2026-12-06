@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { verifyToken } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { Suspense } from 'react'
@@ -23,7 +24,8 @@ export default async function AuditPanel() {
   } catch {}
 
   if (!hasScope(role, scopes, 'audit:read')) {
-    return <AccessDenied scopeKey="audit" scopeLabel="Audit Log" />
+    const t = await getTranslations('admin.core')
+    return <AccessDenied scopeKey="audit" scopeLabel="Audit Log" scopeName={t('audit.scopeLabel')} />
   }
 
   return (

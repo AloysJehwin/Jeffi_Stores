@@ -6,6 +6,8 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useRouter } from 'next/navigation'
 import { use, useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -110,39 +112,38 @@ interface OrderDetails {
   items: OrderItem[]
 }
 
-function resolveOrderEdd(order: OrderDetails): string | null {
+function resolveOrderEdd(order: OrderDetails, locale: string): string | null {
   if (!order.estimatedDeliveryDate) return null
-  return new Date(order.estimatedDeliveryDate + 'T00:00:00Z').toLocaleDateString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
-function getEddDisplay(order: OrderDetails, edd: string): { label: string; sub: string; color: string } {
+function getEddDisplay(
+  order: OrderDetails,
+  edd: string,
+  locale: string,
+  t: (key: string, values?: Record<string, string>) => string
+): { label: string; sub: string; color: string } {
+  // i18n-keys: business.order.edd.*
   if (order.status === 'delivered') {
     return {
-      label: 'Delivered',
-      sub: order.deliveredAt
-        ? new Date(order.deliveredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
-        : edd,
+      label: t('order.edd.delivered'),
+      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }) : edd,
       color: 'text-green-600 dark:text-green-400',
     }
   }
   if (order.status === 'out_for_delivery') {
-    return { label: 'Arriving Today', sub: 'Out for delivery', color: 'text-accent-500' }
+    return { label: t('order.edd.today'), sub: t('order.edd.outForDelivery'), color: 'text-accent-500' }
   }
   const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
   todayIST.setHours(0, 0, 0, 0)
   const eddDate = new Date(String(order.estimatedDeliveryDate).slice(0, 10) + 'T00:00:00Z')
   const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
-  if (diffDays === 0) return { label: 'Arriving Today', sub: edd, color: 'text-accent-500' }
-  if (diffDays === 1) return { label: 'Arriving Tomorrow', sub: edd, color: 'text-accent-500' }
+  if (diffDays === 0) return { label: t('order.edd.today'), sub: edd, color: 'text-accent-500' }
+  if (diffDays === 1) return { label: t('order.edd.tomorrow'), sub: edd, color: 'text-accent-500' }
   if (diffDays < 0)
-    return { label: 'Expected by ' + edd, sub: 'Delivery delayed', color: 'text-orange-500 dark:text-orange-400' }
+    return { label: t('order.edd.expectedBy', { date: edd }), sub: t('order.edd.delayed'), color: 'text-orange-500 dark:text-orange-400' }
   if (order.courierEdd && order.courierEdd === String(order.estimatedDeliveryDate).slice(0, 10))
-    return { label: 'Expected by ' + edd, sub: 'Courier estimate', color: 'text-foreground' }
-  return { label: 'Estimated Delivery', sub: edd, color: 'text-foreground' }
+    return { label: t('order.edd.expectedBy', { date: edd }), sub: t('order.edd.courier'), color: 'text-foreground' }
+  return { label: t('order.edd.estimated'), sub: edd, color: 'text-foreground' }
 }
 
 function getStatusColor(status: string) {
@@ -194,33 +195,19 @@ function getPaymentStatusColor(status: string) {
   }
 }
 
-function statusLabel(status: string) {
-  switch (status) {
-    case 'cancel_requested':
-      return 'Cancellation Requested'
-    case 'cancel_rejected':
-      return 'Cancellation Rejected'
-    case 'out_for_delivery':
-      return 'Out for Delivery'
-    case 'granted':
-      return 'Access granted'
-    case 'return_requested':
-      return 'Return Requested'
-    case 'return_approved':
-      return 'Return Approved'
-    case 'return_received':
-      return 'Return Received'
-    case 'return_rejected':
-      return 'Return Rejected'
-    case 'returned':
-      return 'Returned'
-    default:
-      return status.charAt(0).toUpperCase() + status.slice(1)
-  }
-}
+const KNOWN_STATUSES = [
+  'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancelled', 'cancel_requested',
+  'cancel_rejected', 'return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned',
+]
+const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded', 'partial']
 
 export default function BusinessOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const t = useTranslations('business')
+  const locale = useLocale()
+  // i18n-keys: business.order.status.*
+  const statusLabel = (status: string) =>
+    KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
   const { user, isLoading: authLoading } = useAuth()
   const {
     flags: { razorpayEnabled: isRazorpayEnabled },
@@ -263,7 +250,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
   const fetchOrder = async () => {
     try {
       const res = await fetch(`/api/orders/${id}`, { credentials: 'include', headers: PH })
-      if (!res.ok) throw new Error('Failed to fetch order details')
+      if (!res.ok) throw new Error(t('order.detail.fetchFailed'))
       const data = await res.json()
       setOrder(data.order)
     } catch (err: any) {
@@ -334,12 +321,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
   const handleCancelOrder = async () => {
     const isImmediate = order?.status === 'pending' && order?.paymentStatus === 'unpaid'
     const ok = await confirm({
-      title: isImmediate ? 'Cancel this order?' : 'Request cancellation for this order?',
-      message: isImmediate
-        ? 'This order will be cancelled immediately and stock will be restored. This action cannot be undone.'
-        : 'Your cancellation request will be sent to our team for review. You will be notified once it is approved or rejected.',
-      confirmLabel: isImmediate ? 'Yes, Cancel Order' : 'Yes, Request Cancellation',
-      cancelLabel: 'Keep Order',
+      title: isImmediate ? t('order.confirm.cancelTitle') : t('order.confirm.requestTitle'),
+      message: isImmediate ? t('order.confirm.cancelMessage') : t('order.confirm.requestMessage'),
+      confirmLabel: isImmediate ? t('order.confirm.cancelYes') : t('order.confirm.requestYes'),
+      cancelLabel: t('order.keepOrder'),
       variant: 'danger',
     })
     if (!ok) return
@@ -352,7 +337,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         body: JSON.stringify({ restoreToCart: order?.orderType !== 'direct' }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to cancel order')
+      if (!res.ok) throw new Error(data.error || t('order.detail.cancelFailed'))
       await fetchOrder()
       await refreshCart()
     } catch (err: any) {
@@ -376,7 +361,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         setRazorpayLoaded(true)
         resolve()
       }
-      script.onerror = () => reject(new Error('Failed to load payment gateway'))
+      script.onerror = () => reject(new Error(t('order.pay.gatewayFailed')))
       document.body.appendChild(script)
     })
 
@@ -398,7 +383,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         body: JSON.stringify({ orderId: order.id }),
       })
       const rzpData = await rzpRes.json()
-      if (!rzpRes.ok) throw new Error(rzpData.error || 'Failed to initiate payment')
+      if (!rzpRes.ok) throw new Error(rzpData.error || t('order.pay.initiateFailed'))
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -420,11 +405,11 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               }),
             })
             const verifyData = await verifyRes.json()
-            if (!verifyRes.ok) throw new Error(verifyData.error || 'Verification failed')
+            if (!verifyRes.ok) throw new Error(verifyData.error || t('order.pay.verificationFailed'))
             await fetchOrder()
             setIsPayingNow(false)
           } catch (err: any) {
-            setPaymentError(err?.message || 'Payment received but verification failed. Please contact support.')
+            setPaymentError(err?.message || t('order.pay.verifyContact'))
             setIsPayingNow(false)
           }
         },
@@ -439,7 +424,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
       }
       const rzp = new (window as any).Razorpay(options)
       rzp.on('payment.failed', (response: any) => {
-        setPaymentError(`Payment failed: ${response.error.description}. Please try again.`)
+        setPaymentError(t('order.pay.failedReason', { reason: String(response.error.description) }))
         setIsPayingNow(false)
       })
       rzp.open()
@@ -460,13 +445,13 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         <div className="container mx-auto px-4">
           <div className="py-4">
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
-              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">Order Not Found</h3>
-              <p className="text-foreground-secondary mb-6">{error || 'Unable to load order details'}</p>
+              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{t('order.detail.notFound')}</h3>
+              <p className="text-foreground-secondary mb-6">{error || t('order.detail.loadError')}</p>
               <Link
                 href={bp('/business/account/orders')}
                 className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
-                View All Orders
+                {t('order.detail.viewAll')}
               </Link>
             </div>
           </div>
@@ -484,30 +469,26 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="ui-heading text-xl font-bold text-foreground">Order #{order.orderNumber}</h2>
+                <h2 className="ui-heading text-xl font-bold text-foreground">{t('order.detail.heading', { number: order.orderNumber })}</h2>
                 {order.originalOrderId && order.originalOrderNumber && (
                   <p className="text-sm text-blue-600 dark:text-blue-400 mt-0.5">
-                    Replacement for{' '}
-                    <Link
-                      href={bp(`/business/account/orders/${order.originalOrderId}`)}
-                      className="underline hover:text-blue-800 dark:hover:text-blue-300"
-                    >
-                      #{order.originalOrderNumber}
-                    </Link>
+                    {t.rich('order.detail.replacementFor', {
+                      number: order.originalOrderNumber,
+                      link: chunks => (
+                        <Link
+                          href={bp(`/business/account/orders/${order.originalOrderId}`)}
+                          className="underline hover:text-blue-800 dark:hover:text-blue-300"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
                   </p>
                 )}
                 <p className="text-sm text-foreground-secondary mt-1">
-                  Placed on{' '}
-                  {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}{' '}
-                  at{' '}
-                  {new Date(order.createdAt).toLocaleTimeString('en-IN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: 'Asia/Kolkata',
+                  {t('order.detail.placedOn', {
+                    date: formatDate(order.createdAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+                    time: formatDate(order.createdAt, locale, { hour: '2-digit', minute: '2-digit' }),
                   })}
                 </p>
               </div>
@@ -520,7 +501,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 <span
                   className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getPaymentStatusColor(order.paymentStatus)}`}
                 >
-                  Payment: {order.paymentStatus}
+                  {/* i18n-keys: business.order.paymentStatus.* */}
+                  {t('order.detail.payment', {
+                    status: KNOWN_PAYMENT_STATUSES.includes(order.paymentStatus)
+                      ? t(`order.paymentStatus.${order.paymentStatus}`)
+                      : order.paymentStatus,
+                  })}
                 </span>
                 {CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital && (
                   <button
@@ -533,8 +519,8 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
                     {order.status === 'pending' && order.paymentStatus === 'unpaid'
-                      ? 'Cancel Order'
-                      : 'Request Cancellation'}
+                      ? t('order.detail.cancelOrder')
+                      : t('order.requestCancellation')}
                   </button>
                 )}
                 {order.hasDigital && order.vaultUrl && (
@@ -544,7 +530,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     rel="noopener noreferrer"
                     className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
                   >
-                    Open my vault
+                    {t('order.detail.openMyVault')}
                   </a>
                 )}
                 {order.invoiceNumber && !order.originalOrderId && order.viewToken && (
@@ -568,7 +554,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                       />
                     </svg>
-                    View Invoice
+                    {t('order.detail.viewInvoice')}
                   </a>
                 )}
               </div>
@@ -593,7 +579,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   />
                 </svg>
                 <p className="text-orange-800 dark:text-orange-300 text-sm">
-                  Your cancellation request is pending review by our team.
+                  {t('order.detail.cancelPending')}
                 </p>
               </div>
             </div>
@@ -603,9 +589,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {!['cancelled', 'returned'].includes(order.status) &&
             !order.isAllDigital &&
             (() => {
-              const edd = resolveOrderEdd(order)
+              const edd = resolveOrderEdd(order, locale)
               if (!edd) return null
-              const { label, sub, color } = getEddDisplay(order, edd)
+              const { label, sub, color } = getEddDisplay(order, edd, locale, t)
               return (
                 <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default px-4 sm:px-6 py-4 flex items-center gap-3">
                   <svg
@@ -639,7 +625,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                   />
                 </svg>
-                <h3 className="ui-heading text-base font-semibold text-foreground">Shipment Tracking</h3>
+                <h3 className="ui-heading text-base font-semibold text-foreground">{t('order.detail.tracking')}</h3>
               </div>
               <div className="p-4 sm:p-6">
                 <DelhiveryTracking orderId={order.id} apiBase="/api/orders" headers={{ 'x-auth-portal': 'business' }} />
@@ -650,7 +636,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {/* Order Items */}
           <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
             <h3 className="ui-heading text-lg font-bold text-foreground mb-4">
-              Order Items ({order.items.length} {order.items.length === 1 ? 'item' : 'items'})
+              {t('order.detail.items', { count: order.items.length })}
             </h3>
             <div className="space-y-4">
               {order.items.map(item => {
@@ -714,20 +700,20 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                         <p className="text-xs mt-1">
                           {item.accessGranted ? (
                             <span className="text-green-700 dark:text-green-400 font-medium">
-                              Access granted
+                              {t('order.detail.accessGranted')}
                               {item.vaultUrl && (
                                 <>
                                   {' · '}
                                   <a href={item.vaultUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                                    Open in vault
+                                    {t('order.detail.openInVault')}
                                   </a>
                                 </>
                               )}
                             </span>
                           ) : item.accessRevoked ? (
-                            <span className="text-red-600 dark:text-red-400 font-medium">Access revoked</span>
+                            <span className="text-red-600 dark:text-red-400 font-medium">{t('order.detail.accessRevoked')}</span>
                           ) : (
-                            <span className="text-foreground-muted">Digital item · access on payment</span>
+                            <span className="text-foreground-muted">{t('order.detail.digitalPending')}</span>
                           )}
                         </p>
                       )}
@@ -741,7 +727,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                         const priceUnitSuffix = item.buyUnit && item.buyUnit !== 'unit' ? ` / ${item.buyUnit}` : ''
                         return (
                           <>
-                            <p className="text-sm text-foreground-secondary mt-1">Quantity: {qtyDisplay}</p>
+                            <p className="text-sm text-foreground-secondary mt-1">{t('order.quantity', { value: qtyDisplay })}</p>
                             <p className="text-sm font-semibold text-foreground mt-1">
                               {item.unitPrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                               {priceUnitSuffix} × {qtyDisplay} ={' '}
@@ -759,24 +745,24 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             {/* Totals */}
             <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
               <div className="flex justify-between text-sm text-foreground-secondary">
-                <span>Subtotal</span>
+                <span>{t('order.totals.subtotal')}</span>
                 <span>{order.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
               </div>
               {order.taxAmount > 0 && (
                 <div className="flex justify-between text-sm text-foreground-muted">
-                  <span>Incl. GST</span>
+                  <span>{t('order.totals.inclGst')}</span>
                   <span>{order.taxAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               {order.discountAmount > 0 && (
                 <div className="flex justify-between text-sm text-green-600 dark:text-green-400 font-medium">
-                  <span>Discount</span>
+                  <span>{t('order.totals.discount')}</span>
                   <span>−{order.discountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               {order.businessDiscountAmount > 0 && (
                 <div className="flex justify-between text-sm text-green-600 dark:text-green-400 font-medium">
-                  <span>Business Discount</span>
+                  <span>{t('order.totals.businessDiscount')}</span>
                   <span>
                     −{order.businessDiscountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                   </span>
@@ -784,17 +770,17 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               )}
               {order.shippingAmount > 0 && (
                 <div className="flex justify-between text-sm text-foreground-secondary">
-                  <span>Delivery</span>
+                  <span>{t('order.totals.delivery')}</span>
                   <span>{order.shippingAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               <div className="flex justify-between items-center pt-2">
-                <span className="text-lg font-bold text-foreground">Total</span>
+                <span className="text-lg font-bold text-foreground">{t('order.total')}</span>
                 <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
                   {order.totalAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                 </span>
               </div>
-              {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">Price inclusive of all taxes</p>}
+              {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('order.totals.inclusive')}</p>}
             </div>
           </div>
 
@@ -802,19 +788,19 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {order.shippingAddress && (
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
               <h3 className="ui-heading text-lg font-bold text-foreground mb-4">
-                {order.isAllDigital ? 'Billing Address' : 'Shipping Address'}
+                {order.isAllDigital ? t('order.detail.billingAddress') : t('order.shippingAddress')}
               </h3>
               <div className="text-foreground-secondary">
                 <p className="font-semibold">{order.shippingAddress.full_name}</p>
                 <p className="mt-2">{order.shippingAddress.address_line1}</p>
                 {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
                 {order.shippingAddress.landmark && (
-                  <p className="text-sm">Landmark: {order.shippingAddress.landmark}</p>
+                  <p className="text-sm">{t('order.detail.landmark', { landmark: order.shippingAddress.landmark })}</p>
                 )}
                 <p>
                   {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
                 </p>
-                <p className="mt-2">Phone: {order.shippingAddress.phone}</p>
+                <p className="mt-2">{t('order.detail.phone', { phone: order.shippingAddress.phone })}</p>
               </div>
               <OrderAddressChange
                 orderId={order.id}
@@ -830,7 +816,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {/* Order Notes */}
           {order.notes && (
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-              <h3 className="ui-heading text-lg font-bold text-foreground mb-2">Order Notes</h3>
+              <h3 className="ui-heading text-lg font-bold text-foreground mb-2">{t('order.detail.notes')}</h3>
               <p className="text-foreground-secondary">{order.notes}</p>
             </div>
           )}
@@ -853,7 +839,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   />
                 </svg>
                 <p className="text-green-800 dark:text-green-300 text-sm font-medium">
-                  Payment received. Thank you for your purchase!
+                  {t('order.pay.received')}
                 </p>
               </div>
             </div>
@@ -881,17 +867,18 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     </svg>
                     <div>
                       <p className="text-blue-800 dark:text-blue-300 text-sm">
-                        Payment is pending. Pay online to confirm your order instantly.
+                        {t('order.pay.pending')}
                       </p>
                       {timeLeft !== null && timeLeft > 0 && (
                         <p className="text-blue-900 dark:text-blue-200 text-sm font-bold mt-2">
-                          Time remaining: {Math.floor(timeLeft / 60000)}:
-                          {String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}
+                          {t('order.pay.timeRemaining', {
+                            time: `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}`,
+                          })}
                         </p>
                       )}
                       {isAutoCancelling && (
                         <p className="text-blue-800 dark:text-blue-300 text-sm mt-2">
-                          Time expired. Cancelling order...
+                          {t('order.pay.expired')}
                         </p>
                       )}
                       {upiEnabled && !isAutoCancelling && (
@@ -911,10 +898,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       {isPayingNow ? (
                         <>
                           <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                          Processing...
+                          {t('order.pay.processing')}
                         </>
                       ) : (
-                        `Pay ₹${order.totalAmount.toLocaleString('en-IN')}`
+                        t('order.pay.payAmount', { amount: order.totalAmount.toLocaleString('en-IN') })
                       )}
                     </button>
                   )}
@@ -942,7 +929,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     />
                   </svg>
                   <p className="text-blue-800 dark:text-blue-300 text-sm">
-                    Our team will contact you to confirm your order and provide payment details.
+                    {t('order.pay.contact')}
                   </p>
                 </div>
               </div>
@@ -970,16 +957,17 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     </svg>
                     <div>
                       <p className="text-red-800 dark:text-red-300 text-sm">
-                        Payment failed. Please retry to complete your purchase.
+                        {t('order.pay.failed')}
                       </p>
                       {timeLeft !== null && timeLeft > 0 && (
                         <p className="text-red-900 dark:text-red-200 text-sm font-bold mt-2">
-                          Time remaining: {Math.floor(timeLeft / 60000)}:
-                          {String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}
+                          {t('order.pay.timeRemaining', {
+                            time: `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}`,
+                          })}
                         </p>
                       )}
                       {isAutoCancelling && (
-                        <p className="text-red-800 dark:text-red-300 text-sm mt-2">Time expired. Cancelling order...</p>
+                        <p className="text-red-800 dark:text-red-300 text-sm mt-2">{t('order.pay.expired')}</p>
                       )}
                       {upiEnabled && !isAutoCancelling && (
                         <div className="mt-3 max-w-md">
@@ -998,10 +986,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       {isPayingNow ? (
                         <>
                           <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                          Processing...
+                          {t('order.pay.processing')}
                         </>
                       ) : (
-                        'Retry Payment'
+                        t('order.pay.retry')
                       )}
                     </button>
                   )}
@@ -1031,13 +1019,13 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               href={bp('/business/account/orders')}
               className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors text-center"
             >
-              View All Orders
+              {t('order.detail.viewAll')}
             </Link>
             <Link
               href={bp('/business/products')}
               className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
             >
-              Continue Shopping
+              {t('order.detail.continueShopping')}
             </Link>
           </div>
         </div>

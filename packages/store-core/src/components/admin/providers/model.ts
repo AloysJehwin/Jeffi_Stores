@@ -3,6 +3,7 @@ import type { SpeechEngine, VoiceLang } from '@/lib/providers/voice-settings'
 
 // Shapes and helpers for Settings → Providers, per GET/PUT/DELETE /api/admin/settings/providers.
 // No credential ever reaches this page: secrets are reported by name and presence only.
+// The English here is the fallback form: screens render these by id from admin.kit.providers.
 
 export const PROVIDERS_URL = '/api/admin/settings/providers'
 export const TEST_URL = '/api/admin/settings/providers/credentials/test'
@@ -209,26 +210,32 @@ export function secretsFor(secrets: SecretRow[] | undefined, provider: string): 
   return prefix ? secrets.filter(s => !s.provider && s.name.startsWith(prefix)) : []
 }
 
+export type KeyState = { ok: boolean; text: string; secret?: boolean; id: 'inSecrets' | 'missing' | 'missingMore' | 'ready' | 'notReady'; name?: string; more?: number }
+
 /** "Keys in secrets", or the first missing secret's name. null when nothing is known. */
-export function keyStatus(secrets: SecretRow[] | undefined, provider: string, ready?: boolean): { ok: boolean; text: string; secret?: boolean } | null {
+export function keyStatus(secrets: SecretRow[] | undefined, provider: string, ready?: boolean): KeyState | null {
   const rows = secretsFor(secrets, provider)
   if (rows.some(r => r.unknown)) return null
   if (rows.length) {
     const missing = rows.filter(r => !r.present)
-    if (!missing.length) return { ok: true, text: 'Keys in secrets' }
-    return { ok: false, secret: true, text: missing.length > 1 ? `${missing[0].name} and ${missing.length - 1} more missing` : `${missing[0].name} missing` }
+    if (!missing.length) return { ok: true, id: 'inSecrets', text: 'Keys in secrets' }
+    const name = missing[0].name
+    const more = missing.length - 1
+    if (!more) return { ok: false, secret: true, id: 'missing', name, text: `${name} missing` }
+    return { ok: false, secret: true, id: 'missingMore', name, more, text: `${name} and ${more} more missing` }
   }
   if (ready === undefined) return null
-  return ready ? { ok: true, text: 'Ready' } : { ok: false, text: 'Not ready' }
+  return ready ? { ok: true, id: 'ready', text: 'Ready' } : { ok: false, id: 'notReady', text: 'Not ready' }
 }
 
-export type SaveResult = { ok: boolean; error?: string }
+/** `fallback` is set when the API sent no message of its own, so the screen words it. */
+export type SaveResult = { ok: boolean; error?: string; fallback?: { action: 'save' | 'reset'; key: string } }
 
 /** One PUT per key, in order; stops at the first failure. */
 export async function putSettings(tenantId: string | null, entries: [string, unknown][]): Promise<SaveResult> {
   for (const [key, value] of entries) {
     const { ok, data } = await api(PROVIDERS_URL, { method: 'PUT', json: { tenantId, key, value } })
-    if (!ok) return { ok: false, error: data.error || `Could not save ${key}` }
+    if (!ok) return data.error ? { ok: false, error: data.error } : { ok: false, error: `Could not save ${key}`, fallback: { action: 'save', key } }
   }
   return { ok: true }
 }
@@ -236,12 +243,14 @@ export async function putSettings(tenantId: string | null, entries: [string, unk
 export async function clearSettings(tenantId: string | null, keys: string[]): Promise<SaveResult> {
   for (const key of keys) {
     const { ok, data } = await api(`${PROVIDERS_URL}?${new URLSearchParams({ key, ...(tenantId ? { tenantId } : {}) })}`, { method: 'DELETE' })
-    if (!ok) return { ok: false, error: data.error || `Could not reset ${key}` }
+    if (!ok) return data.error ? { ok: false, error: data.error } : { ok: false, error: `Could not reset ${key}`, fallback: { action: 'reset', key } }
   }
   return { ok: true }
 }
 
-export async function runTest(provider: string): Promise<{ ok: boolean; message: string }> {
+export async function runTest(provider: string): Promise<{ ok: boolean; message: string; fallback?: boolean }> {
   const { ok, data } = await api<{ ok: boolean; message?: string }>(TEST_URL, { method: 'POST', json: { provider } })
-  return { ok: ok && !!data.ok, message: data.message || data.error || (ok && data.ok ? 'Test passed' : 'Test failed') }
+  const passed = ok && !!data.ok
+  const message = data.message || data.error
+  return message ? { ok: passed, message } : { ok: passed, message: passed ? 'Test passed' : 'Test failed', fallback: true }
 }

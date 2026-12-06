@@ -3,15 +3,17 @@ export const dynamic = 'force-dynamic'
 import SupportChat from '@/components/visitor/SupportChat'
 import { renderSitePage } from '@/components/visitor/site/SitePage'
 import { cookies, headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 
 export async function generateMetadata() {
   const storeName = (await getStoreIdentity()).name
+  const t = await getTranslations('business.support')
   return {
-    title: `Support | ${storeName} Business`,
-    description: 'Get help with your orders, payments, and more.',
+    title: t('metaTitle', { store: storeName }),
+    description: t('metaDescription'),
   }
 }
 
@@ -34,25 +36,27 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
   const user = await getAuthUser()
   const hdrs = await headers()
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
+  const t = await getTranslations('business.support')
+  const tn = await getTranslations('business.nav')
 
   return (
     <div className="bg-surface min-h-screen">
       <div className="container mx-auto px-4 py-8 md:py-12">
         {/* Header */}
         <div className="mb-6 md:mb-8">
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">Help &amp; Support</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">How can we help?</h1>
-          <p className="text-foreground-secondary mt-1.5 text-sm">Chat with our support bot or reach us directly.</p>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">{t('eyebrow')}</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-1.5 text-sm">{t('subtitle')}</p>
         </div>
 
         {/* Info strip — 3 columns */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 md:mb-10">
           {/* Contact */}
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
-            <h2 className="font-bold text-foreground text-sm">Contact Us</h2>
+            <h2 className="font-bold text-foreground text-sm">{t('contactUs')}</h2>
 
             <div>
-              <p className="text-xs text-foreground-muted mb-1">Phone</p>
+              <p className="text-xs text-foreground-muted mb-1">{t('phone')}</p>
               <a
                 href={`tel:${storeIdentity.phone}`}
                 className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
@@ -62,7 +66,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             </div>
 
             <div>
-              <p className="text-xs text-foreground-muted mb-1">Email</p>
+              <p className="text-xs text-foreground-muted mb-1">{t('email')}</p>
               <a
                 href={`mailto:${storeIdentity.email}`}
                 className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors break-all"
@@ -72,26 +76,26 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             </div>
 
             <div>
-              <p className="text-xs text-foreground-muted mb-1">Address</p>
+              <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
               <p className="text-sm font-medium text-foreground leading-snug">
                 Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092
               </p>
             </div>
 
             <div className="pt-1 border-t border-border-default">
-              <p className="text-xs text-foreground-muted mb-1.5">Business Hours</p>
+              <p className="text-xs text-foreground-muted mb-1.5">{t('hours')}</p>
               <div className="space-y-1">
                 <div className="flex justify-between text-xs">
-                  <span className="text-foreground-secondary">Mon – Fri</span>
-                  <span className="text-foreground font-medium">9 AM – 7 PM</span>
+                  <span className="text-foreground-secondary">{t('weekdays')}</span>
+                  <span className="text-foreground font-medium">{t('weekdayHours')}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-foreground-secondary">Saturday</span>
-                  <span className="text-foreground font-medium">9 AM – 6 PM</span>
+                  <span className="text-foreground-secondary">{t('saturday')}</span>
+                  <span className="text-foreground font-medium">{t('saturdayHours')}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-foreground-secondary">Sunday</span>
-                  <span className="text-red-500 font-medium">Closed</span>
+                  <span className="text-foreground-secondary">{t('sunday')}</span>
+                  <span className="text-red-500 font-medium">{t('closed')}</span>
                 </div>
               </div>
             </div>
@@ -99,15 +103,15 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
 
           {/* Quick Links */}
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h2 className="font-bold text-foreground text-sm mb-3">Quick Links</h2>
+            <h2 className="font-bold text-foreground text-sm mb-3">{t('quickLinks')}</h2>
             <div className="divide-y divide-border-default">
               {[
-                { label: 'My Orders', href: bp('/business/orders', host) },
-                { label: 'My Quotes', href: bp('/business/quotes', host) },
-                { label: 'My Account', href: bp('/business/account', host) },
-                { label: 'Browse Products', href: bp('/business/products', host) },
-                { label: 'All Categories', href: bp('/business/categories', host) },
-                { label: 'About Us', href: bp('/business/about', host) },
+                { label: tn('orders'), href: bp('/business/orders', host) },
+                { label: tn('quotes'), href: bp('/business/quotes', host) },
+                { label: t('links.account'), href: bp('/business/account', host) },
+                { label: t('links.products'), href: bp('/business/products', host) },
+                { label: t('links.categories'), href: bp('/business/categories', host) },
+                { label: tn('about'), href: bp('/business/about', host) },
               ].map(link => (
                 <a
                   key={link.href}
@@ -130,17 +134,17 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
 
           {/* Legal */}
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h2 className="font-bold text-foreground text-sm mb-3">Legal &amp; Policies</h2>
+            <h2 className="font-bold text-foreground text-sm mb-3">{t('legalTitle')}</h2>
             <div className="divide-y divide-border-default">
               {[
-                { label: 'Privacy Policy', href: '/legal/privacy-policy' },
-                { label: 'Terms & Conditions', href: '/legal/terms-and-conditions' },
-                { label: 'Return & Refund Policy', href: '/legal/return-refund-policy' },
-                { label: 'Shipping Policy', href: '/legal/shipping-policy' },
-                { label: 'Cancellation Policy', href: '/legal/cancellation-policy' },
-                { label: 'Warranty Policy', href: '/legal/warranty-policy' },
-                { label: 'FAQ', href: '/legal/faq' },
-                { label: 'Grievance Redressal', href: '/legal/grievance-redressal' },
+                { label: t('policies.privacy'), href: '/legal/privacy-policy' },
+                { label: t('policies.terms'), href: '/legal/terms-and-conditions' },
+                { label: t('policies.returns'), href: '/legal/return-refund-policy' },
+                { label: t('policies.shipping'), href: '/legal/shipping-policy' },
+                { label: t('policies.cancellation'), href: '/legal/cancellation-policy' },
+                { label: t('policies.warranty'), href: '/legal/warranty-policy' },
+                { label: tn('faq'), href: '/legal/faq' },
+                { label: t('policies.grievance'), href: '/legal/grievance-redressal' },
               ].map(link => (
                 <a
                   key={link.href}
@@ -164,8 +168,8 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
 
         {/* Chat — below info strip */}
         <div className="mb-2">
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">Support Chat</p>
-          <h2 className="text-xl md:text-2xl font-extrabold text-foreground mb-4">Chat with us</h2>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">{t('chatEyebrow')}</p>
+          <h2 className="text-xl md:text-2xl font-extrabold text-foreground mb-4">{t('chatTitle')}</h2>
         </div>
         {user ? (
           <div
@@ -186,15 +190,15 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
                 />
               </svg>
             </div>
-            <h2 className="text-lg font-bold text-foreground mb-2">Sign in to use Support Chat</h2>
+            <h2 className="text-lg font-bold text-foreground mb-2">{t('signInTitle')}</h2>
             <p className="text-foreground-secondary text-sm mb-6 max-w-sm mx-auto">
-              Log in to chat with our support team and get help with your orders and account.
+              {t('signInBody')}
             </p>
             <a
               href={bp('/business/signin', host)}
               className="inline-block bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
-              Sign In
+              {tn('signIn')}
             </a>
           </div>
         )}

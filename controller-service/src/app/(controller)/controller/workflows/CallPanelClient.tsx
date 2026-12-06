@@ -1,10 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { api, Badge, btnGhost, when } from '@/components/admin/kit/core'
+import { useTranslations } from 'next-intl'
+import { api, Badge, btnGhost } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import type { OutreachCall, OutreachEvent } from '@controller/lib/outreach/types'
 import { API } from './shared'
+import { useOutreachText } from './outreach-text'
 
 // GET /api/admin/ecom/outreach/calls/{id}: the call row plus a signed recording URL, consent and events.
 // The reader is tolerant of the exact envelope: { call, recordingUrl, events } or the row with extras on top.
@@ -25,14 +28,17 @@ export function transcriptTurns(t: unknown): Turn[] {
 }
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+type Translate = (key: string, values?: Record<string, string>) => string
 /** " · AI ₹1.20 · calling ₹0.90": what the call cost, once known. */
-const costLine = (c: OutreachCall) =>
-  `${c.ai_cost_paise != null ? ` · AI ${rupees(c.ai_cost_paise)}` : ''}${c.cost_paise != null ? ` · calling ${rupees(c.cost_paise)}` : ''}`
+const costLine = (c: OutreachCall, tx: Translate) =>
+  `${c.ai_cost_paise != null ? ` · ${tx('outreach.call.aiCost', { amount: rupees(c.ai_cost_paise) })}` : ''}${c.cost_paise != null ? ` · ${tx('outreach.call.callingCost', { amount: rupees(c.cost_paise) })}` : ''}`
 
 const LANGUAGE_NAMES: Record<string, string> = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' }
 const isCaller = (who: string) => /user|caller|customer|human/i.test(who)
 
 export default function CallPanelClient({ callId, defaultOpen = false }: { callId: string; defaultOpen?: boolean }) {
+  const tx = useTranslations('controller.console')
+  const text = useOutreachText()
   const [open, setOpen] = useState(defaultOpen)
   const [call, setCall] = useState<CallView | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +56,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
     setTranslating(false)
     if (!ok || !data.turns) {
       setEnglish(false)
-      return setTranslateError(data.error || 'Could not translate the transcript')
+      return setTranslateError(data.error || tx('outreach.call.translateFailed'))
     }
     setTranslation(data.turns)
   }
@@ -58,16 +64,16 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
   useEffect(() => {
     if (!open || call) return
     api<any>(`${API}/calls/${callId}`).then(({ ok, data }) => {
-      if (!ok) return setError(data.error || 'Could not load the call')
+      if (!ok) return setError(data.error || tx('outreach.call.loadFailed'))
       const row = data.call ?? data
       setCall({ ...row, recordingUrl: data.recordingUrl ?? data.recording_url ?? data.recording ?? row.recordingUrl, events: data.events ?? row.events })
     })
-  }, [open, call, callId])
+  }, [open, call, callId, tx])
 
   if (!open) {
     return (
       <button type="button" className={btnGhost} onClick={() => setOpen(true)}>
-        Show transcript and recording
+        {tx('outreach.call.show')}
       </button>
     )
   }
@@ -78,33 +84,29 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
   const lang = call.language || null
   const langName = lang ? LANGUAGE_NAMES[lang] ?? lang : null
   const canTranslate = !!lang && lang !== 'en' && turns.length > 0
-  const segBtn = (active: boolean) =>
-    `px-2.5 py-1 text-xs font-medium transition-colors ${active ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`
   return (
     <Card
-      title={`Call ${call.status}${call.outcome ? ` · ${call.outcome.replace(/_/g, ' ')}` : ''}`}
-      hint={`${when(call.started_at ?? call.created_at)}${call.duration_s != null ? ` · ${call.duration_s}s` : ''}${call.language ? ` · ${call.language}` : ''}${costLine(call)}`}
+      title={`${tx('outreach.call.title', { status: text.callStatus(call.status) })}${call.outcome ? ` · ${text.callOutcome(call.outcome)}` : ''}`}
+      hint={`${text.when(call.started_at ?? call.created_at)}${call.duration_s != null ? ` · ${tx('outreach.call.seconds', { seconds: String(call.duration_s) })}` : ''}${call.language ? ` · ${call.language}` : ''}${costLine(call, tx)}`}
     >
       <div className="space-y-4">
         {call.summary && <p className="text-sm text-foreground">{call.summary}</p>}
         {call.error && <p className="text-sm text-red-600 dark:text-red-400">{call.error}</p>}
         {rec ? (
-          <audio controls preload="none" src={rec} className="w-full" aria-label="Call recording" />
+          <audio controls preload="none" src={rec} className="w-full" aria-label={tx('outreach.call.recording')} />
         ) : (
-          <p className="text-xs text-foreground-muted">No recording.</p>
+          <p className="text-xs text-foreground-muted">{tx('outreach.call.noRecording')}</p>
         )}
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Transcript</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{tx('outreach.call.transcript')}</h3>
             {canTranslate && (
-              <div className="inline-flex overflow-hidden rounded-lg border border-border-default" role="group" aria-label="Transcript language">
-                <button type="button" className={segBtn(!english)} aria-pressed={!english} onClick={() => setEnglish(false)}>
-                  Original ({langName})
-                </button>
-                <button type="button" className={`${segBtn(english)} border-l border-border-default`} aria-pressed={english} disabled={translating} onClick={showEnglish}>
-                  {translating ? 'Translating…' : 'English'}
-                </button>
-              </div>
+              <SegmentedControl
+                ariaLabel={tx('outreach.call.transcriptLanguage')}
+                value={english ? 'en' : 'orig'}
+                onChange={v => (v === 'en' ? !translating && showEnglish() : setEnglish(false))}
+                options={[{ value: 'orig', label: tx('outreach.call.original', { language: String(langName) }) }, { value: 'en', label: translating ? tx('outreach.call.translating') : 'English' }]}
+              />
             )}
           </div>
           {translateError && <p className="mb-2 text-sm text-red-600 dark:text-red-400">{translateError}</p>}
@@ -112,7 +114,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
             <ol className="space-y-1.5 text-sm">
               {turns.map((t, i) => (
                 <li key={i} className="flex gap-2">
-                  <Badge tone={isCaller(t.who) ? 'blue' : 'muted'}>{isCaller(t.who) ? 'Caller' : 'Agent'}</Badge>
+                  <Badge tone={isCaller(t.who) ? 'blue' : 'muted'}>{isCaller(t.who) ? tx('outreach.call.caller') : tx('outreach.call.agent')}</Badge>
                   <div className="min-w-0 break-words">
                     <span>{t.text}</span>
                     {english && translation?.[i] && translation[i] !== t.text && <p className="mt-0.5 text-xs text-foreground-muted">{translation[i]}</p>}
@@ -121,22 +123,22 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
               ))}
             </ol>
           ) : (
-            <p className="text-xs text-foreground-muted">No transcript.</p>
+            <p className="text-xs text-foreground-muted">{tx('outreach.call.noTranscript')}</p>
           )}
         </div>
         {call.consent && (
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">Consent</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">{tx('outreach.call.consent')}</h3>
             <pre className="text-xs whitespace-pre-wrap break-words rounded-lg bg-surface-secondary p-2">{JSON.stringify(call.consent, null, 2)}</pre>
           </div>
         )}
         {!!call.events?.length && (
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">Call events</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">{tx('outreach.call.events')}</h3>
             <ul className="text-xs text-foreground-muted space-y-0.5">
               {call.events.map(e => (
                 <li key={e.id}>
-                  {when(e.created_at)} · {e.kind}
+                  {text.when(e.created_at)} · {e.kind}
                 </li>
               ))}
             </ul>

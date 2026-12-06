@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { listingMetadata } from '@/lib/catalog/listing-seo'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
 import FilterSidebar from '@/components/visitor/FilterSidebar'
@@ -52,10 +53,11 @@ export async function generateMetadata({
   const search = sp.search?.trim()
   const page = Number(sp.page) > 1 ? Number(sp.page) : 1
   const filtered = Object.entries(sp).some(([k, v]) => !!v && !['page', 'sort', 'dir', 'order', 'layout'].includes(k))
+  const t = await getTranslations('storefront.listing')
   // Filter and search combinations collapse onto /products; result pages stay out of the index.
   return listingMetadata({
-    title: search ? `Results for "${search}"` : 'All Products',
-    fallbackDescription: search ? `Products matching "${search}".` : 'Browse our full catalogue of products.',
+    title: search ? t('meta.resultsTitle', { search }) : t('allProducts'),
+    fallbackDescription: search ? t('meta.resultsDescription', { search }) : t('meta.description'),
     path: !filtered && page > 1 ? `/products?page=${page}` : '/products',
     noindex: !!search,
   })
@@ -67,6 +69,7 @@ export default async function ProductsPage({
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
   const resolvedSearchParams = await searchParams
+  const t = await getTranslations('storefront.listing')
   const {
     products,
     total,
@@ -111,7 +114,7 @@ export default async function ProductsPage({
             <div className="lg:col-span-3 py-6">
               {/* Page heading */}
               <div className="mb-4">
-                <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">All Products</h1>
+                <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">{t('allProducts')}</h1>
               </div>
               {/* Compare strip */}
               <CompareStripLazy />
@@ -182,21 +185,21 @@ export default async function ProductsPage({
                         d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                       />
                     </svg>
-                    <h3 className="text-xl font-semibold text-foreground mb-2">No Products Found</h3>
+                    <h3 className="text-xl font-semibold text-foreground mb-2">{t('noProductsFound')}</h3>
                     <p className="text-foreground-secondary mb-6">
-                      We couldn&apos;t find any products matching your filters. Try adjusting your search criteria.
+                      {t('noProductsMatch')}
                     </p>
                     <Link
                       href="/products"
                       className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
                     >
-                      View All Products
+                      {t('viewAllProducts')}
                     </Link>
                   </div>
                 </>
               )}
 
-              <RecentlyViewed title="Recently viewed" minItems={2} limit={6} />
+              <RecentlyViewed title={t('recentlyViewed')} minItems={2} limit={6} />
             </div>
           </div>
         </div>

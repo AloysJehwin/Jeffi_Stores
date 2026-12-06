@@ -1,38 +1,51 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
-const registerOTel = vi.fn()
-vi.mock('@vercel/otel', () => ({ registerOTel: (...a: unknown[]) => registerOTel(...a) }))
+const startNextTelemetry = vi.fn()
+const logRequestError = vi.fn()
+vi.mock('@jeffi/telemetry/next', () => ({
+  startNextTelemetry: (...a: unknown[]) => startNextTelemetry(...a),
+  logRequestError: (...a: unknown[]) => logRequestError(...a),
+}))
 vi.mock('@/lib/shared/redis', () => ({ default: { set: vi.fn().mockResolvedValue('OK') } }))
 
-import { otelEnabled, otelOptions } from '@/lib/shared/otel'
-import { register } from '@/instrumentation'
+import { currentTraceId } from '@/lib/shared/otel'
+import { onRequestError, register } from '@/instrumentation'
 
 afterEach(() => {
-  registerOTel.mockClear()
-  for (const k of ['NEXT_RUNTIME', 'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'IN_PROCESS_CRON']) delete process.env[k]
+  startNextTelemetry.mockClear()
+  logRequestError.mockClear()
+  for (const k of ['NEXT_RUNTIME', 'JEFFI_APP', 'IN_PROCESS_CRON']) delete process.env[k]
 })
 
-describe('otel', () => {
-  it('is off unless an OTLP endpoint is configured', () => {
-    expect(otelEnabled({})).toBe(false)
-    expect(otelEnabled({ OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: 'http://c:8080/v1/traces' })).toBe(true)
-    expect(otelEnabled({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://c:8080', OTEL_SDK_DISABLED: 'true' })).toBe(false)
-  })
-
-  it('tags spans with the host, never a client-assertable tenant header', () => {
-    const o = otelOptions({ OTEL_SERVICE_NAME: 'svc', NEXT_PUBLIC_GIT_SHA: 'abc' })
-    expect(o.serviceName).toBe('svc')
-    expect(o.attributes['vcs.revision']).toBe('abc')
-    expect(o.attributesFromHeaders).toEqual({ 'http.host': 'host' })
-  })
-
-  it('registers from instrumentation only when enabled, independent of the cron gate', async () => {
-    process.env.NEXT_RUNTIME = 'nodejs'
+describe('telemetry in instrumentation', () => {
+  it('starts in the Node runtime only, independent of the cron gate', async () => {
     process.env.IN_PROCESS_CRON = 'false'
+    process.env.JEFFI_APP = 'admin'
+    process.env.NEXT_RUNTIME = 'edge'
     await register()
-    expect(registerOTel).not.toHaveBeenCalled()
-    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = 'http://coroot:8080/v1/traces'
+    expect(startNextTelemetry).not.toHaveBeenCalled()
+    process.env.NEXT_RUNTIME = 'nodejs'
     await register()
-    expect(registerOTel).toHaveBeenCalledWith(expect.objectContaining({ serviceName: 'jeffi-storefront' }))
+    expect(startNextTelemetry).toHaveBeenCalledWith(expect.objectContaining({ app: 'admin' }))
+  })
+
+  it('takes the store from the host, never a client-assertable tenant header', async () => {
+    process.env.IN_PROCESS_CRON = 'false'
+    process.env.NEXT_RUNTIME = 'nodejs'
+    await register()
+    const { tenantFromHost } = startNextTelemetry.mock.calls[0][0]
+    expect(tenantFromHost('acme.jeffistores.in')).toBe('acme')
+    expect(tenantFromHost('admin.jeffistores.in')).toBeNull()
+  })
+
+  it('reports request errors', async () => {
+    process.env.NEXT_RUNTIME = 'nodejs'
+    const error = new Error('boom')
+    await onRequestError(error, { path: '/x', method: 'GET' }, { routePath: '/x' })
+    expect(logRequestError).toHaveBeenCalledWith(error, { path: '/x', method: 'GET' }, { routePath: '/x' })
+  })
+
+  it('has no trace id outside a request', () => {
+    expect(currentTraceId()).toBeNull()
   })
 })

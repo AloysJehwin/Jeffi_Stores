@@ -2,7 +2,9 @@ import { outreachPool } from '../../db'
 import { triggerNode } from '../graph'
 import { isKeepWaiting, isReWait } from '../nodes/types'
 import { logRunEvent } from '../run-log'
-import { startRun, toRun, upsertWorkflowContact } from '../runs'
+import { subjectInput } from '../inputs'
+import { upsertRecipient } from '../recipient'
+import { startRun, toRun } from '../runs'
 import { toWorkflow } from '../store'
 import { EVENT_INPUTS, EVENT_POLL } from '../trigger-inputs'
 import type { WorkflowGraph, WorkflowNode, WorkflowRowFull } from '../types'
@@ -22,6 +24,18 @@ interface ActiveWorkflow {
   wf: WorkflowRowFull
   graph: WorkflowGraph
   trigger: WorkflowNode
+}
+
+const ROW_COLUMNS = ['phone', 'business_name', 'owner_name', 'category', 'city', 'address', 'source', 'language'] as const
+
+/** A list row as an input item: its columns and extra, then each `mapping` input name pointing at a column (identity when none). */
+export function listRowInput(row: Record<string, unknown>, mapping: unknown): Record<string, unknown> {
+  const extra = row.extra && typeof row.extra === 'object' && !Array.isArray(row.extra) ? (row.extra as Record<string, unknown>) : {}
+  const base: Record<string, unknown> = { ...extra }
+  for (const k of ROW_COLUMNS) if (row[k] != null && row[k] !== '') base[k] = row[k]
+  const out = { ...base }
+  if (mapping && typeof mapping === 'object') for (const [name, col] of Object.entries(mapping as Record<string, unknown>)) if (typeof col === 'string' && base[col] != null) out[name] = base[col]
+  return out
 }
 
 async function activeWorkflows(type: string): Promise<ActiveWorkflow[]> {
@@ -70,19 +84,22 @@ export async function startListTriggeredRuns(limit: number = TICK_LIMIT, stop: (
   let budget = limit
   const pool = outreachPool()
   try {
-    for (const { wf, trigger } of await activeWorkflows('trigger.list')) {
+    for (const { wf, graph, trigger } of await activeWorkflows('trigger.list')) {
       const listId = String(trigger.config?.listId ?? '')
       if (!listId || budget <= 0 || stop()) continue
       const rows = await pool.query(
-        `SELECT c.id FROM outreach_contacts c
-          WHERE c.list_id = $1 AND c.kind = $4 AND c.opted_out_at IS NULL AND c.status NOT IN ('opted_out', 'suppressed')
+        `SELECT c.id, c.phone, c.business_name, c.owner_name, c.category, c.city, c.address, c.source, c.language, c.extra FROM outreach_contacts c
+          WHERE c.list_id = $1 AND c.opted_out_at IS NULL AND c.status NOT IN ('opted_out', 'suppressed')
             AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.workflow_id = $2 AND r.source_ref = 'list:' || $1::text || ':' || c.id::text)
           ORDER BY c.created_at LIMIT $3`,
-        [listId, wf.id, Math.min(budget, 50), wf.audience ?? 'lead']
+        [listId, wf.id, Math.min(budget, 50)]
       )
-      for (const { id } of (rows.rows ?? []) as { id: string }[]) {
+      const subject = subjectInput(graph)
+      for (const row of (rows.rows ?? []) as Record<string, unknown>[]) {
         if (stop()) break
-        const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id }, source: 'list', sourceRef: `list:${listId}:${id}`, triggerData: { listId }, advance: false })
+        const data = listRowInput(row, trigger.config?.mapping)
+        const phone = String((subject ? data[subject] : null) ?? row.phone ?? '')
+        const r = await startRun({ workflowId: wf.id, subject: { type: 'phone', phone }, source: 'list', sourceRef: `list:${listId}:${row.id}`, triggerData: data, advance: false })
         budget--
         if ('run' in r) sum.started++
       }
@@ -208,7 +225,7 @@ export async function startEventTriggeredRuns(now: Date = new Date()): Promise<E
   for (const { wf, trigger } of await activeWorkflows('trigger.event')) {
     const event = String(trigger.config?.event ?? '')
     const poll = EVENT_POLL[event]
-    if (!poll || wf.audience !== 'shopper') continue
+    if (!poll) continue
     sum.workflows++
     try {
       const found = await findTriggerCandidates({ event: poll.event, delayMinutes: 0, lookbackMinutes: LOOKBACK_MIN, dedupe: null, when: poll.when }, EVENT_INPUTS, now)
@@ -219,7 +236,7 @@ export async function startEventTriggeredRuns(now: Date = new Date()): Promise<E
       )
       for (const c of found.filter(c => !known.has(`${event}:${c.sourceRef}`)).slice(0, PER_WORKFLOW_EVENTS)) {
         const { phone, first_name, ...data } = c.inputs
-        const contact = await upsertWorkflowContact('shopper', { phone: String(phone ?? ''), name: typeof first_name === 'string' ? first_name : null })
+        const contact = await upsertRecipient(String(phone ?? ''), { kind: 'shopper', display: { name: typeof first_name === 'string' ? first_name : null } })
         const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: contact.id }, source: 'event', sourceRef: `${event}:${c.sourceRef}`, triggerData: data, advance: sum.started < INLINE_START })
         if ('run' in r) sum.started++
         else sum.skipped++

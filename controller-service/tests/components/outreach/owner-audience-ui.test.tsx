@@ -13,7 +13,7 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: () => createElement('div', { 'data-testid': 'list-filters' }) }))
 vi.mock('@/components/admin/export/export-rows', () => ({ useExportRows: () => {} }))
-// A native select shows every option, so a test can read what the audience choices are.
+// A native select shows every option, so a test can read the choices.
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
     <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
@@ -51,11 +51,11 @@ vi.mock('@xyflow/react/dist/style.css', () => ({}))
 import SkillTemplates, { type Template } from '@controller/app/(controller)/controller/workflows/SkillTemplates'
 import { BLANK } from '@controller/app/(controller)/controller/workflows/OutreachSkillsClient'
 import OutreachContactsClient from '@controller/app/(controller)/controller/workflows/OutreachContactsClient'
-import { AUDIENCE_LABEL, CONTACT_KINDS, NEW_AUDIENCES, TRIGGER_LABEL } from '@controller/app/(controller)/controller/workflows/shared'
+import { AUDIENCE_LABEL, CONTACT_KINDS, TRIGGER_LABEL } from '@controller/app/(controller)/controller/workflows/shared'
 import { GROUPS, templateUse, USE_LABEL } from '@controller/app/(controller)/controller/workflows/template-groups'
 import WorkflowsClient from '@controller/components/outreach/workflows/WorkflowsClient'
 import WorkflowEditorClient from '@controller/components/outreach/workflows/WorkflowEditorClient'
-import Inspector, { fieldsFor } from '@controller/components/outreach/workflows/Inspector'
+import Inspector, { visibleFields } from '@controller/components/outreach/workflows/Inspector'
 import InputsGrid from '@controller/components/outreach/executions/InputsGrid'
 import { nodeSummary } from '@controller/components/outreach/workflows/graph-utils'
 import type { Options } from '@controller/components/outreach/workflows/types'
@@ -80,8 +80,6 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
-
-const optionLabels = (el: HTMLElement) => [...el.querySelectorAll('option')].map(o => o.textContent)
 
 describe('Agents tab: Store owners group', () => {
   const tpl = (o: object): Template => ({ slug: 'x', title: 'X', description: 'd', content: '---\nname: x\n---\nhi', audience: 'lead', channels: ['whatsapp'], trigger: null, toolCount: 3, ...o })
@@ -156,18 +154,9 @@ describe('Agents tab: Store owners group', () => {
 })
 
 describe('new workflow', () => {
-  const wfRow = (o: object) => ({ id: 'w1', tenant_id: null, slug: 's', name: 'A flow', description: null, audience: 'lead', scope: 'outreach', status: 'paused', current_version_id: 'v1', created_by: null, archived_at: null, runs: {}, today: { completed: 0, failed: 0 }, trigger: 'trigger.manual', ...o })
+  const wfRow = (o: object) => ({ id: 'w1', tenant_id: null, slug: 's', name: 'A flow', description: null, scope: 'outreach', status: 'paused', current_version_id: 'v1', created_by: null, archived_at: null, runs: {}, today: { completed: 0, failed: 0 }, trigger: 'trigger.manual', ...o })
 
-  it('offers Leads and Store owners for a blank workflow, never Shoppers', async () => {
-    routes = { 'GET /api/admin/ecom/outreach/workflows/templates': () => ({ templates: [] }), 'GET /api/admin/ecom/outreach/workflows': () => ({ workflows: [] }) }
-    render(<WorkflowsClient />)
-    fireEvent.click(await screen.findByRole('button', { name: 'New workflow' }))
-    const select = (await screen.findByLabelText('Audience')) as HTMLSelectElement
-    expect(optionLabels(select)).toEqual(['Leads', 'Store owners'])
-    expect(NEW_AUDIENCES.map(a => a.value)).toEqual(['lead', 'owner'])
-  })
-
-  it('creates a blank store-owner workflow with the chosen audience', async () => {
+  it('has no audience choice and creates with just a name', async () => {
     routes = {
       'GET /api/admin/ecom/outreach/workflows/templates': () => ({ templates: [] }),
       'GET /api/admin/ecom/outreach/workflows': () => ({ workflows: [] }),
@@ -175,19 +164,20 @@ describe('new workflow', () => {
     }
     render(<WorkflowsClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'New workflow' }))
-    fireEvent.change(await screen.findByLabelText('Audience'), { target: { value: 'owner' } })
+    await screen.findByLabelText('Workflow name')
+    expect(screen.queryByLabelText('Audience')).toBeNull()
     fireEvent.change(screen.getByLabelText('Workflow name'), { target: { value: 'Owner flow' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create workflow' }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/new1'))
-    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Owner flow', audience: 'owner' })
+    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Owner flow' })
   })
 
-  it('lists the owner templates, hides the shopper ones and keeps the template audience in the request', async () => {
+  it('lists every template and sends only its key', async () => {
     routes = {
       'GET /api/admin/ecom/outreach/workflows/templates': () => ({
         templates: [
-          { key: 'owner-wallet-low', name: 'Wallet low → top up', description: 'Tops up', audience: 'owner', graph: { nodes: [], edges: [] } },
-          { key: 'cod-confirm', name: 'COD confirmation', description: 'Confirm COD orders', audience: 'shopper', graph: { nodes: [], edges: [] } },
+          { key: 'owner-wallet-low', name: 'Wallet low → top up', description: 'Tops up', graph: { nodes: [], edges: [] } },
+          { key: 'cod-confirm', name: 'COD confirmation', description: 'Confirm COD orders', graph: { nodes: [], edges: [] } },
         ],
       }),
       'GET /api/admin/ecom/outreach/workflows': () => ({ workflows: [] }),
@@ -196,92 +186,69 @@ describe('new workflow', () => {
     render(<WorkflowsClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'New workflow' }))
     const pick = await screen.findByRole('radio', { name: /Wallet low/ })
-    expect(screen.queryByRole('radio', { name: /COD confirmation/ })).toBeNull()
-    expect(within(pick).getByText('Store owner')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /COD confirmation/ })).toBeTruthy()
     fireEvent.click(pick)
-    expect(screen.queryByLabelText('Audience')).toBeNull()
     fireEvent.change(screen.getByLabelText('Workflow name'), { target: { value: 'Wallet' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create workflow' }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/new2'))
-    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Wallet', templateKey: 'owner-wallet-low', audience: 'owner' })
+    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Wallet', templateKey: 'owner-wallet-low' })
   })
 
-  it('badges each workflow with its audience: Store owner for new ones, Shopper for the existing ones that still run', async () => {
-    routes = {
-      'GET /api/admin/ecom/outreach/workflows': () => ({
-        workflows: [wfRow({ id: 'w1', name: 'Wallet flow', audience: 'owner', trigger: 'trigger.event' }), wfRow({ id: 'w2', name: 'COD flow', audience: 'shopper', trigger: 'trigger.event' }), wfRow({ id: 'w3', name: 'Intro', audience: 'lead' })],
-      }),
-    }
+  it('shows no audience badge on a workflow row', async () => {
+    routes = { 'GET /api/admin/ecom/outreach/workflows': () => ({ workflows: [wfRow({ id: 'w1', name: 'Wallet flow', trigger: 'trigger.event' })] }) }
     render(<WorkflowsClient />)
-    expect((await within(await screen.findByTestId('workflow-w1')).findByText(/Store owner/)).textContent).toContain('Event · Store owner')
-    expect(within(screen.getByTestId('workflow-w2')).getByText(/Shopper/)).toBeTruthy()
-    expect(within(screen.getByTestId('workflow-w3')).getByText(/Lead/)).toBeTruthy()
+    const row = await screen.findByTestId('workflow-w1')
+    expect(within(row).queryByText(/Store owner|Shopper|Lead/)).toBeNull()
   })
 })
 
-describe('workflow editor audience', () => {
+describe('workflow editor', () => {
   const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position: { x: 0, y: 0 } })
-  const serve = (audience: string) => {
-    const detail = { workflow: { id: 'w1', name: 'Flow', status: 'draft', audience, scope: 'outreach', current_version_id: null, archived_at: null, draft_graph: { nodes: [node('t', 'trigger.manual')], edges: [] } }, versions: [] }
+
+  it('has no audience control', async () => {
+    const detail = { workflow: { id: 'w1', name: 'Flow', status: 'draft', scope: 'outreach', current_version_id: null, archived_at: null, draft_graph: { nodes: [node('t', 'trigger.manual')], edges: [] } }, versions: [] }
     routes = {
       'GET /api/admin/ecom/outreach/workflows/w1/runs': () => ({ runs: [] }),
       'GET /api/admin/ecom/outreach/workflows/options': () => ({ agents: [], lists: [], whatsappTemplates: [], smsTemplates: [], tools: [] }),
       'GET /api/admin/ecom/outreach/workflows/w1': () => detail,
     }
-  }
-
-  it.each([
-    ['owner', 'owner', ['Leads', 'Store owners']],
-    ['lead', 'lead', ['Leads', 'Store owners']],
-    ['shopper', 'shopper', ['Leads', 'Store owners', 'Shoppers']],
-  ])('a %s workflow shows its audience and offers Shoppers only when it already is one', async (audience, value, labels) => {
-    serve(audience)
     render(<WorkflowEditorClient workflowId="w1" />)
-    const select = (await screen.findByLabelText('Audience')) as HTMLSelectElement
-    expect(select.value).toBe(value)
-    expect(optionLabels(select)).toEqual(labels)
-  })
-
-  it('changing the audience to Store owners patches the workflow', async () => {
-    serve('lead')
-    routes['PATCH /api/admin/ecom/outreach/workflows/w1'] = () => ({ workflow: { id: 'w1' } })
-    render(<WorkflowEditorClient workflowId="w1" />)
-    fireEvent.change(await screen.findByLabelText('Audience'), { target: { value: 'owner' } })
-    await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
-    expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toMatchObject({ audience: 'owner' })
+    await screen.findByLabelText('Workflow name')
+    expect(screen.queryByLabelText('Audience')).toBeNull()
   })
 })
 
-describe('event trigger by audience', () => {
+describe('event trigger', () => {
   const options: Options = { agents: [], lists: [], whatsappTemplates: [], smsTemplates: [], tools: [] }
   const trigger = (event?: string) => ({ id: 'start', type: 'trigger.event', config: event ? { event } : {}, position: { x: 0, y: 0 } })
+  const specs = [{ key: 'event', label: 'Event', kind: 'select' as const, options: [] }, { key: 'days', label: 'Days', kind: 'number' as const }]
 
-  it('a store owner workflow offers the seven platform events and no store event', () => {
-    render(<Inspector node={trigger()} nodeIds={[]} options={options} audience="owner" onChange={() => {}} onDelete={() => {}} />)
-    expect(optionLabels(screen.getByLabelText('Event'))).toEqual([
-      'Choose…', 'Trial ending soon', 'Wallet balance low', 'Verification pending', 'Verification rejected', 'Setup stalled', 'Store inactive', 'WhatsApp not linked',
-    ])
+  it('offers the store and the platform events in one list, labelled by side', () => {
+    render(<Inspector node={trigger()} nodeIds={[]} options={options} onChange={() => {}} onDelete={() => {}} />)
+    const labels = [...screen.getByLabelText('Event').querySelectorAll('option')].map(o => o.textContent as string)
+    expect(labels[0]).toBe('Choose…')
+    expect(labels).toContain('Store: Order delivered')
+    expect(labels).toContain('Store: Payment failed')
+    expect(labels).toContain('Platform: Trial ending soon')
+    expect(labels).toContain('Platform: Wallet balance low')
+    expect(labels.filter(l => l.startsWith('Store: ')).length).toBe(5)
+    expect(labels.filter(l => l.startsWith('Platform: ')).length).toBe(7)
   })
 
-  it('a shopper or lead workflow keeps the five store events', () => {
-    render(<Inspector node={trigger()} nodeIds={[]} options={options} audience="shopper" onChange={() => {}} onDelete={() => {}} />)
-    expect(optionLabels(screen.getByLabelText('Event'))).toEqual(['Choose…', 'Order delivered', 'COD order placed', 'Checkout abandoned', 'Payment failed', 'No review after delivery'])
-  })
-
-  it('asks for days only for the owner events that use them, with the default in the help', () => {
-    const owner = (event: string) => fieldsFor(trigger(event), [{ key: 'event', label: 'Event', kind: 'select', options: [] }, { key: 'days', label: 'Days', kind: 'number' }], 'owner').map(f => f.key)
-    expect(owner('trial.ending')).toEqual(['event', 'days'])
-    expect(owner('wallet.low')).toEqual(['event'])
-    expect(owner('store.inactive')).toEqual(['event', 'days'])
-    expect(fieldsFor(trigger('order.delivered'), [{ key: 'event', label: 'Event', kind: 'select', options: [] }, { key: 'days', label: 'Days', kind: 'number' }], 'shopper').map(f => f.key)).toEqual(['event'])
-    render(<Inspector node={trigger('trial.ending')} nodeIds={[]} options={options} audience="owner" onChange={() => {}} onDelete={() => {}} />)
+  it('asks for days only for the events that use them, with the default in the help', () => {
+    const keys = (event: string) => visibleFields(trigger(event), specs).map(f => f.key)
+    expect(keys('trial.ending')).toEqual(['event', 'days'])
+    expect(keys('wallet.low')).toEqual(['event'])
+    expect(keys('store.inactive')).toEqual(['event', 'days'])
+    expect(keys('order.delivered')).toEqual(['event'])
+    render(<Inspector node={trigger('trial.ending')} nodeIds={[]} options={options} onChange={() => {}} onDelete={() => {}} />)
     expect(screen.getByLabelText('Days')).toBeTruthy()
     expect(screen.getByText(/Starts when the trial ends within this many days\. Default 3\./)).toBeTruthy()
   })
 
   it('other nodes keep their fields, and the canvas card names the event', () => {
     const fields = [{ key: 'text', label: 'Message', kind: 'textarea' as const }]
-    expect(fieldsFor({ id: 'x', type: 'whatsapp.text', config: {}, position: { x: 0, y: 0 } }, fields, 'owner')).toBe(fields)
+    expect(visibleFields({ id: 'x', type: 'whatsapp.text', config: {}, position: { x: 0, y: 0 } }, fields)).toEqual(fields)
     expect(nodeSummary(trigger('kyb.rejected') as never)).toBe('Verification rejected')
     expect(nodeSummary(trigger('order.delivered') as never)).toBe('Order delivered')
     expect(nodeSummary(trigger() as never)).toBe('Pick an event')
@@ -314,17 +281,17 @@ describe('Contacts tab kind filter', () => {
   })
 })
 
-describe('execution inputs for store owners', () => {
-  it('marks the store required, the owner optional and hints what each takes', () => {
-    const fields = [
-      { path: 'tenant', label: 'Store (name or id)', required: true, source: 'trigger' as const },
-      { path: 'owner', label: "Owner's email or phone (default: the store's first owner)", required: false, source: 'trigger' as const },
+describe('execution inputs', () => {
+  it('asks for the typed fields the trigger declares, with no store or owner picker', () => {
+    const inputs = [
+      { name: 'business_name', label: 'Business name', type: 'text' as const, required: true },
+      { name: 'phone', type: 'phone' as const, required: true },
+      { name: 'google_rating', type: 'number' as const },
     ]
-    render(<InputsGrid fields={fields} rows={[{ tenant: '', owner: '' }]} onChange={() => {}} />)
-    expect(screen.getAllByText('Required')).toHaveLength(1)
-    expect(screen.getAllByText('Optional')).toHaveLength(1)
-    expect(screen.getByLabelText('Store (name or id) row 1').getAttribute('placeholder')).toBe('Search stores by name, slug or owner email')
-    expect(screen.getByLabelText("Owner's email or phone (default: the store's first owner) row 1").getAttribute('placeholder')).toBe('Pick the store first')
-    expect(screen.queryByLabelText(/Phone row/)).toBeNull()
+    render(<InputsGrid inputs={inputs} rows={[{ business_name: '', phone: '', google_rating: '' }]} onChange={() => {}} />)
+    expect(screen.getByLabelText('Business name row 1')).toBeTruthy()
+    expect(screen.getByLabelText('Google rating row 1')).toBeTruthy()
+    expect(screen.queryByText(/Store \(name or id\)/)).toBeNull()
+    expect(screen.queryByPlaceholderText(/Search stores/)).toBeNull()
   })
 })

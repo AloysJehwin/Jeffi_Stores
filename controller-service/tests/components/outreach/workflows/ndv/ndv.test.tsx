@@ -2,6 +2,18 @@ import { useRef, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
+vi.mock('@/components/admin/AdminSelect', () => ({
+  default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
+      {options.map(o => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+
 import DataTree from '@controller/components/outreach/workflows/ndv/DataTree'
 import ExpressionInput from '@controller/components/outreach/workflows/ndv/ExpressionInput'
 import JsonView from '@controller/components/outreach/workflows/ndv/JsonView'
@@ -9,7 +21,7 @@ import NodeDataPanel from '@controller/components/outreach/workflows/ndv/NodeDat
 import RunPicker from '@controller/components/outreach/workflows/ndv/RunPicker'
 import SchemaView from '@controller/components/outreach/workflows/ndv/SchemaView'
 import TableView from '@controller/components/outreach/workflows/ndv/TableView'
-import { completionsFor, NDV_MIME, NdvContext, schemaRows, tokenFor, type NdvTarget, type Sample } from '@controller/components/outreach/workflows/ndv/data'
+import { completionsFor, fallbackInput, NDV_MIME, NdvContext, scopeOfSample, schemaRows, tokenFor, type NdvTarget, type Sample } from '@controller/components/outreach/workflows/ndv/data'
 import Inspector from '@controller/components/outreach/workflows/Inspector'
 import { nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 
@@ -44,7 +56,7 @@ describe('schema view', () => {
 
   it('lists the fields of a node that has not run in the input tree, from its manifest', () => {
     render(panel())
-    fireEvent.click(screen.getByRole('tab', { name: 'Input' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Input' }))
     expect(screen.getByLabelText('Insert {{nodes.prev.label}}')).toBeTruthy()
   })
 
@@ -92,6 +104,29 @@ describe('schema view', () => {
     expect(screen.getAllByLabelText('Insert {{vars.x}}').length).toBe(1)
     expect(screen.getByTestId('table-view')).toBeTruthy()
     expect(screen.getByLabelText('Insert {{nodes.call_api.status}}')).toBeTruthy()
+  })
+})
+
+describe('the scope a preview reads', () => {
+  it('has the run input, the previous node as json and the recipient', () => {
+    const withPrev = { ...sample, context: { ...sample.context!, prev: 'call_api' }, contact: { phone: '+91******10', language: 'ta' } }
+    const scope = scopeOfSample(withPrev)!
+    expect(scope.input).toEqual({ city: 'Pune' })
+    expect(scope.json).toEqual(sample.context!.nodes.call_api)
+    expect(scope.recipient).toEqual({ phone: '+91******10', language: 'ta' })
+    expect(Object.keys(scope).sort()).toEqual(['contact', 'env', 'input', 'json', 'nodes', 'recipient', 'run', 'trigger', 'vars'])
+  })
+
+  it('without a run it reads the fallback input, and nothing without either', () => {
+    expect(scopeOfSample(null)).toBeNull()
+    expect(scopeOfSample(null, { google_rating: 4.6 })!.input).toEqual({ google_rating: 4.6 })
+  })
+
+  it('the fallback is the first pinned sample row, else an example row', () => {
+    const trigger = (config: Record<string, unknown>) => ({ nodes: [{ id: 't', type: 'trigger.manual', config, position: { x: 0, y: 0 } }], edges: [] })
+    expect(fallbackInput(trigger({ sample: [{ phone: '+919000000012' }, { phone: 'b' }] }))).toEqual({ phone: '+919000000012' })
+    expect(fallbackInput(trigger({ inputs: [{ name: 'city', type: 'text', example: 'Madurai' }] }))).toMatchObject({ city: 'Madurai' })
+    expect(fallbackInput(undefined)).toEqual({})
   })
 })
 

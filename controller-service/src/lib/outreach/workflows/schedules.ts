@@ -301,7 +301,7 @@ export async function fireDueSchedules(now: Date, ctx?: Pick<PhaseCtx, 'stop'>):
       }
       const res = await startRun({
         workflowId: row.workflow_id,
-        subject: { type: 'none', id: null },
+        subject: { type: 'none' },
         source: 'schedule',
         sourceRef: `sched:${row.node_id}:${fireAt.toISOString()}`,
         triggerData: { scheduledFor: fireAt.toISOString(), firedAt: now.toISOString(), timezone: row.tz },

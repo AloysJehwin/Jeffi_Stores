@@ -2,6 +2,8 @@
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Star, X, Paperclip, Lock, PartyPopper, Camera } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
@@ -33,6 +35,7 @@ interface SuccessData {
 }
 
 function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const t = useTranslations('portal.forms')
   return (
     <div className="flex gap-1">
       {[1, 2, 3, 4, 5].map(star => (
@@ -41,7 +44,7 @@ function StarRating({ value, onChange }: { value: number; onChange: (v: number) 
           type="button"
           onClick={() => onChange(star)}
           className={`transition-colors ${star <= value ? 'text-yellow-400' : 'text-gray-300'}`}
-          aria-label={`${star} star`}
+          aria-label={t('rating', { star })}
         >
           <Star className={`w-7 h-7 ${star <= value ? 'fill-current' : ''}`} />
         </button>
@@ -51,6 +54,7 @@ function StarRating({ value, onChange }: { value: number; onChange: (v: number) 
 }
 
 function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label: string; required: boolean }) {
+  const t = useTranslations('portal.forms')
   const [preview, setPreview] = useState<string | null>(null)
   const ref = useRef<HTMLInputElement>(null)
 
@@ -74,7 +78,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
           <div className="relative">
             <Image
               src={preview}
-              alt="Preview"
+              alt={t('preview')}
               width={400}
               height={200}
               className="w-full max-h-40 object-contain rounded-lg"
@@ -87,7 +91,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
                 setPreview(null)
                 if (ref.current) ref.current.value = ''
               }}
-              aria-label="Remove file"
+              aria-label={t('removeFile')}
               className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
             >
               <X className="w-3.5 h-3.5" />
@@ -96,8 +100,8 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
         ) : (
           <div className="text-center py-3">
             <Paperclip className="w-7 h-7 mx-auto mb-1 text-foreground-muted" />
-            <p className="text-sm text-gray-500">Tap to upload</p>
-            <p className="text-xs text-gray-400">JPEG, PNG · max 5MB</p>
+            <p className="text-sm text-gray-500">{t('tapToUpload')}</p>
+            <p className="text-xs text-gray-400">{t('fileHint')}</p>
           </div>
         )}
       </div>
@@ -118,6 +122,9 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
 }
 
 export default function FormClient({ form }: { form: ReviewForm }) {
+  const t = useTranslations('portal.forms')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const config = useStoreConfig()
   const [email, setEmail] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -151,11 +158,11 @@ export default function FormClient({ form }: { form: ReviewForm }) {
     e.preventDefault()
     setError('')
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Enter a valid email address')
+      setError(tc('validation.email'))
       return
     }
     if (screenshotRequired && !file) {
-      setError('Please upload a screenshot of your Google review')
+      setError(t('errors.screenshotRequired'))
       return
     }
 
@@ -172,7 +179,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.error || 'Something went wrong, please try again')
+        setError(data.error || t('errors.failed'))
         return
       }
       setSuccess(data)
@@ -186,8 +193,8 @@ export default function FormClient({ form }: { form: ReviewForm }) {
       <div className="min-h-[calc(100vh-48px)] bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
         <div className="text-center max-w-md">
           <Lock className="w-10 h-10 mx-auto mb-4 text-foreground-muted" />
-          <h1 className="text-xl font-bold text-gray-800 mb-2">Form Closed</h1>
-          <p className="text-gray-500">This form is no longer accepting submissions.</p>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">{t('closed.title')}</h1>
+          <p className="text-gray-500">{t('closed.body')}</p>
         </div>
       </div>
     )
@@ -196,40 +203,37 @@ export default function FormClient({ form }: { form: ReviewForm }) {
   if (success) {
     const discountText =
       success.discountType === 'percentage'
-        ? `${success.discountValue}% off`
+        ? t('success.percentOff', { value: String(success.discountValue) })
         : success.discountValue
-          ? `₹${success.discountValue} off`
+          ? t('success.amountOff', { value: String(success.discountValue) })
           : null
 
     return (
       <div className="min-h-[calc(100vh-48px)] bg-gradient-to-br from-green-50 to-emerald-100 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center space-y-5">
           <PartyPopper className="w-12 h-12 mx-auto text-emerald-500" />
-          <h2 className="text-2xl font-bold text-gray-800">Thank You!</h2>
-          <p className="text-gray-500">Your review screenshot has been received. Here&apos;s your reward:</p>
+          <h2 className="text-2xl font-bold text-gray-800">{t('success.title')}</h2>
+          <p className="text-gray-500">{t('success.received')}</p>
 
           {success.couponCode ? (
             <>
               <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-5 text-white space-y-1">
-                {discountText && <p className="text-sm font-medium opacity-90">{discountText} on your next order</p>}
+                {discountText && <p className="text-sm font-medium opacity-90">{discountText}</p>}
                 <p className="text-3xl font-black tracking-widest">{success.couponCode}</p>
                 {success.couponDescription && <p className="text-sm opacity-80">{success.couponDescription}</p>}
                 {success.validUntil && (
                   <p className="text-xs opacity-70 mt-1">
-                    Valid until{' '}
-                    {new Date(success.validUntil).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
+                    {t('success.validUntil', {
+                      date: formatDate(success.validUntil, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
                     })}
                   </p>
                 )}
               </div>
-              <p className="text-xs text-gray-400">We&apos;ve also sent the coupon to your email</p>
+              <p className="text-xs text-gray-400">{t('success.emailed')}</p>
             </>
           ) : (
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-green-700 font-medium">
-              Your submission has been received! We&apos;ll be in touch.
+              {t('success.noCoupon')}
             </div>
           )}
 
@@ -237,7 +241,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             href={config.identity.web || '/'}
             className="block w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-semibold transition-colors"
           >
-            Shop Now at {config.identity.name}
+            {t('success.shopNow', { name: config.identity.name })}
           </a>
         </div>
       </div>
@@ -259,8 +263,8 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                 1
               </span>
               <div>
-                <p className="font-semibold text-gray-800">Leave us a Google review</p>
-                <p className="text-xs text-gray-400">It takes less than a minute!</p>
+                <p className="font-semibold text-gray-800">{t('google.title')}</p>
+                <p className="text-xs text-gray-400">{t('google.hint')}</p>
               </div>
             </div>
             <a
@@ -269,7 +273,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 w-full py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold transition-colors"
             >
-              Open Google Review Page
+              {t('google.open')}
             </a>
           </div>
         )}
@@ -281,8 +285,8 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                 1
               </span>
               <div>
-                <p className="font-semibold text-gray-800">Rate your experience</p>
-                <p className="text-xs text-gray-400">How was your recent purchase?</p>
+                <p className="font-semibold text-gray-800">{t('feedback.title')}</p>
+                <p className="text-xs text-gray-400">{t('feedback.hint')}</p>
               </div>
             </div>
             <StarRating
@@ -299,15 +303,15 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                 1
               </span>
               <div>
-                <p className="font-semibold text-gray-800">Share your story</p>
-                <p className="text-xs text-gray-400">Tell us about your experience with {config.identity.name}</p>
+                <p className="font-semibold text-gray-800">{t('testimonial.title')}</p>
+                <p className="text-xs text-gray-400">{t('testimonial.hint', { name: config.identity.name })}</p>
               </div>
             </div>
             <textarea
               name="testimonial_text"
               rows={4}
               required
-              placeholder="Write your testimonial here…"
+              placeholder={t('testimonial.placeholder')}
               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm resize-none"
             />
           </div>
@@ -320,22 +324,23 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             </span>
             <div>
               <p className="font-semibold text-gray-800">
-                {isGoogleReview ? 'Submit your review screenshot' : 'Submit your details'}
+                {isGoogleReview ? t('google.submitTitle') : t('submit.detailsTitle')}
               </p>
               <p className="text-xs text-gray-400">
-                {form.coupon_id ? 'Get your discount coupon instantly' : "We'll verify your submission"}
+                {form.coupon_id ? t('submit.couponHint') : t('submit.verifyHint')}
               </p>
             </div>
           </div>
 
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Email Address *</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('submit.emailLabel')}</label>
               <input
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-sm"
+                // i18n-ignore
                 placeholder="you@example.com"
                 required
               />
@@ -343,7 +348,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
 
             {isGoogleReview && (
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1.5">Screenshot of your review *</label>
+                <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('google.screenshotLabel')}</label>
                 <div
                   onDrop={handleDrop}
                   onDragOver={e => e.preventDefault()}
@@ -354,7 +359,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                     <div className="relative">
                       <Image
                         src={preview}
-                        alt="Preview"
+                        alt={t('preview')}
                         width={400}
                         height={200}
                         className="w-full max-h-48 object-contain rounded-lg"
@@ -367,7 +372,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setFile(null)
                           setPreview(null)
                         }}
-                        aria-label="Remove file"
+                        aria-label={t('removeFile')}
                         className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -376,8 +381,8 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                   ) : (
                     <div className="text-center py-4">
                       <Camera className="w-9 h-9 mx-auto mb-2 text-foreground-muted" />
-                      <p className="text-sm text-gray-500">Tap to upload screenshot</p>
-                      <p className="text-xs text-gray-400 mt-0.5">JPEG, PNG · max 5MB</p>
+                      <p className="text-sm text-gray-500">{t('google.tapToUpload')}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{t('fileHint')}</p>
                     </div>
                   )}
                 </div>
@@ -396,7 +401,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
 
             {(isProductFeedback || isTestimonial) && (
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1.5">Photo (optional)</label>
+                <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('submit.photoLabel')}</label>
                 <div
                   onDrop={handleDrop}
                   onDragOver={e => e.preventDefault()}
@@ -407,7 +412,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                     <div className="relative">
                       <Image
                         src={preview}
-                        alt="Preview"
+                        alt={t('preview')}
                         width={400}
                         height={200}
                         className="w-full max-h-48 object-contain rounded-lg"
@@ -420,7 +425,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setFile(null)
                           setPreview(null)
                         }}
-                        aria-label="Remove file"
+                        aria-label={t('removeFile')}
                         className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -429,8 +434,8 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                   ) : (
                     <div className="text-center py-4">
                       <Paperclip className="w-9 h-9 mx-auto mb-2 text-foreground-muted" />
-                      <p className="text-sm text-gray-500">Tap to attach a photo</p>
-                      <p className="text-xs text-gray-400 mt-0.5">JPEG, PNG · max 5MB</p>
+                      <p className="text-sm text-gray-500">{t('submit.tapToAttach')}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{t('fileHint')}</p>
                     </div>
                   )}
                 </div>
@@ -505,10 +510,10 @@ export default function FormClient({ form }: { form: ReviewForm }) {
               {submitting ? (
                 <>
                   <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-                  Submitting…
+                  {t('submit.submitting')}
                 </>
               ) : (
-                `Submit${form.coupon_id ? ' & Get Coupon' : ''}`
+                form.coupon_id ? t('submit.withCoupon') : tc('actions.submit')
               )}
             </button>
           </form>

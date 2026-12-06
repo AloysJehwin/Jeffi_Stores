@@ -1,0 +1,326 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "payment-failed-recovery",
+    "name": "Payment failed recovery",
+    "description": "When a payment fails, send the payment link at once, check two hours later whether the order is paid, remind on the best channel if not, and give your team a task if it is still unpaid a day later. Needs the approved order/payment-failed WhatsApp template (and its SMS copy).",
+    "category": "Orders",
+    "trigger": "trigger.event",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "order/payment-failed"
+      },
+      {
+        "kind": "sms_template",
+        "name": "order/payment-failed"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Payment failed recovery",
+    "description": "When a payment fails, send the payment link at once, check two hours later whether the order is paid, remind on the best channel if not, and give your team a task if it is still unpaid a day later. Needs the approved order/payment-failed WhatsApp template (and its SMS copy).",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.event",
+          "label": "Payment failed",
+          "config": {
+            "event": "payment.failed"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "pay",
+          "type": "store.payment_link",
+          "label": "Send payment link",
+          "config": {},
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "wait",
+          "type": "delay",
+          "label": "Wait two hours",
+          "config": {
+            "minutes": 120,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "check",
+          "type": "store.order",
+          "label": "Is it paid?",
+          "config": {
+            "order": "{{input.order}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "paid",
+          "type": "logic.if",
+          "label": "Payment status",
+          "config": {
+            "value": "{{nodes.check.paymentStatus}}",
+            "op": "equals",
+            "compare": "paid"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "remind",
+          "type": "message.send",
+          "label": "Remind on the best channel",
+          "config": {
+            "order": "whatsapp,sms",
+            "to": "{{input.phone}}",
+            "waTemplate": "order/payment-failed",
+            "variables": {
+              "1": "{{input.order}}"
+            },
+            "smsTemplate": "order/payment-failed",
+            "text": "Hi {{input.name}}, the payment for your order {{input.order}} did not go through. Please try again from your orders page."
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "day",
+          "type": "delay",
+          "label": "Wait a day",
+          "config": {
+            "minutes": 1440,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "recheck",
+          "type": "store.order",
+          "label": "Still unpaid?",
+          "config": {
+            "order": "{{input.order}}"
+          },
+          "position": {
+            "x": 1960,
+            "y": 300
+          }
+        },
+        {
+          "id": "still",
+          "type": "logic.if",
+          "label": "Payment status again",
+          "config": {
+            "value": "{{nodes.recheck.paymentStatus}}",
+            "op": "equals",
+            "compare": "paid"
+          },
+          "position": {
+            "x": 2240,
+            "y": 300
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Chase the payment",
+          "config": {
+            "title": "Unpaid order {{input.order}}: contact {{input.name}}",
+            "details": "Payment failed and the order is still unpaid after a link and a reminder.",
+            "assignee": "Billing",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 2520,
+            "y": 450
+          }
+        },
+        {
+          "id": "settled",
+          "type": "end",
+          "label": "Paid",
+          "config": {
+            "outcome": "paid"
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "paid_late",
+          "type": "end",
+          "label": "Paid after reminder",
+          "config": {
+            "outcome": "paid_after_reminder"
+          },
+          "position": {
+            "x": 2520,
+            "y": 150
+          }
+        },
+        {
+          "id": "chased",
+          "type": "end",
+          "label": "Team chased",
+          "config": {
+            "outcome": "team_chased"
+          },
+          "position": {
+            "x": 2800,
+            "y": 450
+          }
+        },
+        {
+          "id": "open",
+          "type": "end",
+          "label": "Still unpaid",
+          "config": {
+            "outcome": "unpaid"
+          },
+          "position": {
+            "x": 2800,
+            "y": 600
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>pay",
+          "from": "start",
+          "fromPort": "out",
+          "to": "pay"
+        },
+        {
+          "id": "pay.ok>wait",
+          "from": "pay",
+          "fromPort": "ok",
+          "to": "wait"
+        },
+        {
+          "id": "pay.error>wait",
+          "from": "pay",
+          "fromPort": "error",
+          "to": "wait"
+        },
+        {
+          "id": "wait.out>check",
+          "from": "wait",
+          "fromPort": "out",
+          "to": "check"
+        },
+        {
+          "id": "check.found>paid",
+          "from": "check",
+          "fromPort": "found",
+          "to": "paid"
+        },
+        {
+          "id": "check.not_found>remind",
+          "from": "check",
+          "fromPort": "not_found",
+          "to": "remind"
+        },
+        {
+          "id": "paid.true>settled",
+          "from": "paid",
+          "fromPort": "true",
+          "to": "settled"
+        },
+        {
+          "id": "paid.false>remind",
+          "from": "paid",
+          "fromPort": "false",
+          "to": "remind"
+        },
+        {
+          "id": "remind.ok>day",
+          "from": "remind",
+          "fromPort": "ok",
+          "to": "day"
+        },
+        {
+          "id": "remind.error>task",
+          "from": "remind",
+          "fromPort": "error",
+          "to": "task"
+        },
+        {
+          "id": "day.out>recheck",
+          "from": "day",
+          "fromPort": "out",
+          "to": "recheck"
+        },
+        {
+          "id": "recheck.found>still",
+          "from": "recheck",
+          "fromPort": "found",
+          "to": "still"
+        },
+        {
+          "id": "recheck.not_found>task",
+          "from": "recheck",
+          "fromPort": "not_found",
+          "to": "task"
+        },
+        {
+          "id": "still.true>paid_late",
+          "from": "still",
+          "fromPort": "true",
+          "to": "paid_late"
+        },
+        {
+          "id": "still.false>task",
+          "from": "still",
+          "fromPort": "false",
+          "to": "task"
+        },
+        {
+          "id": "task.done>chased",
+          "from": "task",
+          "fromPort": "done",
+          "to": "chased"
+        },
+        {
+          "id": "task.timeout>open",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "open"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "order/payment-failed",
+      "order/payment-failed"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

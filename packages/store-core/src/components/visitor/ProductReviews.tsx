@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { useRouter } from 'next/navigation'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import AdminSelect from '@/components/admin/AdminSelect'
 
@@ -30,6 +32,39 @@ interface ProductReviewsProps {
   productName: string
 }
 
+// The tag itself goes to the review writer; only its label is translated.
+// i18n-keys: storefront.reviews.tags.*
+const TAG_KEYS: Record<string, string> = {
+  'Great quality': 'greatQuality',
+  'Fast delivery': 'fastDelivery',
+  'Worth the price': 'worthPrice',
+  'Exactly as described': 'asDescribed',
+  'Well packed': 'wellPacked',
+  'Will buy again': 'buyAgain',
+  'Highly recommend': 'recommend',
+  'Good quality': 'goodQuality',
+  'Decent delivery': 'decentDelivery',
+  'Good value': 'goodValue',
+  'Mostly as described': 'mostlyAsDescribed',
+  'Nicely packed': 'nicelyPacked',
+  'Would consider again': 'considerAgain',
+  'Average quality': 'averageQuality',
+  'Delivery was okay': 'deliveryOkay',
+  'Acceptable price': 'acceptablePrice',
+  'Somewhat as described': 'somewhatAsDescribed',
+  'Packaging could improve': 'packagingImprove',
+  'Below expectations': 'belowExpectations',
+  'Delayed delivery': 'delayedDelivery',
+  'Not worth the price': 'notWorthPrice',
+  'Not as described': 'notAsDescribed',
+  'Poor packaging': 'poorPackaging',
+  'Very poor quality': 'veryPoorQuality',
+  'Very late delivery': 'veryLateDelivery',
+  'Not worth it': 'notWorthIt',
+  'Totally different product': 'totallyDifferent',
+  'Damaged on arrival': 'damagedOnArrival',
+}
+
 function StarRow({
   rating,
   interactive = false,
@@ -45,6 +80,7 @@ function StarRow({
   onHover?: (n: number) => void
   size?: 'sm' | 'md' | 'lg'
 }) {
+  const t = useTranslations('storefront.reviews')
   const dim = size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-7 h-7' : 'w-5 h-5'
   const active = interactive ? hoverRating || rating : rating
   return (
@@ -60,7 +96,7 @@ function StarRow({
             interactive ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default pointer-events-none'
           }
           tabIndex={interactive ? 0 : -1}
-          aria-label={interactive ? `Rate ${star} star${star > 1 ? 's' : ''}` : undefined}
+          aria-label={interactive ? t('starAria', { count: star }) : undefined}
         >
           <svg
             className={`${dim} ${star <= active ? 'text-yellow-400' : 'text-gray-300 dark:text-gray-600'}`}
@@ -119,9 +155,13 @@ function RatingBar({
 }
 
 export default function ProductReviews({ productId, productName }: ProductReviewsProps) {
+  const t = useTranslations('storefront.reviews')
+  const tCommon = useTranslations('common.actions')
+  const tProduct = useTranslations('storefront.product.reviews')
+  const locale = useLocale()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
-  const router = useRouter()
+  const router = useLocaleRouter()
   const editLinkHandled = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const portalHeaders: Record<string, string> = user?.isBusiness ? { 'X-Auth-Portal': 'business' } : {}
@@ -223,12 +263,12 @@ export default function ProductReviews({ productId, productName }: ProductReview
     window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     const ownReview = reviews.find(r => r.user_id === user.id)
     if (!ownReview) {
-      showToast("We couldn't find your review of this product", 'info')
+      showToast(t('toast.notFound'), 'info')
       return
     }
     rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     openEdit(ownReview)
-  }, [authLoading, isLoading, user, reviews])
+  }, [authLoading, isLoading, user, reviews, t])
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []).slice(0, 3)
@@ -281,7 +321,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
     e.preventDefault()
     if (!editingReview) return
     if (!editComment.trim()) {
-      showToast('Please write a comment', 'warning')
+      showToast(t('toast.needComment'), 'warning')
       return
     }
     setIsEditSubmitting(true)
@@ -302,16 +342,16 @@ export default function ProductReviews({ productId, productName }: ProductReview
       })
       const data = await res.json()
       if (res.ok) {
-        showToast(data.message || 'Review updated!', 'success')
+        showToast(data.message || t('toast.updated'), 'success')
         setEditingReview(null)
         setEditImages([])
         setEditImagePreviews([])
         fetchReviews()
       } else {
-        showToast(data.error || 'Failed to update review', 'error')
+        showToast(data.error || t('toast.updateFailed'), 'error')
       }
     } catch {
-      showToast('Failed to update review', 'error')
+      showToast(t('toast.updateFailed'), 'error')
     } finally {
       setIsEditSubmitting(false)
     }
@@ -333,12 +373,12 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) {
-      showToast('Please login to submit a review', 'warning')
+      showToast(t('toast.loginSubmit'), 'warning')
       router.push(`/login?redirect=/products/${productName.toLowerCase().replace(/\s+/g, '-')}`)
       return
     }
     if (!comment.trim()) {
-      showToast('Please write a comment', 'warning')
+      showToast(t('toast.needComment'), 'warning')
       return
     }
     setIsSubmitting(true)
@@ -358,7 +398,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
       })
       const data = await res.json()
       if (res.ok) {
-        showToast(data.message || 'Review submitted!', 'success')
+        showToast(data.message || t('toast.submitted'), 'success')
         setShowForm(false)
         setRating(5)
         setTitle('')
@@ -368,10 +408,10 @@ export default function ProductReviews({ productId, productName }: ProductReview
         setSelectedTags([])
         fetchReviews()
       } else {
-        showToast(data.error || 'Failed to submit review', 'error')
+        showToast(data.error || t('toast.submitFailed'), 'error')
       }
     } catch {
-      showToast('Failed to submit review', 'error')
+      showToast(t('toast.submitFailed'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -403,7 +443,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const activeTags = REVIEW_TAGS[rating] || []
 
   function toggleTag(tag: string) {
-    setSelectedTags(prev => (prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag].slice(0, 4)))
+    setSelectedTags(prev => (prev.includes(tag) ? prev.filter(x => x !== tag) : [...prev, tag].slice(0, 4)))
   }
 
   const handleGenerateReview = async () => {
@@ -422,10 +462,10 @@ export default function ProductReviews({ productId, productName }: ProductReview
       if (res.ok && data.review) {
         setComment(data.review)
       } else {
-        showToast(data.error || 'Failed to generate review', 'error')
+        showToast(data.error || t('toast.generateFailed'), 'error')
       }
     } catch {
-      showToast('Could not reach the server', 'error')
+      showToast(t('toast.unreachable'), 'error')
     } finally {
       setIsGenerating(false)
     }
@@ -462,13 +502,13 @@ export default function ProductReviews({ productId, productName }: ProductReview
       {/* Section title — always on top, sticky */}
       <div className="sticky top-16 lg:top-[80px] z-10 bg-surface py-3 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
         <div>
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-0.5">What buyers say</p>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">Customer Reviews</h2>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-0.5">{t('eyebrow')}</p>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">{t('title')}</h2>
         </div>
         <div className="flex items-center gap-3 sm:shrink-0">
           {reviews.length > 0 && (
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-foreground-muted hidden sm:inline">Sort by</span>
+              <span className="text-foreground-muted hidden sm:inline">{t('sortBy')}</span>
               <div className="w-36 sm:w-40">
                 <AdminSelect
                   value={sortBy}
@@ -477,9 +517,9 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     setVisibleCount(5)
                   }}
                   options={[
-                    { value: 'recent', label: 'Most recent' },
-                    { value: 'highest', label: 'Highest rated' },
-                    { value: 'lowest', label: 'Lowest rated' },
+                    { value: 'recent', label: t('sort.recent') },
+                    { value: 'highest', label: t('sort.highest') },
+                    { value: 'lowest', label: t('sort.lowest') },
                   ]}
                   sm
                 />
@@ -502,8 +542,8 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                       />
                     </svg>
-                    <span className="hidden sm:inline">Edit your review</span>
-                    <span className="sm:hidden">Edit</span>
+                    <span className="hidden sm:inline">{t('editYours')}</span>
+                    <span className="sm:hidden">{tCommon('edit')}</span>
                   </button>
                 )
               }
@@ -511,7 +551,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 <button
                   onClick={() => {
                     if (!user) {
-                      showToast('Please login to write a review', 'warning')
+                      showToast(t('toast.loginWrite'), 'warning')
                       router.push(`/login?redirect=/products/${productName.toLowerCase().replace(/\s+/g, '-')}`)
                       return
                     }
@@ -527,8 +567,8 @@ export default function ProductReviews({ productId, productName }: ProductReview
                       d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                     />
                   </svg>
-                  <span className="hidden sm:inline">Write a Review</span>
-                  <span className="sm:hidden">Review</span>
+                  <span className="hidden sm:inline">{t('write')}</span>
+                  <span className="sm:hidden">{t('writeShort')}</span>
                 </button>
               )
             })()}
@@ -554,9 +594,9 @@ export default function ProductReviews({ productId, productName }: ProductReview
             </svg>
           </div>
           <div>
-            <p className="text-base font-semibold text-foreground">No reviews yet</p>
+            <p className="text-base font-semibold text-foreground">{t('none')}</p>
             <p className="text-sm text-foreground-muted mt-1">
-              Be the first to share your experience with this product.
+              {t('noneHint')}
             </p>
           </div>
           <div className="flex gap-0.5 opacity-30">
@@ -593,7 +633,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   <div>
                     <StarRow rating={Math.round(avg)} size="md" />
                     <p className="text-xs text-foreground-muted mt-1">
-                      {approved.length} {approved.length === 1 ? 'review' : 'reviews'}
+                      {tProduct('count', { count: approved.length })}
                     </p>
                   </div>
                 </div>
@@ -621,7 +661,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     }}
                     className="text-xs text-accent-600 dark:text-accent-400 hover:underline mt-2"
                   >
-                    Clear filter
+                    {t('clearFilter')}
                   </button>
                 )}
               </div>
@@ -643,8 +683,8 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   </svg>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-foreground">No ratings yet</p>
-                  <p className="text-xs text-foreground-muted mt-0.5">Be the first to rate</p>
+                  <p className="text-sm font-semibold text-foreground">{t('noRatings')}</p>
+                  <p className="text-xs text-foreground-muted mt-0.5">{t('rateFirst')}</p>
                 </div>
                 <div className="flex gap-0.5 opacity-30">
                   {[1, 2, 3, 4, 5].map(s => (
@@ -663,7 +703,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           <div className="flex-1 min-w-0 w-full">
             {isLoading ? (
               <div role="status" aria-busy="true" data-testid="reviews-skeleton" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <span className="sr-only">Loading reviews</span>
+                <span className="sr-only">{t('loading')}</span>
                 {[1, 2, 3].map(i => (
                   <div
                     key={i}
@@ -694,16 +734,15 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
                   />
                 </svg>
-                <p className="font-semibold text-foreground">No reviews yet</p>
-                <p className="text-sm text-foreground-muted">Be the first to share your experience</p>
+                <p className="font-semibold text-foreground">{t('none')}</p>
+                <p className="text-sm text-foreground-muted">{t('noneHintShort')}</p>
               </div>
             ) : (
               <div className="space-y-4">
                 {filterStar && (
                   <div className="flex items-center justify-between gap-3 flex-wrap text-xs text-foreground-muted bg-accent-50 dark:bg-accent-900/20 px-3 py-2 rounded-lg">
                     <span>
-                      Showing {sortedReviews.length} {sortedReviews.length === 1 ? 'review' : 'reviews'} with{' '}
-                      {filterStar} star{filterStar > 1 ? 's' : ''}
+                      {t('showing', { count: sortedReviews.length, stars: filterStar })}
                     </span>
                     <button
                       type="button"
@@ -713,7 +752,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                       }}
                       className="text-accent-600 dark:text-accent-400 hover:underline font-medium"
                     >
-                      Clear filter
+                      {t('clearFilter')}
                     </button>
                   </div>
                 )}
@@ -746,11 +785,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                                 >
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
-                                Verified
+                                {t('verified')}
                               </span>
                             )}
                             <span className="text-xs text-foreground-muted ml-auto shrink-0">
-                              {new Date(review.created_at).toLocaleDateString('en-IN', {
+                              {formatDate(review.created_at, locale, {
                                 day: 'numeric',
                                 month: 'short',
                                 year: 'numeric',
@@ -775,7 +814,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                                     d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                                   />
                                 </svg>
-                                Edit
+                                {tCommon('edit')}
                               </button>
                             )}
                           </div>
@@ -794,7 +833,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                               onClick={() => setExpandedReview(review)}
                               className="text-xs text-accent-600 dark:text-accent-400 hover:underline mt-0.5 font-medium"
                             >
-                              Read more
+                              {t('readMore')}
                             </button>
                           )}
                         </div>
@@ -822,7 +861,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 })}
                 {visibleReviews.length === 0 && (
                   <div className="bg-surface-elevated border border-border-default rounded-xl py-10 flex flex-col items-center gap-2">
-                    <p className="text-sm text-foreground-muted">No {filterStar}-star reviews</p>
+                    <p className="text-sm text-foreground-muted">{t('noneWithStars', { stars: filterStar ?? '' })}</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -831,7 +870,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                       }}
                       className="text-sm text-accent-600 dark:text-accent-400 hover:underline"
                     >
-                      Clear filter
+                      {t('clearFilter')}
                     </button>
                   </div>
                 )}
@@ -841,7 +880,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     onClick={() => setVisibleCount(c => c + 5)}
                     className="w-full py-3 rounded-xl border border-border-secondary text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
                   >
-                    Show more reviews ({sortedReviews.length - visibleCount} remaining)
+                    {t('showMore', { count: sortedReviews.length - visibleCount })}
                   </button>
                 )}
               </div>
@@ -866,7 +905,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-border-default sticky top-0 bg-surface-elevated z-10">
               <h3 className="text-base font-bold text-foreground">
-                {editingReview ? 'Edit Your Review' : 'Write a Review'}
+                {editingReview ? t('form.editTitle') : t('write')}
               </h3>
               <button
                 type="button"
@@ -876,7 +915,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   setSelectedTags([])
                 }}
                 className="p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors"
-                aria-label="Close"
+                aria-label={tCommon('close')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -886,7 +925,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
             <form onSubmit={editingReview ? handleEditSubmit : handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground-secondary mb-2">Rating</label>
+                <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('form.rating')}</label>
                 <StarRow
                   rating={editingReview ? editRating : rating}
                   interactive
@@ -904,7 +943,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 />
                 <p className="text-xs text-foreground-muted mt-1">
                   {
-                    ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'][
+                    ['', t('words.poor'), t('words.fair'), t('words.good'), t('words.veryGood'), t('words.excellent')][
                       editingReview ? editHoverRating || editRating : hoverRating || rating
                     ]
                   }
@@ -913,13 +952,13 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
               <div>
                 <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                  Title <span className="text-foreground-muted font-normal">(optional)</span>
+                  {t.rich('form.titleLabel', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                 </label>
                 <input
                   type="text"
                   value={editingReview ? editTitle : title}
                   onChange={e => (editingReview ? setEditTitle(e.target.value) : setTitle(e.target.value))}
-                  placeholder="Summarise your experience"
+                  placeholder={t('form.titlePlaceholder')}
                   maxLength={255}
                   className="w-full px-3 py-2.5 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                 />
@@ -928,7 +967,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               {!editingReview && aiEnabled && (
                 <div>
                   <label className="block text-sm font-medium text-foreground-secondary mb-2">
-                    What stands out? <span className="text-foreground-muted font-normal">(pick up to 4)</span>
+                    {t.rich('form.standsOut', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                   </label>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {activeTags.map(tag => (
@@ -942,7 +981,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             : 'bg-surface text-foreground-secondary border-border-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400'
                         }`}
                       >
-                        {tag}
+                        {t(`tags.${TAG_KEYS[tag]}`)}
                       </button>
                     ))}
                   </div>
@@ -955,7 +994,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     {isGenerating ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
-                        Generating…
+                        {t('form.generating')}
                       </>
                     ) : (
                       <>
@@ -977,24 +1016,24 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             d="M18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"
                           />
                         </svg>
-                        Generate with AI
+                        {t('form.generate')}
                       </>
                     )}
                   </button>
                   <p className="text-[11px] text-foreground-muted mt-1.5">
-                    AI writes a draft — you can edit it before submitting.
+                    {t('form.aiNote')}
                   </p>
                 </div>
               )}
 
               <div>
                 <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                  Review <span className="text-red-500">*</span>
+                  {t('form.review')} <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={editingReview ? editComment : comment}
                   onChange={e => (editingReview ? setEditComment(e.target.value) : setComment(e.target.value))}
-                  placeholder="Share details about the product quality, delivery, or any tips for other buyers…"
+                  placeholder={t('form.reviewPlaceholder')}
                   rows={5}
                   required
                   className="w-full px-3 py-2.5 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent resize-none text-sm"
@@ -1004,7 +1043,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               {editingReview ? (
                 <div>
                   <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                    Photos <span className="text-foreground-muted font-normal">(optional, up to 3)</span>
+                    {t.rich('form.photos', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                   </label>
                   {(editExistingUrls.length > 0 || editImagePreviews.length > 0) && (
                     <div className="flex gap-2 mb-2 flex-wrap">
@@ -1022,7 +1061,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             type="button"
                             onClick={() => removeEditExistingImage(idx)}
                             className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
-                            aria-label="Remove"
+                            aria-label={tCommon('remove')}
                           >
                             ×
                           </button>
@@ -1038,7 +1077,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             type="button"
                             onClick={() => removeEditNewImage(idx)}
                             className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
-                            aria-label="Remove"
+                            aria-label={tCommon('remove')}
                           >
                             ×
                           </button>
@@ -1055,7 +1094,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 12V5.25A2.25 2.25 0 015.25 3h13.5A2.25 2.25 0 0121 5.25v13.5A2.25 2.25 0 0118.75 21H5.25A2.25 2.25 0 013 18.75V12zm10.5-1.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"
                         />
                       </svg>
-                      Add photos
+                      {t('form.addPhotos')}
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -1069,7 +1108,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               ) : (
                 <div>
                   <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                    Photos <span className="text-foreground-muted font-normal">(optional, up to 3)</span>
+                    {t.rich('form.photos', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                   </label>
                   <label className="inline-flex items-center gap-2 cursor-pointer px-3 py-2 border border-dashed border-border-secondary rounded-lg text-sm text-foreground-secondary hover:border-accent-500 hover:text-accent-500 transition-colors">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -1079,7 +1118,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 12V5.25A2.25 2.25 0 015.25 3h13.5A2.25 2.25 0 0121 5.25v13.5A2.25 2.25 0 0118.75 21H5.25A2.25 2.25 0 013 18.75V12zm10.5-1.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"
                       />
                     </svg>
-                    Add photos
+                    {t('form.addPhotos')}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -1100,7 +1139,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             type="button"
                             onClick={() => removeImage(idx)}
                             className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
-                            aria-label="Remove"
+                            aria-label={tCommon('remove')}
                           >
                             ×
                           </button>
@@ -1122,11 +1161,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   )}
                   {editingReview
                     ? isEditSubmitting
-                      ? 'Saving…'
-                      : 'Save Changes'
+                      ? t('form.saving')
+                      : t('form.save')
                     : isSubmitting
-                      ? 'Submitting…'
-                      : 'Submit Review'}
+                      ? t('form.submitting')
+                      : t('form.submit')}
                 </button>
                 <button
                   type="button"
@@ -1137,7 +1176,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   }}
                   className="px-5 py-2.5 rounded-lg text-sm font-semibold text-foreground-secondary bg-surface-secondary hover:bg-border-default transition-colors"
                 >
-                  Cancel
+                  {tCommon('cancel')}
                 </button>
               </div>
             </form>
@@ -1167,7 +1206,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   <div className="flex items-center gap-2">
                     <StarRow rating={expandedReview.rating} size="sm" />
                     {expandedReview.is_approved && (
-                      <span className="text-xs text-green-600 dark:text-green-400 font-medium">Verified</span>
+                      <span className="text-xs text-green-600 dark:text-green-400 font-medium">{t('verified')}</span>
                     )}
                   </div>
                 </div>
@@ -1176,7 +1215,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 type="button"
                 onClick={() => setExpandedReview(null)}
                 className="p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ml-3"
-                aria-label="Close"
+                aria-label={tCommon('close')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1210,7 +1249,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 </div>
               )}
               <p className="text-xs text-foreground-muted">
-                {new Date(expandedReview.created_at).toLocaleDateString('en-IN', {
+                {formatDate(expandedReview.created_at, locale, {
                   day: 'numeric',
                   month: 'long',
                   year: 'numeric',
@@ -1236,7 +1275,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
             type="button"
             onClick={() => setLightboxUrl(null)}
             className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
-            aria-label="Close"
+            aria-label={tCommon('close')}
           >
             ×
           </button>

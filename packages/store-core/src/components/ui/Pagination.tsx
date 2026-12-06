@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 
 interface PaginationProps {
   page: number
@@ -7,6 +8,8 @@ interface PaginationProps {
 }
 
 export default function Pagination({ page, totalPages, buildHref }: PaginationProps) {
+  const t = useTranslations('ui.controls')
+  const tc = useTranslations('common')
   if (totalPages <= 1) return null
 
   const btnCls =
@@ -20,7 +23,7 @@ export default function Pagination({ page, totalPages, buildHref }: PaginationPr
         className={`${btnCls} ${page <= 1 ? 'opacity-40 pointer-events-none' : ''}`}
         aria-disabled={page <= 1}
       >
-        Prev
+        {t('previousPage')}
       </Link>
       <span className="text-xs text-foreground-muted whitespace-nowrap">
         {page}/{totalPages}
@@ -31,7 +34,7 @@ export default function Pagination({ page, totalPages, buildHref }: PaginationPr
         className={`${btnCls} ${page >= totalPages ? 'opacity-40 pointer-events-none' : ''}`}
         aria-disabled={page >= totalPages}
       >
-        Next
+        {tc('actions.next')}
       </Link>
     </div>
   )

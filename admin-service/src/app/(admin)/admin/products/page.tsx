@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
@@ -121,6 +123,9 @@ async function ProductsListContent({
 // Stat cards: counts follow the filters; stock value, featured and categories are store-wide.
 async function ProductsStats({ q }: { q: FilterQuery }) {
   const [stats, summary] = await Promise.all([getProductBreakdowns(), getProductsSummary(q)])
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
+  const f = createFormatters(await getLocale())
 
   const featuredCount = stats.featured
   const activeCount = summary.active
@@ -135,15 +140,15 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
       wide={
         <KpiGrid>
           <Kpi
-            label="Inventory stock value"
-            value={`Rs. ${stats.inventoryValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            label={t('products.stats.inventoryValue')}
+            value={`Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             highlight
           />
-          <Kpi label="Total products" value={totalCount.toLocaleString('en-IN')} />
-          <Kpi label="Active" value={activeCount.toLocaleString('en-IN')} />
-          <Kpi label="Featured" value={`${featuredCount}/6`} sub="Shown on the storefront home" />
-          <Kpi label="Categories" value={categoryCount.toLocaleString('en-IN')} />
-          <Kpi label="Inactive" value={(totalCount - activeCount).toLocaleString('en-IN')} />
+          <Kpi label={t('products.stats.total')} value={f.number(totalCount)} />
+          <Kpi label={tc('status.active')} value={f.number(activeCount)} />
+          <Kpi label={t('products.stats.featured')} value={`${featuredCount}/6`} sub={t('products.stats.featuredSub')} />
+          <Kpi label={t('products.stats.categories')} value={f.number(categoryCount)} />
+          <Kpi label={tc('status.inactive')} value={f.number(totalCount - activeCount)} />
         </KpiGrid>
       }
       narrow={
@@ -187,6 +192,7 @@ async function ProductPendingDrafts() {
   const pendingDraftsCount = pendingDrafts.length + createDrafts.length
   const locks = await draftLockChips('product', [...createDrafts.map(d => d.id), ...pendingDrafts.map(d => d.id)])
   if (!pendingDraftsCount) return null
+  const t = await getTranslations('admin.commerce')
   return (
             <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
               <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
@@ -199,9 +205,9 @@ async function ProductPendingDrafts() {
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
-                  Ready to publish ({pendingDraftsCount})
+                  {t('products.drafts.readyToPublish', { count: pendingDraftsCount })}
                 </span>
-                <span className="text-xs text-foreground-muted">Not yet published to the live list</span>
+                <span className="text-xs text-foreground-muted">{t('products.drafts.notPublished')}</span>
               </summary>
               <div className="border-t border-amber-500/30 overflow-hidden">
                 <div className="max-h-72 overflow-y-auto divide-y divide-amber-500/20">
@@ -212,15 +218,15 @@ async function ProductPendingDrafts() {
                         key={`new-${d.id}`}
                         entityId={d.id}
                         name={d.name}
-                        subtitle={`${d.sku} — new product, not yet published`}
+                        subtitle={t('products.drafts.newSubtitle', { sku: d.sku })}
                         updatedAt={d.created_at}
                         editHref={ap(`/admin/products/${d.id}/edit`, host)}
                         publishPath={`/api/admin/products/${d.id}/publish`}
-                        publishConfirm={`Publish "${d.name}" to the live product list?`}
+                        publishConfirm={t('products.drafts.publishConfirm', { name: d.name })}
                         discardPath={`/api/admin/products/${d.id}/draft`}
-                        discardConfirm={`Delete the draft product "${d.name}"? This cannot be undone.`}
+                        discardConfirm={t('products.drafts.discardConfirm', { name: d.name })}
                         writeScope="products:write"
-                        entityLabel="product"
+                        entityLabel={t('products.drafts.entity')}
                         lock={locks[d.id]}
                       />
                     ) : (
@@ -230,14 +236,14 @@ async function ProductPendingDrafts() {
                           {d.sku}
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
-                        <span className="text-xs text-foreground-muted">new</span>
+                        <span className="text-xs text-foreground-muted">{t('products.drafts.new')}</span>
                         <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
                       </div>
                     )
                   )}
                   {pendingDrafts.map(d => {
                     const name = d.title ? `${d.name} · ${d.title}` : d.name
-                    const sub = [d.sku, d.author ? `draft by ${d.author}` : null].filter(Boolean).join(' — ')
+                    const sub = [d.sku, d.author ? t('products.drafts.draftBy', { author: d.author }) : null].filter(Boolean).join(' — ')
                     return canWrite ? (
                       <DraftRowActions
                         key={d.id}
@@ -249,7 +255,7 @@ async function ProductPendingDrafts() {
                         publishPath={`/api/admin/products/${d.product_id}/publish?draft=${d.id}`}
                         discardPath={`/api/admin/products/${d.product_id}/draft?draft=${d.id}`}
                         writeScope="products:write"
-                        entityLabel="product"
+                        entityLabel={t('products.drafts.entity')}
                         lock={locks[d.id]}
                       />
                     ) : (
@@ -308,18 +314,20 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     specFields
   )
   const q = normalizeQuery(PRODUCTS_ENTITY, sp)
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
 
   return (
     <PageBody>
-      <PageHeader title="Products" description="Manage your product inventory" />
+      <PageHeader title={t('products.page.title')} description={t('products.page.description')} />
 
       <TabLinks
         base="/admin/products"
         active={tab}
         query={canonicalQuery(sp, fields)}
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'list', label: 'Products' },
+          { id: 'overview', label: t('products.page.tabOverview') },
+          { id: 'list', label: t('products.page.title') },
           { id: 'drafts', label: <DraftsTabLabel type="product" /> },
         ]}
         actions={
@@ -327,7 +335,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <TabAction
               href={ap('/admin/products/add', host)}
               icon={<Plus className="w-4 h-4" />}
-              label="Add New Product"
+              label={t('products.page.addNew')}
             />
           )
         }
@@ -348,7 +356,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </PageDrafts>
       ) : (
         <>
-          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={['Inventory stock value', 'Total products', 'Active', 'Featured', 'Categories', 'Inactive']} />}>
+          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('products.stats.inventoryValue'), t('products.stats.total'), tc('status.active'), t('products.stats.featured'), t('products.stats.categories'), tc('status.inactive')]} />}>
             <ProductsStats q={q} />
           </Suspense>
 
@@ -356,7 +364,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             entity="products"
             fields={fields}
             search={PRODUCT_SEARCH}
-            noun="Products"
+            noun={t('products.page.title')}
             tab="list"
             exportable
           />
@@ -383,8 +391,18 @@ async function ProductsListSection({
 }) {
   const resolvedSearchParams = await searchParams
   const key = listKey(resolvedSearchParams)
+  const t = await getTranslations('admin.commerce')
+  const columns = [
+    t('products.columns.product'),
+    t('products.columns.sku'),
+    t('products.columns.category'),
+    t('products.columns.brand'),
+    t('products.columns.price'),
+    t('products.columns.stock'),
+    t('products.columns.status'),
+  ]
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Product', 'SKU', 'Category', 'Brand', 'Price', 'Stock', 'Status']} numeric={['Price']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={columns} numeric={[t('products.columns.price')]} />}>
       <ProductsListContent
         resolvedSearchParams={resolvedSearchParams}
         isSuperAdmin={isSuperAdmin}

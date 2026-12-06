@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import type { SignInMethod, SocialPortal, SocialProvider } from '@/lib/auth/social/types'
 import { SocialIcon } from './SocialIcons'
 
@@ -50,6 +52,9 @@ const BUTTON =
 
 const Spinner = () => <div className="w-5 h-5 border-2 border-foreground-muted border-t-transparent rounded-full animate-spin" />
 
+// `verb` picks a whole sentence, so each language orders its own words.
+const VERB_KEYS = { 'Continue with': 'social.continueWith', 'Sign in with': 'social.signInWith', 'Sign up with': 'social.signUpWith' } as const
+
 /**
  * One button per sign-in method the store offers, then `children` (the "or" divider). Renders
  * nothing when the store offers none. `google_platform` hands back to the page's popup flow; the
@@ -59,7 +64,7 @@ export default function SocialSignInButtons({
   portal,
   redirect,
   verb = 'Continue with',
-  busyLabel = 'Signing in…',
+  busyLabel,
   onGooglePlatform,
   googleBusy = false,
   className = 'mb-4',
@@ -68,13 +73,15 @@ export default function SocialSignInButtons({
   portal: SocialPortal
   /** Relative path to land on after sign-in. */
   redirect?: string
-  verb?: string
+  verb?: keyof typeof VERB_KEYS
   busyLabel?: string
   onGooglePlatform: () => void
   googleBusy?: boolean
   className?: string
   children?: ReactNode
 }) {
+  const t = useTranslations('auth')
+  const localize = useLocalizedHref()
   const methods = useSignInMethods()
   const [leavingFor, setLeavingFor] = useState<SocialProvider | null>(null)
 
@@ -105,9 +112,14 @@ export default function SocialSignInButtons({
       return
     }
     setLeavingFor(m.id)
-    window.location.assign(socialStartUrl(m.id, portal, redirect))
+    // The provider round trip lands back in the visitor's language.
+    const home = localize('/')
+    window.location.assign(socialStartUrl(m.id, portal, redirect ? localize(redirect) : home === '/' ? undefined : home))
   }
   const busy = (m: SignInMethod) => (m.flow === 'google_platform' ? googleBusy : leavingFor === m.id)
+
+  // i18n-keys: auth.social.*
+  const label = (m: SignInMethod) => t(VERB_KEYS[verb], { provider: m.label })
 
   // Up to two: full-width buttons. More: the first full width, the rest side by side.
   const [first, ...rest] = methods
@@ -115,7 +127,7 @@ export default function SocialSignInButtons({
   const wide = (m: SignInMethod) => (
     <button key={m.id} type="button" onClick={() => start(m)} disabled={anyBusy} className={`w-full ${BUTTON}`}>
       {busy(m) ? <Spinner /> : <SocialIcon provider={m.id} />}
-      {busy(m) ? busyLabel : `${verb} ${m.label}`}
+      {busy(m) ? (busyLabel ?? t('social.signingIn')) : label(m)}
     </button>
   )
 
@@ -134,8 +146,8 @@ export default function SocialSignInButtons({
                   type="button"
                   onClick={() => start(m)}
                   disabled={anyBusy}
-                  aria-label={`${verb} ${m.label}`}
-                  title={`${verb} ${m.label}`}
+                  aria-label={label(m)}
+                  title={label(m)}
                   className={`${BUTTON} !gap-2 !px-2 min-w-0`}
                 >
                   {busy(m) ? <Spinner /> : <SocialIcon provider={m.id} />}

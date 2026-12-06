@@ -8,6 +8,7 @@ import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { PRODUCTION_SP_API_HOST } from '@/lib/amazon/sp-api-hosts'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Runtime credential resolution for external integrations. The rule is uniform: if there is a
 // tenant in the AsyncLocalStorage context (a tenant-scoped request/job), use THAT tenant's
@@ -135,7 +136,7 @@ export async function googleOAuthAccessToken(
   const clientId = app?.clientId || process.env.GOOGLE_OAUTH_CLIENT_ID
   const clientSecret = app?.clientId ? app.clientSecret : process.env.GOOGLE_OAUTH_CLIENT_SECRET
   if (!clientId || !clientSecret) throw new Error('Google OAuth not configured')
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -179,7 +180,7 @@ export async function googleServiceAccountAccessToken(
   const signer = createSign('RSA-SHA256')
   signer.update(`${header}.${payload}`)
   const jwt = `${header}.${payload}.${signer.sign(privateKey).toString('base64url')}`
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }),

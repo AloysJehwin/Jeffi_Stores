@@ -1,12 +1,14 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import CopySku from '@/components/ui/CopySku'
 import { Pager, usePagedRows } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { CollapsibleCard } from './CollapsibleCard'
 import { useSupplierDetails } from './hooks'
-import { inr2, shortDate } from './product-view'
+import { inr2 } from './product-view'
 
 const NIL = '00000000-0000-0000-0000-000000000000'
 const PO_PAGE_SIZE = 5
@@ -24,7 +26,8 @@ function Heading({ children, action }: { children: React.ReactNode; action?: Rea
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-xs italic text-foreground-muted">{children}</p>
 
 function PrimarySupplier({ s }: { s: any }) {
-  if (!s) return <Note>No primary supplier set — edit product to assign one.</Note>
+  const t = useTranslations('admin.commerce')
+  if (!s) return <Note>{t('products.view.suppliers.noPrimary')}</Note>
   return (
     <div className="space-y-1.5 rounded-lg border border-border-default bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -43,17 +46,17 @@ function PrimarySupplier({ s }: { s: any }) {
 }
 
 // One group per leaf (product / variant / sub-variant), in the price-ascending order the API returns.
-function groupByLeaf(rows: any[]) {
+function groupByLeaf(rows: any[], t: ReturnType<typeof useTranslations>) {
   const groups = new Map<string, { label: string; rows: any[] }>()
   for (const row of rows) {
     const key = `${row.variant_id || NIL}:${row.sub_variant_id || NIL}`
     let g = groups.get(key)
     if (!g) {
       const label = row.sub_variant_id
-        ? `Sub-variant: ${row.sub_variant_name || row.sub_variant_id}`
+        ? t('products.view.suppliers.subVariantLabel', { name: row.sub_variant_name || row.sub_variant_id })
         : row.variant_id
-          ? `Variant: ${row.variant_name || row.variant_id}`
-          : 'Product'
+          ? t('products.view.suppliers.variantLabel', { name: row.variant_name || row.variant_id })
+          : t('products.columns.product')
       g = { label, rows: [] }
       groups.set(key, g)
     }
@@ -63,6 +66,8 @@ function groupByLeaf(rows: any[]) {
 }
 
 function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; rows: any[]; best?: string; lowest?: number | null; last?: { price: number; date: string } | null }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
   return (
     <div className="space-y-2">
       <p className="mb-1 text-[11px] font-medium text-foreground-secondary">{label}</p>
@@ -70,11 +75,11 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
         <table className="table-stack w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border-default text-foreground-muted">
-              <th className="pb-1.5 pr-3 text-left font-medium">Supplier</th>
-              <th className="pb-1.5 pr-3 text-right font-medium">Buy Price</th>
-              <th className="pb-1.5 pr-3 text-center font-medium">Preferred</th>
-              <th className="pb-1.5 pr-3 text-right font-medium">MOQ</th>
-              <th className="pb-1.5 text-right font-medium">Lead (days)</th>
+              <th className="pb-1.5 pr-3 text-left font-medium">{t('products.view.suppliers.supplier')}</th>
+              <th className="pb-1.5 pr-3 text-right font-medium">{t('products.view.suppliers.buyPrice')}</th>
+              <th className="pb-1.5 pr-3 text-center font-medium">{t('products.view.suppliers.preferred')}</th>
+              <th className="pb-1.5 pr-3 text-right font-medium">MOQ</th>{/* i18n-ignore */}
+              <th className="pb-1.5 text-right font-medium">{t('products.view.suppliers.leadDays')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -86,12 +91,12 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
                     <Link href={supplierHref(row.supplier_id)} className="text-accent-600 hover:underline">
                       {row.supplier_name}
                     </Link>
-                    {isBest && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-accent-500">Best</span>}
+                    {isBest && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-accent-500">{t('products.view.suppliers.best')}</span>}
                   </td>
-                  <td data-label="Buy Price" className="py-1.5 pr-3 text-right font-semibold text-foreground">{inr2(Number(row.unit_cost))}</td>
-                  <td data-label="Preferred" className="py-1.5 pr-3 text-center">{row.is_preferred ? '★' : '—'}</td>
+                  <td data-label={t('products.view.suppliers.buyPrice')} className="py-1.5 pr-3 text-right font-semibold text-foreground">{inr2(Number(row.unit_cost))}</td>
+                  <td data-label={t('products.view.suppliers.preferred')} className="py-1.5 pr-3 text-center">{row.is_preferred ? '★' : '—'}</td>
                   <td data-label="MOQ" className="py-1.5 pr-3 text-right text-foreground-muted">{row.moq ?? '—'}</td>
-                  <td data-label="Lead (days)" className="py-1.5 text-right text-foreground-muted">{row.lead_time_days ?? '—'}</td>
+                  <td data-label={t('products.view.suppliers.leadDays')} className="py-1.5 text-right text-foreground-muted">{row.lead_time_days ?? '—'}</td>
                 </tr>
               )
             })}
@@ -102,15 +107,15 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
         <div className="flex flex-wrap gap-2 pt-1">
           {lowest != null && (
             <div className="min-w-[130px] flex-1 rounded-lg border border-border-default bg-surface px-3 py-2">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-foreground-muted">Lowest ever paid (PO)</p>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-foreground-muted">{t('products.view.suppliers.lowestPaid')}</p>
               <p className="text-sm font-bold text-foreground">{inr2(lowest)}</p>
             </div>
           )}
           {last && (
             <div className="min-w-[130px] flex-1 rounded-lg border border-accent-500/30 bg-accent-500/5 px-3 py-2">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-accent-500">Last Purchase Price</p>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-accent-500">{t('products.view.suppliers.lastPrice')}</p>
               <p className="text-sm font-bold text-accent-500">{inr2(last.price)}</p>
-              <p className="text-[10px] text-foreground-muted">{shortDate(last.date)}</p>
+              <p className="text-[10px] text-foreground-muted">{f.date(last.date)}</p>
             </div>
           )}
         </div>
@@ -120,21 +125,23 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
 }
 
 function PurchaseHistory({ rows }: { rows: any[] }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
   const { shown, pager } = usePagedRows(rows, PO_PAGE_SIZE)
-  if (rows.length === 0) return <Note>No purchase history found for this product.</Note>
+  if (rows.length === 0) return <Note>{t('products.view.suppliers.noHistory')}</Note>
   return (
     <div>
       <div className="overflow-x-auto">
         <table className="table-stack w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border-default text-foreground-muted">
-              <th className="pb-1.5 pr-3 text-left font-medium">PO #</th>
-              <th className="pb-1.5 pr-3 text-left font-medium">Date</th>
-              <th className="pb-1.5 pr-3 text-left font-medium">Supplier</th>
-              <th className="pb-1.5 pr-3 text-left font-medium">SKU</th>
-              <th className="pb-1.5 pr-3 text-right font-medium">Qty</th>
-              <th className="pb-1.5 pr-3 text-right font-medium">Unit Cost</th>
-              <th className="pb-1.5 text-right font-medium">Total</th>
+              <th className="pb-1.5 pr-3 text-left font-medium">{t('products.view.suppliers.poNumber')}</th>
+              <th className="pb-1.5 pr-3 text-left font-medium">{t('products.view.suppliers.date')}</th>
+              <th className="pb-1.5 pr-3 text-left font-medium">{t('products.view.suppliers.supplier')}</th>
+              <th className="pb-1.5 pr-3 text-left font-medium">SKU</th>{/* i18n-ignore */}
+              <th className="pb-1.5 pr-3 text-right font-medium">{t('products.view.suppliers.qty')}</th>
+              <th className="pb-1.5 pr-3 text-right font-medium">{t('products.view.suppliers.unitCost')}</th>
+              <th className="pb-1.5 text-right font-medium">{t('products.view.suppliers.total')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -145,8 +152,8 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
                     {row.po_number}
                   </Link>
                 </td>
-                <td data-label="Date" className="whitespace-nowrap py-1.5 pr-3 text-foreground-secondary">{shortDate(row.order_date)}</td>
-                <td data-label="Supplier" className="py-1.5 pr-3 text-foreground">{row.supplier_name}</td>
+                <td data-label={t('products.view.suppliers.date')} className="whitespace-nowrap py-1.5 pr-3 text-foreground-secondary">{f.date(row.order_date)}</td>
+                <td data-label={t('products.view.suppliers.supplier')} className="py-1.5 pr-3 text-foreground">{row.supplier_name}</td>
                 <td data-label="SKU" className="py-1.5 pr-3 text-foreground-muted">
                   {row.sku ? (
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground">
@@ -162,35 +169,36 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
                     row.variant_name || '—'
                   )}
                 </td>
-                <td data-label="Qty" className="py-1.5 pr-3 text-right text-foreground">{row.quantity}</td>
-                <td data-label="Unit Cost" className="py-1.5 pr-3 text-right text-foreground">{inr2(Number(row.unit_cost))}</td>
-                <td data-label="Total" className="py-1.5 text-right text-foreground">{row.line_total_incl_gst != null ? inr2(Number(row.line_total_incl_gst)) : '—'}</td>
+                <td data-label={t('products.view.suppliers.qty')} className="py-1.5 pr-3 text-right text-foreground">{row.quantity}</td>
+                <td data-label={t('products.view.suppliers.unitCost')} className="py-1.5 pr-3 text-right text-foreground">{inr2(Number(row.unit_cost))}</td>
+                <td data-label={t('products.view.suppliers.total')} className="py-1.5 text-right text-foreground">{row.line_total_incl_gst != null ? inr2(Number(row.line_total_incl_gst)) : '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <Pager control={pager} noun="purchases" className="mt-2 border-t border-border-default" />
+      <Pager control={pager} noun={t('products.view.suppliers.noun')} className="mt-2 border-t border-border-default" />
     </div>
   )
 }
 
 export function SupplierDetailsCard({ productId }: { productId: string }) {
+  const t = useTranslations('admin.commerce')
   const { data, loading, loaded, load } = useSupplierDetails(productId)
   return (
-    <CollapsibleCard title="Supplier Details" onOpen={load}>
+    <CollapsibleCard title={t('products.view.suppliers.title')} onOpen={load}>
       {loading && <LoadingLines lines={4} />}
       {!loading && data && (
         <div className="space-y-4">
           <div>
-            <Heading>Primary Supplier</Heading>
+            <Heading>{t('products.view.suppliers.primary')}</Heading>
             <PrimarySupplier s={data.primarySupplier} />
           </div>
           <div>
-            <Heading>Suppliers (by price)</Heading>
+            <Heading>{t('products.view.suppliers.byPrice')}</Heading>
             {data.suppliers?.length > 0 ? (
               <div className="space-y-4">
-                {groupByLeaf(data.suppliers).map(([leafKey, g]) => (
+                {groupByLeaf(data.suppliers, t).map(([leafKey, g]) => (
                   <LeafSuppliers
                     key={leafKey}
                     label={g.label}
@@ -202,24 +210,24 @@ export function SupplierDetailsCard({ productId }: { productId: string }) {
                 ))}
               </div>
             ) : (
-              <Note>No suppliers linked — edit product to add suppliers &amp; prices.</Note>
+              <Note>{t('products.view.suppliers.none')}</Note>
             )}
           </div>
           <div>
             <Heading
               action={
                 <Link href="/admin/purchase-orders?tab=orders" className="text-xs text-accent-600 hover:underline">
-                  View all POs →
+                  {t('products.view.suppliers.viewAllPos')}
                 </Link>
               }
             >
-              Purchase History
+              {t('products.view.suppliers.history')}
             </Heading>
             <PurchaseHistory rows={data.purchaseHistory || []} />
           </div>
         </div>
       )}
-      {!loading && loaded && !data && <p className="text-xs text-foreground-muted">Failed to load supplier details.</p>}
+      {!loading && loaded && !data && <p className="text-xs text-foreground-muted">{t('products.view.suppliers.loadFailed')}</p>}
     </CollapsibleCard>
   )
 }

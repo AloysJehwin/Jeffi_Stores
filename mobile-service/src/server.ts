@@ -1,5 +1,6 @@
+import '@jeffi/telemetry/register'
 // Mobile backend (mobile.jeffistores.in): the one host the app talks to. Owns the mobile contract
-// (/v1/app/*: version gate, store identity, feature flags — read from the shared DB) and forwards the
+// (/v1/app/*: version gate, store identity, feature flags, the person's language — in the shared DB) and forwards the
 // storefront operations under /api/* to the storefront in-cluster with the caller's own bearer token,
 // so order creation, payments and auth keep one implementation. Endpoints move off the proxy one at a
 // time as they get a native handler here.
@@ -10,7 +11,12 @@ import Redis from 'ioredis'
 import { request as undici } from 'undici'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type pg from 'pg'
+import { isLocale } from '@jeffi/i18n'
 import { mainPool } from '@jeffi/tenancy'
+import { onClose } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
+import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
 const STOREFRONT_URL = (process.env.STOREFRONT_URL || 'http://localhost:3000').replace(/\/$/, '')
 const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://jeffistores.in').replace(/\/$/, '')
@@ -26,7 +32,8 @@ function db(): pg.Pool {
   return pool
 }
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID(), trustProxy: true })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID(), trustProxy: true, keepAliveTimeout: 95_000 })
 
 // Anything that isn't JSON (multipart uploads, form posts) is forwarded untouched as a stream.
 app.addContentTypeParser('*', (_req, payload, done) => done(null, payload))
@@ -58,6 +65,12 @@ function clientIp(req: FastifyRequest): string {
 
 app.get('/healthz', async () => ({ ok: true, service: 'mobile' }))
 app.get('/api/health', async () => ({ ok: true, service: 'mobile' }))
+const dbReady = probe('db', () => pingPool(db()))
+const redisReady = redis ? probe('redis', () => pingRedis(redis)) : null
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady, ...(redisReady ? { redis: redisReady } : {}) })
+  return reply.code(r.status).send(r.body)
+})
 
 await app.register(rateLimit, {
   global: true,
@@ -140,7 +153,8 @@ function sizeImages(v: unknown, key = ''): unknown {
 }
 
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length', 'x-jeffi-edge'])
-async function forward(req: FastifyRequest, reply: FastifyReply) {
+/** The caller's own headers as the storefront should see them. */
+function upstreamHeaders(req: FastifyRequest): Record<string, string> {
   const headers: Record<string, string> = {}
   for (const [k, v] of Object.entries(req.headers)) if (v && !HOP.has(k)) headers[k] = Array.isArray(v) ? v.join(', ') : v
   // The storefront resolves the store from the host; present the public one so it behaves as for the web.
@@ -150,6 +164,10 @@ async function forward(req: FastifyRequest, reply: FastifyReply) {
   headers['x-forwarded-for'] = clientIp(req)
   headers['x-request-id'] = req.id
   headers['x-jeffi-client'] = 'mobile'
+  return headers
+}
+async function forward(req: FastifyRequest, reply: FastifyReply) {
+  const headers = upstreamHeaders(req)
   const sizeForClient = req.method === 'GET' && !req.headers['x-jeffi-image-sizing'] && (await imageResizeReady())
   // Auth responses (token injection) and image-sized ones are rewritten below, so ask for them uncompressed.
   if (req.url.startsWith('/api/auth/') || req.url.startsWith('/api/business/') || sizeForClient) delete headers['accept-encoding']
@@ -199,6 +217,37 @@ async function forward(req: FastifyRequest, reply: FastifyReply) {
 app.all('/api/*', forward)
 // Razorpay webhooks and other server-to-server hooks stay on the web host; the app never needs them.
 
+// ── Native: the signed-in person's language (users.preferred_locale), which their emails and messages follow ──
+// The storefront says who is calling (same bearer or cookie as every /api call); only that row is read or written.
+async function callerId(req: FastifyRequest): Promise<string | null> {
+  const headers = upstreamHeaders(req)
+  delete headers['accept-encoding']
+  delete headers['content-type']
+  const me = req.headers['x-auth-portal'] === 'business' ? '/api/business/me' : '/api/auth/me'
+  const res = await undici(STOREFRONT_URL + me, { method: 'GET', headers, headersTimeout: 10_000, bodyTimeout: 10_000 })
+  if (res.statusCode !== 200) {
+    await res.body.dump()
+    if (res.statusCode >= 500) throw new Error(`${me} answered ${res.statusCode}`)
+    return null
+  }
+  const data = (await res.body.json()) as { user?: { id?: string } | null }
+  return data.user?.id ?? null
+}
+app.get('/v1/app/locale', async (req, reply) => {
+  const id = await callerId(req)
+  if (!id) return fail(reply, 401, 'unauthorized', 'Sign in to continue')
+  const row = (await db().query<{ preferred_locale: string | null }>(`SELECT preferred_locale FROM users WHERE id = $1`, [id])).rows[0]
+  return { locale: isLocale(row?.preferred_locale) ? row.preferred_locale : null }
+})
+app.put('/v1/app/locale', async (req, reply) => {
+  const locale = (req.body as { locale?: unknown } | null)?.locale
+  if (!isLocale(locale)) return fail(reply, 400, 'bad_request', 'Unsupported language')
+  const id = await callerId(req)
+  if (!id) return fail(reply, 401, 'unauthorized', 'Sign in to continue')
+  await db().query(`UPDATE users SET preferred_locale = $2 WHERE id = $1`, [id, locale])
+  return { locale }
+})
+
 app.setNotFoundHandler((_req, reply) => fail(reply, 404, 'not_found', 'No such endpoint'))
 app.setErrorHandler((err: any, req, reply) => {
   if (err.statusCode === 429) return reply.code(429).send({ error: 'rate_limited', message: 'Too many requests; slow down' })
@@ -209,3 +258,10 @@ app.setErrorHandler((err: any, req, reply) => {
 
 const port = Number(process.env.PORT || 3103)
 await app.listen({ port, host: '0.0.0.0' })
+
+if (!process.env.VITEST) {
+  onClose(() => pool?.end())
+  onClose(() => redis?.quit())
+  onClose(shutdownTelemetry)
+  shutdownOnSignals(app)
+}

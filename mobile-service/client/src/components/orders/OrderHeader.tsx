@@ -1,6 +1,8 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Clock, Eye, KeyRound, Undo2, X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
+import { fmtDate } from '../../lib/format'
 import { orderStatusLabel } from '../account/ui'
 import { Badge, BodySmall, Button, Card, statusTone, Text, Title } from '../../ui'
 import { CANCELLABLE_STATUSES, type Order } from './shared'
@@ -30,38 +32,48 @@ export default function OrderHeader({
   onReturn: () => void
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.orders')
+  const trReturns = useTranslations('mobile.returns')
+  // i18n-keys: mobile.orders.paymentStatus.*
+  const payment = tr.has(`paymentStatus.${order.paymentStatus}`) ? tr(`paymentStatus.${order.paymentStatus}`) : capitalWords(order.paymentStatus)
   const cancellable = CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital
   const vault = order.hasDigital && !!order.vaultUrl
   const hasActions = cancellable || showReturn || vault || !!invoiceUrl
   return (
     <Card>
-      <Title>Order #{order.orderNumber}</Title>
+      <Title>{tr('header.orderNumber', { number: order.orderNumber })}</Title>
       {!!order.originalOrderId && !!order.originalOrderNumber && (
         <Text className="mt-0.5 text-sm text-foreground-secondary">
-          Replacement for{' '}
-          <Text accessibilityRole="link" className="font-semibold text-accent-600 underline dark:text-accent-400" onPress={() => router.push(`/orders/${order.originalOrderId}`)}>
-            #{order.originalOrderNumber}
-          </Text>
+          {tr.rich('header.replacementFor', {
+            number: order.originalOrderNumber,
+            link: chunks => (
+              <Text accessibilityRole="link" className="font-semibold text-accent-600 underline dark:text-accent-400" onPress={() => router.push(`/orders/${order.originalOrderId}`)}>
+                {chunks}
+              </Text>
+            ),
+          })}
         </Text>
       )}
       <BodySmall className="mt-1">
-        Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} at{' '}
-        {new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}
+        {tr('header.placedOn', {
+          date: fmtDate(order.createdAt, { day: 'numeric', month: 'long', year: 'numeric' }),
+          time: fmtDate(order.createdAt, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }),
+        })}
       </BodySmall>
 
       <View className="mt-4 flex-row flex-wrap gap-2">
-        <Badge label={order.status === 'returned' ? 'Returned' : orderStatusLabel(order.status)} tone={statusTone(order.status)} />
-        <Badge label={`Payment: ${capitalWords(order.paymentStatus)}`} tone={statusTone(order.paymentStatus)} />
-        {returnWindowExpired && <Badge label="Return window closed" icon={Clock} />}
-        {limitReached && <Badge label="Monthly return limit reached" icon={Clock} tone="progress" />}
+        <Badge label={orderStatusLabel(order.status)} tone={statusTone(order.status)} />
+        <Badge label={tr('header.payment', { status: payment })} tone={statusTone(order.paymentStatus)} />
+        {returnWindowExpired && <Badge label={trReturns('badges.windowClosed')} icon={Clock} />}
+        {limitReached && <Badge label={trReturns('badges.limitReached')} icon={Clock} tone="progress" />}
       </View>
 
       {hasActions && (
         <View className="mt-4 flex-row flex-wrap gap-2">
           {showReturn && <Button label={returnLabel} icon={Undo2} variant="outline" size="sm" block={false} onPress={onReturn} />}
-          {!!invoiceUrl && <Button label="View Invoice" icon={Eye} variant="secondary" size="sm" block={false} onPress={() => Linking.openURL(invoiceUrl)} />}
-          {vault && <Button label="Open my vault" icon={KeyRound} variant="secondary" size="sm" block={false} onPress={() => Linking.openURL(order.vaultUrl!)} />}
-          {cancellable && <Button label={unpaidPending ? 'Cancel Order' : 'Request Cancellation'} icon={X} variant="destructive" size="sm" block={false} onPress={onCancel} />}
+          {!!invoiceUrl && <Button label={tr('header.viewInvoice')} icon={Eye} variant="secondary" size="sm" block={false} onPress={() => Linking.openURL(invoiceUrl)} />}
+          {vault && <Button label={tr('header.vault')} icon={KeyRound} variant="secondary" size="sm" block={false} onPress={() => Linking.openURL(order.vaultUrl!)} />}
+          {cancellable && <Button label={unpaidPending ? tr('cancel.order') : tr('cancel.request')} icon={X} variant="destructive" size="sm" block={false} onPress={onCancel} />}
         </View>
       )}
     </Card>

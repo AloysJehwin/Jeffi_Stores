@@ -2,7 +2,7 @@ import { outreachPool } from '../../db'
 import { normalizePhone } from '../../phone'
 import type { OutreachContact } from '../../types'
 import { nodePorts } from '../node-manifest'
-import { NODE_EXECUTORS } from '../nodes'
+import { executorOf } from '../library/registry'
 import { isKeepWaiting, type KeepWaiting, type ReWait, type ResumeResult } from '../nodes/types'
 import { logRunEvent } from '../run-log'
 import { toRun } from '../runs'
@@ -20,14 +20,15 @@ export async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'time
   if (!l || !node) return null
   const fallback = (): ResumeResult => {
     const ports = nodePorts(node)
-    return what === 'timeout' ? { port: ports.includes('timeout') ? 'timeout' : ports.includes('failed') ? 'failed' : ports[0] ?? 'out', output: { timedOut: true } } : { port: ports[0] ?? 'out', output: { ...what.data } }
+    return what === 'timeout' ? { port: ports.includes('timeout') ? 'timeout' : ports.includes('failed') ? 'failed' : ports[0] ?? 'out', output: { timedOut: true } } : { port: ports[0] ?? 'out', output: { ...what.data }, heard: what.kind }
   }
-  const exec = NODE_EXECUTORS[node.type]
+  const exec = executorOf(node.type)
   if (!exec?.resume) return fallback()
   try {
     const contact = await freshContact(run.subject_id)
     if (!contact) return fallback()
-    return await exec.resume(await nodeContext(run, l, node, contact, new Date()), what)
+    const out = await exec.resume(await nodeContext(run, l, node, contact, new Date()), what)
+    return what !== 'timeout' && out && !isKeepWaiting(out) ? { ...out, heard: what.kind } : out
   } catch (e) {
     log(`resume of ${node.type} failed`, e)
     return fallback()
@@ -110,9 +111,14 @@ async function store(event: WorkflowEvent, now: Date): Promise<string | 'duplica
 /** Finds the run waiting for the event (the newest wait) and hands it over through advanceRun. Never claims a run itself. */
 export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; gate: SinceGate; now: Date; first?: boolean }): Promise<Delivery> {
   if (!SUBJECT_TYPES.includes(event.subjectType) || (event.subjectType !== 'none' && !event.subjectId)) return { fate: 'none', runId: null }
+  // A no-subject event reaches no-subject runs and, by the run ids it carries, the parent run waiting on that child whatever its subject.
+  const none = event.subjectType === 'none'
+  const runIds = [typeof event.data?.runId === 'string' ? event.data.runId : null, typeof event.data?.parentRunId === 'string' ? event.data.parentRunId : null]
   const r = await outreachPool().query(
-    `SELECT * FROM workflow_runs WHERE subject_type = '${event.subjectType}' AND subject_id IS NOT DISTINCT FROM $1::text AND status = 'waiting' AND (wait->>'event' = $2 OR wait->'events' @> to_jsonb($2::text)) ORDER BY updated_at DESC`,
-    [event.subjectId ?? null, event.kind]
+    none
+      ? `SELECT * FROM workflow_runs WHERE ((subject_type = 'none' AND subject_id IS NULL) OR wait->'match'->>'runId' = $2::text OR wait->'match'->>'parentRunId' = $3::text) AND status = 'waiting' AND (wait->>'event' = $1 OR wait->'events' @> to_jsonb($1::text)) ORDER BY updated_at DESC`
+      : `SELECT * FROM workflow_runs WHERE subject_type = '${event.subjectType}' AND subject_id IS NOT DISTINCT FROM $1::text AND status = 'waiting' AND (wait->>'event' = $2 OR wait->'events' @> to_jsonb($2::text)) ORDER BY updated_at DESC`,
+    none ? [event.kind, ...runIds] : [event.subjectId ?? null, event.kind]
   )
   const t = o.createdAt.getTime()
   type Hit = { run: WorkflowRunRow; leased: boolean; branchId: string | null }
@@ -128,10 +134,14 @@ export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; g
   if (!found) {
     // A run that forked waits per branch: the wait lives on the branch row.
     const b = await outreachPool().query(
-      `SELECT r.*, b.id AS branch_id, b.wait AS branch_wait FROM workflow_run_branches b JOIN workflow_runs r ON r.id = b.run_id
+      none
+        ? `SELECT r.*, b.id AS branch_id, b.wait AS branch_wait FROM workflow_run_branches b JOIN workflow_runs r ON r.id = b.run_id
+        WHERE ((r.subject_type = 'none' AND r.subject_id IS NULL) OR b.wait->'match'->>'runId' = $2::text OR b.wait->'match'->>'parentRunId' = $3::text) AND r.status IN ('running', 'waiting') AND b.status = 'waiting' AND b.wait IS NOT NULL
+          AND (b.wait->>'event' = $1 OR b.wait->'events' @> to_jsonb($1::text)) ORDER BY r.updated_at DESC, b.created_at`
+        : `SELECT r.*, b.id AS branch_id, b.wait AS branch_wait FROM workflow_run_branches b JOIN workflow_runs r ON r.id = b.run_id
         WHERE r.subject_type = '${event.subjectType}' AND r.subject_id IS NOT DISTINCT FROM $1::text AND r.status IN ('running', 'waiting') AND b.status = 'waiting' AND b.wait IS NOT NULL
           AND (b.wait->>'event' = $2 OR b.wait->'events' @> to_jsonb($2::text)) ORDER BY r.updated_at DESC, b.created_at`,
-      [event.subjectId ?? null, event.kind]
+      none ? [event.kind, ...runIds] : [event.subjectId ?? null, event.kind]
     )
     found = (b?.rows ?? [])
       .map((row: any) => ({ run: toRun({ ...row, wait: row.branch_wait }) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime(), branchId: String(row.branch_id) }))

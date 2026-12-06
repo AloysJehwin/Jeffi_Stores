@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
@@ -21,17 +22,25 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const denied = aiDenial(admin.role, admin.scopes, 'coupons:write')
     if (denied) return NextResponse.json({ error: denied }, { status: 403 })
     const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-    if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+    if (!plan.allowed) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+    }
 
     const offer = await queryOne<{ id: string }>(`SELECT id FROM product_offers WHERE id = $1`, [id])
-    if (!offer) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+    if (!offer) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.productOffers.notFound') }, { status: 404 })
+    }
     const locked = await lockedByOther(actorOf(admin), 'offer', id)
     if (locked) return locked
 
     const body = await request.json().catch(() => ({}))
     const rawPrompt = typeof body?.prompt === 'string' ? body.prompt.trim() : ''
-    if (rawPrompt.length < 3)
-      return NextResponse.json({ error: 'Describe the scene you want (a few words at least).' }, { status: 400 })
+    if (rawPrompt.length < 3) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.productOffers.describeScene') }, { status: 400 })
+    }
     const field = body?.field === 'image_url_mobile' || body?.field === 'image_url_card' ? body.field : 'image_url'
     const card = field === 'image_url_card'
     const prompt = card
@@ -42,10 +51,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     let blurhash: string | null | undefined
     try {
       const r = await generateImage({ feature: 'offer_image', prompt, width: card ? 1024 : 1536, height: card ? 1280 : 640, n: 1, ref: id, actor: admin.email ?? null })
-      if (!r.images[0]) return NextResponse.json({ error: 'Model returned no image' }, { status: 502 })
+      if (!r.images[0]) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.productOffers.noImage') }, { status: 502 })
+      }
       ;({ url, blurhash } = r.images[0])
     } catch (err) {
-      return aiMediaErrorResponse(err, 'Image generation failed')
+      const t = await getTranslations('admin.core')
+      return aiMediaErrorResponse(err, t('api.productOffers.imageFailed'))
     }
     const hashField = card ? 'blurhash_card' : field === 'image_url_mobile' ? 'blurhash_mobile' : 'blurhash'
 
@@ -56,6 +69,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     ])
     return NextResponse.json({ url, field, blurhash })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Image generation failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.productOffers.imageFailed') }, { status: 500 })
   }
 }

@@ -1,5 +1,6 @@
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
@@ -20,11 +21,13 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
 
   const sp = await searchParams
   const tab = ecomTab(sp)
+  const t = await getTranslations('controller.console')
+  const profitability = { ...PROFITABILITY_TAB, label: t('profitability.tab') }
   if (tab === 'overview')
     return (
       <div className="p-4 sm:p-6 space-y-5">
-        <PageHeader title="Billing" description={'Tenant transactions, splits & settlement. Click a store for detail.'} />
-        <EcomTabs base="/billing" active="overview" listLabel="All stores" extra={[PROFITABILITY_TAB]} />
+        <PageHeader title={t('nav.billing')} description={t('billing.description')} />
+        <EcomTabs base="/billing" active="overview" listLabel={t('billing.allStores')} extra={[profitability]} />
         <Suspense>
           <EcomBillingOverview />
         </Suspense>
@@ -35,27 +38,24 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
-      <PageHeader title="Billing" description={'Tenant transactions, splits & settlement. Click a store for detail.'} />
-      <EcomTabs base="/billing" active="list" listLabel="All stores" extra={[PROFITABILITY_TAB]} />
+      <PageHeader title={t('nav.billing')} description={t('billing.description')} />
+      <EcomTabs base="/billing" active="list" listLabel={t('billing.allStores')} extra={[profitability]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
-          label="Monthly Recurring Revenue"
+          label={t('billing.list.mrr')}
           value={inr(totals.mrr)}
           tiles={[
-            { value: inr(totals.awsMonth), label: 'AWS cost/mo' },
-            { value: inr(totals.marginMonth), label: 'Margin/mo' },
-            { value: inr(totals.commission30), label: 'Commission 30d' },
-            { value: inr(totals.gmv30), label: 'GMV 30d' },
+            { value: inr(totals.awsMonth), label: t('billing.list.awsCost') },
+            { value: inr(totals.marginMonth), label: t('billing.list.margin') },
+            { value: inr(totals.commission30), label: t('billing.list.commission30') },
+            { value: inr(totals.gmv30), label: t('billing.list.gmv30') },
           ]}
         />
         <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 lg:min-h-[14rem] flex flex-col justify-center min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">How settlement works</p>
+          <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">{t('billing.list.settlementTitle')}</p>
           <p className="text-sm text-foreground-muted">
-            Each order is split at payment via Razorpay Route: the seller&apos;s share to their linked account, your
-            commission + the subscription + any Delhivery corrections netted into their settlement balance. COD is
-            remitted separately. Margin is what Jeffi keeps each month: the infra markup plus the plan fee, net of GST.
-            Click a store to see its ledger.
+            {t('billing.list.settlementBody')}
           </p>
         </div>
       </div>

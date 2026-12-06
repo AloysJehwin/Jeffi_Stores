@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, Share, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { Image } from 'expo-image'
 import { ChevronRight, Heart, Share2, X } from 'lucide-react-native'
 import { getPdpProduct, getVaultOwned, type PdpProduct } from '../../api/pdp'
@@ -48,12 +49,14 @@ function QuickAddContent({ seed }: { seed: CardProduct }) {
 
 function ErrorBody({ seed, retry }: { seed: CardProduct; retry?: () => void }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.quickAdd')
+  const common = useTranslations('common')
   const close = useQuickAddStore(s => s.close)
   return (
     <View>
       <SheetFooter>
         <Button
-          label="View product"
+          label={tr('viewProduct')}
           onPress={() => {
             close()
             router.push(`/product/${seed.slug}`)
@@ -62,8 +65,8 @@ function ErrorBody({ seed, retry }: { seed: CardProduct; retry?: () => void }) {
       </SheetFooter>
       <Header name={seed.name} brand={seed.brandName} image={seed.primaryImage?.thumbnail_url || seed.primaryImage?.image_url || null} productId={seed.id} slug={seed.slug} />
       <View className="mt-5 items-start gap-2">
-        <Text className="text-sm text-foreground-secondary">Couldn’t load the options right now.</Text>
-        {retry ? <TextButton label="Try again" onPress={retry} /> : null}
+        <Text className="text-sm text-foreground-secondary">{tr('loadError')}</Text>
+        {retry ? <TextButton label={common('actions.retry')} onPress={retry} /> : null}
       </View>
     </View>
   )
@@ -103,6 +106,9 @@ function LoadingBody({ seed }: { seed: CardProduct }) {
 function Header({ name, brand, image, productId, slug }: { name: string; brand: string | null; image: string | null; productId: string; slug: string }) {
   const t = useTokens()
   const router = useRouter()
+  const tr = useTranslations('mobile.quickAdd')
+  const pc = useTranslations('mobile.productCard')
+  const common = useTranslations('common')
   const close = useQuickAddStore(s => s.close)
   const user = useAuthStore(s => s.user)
   const wishlist = useWishlistToggle(productId)
@@ -114,7 +120,7 @@ function Header({ name, brand, image, productId, slug }: { name: string; brand: 
   const share = async () => {
     const url = `${SITE_URL}/products/${slug}`
     try {
-      await Share.share({ title: name, message: `Check out ${name}\n${url}`, url })
+      await Share.share({ title: name, message: tr('shareMessage', { name, url }), url })
     } catch {}
   }
   return (
@@ -125,7 +131,7 @@ function Header({ name, brand, image, productId, slug }: { name: string; brand: 
           router.push(`/product/${slug}`)
         }}
         accessibilityRole="imagebutton"
-        accessibilityLabel={`View ${name}`}
+        accessibilityLabel={tr('viewName', { name })}
         className="h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-field border border-border-default bg-surface"
       >
         {image ? <Image recyclingKey={image} source={{ uri: image }} style={{ width: 72, height: 72 }} contentFit="contain" transition={150} /> : null}
@@ -139,7 +145,7 @@ function Header({ name, brand, image, productId, slug }: { name: string; brand: 
       <View className="flex-row items-center gap-1.5">
         <IconButton
           icon={Heart}
-          label={wishlist.inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+          label={wishlist.inWishlist ? pc('removeFromWishlist') : pc('addToWishlist')}
           variant="tinted"
           size="sm"
           filled={wishlist.inWishlist}
@@ -147,8 +153,8 @@ function Header({ name, brand, image, productId, slug }: { name: string; brand: 
           disabled={wishlist.pending}
           onPress={like}
         />
-        <IconButton icon={Share2} label="Share" variant="tinted" size="sm" color={t.foregroundSecondary} onPress={share} />
-        <IconButton icon={X} label="Close" variant="tinted" size="sm" color={t.foregroundSecondary} onPress={close} />
+        <IconButton icon={Share2} label={tr('share')} variant="tinted" size="sm" color={t.foregroundSecondary} onPress={share} />
+        <IconButton icon={X} label={common('actions.close')} variant="tinted" size="sm" color={t.foregroundSecondary} onPress={close} />
       </View>
     </View>
   )
@@ -157,6 +163,8 @@ function Header({ name, brand, image, productId, slug }: { name: string; brand: 
 function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduct }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.quickAdd')
+  const pc = useTranslations('mobile.productCard')
   const user = useAuthStore(s => s.user)
   const close = useQuickAddStore(s => s.close)
   const markAdded = useQuickAddStore(s => s.markAdded)
@@ -180,7 +188,7 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
     product.product_images?.[0]?.thumbnail_url ||
     seed.primaryImage?.image_url ||
     null
-  const variantLabel = p.variants.find(v => v.variant_type)?.variant_type || p.variantType || 'Variant'
+  const variantLabel = p.variants.find(v => v.variant_type)?.variant_type || p.variantType
   const subs = p.selectedVariant?.sub_variants ?? []
   const unitLabel = p.effectiveUnitLabel
   const inStock = p.effectiveStock > 0
@@ -201,18 +209,18 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
   }
 
   const footer = !purchasable ? (
-    <Button label={inStock ? 'View product' : 'Notify me when back'} onPress={viewProduct} variant="outline" />
+    <Button label={inStock ? tr('viewProduct') : tr('notifyMe')} onPress={viewProduct} variant="outline" />
   ) : digital ? (
     alreadyOwned ? (
-      <Button label="Already in your vault" onPress={viewProduct} variant="outline" />
+      <Button label={tr('inVault')} onPress={viewProduct} variant="outline" />
     ) : (
-      <Button label={`Buy now · ₹${inr(total)}`} loading={p.isBuyingNow} loadingLabel="Please wait…" onPress={p.handleBuyNow} />
+      <Button label={tr('buyNow', { price: `₹${inr(total)}` })} loading={p.isBuyingNow} loadingLabel={tr('pleaseWait')} onPress={p.handleBuyNow} />
     )
   ) : (
     <Button
-      label={p.addBlocked ? 'Max quantity in cart' : `Add item · ₹${inr(total)}`}
+      label={p.addBlocked ? tr('maxInCart') : tr('addItem', { price: `₹${inr(total)}` })}
       loading={p.isAddingToCart}
-      loadingLabel="Adding…"
+      loadingLabel={tr('adding')}
       disabled={p.addBlocked}
       onPress={addItem}
     />
@@ -229,17 +237,17 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
         {p.effectiveMrp && p.effectiveMrp > p.effectivePrice ? (
           <>
             <Text className="text-sm text-foreground-muted line-through">₹{inr(p.effectiveMrp)}</Text>
-            <Badge label={`${p.mrpDiscount}% off`} tone="accent" solid />
+            <Badge label={pc('percentOff', { percent: p.mrpDiscount })} tone="accent" solid />
           </>
         ) : null}
-        <Badge label={inStock ? 'In stock' : 'Out of stock'} tone={inStock ? 'accent' : 'neutral'} />
+        <Badge label={inStock ? pc('spokenInStock') : pc('spokenOutOfStock')} tone={inStock ? 'accent' : 'neutral'} />
       </View>
 
       {p.hasVariants ? (
         <View className="gap-4">
           {p.hasMultipleModes ? (
             <View>
-              <Text className="mb-2 text-sm font-semibold text-foreground">Buy by</Text>
+              <Text className="mb-2 text-sm font-semibold text-foreground">{tr('buyBy')}</Text>
               <ChipGroup>
                 {p.pricingTypes.map(pt => (
                   <Chip key={pt} label={MODE_LABELS[pt] || pt} selected={p.selectedMode === pt} onPress={() => p.setSelectedMode(pt)} />
@@ -248,7 +256,7 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
             </View>
           ) : null}
           <View>
-            <Text className="mb-2 text-sm font-semibold text-foreground">Select {variantLabel}</Text>
+            <Text className="mb-2 text-sm font-semibold text-foreground">{tr('select', { option: variantLabel })}</Text>
             <OptionChips
               options={p.modeVariants.map(v => ({ id: v.id, name: v.variant_name, stock_status: v.stock_status }))}
               selectedId={p.selectedVariantId}
@@ -260,7 +268,7 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
           </View>
           {subs.length > 0 ? (
             <View>
-              <Text className="mb-2 text-sm font-semibold text-foreground">Select {p.subVariantType || 'Sub-Variant'}</Text>
+              <Text className="mb-2 text-sm font-semibold text-foreground">{tr('select', { option: p.subVariantType || tr('subVariant') })}</Text>
               <OptionChips
                 options={subs.map(s => ({ id: s.id, name: s.sub_variant_name, stock_status: s.stock_status }))}
                 selectedId={p.selectedSubVariantId}
@@ -276,7 +284,7 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
 
       {!digital && purchasable ? (
         <View className="gap-1">
-          <Text className="text-sm font-semibold text-foreground">Quantity</Text>
+          <Text className="text-sm font-semibold text-foreground">{tr('quantity')}</Text>
           <QuantityInput
             dimension={p.dimension}
             quantity={p.quantity}
@@ -297,7 +305,7 @@ function QuickAddBody({ product, seed }: { product: PdpProduct; seed: CardProduc
         accessibilityRole="button"
         className="min-h-[48px] flex-row items-center justify-between rounded-field bg-surface-secondary px-4 py-3 active:bg-border-default"
       >
-        <Text className="text-sm font-semibold text-foreground">View full details</Text>
+        <Text className="text-sm font-semibold text-foreground">{tr('fullDetails')}</Text>
         <ChevronRight size={18} color={t.foregroundMuted} />
       </Pressable>
     </View>

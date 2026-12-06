@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import type { ActivityDay } from '../../../lib/dashboard/activity-types'
 import { dotFill, fmtLong, fmtMonth, GRID_LINE, LEVEL_SHADES, acc, NEUTRAL_FILL, TIP_CLASS } from './viz'
 
@@ -13,31 +14,34 @@ const CELL = 10
 
 /** "Less ○○○○ More" legend shared with the 3D chart. */
 export function ActivityLegend({ className = '' }: { className?: string }) {
+  const t = useTranslations('admin.kit')
   return (
     <span className={`inline-flex items-center gap-1 text-[10px] text-foreground-muted ${className}`} aria-hidden="true">
-      Less
+      {t('dashboard.calendar.less')}
       <svg width={LEVEL_SHADES.length * 11 + 11} height="10">
         <circle cx="5" cy="5" r="4" fill={NEUTRAL_FILL} stroke={GRID_LINE} strokeWidth=".5" />
         {LEVEL_SHADES.map((s, i) => (
           <circle key={s} cx={16 + i * 11} cy="5" r="4" fill={acc(s)} />
         ))}
       </svg>
-      More
+      {t('dashboard.calendar.more')}
     </span>
   )
 }
 
 /** Weeks × weekdays grid of dots, shaded by shipped count. Hover shows the day. */
 export function DotCalendar({ days, className = '' }: DotCalendarProps) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
   const [hot, setHot] = useState<number | null>(null)
   const weeks = Math.ceil(days.length / 7)
-  if (!days.length) return <p className="py-6 text-center text-xs text-foreground-muted">No shipments yet.</p>
+  if (!days.length) return <p className="py-6 text-center text-xs text-foreground-muted">{t('dashboard.calendar.empty')}</p>
   const max = Math.max(1, ...days.map(d => d.shipped))
   const months: { w: number; label: string }[] = []
   for (let w = 0; w < weeks; w++) {
     const d = days[w * 7]
     if (!d) continue
-    const m = fmtMonth(d.date)
+    const m = fmtMonth(d.date, locale)
     if (!months.length || months[months.length - 1].label !== m) months.push({ w, label: m })
   }
   const hotDay = hot != null ? days[hot] : null
@@ -52,7 +56,7 @@ export function DotCalendar({ days, className = '' }: DotCalendarProps) {
         ))}
       </div>
       <div className="relative" onPointerLeave={() => setHot(null)}>
-        <svg viewBox={`0 0 ${weeks * CELL} ${7 * CELL}`} className="block h-auto w-full" role="img" aria-label={`Orders shipped per day over ${weeks} weeks`}>
+        <svg viewBox={`0 0 ${weeks * CELL} ${7 * CELL}`} className="block h-auto w-full" role="img" aria-label={t('dashboard.calendar.label', { weeks })}>
           {days.map((d, i) => (
             <circle
               key={d.date}
@@ -71,13 +75,13 @@ export function DotCalendar({ days, className = '' }: DotCalendarProps) {
         </svg>
         {hotDay && (
           <div role="tooltip" className={TIP_CLASS} style={{ left: `${((hw + 0.5) / weeks) * 100}%`, top: `${(((hot as number) % 7) / 7) * 100}%`, transform: `translate(${hw > weeks * 0.6 ? '-110%' : '10%'}, -110%)` }}>
-            <div className="opacity-70">{fmtLong(hotDay.date)}</div>
-            <div className="font-semibold tabular-nums">{hotDay.shipped} shipped</div>
+            <div className="opacity-70">{fmtLong(hotDay.date, locale)}</div>
+            <div className="font-semibold tabular-nums">{t('dashboard.calendar.shipped', { count: hotDay.shipped })}</div>
           </div>
         )}
       </div>
       <div className="mt-2 flex items-center justify-between text-[10px] text-foreground-muted">
-        <span>Mon – Sun, top to bottom</span>
+        <span>{t('dashboard.calendar.order')}</span>
         <ActivityLegend />
       </div>
     </div>

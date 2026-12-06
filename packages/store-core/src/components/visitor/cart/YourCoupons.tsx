@@ -1,8 +1,9 @@
 'use client'
 
-import Link from 'next/link'
-import { inr } from './inr'
-import { couponTerms } from '@/components/visitor/coupons/terms'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 import { useAccountCoupons } from '@/components/visitor/coupons/useAccountCoupons'
 
 const SHOWN = 3
@@ -17,20 +18,22 @@ export default function YourCoupons({
   applying: boolean
   onApply: (code: string) => void
 }) {
+  const t = useTranslations('checkout')
+  const { couponTerms } = useCouponTerms()
   const { coupons } = useAccountCoupons(true, { usableOnly: true })
   if (!coupons || coupons.length === 0) return null
 
   return (
     <div className="mt-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Your coupons</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('yourCoupons.title')}</p>
         {coupons.length > SHOWN && (
-          <Link
+          <LocaleLink
             href="/account/rewards#coupons"
             className="text-xs font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
           >
-            See all
-          </Link>
+            {t('yourCoupons.seeAll')}
+          </LocaleLink>
         )}
       </div>
       <ul className="mt-1.5 space-y-2">
@@ -48,7 +51,10 @@ export default function YourCoupons({
                 <p className="text-xs text-foreground-secondary">{couponTerms(coupon)}</p>
                 {shortfall > 0 && (
                   <p className="text-xs text-foreground-muted">
-                    Add <span className="font-semibold text-foreground">{inr(shortfall)}</span> more to use it
+                    {t.rich('yourCoupons.shortfall', {
+                      b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+                      amount: formatMoney(shortfall),
+                    })}
                   </p>
                 )}
               </div>
@@ -56,10 +62,10 @@ export default function YourCoupons({
                 type="button"
                 onClick={() => onApply(coupon.code)}
                 disabled={applying || shortfall > 0}
-                aria-label={`Apply coupon ${coupon.code}`}
+                aria-label={t('yourCoupons.applyCode', { code: coupon.code })}
                 className="shrink-0 text-xs font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {applying ? 'Applying...' : 'Apply'}
+                {applying ? t('yourCoupons.applying') : t('yourCoupons.apply')}
               </button>
             </li>
           )

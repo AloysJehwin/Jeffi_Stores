@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { aiDenial } from '@/lib/auth/ai-scope'
@@ -22,23 +23,36 @@ const Body = z.discriminatedUnion('kind', [
 // the store's AI wallet like any Site Builder AI; nothing is saved here.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
-  if (!(await siteEditorEnabled())) return NextResponse.json({ error: 'The visual editor is not switched on for this store' }, { status: 404 })
+  if (!(await siteEditorEnabled())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.editorOff') }, { status: 404 })
+  }
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Nothing to work on' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.nothingToWorkOn') }, { status: 400 })
+  }
   const b = parsed.data
   if (b.kind === 'text' && !(await siteAiAvailable())) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE, code: AI_UNAVAILABLE_CODE }, { status: 503 })
   try {
     if (b.kind === 'text') return NextResponse.json({ text: await reworkText(b) })
     const pic = await slotPicture({ subject: b.subject, aspect: b.aspect, seed: seedOf(b.draftId ?? 'site-editor'), ref: `site-editor:${b.draftId ?? 'page'}` })
-    if (!pic) return NextResponse.json({ error: 'No picture came up for that. Try describing the picture first.' }, { status: 422 })
+    if (!pic) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.siteBuilder.noPicture') }, { status: 422 })
+    }
     return NextResponse.json({ url: pic.url, alt: pic.alt ?? null, credit: pic.credit })
   } catch (err) {
     if (err instanceof AiWalletError) return NextResponse.json({ error: err.message, balanceInr: err.balanceInr, neededInr: err.neededInr }, { status: err.status })
     if ((err as Error)?.name === 'StudioAiDownError') return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE, code: AI_UNAVAILABLE_CODE }, { status: 503 })
     console.error('[site-builder ai/element]', err)
-    return NextResponse.json({ error: 'The AI could not do that right now; try again shortly' }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.aiBusy') }, { status: 502 })
   }
 }

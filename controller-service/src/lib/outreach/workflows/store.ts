@@ -10,12 +10,10 @@ import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
 import { validateGraph } from './validate'
 import {
   NODE_ON_ERROR,
-  WORKFLOW_AUDIENCES,
   type GraphValidation,
   type NodeOnError,
   type NodeSettings,
   type WorkflowActor,
-  type WorkflowAudience,
   type WorkflowGraph,
   type WorkflowNode,
   type WorkflowRowFull,
@@ -49,7 +47,7 @@ const MAX_NODES = 200
 const MAX_EDGES = 400
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
-const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at, draft_rev, draft_saved_by, tags, folder`
+const COLS = `id, tenant_id, scope, slug, name, description, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at, draft_rev, draft_saved_by, tags, folder`
 
 /** The draft's revision and last writer ride along with the row (types.ts is shared, so they are typed here). */
 export type DraftRev = { draft_rev: number; draft_saved_by: string | null }
@@ -65,7 +63,6 @@ export function toWorkflow(r: any): WorkflowRowFull & DraftRev & WorkflowOrg {
     slug: r.slug,
     name: r.name,
     description: r.description ?? null,
-    audience: r.audience === 'shopper' || r.audience === 'lead' || r.audience === 'owner' ? r.audience : null,
     status: r.status,
     draft_graph: r.draft_graph ?? EMPTY_GRAPH,
     current_version_id: r.current_version_id ?? null,
@@ -214,7 +211,6 @@ export interface WorkflowSummary {
   slug: string
   name: string
   description: string | null
-  audience: WorkflowAudience | null
   status: WorkflowStatus
   published: boolean
   /** The draft's trigger node type, null for an empty draft. */
@@ -287,7 +283,6 @@ export async function listWorkflows(filters: ListFilters = {}, now: Date = new D
       slug: w.slug,
       name: w.name,
       description: w.description,
-      audience: w.audience,
       status: w.status,
       published: !!w.current_version_id,
       trigger: triggerNode(w.draft_graph)?.type ?? null,
@@ -328,7 +323,7 @@ export async function getWorkflow(id: string): Promise<WorkflowDetail | null> {
   const w = await getWorkflowRow(id)
   if (!w) return null
   // With graphs: the editor compares the current version with the draft, and a run is drawn on the version it ran.
-  const v = await outreachPool().query(`SELECT id, workflow_id, version, graph, validation, created_by, created_at, note FROM workflow_versions WHERE workflow_id = $1 ORDER BY version DESC LIMIT 50`, [id])
+  const v = await outreachPool().query(`SELECT id, workflow_id, version, graph, validation, created_by, created_at, note FROM workflow_versions WHERE workflow_id = $1 AND version > 0 ORDER BY version DESC LIMIT 50`, [id])
   return {
     workflow: publicRow(w),
     versions: v.rows.map(toVersion),
@@ -355,27 +350,24 @@ async function stockAgents(): Promise<Record<string, string>> {
 export interface CreateWorkflowInput {
   name: string
   description?: string
-  audience?: WorkflowAudience
   templateKey?: string
 }
 
 export async function createWorkflow(input: CreateWorkflowInput, actor: WorkflowActor): Promise<WorkflowRowFull> {
   const name = String(input.name ?? '').trim().slice(0, 100)
   if (!name) throw new WorkflowError('A workflow needs a name')
-  if (input.audience && !WORKFLOW_AUDIENCES.includes(input.audience)) throw new WorkflowError('Audience must be lead, shopper or owner')
   const template = input.templateKey ? getWorkflowTemplate(input.templateKey) : null
   if (input.templateKey && !template) throw new WorkflowError('Unknown template', 404)
   const graph = template ? template.build({ showcaseAgentId: await showcaseAgentId(), agents: await stockAgents().catch(() => ({})) }) : EMPTY_GRAPH
-  const audience = input.audience ?? template?.audience ?? 'lead'
   const pool = outreachPool()
   const base = slugify(name)
   for (let i = 0; i < 20; i++) {
     const slug = i === 0 ? base : `${base}-${i + 1}`
     const r = await pool.query(
-      `INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, created_by)
-       VALUES ('outreach', $1, $2, $3, $4, $5, $6)
+      `INSERT INTO workflows (scope, slug, name, description, draft_graph, created_by)
+       VALUES ('outreach', $1, $2, $3, $4, $5)
        ON CONFLICT (scope, slug) WHERE archived_at IS NULL DO NOTHING RETURNING ${COLS}`,
-      [slug, name, input.description?.trim().slice(0, 500) || template?.description || null, audience, JSON.stringify(graph), actor.id ?? actor.label]
+      [slug, name, input.description?.trim().slice(0, 500) || template?.description || null, JSON.stringify(graph), actor.id ?? actor.label]
     )
     if (r.rows[0]) {
       const w = toWorkflow(r.rows[0])
@@ -388,22 +380,21 @@ export async function createWorkflow(input: CreateWorkflowInput, actor: Workflow
 
 /** A new draft with a free slug: used by import and duplicate. */
 export async function insertDraft(
-  input: { name: string; description: string | null; audience: WorkflowAudience; graph: WorkflowGraph; settings: WorkflowSettings },
+  input: { name: string; description: string | null; graph: WorkflowGraph; settings: WorkflowSettings },
   actor: WorkflowActor,
   event: Record<string, unknown>
 ): Promise<WorkflowRowFull & DraftRev> {
   const name = String(input.name ?? '').trim().slice(0, 100)
   if (!name) throw new WorkflowError('A workflow needs a name')
-  if (!WORKFLOW_AUDIENCES.includes(input.audience)) throw new WorkflowError('Audience must be lead, shopper or owner')
   const pool = outreachPool()
   const base = slugify(name)
   for (let i = 0; i < 20; i++) {
     const slug = i === 0 ? base : `${base}-${i + 1}`
     const r = await pool.query(
-      `INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, settings, created_by, draft_saved_by)
-       VALUES ('outreach', $1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO workflows (scope, slug, name, description, draft_graph, settings, created_by, draft_saved_by)
+       VALUES ('outreach', $1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (scope, slug) WHERE archived_at IS NULL DO NOTHING RETURNING ${COLS}`,
-      [slug, name, input.description, input.audience, JSON.stringify(input.graph), JSON.stringify(input.settings), actor.id ?? actor.label, actor.label]
+      [slug, name, input.description, JSON.stringify(input.graph), JSON.stringify(input.settings), actor.id ?? actor.label, actor.label]
     )
     if (r.rows[0]) {
       const w = toWorkflow(r.rows[0])
@@ -417,7 +408,6 @@ export async function insertDraft(
 export interface DraftPatch {
   name?: string
   description?: string | null
-  audience?: WorkflowAudience
   graph?: unknown
   /** Merged into the current settings; null clears a key. */
   settings?: Record<string, unknown>
@@ -445,11 +435,6 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
     set('name', name)
   }
   if (patch.description !== undefined) set('description', patch.description ? String(patch.description).trim().slice(0, 500) : null)
-  if (patch.audience !== undefined) {
-    if (!WORKFLOW_AUDIENCES.includes(patch.audience)) throw new WorkflowError('Audience must be lead, shopper or owner')
-    if (patch.audience !== cur.audience && cur.status === 'active') throw new WorkflowError('Pause the workflow before changing who it talks to', 409)
-    set('audience', patch.audience)
-  }
   let graph = cur.draft_graph
   if (patch.graph !== undefined) {
     graph = cleanGraph(patch.graph)
@@ -548,7 +533,7 @@ export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { 
     }
     const v = await client.query(
       `INSERT INTO workflow_versions (workflow_id, version, graph, validation, created_by, note)
-       VALUES ($1, COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1, $2, $3, $4, $5) RETURNING *`,
+       VALUES ($1, COALESCE((SELECT max(version) FILTER (WHERE version > 0) FROM workflow_versions WHERE workflow_id = $1), 0) + 1, $2, $3, $4, $5) RETURNING *`,
       [id, JSON.stringify(cur.draft_graph), JSON.stringify(validation), actor.id ?? actor.label, note]
     )
     const version = toVersion(v.rows[0])

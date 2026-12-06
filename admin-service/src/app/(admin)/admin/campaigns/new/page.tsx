@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { BackLink } from '@/components/admin/kit'
 import NewCampaignClient from './NewCampaignClient'
 import { ap } from '@/lib/shared/admin-path'
@@ -9,10 +10,11 @@ export const revalidate = 0
 
 export default async function NewCampaignPage() {
   const host = await getHost()
+  const t = await getTranslations('admin.customers')
   return (
     <MobileEditBlock>
       <div className="p-4 sm:p-6 space-y-5">
-        <BackLink href={ap('/admin/campaigns', host)} label={'Campaigns'} />
+        <BackLink href={ap('/admin/campaigns', host)} label={t('campaigns.page.title')} />
         <NewCampaignClient />
       </div>
     </MobileEditBlock>

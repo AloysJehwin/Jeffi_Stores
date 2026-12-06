@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import type { TenantTransaction, LedgerEntry, LinkedPayout } from '@/lib/tenant-registry'
 import { aiLedgerNote } from '@/lib/ai/feature-labels'
 import { StatTile } from './Card'
+
+type T = ReturnType<typeof useTranslations>
 
 export const STATUS_PILL: Record<string, string> = {
   captured: 'org-sage org-sage-text',
@@ -30,8 +34,8 @@ export function fmtWhole(n: number) {
   const a = Math.abs(n)
   return '₹' + a.toLocaleString('en-IN', { minimumFractionDigits: Math.round(a * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })
 }
-export function fmtDate(s: string) {
-  return new Date(s).toLocaleDateString('en-IN', {
+export function fmtDate(s: string, locale = 'en') {
+  return new Date(s).toLocaleDateString(intlTag(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -45,58 +49,76 @@ const humanize = (s: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
-// Plain labels for the stored keys, in one place: wallet_ledger categories (entry_type when a row has none),
-// settlement_ledger entry types, and transaction gateways.
+// Label keys for the stored values, in one place: wallet_ledger categories (entry_type when a row has none),
+// settlement_ledger entry types, transaction and payout statuses, and transaction gateways.
+// i18n-keys: controller.ecom.wallet.entry.*
 const WALLET_LABEL: Record<string, string> = {
-  recharge: 'Top-up',
-  debit: 'Charge',
-  adjustment: 'Adjustment',
-  goodwill_credit: 'Credit from Jeffi',
-  shipping_forward: 'Shipping',
-  shipping_rvp: 'Return pickup',
-  shipping_correction: 'Shipping correction',
-  shipping_cancel_credit: 'Cancelled shipment refund',
-  campaign: 'Marketing campaign',
-  ai: 'AI usage',
-  sms: 'SMS message',
-  whatsapp: 'WhatsApp message',
-  email: 'Email',
-  media: 'Media',
-  ad_free: 'Ad-free',
-  messaging_addon: 'SMS & WhatsApp add-on',
-  domain: 'Domain',
-  infra: 'Servers',
-  showcase: 'Showcase site',
+  recharge: 'wallet.entry.recharge',
+  debit: 'wallet.entry.debit',
+  adjustment: 'wallet.entry.adjustment',
+  goodwill_credit: 'wallet.entry.goodwillCredit',
+  shipping_forward: 'wallet.entry.shippingForward',
+  shipping_rvp: 'wallet.entry.shippingRvp',
+  shipping_correction: 'wallet.entry.shippingCorrection',
+  shipping_cancel_credit: 'wallet.entry.shippingCancelCredit',
+  campaign: 'wallet.entry.campaign',
+  ai: 'wallet.entry.ai',
+  sms: 'wallet.entry.sms',
+  whatsapp: 'wallet.entry.whatsapp',
+  email: 'wallet.entry.email',
+  media: 'wallet.entry.media',
+  ad_free: 'wallet.entry.adFree',
+  messaging_addon: 'wallet.entry.messagingAddon',
+  domain: 'wallet.entry.domain',
+  infra: 'wallet.entry.infra',
+  showcase: 'wallet.entry.showcase',
 }
+// i18n-keys: controller.ecom.ledger.entry.*
 const LEDGER_LABEL: Record<string, string> = {
-  order_capture: 'Sale (your share)',
-  commission: 'Platform commission',
-  gateway_fee: 'Payment gateway fee',
-  subscription_charge: 'Subscription charge',
-  cod_remittance: 'Cash-on-delivery remittance',
-  delhivery_correction: 'Shipping charge correction',
-  refund: 'Refund',
-  payout: 'Payout to your bank',
-  adjustment: 'Adjustment',
+  order_capture: 'ledger.entry.orderCapture',
+  commission: 'ledger.entry.commission',
+  gateway_fee: 'ledger.entry.gatewayFee',
+  subscription_charge: 'ledger.entry.subscriptionCharge',
+  cod_remittance: 'ledger.entry.codRemittance',
+  delhivery_correction: 'ledger.entry.delhiveryCorrection',
+  refund: 'ledger.entry.refund',
+  payout: 'ledger.entry.payout',
+  adjustment: 'ledger.entry.adjustment',
+}
+// i18n-keys: controller.ecom.transactions.status.*
+const TXN_STATUS: Record<string, string> = {
+  captured: 'transactions.status.captured',
+  split: 'transactions.status.split',
+  settled: 'transactions.status.settled',
+  partially_refunded: 'transactions.status.partiallyRefunded',
+  refunded: 'transactions.status.refunded',
+  failed: 'transactions.status.failed',
+}
+// i18n-keys: controller.ecom.payouts.status.*
+const PAYOUT_STATUS: Record<string, string> = {
+  created: 'payouts.status.created',
+  processed: 'payouts.status.processed',
+  failed: 'payouts.status.failed',
 }
 const GATEWAY_LABEL: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', upi: 'UPI', cashfree: 'Cashfree' }
 
-export function walletEntryLabel(e: { entry_type: string; category: string | null }) {
-  const k = e.category || e.entry_type
-  return WALLET_LABEL[k] ?? humanize(k)
+const labelFor = (t: T, map: Record<string, string>, k: string) => (map[k] ? t(map[k]) : humanize(k))
+
+export function walletEntryLabel(t: T, e: { entry_type: string; category: string | null }) {
+  return labelFor(t, WALLET_LABEL, e.category || e.entry_type)
 }
 export function walletEntryNote(e: { category: string | null; note: string | null }) {
   return e.category === 'ai' ? aiLedgerNote(e.note) : e.note
 }
-export function ledgerEntryLabel(type: string) {
-  return LEDGER_LABEL[type] ?? humanize(type)
+export function ledgerEntryLabel(t: T, type: string) {
+  return labelFor(t, LEDGER_LABEL, type)
 }
 
 /** Where an empty sales list points next: add a store, follow its setup, or open the live store. */
-export function salesNextStep(t: { slug: string; status: string; service_types?: string[] | null }) {
-  if (!(t.service_types ?? ['store']).includes('store')) return { href: '/dashboard/add-store', label: 'Add a store' }
-  if (t.status !== 'active') return { href: '/dashboard', label: 'See store setup' }
-  return { href: `https://${t.slug}.jeffistores.in`, label: 'Open your store' }
+export function salesNextStep(t: T, tenant: { slug: string; status: string; service_types?: string[] | null }) {
+  if (!(tenant.service_types ?? ['store']).includes('store')) return { href: '/dashboard/add-store', label: t('transactions.next.addStore') }
+  if (tenant.status !== 'active') return { href: '/dashboard', label: t('transactions.next.setup') }
+  return { href: `https://${tenant.slug}.jeffistores.in`, label: t('transactions.next.openStore') }
 }
 
 const TH = 'px-4 py-3 text-xs font-semibold text-foreground-muted uppercase tracking-widest'
@@ -114,16 +136,17 @@ export function MoneyTiles({
   balance: { label: string; value: number }
   totals: { gross: number; tenantShare: number; commission: number; fees: number }
 }) {
+  const t = useTranslations('controller.ecom')
   const tiles = [
     { label: balance.label, value: fmt(balance.value), accent: true },
-    { label: 'Gross GMV', value: fmt(totals.gross) },
-    { label: 'Your earnings', value: fmt(totals.tenantShare) },
-    { label: 'Platform fees', value: fmt(totals.commission + totals.fees) },
+    { label: t('transactions.tiles.gross'), value: fmt(totals.gross) },
+    { label: t('transactions.tiles.earnings'), value: fmt(totals.tenantShare) },
+    { label: t('transactions.tiles.fees'), value: fmt(totals.commission + totals.fees) },
   ]
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {tiles.map(t => (
-        <StatTile key={t.label} label={t.label} value={t.value} accent={t.accent} />
+      {tiles.map(tile => (
+        <StatTile key={tile.label} label={tile.label} value={tile.value} accent={tile.accent} />
       ))}
     </div>
   )
@@ -139,39 +162,43 @@ export function TransactionsTable({
   /** Shown when there are no rows (an EmptyState with the next step). */
   empty: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   if (transactions.length === 0) return <>{empty}</>
+  // i18n-keys: controller.ecom.transactions.col.*
+  const columns = ['orderRef', 'date', 'gross', 'share', 'commission', 'gatewayFee', 'method', 'status', 'paidOut']
   return (
     <div className={WRAP}>
       <table className="w-full text-sm min-w-[700px]">
         <thead>
           <tr className="bg-surface-secondary text-left">
-            {['Order ref', 'Date', 'Gross', 'Your share', 'Commission', 'Gateway fee', 'Method', 'Status', 'Paid out'].map(h => (
-              <th key={h} className={TH}>{h}</th>
+            {columns.map(h => (
+              <th key={h} className={TH}>{t(`transactions.col.${h}`)}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {transactions.map(t => (
-            <tr key={t.id} className={TR}>
+          {transactions.map(tx => (
+            <tr key={tx.id} className={TR}>
               <td className="px-4 py-3 font-medium text-foreground">
-                {t.order_ref ?? <span className="text-foreground-secondary font-mono text-xs">{t.id.slice(0, 8)}</span>}
+                {tx.order_ref ?? <span className="text-foreground-secondary font-mono text-xs">{tx.id.slice(0, 8)}</span>}
               </td>
-              <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(t.occurred_at)}</td>
-              <td className="px-4 py-3 font-medium">{fmt(Number(t.gross_amount))}</td>
-              <td className="px-4 py-3 font-semibold org-sage-text">{fmt(Number(t.tenant_share))}</td>
-              <td className="px-4 py-3 text-foreground-secondary">{fmt(Number(t.platform_commission))}</td>
-              <td className="px-4 py-3 text-foreground-secondary">{fmt(Number(t.gateway_fee))}</td>
-              <td className="px-4 py-3 text-foreground-secondary">{t.is_cod ? 'COD' : t.gateway ? (GATEWAY_LABEL[t.gateway] ?? humanize(t.gateway)) : '-'}</td>
+              <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(tx.occurred_at, locale)}</td>
+              <td className="px-4 py-3 font-medium">{fmt(Number(tx.gross_amount))}</td>
+              <td className="px-4 py-3 font-semibold org-sage-text">{fmt(Number(tx.tenant_share))}</td>
+              <td className="px-4 py-3 text-foreground-secondary">{fmt(Number(tx.platform_commission))}</td>
+              <td className="px-4 py-3 text-foreground-secondary">{fmt(Number(tx.gateway_fee))}</td>
+              <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? (GATEWAY_LABEL[tx.gateway] ?? humanize(tx.gateway)) : '-'}</td>
               <td className="px-4 py-3">
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${STATUS_PILL[t.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
-                  {humanize(t.status)}
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${STATUS_PILL[tx.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
+                  {labelFor(t, TXN_STATUS, tx.status)}
                 </span>
               </td>
               <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
-                {t.payout_at ? (
+                {tx.payout_at ? (
                   <>
-                    {fmtDate(t.payout_at)}
-                    {t.payout_utr && <span className="block font-mono text-[10px] text-foreground-muted">UTR {t.payout_utr}</span>}
+                    {fmtDate(tx.payout_at, locale)}
+                    {tx.payout_utr && <span className="block font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
                   </>
                 ) : (
                   '-'
@@ -182,7 +209,7 @@ export function TransactionsTable({
         </tbody>
         <tfoot className="border-t-2 border-border-default bg-surface-secondary">
           <tr>
-            <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>Totals</td>
+            <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('transactions.totals')}</td>
             <td className="px-4 py-3 font-bold">{fmt(totals.gross)}</td>
             <td className="px-4 py-3 font-bold org-sage-text">{fmt(totals.tenantShare)}</td>
             <td className="px-4 py-3 font-bold text-foreground-secondary">{fmt(totals.commission)}</td>
@@ -196,14 +223,18 @@ export function TransactionsTable({
 }
 
 export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[]; balance: number; empty: ReactNode }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   if (ledger.length === 0) return <>{empty}</>
+  // i18n-keys: controller.ecom.ledger.col.*
+  const columns = ['date', 'type', 'amount', 'note']
   return (
     <div className={WRAP}>
       <table className="w-full text-sm min-w-[500px]">
         <thead>
           <tr className="bg-surface-secondary text-left">
-            {['Date', 'Type', 'Amount', 'Note'].map(h => (
-              <th key={h} className={TH}>{h}</th>
+            {columns.map(h => (
+              <th key={h} className={TH}>{t(`ledger.col.${h}`)}</th>
             ))}
           </tr>
         </thead>
@@ -212,10 +243,10 @@ export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[];
             const amt = Number(e.amount)
             return (
               <tr key={e.id} className={TR}>
-                <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(e.occurred_at)}</td>
+                <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(e.occurred_at, locale)}</td>
                 <td className="px-4 py-3">
                   <span className={`font-medium ${LEDGER_COLORS[e.entry_type] ?? 'text-foreground-secondary'}`}>
-                    {ledgerEntryLabel(e.entry_type)}
+                    {ledgerEntryLabel(t, e.entry_type)}
                   </span>
                 </td>
                 <td className={`px-4 py-3 font-semibold ${amt >= 0 ? 'org-sage-text' : 'text-[#8a2e1f]'}`}>
@@ -228,7 +259,7 @@ export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[];
         </tbody>
         <tfoot className="border-t-2 border-border-default bg-surface-secondary">
           <tr>
-            <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>Settlement balance</td>
+            <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('ledger.settlementBalance')}</td>
             <td className={`px-4 py-3 font-bold ${balance >= 0 ? 'org-sage-text' : 'text-[#8a2e1f]'}`}>
               {balance >= 0 ? '+' : '-'}{fmt(balance)}
             </td>
@@ -242,25 +273,29 @@ export function LedgerTable({ ledger, balance, empty }: { ledger: LedgerEntry[];
 
 /** What the payment provider paid into the store's bank, newest first. A table inside a Card (sand heading row). */
 export function PayoutsTable({ payouts, empty }: { payouts: LinkedPayout[]; empty: ReactNode }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   if (payouts.length === 0) return <>{empty}</>
+  // i18n-keys: controller.ecom.payouts.col.*
+  const columns = ['paidOn', 'amount', 'fees', 'utr', 'status']
   return (
     <div className="-mx-6 -mb-6 overflow-x-auto">
       <table className="w-full text-sm min-w-[500px]">
         <thead className="org-sand text-foreground-secondary">
           <tr>
-            {['Paid on', 'Amount', 'Fees', 'Bank reference (UTR)', 'Status'].map(h => (
-              <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>
+            {columns.map(h => (
+              <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{t(`payouts.col.${h}`)}</th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-border-default">
           {payouts.map(p => (
             <tr key={p.id}>
-              <td className="px-6 py-2.5 text-foreground-secondary whitespace-nowrap">{p.settled_at ? fmtDate(p.settled_at) : '-'}</td>
+              <td className="px-6 py-2.5 text-foreground-secondary whitespace-nowrap">{p.settled_at ? fmtDate(p.settled_at, locale) : '-'}</td>
               <td className="px-6 py-2.5 font-semibold tabular-nums org-sage-text">{fmt(Number(p.amount))}</td>
               <td className="px-6 py-2.5 tabular-nums text-foreground-secondary">{fmt(Number(p.fees))}</td>
               <td className="px-6 py-2.5 font-mono text-xs">{p.utr || '-'}</td>
-              <td className="px-6 py-2.5 text-foreground-secondary">{p.status ? humanize(p.status) : '-'}</td>
+              <td className="px-6 py-2.5 text-foreground-secondary">{p.status ? labelFor(t, PAYOUT_STATUS, p.status) : '-'}</td>
             </tr>
           ))}
         </tbody>

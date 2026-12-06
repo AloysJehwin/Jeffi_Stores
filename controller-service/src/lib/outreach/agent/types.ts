@@ -131,6 +131,13 @@ export interface ResolvedRefs {
   customer?: CustomerRef
 }
 
+/** What the workflow tells the agent about one call: facts as plain scalars, an extra instruction, a language override. */
+export interface JobContext {
+  facts: Record<string, string | number | boolean>
+  instruction?: string
+  language?: string
+}
+
 export interface JobRow {
   id: string
   skill_id: string
@@ -140,6 +147,7 @@ export interface JobRow {
   list_id?: string | null
   inputs: Record<string, unknown>
   refs: ResolvedRefs
+  context: JobContext | Record<string, never>
   source: JobSource
   source_ref: string | null
   status: JobStatus
@@ -350,6 +358,9 @@ export interface RenderContext {
   refs?: ResolvedRefs
   /** The flagship store's name for {{store}}; defaults to render.ts STORE_NAME. */
   store?: string
+  /** A workflow call's context: facts the prompt lists and an extra instruction. */
+  facts?: Record<string, string | number | boolean>
+  instruction?: string
 }
 
 /** The model behind a gateway turn. Production: aiChat through the AI gateway; tests and the E2E: a scripted brain. */

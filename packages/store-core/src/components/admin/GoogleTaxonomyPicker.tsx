@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sparkles, Search, X, AlertTriangle } from 'lucide-react'
 import { fieldInputCls } from '@/components/admin/kit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -24,6 +25,7 @@ export default function GoogleTaxonomyPicker({
   categoryName: string
   description: string
 }) {
+  const t = useTranslations('admin.commerce')
   const canWrite = useCanWrite('categories:write')
   const [value, setValue] = useState(defaultValue || '')
   const [valid, setValid] = useState<boolean | null>(null)
@@ -44,13 +46,13 @@ export default function GoogleTaxonomyPicker({
 
   useEffect(() => {
     if (query.trim().length < 2) return setResults([])
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(`${API}?q=${encodeURIComponent(query)}`)
         .then(r => r.json())
         .then(d => setResults(d.results || []))
         .catch(() => setResults([]))
     }, 200)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [query])
 
   useEffect(() => {
@@ -70,8 +72,8 @@ export default function GoogleTaxonomyPicker({
         body: JSON.stringify({ name: categoryName, description, parent_id: parentId || null }),
       })
       const d = await r.json()
-      if (!r.ok) throw new Error(d.error || 'Could not match')
-      if (!d.match) throw new Error('No matching Google category found — search for one instead')
+      if (!r.ok) throw new Error(d.error || t('taxonomy.couldNotMatch'))
+      if (!d.match) throw new Error(t('taxonomy.noMatch'))
       setValue(d.match.path)
     } catch (e: any) {
       setError(e.message)
@@ -102,13 +104,13 @@ export default function GoogleTaxonomyPicker({
             }}
             onFocus={() => setOpen(true)}
             className={`${fieldInputCls} pl-9 pr-8`}
-            placeholder="Search Google categories, or leave blank to auto-assign on save"
+            placeholder={t('taxonomy.placeholder')}
             autoComplete="off"
           />
           {value && !open && (
             <button
               type="button"
-              aria-label="Clear Google category"
+              aria-label={t('taxonomy.clear')}
               onClick={() => setValue('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
             >
@@ -124,7 +126,7 @@ export default function GoogleTaxonomyPicker({
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {matching ? 'Matching…' : 'Auto-match'}
+            {matching ? t('taxonomy.matching') : t('taxonomy.autoMatch')}
           </button>
         )}
       </div>
@@ -151,7 +153,7 @@ export default function GoogleTaxonomyPicker({
       {valid === false && !open && (
         <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          Not an official Google category — it will be re-matched automatically when you save.
+          {t('taxonomy.notOfficial')}
         </p>
       )}
       {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}

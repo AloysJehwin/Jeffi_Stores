@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Library, LogOut, Package, Search, X } from 'lucide-react'
 
 // Vault chrome: sticky top bar (store identity, Library, search, account menu). The search query is
 // shared via context so the library grid filters client-side as the buyer types.
+// Links stay unprefixed: the vault host has no language URLs.
 
 interface SearchCtx {
   query: string
@@ -41,6 +43,7 @@ export default function VaultShell({ storeName, logoUrl, storeUrl, buyer, childr
 }
 
 function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, 'children'>) {
+  const t = useTranslations('account')
   const pathname = usePathname()
   const onLibrary = isLibraryPath(pathname)
   const [mobileSearch, setMobileSearch] = useState(false)
@@ -52,7 +55,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
           <StoreMark storeName={storeName} logoUrl={logoUrl} />
           <span className="hidden min-w-0 truncate text-sm font-medium text-neutral-300 sm:block">{storeName}</span>
           <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
-            Vault
+            {t('vault.shell.badge')}
           </span>
         </Link>
 
@@ -65,7 +68,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
             }`}
           >
             <Library className="h-4 w-4" aria-hidden />
-            Library
+            {t('vault.shell.library')}
           </Link>
         </nav>
 
@@ -77,7 +80,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
             type="button"
             onClick={() => setMobileSearch(v => !v)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
-            aria-label={mobileSearch ? 'Close search' : 'Search library'}
+            aria-label={mobileSearch ? t('vault.shell.closeSearch') : t('vault.shell.searchLibrary')}
             aria-expanded={mobileSearch}
           >
             {mobileSearch ? <X className="h-5 w-5" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
@@ -116,6 +119,7 @@ function StoreMark({ storeName, logoUrl }: { storeName: string; logoUrl: string 
 }
 
 export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
+  const t = useTranslations('account')
   const { query, setQuery } = useVaultSearch()
   const pathname = usePathname()
   const router = useRouter()
@@ -134,8 +138,8 @@ export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
         value={query}
         onChange={e => setQuery(e.target.value)}
         autoFocus={autoFocus}
-        placeholder="Search your library"
-        aria-label="Search your library"
+        placeholder={t('vault.shell.searchPlaceholder')}
+        aria-label={t('vault.shell.searchPlaceholder')}
         className="h-9 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
       />
     </form>
@@ -143,10 +147,11 @@ export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
 }
 
 function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; storeUrl: string }) {
+  const t = useTranslations('account')
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  const label = buyer?.name || buyer?.email || 'Account'
+  const label = buyer?.name || buyer?.email || t('vault.shell.account')
   const initial = (label.trim()[0] || '?').toUpperCase()
   const store = storeUrl.replace(/\/$/, '')
 
@@ -183,11 +188,11 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
       <div className="border-b border-white/[0.06] px-4 py-3">
         {buyer?.name ? <p className="truncate text-sm font-medium text-white">{buyer.name}</p> : null}
         {buyer?.email ? <p className="truncate text-xs text-neutral-400">{buyer.email}</p> : null}
-        {!buyer ? <p className="text-sm text-neutral-400">Not signed in</p> : null}
+        {!buyer ? <p className="text-sm text-neutral-400">{t('vault.shell.notSignedIn')}</p> : null}
       </div>
       <div className="p-1.5">
-        <MenuLink href={store || '/'} icon={<ArrowLeft className="h-4 w-4" aria-hidden />}>Back to store</MenuLink>
-        <MenuLink href={`${store}/account/orders`} icon={<Package className="h-4 w-4" aria-hidden />}>My orders</MenuLink>
+        <MenuLink href={store || '/'} icon={<ArrowLeft className="h-4 w-4" aria-hidden />}>{t('vault.shell.backToStore')}</MenuLink>
+        <MenuLink href={`${store}/account/orders`} icon={<Package className="h-4 w-4" aria-hidden />}>{t('vault.shell.myOrders')}</MenuLink>
         {buyer ? (
           <button
             type="button"
@@ -197,7 +202,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden />
-            {busy ? 'Signing out…' : 'Sign out'}
+            {busy ? t('vault.shell.signingOut') : t('vault.shell.signOut')}
           </button>
         ) : null}
       </div>
@@ -211,7 +216,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
         onClick={() => setOpen(v => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account menu"
+        aria-label={t('vault.shell.accountMenu')}
         className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:ring-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
       >
         {initial}
@@ -224,7 +229,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
           </div>
           {/* Mobile: bottom sheet. */}
           <div className="fixed inset-0 z-[60] sm:hidden">
-            <button type="button" aria-label="Close menu" onClick={close} className="absolute inset-0 bg-black/60" />
+            <button type="button" aria-label={t('vault.shell.closeMenu')} onClick={close} className="absolute inset-0 bg-black/60" />
             <div role="menu" className="absolute inset-x-0 bottom-0 overflow-hidden rounded-t-2xl border-t border-white/[0.08] bg-neutral-900 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/15" aria-hidden />
               {items}

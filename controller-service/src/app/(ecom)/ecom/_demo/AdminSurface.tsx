@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import clsx from 'clsx'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import {
   Activity,
   BadgePercent,
@@ -28,7 +30,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useDemo, type World, type Order, type ActivityRow } from './store'
-import { CAMPAIGN, COUPON, CUSTOMERS, DASHBOARD_BARS, STOCK_ROWS, INVOICE } from './data'
+import { CAMPAIGN, COUPON, CUSTOMERS, DASHBOARD_BARS, STOCK_ROWS, INVOICE, demoDate } from './data'
 import { STATUS_CLASSES, ACCENT } from './theme'
 import ShipmentMap from './ShipmentMap'
 import {
@@ -66,8 +68,12 @@ const SHIP_STAGE: Record<string, string> = {
 }
 
 function Pill({ status }: { status: string }) {
+  const t = useTranslations('controller.ecom')
   return (
-    <span className={clsx('px-2 py-0.5 text-xs font-semibold rounded-full shrink-0', statusPill(status))}>{status}</span>
+    <span className={clsx('px-2 py-0.5 text-xs font-semibold rounded-full shrink-0', statusPill(status))}>
+      {/* i18n-keys: controller.ecom.demo.orderStatus.* */}
+      {t(`demo.orderStatus.${status}`)}
+    </span>
   )
 }
 function Stat({ value, label }: { value: ReactNode; label: string }) {
@@ -109,16 +115,16 @@ function CountUp({ value, prefix = '', animate }: { value: number; prefix?: stri
     if (!animate) return setShown(value)
     const start = performance.now()
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / 900)
-      setShown(Math.round(value * (1 - Math.pow(1 - t, 3))))
-      if (t < 1) raf.current = requestAnimationFrame(tick)
+      const p = Math.min(1, (now - start) / 900)
+      setShown(Math.round(value * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf.current = requestAnimationFrame(tick)
     }
     raf.current = requestAnimationFrame(tick)
     return () => {
       if (raf.current) cancelAnimationFrame(raf.current)
     }
   }, [value, animate])
-  return <span>{prefix + shown.toLocaleString('en-IN')}</span>
+  return <span>{prefix + formatNumber(shown)}</span>
 }
 function activityIcon(kind: ActivityRow['kind']) {
   const cls = 'w-4 h-4'
@@ -129,21 +135,28 @@ function activityIcon(kind: ActivityRow['kind']) {
 }
 
 function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
+  const t = useTranslations('controller.ecom')
   const { world } = useDemo()
+  const ago = (minutes: number) =>
+    minutes === 0
+      ? t('demo.time.justNow')
+      : minutes < 60
+        ? t('demo.time.minutesAgo', { count: minutes })
+        : t('demo.time.hoursAgo', { count: Math.floor(minutes / 60) })
   const m = world.metrics
   const aov = Math.round(m.revenue / Math.max(1, m.orderCount))
   const lowStock = STOCK_ROWS.filter(r => r.status !== 'In Stock').length
   const cards = [
-    { label: 'Revenue', node: <CountUp value={m.revenue} prefix="₹" animate={!reducedMotion} /> },
-    { label: 'Orders', node: <CountUp value={m.orderCount} animate={!reducedMotion} /> },
-    { label: 'AOV', node: <CountUp value={aov} prefix="₹" animate={!reducedMotion} /> },
-    { label: 'Customers', node: <CountUp value={CUSTOMERS.length * 261} animate={!reducedMotion} /> },
-    { label: 'Gross margin', node: '38%' },
+    { label: t('demo.dashboard.revenue'), node: <CountUp value={m.revenue} prefix="₹" animate={!reducedMotion} /> },
+    { label: t('demo.dashboard.orders'), node: <CountUp value={m.orderCount} animate={!reducedMotion} /> },
+    { label: t('demo.dashboard.aov'), node: <CountUp value={aov} prefix="₹" animate={!reducedMotion} /> },
+    { label: t('demo.dashboard.customers'), node: <CountUp value={CUSTOMERS.length * 261} animate={!reducedMotion} /> },
+    { label: t('demo.dashboard.grossMargin'), node: '38%' },
   ]
   const attention = [
-    { label: '1 order pending > 24h', tone: 'org-peach org-brown' },
-    { label: `${lowStock} low / out of stock`, tone: 'bg-[#f2d4cd] text-[#8a2e1f]' },
-    { label: '1 open return', tone: 'org-sand org-brown' },
+    { label: t('demo.dashboard.pendingOver24h', { count: 1 }), tone: 'org-peach org-brown' },
+    { label: t('demo.dashboard.lowStock', { count: lowStock }), tone: 'bg-[#f2d4cd] text-[#8a2e1f]' },
+    { label: t('demo.dashboard.openReturn', { count: 1 }), tone: 'org-sand org-brown' },
   ]
   return (
     <div className="h-full min-h-0 flex flex-col gap-2 sm:gap-3">
@@ -166,7 +179,7 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
         ))}
       </div>
       <div className={clsx(PANEL, 'p-3 sm:p-4 shrink-0')}>
-        <p className="text-sm font-semibold text-foreground mb-2 sm:mb-3">Revenue trend</p>
+        <p className="text-sm font-semibold text-foreground mb-2 sm:mb-3">{t('demo.dashboard.revenueTrend')}</p>
         <div className="flex items-end gap-1 h-10 sm:h-16">
           {DASHBOARD_BARS.map((h, i) => (
             <motion.div
@@ -183,15 +196,16 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
       <div className={clsx(PANEL, 'p-3 sm:p-4 flex-1 min-h-0 overflow-hidden')}>
         <div className="flex items-center gap-2 mb-2 sm:mb-3">
           <Activity className="w-4 h-4 ecom-accent-text" />
-          <p className="text-sm font-semibold text-foreground">Live activity</p>
+          <p className="text-sm font-semibold text-foreground">{t('demo.dashboard.liveActivity')}</p>
         </div>
         <ul className="space-y-1.5 sm:space-y-2">
           {world.activity.slice(0, 4).map(row => (
             <li key={row.id} className="flex items-start gap-2.5">
               <span className="mt-0.5 ecom-accent-text shrink-0">{activityIcon(row.kind)}</span>
               <span className="min-w-0 break-words text-xs sm:text-sm text-foreground leading-snug sm:leading-snug">
-                {row.label}
-                <span className="text-foreground-muted text-xs ml-1">· {row.at}</span>
+                {/* i18n-keys: controller.ecom.demo.activity.* */}
+                {t(`demo.activity.${row.message}`, row.values)}
+                <span className="text-foreground-muted text-xs ml-1">· {ago(row.minutesAgo)}</span>
               </span>
             </li>
           ))}
@@ -202,17 +216,19 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
 }
 
 function OrderView() {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { world, actions } = useDemo()
   const order = resolveOrder(world)
-  if (!order) return <Empty message="No live order yet. Complete checkout to bring an order here." />
+  if (!order) return <Empty message={t('demo.order.noLive')} />
   const canConfirm = order.status === 'pending'
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-start justify-between gap-3 shrink-0">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">Order #{order.number}</p>
+          <p className="text-sm font-semibold text-foreground">{t('demo.order.title', { number: order.number })}</p>
           <p className="text-xs text-foreground-muted mt-0.5 break-words">
-            {order.customer} · {order.placedAt} · Razorpay
+            {order.customer} · {demoDate(order.placedAt, locale)} · Razorpay
           </p>
         </div>
         <Pill status={order.status} />
@@ -228,7 +244,7 @@ function OrderView() {
         ))}
       </div>
       <div className="flex justify-between py-2 text-sm font-semibold text-foreground shrink-0">
-        <span>Order total</span>
+        <span>{t('demo.store.orderTotal')}</span>
         <span className="tabular-nums">{rupees(order.total)}</span>
       </div>
       <button
@@ -236,24 +252,25 @@ function OrderView() {
         disabled={!canConfirm}
         onClick={actions.markProcessing}
       >
-        <Package className="w-4 h-4" /> Mark processing
+        <Package className="w-4 h-4" /> {t('demo.order.markProcessing')}
       </button>
-      <p className="text-[11px] text-foreground-muted mt-3 shrink-0">Demo only. No real email or SMS is sent.</p>
+      <p className="text-[11px] text-foreground-muted mt-3 shrink-0">{t('demo.order.demoNote')}</p>
     </div>
   )
 }
 
 function ShipmentView({ reducedMotion }: { reducedMotion: boolean }) {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const order = resolveOrder(world)
-  if (!order) return <Empty message="No order to ship yet." />
+  if (!order) return <Empty message={t('demo.shipment.none')} />
   const stage = SHIP_STAGE[order.status] ?? 'created'
   const notShipped = order.status === 'pending' || order.status === 'processing'
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-start justify-between gap-3 shrink-0">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">Shipment · Order #{order.number}</p>
+          <p className="text-sm font-semibold text-foreground">{t('demo.shipment.title', { number: order.number })}</p>
           <p className="text-xs text-foreground-muted mt-0.5">{order.customer}</p>
         </div>
         <Pill status={order.status} />
@@ -264,7 +281,7 @@ function ShipmentView({ reducedMotion }: { reducedMotion: boolean }) {
           disabled={order.status !== 'processing'}
           onClick={actions.ship}
         >
-          <Truck className="w-4 h-4" /> Create shipment
+          <Truck className="w-4 h-4" /> {t('demo.shipment.create')}
         </button>
       ) : null}
       <div className="mt-3 flex-1 min-h-0 overflow-hidden">
@@ -275,14 +292,15 @@ function ShipmentView({ reducedMotion }: { reducedMotion: boolean }) {
 }
 
 function DocsView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const order = resolveOrder(world)
-  if (!order) return <Empty message="No order to document yet." />
+  if (!order) return <Empty message={t('demo.docs.none')} />
   return (
     <div className="h-full min-h-0 grid grid-rows-[1fr_auto] gap-3">
       <div className={clsx(PANEL, 'min-h-0 p-3 sm:p-4 flex flex-col overflow-hidden')}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0">
-          <p className="text-sm font-semibold text-foreground">GST packing slip</p>
+          <p className="text-sm font-semibold text-foreground">{t('demo.docs.packingSlip')}</p>
           <span className="text-xs text-foreground-muted">
             GSTIN {INVOICE.buyerGstin === '-' ? '29ABCDE1234F1Z5' : INVOICE.buyerGstin}
           </span>
@@ -303,10 +321,10 @@ function DocsView() {
                     GST <span className="text-foreground-secondary tabular-nums">18%</span>
                   </span>
                   <span>
-                    Qty <span className="text-foreground-secondary tabular-nums">{it.qty}</span>
+                    {t('demo.cols.qty')} <span className="text-foreground-secondary tabular-nums">{it.qty}</span>
                   </span>
                   <span>
-                    Rate <span className="text-foreground-secondary tabular-nums">{rupees(it.price)}</span>
+                    {t('demo.cols.rate')} <span className="text-foreground-secondary tabular-nums">{rupees(it.price)}</span>
                   </span>
                 </div>
               </li>
@@ -315,12 +333,14 @@ function DocsView() {
           <table className="hidden sm:table w-full text-sm">
             <thead>
               <tr className="text-[11px] text-foreground-secondary uppercase tracking-wider border-b border-border-default">
-                <th className="text-left font-semibold py-1.5">Product</th>
+                <th className="text-left font-semibold py-1.5">{t('demo.cols.product')}</th>
+                {/* i18n-ignore: tax code */}
                 <th className="text-left font-semibold py-1.5">HSN/SAC</th>
+                {/* i18n-ignore: tax */}
                 <th className="text-center font-semibold py-1.5">GST%</th>
-                <th className="text-center font-semibold py-1.5">Qty</th>
-                <th className="text-right font-semibold py-1.5">Rate</th>
-                <th className="text-right font-semibold py-1.5">Amount</th>
+                <th className="text-center font-semibold py-1.5">{t('demo.cols.qty')}</th>
+                <th className="text-right font-semibold py-1.5">{t('demo.cols.rate')}</th>
+                <th className="text-right font-semibold py-1.5">{t('demo.cols.amount')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -343,8 +363,8 @@ function DocsView() {
           <div className="flex items-center gap-2 min-w-0">
             <Printer className="w-4 h-4 ecom-accent-text shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs text-foreground-muted uppercase tracking-wider">Shipping label · Delhivery</p>
-              <p className="text-sm font-semibold text-foreground">To {order.customer}</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wider">{t('demo.docs.shippingLabel')}</p>
+              <p className="text-sm font-semibold text-foreground">{t('demo.docs.to', { customer: order.customer })}</p>
             </div>
           </div>
           <span className="rounded-md border border-border-default px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
@@ -353,7 +373,7 @@ function DocsView() {
         </div>
       ) : (
         <button className={clsx(BTN, 'self-stretch sm:self-start shrink-0')} onClick={actions.generateInvoice}>
-          <FileText className="w-4 h-4" /> Generate docs
+          <FileText className="w-4 h-4" /> {t('demo.docs.generate')}
         </button>
       )}
     </div>
@@ -361,42 +381,44 @@ function DocsView() {
 }
 
 function CampaignView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const sent = world.campaignSent
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-center gap-2 shrink-0">
         <Megaphone className="w-4 h-4 ecom-accent-text" />
-        <p className="text-sm font-semibold text-foreground">Email campaign</p>
+        <p className="text-sm font-semibold text-foreground">{t('demo.campaign.email')}</p>
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden space-y-3">
-        <Kv label="Campaign name" value={CAMPAIGN.name} strong />
+        <Kv label={t('demo.campaign.name')} value={CAMPAIGN.name} strong />
         <div className="grid grid-cols-2 gap-3">
-          <Kv label="Audience" value={CAMPAIGN.audience} />
-          <Kv label="Status" value={sent ? 'Active' : 'Paused'} />
+          <Kv label={t('demo.campaign.audience')} value={t('demo.campaign.audienceValue', { days: CAMPAIGN.audienceDays })} />
+          <Kv label={t('demo.cols.status')} value={sent ? t('demo.campaign.active') : t('demo.campaign.paused')} />
         </div>
         {sent ? (
           <div className="rounded-xl border border-border-default p-3">
-            <p className="text-sm font-semibold text-foreground">Campaign sent</p>
+            <p className="text-sm font-semibold text-foreground">{t('demo.campaign.sent')}</p>
             <div className="grid grid-cols-3 gap-3 mt-2 text-center">
-              <Stat value={CAMPAIGN.reach.toLocaleString('en-IN')} label="Reach" />
-              <Stat value={`${CAMPAIGN.openRate}%`} label="Open rate" />
-              <Stat value={CAMPAIGN.orders} label="Orders" />
+              <Stat value={formatNumber(CAMPAIGN.reach)} label={t('demo.campaign.reach')} />
+              <Stat value={`${CAMPAIGN.openRate}%`} label={t('demo.campaign.openRate')} />
+              <Stat value={CAMPAIGN.orders} label={t('demo.cols.orders')} />
             </div>
           </div>
         ) : null}
       </div>
       {!sent ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.sendCampaign}>
-          <Megaphone className="w-4 h-4" /> Send campaign
+          <Megaphone className="w-4 h-4" /> {t('demo.campaign.send')}
         </button>
       ) : null}
-      <p className="text-[11px] text-foreground-muted mt-3 shrink-0">Demo only. No real email is sent.</p>
+      <p className="text-[11px] text-foreground-muted mt-3 shrink-0">{t('demo.campaign.demoNote')}</p>
     </div>
   )
 }
 
 function CouponView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const created = world.couponCreated
   const pct = Math.min(100, Math.round((COUPON.used / COUPON.cap) * 100))
@@ -404,20 +426,20 @@ function CouponView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-center gap-2 shrink-0">
         <BadgePercent className="w-4 h-4 ecom-accent-text" />
-        <p className="text-sm font-semibold text-foreground">Discount coupon</p>
+        <p className="text-sm font-semibold text-foreground">{t('demo.coupon.title')}</p>
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          <Kv label="Code" value={COUPON.code} strong />
-          <Kv label="Type" value={`Percentage · ${COUPON.off}`} />
+          <Kv label={t('demo.coupon.code')} value={COUPON.code} strong />
+          <Kv label={t('demo.cols.type')} value={t('demo.coupon.typeValue', { pct: COUPON.pctOff })} />
         </div>
-        <Kv label="Minimum cart" value={rupees(COUPON.minCart)} />
+        <Kv label={t('demo.coupon.minCart')} value={rupees(COUPON.minCart)} />
         {created ? (
           <div className="rounded-xl border border-border-default p-3">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-foreground">Live · {COUPON.code}</p>
+              <p className="text-sm font-semibold text-foreground">{t('demo.coupon.live', { code: COUPON.code })}</p>
               <p className="text-xs text-foreground-muted tabular-nums">
-                {COUPON.used} / {COUPON.cap} used
+                {t('demo.coupon.used', { used: COUPON.used, cap: COUPON.cap })}
               </p>
             </div>
             <div className="mt-2 h-2 rounded-full bg-surface-secondary overflow-hidden">
@@ -433,7 +455,7 @@ function CouponView() {
       </div>
       {!created ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.createCoupon}>
-          <Tag className="w-4 h-4" /> Create coupon
+          <Tag className="w-4 h-4" /> {t('demo.coupon.create')}
         </button>
       ) : null}
     </div>
@@ -441,12 +463,13 @@ function CouponView() {
 }
 
 function CrmView() {
+  const t = useTranslations('controller.ecom')
   const rows = CUSTOMERS.slice(0, 5)
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-center gap-2 shrink-0">
         <Users className="w-4 h-4 ecom-accent-text" />
-        <p className="text-sm font-semibold text-foreground">Customers & CRM</p>
+        <p className="text-sm font-semibold text-foreground">{t('demo.crm.title')}</p>
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
@@ -454,31 +477,33 @@ function CrmView() {
           phone={{ aside: 4 }}
           rows={rows as unknown as Record<string, unknown>[]}
           cols={[
-            { head: 'Customer', cell: c => <span className="text-foreground">{c.name as string}</span> },
+            { head: t('demo.cols.customer'), cell: c => <span className="text-foreground">{c.name as string}</span> },
             {
-              head: 'Orders',
+              head: t('demo.cols.orders'),
               align: 'center',
               cell: c => <span className="text-foreground-secondary tabular-nums">{c.orders as number}</span>,
             },
             {
-              head: 'Lifetime',
+              head: t('demo.cols.lifetime'),
               align: 'right',
               cell: c => <span className="text-foreground tabular-nums">{rupees(c.spent as number)}</span>,
             },
             {
-              head: 'Health',
+              head: t('demo.cols.health'),
               align: 'center',
               cell: c => {
                 const h = HEALTH[c.tag as string] ?? HEALTH.New
-                return <span className={clsx('px-2 py-0.5 text-xs font-semibold rounded-full', h.tone)}>{h.tier}</span>
+                // i18n-keys: controller.ecom.demo.health.*
+                return <span className={clsx('px-2 py-0.5 text-xs font-semibold rounded-full', h.tone)}>{t(`demo.health.${h.tier}`)}</span>
               },
             },
             {
-              head: 'Segment',
+              head: t('demo.cols.segment'),
               align: 'right',
               cell: c => (
                 <span className="px-2 py-0.5 text-xs font-semibold rounded-full org-sand org-brown">
-                  {(c.tag as string).toLowerCase()}
+                  {/* i18n-keys: controller.ecom.demo.segment.* */}
+                  {t(`demo.segment.${(c.tag as string).toLowerCase()}`)}
                 </span>
               ),
             },
@@ -490,29 +515,31 @@ function CrmView() {
 }
 
 type Render = (rm: boolean) => ReactNode
-const TABS: { focus: string; label: string; icon: typeof LayoutDashboard; render: Render }[] = [
-  { focus: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, render: rm => <DashboardView reducedMotion={rm} /> },
-  { focus: 'order', label: 'Order', icon: Package, render: () => <OrderView /> },
-  { focus: 'shipment', label: 'Shipment', icon: Truck, render: rm => <ShipmentView reducedMotion={rm} /> },
-  { focus: 'docs', label: 'Docs', icon: Printer, render: () => <DocsView /> },
-  { focus: 'inventory', label: 'Inventory', icon: Boxes, render: () => <InventoryView /> },
-  { focus: 'po', label: 'Purchase order', icon: ClipboardList, render: () => <PoView /> },
-  { focus: 'grn', label: 'Goods receipt', icon: PackageCheck, render: () => <GrnView /> },
-  { focus: 'settlement', label: 'Settlement', icon: Wallet, render: () => <SettlementView /> },
-  { focus: 'gstinvoice', label: 'GST invoice', icon: ReceiptText, render: () => <GstInvoiceView /> },
-  { focus: 'reports', label: 'Reports', icon: LineChart, render: () => <ReportsView /> },
-  { focus: 'return', label: 'Return', icon: RotateCcw, render: () => <ReturnView /> },
-  { focus: 'quote', label: 'Quotation', icon: FileSpreadsheet, render: () => <QuoteView /> },
-  { focus: 'rfq', label: 'RFQ', icon: Handshake, render: () => <RfqView /> },
-  { focus: 'campaign', label: 'Campaign', icon: Megaphone, render: () => <CampaignView /> },
-  { focus: 'coupon', label: 'Coupon', icon: BadgePercent, render: () => <CouponView /> },
-  { focus: 'crm', label: 'CRM', icon: Users, render: () => <CrmView /> },
+// Tab names are controller.ecom.demo.tabs.<focus>.
+const TABS: { focus: string; icon: typeof LayoutDashboard; render: Render }[] = [
+  { focus: 'dashboard', icon: LayoutDashboard, render: rm => <DashboardView reducedMotion={rm} /> },
+  { focus: 'order', icon: Package, render: () => <OrderView /> },
+  { focus: 'shipment', icon: Truck, render: rm => <ShipmentView reducedMotion={rm} /> },
+  { focus: 'docs', icon: Printer, render: () => <DocsView /> },
+  { focus: 'inventory', icon: Boxes, render: () => <InventoryView /> },
+  { focus: 'po', icon: ClipboardList, render: () => <PoView /> },
+  { focus: 'grn', icon: PackageCheck, render: () => <GrnView /> },
+  { focus: 'settlement', icon: Wallet, render: () => <SettlementView /> },
+  { focus: 'gstinvoice', icon: ReceiptText, render: () => <GstInvoiceView /> },
+  { focus: 'reports', icon: LineChart, render: () => <ReportsView /> },
+  { focus: 'return', icon: RotateCcw, render: () => <ReturnView /> },
+  { focus: 'quote', icon: FileSpreadsheet, render: () => <QuoteView /> },
+  { focus: 'rfq', icon: Handshake, render: () => <RfqView /> },
+  { focus: 'campaign', icon: Megaphone, render: () => <CampaignView /> },
+  { focus: 'coupon', icon: BadgePercent, render: () => <CouponView /> },
+  { focus: 'crm', icon: Users, render: () => <CrmView /> },
 ]
 
 export default function AdminSurface() {
+  const t = useTranslations('controller.ecom')
   const { chapter, reducedMotion } = useDemo()
   const focus = chapter.focus ?? 'dashboard'
-  const active = TABS.find(t => t.focus === focus) ?? TABS[0]
+  const active = TABS.find(tab => tab.focus === focus) ?? TABS[0]
   const ActiveIcon = active.icon
   return (
     <div
@@ -521,20 +548,21 @@ export default function AdminSurface() {
     >
       <div className="flex items-center justify-between gap-3 shrink-0 h-12">
         <div className="min-w-0">
-          <p className="text-xs text-foreground-muted uppercase tracking-widest">Store admin</p>
-          <h3 className="text-base font-bold text-foreground mt-0.5 truncate">{active.label}</h3>
+          <p className="text-xs text-foreground-muted uppercase tracking-widest">{t('demo.admin.storeAdmin')}</p>
+          {/* i18n-keys: controller.ecom.demo.tabs.* */}
+          <h3 className="text-base font-bold text-foreground mt-0.5 truncate">{t(`demo.tabs.${active.focus}`)}</h3>
         </div>
         <span className="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl ecom-accent-bg text-white shrink-0">
           <ActiveIcon className="w-4 h-4" />
         </span>
         <nav className="hidden sm:flex items-center gap-1 flex-nowrap overflow-x-auto max-w-[70%] shrink-0">
-          {TABS.map(t => {
-            const Icon = t.icon
-            const on = t.focus === focus
+          {TABS.map(tab => {
+            const Icon = tab.icon
+            const on = tab.focus === focus
             return (
               <span
-                key={t.focus}
-                title={t.label}
+                key={tab.focus}
+                title={t(`demo.tabs.${tab.focus}`)}
                 className={clsx(
                   'inline-flex items-center justify-center w-7 h-7 rounded-xl',
                   on ? 'ecom-accent-bg text-white' : 'text-foreground-muted bg-surface-secondary'

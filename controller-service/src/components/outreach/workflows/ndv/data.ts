@@ -3,6 +3,8 @@ import { FUNCTIONS } from '@controller/lib/outreach/workflows/expr/functions'
 import { SCOPE_NAMES, wholeExpression } from '@controller/lib/outreach/workflows/expr'
 import { resolvePath } from '@controller/lib/outreach/workflows/template'
 import type { NodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { exampleRow, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
 // Shared by the node data panel and the expression fields: the sample a run gives, the tokens a field takes, the schema rows.
 
@@ -36,7 +38,7 @@ export interface SampleRunRef {
 
 export interface Sample {
   run: SampleRunRef | null
-  context: { trigger: { kind: string; data: Record<string, unknown> }; vars: Record<string, unknown>; nodes: Record<string, unknown> } | null
+  context: { trigger: { kind: string; data: Record<string, unknown> }; vars: Record<string, unknown>; nodes: Record<string, unknown>; /** The node whose exit led to the one being read. */ prev?: string | null } | null
   contact?: Record<string, unknown> | null
   steps: SampleStep[]
 }
@@ -57,10 +59,34 @@ export interface NdvCtx {
 
 export const NdvContext = createContext<NdvCtx>({ scope: null, target: null, nodeKeys: {} })
 
-/** The scope the engine builds for a node, from a sample (contact is masked, env is not shown). */
-export function scopeOfSample(s: Sample | null): Record<string, unknown> | null {
-  if (!s?.context) return null
-  return { contact: s.contact ?? {}, trigger: s.context.trigger, vars: s.context.vars ?? {}, nodes: s.context.nodes ?? {}, env: {}, run: s.run ? { id: s.run.id, source: s.run.source, test: !!s.run.test, startedAt: s.run.startedAt } : {} }
+/** The input item to show when no run is picked: the pinned test data's first row, else an example row from the declared inputs. */
+export function fallbackInput(graph: WorkflowGraph | undefined): Record<string, unknown> {
+  if (!graph) return {}
+  const trigger = graph.nodes.find(n => n.type.startsWith('trigger.'))
+  const sample = (trigger?.config as { sample?: unknown } | undefined)?.sample
+  const first = Array.isArray(sample) ? sample[0] : null
+  if (first && typeof first === 'object' && !Array.isArray(first)) return first as Record<string, unknown>
+  return exampleRow(workflowInputs(graph))
+}
+
+/**
+ * The scope the engine builds for a node, from a sample (contact is masked, env is not shown). `input` is the picked run's
+ * trigger data; without a run it is `fallback` (the pinned sample or an example row), so the previews still resolve.
+ */
+export function scopeOfSample(s: Sample | null, fallback?: Record<string, unknown>): Record<string, unknown> | null {
+  if (!s?.context) {
+    if (!fallback) return null
+    return { input: fallback, json: {}, trigger: { kind: '', data: fallback }, vars: {}, nodes: {}, env: {}, run: {}, recipient: {}, contact: { ...fallback } }
+  }
+  const input = s.context.trigger?.data ?? {}
+  const nodes = s.context.nodes ?? {}
+  const prev = s.context.prev ? nodes[s.context.prev] : undefined
+  const recipient = s.contact?.phone ? { phone: s.contact.phone, ...(s.contact.language ? { language: s.contact.language } : {}) } : {}
+  return {
+    input, json: prev && typeof prev === 'object' ? prev : {}, trigger: s.context.trigger, vars: s.context.vars ?? {}, nodes, env: {},
+    run: s.run ? { id: s.run.id, source: s.run.source, test: !!s.run.test, startedAt: s.run.startedAt } : {},
+    recipient, contact: { ...input, ...(s.contact ?? {}) },
+  }
 }
 
 export const typeOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)
@@ -81,6 +107,8 @@ export interface SchemaRow {
   type: string
   /** A short rendering of a primitive value. */
   preview?: string
+  /** How many items an array has, for a translated preview. */
+  items?: number
   help?: string
   depth: number
 }
@@ -90,7 +118,7 @@ const clip = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n - 1)}…` : 
 /** Field names and types of a value, objects walked to `maxDepth`, arrays by their first item. */
 export function schemaRows(value: unknown, maxDepth = 4, segments: (string | number)[] = [], depth = 0, out: SchemaRow[] = []): SchemaRow[] {
   if (Array.isArray(value)) {
-    if (segments.length) out.push({ segments, type: 'array', preview: `${value.length} item${value.length === 1 ? '' : 's'}`, depth })
+    if (segments.length) out.push({ segments, type: 'array', preview: `${value.length} item${value.length === 1 ? '' : 's'}`, items: value.length, depth })
     if (depth < maxDepth && value.length && value[0] && typeof value[0] === 'object') schemaRows(value[0], maxDepth, [...segments, 0], depth + 1, out)
     return out
   }
@@ -103,9 +131,9 @@ export function schemaRows(value: unknown, maxDepth = 4, segments: (string | num
   return out
 }
 
-/** The rows a node that has not run offers, from its manifest `outputs`. */
-export function specRows(spec: Pick<NodeSpec, 'outputs'> | undefined): SchemaRow[] {
-  return (spec?.outputs ?? []).map(o => ({ segments: [o.key], type: o.type ?? 'any', help: o.help, depth: 0 }))
+/** The rows a node that has not run offers, from its manifest `outputs`; `help` gives an output's help in the viewer's language. */
+export function specRows(spec: Pick<NodeSpec, 'outputs'> | undefined, help: (output: { key: string; help: string }) => string = o => o.help): SchemaRow[] {
+  return (spec?.outputs ?? []).map(o => ({ segments: [o.key], type: o.type ?? 'any', help: help(o), depth: 0 }))
 }
 
 export const bytesOf = (v: unknown): number => {

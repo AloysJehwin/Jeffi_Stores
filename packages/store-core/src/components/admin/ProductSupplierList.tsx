@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Trash2, Plus, Star } from 'lucide-react'
 
@@ -34,6 +35,7 @@ export function emptySupplierRow(): SupplierRow {
 }
 
 export default function ProductSupplierList({ suppliers, value, onChange, note }: Props) {
+  const t = useTranslations('admin.commerce')
   const rows = value
 
   // Index of the cheapest row with a valid price → highlighted as "best price".
@@ -67,11 +69,11 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
 
   return (
     <div>
-      <label className="block text-sm font-medium text-foreground-secondary mb-2">Suppliers &amp; Prices</label>
+      <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('productSuppliers.label')}</label>
 
       {rows.length === 0 ? (
         <p className="text-xs text-foreground-muted mb-2">
-          No suppliers linked yet. Add the suppliers this product is sourced from and the price each quotes.
+          {t('productSuppliers.empty')}
         </p>
       ) : (
         <div className="space-y-2 mb-2">
@@ -87,14 +89,14 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     <AdminSelect
                       sm
                       value={row.supplier_id}
-                      placeholder="Select supplier"
+                      placeholder={t('productSuppliers.selectSupplier')}
                       onChange={v => update(i, { supplier_id: v })}
                       options={[
-                        { value: '', label: 'Select supplier' },
+                        { value: '', label: t('productSuppliers.selectSupplier') },
                         ...suppliers.map(s => ({
                           value: s.id,
                           // keep the current row's own supplier selectable; hide others already chosen
-                          label: chosen.has(s.id) && s.id !== row.supplier_id ? `${s.name} (added)` : s.name,
+                          label: chosen.has(s.id) && s.id !== row.supplier_id ? t('productSuppliers.added', { name: s.name }) : s.name,
                         })),
                       ]}
                     />
@@ -108,7 +110,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                         min="0"
                         value={row.unit_cost}
                         onChange={e => update(i, { unit_cost: e.target.value })}
-                        placeholder="Buy price"
+                        placeholder={t('productSuppliers.buyPrice')}
                         className="w-full pl-5 pr-2 h-control-sm text-sm rounded border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                     </div>
@@ -116,20 +118,20 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                   <button
                     type="button"
                     onClick={() => setPreferred(i)}
-                    title={row.is_preferred ? 'Preferred supplier' : 'Set as preferred'}
+                    title={row.is_preferred ? t('productSuppliers.preferred') : t('productSuppliers.setPreferred')}
                     className={`inline-flex h-control w-8 shrink-0 items-center justify-center rounded border transition-colors ${row.is_preferred ? 'border-amber-400 text-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-border-secondary text-foreground-muted hover:text-amber-500'}`}
                   >
                     <Star className="w-4 h-4" fill={row.is_preferred ? 'currentColor' : 'none'} />
                   </button>
                   {isBest && (
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">
-                      Best price
+                      {t('productSuppliers.bestPrice')}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => remove(i)}
-                    title="Remove supplier"
+                    title={t('productSuppliers.removeSupplier')}
                     className="inline-flex h-control w-8 shrink-0 items-center justify-center rounded border border-border-secondary text-foreground-muted hover:text-red-500 hover:border-red-300"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -142,6 +144,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     min="0"
                     value={row.moq || ''}
                     onChange={e => update(i, { moq: e.target.value })}
+                    // i18n-ignore
                     placeholder="MOQ"
                     className="w-24 px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
@@ -151,14 +154,14 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     min="0"
                     value={row.lead_time_days || ''}
                     onChange={e => update(i, { lead_time_days: e.target.value })}
-                    placeholder="Lead days"
+                    placeholder={t('productSuppliers.leadDays')}
                     className="w-24 px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                   <input
                     type="text"
                     value={row.notes || ''}
                     onChange={e => update(i, { notes: e.target.value })}
-                    placeholder="Notes"
+                    placeholder={t('productSuppliers.notes')}
                     className="flex-1 min-w-[100px] px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                 </div>
@@ -173,11 +176,10 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
         onClick={add}
         className="inline-flex items-center gap-1.5 text-sm text-accent-600 hover:text-accent-700 font-medium"
       >
-        <Plus className="w-4 h-4" /> Add supplier
+        <Plus className="w-4 h-4" /> {t('productSuppliers.addSupplier')}
       </button>
       <p className="text-xs text-foreground-muted mt-1">
-        {note ??
-          'Product-level — inherited by all variants. The lowest price is highlighted; ★ marks your preferred supplier.'}
+        {note ?? t('productSuppliers.defaultNote')}
       </p>
     </div>
   )

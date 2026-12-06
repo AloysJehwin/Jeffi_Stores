@@ -1,6 +1,7 @@
 import { outreachPool } from '../../db'
 import { resolvePath } from '../template'
-import type { NodeResult } from '../types'
+import type { NodeResult, WorkflowRunSource } from '../types'
+import type { RunSubjectInput } from '../runs'
 import { toList } from './lists'
 import { at, errText, minutesOf } from './shared'
 import type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult, ReWait } from './types'
@@ -48,13 +49,10 @@ const prefixOf = (ctx: NodeContext) => `each:${ctx.run.id}:${ctx.node.id}:`
 
 /** Starts the next `perMinute` items. Stops early with `fatal` when the workflow itself cannot be started. */
 async function startBatch(ctx: NodeContext, items: unknown[], st: EachState): Promise<{ state: EachState; fatal?: string }> {
-  const { startRun, upsertWorkflowContact } = await import('../runs')
-  const { getWorkflowRow } = await import('../store')
-  const child = await getWorkflowRow(String(ctx.config.workflowId))
-  const audience = child?.audience ?? 'lead'
+  const { startRun } = await import('../runs')
   const trigger = ctx.run.context.trigger.data ?? {}
   const depth = Number(trigger._depth ?? 0) || 0
-  const phoneField = String(ctx.config.phoneField ?? '').trim()
+  const phoneField = String(ctx.config.phoneField ?? '').trim() || 'phone'
   const state: EachState = { ...st, skippedBy: { ...st.skippedBy } }
   const end = Math.min(st.total, st.nextIndex + perMinuteOf(ctx.config))
   const skip = (why: string) => {
@@ -68,28 +66,15 @@ async function startBatch(ctx: NodeContext, items: unknown[], st: EachState): Pr
       state.nextIndex = i + 1
       continue
     }
-    let subject: { type: 'contact' | 'none'; id: string | null } = { type: 'none', id: null }
-    if (phoneField) {
-      const phone = resolvePath(item, phoneField)
-      if (phone == null || phone === '') {
-        skip('no_phone')
-        state.nextIndex = i + 1
-        continue
-      }
-      try {
-        const extra = isObj(item) && audience === 'owner' ? { tenant: item.tenant, owner: item.owner } : {}
-        const contact = await upsertWorkflowContact(audience, { phone: String(phone), name: isObj(item) && typeof item.name === 'string' ? item.name : null, extra })
-        subject = { type: 'contact', id: contact.id }
-      } catch {
-        skip('bad_contact')
-        state.nextIndex = i + 1
-        continue
-      }
-    }
+    // The item's phone is the child's subject; an item without one starts a run with no subject.
+    const phone = resolvePath(item, phoneField)
+    const text = (k: string) => (isObj(item) && typeof item[k] === 'string' ? (item[k] as string) : undefined)
+    const subject: RunSubjectInput = phone != null && phone !== '' ? { type: 'phone', phone: String(phone), display: { name: text('name'), business_name: text('business_name') } } : { type: 'none' }
     const r = await startRun({
       workflowId: String(ctx.config.workflowId),
       subject,
-      source: ctx.run.source === 'test' ? 'test' : 'manual',
+      source: ctx.run.source as WorkflowRunSource,
+      isTest: ctx.run.is_test,
       dry: !!ctx.run.is_dry,
       sourceRef: `${prefixOf(ctx)}${i}`,
       parentRunId: ctx.run.id,

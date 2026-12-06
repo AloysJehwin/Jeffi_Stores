@@ -44,8 +44,10 @@ export const delay: NodeExecutor = {
         const { getProgramState } = await import('../../program-state')
         const { inCallingWindow, nextWindowTime } = await import('../../worker')
         const { settingsProgram } = await import('../../agent/runtime')
+        const { isTestNumber } = await import('../../reach')
         const state = await getProgramState(settingsProgram(ctx.contact)).catch(() => null)
-        if (!inCallingWindow(until, state)) until = nextWindowTime(until, state)
+        // Test numbers are called at any hour, so nothing waits for the window.
+        if (!inCallingWindow(until, state) && !isTestNumber(state, ctx.contact.phone)) until = nextWindowTime(until, state)
       } catch {
         // The window could not be read: the plain delay still holds the run; the dialler enforces its own window.
       }

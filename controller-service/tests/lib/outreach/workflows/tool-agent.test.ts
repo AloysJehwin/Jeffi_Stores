@@ -11,6 +11,7 @@ vi.mock('@controller/lib/outreach/workflows/run-log', () => ({ currentRunLog: ()
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   actorOf: () => 'workflow:w1',
   agentInputs: () => ({}),
+  callContext: () => ({ facts: {} }),
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
   errText: (e: any) => String(e?.message || 'error'),
   minutesOf: (v: unknown, f: number) => f,
@@ -104,7 +105,7 @@ describe('a tool call starts the child workflow', () => {
 
   it('refuses a missing required input, too deep a chain and the same workflow, without starting anything', async () => {
     const [tool] = await loadWorkflowTools([LOOKUP])
-    expect(await runWorkflowTool(ctx({}), tool, {}, 1)).toEqual({ status: 'failed', error: 'missing_input:order' })
+    expect(await runWorkflowTool(ctx({}), tool, {}, 1)).toEqual({ status: 'failed', error: 'missing or invalid inputs: order is required' })
     const deep = ctx({}, { context: { trigger: { data: { _depth: 3 } }, vars: {}, nodes: {} } })
     expect(await runWorkflowTool(deep, tool, { order: 'x' }, 1)).toEqual({ status: 'failed', error: 'too_deep' })
     expect(await runWorkflowTool({ ...ctx({}), workflow: { id: LOOKUP } }, tool, { order: 'x' }, 1)).toEqual({ status: 'failed', error: 'same_workflow' })

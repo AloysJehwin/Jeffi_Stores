@@ -207,6 +207,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_jobs (
     list_id uuid,
     inputs jsonb NOT NULL DEFAULT '{}',
     refs jsonb NOT NULL DEFAULT '{}',
+    context jsonb NOT NULL DEFAULT '{}',
     source text NOT NULL,
     source_ref text,
     status text NOT NULL DEFAULT 'queued',

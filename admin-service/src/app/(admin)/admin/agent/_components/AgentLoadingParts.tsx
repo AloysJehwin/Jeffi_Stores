@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // Server-safe placeholders for the agent's log and proposed-tools lists.
@@ -25,6 +26,7 @@ export function LogRowsSkeleton({ rows = 8 }: { rows?: number }) {
 
 /** Proposed-tool cards: name, description, meta and the collapsed sections. */
 export function ToolCardsSkeleton({ count = 3 }: { count?: number }) {
+  const t = useTranslations('admin.customers')
   return (
     <div className="space-y-3">
       {Array.from({ length: count }).map((_, i) => (
@@ -37,8 +39,8 @@ export function ToolCardsSkeleton({ count = 3 }: { count?: number }) {
             </div>
             <Sk className="h-4 w-16 shrink-0" />
           </div>
-          <p className="text-[11px] text-foreground-muted">Original request</p>
-          <p className="text-[11px] text-foreground-muted">Args schema</p>
+          <p className="text-[11px] text-foreground-muted">{t('agent.proposed.originalRequest')}</p>
+          <p className="text-[11px] text-foreground-muted">{t('agent.proposed.argsSchema')}</p>
           <Sk className="h-16 w-full rounded" />
         </div>
       ))}

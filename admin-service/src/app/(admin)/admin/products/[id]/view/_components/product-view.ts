@@ -30,9 +30,6 @@ export const primaryImage = (images: any[]) => images.find((i: any) => i.is_prim
 export const inr2 = (v: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v)
 
-export const shortDate = (d: string) =>
-  new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-
 export const listOrNull = (v: unknown) => (Array.isArray(v) && v.length ? v.join(', ') : null)
 
 // Prefer the explicit product discount_pct; otherwise derive it from MRP vs selling price.

@@ -25,6 +25,11 @@ import AdSense from '@/components/visitor/AdSense'
 import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
+import IntlProvider from '@/components/i18n/IntlProvider'
+import { requestLocale } from '@/lib/i18n/server'
+import { storeAlternates } from '@/lib/i18n/alternates'
+import { scriptFontCss } from './script-fonts'
+import { PATH_HEADER } from '@jeffi/i18n'
 
 export async function generateMetadata() {
   const identity = await getStoreIdentity()
@@ -42,7 +47,12 @@ export async function generateMetadata() {
   const logo = identity.faviconUrl?.trim() || identity.logoUrl?.trim()
   const icon = logo || [{ url: '/favicon.ico', sizes: '32x32' }, { url: '/icon.png' }]
 
+  // hreflang for storefront pages, only when the store offers more than one language.
+  const path = (await headers()).get(PATH_HEADER)
+  const alternates = path ? await storeAlternates(path) : null
+
   return {
+    ...(alternates?.languages ? { alternates } : {}),
     title: tagline ? `${identity.name} - ${tagline}` : identity.name,
     description: description || `Shop online at ${identity.name}.`,
     icons: {
@@ -211,10 +221,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     },
     chrome: siteChrome,
   }
+  const { locale, dir } = await requestLocale()
+  const fontCss = scriptFontCss(locale)
   return (
     // Vault: dark html/body so iOS/macOS overscroll bounce never reveals the light store surface.
     <html
-      lang="en"
+      lang={locale}
+      dir={dir}
       className={isVaultSubdomain ? 'bg-neutral-950 [color-scheme:dark]' : 'bg-surface'}
       suppressHydrationWarning
     >
@@ -235,6 +248,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript() }} />}
         {siteTheme && <link rel="stylesheet" href={googleFontsHref(siteTheme)} />}
         {siteThemeCss && <style id="site-theme" dangerouslySetInnerHTML={{ __html: siteThemeCss }} />}
+        {fontCss && <style id="script-font" dangerouslySetInnerHTML={{ __html: fontCss }} />}
         {siteCardStyles}
       </head>
       <body
@@ -260,6 +274,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           />
         )}
         {showAds && <AdSense />}
+        <IntlProvider>
         <ConditionalLayout
           initialStoreConfig={initialStoreConfig}
           isFormsSubdomain={isFormsSubdomain}
@@ -276,6 +291,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           {children}
         </ConditionalLayout>
+        </IntlProvider>
       </body>
     </html>
   )

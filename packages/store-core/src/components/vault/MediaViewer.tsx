@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { fetchStreamUrl } from './stream-client'
 
 // Video/audio playback with no download affordances. The src is a short-lived inline signed URL;
@@ -16,6 +17,7 @@ const STALE_MS = 70_000
 const MAX_RETRIES = 3
 
 export default function MediaViewer({ fileId, kind }: { fileId: string; kind: 'video' | 'audio' }) {
+  const t = useTranslations('account')
   const [url, setUrl] = useState<string | null>(null)
   const [err, setErr] = useState(false)
   const elRef = useRef<HTMLVideoElement & HTMLAudioElement>(null)
@@ -91,8 +93,8 @@ export default function MediaViewer({ fileId, kind }: { fileId: string; kind: 'v
     return () => el.removeEventListener('webkitbeginfullscreen', exit)
   }, [kind, url])
 
-  if (err) return <p className="text-sm text-red-400">Could not load this file.</p>
-  if (!url) return <p className="text-sm text-neutral-500">Loading…</p>
+  if (err) return <p className="text-sm text-red-400">{t('vault.viewer.fileError')}</p>
+  if (!url) return <p className="text-sm text-neutral-500">{t('vault.viewer.loading')}</p>
 
   const common = {
     ref: elRef,

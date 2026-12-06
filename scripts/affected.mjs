@@ -33,6 +33,8 @@ export function affected(files, ctx) {
     const f = raw.split(path.sep).join('/')
     if (ALL.some((r) => r.test(f))) { all = true; continue }
     if (IGNORE.some((r) => r.test(f))) continue
+    // voice-service's image bakes its spoken lines in.
+    if (/^packages\/i18n\/messages\/[^/]+\/voice\.json$/.test(f)) services.add('voice')
     let m
     if ((m = f.match(/^packages\/store-core\/(.*)$/))) {
       services.add('store-core')

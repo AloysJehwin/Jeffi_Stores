@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "முகப்பு",
+    "products": "தயாரிப்புகள்",
+    "categories": "வகைகள்",
+    "about": "எங்களைப் பற்றி",
+    "support": "ஆதரவு",
+    "contact": "தொடர்பு கொள்ள",
+    "policies": "கொள்கைகள்",
+    "privacy": "தனியுரிமை"
+  },
+  "columns": {
+    "shop": "ஷாப்பிங்",
+    "help": "உதவி",
+    "policies": "கொள்கைகள்"
+  },
+  "header": {
+    "wishlist": "விருப்பப்பட்டியல்",
+    "wishlistCount": "{count, plural, one {விருப்பப்பட்டியல், {count} பொருள்} other {விருப்பப்பட்டியல், {count} பொருட்கள்}}",
+    "openMenu": "மெனுவைத் திற",
+    "openMenuInCart": "மெனுவைத் திற, கார்ட்டில் {count}"
+  },
+  "cart": {
+    "label": "கார்ட்",
+    "labelCount": "{count, plural, one {கார்ட், {count} பொருள்} other {கார்ட், {count} பொருட்கள்}}"
+  },
+  "menu": {
+    "title": "மெனு",
+    "close": "மெனுவை மூடு",
+    "main": "முதன்மை",
+    "byCategory": "வகை வாரியாக வாங்குங்கள்",
+    "allCategories": "அனைத்து வகைகள்"
+  },
+  "account": {
+    "login": "உள்நுழை",
+    "signUp": "பதிவு செய்",
+    "menu": "கணக்கு மெனு",
+    "account": "என் கணக்கு",
+    "orders": "என் ஆர்டர்கள்",
+    "logout": "வெளியேறு"
+  },
+  "footer": {
+    "links": "இணைப்புகள்",
+    "rights": "© {year} {name}. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+    "cookieSettings": "குக்கீ அமைப்புகள்"
+  }
+}

@@ -1,6 +1,8 @@
 // Shopper-facing product detail blocks: what's in the box, usage & care, Legal Metrology
 // declarations and FAQs. Server-rendered; every block hides when empty.
 
+import { useTranslations } from 'next-intl'
+
 interface Faq {
   id?: string
   question: string
@@ -27,17 +29,18 @@ function Text({ v }: { v?: string | null }) {
 }
 
 export default function ProductInfoSections({ product, faqs = [] }: { product: Record<string, any>; faqs?: Faq[] }) {
+  const t = useTranslations('storefront.product.info')
   const p = product
   const box = lines(p.in_the_box)
   const legal: [string, string | null][] = [
-    ['Manufacturer', [p.manufacturer_name, p.manufacturer_address].filter(Boolean).join(', ') || null],
-    ['Packer', [p.packer_name, p.packer_address].filter(Boolean).join(', ') || null],
-    ['Importer', [p.importer_name, p.importer_address].filter(Boolean).join(', ') || null],
-    ['Net quantity', p.net_quantity != null ? `${Number(p.net_quantity)} ${p.net_quantity_unit ?? ''}`.trim() : null],
-    ['Month & year of manufacture', p.mfg_month_year ?? null],
-    ['Best before', p.best_before ?? null],
-    ['Country of origin', p.country_of_origin ?? null],
-    ['Consumer care', p.consumer_care ?? null],
+    [t('manufacturer'), [p.manufacturer_name, p.manufacturer_address].filter(Boolean).join(', ') || null],
+    [t('packer'), [p.packer_name, p.packer_address].filter(Boolean).join(', ') || null],
+    [t('importer'), [p.importer_name, p.importer_address].filter(Boolean).join(', ') || null],
+    [t('netQuantity'), p.net_quantity != null ? `${Number(p.net_quantity)} ${p.net_quantity_unit ?? ''}`.trim() : null],
+    [t('mfgDate'), p.mfg_month_year ?? null],
+    [t('bestBefore'), p.best_before ?? null],
+    [t('origin'), p.country_of_origin ?? null],
+    [t('consumerCare'), p.consumer_care ?? null],
   ]
   const legalShown = legal.filter(([, v]) => v)
   const hasUsage = box.length || p.usage_instructions || p.care_instructions || p.safety_warnings
@@ -48,7 +51,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
       {hasUsage ? (
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {box.length > 0 && (
-            <Block title="What's in the box">
+            <Block title={t('inBox')}>
               <ul className="list-disc space-y-1 pl-5 text-sm text-foreground-secondary">
                 {box.map((b, i) => (
                   <li key={i}>{b}</li>
@@ -57,17 +60,17 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
             </Block>
           )}
           {p.usage_instructions && (
-            <Block title="How to use">
+            <Block title={t('howToUse')}>
               <Text v={p.usage_instructions} />
             </Block>
           )}
           {p.care_instructions && (
-            <Block title="Care">
+            <Block title={t('care')}>
               <Text v={p.care_instructions} />
             </Block>
           )}
           {p.safety_warnings && (
-            <Block title="Safety warnings">
+            <Block title={t('safety')}>
               <Text v={p.safety_warnings} />
             </Block>
           )}
@@ -76,7 +79,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
 
       {faqs.length > 0 && (
         <section>
-          <h2 className="mb-3 text-xl font-bold text-foreground">Frequently asked questions</h2>
+          <h2 className="mb-3 text-xl font-bold text-foreground">{t('faqs')}</h2>
           <div className="divide-y divide-border-default rounded-lg border border-border-default">
             {faqs.map((f, i) => (
               <details key={f.id ?? i} className="group px-4 py-3">
@@ -92,7 +95,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
 
       {legalShown.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold text-foreground">Legal disclosures</h3>
+          <h3 className="mb-2 text-sm font-semibold text-foreground">{t('legal')}</h3>
           <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
             {legalShown.map(([k, v]) => (
               <div key={k}>

@@ -10,14 +10,13 @@
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "order/confirmed"
+        "name": "order/cod_confirm"
       }
     ]
   },
   "workflow": {
     "name": "Confirm cash-on-delivery orders",
     "description": "Ask the customer to confirm a COD order on WhatsApp, record the answer and hand questions to your team.",
-    "audience": "shopper",
     "settings": {},
     "graph": {
       "nodes": [
@@ -38,8 +37,11 @@
           "type": "whatsapp.template",
           "label": "Ask to confirm",
           "config": {
-            "template": "order/confirmed",
-            "variables": {}
+            "template": "order/cod_confirm",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "{{input.order}}"
+            }
           },
           "position": {
             "x": 280,
@@ -260,7 +262,7 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "order/confirmed"
+      "order/cod_confirm"
     ],
     "workflows": [],
     "secrets": []

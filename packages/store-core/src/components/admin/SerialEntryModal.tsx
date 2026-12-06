@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { ScanBarcode } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -67,6 +68,7 @@ export function SerialPicker({
    *  operator never scanned would silently assign the wrong physical units. */
   autoFill?: boolean
 }) {
+  const t = useTranslations('admin.commerce')
   const [available, setAvailable] = useState<AvailableSerial[]>([])
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
@@ -230,8 +232,8 @@ export function SerialPicker({
 
   useEffect(() => {
     if (!scanMsg) return
-    const t = setTimeout(() => setScanMsg(null), 2000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setScanMsg(null), 2000)
+    return () => clearTimeout(timer)
   }, [scanMsg])
 
   function toggleBatch(lotKey: string) {
@@ -263,7 +265,7 @@ export function SerialPicker({
   const batches: { lotKey: string; lotLabel: string; serials: AvailableSerial[] }[] = []
   for (const s of filtered) {
     const lotKey = s.lot_number || '__no_lot__'
-    const lotLabel = s.lot_number || 'No Lot'
+    const lotLabel = s.lot_number || t('serialEntry.picker.noLot')
     const existing = batches.find(b => b.lotKey === lotKey)
     if (existing) existing.serials.push(s)
     else batches.push({ lotKey, lotLabel, serials: [s] })
@@ -275,21 +277,21 @@ export function SerialPicker({
   // Fills an empty (or unknown) place first; with none left, displaces a serial the picker suggested.
   async function addFromCamera(raw: string): Promise<string | null> {
     const code = raw.trim()
-    if (parseLabelUrl(code)) return 'That is the product code. Scan the serial number barcode.'
+    if (parseLabelUrl(code)) return t('serialEntry.picker.productCode')
     const serial = availableWithPre.find(s => s.serial_number.toLowerCase() === code.toLowerCase())?.serial_number
-    if (!serial) return `${code} is not an in-stock serial for this product`
+    if (!serial) return t('serialEntry.picker.notInStockCode', { code })
 
     const needed = serialsNeeded(item)
     const current = scanEnabled ? Array.from({ length: needed }, (_, i) => (entries[i] ?? '').trim()) : Array.from(selected)
     if (current.some(v => v.toLowerCase() === serial.toLowerCase())) {
       // Reading a suggested unit confirms it.
-      if (!suggestedRef.current.delete(serial)) return `${serial} is already added`
+      if (!suggestedRef.current.delete(serial)) return t('serialEntry.picker.alreadyAdded', { serial })
     } else {
       let at = scanEnabled
         ? current.findIndex(v => !v || !availSet.has(v.toLowerCase()))
         : current.length < needed ? current.length : -1
       if (at < 0) at = current.findIndex(v => suggestedRef.current.has(v))
-      if (at < 0) return `All ${needed} serials are already added. Remove one first.`
+      if (at < 0) return t('serialEntry.picker.allAdded', { count: needed })
       suggestedRef.current.delete(current[at])
       const next = [...current]
       next[at] = serial
@@ -301,7 +303,7 @@ export function SerialPicker({
         onChange(new Set(next))
       }
     }
-    setScanMsg({ text: `Added ${serial}`, kind: 'ok' })
+    setScanMsg({ text: t('serialEntry.picker.added', { serial }), kind: 'ok' })
     return null
   }
 
@@ -335,14 +337,14 @@ export function SerialPicker({
                   : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
             }`}
           >
-            {selected.size} / {serialsNeeded(item)} selected
+            {t('serialEntry.picker.selectedOf', { selected: selected.size, needed: serialsNeeded(item) })}
           </span>
           {isMobile && !loading && availableWithPre.length > 0 && (
             <button
               type="button"
               onClick={() => setCameraOpen(true)}
-              aria-label="Scan a serial with the camera"
-              title="Scan a serial with the camera"
+              aria-label={t('serialEntry.picker.cameraLabel')}
+              title={t('serialEntry.picker.cameraLabel')}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
@@ -350,12 +352,12 @@ export function SerialPicker({
           )}
         </div>
       </div>
-      <CameraScanDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCode={addFromCamera} title="Scan a serial number" />
+      <CameraScanDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCode={addFromCamera} title={t('serialEntry.picker.cameraTitle')} />
 
       {loading ? (
-        <div className="text-xs text-foreground-muted py-4 text-center">Loading serials…</div>
+        <div className="text-xs text-foreground-muted py-4 text-center">{t('serialEntry.picker.loading')}</div>
       ) : available.length === 0 && !(item.preassigned && item.preassigned.length > 0) ? (
-        <div className="text-xs text-red-500 py-3 text-center">No in-stock serials found for this product</div>
+        <div className="text-xs text-red-500 py-3 text-center">{t('serialEntry.picker.none')}</div>
       ) : scanEnabled ? (
         <>
           {/* Scan mode: one field per required unit. Scan a serial → its Enter jumps
@@ -392,7 +394,7 @@ export function SerialPicker({
                       }
                     }}
                     onBlur={() => commitFieldFromDom(i)}
-                    placeholder={`Scan serial ${i + 1}`}
+                    placeholder={t('serialEntry.picker.scanSerial', { number: i + 1 })}
                     className={`flex-1 min-w-0 px-2.5 h-control-sm text-sm rounded-lg border bg-surface text-foreground font-mono focus:outline-none focus:ring-1 ${
                       bad ? 'border-red-400 focus:ring-red-400' : 'border-border-default focus:ring-secondary-500'
                     }`}
@@ -402,14 +404,14 @@ export function SerialPicker({
             })}
           </div>
           <p className="text-xs text-foreground-muted mt-2">
-            Scan or type each serial. Must match an in-stock serial for this product ({available.length} available).
+            {t('serialEntry.picker.scanHint', { count: available.length })}
             {(() => {
               const bad = entries.some(e => e.trim() && !availSet.has(e.trim().toLowerCase()))
               const dups =
                 new Set(entries.map(e => e.trim().toLowerCase()).filter(Boolean)).size !==
                 entries.filter(e => e.trim()).length
-              if (bad) return <span className="text-red-500 font-medium"> Some serials are not in stock.</span>
-              if (dups) return <span className="text-red-500 font-medium"> Duplicate serials entered.</span>
+              if (bad) return <span className="text-red-500 font-medium"> {t('serialEntry.picker.someNotInStock')}</span>
+              if (dups) return <span className="text-red-500 font-medium"> {t('serialEntry.picker.duplicates')}</span>
               return null
             })()}
           </p>
@@ -421,7 +423,7 @@ export function SerialPicker({
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Filter serials or lot…"
+              placeholder={t('serialEntry.picker.filter')}
               className="w-full mb-2 px-3 h-control-sm text-sm rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-secondary-500 font-mono"
             />
           )}
@@ -447,12 +449,12 @@ export function SerialPicker({
                       </svg>
                       <span className="text-xs font-semibold text-foreground">{batch.lotLabel}</span>
                       <span className="text-xs text-foreground-muted">
-                        {batch.serials.length} serial{batch.serials.length !== 1 ? 's' : ''}
+                        {t('serialEntry.picker.serialCount', { count: batch.serials.length })}
                       </span>
                     </div>
                     {batchSelected > 0 && (
                       <span className="text-xs font-semibold text-secondary-600 dark:text-secondary-400">
-                        {batchSelected} selected
+                        {t('serialEntry.picker.selectedCount', { count: batchSelected })}
                       </span>
                     )}
                   </button>
@@ -487,8 +489,7 @@ export function SerialPicker({
             })}
           </div>
           <p className="text-xs text-foreground-muted mt-1.5">
-            {available.length} serial{available.length !== 1 ? 's' : ''} in stock across {batches.length} batch
-            {batches.length !== 1 ? 'es' : ''} — select exactly {serialsNeeded(item)}
+            {t('serialEntry.picker.summary', { serials: available.length, batches: batches.length, needed: serialsNeeded(item) })}
           </p>
         </>
       )}
@@ -497,6 +498,8 @@ export function SerialPicker({
 }
 
 export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const itemsNeedingEntry = items.filter(i => !i.already_assigned)
   // Default ON: scanner mode is the primary path — N fields, cursor in the first.
   // Toggle off to fall back to the click/checkbox picker.
@@ -530,10 +533,11 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
       <div className="bg-surface-elevated rounded-xl shadow-xl border border-border-default w-full max-w-lg max-h-[90vh] flex flex-col">
         <div className="px-4 sm:px-6 py-4 border-b border-border-default flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-foreground">Select Serial Numbers</h2>
+            <h2 className="text-lg font-bold text-foreground">{t('serialEntry.modal.title')}</h2>
             <p className="text-sm text-foreground-muted mt-0.5">
-              Serials grouped by batch — top{' '}
-              {(itemsNeedingEntry[0] ? serialsNeeded(itemsNeedingEntry[0]) : undefined) ?? 'N'} pre-selected
+              {t('serialEntry.modal.subtitle', {
+                count: (itemsNeedingEntry[0] ? serialsNeeded(itemsNeedingEntry[0]) : undefined) ?? 'N',
+              })}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">
@@ -542,8 +546,8 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
               onClick={() => setScanEnabled(v => !v)}
               title={
                 scanEnabled
-                  ? 'Scanner mode on — scan a serial to select it'
-                  : 'Click to select manually, or turn on scanner mode'
+                  ? t('serialEntry.modal.scanOnTitle')
+                  : t('serialEntry.modal.scanOffTitle')
               }
               className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
                 scanEnabled
@@ -559,7 +563,7 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
                   d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
                 />
               </svg>
-              {scanEnabled ? 'Scan: on' : 'Scan: off'}
+              {scanEnabled ? t('serialEntry.modal.scanOn') : t('serialEntry.modal.scanOff')}
             </button>
             <button
               onClick={onCancel}
@@ -587,14 +591,14 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
             onClick={onCancel}
             className="px-4 h-control whitespace-nowrap text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
           >
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button
             onClick={handleConfirm}
             disabled={!canConfirm}
             className="px-4 h-control whitespace-nowrap text-sm font-medium bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
           >
-            Confirm Serials
+            {t('serialEntry.modal.confirm')}
           </button>
         </div>
       </div>

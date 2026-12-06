@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { intlTag } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { migrationQuote } from '@controller/lib/billing/migrate'
 import { sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
@@ -7,35 +10,38 @@ import { Card } from '../../_components/Card'
 import SubscribeClient from './SubscribeClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Set up your subscription' }
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('billing.subscribe.title') }
+}
 
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const fmtDate = (iso: string, locale: string) =>
+  new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
-
-const TITLE = 'Set up your subscription'
-const DESCRIPTION = 'Your monthly charges move from the wallet to one Razorpay subscription: one payment a month, one approval.'
 
 // The switch from wallet-paid add-ons and Showcase sites to the workspace's subscription (migrate.ts).
 export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant: tenantSlug } = await searchParams
   const { tenant } = await loadOwnerContext({ tenantSlug })
   const q = await migrationQuote(tenant.id).catch(() => null)
+  const t = await getTranslations('controller.ecom')
+  const locale = await getLocale()
+  const header = <PageHeader eyebrow={t('billing.eyebrow')} title={t('billing.subscribe.title')} description={t('billing.subscribe.description')} />
   const billing = `/dashboard/billing?tenant=${encodeURIComponent(tenant.slug)}`
   const back = (
     <Link href={billing} className="text-sm font-semibold ecom-accent-text hover:underline">
-      Back to Billing
+      {t('billing.subscribe.back')}
     </Link>
   )
 
   if (!q || !q.legacy.length) {
     return (
       <>
-        <PageHeader eyebrow="Account" title={TITLE} description={DESCRIPTION} />
+        {header}
         <Card>
           <p className="text-sm text-foreground-secondary mb-4">
-            {q ? 'Nothing to move: everything you pay for monthly is already on your subscription.' : 'We could not load your subscription details. Please try again in a moment.'}
+            {q ? t('billing.subscribe.nothing') : t('billing.subscribe.loadFailed')}
           </p>
           {back}
         </Card>
@@ -45,65 +51,52 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
 
   const { quote, creditInr, deadline, legacy } = q
   const yearly = quote.interval === 'yearly'
-  const per = yearly ? 'yr' : 'mo'
+  const price = t(yearly ? 'billing.priceYr' : 'billing.priceMo', { amount: rupees(quote.cyclePaise) })
   let due: string
-  if (quote.upfrontPaise > 0 && quote.startAt) due = `${rupees(quote.upfrontPaise)} today for the rest of this billing cycle, then ${rupees(quote.cyclePaise)}/${per} from ${fmtDate(quote.startAt)}.`
-  else if (quote.startAt) due = `${rupees(quote.cyclePaise)}/${per} from ${fmtDate(quote.startAt)}, your usual billing date.`
-  else due = `${rupees(quote.cyclePaise)} when you approve, then every ${yearly ? 'year' : 'month'} on that date.`
+  if (quote.upfrontPaise > 0 && quote.startAt) due = t('billing.subscribe.dueUpfront', { upfront: rupees(quote.upfrontPaise), price, date: fmtDate(quote.startAt, locale) })
+  else if (quote.startAt) due = t('billing.subscribe.dueFrom', { price, date: fmtDate(quote.startAt, locale) })
+  else due = t(yearly ? 'billing.subscribe.dueYearly' : 'billing.subscribe.dueMonthly', { amount: rupees(quote.cyclePaise) })
+  const strong = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
 
   return (
     <>
-      <PageHeader eyebrow="Account" title={TITLE} description={DESCRIPTION} />
+      {header}
       <div className="space-y-6">
         {deadline && (
           <div className="rounded-2xl org-peach px-5 py-3 text-sm">
-            <strong>Set it up by {fmtDate(deadline)}.</strong> Anything still paid from the wallet after that is paused: Showcase sites go offline and
-            add-ons switch off.
+            {t.rich('billing.subscribe.deadline', { date: fmtDate(deadline, locale), strong: chunks => <strong>{chunks}</strong> })}
           </div>
         )}
-        <Card title="On your subscription">
+        <Card title={t('billing.subscribe.onSubscription')}>
           <ul className="divide-y divide-border-default border-b border-border-default">
             {quote.lines.map(l => (
               <li key={`${l.kind}:${l.ref}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                 <span className="min-w-0 flex-1 text-sm font-medium text-foreground break-words">{l.label}</span>
                 {legacy.some(x => sameLine(x, l)) && (
-                  <span className="inline-flex items-center rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-foreground-muted">Moving from wallet</span>
+                  <span className="inline-flex items-center rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-foreground-muted">{t('billing.subscribe.moving')}</span>
                 )}
                 <span className="min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
-                  {l.amountPaise === 0 ? 'Included' : `${rupees(l.amountPaise)}/mo`}
+                  {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise) })}
                 </span>
               </li>
             ))}
           </ul>
           <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
-            <span className="text-foreground-muted">Monthly total (incl. GST)</span>
+            <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
             <span className="font-semibold text-foreground tabular-nums">
-              {rupees(quote.monthlyPaise)}/mo
-              {yearly && <span className="font-normal text-foreground-muted"> · billed {rupees(quote.cyclePaise)}/yr</span>}
+              {t('billing.priceMo', { amount: rupees(quote.monthlyPaise) })}
+              {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(quote.cyclePaise) })}</span>}
             </span>
           </div>
         </Card>
-        <Card title="How it works">
+        <Card title={t('billing.subscribe.how')}>
           <ul className="space-y-3 text-sm text-foreground-secondary">
-            <li>
-              <span className="font-medium text-foreground">You pay:</span> {due}
-            </li>
+            <li>{t.rich('billing.subscribe.youPay', { due, b: strong })}</li>
             {creditInr > 0 && (
-              <li>
-                <span className="font-medium text-foreground">Wallet credit:</span> {inr(creditInr)} back to your wallet for wallet-paid time you
-                haven&apos;t used yet, once your first subscription payment goes through.
-              </li>
+              <li>{t.rich('billing.subscribe.credit', { amount: inr(creditInr), b: strong })}</li>
             )}
-            <li>
-              <span className="font-medium text-foreground">Payment:</span>{' '}
-              {upiNeedsApproval(quote.cyclePaise)
-                ? 'UPI Autopay, a card or eMandate. Above ₹15,000 a charge, UPI asks you to approve each payment.'
-                : 'UPI Autopay, a card or eMandate.'}{' '}
-              You get a reminder a day before each charge.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Your wallet</span> keeps paying for usage only: messages, documents, AI and shipping.
-            </li>
+            <li>{t.rich(upiNeedsApproval(quote.cyclePaise) ? 'billing.subscribe.paymentAbove' : 'billing.subscribe.payment', { b: strong })}</li>
+            <li>{t.rich('billing.subscribe.walletUsage', { b: strong })}</li>
           </ul>
         </Card>
         <div className="flex flex-wrap items-center gap-4">

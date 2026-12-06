@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { cache } from 'react'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { breadcrumbJsonLd, ldJson, listingMetadata } from '@/lib/catalog/listing-seo'
 import { siteOrigin } from '@/app-shell/site-origin'
 import { responsiveImg } from '@/lib/shared/image-url'
@@ -46,11 +47,12 @@ const getBrandBySlug = cache(async (slug: string) =>
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const brand = await getBrandBySlug(slug)
-  if (!brand) return { title: 'Brand Not Found' }
+  const t = await getTranslations('storefront.brands')
+  if (!brand) return { title: t('notFound') }
   return listingMetadata({
     title: brand.meta_title || brand.name,
     description: brand.meta_description || brand.description,
-    fallbackDescription: `Shop ${brand.name} products.`,
+    fallbackDescription: t('shopProducts', { name: brand.name }),
     path: `/brands/${brand.slug}`,
     image: brand.banner_desktop_url || brand.logo_url,
     noindex: brand.seo_noindex === true,
@@ -210,9 +212,11 @@ export default async function BrandDetailPage({
   }
   const filtered = Object.entries(sp).some(([k, v]) => !!v && !['page', 'sort', 'dir', 'order', 'layout', 'preview'].includes(k))
   const view = code ? brandPageView(brand, listing && !filtered ? listing.total : await brandProductCount(String(brandId))) : null
+  const t = await getTranslations('storefront.brands')
+  const tl = await getTranslations('storefront.listing')
   const crumbLd = await breadcrumbJsonLd([
-    { name: 'Home', path: '/' },
-    { name: 'Brands', path: '/brands' },
+    { name: tl('home'), path: '/' },
+    { name: t('breadcrumb'), path: '/brands' },
     { name: brand.name },
   ])
   const sameAs = [brand.website, ...brandSocialLinks(brand.social_links).map(([, url]) => url)].filter(Boolean)
@@ -241,7 +245,7 @@ export default async function BrandDetailPage({
           {warranty}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <h2 className="text-xl font-bold text-foreground">Products ({total})</h2>
+              <h2 className="text-xl font-bold text-foreground">{tl('productsHeading', { total })}</h2>
               {total > 1 && <SortDropdown basePath={`/brands/${brand.slug}`} />}
             </div>
 
@@ -253,7 +257,7 @@ export default async function BrandDetailPage({
                   listing={{ page: 'brand', surface, pageNum: page, pageSize: PAGE_SIZE, total, draft }}
                   page={page}
                   total={total}
-                  noun="products"
+                  noun={tl('productsNoun')}
                   wrap="div"
                   wrapClassName="grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"
                 />
@@ -273,15 +277,15 @@ export default async function BrandDetailPage({
                     d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                   />
                 </svg>
-                <h3 className="text-xl font-semibold text-foreground mb-2">No Products Yet</h3>
+                <h3 className="text-xl font-semibold text-foreground mb-2">{tl('noProductsYet')}</h3>
                 <p className="text-foreground-secondary mb-6">
-                  We&apos;re working on adding products for this brand. Check back soon!
+                  {t('comingSoon')}
                 </p>
                 <Link
                   href="/products"
                   className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
                 >
-                  Browse All Products
+                  {tl('browseAllProducts')}
                 </Link>
               </div>
             )}
@@ -348,11 +352,11 @@ export default async function BrandDetailPage({
           {!ownTrail && (
           <nav className="flex items-center gap-2 text-sm mb-4">
             <Link href="/" className="text-foreground-muted hover:text-accent-500">
-              Home
+              {tl('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link href="/brands" className="text-foreground-muted hover:text-accent-500">
-              Brands
+              {t('breadcrumb')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <span className="text-foreground font-medium">{brand.name}</span>

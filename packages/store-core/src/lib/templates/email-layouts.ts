@@ -15,6 +15,8 @@ export interface EmailLayoutContext {
   kicker?: string
   /** Inbox preview line (hidden in the body). */
   preheader?: string
+  /** Language of the words around the body; set on <html> when not English. */
+  lang?: string
 }
 
 export interface EmailLayout {
@@ -47,6 +49,7 @@ function layout(theme: MailTheme, extraCss?: string) {
       theme,
       extraCss,
       preheader: ctx.preheader,
+      lang: ctx.lang,
     })
 }
 

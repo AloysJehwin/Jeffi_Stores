@@ -1,5 +1,6 @@
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { execute } from '@jeffi/resilience'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -19,7 +20,9 @@ export const putPdf = (key: string, body: Buffer) => putObject(key, body, 'appli
 
 export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
   if (s3) {
-    await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: contentType }))
+    const command = new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: contentType })
+    // The SDK retries; this adds the time limit and the breaker.
+    await execute('s3', abortSignal => s3.send(command, { abortSignal }))
     return
   }
   const file = localPath(key)
@@ -29,7 +32,8 @@ export async function putObject(key: string, body: Buffer, contentType: string):
 
 export async function getPdf(key: string): Promise<Buffer> {
   if (s3) {
-    const r = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }))
+    const command = new GetObjectCommand({ Bucket: BUCKET, Key: key })
+    const r = await execute('s3', abortSignal => s3.send(command, { abortSignal }))
     return Buffer.from(await r.Body!.transformToByteArray())
   }
   return readFile(localPath(key))

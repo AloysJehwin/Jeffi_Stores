@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Star, MessageSquare, FileText } from 'lucide-react'
 import HoverCard from '@/components/ui/HoverCard'
 import CopyLinkButton from '@/components/admin/CopyLinkButton'
@@ -14,9 +15,8 @@ import {
   Field,
   Fields,
   StatusBadge,
-  ACTIVE_STATUS,
   badgeCls,
-  type DataCol, type LoadPage,
+  type DataCol, type LoadPage, type StatusMap,
 } from '@/components/admin/kit'
 import ReviewFormsMobileList from './ReviewFormsMobileList'
 
@@ -31,22 +31,24 @@ export interface FormRow {
 }
 
 function TemplateTag({ type }: { type: FormRow['template_type'] }) {
+  const t = useTranslations('admin.customers')
   const cls = `${badgeCls('blue')} inline-flex items-center gap-1`
   if (type === 'google_review')
     return (
       <span className={cls}>
+        {/* i18n-ignore */}
         <Star className="h-3 w-3 fill-current" /> Google
       </span>
     )
   if (type === 'product_feedback')
     return (
       <span className={cls}>
-        <MessageSquare className="h-3 w-3" /> Feedback
+        <MessageSquare className="h-3 w-3" /> {t('reviewForms.table.feedback')}
       </span>
     )
   return (
     <span className={cls}>
-      <FileText className="h-3 w-3" /> Testimonial
+      <FileText className="h-3 w-3" /> {t('reviewForms.table.testimonial')}
     </span>
   )
 }
@@ -70,6 +72,11 @@ export default function ReviewFormsTable({
   backUrl: string
   formsBase: string
 }) {
+  const t = useTranslations('admin.customers')
+  const activeStatus: StatusMap = {
+    true: { label: t('reviewForms.active'), tone: 'green' },
+    false: { label: t('reviewForms.inactive'), tone: 'muted' },
+  }
   const router = useRouter()
   const { showToast } = useToast()
   const [open, setOpen] = useState<FormRow | null>(null)
@@ -95,7 +102,7 @@ export default function ReviewFormsTable({
   async function deleteForm(f: FormRow) {
     const res = await fetch(`/api/admin/review-forms/${f.id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json().catch(() => ({})))?.error || 'Failed to delete form', 'error')
+      showToast((await res.json().catch(() => ({})))?.error || t('reviewForms.table.deleteFailed'), 'error')
       return
     }
     setGone(g => new Set(g).add(String(f.id)))
@@ -105,7 +112,7 @@ export default function ReviewFormsTable({
   const cols: DataCol<FormRow>[] = [
     {
       key: 'title',
-      label: 'Title',
+      label: t('reviewForms.cols.title'),
       sortParam: 'title',
       render: f => (
         <HoverCard
@@ -126,26 +133,27 @@ export default function ReviewFormsTable({
             <p className="font-mono text-xs text-foreground-muted">{f.slug}</p>
             <div className="space-y-1 text-xs text-foreground-secondary">
               <div className="flex justify-between gap-4">
-                <span>Type</span>
-                <span className="capitalize text-foreground">{f.template_type.replace('_', ' ')}</span>
+                <span>{t('reviewForms.table.type')}</span>
+                {/* i18n-keys: admin.customers.reviewForms.typeInline.* */}
+                <span className="capitalize text-foreground">{t(`reviewForms.typeInline.${f.template_type}`)}</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span>Submissions</span>
+                <span>{t('reviewForms.submissions')}</span>
                 <span className="text-foreground">{f.submissions_count}</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span>Status</span>
-                <StatusBadge status={String(f.is_active)} map={ACTIVE_STATUS} />
+                <span>{t('reviewForms.status')}</span>
+                <StatusBadge status={String(f.is_active)} map={activeStatus} />
               </div>
             </div>
           </div>
         </HoverCard>
       ),
     },
-    { key: 'template', label: 'Template', sortParam: 'template', render: f => <TemplateTag type={f.template_type} /> },
+    { key: 'template', label: t('reviewForms.template'), sortParam: 'template', render: f => <TemplateTag type={f.template_type} /> },
     {
       key: 'link',
-      label: 'Shareable Link',
+      label: t('reviewForms.cols.link'),
       sortParam: 'link',
       hideBelow: 'lg',
       render: f => (
@@ -156,7 +164,7 @@ export default function ReviewFormsTable({
             rel="noopener noreferrer"
             className="shrink-0 text-xs text-accent-500 hover:underline"
           >
-            Open ↗
+            {t('reviewForms.table.open')}
           </a>
           <CopyLinkButton url={url(f)} />
         </div>
@@ -164,18 +172,18 @@ export default function ReviewFormsTable({
     },
     {
       key: 'coupon',
-      label: 'Coupon',
+      label: t('reviewForms.coupon'),
       sortParam: 'coupon',
       render: f =>
         f.coupon_code ? (
           <span className="font-mono text-xs text-foreground-secondary">{f.coupon_code}</span>
         ) : (
-          <span className="text-foreground-muted">None</span>
+          <span className="text-foreground-muted">{t('reviewForms.none')}</span>
         ),
     },
     {
       key: 'subs',
-      label: 'Submissions',
+      label: t('reviewForms.submissions'),
       sortParam: 'subs',
       sortType: 'number',
       render: f => (
@@ -184,11 +192,11 @@ export default function ReviewFormsTable({
           className="font-medium text-accent-500 hover:underline"
           onClick={e => e.stopPropagation()}
         >
-          {f.submissions_count} view
+          {t('reviewForms.table.viewCount', { count: String(f.submissions_count) })}
         </Link>
       ),
     },
-    { key: 'status', label: 'Status', sortParam: 'status', render: f => <StatusBadge status={String(f.is_active)} map={ACTIVE_STATUS} /> },
+    { key: 'status', label: t('reviewForms.status'), sortParam: 'status', render: f => <StatusBadge status={String(f.is_active)} map={activeStatus} /> },
   ]
 
   return (
@@ -207,19 +215,19 @@ export default function ReviewFormsTable({
         pageHref={pageHref}
         onRowClick={setOpen}
         mobile={rows => <ReviewFormsMobileList forms={rows} backUrl={backUrl} formsBase={formsBase} />}
-        empty={{ title: 'No review forms yet.', body: 'Create your first one!' }}
+        empty={{ title: t('reviewForms.table.emptyTitle'), body: t('reviewForms.table.emptyBody') }}
         rowActions={f => [
-          { key: 'edit', kind: 'edit', label: 'Edit Form', href: editHref(f), scope: 'review_forms:write' },
+          { key: 'edit', kind: 'edit', label: t('reviewForms.table.editForm'), href: editHref(f), scope: 'review_forms:write' },
           {
             key: 'delete',
             kind: 'delete',
-            label: 'Delete Review Form',
+            label: t('reviewForms.table.deleteForm'),
             scope: 'review_forms:write',
             onSelect: () => deleteForm(f),
             confirm: {
-              title: 'Delete Review Form',
-              message: `Delete review form "${f.title}"? This action cannot be undone.`,
-              confirmLabel: 'Delete',
+              title: t('reviewForms.table.deleteForm'),
+              message: t('reviewForms.table.deleteMessage', { title: f.title }),
+              confirmLabel: t('reviewForms.table.delete'),
               variant: 'danger',
             },
           },
@@ -239,7 +247,7 @@ export default function ReviewFormsTable({
               onClick={() => setOpen(null)}
               className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600"
             >
-              Edit Form
+              {t('reviewForms.table.editForm')}
             </Link>
           )
         }
@@ -248,11 +256,11 @@ export default function ReviewFormsTable({
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <TemplateTag type={open.template_type} />
-              <StatusBadge status={String(open.is_active)} map={ACTIVE_STATUS} />
+              <StatusBadge status={String(open.is_active)} map={activeStatus} />
             </div>
             <Fields>
-              <Field label="Submissions" value={String(open.submissions_count)} />
-              <Field label="Coupon" value={open.coupon_code} mono />
+              <Field label={t('reviewForms.submissions')} value={String(open.submissions_count)} />
+              <Field label={t('reviewForms.coupon')} value={open.coupon_code} mono />
             </Fields>
             <div className="flex items-center gap-2">
               <a
@@ -261,7 +269,7 @@ export default function ReviewFormsTable({
                 rel="noopener noreferrer"
                 className="text-xs text-accent-500 hover:underline"
               >
-                Open form ↗
+                {t('reviewForms.table.openForm')}
               </a>
               <CopyLinkButton url={url(open)} />
             </div>

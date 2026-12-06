@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'use-intl'
 import type { HomeSection, HomeData, CardProduct, SectionProps } from '../../types/home'
 import ProductRowSection, { ProductPair, ProductRowHead, ROW_STYLES, type RowStyle } from './ProductRowSection'
 import HeroCarousel from './HeroCarousel'
@@ -74,6 +75,7 @@ const SIMPLE = {
 const isRow = (type: HomeSection['type']) => type === 'product_row' || type === 'business_reorder' || type === 'business_offers'
 
 export default function SectionRenderer({ section, data, rowIndex }: { section: HomeSection; data: HomeData; rowIndex: number }) {
+  const tr = useTranslations('mobile.home')
   const carousel = section.layout === 'carousel'
   switch (section.type) {
     case 'product_row': {
@@ -81,7 +83,7 @@ export default function SectionRenderer({ section, data, rowIndex }: { section: 
       if (products.length === 0) return null
       return (
         <ProductRowSection
-          title={section.copy.title ?? 'Products'}
+          title={section.copy.title ?? tr('products')}
           eyebrow={section.copy.eyebrow ?? ''}
           products={products}
           carousel={carousel}
@@ -120,7 +122,8 @@ export default function SectionRenderer({ section, data, rowIndex }: { section: 
 // mounts (and unmounts) it a row at a time instead of a whole section of cards in one frame mid-scroll.
 
 type Rows =
-  | { kind: 'products'; products: CardProduct[]; title: string; eyebrow: string; style: RowStyle; aspect?: number | null }
+  // A null title is the app's own fallback, worded when it renders (the feed items are cached).
+  | { kind: 'products'; products: CardProduct[]; title: string | null; eyebrow: string; style: RowStyle; aspect?: number | null }
   | { kind: 'deal'; products: CardProduct[] }
   | { kind: 'showcase'; cats: HomeData['categoryShowcase']; aspect?: number | null }
 
@@ -136,7 +139,7 @@ function gridRows(section: HomeSection, data: HomeData, rowIndex: number): Rows 
       return {
         kind: 'products',
         products: data.productRows[section.id] ?? [],
-        title: section.copy.title ?? 'Products',
+        title: section.copy.title ?? null,
         eyebrow: section.copy.eyebrow ?? '',
         style: ROW_STYLES[rowIndex % ROW_STYLES.length],
         aspect: section.aspect,
@@ -190,10 +193,11 @@ export function feedItems(sections: HomeSection[], data: HomeData): FeedItem[] {
 }
 
 export function FeedItemView({ item, data }: { item: FeedItem; data: HomeData }) {
+  const tr = useTranslations('mobile.home')
   if (item.type === 'section') return <SectionRenderer section={item.section} data={data} rowIndex={item.rowIndex} />
   const { rows } = item
   if (item.type === 'head') {
-    if (rows.kind === 'products') return <ProductRowHead title={rows.title} eyebrow={rows.eyebrow} style={rows.style} />
+    if (rows.kind === 'products') return <ProductRowHead title={rows.title ?? tr('products')} eyebrow={rows.eyebrow} style={rows.style} />
     return rows.kind === 'deal' ? <DealHead section={item.section} /> : <ShowcaseHead section={item.section} />
   }
   if (rows.kind === 'showcase') return <ShowcaseRow cats={item.cats} last={item.last} aspect={rows.aspect} />

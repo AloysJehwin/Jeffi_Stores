@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { NO_APP_ERROR, storeHasApp } from '@/lib/site/app-surface'
+import { getTranslations } from 'next-intl/server'
+import { storeHasApp } from '@/lib/site/app-surface'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -68,11 +69,23 @@ type PreviewKind =
   | 'slides'
   | 'none'
 
+/** Keys under api.homepage.notes, translated at the response. */
+type PreviewNote =
+  | 'pickDeal'
+  | 'dealHidden'
+  | 'pickSpotlight'
+  | 'spotlightHidden'
+  | 'addHeroSlide'
+  | 'addStory'
+  | 'slidesHidden'
+  | 'addSlides'
+  | 'recentlyViewed'
+
 interface PreviewResult {
   kind: PreviewKind
   items: PreviewItem[]
   /** Shown instead of the tiles when there is nothing to draw, e.g. per-visitor or unconfigured sections. */
-  note?: string
+  note?: PreviewNote
   /** Slides: the resolved section, drawn by the storefront component. */
   slides?: SlidesData
 }
@@ -244,7 +257,7 @@ const shape = (type: SectionType, config: Record<string, unknown>) => ({ type, c
 
 async function countdownDeal(config: Record<string, unknown>): Promise<PreviewResult> {
   if (!configId({ config }, 'productId'))
-    return { kind: 'products', items: [], note: 'Pick a deal product to preview this banner.' }
+    return { kind: 'products', items: [], note: 'pickDeal' }
   const { gstEnabled } = await getFeatureFlags()
   const deal = await getCountdownDeal(shape('countdown_deal', config), gstEnabled)
   return deal
@@ -252,7 +265,7 @@ async function countdownDeal(config: Record<string, unknown>): Promise<PreviewRe
     : {
         kind: 'products',
         items: [],
-        note: 'The countdown has ended or the product is no longer live, so this banner is hidden.',
+        note: 'dealHidden',
       }
 }
 
@@ -262,11 +275,11 @@ async function withGst<T>(load: (gstEnabled: boolean) => Promise<T>): Promise<T>
 
 async function productSpotlight(config: Record<string, unknown>): Promise<PreviewResult> {
   if (!spotlightConfig({ config }).productId)
-    return { kind: 'products', items: [], note: 'Pick a product to preview this spotlight.' }
+    return { kind: 'products', items: [], note: 'pickSpotlight' }
   const data = await withGst(gst => getSpotlightProduct(shape('product_spotlight', config), gst))
   return data
     ? { kind: 'products', items: [productItem(data.product)] }
-    : { kind: 'products', items: [], note: 'This product is no longer live, so the spotlight is hidden.' }
+    : { kind: 'products', items: [], note: 'spotlightHidden' }
 }
 
 // Admin-authored media sections draw straight from the (validated) config; no DB involved.
@@ -274,7 +287,7 @@ function motionHero(config: Record<string, unknown>): PreviewResult {
   const items = motionHeroSlides({ config }).map((s, i) => ({ id: String(i), name: s.headline, image_url: s.bgImage }))
   return items.length > 0
     ? { kind: 'hero', items }
-    : { kind: 'hero', items, note: 'Add a slide with a background image and a headline to preview this hero.' }
+    : { kind: 'hero', items, note: 'addHeroSlide' }
 }
 
 function stories(config: Record<string, unknown>): PreviewResult {
@@ -284,7 +297,7 @@ function stories(config: Record<string, unknown>): PreviewResult {
     : {
         kind: 'stories',
         items,
-        note: 'Add a story with a title, a cover image and at least one slide to preview this row.',
+        note: 'addStory',
       }
 }
 
@@ -299,8 +312,8 @@ async function slidesPreview(config: Record<string, unknown>): Promise<PreviewRe
     items: [],
     note:
       slidesConfig({ config }).items.length > 0
-        ? 'None of these slides are live (an offer ended or is hidden, a category is empty, a product is unlisted), so this section is hidden.'
-        : 'Add an offer, category, product or custom slide to preview this section.',
+        ? 'slidesHidden'
+        : 'addSlides',
   }
 }
 
@@ -343,7 +356,7 @@ const RESOLVERS: Partial<
   recently_viewed: async () => ({
     kind: 'none',
     items: [],
-    note: 'Each visitor sees their own recently viewed products, saved on their device, so there is nothing to preview.',
+    note: 'recentlyViewed',
   }),
   category_tabs: async c => ({
     kind: 'categories',
@@ -384,9 +397,13 @@ const RESOLVERS: Partial<
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const { searchParams } = new URL(request.url)
@@ -397,10 +414,14 @@ export async function GET(request: NextRequest) {
     audience: searchParams.get('audience') ?? undefined,
   })
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid preview request' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepage.invalidPreview') }, { status: 400 })
   }
 
-  if (parsed.data.surface === 'app' && !(await storeHasApp())) return NextResponse.json({ error: NO_APP_ERROR }, { status: 403 })
+  if (parsed.data.surface === 'app' && !(await storeHasApp())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.noApp') }, { status: 403 })
+  }
   const type = parsed.data.type as SectionType
   const resolver = RESOLVERS[type]
   if (!resolver) return NextResponse.json({ kind: 'none', items: [] })
@@ -412,9 +433,16 @@ export async function GET(request: NextRequest) {
       audience: rowAudience({ audience: parsed.data.audience }),
       draftId: homepageDraftIdFrom(request),
     })
-    return NextResponse.json({ kind, items, ...(note ? { note } : {}), ...(slides ? { slides } : {}) })
+    let text: string | undefined
+    if (note) {
+      const t = await getTranslations('admin.core')
+      // i18n-keys: admin.core.api.homepage.notes.*
+      text = t(`api.homepage.notes.${note}`)
+    }
+    return NextResponse.json({ kind, items, ...(text ? { note: text } : {}), ...(slides ? { slides } : {}) })
   } catch (err) {
     console.error('[homepage-preview]', type, err)
-    return NextResponse.json({ error: 'Preview failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepage.previewFailed') }, { status: 500 })
   }
 }

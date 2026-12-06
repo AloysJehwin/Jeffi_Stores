@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import { Caption, Chip, ChipGroup, IconButton, Text } from '../../ui'
 import { useRouter } from 'expo-router'
 import { useColorScheme } from 'nativewind'
+import { useTranslations } from 'use-intl'
 import {
   Anchor, Anvil, Aperture, Axe, Battery, BatteryCharging, Bolt, Box, Boxes, Brush, Cable, CircuitBoard, Cog, Cpu,
   Disc, Disc2, Drill, Filter, Flame, Flashlight, FlaskConical, Forklift, Gauge, Grip, Hammer, HardHat, Hexagon,
@@ -35,6 +36,7 @@ function OfferIcon({ iconName, name }: { iconName: string | null; name: string }
 
 function CategoryCard({ cat }: { cat: OfferCategory }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.info')
   const [open, setOpen] = useState(false)
   const hasSubs = cat.subcategories.length > 0
   const go = (slug: string | null) => (slug ? router.push(`/category/${slug}`) : router.push('/categories'))
@@ -49,12 +51,12 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
           <Text numberOfLines={1} className="text-base font-semibold text-foreground">
             {cat.name}
           </Text>
-          {hasSubs ? <Caption>{cat.subcategories.length} subcategories</Caption> : null}
+          {hasSubs ? <Caption>{tr('categories.subcategories', { count: cat.subcategories.length })}</Caption> : null}
         </Pressable>
         {hasSubs ? (
           <IconButton
             icon={open ? ChevronUp : ChevronDown}
-            label={open ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
+            label={open ? tr('categories.collapse', { name: cat.name }) : tr('categories.expand', { name: cat.name })}
             size="sm"
             accessibilityState={{ expanded: open }}
             onPress={() => setOpen(o => !o)}

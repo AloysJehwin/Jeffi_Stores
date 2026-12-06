@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, normalizeTheme, themeCssVars, topBlocks } from '@jeffi/site-blocks'
 import type { CompiledSection } from '@/lib/site/code/compile'
 import CodeSection, { planSections } from '@/components/visitor/site/code/CodeSection'
@@ -20,7 +21,8 @@ import PreviewBridge from './PreviewBridge'
 export default async function ShowcasePreview({ session, editing = false }: { session: StudioSession; editing?: boolean }) {
   const site = await sessionShowcase(session).catch(() => null)
   const brief = session.brief as { storeName?: string } | null
-  const view = previewView(site ?? { business: { name: brief?.storeName ?? 'Your business' }, content: emptyShowcaseContent() })
+  const t = await getTranslations('controller.console')
+  const view = previewView(site ?? { business: { name: brief?.storeName ?? t('studioPreview.yourBusiness') }, content: emptyShowcaseContent() })
   const data = showcaseSiteData(view)
   const stored = session.pages?.[SHOWCASE_PAGE_KEY]
   const doc = stored && editing ? canvasCodeSections(stored, 'showcase') : stored
@@ -45,7 +47,7 @@ html{scroll-behavior:smooth}`
         ))}
       </main>
     ) : (
-      <div className="flex min-h-[60vh] items-center justify-center px-6 text-center text-sm text-foreground-muted">Your page appears here once it is designed.</div>
+      <div className="flex min-h-[60vh] items-center justify-center px-6 text-center text-sm text-foreground-muted">{t('studioPreview.pageNotDesigned')}</div>
     )
   )
 

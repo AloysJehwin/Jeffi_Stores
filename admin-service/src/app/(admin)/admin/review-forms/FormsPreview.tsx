@@ -15,6 +15,9 @@ interface Props {
   googleReviewUrl: string
   couponId: string
   customFields: CustomField[]
+  /** Editor-only stand-ins, in the staff member's language. */
+  titleFallback?: string
+  unnamedFieldLabel?: string
 }
 
 function StarPreview() {
@@ -27,6 +30,7 @@ function StarPreview() {
   )
 }
 
+// The rest is the public form's own wording: it stays English, like the page customers see.
 export default function FormsPreview({
   title,
   description,
@@ -34,6 +38,8 @@ export default function FormsPreview({
   googleReviewUrl,
   couponId,
   customFields,
+  titleFallback = 'Form Title',
+  unnamedFieldLabel = '(unnamed field)',
 }: Props) {
   const storeConfig = useStoreConfig()
   const storeName = storeConfig.identity.name || 'Our Store'
@@ -46,7 +52,7 @@ export default function FormsPreview({
 
       <div className="p-4 space-y-4 max-h-[600px] overflow-y-auto">
         <div className="text-center">
-          <h1 className="text-lg font-bold text-gray-800">{title || 'Form Title'}</h1>
+          <h1 className="text-lg font-bold text-gray-800">{title || titleFallback}</h1>
           {description && <p className="text-gray-500 text-xs mt-1">{description}</p>}
         </div>
 
@@ -135,7 +141,7 @@ export default function FormsPreview({
             {customFields.map(field => (
               <div key={field.id}>
                 <p className="text-xs font-medium text-gray-600 mb-1">
-                  {field.label || '(unnamed field)'}
+                  {field.label || unnamedFieldLabel}
                   {field.required ? ' *' : ''}
                 </p>
                 {field.type === 'text' && (

@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useBarePathname } from '@/components/i18n/LocaleRouting'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import { useChromeLabels } from './chrome-labels'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useWishlist } from '@/contexts/WishlistContext'
@@ -31,13 +34,16 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [ta
 const row = 'flex items-center min-h-[44px] px-4 py-2.5 rounded-lg font-medium transition-colors'
 
 export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
-  const pathname = usePathname()
+  const pathname = useBarePathname()
+  const t = useTranslations('storefront.chrome')
+  const tc = useTranslations('common')
+  const labels = useChromeLabels()
   const { user, logout } = useAuth()
   const { cartCount } = useCart()
   const { count: wishlistCount } = useWishlist()
   const { identity, chrome } = useStoreConfig()
   // Site Builder's menu links when set; Contact stays reachable in the phone menu.
-  const nav = chrome?.nav?.length ? chrome.nav : NAV
+  const nav = (chrome?.nav?.length ? chrome.nav : NAV).map(labels.link)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const [categories, setCategories] = useState<DrawerCategory[] | null>(null)
@@ -123,23 +129,23 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={t('menu.title')}
         className={`fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl transition-[transform,visibility] duration-300 ease-in-out pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] ${isOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'}`}
       >
         <div className="flex flex-col h-full overflow-y-auto overscroll-contain">
           <div className="flex items-center justify-between gap-2 p-4 border-b border-border-default">
-            <Link href="/" className="flex items-center gap-2 min-w-0" onClick={onClose}>
+            <LocaleLink href="/" className="flex items-center gap-2 min-w-0" onClick={onClose}>
               {identity.logoUrl && (
                 <img src={identity.logoUrl} alt="" className="h-10 w-auto max-w-[6rem] object-contain" />
               )}
               <span className="font-bold text-secondary-500 dark:text-primary-400 truncate">{identity.name}</span>
-            </Link>
+            </LocaleLink>
             <button
               ref={closeRef}
               type="button"
               onClick={onClose}
               className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
-              aria-label="Close menu"
+              aria-label={t('menu.close')}
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -147,9 +153,9 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             </button>
           </div>
 
-          <nav aria-label="Main" className="flex flex-col p-4 gap-1">
+          <nav aria-label={t('menu.main')} className="flex flex-col p-4 gap-1">
             {nav.map(link => (
-              <Link
+              <LocaleLink
                 key={link.href}
                 href={link.href}
                 aria-current={pathname === link.href ? 'page' : undefined}
@@ -160,7 +166,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                 }`}
               >
                 {link.label}
-              </Link>
+              </LocaleLink>
             ))}
           </nav>
 
@@ -169,24 +175,24 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               <div className="border-t border-border-default mx-4" />
               <div className="p-4">
                 <p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                  Shop by category
+                  {t('menu.byCategory')}
                 </p>
                 <ul className="flex flex-col gap-0.5">
                   {shown.map(c => (
                     <li key={c.id}>
-                      <Link
+                      <LocaleLink
                         href={`/categories/${c.slug}`}
                         className={`${row} text-sm text-foreground-secondary hover:bg-surface-secondary`}
                       >
                         <span className="truncate">{c.name}</span>
-                      </Link>
+                      </LocaleLink>
                     </li>
                   ))}
                   {(categories?.length ?? 0) > MAX_CATEGORIES && (
                     <li>
-                      <Link href="/categories" className={`${row} text-sm text-accent-600 dark:text-accent-400`}>
-                        All categories
-                      </Link>
+                      <LocaleLink href="/categories" className={`${row} text-sm text-accent-600 dark:text-accent-400`}>
+                        {t('menu.allCategories')}
+                      </LocaleLink>
                     </li>
                   )}
                 </ul>
@@ -197,26 +203,26 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
           <div className="border-t border-border-default mx-4" />
 
           <div className="flex flex-col p-4 gap-1">
-            <Link
+            <LocaleLink
               href="/cart"
               className={`${row} justify-between text-foreground-secondary hover:bg-surface-secondary`}
             >
-              <span>Cart</span>
+              <span>{t('cart.label')}</span>
               {cartCount > 0 && (
                 <span className="bg-accent-500 text-white text-xs font-bold rounded-full px-2 py-0.5">{cartCount}</span>
               )}
-            </Link>
-            <Link
+            </LocaleLink>
+            <LocaleLink
               href="/wishlist"
               className={`${row} justify-between text-foreground-secondary hover:bg-surface-secondary`}
             >
-              <span>Wishlist</span>
+              <span>{t('header.wishlist')}</span>
               {wishlistCount > 0 && (
                 <span className="bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
                   {wishlistCount}
                 </span>
               )}
-            </Link>
+            </LocaleLink>
           </div>
 
           <div className="border-t border-border-default mx-4" />
@@ -241,12 +247,12 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                     <p className="text-xs text-foreground-muted truncate">{user.email}</p>
                   </div>
                 </div>
-                <Link href="/account" className={`${row} text-foreground-secondary hover:bg-surface-secondary`}>
-                  My Account
-                </Link>
-                <Link href="/account/orders" className={`${row} text-foreground-secondary hover:bg-surface-secondary`}>
-                  My Orders
-                </Link>
+                <LocaleLink href="/account" className={`${row} text-foreground-secondary hover:bg-surface-secondary`}>
+                  {t('account.account')}
+                </LocaleLink>
+                <LocaleLink href="/account/orders" className={`${row} text-foreground-secondary hover:bg-surface-secondary`}>
+                  {t('account.orders')}
+                </LocaleLink>
                 <button
                   type="button"
                   onClick={() => {
@@ -255,35 +261,36 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                   }}
                   className={`${row} text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20`}
                 >
-                  Logout
+                  {t('account.logout')}
                 </button>
               </>
             ) : (
               <>
-                <Link href="/login" className={`${row} justify-center bg-accent-500 text-white hover:bg-accent-600`}>
-                  Login
-                </Link>
-                <Link
+                <LocaleLink href="/login" className={`${row} justify-center bg-accent-500 text-white hover:bg-accent-600`}>
+                  {t('account.login')}
+                </LocaleLink>
+                <LocaleLink
                   href="/signup"
                   className={`${row} justify-center text-foreground-secondary hover:bg-surface-secondary`}
                 >
-                  Sign Up
-                </Link>
+                  {t('account.signUp')}
+                </LocaleLink>
               </>
             )}
           </div>
 
           <div className="mt-auto p-4 border-t border-border-default">
             <div className="flex items-center justify-between px-4 min-h-[44px]">
-              <span className="text-sm text-foreground-muted">Theme</span>
+              <span className="text-sm text-foreground-muted">{tc('theme.label')}</span>
               <ThemeToggle variant="header" />
             </div>
-            <Link
+            <LanguageSwitcher showLabel className="flex justify-between px-4 min-h-[44px]" />
+            <LocaleLink
               href="/legal"
               className="flex items-center min-h-[44px] px-4 text-sm text-foreground-muted hover:text-accent-500 transition-colors"
             >
-              Policies
-            </Link>
+              {t('nav.policies')}
+            </LocaleLink>
             <CookieSettingsLink className="flex items-center min-h-[44px] px-4 w-full text-left text-sm text-foreground-muted hover:text-accent-500 transition-colors" />
           </div>
         </div>

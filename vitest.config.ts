@@ -34,7 +34,7 @@ const APP_PROJECTS: [string, string][] = [
 // design-tokens is handled separately (prebuilt index.js, no src/) — see DESIGN_TOKENS_* below.
 const LOGIC_PACKAGES = [
   'service-auth', 'tenancy', 'wallet', 'pricing', 'gst', 'bulk',
-  'draft-locks', 'list-filters', 'push', 'mail-shell', 'site-blocks', 'api-contracts',
+  'draft-locks', 'list-filters', 'push', 'mail-shell', 'site-blocks', 'api-contracts', 'resilience', 'i18n', 'telemetry',
 ]
 // design-tokens ships compiled (index.js, no TypeScript src/). Its gate targets the built file.
 const DESIGN_TOKENS_GLOB = 'packages/design-tokens/index.js'
@@ -54,6 +54,11 @@ const PACKAGE_FLOORS: Record<string, [number, number, number, number]> = {
   'mail-shell': [80, 80, 80, 80],
   'site-blocks': [80, 80, 80, 80],
   'api-contracts': [80, 80, 80, 80],
+  resilience: [80, 80, 80, 80],
+  // Raise to 80 once the CI unit matrix runs the i18n part.
+  i18n: [0, 0, 0, 0],
+  // Not measured yet; set from its first CI run.
+  telemetry: [0, 0, 0, 0],
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

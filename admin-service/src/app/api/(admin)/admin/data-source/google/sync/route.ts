@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { uploadImportFile } from '@/lib/shared/s3'
@@ -53,7 +54,8 @@ export async function POST(request: NextRequest) {
   const rawSheet = (await request.json().catch(() => ({})))?.sheet
   const overrideSheet = extractSpreadsheetId(typeof rawSheet === 'string' ? rawSheet : '')
   if (typeof rawSheet === 'string' && rawSheet.trim() && !overrideSheet) {
-    return NextResponse.json({ error: 'That does not look like a Google Sheets link or id.' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.badSheetLink') }, { status: 400 })
   }
 
   try {
@@ -70,19 +72,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(out)
   } catch (e) {
     if (e instanceof ImportBusyError) {
-      return NextResponse.json({ error: 'Another Google Sheet action is in progress. Try again in a moment.' }, { status: 409 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.dataSource.sheetBusy') }, { status: 409 })
     }
     if (e instanceof SyncRefusal) {
       return NextResponse.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, { status: e.status })
     }
     console.error('[data-source/google/sync] failed', { message: (e as Error)?.message })
-    return NextResponse.json({ error: 'Could not queue the sync. Try again.' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.queueSyncFailed') }, { status: 500 })
   }
 }
 
 async function stageSync(tenantId: string, overrideSheet: string, adminId: string) {
   if (await hasActiveSheetSync(tenantId)) {
-    throw new SyncRefusal(409, 'A sync is already queued or running. Wait for it to finish.', 'busy')
+    const t = await getTranslations('admin.core')
+    throw new SyncRefusal(409, t('api.dataSource.syncAlreadyRunning'), 'busy')
   }
 
   let accessToken: string
@@ -93,7 +98,8 @@ async function stageSync(tenantId: string, overrideSheet: string, adminId: strin
     storedSheet = creds.spreadsheetId
   } catch (e: unknown) {
     if (e instanceof IntegrationNotConnectedError) {
-      throw new SyncRefusal(409, 'Connect a Google account first.', 'not_connected')
+      const t = await getTranslations('admin.core')
+      throw new SyncRefusal(409, t('api.dataSource.connectGoogleFirst'), 'not_connected')
     }
     const f = describeGoogleFailure(e)
     if (f.code === 'reauth') await setSheetsNeedsReconnect(tenantId, true).catch(() => {})
@@ -104,7 +110,8 @@ async function stageSync(tenantId: string, overrideSheet: string, adminId: strin
 
   const spreadsheetId = overrideSheet || storedSheet
   if (!spreadsheetId) {
-    throw new SyncRefusal(400, 'No sheet is set. Create one from the template or paste a sheet link.', 'no_sheet')
+    const t = await getTranslations('admin.core')
+    throw new SyncRefusal(400, t('api.dataSource.noSheet'), 'no_sheet')
   }
 
   let sheets: SheetMatrix | Record<string, SheetMatrix>

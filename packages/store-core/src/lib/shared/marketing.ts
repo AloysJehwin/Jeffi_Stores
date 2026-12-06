@@ -1,3 +1,4 @@
+import type { Translate } from '@jeffi/i18n'
 import { query, queryOne } from '@/lib/shared/db'
 import { currentBrandName } from '@/lib/catalog/brand'
 import { FREQUENCY_CAP_HOURS, cooldownMinutes, days, hours, readDurationParam } from '@/lib/campaigns/duration'
@@ -330,18 +331,22 @@ export function wrapWithTracking(
   sentId: string,
   unsubscribeUrl: string,
   baseUrl: string = APP_URL,
-  storeName?: string
+  storeName?: string,
+  t?: Translate
 ): string {
   const rewritten = rewriteLinksForTracking(html, sentId, baseUrl)
   const pixel = `<img src="${buildTrackingPixelUrl(sentId, baseUrl)}" width="1" height="1" alt="" style="display:none;"/>`
-  return rewritten + pixel + unsubscribeFooter(unsubscribeUrl, storeName)
+  return rewritten + pixel + unsubscribeFooter(unsubscribeUrl, storeName, t)
 }
 
-export function unsubscribeFooter(unsubscribeUrl: string, storeName?: string): string {
+/** `t` is the recipient's email.marketing translator; left out, English. i18n-keys: email.marketing.* */
+export function unsubscribeFooter(unsubscribeUrl: string, storeName?: string, t?: Translate): string {
+  const store = storeName || currentBrandName()
+  const link = (chunks: string) => `<a href="${unsubscribeUrl}" style="color: #6b7280; text-decoration: underline;">${chunks}</a>`
   return `
     <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 12px; text-align: center;">
-      <p>You're receiving this email because you signed up at ${storeName || currentBrandName()}.<br/>
-      <a href="${unsubscribeUrl}" style="color: #6b7280; text-decoration: underline;">Unsubscribe</a> from marketing emails.</p>
+      <p>${t ? t('receiving', { store }) : `You're receiving this email because you signed up at ${store}.`}<br/>
+      ${t ? t.markup('unsubscribe', { link }) : `${link('Unsubscribe')} from marketing emails.`}</p>
     </div>
   `
 }

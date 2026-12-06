@@ -14,6 +14,7 @@ import { mailShell } from '@/lib/shared/mail-template'
 import { isFulfilledStatus } from '@/lib/orders/fulfilled-status'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
+import { mailFor } from '@/lib/email/recipient'
 
 export const dynamic = 'force-dynamic'
 
@@ -194,32 +195,37 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     if (d.estimated_delivery_date !== undefined) {
       const order = await queryOne<any>(
-        `SELECT o.order_number, o.id, u.email, u.first_name FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1 AND ${buyerContactSql()}`,
+        `SELECT o.order_number, o.id, u.email, u.first_name, u.preferred_locale FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1 AND ${buyerContactSql()}`,
         [id]
       )
       if (order?.email) {
-        const readableDate = new Date(d.estimated_delivery_date + 'T00:00:00').toLocaleDateString('en-IN', {
-          day: 'numeric',
-          month: 'short',
-        })
+        const m = await mailFor('email', { kind: 'customer', email: order.email, preferred: order.preferred_locale ?? null })
+        const dayMonth: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+        const readableDate =
+          m.locale === 'en'
+            ? new Date(d.estimated_delivery_date + 'T00:00:00').toLocaleDateString('en-IN', dayMonth)
+            : m.f.date(`${d.estimated_delivery_date}T12:00:00Z`, dayMonth)
         // The store's own sender and order page (business portal for a business customer).
         const from = await customerMailFromAsync()
-        const orderLink = await orderUrlById(id)
-        const subject = `Your delivery date has been updated — Order #${order.order_number}`
+        const orderLink = await m.url(await orderUrlById(id))
+        const number = `#${order.order_number}`
+        const strong = (chunks: string) => `<strong>${chunks}</strong>`
+        const subject = m.t('deliveryDate.subject', { number })
         const html = mailShell({
           brand,
-          kicker: `Order #${order.order_number}`,
-          title: 'Your delivery date has been updated',
+          ...m.frame,
+          kicker: m.t('deliveryDate.kicker', { number }),
+          title: m.t('deliveryDate.title'),
           content: `
-          <p>Hi ${order.first_name || 'there'},</p>
-          <p>We have updated the expected delivery date for your order <strong>#${order.order_number}</strong>.</p>
+          <p>${order.first_name ? m.t('deliveryDate.greeting', { name: order.first_name }) : m.t('deliveryDate.greetingNoName')}</p>
+          <p>${m.t.markup('deliveryDate.updated', { number, strong })}</p>
           <div class="success">
-            <p style="margin:0;font-size:14px;color:#374151;">New expected delivery date</p>
+            <p style="margin:0;font-size:14px;color:#374151;">${m.t('deliveryDate.newDate')}</p>
             <p style="margin:6px 0 0;font-size:22px;font-weight:700;color:#15803d;">${readableDate}</p>
           </div>
-          <p>Our team is working hard to deliver your order as soon as possible. We appreciate your patience.</p>
-          <div class="cta"><a href="${orderLink}" class="button" style="color:#ffffff;">View Your Order</a></div>
-          <p style="margin:24px 0 0;color:#666;">Thank you for shopping with us,<br>The ${brand} team</p>`,
+          <p>${m.t('deliveryDate.patience')}</p>
+          <div class="cta"><a href="${orderLink}" class="button" style="color:#ffffff;">${m.t('deliveryDate.view')}</a></div>
+          <p style="margin:24px 0 0;color:#666;">${m.t('deliveryDate.thanks')}<br>${m.t('deliveryDate.team', { brand })}</p>`,
           footerLines: [storeName !== brand ? storeName : '', contactLine],
         })
 
@@ -232,6 +238,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           templateName: 'edd_update',
           entityType: 'orders',
           entityId: id,
+          locale: m.locale,
         }).catch(() => {})
       }
     }

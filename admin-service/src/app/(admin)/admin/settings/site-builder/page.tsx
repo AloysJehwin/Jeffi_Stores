@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import { queryOne } from '@/lib/shared/db'
@@ -16,6 +17,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export default async function SiteBuilderPage({ searchParams }: { searchParams: Promise<{ draft?: string }> }) {
+  const t = await getTranslations('admin.core')
   const params = await searchParams
   const host = await getHost()
   const [live, started, drafts, hero, plan, customPages, aiBuild, visual, hasApp] = await Promise.all([
@@ -34,19 +36,15 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader
-        title="Site Builder"
-        description="Every customer page, laid out per device from blocks. Changes are saved as a draft and go live when you publish."
+        title={t('siteBuilder.title')}
+        description={t('siteBuilder.description')}
       />
       <SiteBuilderTabs active="site" live={live ? 'site' : 'homepage'} siteHref={ap('/admin/settings/site-builder', host)} homepageHref={ap('/admin/settings/homepage', host)} siteStarted={started} />
       {started && (
         <div className="rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
           <AdminThemeToggle
-            label="Use the store theme in the admin panel"
-            hint={
-              live
-                ? 'On: the admin takes the colours and fonts you publish here. Off: the admin keeps its own look.'
-                : 'Takes effect while the Site builder is live. Off: the admin keeps its own look.'
-            }
+            label={t('siteBuilder.adminTheme.pageLabel')}
+            hint={live ? t('siteBuilder.adminTheme.hintLive') : t('siteBuilder.adminTheme.hintNotLive')}
           />
         </div>
       )}
@@ -54,18 +52,20 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
         <div className="rounded-xl border border-accent-500/40 bg-surface-elevated px-4 py-3 text-sm">
           {aiBuild.status === 'done' && (
             <>
-              <p className="font-semibold text-foreground">Your AI-built site</p>
+              <p className="font-semibold text-foreground">{t('siteBuilder.aiBuild.doneTitle')}</p>
               <p className="text-foreground-secondary mt-0.5">
-                The AI built your first site in the {aiBuild.style} style: {aiBuild.pages} pages{aiBuild.pictures ? ` and ${aiBuild.pictures} pictures` : ''}. Change anything in a draft below, or ask the AI to rewrite a page or a block.
+                {aiBuild.pictures
+                  ? t('siteBuilder.aiBuild.doneWithPictures', { style: aiBuild.style ?? '', pages: aiBuild.pages ?? '', pictures: aiBuild.pictures })
+                  : t('siteBuilder.aiBuild.done', { style: aiBuild.style ?? '', pages: aiBuild.pages ?? '' })}
               </p>
             </>
           )}
-          {aiBuild.status === 'running' && <p className="text-foreground-secondary">The AI is building your first site: {aiBuild.step ?? 'working'}…</p>}
-          {aiBuild.status === 'failed' && <p className="text-foreground-secondary">The AI could not finish your first site. Build one below with “Redesign my whole site with AI”, or start from a template.</p>}
+          {aiBuild.status === 'running' && <p className="text-foreground-secondary">{t('siteBuilder.aiBuild.running', { step: aiBuild.step ?? t('siteBuilder.aiBuild.working') })}</p>}
+          {aiBuild.status === 'failed' && <p className="text-foreground-secondary">{t('siteBuilder.aiBuild.failed')}</p>}
         </div>
       )}
       {started && !live && (
-        <p className="text-sm text-foreground-muted">Customers see the Block builder. Publishing here saves your Site builder pages; they reach customers when you make Site builder live.</p>
+        <p className="text-sm text-foreground-muted">{t('siteBuilder.customersSeeBlocks')}</p>
       )}
       {started && options ? (
         <SiteBuilderEditor

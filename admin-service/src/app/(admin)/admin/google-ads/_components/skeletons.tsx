@@ -1,36 +1,44 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingFacts, LoadingKpis, LoadingLines, LoadingSection, Sk } from '@/components/admin/kit/skeleton'
 import { RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { humanize } from '@/lib/google-ads/format'
 
-// Loading shapes for the Google Ads console tabs; server-safe so loading.tsx shares them.
+// Loading shapes for the Google Ads console tabs, and the labels they share with the loaded tabs; server-safe so loading.tsx shares them.
 
-export const GOOGLE_ADS_TAB_LABELS = [
-  'Overview',
-  'Campaigns',
-  'Ad groups & ads',
-  'Keywords & search terms',
-  'Products',
-  'Locations',
-  'Recommendations',
-  'Change history',
-  'Conversions',
-  'Experiments',
-  'Audiences',
-  'Sync status',
-  'Drafts',
-]
-const METRICS = ['Cost', 'Impr.', 'Clicks', 'CTR', 'Avg CPC', 'Conv.', 'Conv. value', 'ROAS']
-export const UPLOAD_LOG_COLUMNS = ['Queued', 'Order', 'Kind', 'Value', 'Click', 'Ads consent', 'Status', 'Detail']
-export const CONVERSION_ACTION_COLUMNS = ['Action', 'Type', 'Category', 'Counting', 'Goal', 'Status']
-export const CHANGE_LOG_COLUMNS = ['When', 'What', 'Result', 'By']
+type T = ReturnType<typeof useTranslations>
+
+const GOOGLE_ADS_TABS = ['overview', 'campaigns', 'adgroups', 'keywords', 'products', 'locations', 'recommendations', 'changes', 'conversions', 'experiments', 'audiences', 'sync', 'drafts']
+const METRICS = ['cost', 'impr', 'clicks', 'ctr', 'avgCpc', 'conv', 'convValue', 'roas']
+
+// i18n-keys: admin.marketing.googleAds.columns.*
+const cols = (t: T, keys: string[]) => keys.map(k => t(`googleAds.columns.${k}`))
+export const uploadLogColumns = (t: T) => cols(t, ['queued', 'order', 'kind', 'value', 'click', 'adsConsent', 'status', 'detail'])
+export const conversionActionColumns = (t: T) => cols(t, ['action', 'type', 'category', 'counting', 'goal', 'status'])
+export const changeLogColumns = (t: T) => cols(t, ['when', 'what', 'result', 'by'])
+// i18n-keys: admin.marketing.googleAds.tabs.*
+export const googleAdsTabLabels = (t: T) => GOOGLE_ADS_TABS.map(id => t(`googleAds.tabs.${id}`))
+
+/** Options for `d.toLocaleString('en-IN')`, for formatDate. */
+export const DATE_TIME: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+
+// Our own job and row statuses (not Google's codes): capitalised for badges, `statusInline` inside a sentence.
+// i18n-keys: admin.marketing.googleAds.status.*
+// i18n-keys: admin.marketing.googleAds.statusInline.*
+export function statusText(t: T, status: string | null | undefined, ns: 'status' | 'statusInline' = 'status') {
+  const key = `googleAds.${ns}.${String(status ?? '').replace(/_(\w)/g, (_, c) => c.toUpperCase())}`
+  if (status && t.has(key)) return t(key)
+  return ns === 'status' ? humanize(status) : String(status)
+}
 
 /** Preset buttons and the two date fields above the reports. */
 export function GoogleAdsRangeLoading() {
+  const t = useTranslations('admin.marketing')
   return (
     <div className="flex flex-wrap items-center gap-2">
       <RangeLoading />
       <div className="flex items-center gap-2 text-xs text-foreground-muted">
         <Sk className="h-control w-36 rounded-lg" />
-        to
+        {t('googleAds.page.rangeTo')}
         <Sk className="h-control w-36 rounded-lg" />
       </div>
     </div>
@@ -39,89 +47,93 @@ export function GoogleAdsRangeLoading() {
 
 /** Overview > Alerts card while its rules load. */
 export function AdsAlertsLoading() {
+  const t = useTranslations('admin.marketing')
   return (
-    <LoadingSection title="Alerts">
+    <LoadingSection title={t('googleAds.sections.alerts')}>
       <LoadingLines lines={2} />
     </LoadingSection>
   )
 }
 
 export function GoogleAdsTabLoading({ tab }: { tab: string }) {
+  const t = useTranslations('admin.marketing')
+  const c = (...keys: string[]) => cols(t, keys)
+  const metrics = c(...METRICS)
   switch (tab) {
     case 'campaigns':
-      return <TableSectionLoading title="Campaigns" columns={['Campaign', 'Status', 'Type', 'Budget', 'Bid strategy', ...METRICS]} numeric={['Budget', ...METRICS]} />
+      return <TableSectionLoading title={t('googleAds.sections.campaigns')} columns={[...c('campaign', 'status', 'type', 'budget', 'bidStrategy'), ...metrics]} numeric={[...c('budget'), ...metrics]} />
     case 'adgroups':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Ad groups" columns={['Ad group', 'Campaign', 'Status', 'Max CPC', ...METRICS]} numeric={['Max CPC', ...METRICS]} />
-          <TableSectionLoading title="Ads" columns={['Ad', 'Status', 'Policy', ...METRICS.slice(0, 6)]} numeric={METRICS} />
+          <TableSectionLoading title={t('googleAds.sections.adGroups')} columns={[...c('adGroup', 'campaign', 'status', 'maxCpc'), ...metrics]} numeric={[...c('maxCpc'), ...metrics]} />
+          <TableSectionLoading title={t('googleAds.sections.ads')} columns={[...c('ad', 'status', 'policy'), ...metrics.slice(0, 6)]} numeric={metrics} />
         </div>
       )
     case 'keywords':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Search terms" columns={['Search term', 'Matched keyword', ...METRICS]} numeric={METRICS} />
-          <TableSectionLoading title="Keywords" columns={['Keyword', 'Match', 'Ad group', 'QS', ...METRICS]} numeric={['QS', ...METRICS]} />
+          <TableSectionLoading title={t('googleAds.sections.searchTerms')} columns={[...c('searchTerm', 'matchedKeyword'), ...metrics]} numeric={metrics} />
+          <TableSectionLoading title={t('googleAds.sections.keywords')} columns={[...c('keyword', 'match', 'adGroup', 'qs'), ...metrics]} numeric={[...c('qs'), ...metrics]} />
         </div>
       )
     case 'products':
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Spend on out-of-stock items', 'Spend on loss-making items', 'Flagged items']} />
-          <TableSectionLoading title="Shopping items" columns={['Item', 'Stock', 'Price', 'Unit margin', ...METRICS]} numeric={['Stock', 'Price', 'Unit margin', ...METRICS]} />
-          <LoadingSection title="Best sellers Google isn't showing" lines={4} />
+          <LoadingKpis labels={[t('googleAds.kpi.outOfStockSpend'), t('googleAds.kpi.lossSpend'), t('googleAds.kpi.flaggedItems')]} />
+          <TableSectionLoading title={t('googleAds.sections.shoppingItems')} columns={[...c('item', 'stock', 'price', 'unitMargin'), ...metrics]} numeric={[...c('stock', 'price', 'unitMargin'), ...metrics]} />
+          <LoadingSection title={t('googleAds.sections.bestSellersMissing')} lines={4} />
         </div>
       )
     case 'locations':
-      return <TableSectionLoading title="Locations" columns={['Location', ...METRICS]} numeric={METRICS} />
+      return <TableSectionLoading title={t('googleAds.sections.locations')} columns={[...c('location'), ...metrics]} numeric={metrics} />
     case 'recommendations':
-      return <TableSectionLoading title="Recommendations" columns={['Recommendation', 'Campaign', 'Extra clicks', 'Extra conv.', 'Extra cost', 'Profit effect (ours)', 'Stock']} numeric={['Extra clicks', 'Extra conv.', 'Extra cost', 'Profit effect (ours)']} />
+      return <TableSectionLoading title={t('googleAds.sections.recommendations')} columns={c('recommendation', 'campaign', 'extraClicks', 'extraConv', 'extraCost', 'profitEffect', 'stock')} numeric={c('extraClicks', 'extraConv', 'extraCost', 'profitEffect')} />
     case 'changes':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Changes made here" columns={CHANGE_LOG_COLUMNS} rows={4} />
-          <TableSectionLoading title="Change history (last 14 days)" columns={['When', 'What', 'Campaign', 'Fields', 'By']} />
+          <TableSectionLoading title={t('googleAds.sections.changesHere')} columns={changeLogColumns(t)} rows={4} />
+          <TableSectionLoading title={t('googleAds.sections.changeHistory')} columns={c('when', 'what', 'campaign', 'fields', 'by')} />
         </div>
       )
     case 'conversions':
       return (
         <div className="space-y-5">
-          <LoadingSection title="Server-side purchases" lines={5} />
-          <LoadingKpis labels={['Uploaded', 'Pending', 'Failed', 'Skipped']} />
-          <TableSectionLoading title="Conversion actions in Google Ads" columns={CONVERSION_ACTION_COLUMNS} rows={3} />
-          <LoadingSection title="Google Ads import summary" lines={3} />
-          <TableSectionLoading title="Upload log" columns={UPLOAD_LOG_COLUMNS} numeric={['Value']} />
+          <LoadingSection title={t('googleAds.sections.serverPurchases')} lines={5} />
+          <LoadingKpis labels={[t('googleAds.status.uploaded'), t('googleAds.status.pending'), t('googleAds.status.failed'), t('googleAds.status.skipped')]} />
+          <TableSectionLoading title={t('googleAds.sections.conversionActions')} columns={conversionActionColumns(t)} rows={3} />
+          <LoadingSection title={t('googleAds.sections.importSummary')} lines={3} />
+          <TableSectionLoading title={t('googleAds.sections.uploadLog')} columns={uploadLogColumns(t)} numeric={c('value')} />
         </div>
       )
     case 'experiments':
       return (
         <div className="space-y-5">
-          <LoadingSection title="Experiments" lines={3} />
-          <LoadingSection title="New experiment" lines={4} />
+          <LoadingSection title={t('googleAds.sections.experiments')} lines={3} />
+          <LoadingSection title={t('googleAds.sections.newExperiment')} lines={4} />
         </div>
       )
     case 'audiences':
-      return <TableSectionLoading title="Customer Match audiences" columns={['List', 'On', 'In segment', 'Uploaded', 'Google size (Search / Display)', 'Match rate', 'Last refresh']} numeric={['In segment', 'Uploaded', 'Google size (Search / Display)', 'Match rate']} />
+      return <TableSectionLoading title={t('googleAds.sections.audiences')} columns={c('list', 'on', 'inSegment', 'uploaded', 'googleSize', 'matchRate', 'lastRefresh')} numeric={c('inSegment', 'uploaded', 'googleSize', 'matchRate')} />
     case 'sync':
-      return <TableSectionLoading title="Sync history" columns={['Started', 'Mode', 'Status', 'Dates', 'Rows', 'Errors']} />
+      return <TableSectionLoading title={t('googleAds.sections.syncHistory')} columns={c('started', 'mode', 'status', 'dates', 'rows', 'errors')} />
     default:
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Spend', 'Impressions', 'Clicks', 'CTR', 'Avg CPC', 'Conversions', 'Conv. value', 'ROAS (Google)', 'Cost / conv.', 'Optimization score']} />
+          <LoadingKpis labels={['spend', 'impressions', 'clicks', 'ctr', 'avgCpc', 'conversions', 'convValue', 'roasGoogle', 'costPerConv', 'optimizationScore'].map(k => t(`googleAds.kpi.${k}`))} />
           <AdsAlertsLoading />
-          <LoadingSection title="Our orders from Google Ads">
-            <LoadingKpis labels={['Orders', 'Net revenue', 'True ROAS', 'Gross profit', 'POAS', 'Profit after ads']} />
+          <LoadingSection title={t('googleAds.sections.ordersFromAds')}>
+            <LoadingKpis labels={['orders', 'netRevenue', 'trueRoas', 'grossProfit', 'poas', 'profitAfterAds'].map(k => t(`googleAds.kpi.${k}`))} />
           </LoadingSection>
-          <LoadingChart title="Trend" />
+          <LoadingChart title={t('googleAds.sections.trend')} />
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <LoadingSection title="By network">
+            <LoadingSection title={t('googleAds.sections.byNetwork')}>
               <Sk className="mx-auto h-36 w-36 rounded-full" />
             </LoadingSection>
-            <LoadingSection title="By device">
+            <LoadingSection title={t('googleAds.sections.byDevice')}>
               <Sk className="mx-auto h-36 w-36 rounded-full" />
             </LoadingSection>
-            <LoadingSection title="Account health">
-              <LoadingFacts labels={['Optimization score', 'Disapproved ads', 'Ads with policy issues', 'Last sync']} />
+            <LoadingSection title={t('googleAds.sections.accountHealth')}>
+              <LoadingFacts labels={['optimizationScore', 'disapprovedAds', 'adsWithPolicyIssues', 'lastSync'].map(k => t(`googleAds.kpi.${k}`))} />
             </LoadingSection>
           </div>
         </div>

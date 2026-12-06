@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
-import { TenantStatus, inr, inrHr } from '../cells'
+import { TenantStatus, dateIN, inr, inrHr } from '../cells'
 import { apiServices, instanceStateLabel, isDeployed, plannedPlacement, type DetailSection } from './labels'
 
 function Tile({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
@@ -18,77 +19,87 @@ const cap = (s: string | null | undefined) => (s ? s.charAt(0).toUpperCase() + s
 /** The numbers that belong to this detail page only, two tiles a row on a phone. */
 export default function KpiStrip({ d, section }: { d: TenantDetailData; section: DetailSection }) {
   const { t, job, cost, row, fleet, fleetKnown, serversRunning } = d
+  const tr = useTranslations('controller.console')
+  const locale = useLocale()
+  // i18n-keys: controller.console.tenantDetail.billingInterval.*
+  // i18n-keys: controller.console.tenantDetail.subscriptionStatus.*
+  // i18n-keys: controller.console.tenantDetail.jobState.*
+  // i18n-keys: controller.console.tenantDetail.reviewState.*
+  // i18n-keys: controller.console.tenantDetail.instanceState.*
+  const word = (group: 'billingInterval' | 'subscriptionStatus' | 'jobState' | 'reviewState', v: string | null | undefined) =>
+    v && tr.has(`tenantDetail.${group}.${v}`) ? tr(`tenantDetail.${group}.${v}`) : cap(v)
+  const stateKey = `tenantDetail.instanceState.${t.instance_state}`
   const status = <TenantStatus status={t.status} />
   const statusSub =
     job && (job.status === 'running' || job.status === 'pending')
-      ? `Provisioning: ${job.step}`
+      ? tr('tenantDetail.kpi.provisioningStep', { step: job.step })
       : job?.status === 'failed'
-        ? `Failed at ${job.step}`
+        ? tr('tenantDetail.kpi.failedAt', { step: job.step })
         : isDeployed(t)
-          ? `Instance ${t.instance_state}`
-          : instanceStateLabel(t, job)
+          ? tr('tenantDetail.kpi.instanceIs', { state: tr.has(stateKey) ? tr(stateKey).toLowerCase() : t.instance_state })
+          : instanceStateLabel(t, job, tr)
 
   if (!d.isStore) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        <Tile label="Status" value={status} sub="API workspace" />
-        <Tile label="Services" value={<span className="text-sm">{apiServices(t)}</span>} sub={d.kycPending ? 'Review pending' : undefined} />
-        <Tile label="Wallet" value={inr(row?.wallet_balance, 2)} />
-        <Tile label="Created" value={<span className="text-sm">{new Date(t.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>} />
+        <Tile label={tr('tenantDetail.kpi.status')} value={status} sub={tr('tenantDetail.kpi.apiWorkspace')} />
+        <Tile label={tr('tenantDetail.kpi.services')} value={<span className="text-sm">{apiServices(t, tr)}</span>} sub={d.kycPending ? tr('tenantDetail.kpi.reviewPending') : undefined} />
+        <Tile label={tr('tenantDetail.kpi.wallet')} value={inr(row?.wallet_balance, 2)} />
+        <Tile label={tr('tenantDetail.kpi.created')} value={<span className="text-sm">{dateIN(t.created_at, locale)}</span>} />
       </div>
     )
   }
 
   let servers: ReactNode = '—'
-  let serversSub: ReactNode = 'Read from the cluster'
+  let serversSub: ReactNode = tr('tenantDetail.kpi.readFromCluster')
   const platform = fleet?.platform
   if (platform) {
     // Jeffi Stores runs on the platform core, in its own namespace: nodes, not a store's servers.
-    servers = `${platform.nodes} node${platform.nodes === 1 ? '' : 's'}`
-    serversSub = fleet?.pods.total ? `Platform core · ${fleet.pods.ready}/${fleet.pods.total} pods ready` : 'Platform core'
+    servers = tr('tenantDetail.kpi.nodes', { count: platform.nodes })
+    serversSub = fleet?.pods.total ? tr('tenantDetail.kpi.coreReady', { ready: fleet.pods.ready, total: fleet.pods.total }) : tr('tenantDetail.kpi.platformCore')
   } else if (!isDeployed(t) && !fleet?.servers.length) {
-    servers = t.status === 'terminated' ? 'Removed' : 'None yet'
-    serversSub = plannedPlacement(t, d.spec)
+    servers = t.status === 'terminated' ? tr('tenantDetail.kpi.removed') : tr('tenantDetail.kpi.noneYet')
+    serversSub = plannedPlacement(t, d.spec, tr)
   } else if (fleetKnown) {
-    const pods = fleet?.pods.total ? `${fleet.pods.ready}/${fleet.pods.total} pods ready` : 'No pods'
+    const pods = fleet?.pods.total ? tr('tenantDetail.kpi.podsReady', { ready: fleet.pods.ready, total: fleet.pods.total }) : tr('tenantDetail.kpi.noPods')
     if (fleet?.placement === 'pool') {
-      servers = 'Shared pool'
+      servers = tr('tenantDetail.kpi.sharedPool')
       serversSub = pods
     } else {
-      servers = `${serversRunning ?? 0} running`
-      serversSub = fleet?.placement === 'dedicated' ? `Own server · ${pods}` : pods
+      servers = tr('tenantDetail.kpi.runningCount', { count: serversRunning ?? 0 })
+      serversSub = fleet?.placement === 'dedicated' ? tr('tenantDetail.kpi.ownServer', { pods }) : pods
     }
   }
 
   const price = row?.price_inr_month ?? cost.priceMonth
   // Real bills are known (Jeffi Stores): show what it costs, and label the plan fee as what it is charged.
   const actual = cost.actualMtd != null
-  const priceLabel = actual ? 'Plan fee / mo' : 'Price / mo'
-  const actualMtd = <Tile key="a" label="Actual cost" value={inr(cost.actualMtd)} sub={`month to date · ${inr(cost.actualMonth)} projected`} />
+  const priceLabel = actual ? tr('tenantDetail.kpi.planFeeMonth') : tr('tenantDetail.kpi.priceMonth')
+  const actualMtd = <Tile key="a" label={tr('tenantDetail.kpi.actualCost')} value={inr(cost.actualMtd)} sub={tr('tenantDetail.kpi.mtdProjected', { amount: inr(cost.actualMonth) })} />
   const tiles: Record<DetailSection, ReactNode[]> = {
     store: [
-      <Tile key="s" label="Status" value={status} sub={statusSub} />,
-      <Tile key="p" label="Plan" value={cap(t.plan)} sub={`${cap(t.billing_interval)} · ${cap(t.subscription_status)}`} />,
+      <Tile key="s" label={tr('tenantDetail.kpi.status')} value={status} sub={statusSub} />,
+      <Tile key="p" label={tr('tenantDetail.kpi.plan')} value={cap(t.plan)} sub={`${word('billingInterval', t.billing_interval)} · ${word('subscriptionStatus', t.subscription_status)}`} />,
       <Tile key="pr" label={priceLabel} value={price == null ? '—' : inr(price)} />,
-      actual ? actualMtd : <Tile key="m" label="This month" value={cost.mtdEstimate == null ? '—' : inr(cost.mtdEstimate)} sub="Infra so far, estimate" />,
+      actual ? actualMtd : <Tile key="m" label={tr('tenantDetail.kpi.thisMonth')} value={cost.mtdEstimate == null ? '—' : inr(cost.mtdEstimate)} sub={tr('tenantDetail.kpi.infraEstimate')} />,
     ],
     instance: [
-      <Tile key="sv" label="Servers" value={servers} sub={serversSub} />,
-      <Tile key="pd" label="Pods" value={!fleetKnown ? '—' : fleet?.pods.total ? `${fleet.pods.ready}/${fleet.pods.total}` : 'None'} sub="Ready / total" />,
-      actual ? actualMtd : <Tile key="aws" label="AWS / mo" value={inr(cost.awsMonth)} />,
-      actual ? <Tile key="am" label="Projected / mo" value={inr(cost.actualMonth)} sub="Actual cost, at this month's pace" /> : <Tile key="r" label="Infra rate" value={inrHr(cost.priceHour)} sub={cost.priceHour == null ? 'No compute applied' : undefined} />,
+      <Tile key="sv" label={tr('tenantDetail.kpi.servers')} value={servers} sub={serversSub} />,
+      <Tile key="pd" label={tr('tenantDetail.kpi.pods')} value={!fleetKnown ? '—' : fleet?.pods.total ? `${fleet.pods.ready}/${fleet.pods.total}` : tr('tenantDetail.kpi.none')} sub={tr('tenantDetail.kpi.readyTotal')} />,
+      actual ? actualMtd : <Tile key="aws" label={tr('tenantDetail.kpi.awsMonth')} value={inr(cost.awsMonth)} />,
+      actual ? <Tile key="am" label={tr('tenantDetail.kpi.projectedMonth')} value={inr(cost.actualMonth)} sub={tr('tenantDetail.kpi.atThisPace')} /> : <Tile key="r" label={tr('tenantDetail.kpi.infraRate')} value={inrHr(cost.priceHour)} sub={cost.priceHour == null ? tr('tenantDetail.kpi.noCompute') : undefined} />,
     ],
     status: [
-      <Tile key="s" label="Status" value={status} sub={statusSub} />,
-      <Tile key="sv" label="Serving" value={!fleetKnown ? '—' : fleet?.pods.total ? `${fleet.pods.ready}/${fleet.pods.total} pods` : 'No pods'} />,
-      <Tile key="j" label="Provisioning" value={cap(job?.status)} sub={job?.step ? cap(job.step) : undefined} />,
-      <Tile key="k" label="Review" value={d.kycPending ? 'Pending' : cap(d.kyc?.status)} />,
+      <Tile key="s" label={tr('tenantDetail.kpi.status')} value={status} sub={statusSub} />,
+      <Tile key="sv" label={tr('tenantDetail.kpi.serving')} value={!fleetKnown ? '—' : fleet?.pods.total ? tr('tenantDetail.kpi.podCount', { ready: fleet.pods.ready, total: fleet.pods.total }) : tr('tenantDetail.kpi.noPods')} />,
+      <Tile key="j" label={tr('tenantDetail.kpi.provisioning')} value={word('jobState', job?.status)} sub={job?.step ? cap(job.step) : undefined} />,
+      <Tile key="k" label={tr('tenantDetail.kpi.review')} value={d.kycPending ? tr('tenantDetail.kpi.pending') : word('reviewState', d.kyc?.status)} />,
     ],
     billing: [
       <Tile key="pr" label={priceLabel} value={price == null ? '—' : inr(price)} />,
-      actual ? <Tile key="am" label="Actual / mo" value={inr(cost.actualMonth)} sub={`${inr(cost.actualMtd)} so far`} /> : <Tile key="aws" label="AWS / mo" value={inr(cost.awsMonth)} />,
-      <Tile key="mg" label="Margin / mo" value={inr(cost.marginMonth)} />,
-      <Tile key="w" label="Wallet" value={inr(row?.wallet_balance, 2)} />,
+      actual ? <Tile key="am" label={tr('tenantDetail.kpi.actualMonth')} value={inr(cost.actualMonth)} sub={tr('tenantDetail.kpi.soFar', { amount: inr(cost.actualMtd) })} /> : <Tile key="aws" label={tr('tenantDetail.kpi.awsMonth')} value={inr(cost.awsMonth)} />,
+      <Tile key="mg" label={tr('tenantDetail.kpi.marginMonth')} value={inr(cost.marginMonth)} />,
+      <Tile key="w" label={tr('tenantDetail.kpi.wallet')} value={inr(row?.wallet_balance, 2)} />,
     ],
   }
   return <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">{tiles[section]}</div>

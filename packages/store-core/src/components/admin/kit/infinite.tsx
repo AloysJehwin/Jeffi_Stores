@@ -2,8 +2,11 @@
 
 import { memo, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { useAgentChanges } from '@/lib/client/agent-events'
+import { useKitWord } from './dialog'
+import { kitWordId } from './word-id'
 
 // Infinite lists. Three sources, one footer:
 // - useInfiniteList: client fetch of page N from an API (page/limit or offset), appended on scroll.
@@ -36,8 +39,11 @@ function scrollRoot(el: HTMLElement): HTMLElement | null {
 const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
 /** Sentinel + "Load more" fallback + "Showing X of Y", loading and error rows. */
-export function InfiniteFooter({ shown, control, noun = 'rows', className = '' }: { shown: number; control: InfiniteControl; noun?: string; className?: string }) {
+// i18n-keys: admin.kit.infinite.*
+export function InfiniteFooter({ shown, control, noun, className = '' }: { shown: number; control: InfiniteControl; noun?: string; className?: string }) {
   const { total, hasMore, loadingMore, error, loadMore, retry, href, auto = true } = control
+  const word = useKitWord()
+  const all = useTranslations(undefined)
   const ref = useRef<HTMLDivElement | null>(null)
   const [visible, setVisible] = useState(false)
   // Observed against the list's own scroller: against the viewport, a scrolling <main> clips the
@@ -57,19 +63,23 @@ export function InfiniteFooter({ shown, control, noun = 'rows', className = '' }
 
   if (!shown && !hasMore && !error) return null
   const of = total != null && total >= shown ? total : null
+  const rowsNoun = noun ?? word('infinite.rows', 'rows')
+  const loadMoreLabel = word('infinite.loadMore', 'Load more')
+  const showingId = kitWordId(all, of == null ? 'infinite.showing' : 'infinite.showingOf')
+  const strong = (c: ReactNode) => <span className="font-medium text-foreground">{c}</span>
   return (
     <div className={`px-1 pt-3 text-xs text-foreground-muted ${className}`}>
       {error ? (
         <div role="alert" className="flex items-center justify-center gap-2 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-red-600 dark:text-red-400">
           <span>{error}</span>
           <button type="button" onClick={retry ?? loadMore} className="control-xs border border-red-500/40 hover:bg-red-500/10">
-            Retry
+            {word('infinite.retry', 'Retry')}
           </button>
         </div>
       ) : loadingMore ? (
         <div className="flex items-center justify-center gap-2 py-2" aria-live="polite">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Loading more...
+          {word('infinite.loadingMore', 'Loading more...')}
         </div>
       ) : hasMore ? (
         <div className="flex justify-center py-1">
@@ -84,11 +94,11 @@ export function InfiniteFooter({ shown, control, noun = 'rows', className = '' }
               }}
               className="control-sm max-md:h-11 border border-border-default text-foreground-secondary hover:bg-surface-secondary"
             >
-              Load more
+              {loadMoreLabel}
             </a>
           ) : (
             <button type="button" onClick={loadMore} className="control-sm max-md:h-11 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              Load more
+              {loadMoreLabel}
             </button>
           )}
         </div>
@@ -96,14 +106,14 @@ export function InfiniteFooter({ shown, control, noun = 'rows', className = '' }
       <div ref={ref} aria-hidden className="h-px" />
       {shown > 0 && (
         <p className="pt-1 text-center tabular-nums">
-          Showing <span className="font-medium text-foreground">{shown}</span>
-          {of != null && (
+          {showingId ? (
+            all.rich(showingId, { shown, total: of ?? 0, noun: rowsNoun, n: strong })
+          ) : (
             <>
-              {' '}
-              of <span className="font-medium text-foreground">{of}</span>
+              Showing {strong(shown)}
+              {of != null && <> of {strong(of)}</>} {rowsNoun}
             </>
-          )}{' '}
-          {noun}
+          )}
         </p>
       )}
     </div>
@@ -145,6 +155,9 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
   const pageRef = useRef(0)
   const busy = useRef(false)
   const ctl = useRef<AbortController | null>(null)
+  const word = useKitWord()
+  const wordRef = useRef(word)
+  wordRef.current = word
 
   const run = useCallback(
     async (page: number) => {
@@ -171,7 +184,7 @@ export function useInfiniteList<T>({ key, pageSize, fetchPage, getKey }: { key: 
         setHasMore(res.hasMore ?? (t != null ? (page - 1) * pageSize + res.rows.length < t : res.rows.length >= pageSize))
       } catch (e) {
         if (c.signal.aborted) return
-        setError(e instanceof Error && e.message ? e.message : 'Failed to load')
+        setError(e instanceof Error && e.message ? e.message : wordRef.current('infinite.failed', 'Failed to load'))
         if (page === 1) setRowsState([])
       } finally {
         if (!c.signal.aborted) {
@@ -325,6 +338,9 @@ export function useServerPages<T>({ rows, page, total, rowKey, pageHref, param =
 
   const live = useRef({ s, hasMore, next, loadPage, nextHref })
   live.current = { s, hasMore, next, loadPage, nextHref }
+  const word = useKitWord()
+  const wordRef = useRef(word)
+  wordRef.current = word
   const inflight = useRef<string | null>(null)
   const loadMore = useCallback(() => {
     const { s, hasMore, next, loadPage, nextHref } = live.current
@@ -348,7 +364,7 @@ export function useServerPages<T>({ rows, page, total, rowKey, pageHref, param =
       })
       .catch(e => {
         if (inflight.current === tag) inflight.current = null
-        setState(x => (mine(x) ? { ...x, loading: false, error: e instanceof Error && e.message ? e.message : 'Failed to load' } : x))
+        setState(x => (mine(x) ? { ...x, loading: false, error: e instanceof Error && e.message ? e.message : wordRef.current('infinite.failed', 'Failed to load') } : x))
       })
   }, [router])
 

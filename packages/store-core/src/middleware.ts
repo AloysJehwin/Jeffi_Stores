@@ -21,6 +21,8 @@ import { currentTraceId } from './lib/shared/otel'
 import { clientCertFromProxy, TRAEFIK_CERT_HEADER, TRAEFIK_CERT_INFO_HEADER } from './lib/tenancy/edge-client-cert'
 import { GATEWAY_HEADER } from '@jeffi/service-auth'
 import type { PageKey } from '@jeffi/site-blocks'
+import { LOCALE_HEADER, PATH_HEADER, isLocalizablePath } from '@jeffi/i18n'
+import { storefrontLocale, type StorefrontLocale } from './lib/i18n/middleware-locale'
 
 // Same rule as admin-principal's normaliseCertSerial (kept inline: that module is loaded lazily): lowercase hex, no leading zeros.
 const normaliseCertSerial = (raw: string | null | undefined): string | null => {
@@ -154,14 +156,24 @@ const VAULT_BLOCKED_STATIC_RE = /\.(?:mp4|webm|pdf)$/i
 
 // Every response carries the request's trace id: quote it to find the request's logs/trace in Coroot.
 export async function middleware(request: NextRequest) {
-  const response = await handle(request)
+  // Storefront language prefix: everything below sees the path without it.
+  const i18n = await storefrontLocale(request, pinnedHost(resolveTrustedHost(request)))
+  if (i18n?.redirectTo) {
+    const redirect = NextResponse.redirect(buildRedirectUrl(request, i18n.redirectTo), 307)
+    redirect.headers.set('Cache-Control', 'no-store')
+    redirect.headers.set('Vary', 'Cookie')
+    return addSecurityHeaders(redirect)
+  }
+  const routed = i18n?.request ?? request
+  const handled = await handle(routed, i18n)
+  const response = i18n && handled ? i18n.finish(handled) : handled
   // Next hands the route its copy of the body before the upload ends (finalize() not awaited), so bytes arriving
   // in between are lost. Reading our copy to the end makes the route's copy complete before we return.
   if (request.body && !request.bodyUsed) await request.arrayBuffer().catch(() => {})
   const traceId = currentTraceId()
   if (traceId && response) response.headers.set('x-trace-id', traceId)
-  if (response) allowPreviewFraming(request, response)
-  if (response) allowDeviceAccess(request, response)
+  if (response) allowPreviewFraming(routed, response)
+  if (response) allowDeviceAccess(routed, response)
   return response
 }
 
@@ -176,7 +188,7 @@ function allowDeviceAccess(request: NextRequest, response: NextResponse) {
   if (onAdmin || under('/staff')) response.headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()')
 }
 
-async function handle(request: NextRequest) {
+async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
   const hostname = pinnedHost(resolveTrustedHost(request))
   const pathname = request.nextUrl.pathname
 
@@ -255,6 +267,11 @@ async function handle(request: NextRequest) {
   const stripped = new Headers(request.headers)
   stripped.delete('x-user-id')
   stripped.delete('x-username')
+  // Only the URL prefix (or the visitor's cookie on API calls) says which language this request is in.
+  stripped.delete(LOCALE_HEADER)
+  stripped.delete(PATH_HEADER)
+  if (i18n?.locale) stripped.set(LOCALE_HEADER, i18n.locale)
+  if (i18n && isLocalizablePath(i18n.path)) stripped.set(PATH_HEADER, i18n.path)
   stripped.delete('x-user-role')
   stripped.delete('x-user-scopes')
   stripped.delete('x-service-account-id')

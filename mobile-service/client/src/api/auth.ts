@@ -1,4 +1,5 @@
 import { api, APP_USER_AGENT, BASE_URL, getAuthPortal } from './client'
+import { getTranslations } from '../i18n'
 import type { User } from '../types'
 
 export async function sendOtp(email: string): Promise<void> {
@@ -129,13 +130,14 @@ export async function googleComplete(payload: {
 export async function googleSignInIdToken(): Promise<string | null> {
   const { GoogleSignin, statusCodes } = await import('@react-native-google-signin/google-signin')
   GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID })
+  const tr = getTranslations('mobile.auth')
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true })
     // Always offer the account picker, like the web popup.
     await GoogleSignin.signOut().catch(() => null)
     const res = await GoogleSignin.signIn()
     if (res.type !== 'success') return null
-    if (!res.data.idToken) throw new Error('Google sign-in failed')
+    if (!res.data.idToken) throw new Error(tr('errors.googleFailed'))
     return res.data.idToken
   } catch (err: any) {
     if (err?.code === statusCodes.SIGN_IN_CANCELLED || err?.code === statusCodes.IN_PROGRESS) return null
@@ -143,7 +145,7 @@ export async function googleSignInIdToken(): Promise<string | null> {
     // Services) are ours to fix, not the customer's: point them at the other ways in.
     const code = String(err?.code ?? '')
     if (code === '10' || code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE || /DEVELOPER_ERROR/.test(String(err?.message ?? '')))
-      throw new Error("Google sign-in isn't available right now — use your mobile number or email instead.")
+      throw new Error(tr('errors.googleUnavailable'))
     throw err
   }
 }

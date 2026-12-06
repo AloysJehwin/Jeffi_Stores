@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Bot, Headset, LogOut } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -13,14 +14,9 @@ import { useSupportChat } from '@/components/chat/useSupportChat'
 import { useVisitorPresence } from '@/components/chat/useVisitorPresence'
 import { isActive, isSupportLanguage, type SupportMessage } from '@/lib/support/types'
 
-const STARTERS = [
-  { label: 'Where is my order?', text: 'Where is my order?' },
-  { label: 'Cancel an order', text: 'I want to cancel an order' },
-  { label: 'Return or refund', text: 'I want to return an item' },
-  { label: 'Change delivery address', text: 'I need to change the delivery address on my order' },
-  { label: 'Payment issue', text: 'I have a problem with a payment' },
-  { label: 'Talk to a person', text: 'I would like to talk to a person' },
-]
+// Each sends its `text` as the shopper's own message; the chat translates it for staff.
+// i18n-keys: storefront.support.starters.*
+const STARTERS = ['order', 'cancel', 'refund', 'address', 'payment', 'person']
 
 const browserLang = () => {
   const l = typeof navigator !== 'undefined' ? navigator.language?.slice(0, 2) : null
@@ -31,7 +27,9 @@ const browserLang = () => {
 export default function SupportChat({ portalHeader }: { portalHeader?: string } = {}) {
   const portal = portalHeader === 'business' ? 'business' : null
   const headers: Record<string, string> = portal ? { 'X-Auth-Portal': 'business' } : {}
-  const storeName = useStoreConfig().identity.name || 'Support'
+  const t = useTranslations('storefront.support')
+  const locale = useLocale()
+  const storeName = useStoreConfig().identity.name || t('fallbackName')
   const { showToast } = useToast()
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [booting, setBooting] = useState(true)
@@ -71,25 +69,26 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json', ...headers },
-          body: JSON.stringify({ lang: browserLang() }),
+          // The language chosen on the page wins; on English, the browser's as before.
+          body: JSON.stringify({ lang: locale !== 'en' && isSupportLanguage(locale) ? locale : browserLang() }),
         })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok || !d.session?.id) throw new Error(d?.error || 'Could not start the chat')
+        if (!r.ok || !d.session?.id) throw new Error(d?.error || t('startFailed'))
         queued.current = { text: first, attachments: [] }
         setSessionId(d.session.id)
       } catch (e) {
-        showToast(e instanceof Error ? e.message : 'Could not start the chat', 'error')
+        showToast(e instanceof Error ? e.message : t('startFailed'), 'error')
       } finally {
         setStarting(false)
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [starting]
+    [starting, t, locale]
   )
 
-  const say = (t: string, attachments: ReadyAttachment[] = []) => {
-    if (!sessionId || s?.status === 'closed') return start(t)
-    chat.send(t, attachments)
+  const say = (message: string, attachments: ReadyAttachment[] = []) => {
+    if (!sessionId || s?.status === 'closed') return start(message)
+    chat.send(message, attachments)
   }
 
   const endChat = async () => {
@@ -108,7 +107,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
     try {
       await chat.decide(actionId, d)
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not do that', 'error')
+      showToast(e instanceof Error ? e.message : t('actionFailed'), 'error')
     }
   }
 
@@ -116,7 +115,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
   const agentName = human ? s?.adminName : null
   const agentOnline = human && isActive(s?.adminLastSeenAt)
   const closed = s?.status === 'closed'
-  const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? 'Assistant is typing' : `${chat.typing.name || 'Agent'} is typing`) : null
+  const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? t('assistantTyping') : t('nameTyping', { name: chat.typing.name || t('agent') })) : null
 
   const isMine = useCallback((m: SupportMessage) => m.sender === 'customer', [])
   const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.senderName), [])
@@ -127,23 +126,23 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
     <div className="flex items-center gap-2.5 px-3 sm:px-4 py-2.5 bg-primary-500 text-white">
       <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">{human ? <Headset className="w-[18px] h-[18px]" /> : <Bot className="w-[18px] h-[18px]" />}</div>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-sm leading-tight truncate">{agentName || (human ? `${storeName} Support` : `${storeName} Assistant`)}</p>
+        <p className="font-semibold text-sm leading-tight truncate">{agentName || (human ? t('teamName', { store: storeName }) : t('assistantName', { store: storeName }))}</p>
         <p className="text-white/75 text-[11px] leading-tight truncate">
           {closed
-            ? 'Chat ended'
+            ? t('ended')
             : human
               ? agentName
                 ? agentOnline
-                  ? 'Online'
-                  : `${storeName} Support`
-                : 'A support specialist will join shortly'
-              : 'Replies instantly · a person can join anytime'}
+                  ? t('online')
+                  : t('teamName', { store: storeName })
+                : t('joiningSoon')
+              : t('instant')}
           {s?.ticket ? ` · ${s.ticket}` : ''}
         </p>
       </div>
       {sessionId && !closed && <LanguagePicker tone="onPrimary" value={s?.customerLang ?? browserLang() ?? 'en'} onChange={chat.setLanguage} />}
       {sessionId && !closed && (
-        <button type="button" onClick={() => setConfirmEnd(true)} title="End chat" aria-label="End chat" className="h-8 w-8 rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">
+        <button type="button" onClick={() => setConfirmEnd(true)} title={t('endChat')} aria-label={t('endChat')} className="h-8 w-8 rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">
           <LogOut className="w-4 h-4" />
         </button>
       )}
@@ -156,21 +155,21 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
         <Bot className="w-6 h-6" />
       </div>
       <div>
-        <p className="font-semibold text-foreground">Hi! How can we help?</p>
+        <p className="font-semibold text-foreground">{t('welcome')}</p>
         <p className="text-xs text-foreground-muted mt-1 max-w-xs">
-          Our assistant can track, cancel or return orders, change a delivery address and answer questions right away. Ask for a person anytime.
+          {t('welcomeBody')}
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-1.5 max-w-sm">
         {STARTERS.map(c => (
           <button
-            key={c.label}
+            key={c}
             type="button"
             disabled={starting}
-            onClick={() => say(c.text)}
+            onClick={() => say(t(`starters.${c}.text`))}
             className="px-3 py-1.5 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 hover:bg-primary-100 dark:hover:bg-primary-900/40 disabled:opacity-60"
           >
-            {c.label}
+            {t(`starters.${c}.label`)}
           </button>
         ))}
       </div>
@@ -194,7 +193,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
             upload={sessionId && !closed ? chat.upload : undefined}
             onTyping={sessionId && !closed ? chat.notifyTyping : undefined}
             disabled={booting || starting}
-            placeholder={closed ? 'Start a new chat…' : 'Type your message'}
+            placeholder={closed ? t('newChat') : t('typeMessage')}
           />
         }
       >
@@ -207,13 +206,13 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
           onDecide={decide}
           onChip={say}
           orderHref={orderHref}
-          empty={booting || (sessionId && chat.loading) ? <p className="text-center text-xs text-foreground-muted pt-8">Loading…</p> : welcome}
+          empty={booting || (sessionId && chat.loading) ? <p className="text-center text-xs text-foreground-muted pt-8">{t('loading')}</p> : welcome}
           footer={
             <>
               {typingLabel && <TypingIndicator label={typingLabel} />}
               {closed && (
                 <div className="flex flex-col items-center gap-2 py-3">
-                  <span className="text-[11px] text-foreground-muted">This chat has ended. Write below to start a new one.</span>
+                  <span className="text-[11px] text-foreground-muted">{t('endedNote')}</span>
                 </div>
               )}
             </>
@@ -224,14 +223,14 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
       {confirmEnd && (
         <div className="absolute inset-0 bg-black/40 flex items-end justify-center pb-6 z-10" onClick={() => setConfirmEnd(false)}>
           <div className="bg-surface-elevated rounded-2xl shadow-2xl mx-4 p-5 w-full max-w-sm" onClick={e => e.stopPropagation()}>
-            <p className="font-semibold text-foreground text-sm mb-1">End this chat?</p>
-            <p className="text-foreground-muted text-sm mb-4">You can start a new one anytime. The conversation stays in your history.</p>
+            <p className="font-semibold text-foreground text-sm mb-1">{t('endTitle')}</p>
+            <p className="text-foreground-muted text-sm mb-4">{t('endBody')}</p>
             <div className="flex gap-3">
               <button type="button" onClick={endChat} className="flex-1 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-semibold">
-                End chat
+                {t('endChat')}
               </button>
               <button type="button" onClick={() => setConfirmEnd(false)} className="flex-1 py-2 border border-border-default text-foreground-secondary rounded-xl text-sm font-semibold hover:bg-surface-secondary">
-                Keep chatting
+                {t('keepChatting')}
               </button>
             </div>
           </div>

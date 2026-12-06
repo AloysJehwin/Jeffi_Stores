@@ -1,7 +1,9 @@
+import { useTranslations } from 'next-intl'
 import { LoadingForm } from '@/components/admin/kit/skeleton'
 
 /** CouponForm's sections (main beside aside) while the add / edit page loads. */
 export default function CouponFormLoading({ footer = true }: { footer?: boolean }) {
+  const t = useTranslations('admin.commerce')
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -9,17 +11,17 @@ export default function CouponFormLoading({ footer = true }: { footer?: boolean 
           <LoadingForm
             footer={false}
             sections={[
-              { title: 'Code & Discount', fields: ['Coupon Code', 'Discount Type *', 'Discount Value', 'Max Discount (₹)'] },
-              { title: 'Limits', fields: ['Min Purchase (₹)', 'Total Usage Limit', 'Per-User Limit'], cols: 3 },
-              { title: 'Description', fields: ['Coupon Description'], cols: 1 },
+              { title: t('coupons.form.codeAndDiscount'), fields: [t('coupons.form.code'), `${t('coupons.form.discountType')} *`, t('coupons.form.discountValue'), t('coupons.form.maxDiscount')] },
+              { title: t('coupons.form.limits'), fields: [t('coupons.form.minPurchase'), t('coupons.form.totalUsageLimit'), t('coupons.form.perUserLimit')], cols: 3 },
+              { title: t('coupons.form.description'), fields: [t('coupons.form.couponDescription')], cols: 1 },
             ]}
           />
         </div>
         <LoadingForm
           footer={false}
           sections={[
-            { title: 'Status', fields: ['Active'], cols: 1 },
-            { title: 'Validity', fields: ['Valid From', 'Valid Until'], cols: 1 },
+            { title: t('coupons.form.status'), fields: [t('coupons.form.active')], cols: 1 },
+            { title: t('coupons.form.validity'), fields: [t('coupons.form.validFrom'), t('coupons.form.validUntil')], cols: 1 },
           ]}
         />
       </div>

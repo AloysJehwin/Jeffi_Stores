@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { TextArea } from '@/components/admin/kit/form'
@@ -31,27 +33,21 @@ export interface AddressChangeRequestView {
 }
 
 const STATUS_TONE: Record<string, Tone> = { pending: 'amber', approved: 'green', rejected: 'red', cancelled: 'muted' }
-const STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  cancelled: 'Withdrawn by customer',
-}
 
 const norm = (v: unknown) =>
   String(v ?? '')
     .trim()
     .toLowerCase()
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+const DATE_PARTS: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+}
 
 function AddressCard({ title, address, highlight }: { title: string; address: Address | null; highlight?: boolean }) {
+  const t = useTranslations('admin.commerce')
   return (
     <div
       className={`rounded-lg border p-4 ${highlight ? 'border-accent-500/50 bg-accent-500/5' : 'border-border-default'}`}
@@ -64,14 +60,14 @@ function AddressCard({ title, address, highlight }: { title: string; address: Ad
             {address.address_line1}
             {address.address_line2 ? `, ${address.address_line2}` : ''}
           </p>
-          {address.landmark && <p>Landmark: {address.landmark}</p>}
+          {address.landmark && <p>{t('orders.addressChange.landmark', { landmark: address.landmark })}</p>}
           <p>
             {address.city}, {address.state} {address.postal_code}
           </p>
-          <p>Phone: {address.phone}</p>
+          <p>{t('orders.addressChange.phone', { phone: address.phone })}</p>
         </div>
       ) : (
-        <p className="text-sm text-foreground-muted">Not available</p>
+        <p className="text-sm text-foreground-muted">{t('orders.addressChange.notAvailable')}</p>
       )}
     </div>
   )
@@ -88,6 +84,16 @@ export default function AddressChangeReview({
   canWrite: boolean
   blockReason: string | null
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const fmtDate = (iso: string) => f.date(iso, DATE_PARTS)
+  const statusLabels: Record<string, string> = {
+    pending: t('orders.addressChange.status.pending'),
+    approved: t('orders.addressChange.status.approved'),
+    rejected: t('orders.addressChange.status.rejected'),
+    cancelled: t('orders.addressChange.status.cancelled'),
+  }
   const router = useRouter()
   const canWrite = useCanWrite('orders') && canWriteProp
   const [isProcessing, setIsProcessing] = useState(false)
@@ -113,11 +119,13 @@ export default function AddressChangeReview({
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Failed to review the address change request')
+      if (!res.ok) throw new Error(data.error || t('orders.addressChange.failed'))
       toast.success(
         action === 'approve'
-          ? `Address change approved. The order now ships to the new address.${data.gstSplitChanged ? ' The GST split was recalculated for the new state.' : ''}`
-          : 'Address change rejected. The customer has been notified with your reason.'
+          ? data.gstSplitChanged
+            ? t('orders.addressChange.approvedGst')
+            : t('orders.addressChange.approved')
+          : t('orders.addressChange.rejected')
       )
       setTimeout(() => router.refresh(), 1500)
     } catch (err: any) {
@@ -137,7 +145,7 @@ export default function AddressChangeReview({
     <Card
       title={
         <span className={pending ? 'text-amber-600 dark:text-amber-400' : ''}>
-          {pending ? 'Delivery Address Change Request' : 'Delivery Address Changes'}
+          {pending ? t('orders.addressChange.requestTitle') : t('orders.addressChange.changesTitle')}
         </span>
       }
     >
@@ -145,47 +153,34 @@ export default function AddressChangeReview({
 
         {pending && (
           <>
-            <p className="text-foreground-secondary text-sm">
-              The customer asked on {fmtDate(pending.createdAt)} to deliver this order to a different address. The order
-              address changes only if you approve.
-            </p>
+            <p className="text-foreground-secondary text-sm">{t('orders.addressChange.intro', { date: fmtDate(pending.createdAt) })}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AddressCard title="Current delivery address" address={pending.oldAddress} />
-              <AddressCard title="Requested delivery address" address={pending.newAddress} highlight />
+              <AddressCard title={t('orders.addressChange.current')} address={pending.oldAddress} />
+              <AddressCard title={t('orders.addressChange.requested')} address={pending.newAddress} highlight />
             </div>
 
             {(stateChanges || pinChanges) && (
               <ul className="text-sm text-foreground-secondary list-disc pl-5 space-y-1">
                 {pinChanges && (
-                  <li>
-                    Pincode changes from {pending.oldAddress?.postal_code} to {pending.newAddress.postal_code}. Shipping
-                    was charged for the original pincode and is not re-charged; the delivery estimate is adjusted on
-                    approval.
-                  </li>
+                  <li>{t('orders.addressChange.pinChange', { from: pending.oldAddress?.postal_code ?? '', to: pending.newAddress.postal_code })}</li>
                 )}
                 {stateChanges && (
-                  <li>
-                    Delivery state changes from {pending.oldAddress?.state} to {pending.newAddress.state}. If that
-                    crosses your state boundary, the CGST/SGST and IGST split on this order is recalculated on approval.
-                    Order totals do not change.
-                  </li>
+                  <li>{t('orders.addressChange.stateChange', { from: pending.oldAddress?.state ?? '', to: pending.newAddress.state })}</li>
                 )}
               </ul>
             )}
 
             {blockReason && (
-              <p className="text-sm text-red-600 dark:text-red-400">
-                This request can no longer be approved: {blockReason} You can still reject it to close it.
-              </p>
+              <p className="text-sm text-red-600 dark:text-red-400">{t('orders.addressChange.blocked', { reason: blockReason })}</p>
             )}
 
             {!canWrite ? (
-              <p className="text-sm text-foreground-muted">Read-only access — cannot approve or reject.</p>
+              <p className="text-sm text-foreground-muted">{t('orders.addressChange.readOnly')}</p>
             ) : showRejectForm ? (
               <div className="space-y-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Reason for rejection <span className="text-red-500">*</span>
+                    {t('orders.cancelReview.reason')} <span className="text-red-500">*</span>
                   </label>
                   <AIEnrichButton
                     fieldLabel="Reason for rejecting the address change"
@@ -201,7 +196,7 @@ export default function AddressChangeReview({
                       onChange={e => setRejectNote(e.target.value)}
                       rows={3}
                       maxLength={1000}
-                      placeholder="e.g. We cannot deliver to this location for this order."
+                      placeholder={t('orders.addressChange.placeholder')}
                       className="resize-none pr-8"
                       disabled={isProcessing}
                     />
@@ -214,7 +209,7 @@ export default function AddressChangeReview({
                     disabled={isProcessing || !rejectNote.trim()}
                     className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {isProcessing ? 'Sending...' : 'Confirm Rejection'}
+                    {isProcessing ? t('orders.cancelReview.sending') : t('orders.cancelReview.confirmRejection')}
                   </button>
                   <button
                     type="button"
@@ -225,7 +220,7 @@ export default function AddressChangeReview({
                     disabled={isProcessing}
                     className="control-md border border-border-secondary font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                   >
-                    Back
+                    {tc('actions.back')}
                   </button>
                 </div>
               </div>
@@ -238,7 +233,7 @@ export default function AddressChangeReview({
                     disabled={isProcessing}
                     className="control-md bg-green-600 font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {isProcessing ? 'Processing...' : 'Approve Address Change'}
+                    {isProcessing ? t('orders.cancelReview.processing') : t('orders.addressChange.approve')}
                   </button>
                 )}
                 <button
@@ -247,7 +242,7 @@ export default function AddressChangeReview({
                   disabled={isProcessing}
                   className="control-md border border-border-secondary font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
-                  Reject (Keep Address)
+                  {t('orders.addressChange.reject')}
                 </button>
               </div>
             )}
@@ -258,7 +253,7 @@ export default function AddressChangeReview({
           <div className={pending ? 'pt-4 border-t border-border-default' : ''}>
             {pending && (
               <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">
-                Earlier requests
+                {t('orders.addressChange.earlier')}
               </p>
             )}
             <ul className="space-y-2">
@@ -268,13 +263,13 @@ export default function AddressChangeReview({
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-secondary"
                 >
                   <span className={badgeCls(STATUS_TONE[r.status])}>
-                    {STATUS_LABEL[r.status]}
+                    {statusLabels[r.status]}
                   </span>
                   <span>
                     {r.newAddress.city}, {r.newAddress.state} {r.newAddress.postal_code}
                   </span>
                   <span className="text-foreground-muted">{fmtDate(r.reviewedAt || r.createdAt)}</span>
-                  {r.adminNotes && <span className="w-full text-foreground-muted">Note: {r.adminNotes}</span>}
+                  {r.adminNotes && <span className="w-full text-foreground-muted">{t('orders.addressChange.note', { note: r.adminNotes })}</span>}
                 </li>
               ))}
             </ul>

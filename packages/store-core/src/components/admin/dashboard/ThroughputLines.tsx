@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import type { DashboardActivity } from '../../../lib/dashboard/activity-types'
 import { acc, fmtShort, GRID_LINE, linePath, NEUTRAL_LINE, nf, svgId, TIP_CLASS, useIndexNav } from './viz'
 
@@ -15,24 +16,26 @@ export interface ThroughputLinesProps {
   className?: string
 }
 
-const LABELS = { shipped: 'Shipped', placed: 'Placed' }
-
 const W = 600
 const H = 150
 const PT = 10
 const PB = 6
 
 /** Weekly placed (dashed neutral) against shipped (accent), with a Backlog badge. */
-export function ThroughputLines({ throughput, backlog, labels = LABELS, ariaLabel, emptyText = 'No weekly activity yet.', className = '' }: ThroughputLinesProps) {
+export function ThroughputLines({ throughput, backlog, labels: labelsProp, ariaLabel, emptyText: emptyProp, className = '' }: ThroughputLinesProps) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const labels: NonNullable<ThroughputLinesProps['labels']> = labelsProp ?? { shipped: t('dashboard.throughput.shipped'), placed: t('dashboard.throughput.placed') }
+  const emptyText = emptyProp ?? t('dashboard.throughput.empty')
   const id = svgId(useId())
   const { idx, setIdx, onKeyDown } = useIndexNav(throughput.length)
   const two = labels.placed != null
-  const empty = throughput.length === 0 || throughput.every(t => !(two && t.placed) && !t.shipped)
-  const max = Math.max(1, ...throughput.flatMap(t => (two ? [t.placed, t.shipped] : [t.shipped])))
+  const empty = throughput.length === 0 || throughput.every(w => !(two && w.placed) && !w.shipped)
+  const max = Math.max(1, ...throughput.flatMap(w => (two ? [w.placed, w.shipped] : [w.shipped])))
   const x = (i: number) => (throughput.length <= 1 ? W / 2 : (i / (throughput.length - 1)) * W)
   const y = (v: number) => PT + (H - PT - PB) * (1 - v / max)
-  const shipped = throughput.map((t, i): [number, number] => [x(i), y(t.shipped)])
-  const placed = throughput.map((t, i): [number, number] => [x(i), y(t.placed)])
+  const shipped = throughput.map((w, i): [number, number] => [x(i), y(w.shipped)])
+  const placed = throughput.map((w, i): [number, number] => [x(i), y(w.placed)])
   const hot = idx != null ? throughput[idx] : null
   const left = idx != null ? (x(idx) / W) * 100 : 0
   return (
@@ -50,12 +53,12 @@ export function ThroughputLines({ throughput, backlog, labels = LABELS, ariaLabe
             </span>
           )}
         </span>
-        {backlog != null && <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-medium tabular-nums text-foreground-secondary">Backlog {nf(backlog)}</span>}
+        {backlog != null && <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-medium tabular-nums text-foreground-secondary">{t('dashboard.throughput.backlog', { count: nf(backlog) })}</span>}
       </div>
       {empty ? (
         <p className="py-8 text-center text-xs text-foreground-muted">{emptyText}</p>
       ) : (
-        <div className="relative" tabIndex={0} role="group" aria-label={`${ariaLabel ?? 'Weekly placed and shipped orders'}, ${throughput.length} weeks. Use arrow keys to inspect.`} onKeyDown={onKeyDown} onBlur={() => setIdx(null)} onPointerLeave={() => setIdx(null)}>
+        <div className="relative" tabIndex={0} role="group" aria-label={t('dashboard.throughput.label', { name: ariaLabel ?? t('dashboard.throughput.name'), count: throughput.length })} onKeyDown={onKeyDown} onBlur={() => setIdx(null)} onPointerLeave={() => setIdx(null)}>
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id={`tl-${id}`} x1="0" x2="0" y1="0" y2="1">
@@ -73,7 +76,7 @@ export function ThroughputLines({ throughput, backlog, labels = LABELS, ariaLabe
           </svg>
           {hot && (
             <div role="tooltip" className={TIP_CLASS} style={{ left: `${left}%`, top: 0, transform: `translateX(${left > 65 ? '-105%' : '8%'})` }}>
-              <div className="mb-1 font-medium opacity-70">Week of {fmtShort(hot.weekStart)}</div>
+              <div className="mb-1 font-medium opacity-70">{t('dashboard.throughput.weekOf', { date: fmtShort(hot.weekStart, locale) })}</div>
               <div className="flex justify-between gap-4">
                 <span className="opacity-70">{labels.shipped}</span>
                 <span className="font-semibold tabular-nums">{nf(hot.shipped)}</span>
@@ -87,13 +90,13 @@ export function ThroughputLines({ throughput, backlog, labels = LABELS, ariaLabe
             </div>
           )}
           <div className="absolute inset-0 flex">
-            {throughput.map((t, i) => (
-              <div key={t.weekStart} data-zone={i} className="h-full flex-1" onPointerEnter={() => setIdx(i)} />
+            {throughput.map((w, i) => (
+              <div key={w.weekStart} data-zone={i} className="h-full flex-1" onPointerEnter={() => setIdx(i)} />
             ))}
           </div>
           <div className="mt-1 flex justify-between text-[10px] text-foreground-muted" aria-hidden="true">
-            <span>{fmtShort(throughput[0].weekStart)}</span>
-            <span>{fmtShort(throughput[throughput.length - 1].weekStart)}</span>
+            <span>{fmtShort(throughput[0].weekStart, locale)}</span>
+            <span>{fmtShort(throughput[throughput.length - 1].weekStart, locale)}</span>
           </div>
         </div>
       )}

@@ -1,0 +1,35 @@
+import { humanize } from '@/components/admin/kit/status'
+import { CHANNEL_LABEL, STATUS_LABEL, type SupportChannel, type SupportStatus } from '@controller/lib/owner-support/types'
+
+// The support pages' words for stored values; anything without a message shows as stored.
+
+export type Translate = { (key: string, values?: Record<string, string | number>): string; has(key: string): boolean }
+
+// i18n-keys: controller.console.support.values.*
+// i18n-keys: controller.console.support.channel.*
+// i18n-keys: controller.console.support.conversationStatus.*
+// i18n-keys: controller.console.support.serverText.*
+
+const pick = (t: Translate, key: string, fallback: string) => (t.has(key) ? t(key) : fallback)
+
+/** A status, type or direction from data. */
+export function valueText(t: Translate, value: string): string {
+  const key = `support.values.${value.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())}`
+  return /^[a-z0-9_]+$/.test(value) && t.has(key) ? t(key) : humanize(value)
+}
+
+export const channelText = (t: Translate, channel: SupportChannel) => pick(t, `support.channel.${channel}`, CHANNEL_LABEL[channel])
+
+export const statusText = (t: Translate, status: SupportStatus) => pick(t, `support.conversationStatus.${status}`, STATUS_LABEL[status] ?? status)
+
+// The Tenant 360 loader's fixed English sentences.
+const SERVER_TEXT: Record<string, string> = {
+  'API workspace: no store servers': 'support.serverText.apiWorkspace',
+  "The fleet couldn't be read (AWS or the cluster is unreachable)": 'support.serverText.fleetUnread',
+  'No owner on this store': 'support.serverText.noOwner',
+  'Not a store workspace': 'support.serverText.notStore',
+  'The store is not live yet': 'support.serverText.notLive',
+  'The application is not approved': 'support.serverText.notApproved',
+}
+
+export const serverText = (t: Translate, text: string) => (SERVER_TEXT[text] ? pick(t, SERVER_TEXT[text], text) : text)

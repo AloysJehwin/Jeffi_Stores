@@ -1,0 +1,290 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "abandoned-checkout-recovery",
+    "name": "Abandoned checkout recovery",
+    "description": "When a shopper leaves checkout, wait an hour, send the checkout link, nudge on the best channel a day later, let the stock abandoned-checkout agent talk to anyone who replies, and give your team a task if nobody does. Needs the abandoned-checkout agent and an approved cart WhatsApp template (cart/abandoned, plus its SMS copy).",
+    "category": "Orders",
+    "trigger": "trigger.event",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "abandoned-checkout"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "cart/abandoned"
+      },
+      {
+        "kind": "sms_template",
+        "name": "cart/abandoned"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Abandoned checkout recovery",
+    "description": "When a shopper leaves checkout, wait an hour, send the checkout link, nudge on the best channel a day later, let the stock abandoned-checkout agent talk to anyone who replies, and give your team a task if nobody does. Needs the abandoned-checkout agent and an approved cart WhatsApp template (cart/abandoned, plus its SMS copy).",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.event",
+          "label": "Checkout abandoned",
+          "config": {
+            "event": "checkout.abandoned"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "hold",
+          "type": "delay",
+          "label": "Wait an hour",
+          "config": {
+            "minutes": 60,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "link",
+          "type": "store.checkout_link",
+          "label": "Send checkout link",
+          "config": {
+            "via": "whatsapp"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "day",
+          "type": "delay",
+          "label": "Wait a day",
+          "config": {
+            "minutes": 1440,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "nudge",
+          "type": "message.send",
+          "label": "Nudge on the best channel",
+          "config": {
+            "order": "whatsapp,sms",
+            "to": "{{input.phone}}",
+            "waTemplate": "cart/abandoned",
+            "variables": {
+              "1": "your items"
+            },
+            "smsTemplate": "cart/abandoned",
+            "text": "Hi {{input.name}}, you left items in your cart. Your cart is saved: complete your order whenever you like."
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for a reply",
+          "config": {
+            "timeoutMinutes": 1440
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "agent",
+          "type": "ai.agent",
+          "label": "Abandoned-checkout agent",
+          "config": {
+            "skillId": "abandoned-checkout",
+            "instruction": "The shopper left their checkout. Find out what stopped them and help them finish the order.",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Call the shopper",
+          "config": {
+            "title": "Abandoned checkout: follow up with {{input.name}}",
+            "details": "Checkout {{input.checkout}}. The shopper did not answer the link or the nudge.",
+            "assignee": "Sales",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "recovered",
+          "type": "end",
+          "label": "Conversation held",
+          "config": {
+            "outcome": "checkout_conversation"
+          },
+          "position": {
+            "x": 1960,
+            "y": 0
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "followed",
+          "type": "end",
+          "label": "Team followed up",
+          "config": {
+            "outcome": "team_followed_up"
+          },
+          "position": {
+            "x": 1960,
+            "y": 300
+          }
+        },
+        {
+          "id": "dropped",
+          "type": "end",
+          "label": "No action taken",
+          "config": {
+            "outcome": "no_action"
+          },
+          "position": {
+            "x": 1960,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>hold",
+          "from": "start",
+          "fromPort": "out",
+          "to": "hold"
+        },
+        {
+          "id": "hold.out>link",
+          "from": "hold",
+          "fromPort": "out",
+          "to": "link"
+        },
+        {
+          "id": "link.ok>day",
+          "from": "link",
+          "fromPort": "ok",
+          "to": "day"
+        },
+        {
+          "id": "link.error>nudge",
+          "from": "link",
+          "fromPort": "error",
+          "to": "nudge"
+        },
+        {
+          "id": "day.out>nudge",
+          "from": "day",
+          "fromPort": "out",
+          "to": "nudge"
+        },
+        {
+          "id": "nudge.ok>reply",
+          "from": "nudge",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "nudge.error>task",
+          "from": "nudge",
+          "fromPort": "error",
+          "to": "task"
+        },
+        {
+          "id": "reply.reply>agent",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "agent"
+        },
+        {
+          "id": "reply.timeout>task",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "task"
+        },
+        {
+          "id": "agent.done>recovered",
+          "from": "agent",
+          "fromPort": "done",
+          "to": "recovered"
+        },
+        {
+          "id": "agent.handed_off>handed",
+          "from": "agent",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent.failed>task",
+          "from": "agent",
+          "fromPort": "failed",
+          "to": "task"
+        },
+        {
+          "id": "task.done>followed",
+          "from": "task",
+          "fromPort": "done",
+          "to": "followed"
+        },
+        {
+          "id": "task.timeout>dropped",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "dropped"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "abandoned-checkout"
+    ],
+    "lists": [],
+    "templates": [
+      "cart/abandoned",
+      "cart/abandoned"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

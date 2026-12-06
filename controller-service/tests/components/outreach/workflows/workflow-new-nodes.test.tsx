@@ -13,7 +13,9 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
-import Inspector, { AgentsField, FieldInput } from '@controller/components/outreach/workflows/Inspector'
+import Inspector from '@controller/components/outreach/workflows/Inspector'
+import AgentsField from '@controller/components/outreach/workflows/params/AgentsField'
+import ParamField from '@controller/components/outreach/workflows/params/ParamField'
 import Palette from '@controller/components/outreach/workflows/Palette'
 import { CATEGORY_ICON, CATEGORY_LABEL, CATEGORY_STYLE, nodeSummary } from '@controller/components/outreach/workflows/graph-utils'
 import { NODE_CATEGORIES, nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
@@ -39,12 +41,12 @@ const field = (key: string, type: string) => nodeSpec(type)!.fields.find(f => f.
 describe('the multi-agent picker', () => {
   it('shows the chosen agents by title and adds one by its slug (its id when it has none)', () => {
     const onChange = vi.fn()
-    render(<AgentsField label="Agents" value={['customer-support']} onChange={onChange} options={options} audience="shopper" />)
+    render(<AgentsField label="Agents" value={['customer-support']} onChange={onChange} options={options} />)
     expect(screen.getByText('Customer support')).toBeTruthy()
     fireEvent.focus(screen.getByLabelText('Add to Agents'))
     const list = screen.getByRole('listbox')
     expect(within(list).queryByText('Customer support')).toBeNull()
-    expect(within(list).queryByText('Lead qualifier')).toBeNull()
+    expect(within(list).getByText('Lead qualifier')).toBeTruthy()
     fireEvent.click(within(list).getByText('Shopping assistant'))
     expect(onChange).toHaveBeenCalledWith(['customer-support', 'shopping-assistant'])
     fireEvent.focus(screen.getByLabelText('Add to Agents'))
@@ -60,12 +62,12 @@ describe('the multi-agent picker', () => {
     expect(onChange).toHaveBeenCalledWith(['gone-agent'])
   })
 
-  it('is read-only when disabled, and renders for the router and the team through FieldInput', () => {
-    render(<FieldInput spec={field('agents', 'agent.router')} value={['customer-support']} onChange={() => {}} options={options} disabled />)
+  it('is read-only when disabled, and renders for the router and the team through ParamField', () => {
+    render(<ParamField spec={field('agents', 'agent.router')} value={['customer-support']} onChange={() => {}} options={options} disabled />)
     expect(screen.queryByLabelText('Add to Agents to choose from')).toBeNull()
     expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull()
     cleanup()
-    render(<FieldInput spec={field('agents', 'agent.team')} value={[]} onChange={() => {}} options={EMPTY_OPTIONS} />)
+    render(<ParamField spec={field('agents', 'agent.team')} value={[]} onChange={() => {}} options={EMPTY_OPTIONS} />)
     expect(screen.getByLabelText('Add to Agents')).toBeTruthy()
   })
 })
@@ -73,19 +75,19 @@ describe('the multi-agent picker', () => {
 describe('the other new field kinds', () => {
   it('the workflow picker lists the other workflows and sets the id', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('workflowId', 'flow.subworkflow')} value="" onChange={onChange} options={options} />)
+    render(<ParamField spec={field('workflowId', 'flow.subworkflow')} value="" onChange={onChange} options={options} />)
     fireEvent.focus(screen.getByLabelText('Workflow'))
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Follow-up'))
     expect(onChange).toHaveBeenCalledWith('w1')
     cleanup()
-    render(<FieldInput spec={field('workflowId', 'flow.subworkflow')} value="" onChange={() => {}} options={EMPTY_OPTIONS} />)
+    render(<ParamField spec={field('workflowId', 'flow.subworkflow')} value="" onChange={() => {}} options={EMPTY_OPTIONS} />)
     fireEvent.focus(screen.getByLabelText('Workflow'))
     expect(screen.getByText('Nothing matches')).toBeTruthy()
   })
 
   it('the mapping field edits name and template-or-path pairs', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('values', 'data.transform')} value={{ first: '$.items.0.name' }} onChange={onChange} options={options} />)
+    render(<ParamField spec={field('values', 'data.transform')} value={{ first: '$.items.0.name' }} onChange={onChange} options={options} />)
     expect((screen.getByLabelText('Values value 1') as HTMLInputElement).placeholder).toBe('{{template}} or $.json.path')
     fireEvent.change(screen.getByLabelText('Values value 1'), { target: { value: '$.total' } })
     expect(onChange).toHaveBeenLastCalledWith({ first: '$.total' })
@@ -96,14 +98,14 @@ describe('the other new field kinds', () => {
 
   it('the date field takes typed text or a picked time', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('date', 'flow.wait_until')} value="{{vars.when}}" onChange={onChange} options={options} />)
+    render(<ParamField spec={field('date', 'flow.wait_until')} value="{{vars.when}}" onChange={onChange} options={options} />)
     expect((screen.getByLabelText('Date and time picker') as HTMLInputElement).value).toBe('')
     fireEvent.change(screen.getByLabelText('Date and time picker'), { target: { value: '2026-12-25T10:00' } })
     expect(onChange).toHaveBeenLastCalledWith('2026-12-25T10:00')
     fireEvent.change(screen.getByLabelText('Date and time'), { target: { value: '{{vars.other}}' } })
     expect(onChange).toHaveBeenLastCalledWith('{{vars.other}}')
     cleanup()
-    render(<FieldInput spec={field('date', 'flow.wait_until')} value="2026-12-25T10:00" onChange={() => {}} options={options} disabled />)
+    render(<ParamField spec={field('date', 'flow.wait_until')} value="2026-12-25T10:00" onChange={() => {}} options={options} disabled />)
     expect((screen.getByLabelText('Date and time picker') as HTMLInputElement).value).toBe('2026-12-25T10:00')
     expect((screen.getByLabelText('Date and time') as HTMLInputElement).disabled).toBe(true)
   })
@@ -112,7 +114,7 @@ describe('the other new field kinds', () => {
 describe('inspector and palette for the new nodes', () => {
   it('edits a router’s agents through the inspector, with help text under the fields', () => {
     const onChange = vi.fn()
-    render(<Inspector node={{ id: 'route', type: 'agent.router', config: { agents: [], text: 'x' }, position: { x: 0, y: 0 } }} nodeIds={['route']} options={options} audience="shopper" onChange={onChange} onDelete={() => {}} />)
+    render(<Inspector node={{ id: 'route', type: 'agent.router', config: { agents: [], text: 'x' }, position: { x: 0, y: 0 } }} nodeIds={['route']} options={options} onChange={onChange} onDelete={() => {}} />)
     fireEvent.focus(screen.getByLabelText('Add to Agents to choose from'))
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Customer support'))
     expect(onChange).toHaveBeenCalledWith({ config: { agents: ['customer-support'], text: 'x' } })

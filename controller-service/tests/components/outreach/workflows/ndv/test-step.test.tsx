@@ -38,6 +38,18 @@ describe('TestStep', () => {
     expect(screen.getByText('rendered')).toBeTruthy()
   })
 
+  it('sends the input item when no run is picked, and the run when one is', async () => {
+    render(<TestStep workflowId="w1" node={NODE} runId={null} input={{ phone: '+919000000012', google_rating: 4.6 }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Test step' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(JSON.parse(calls[0].init!.body as string)).toEqual({ input: { phone: '+919000000012', google_rating: 4.6 } })
+    cleanup()
+    render(<TestStep workflowId="w1" node={NODE} runId="r9" input={{ phone: 'x' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Test step' }))
+    await waitFor(() => expect(calls).toHaveLength(2))
+    expect(JSON.parse(calls[1].init!.body as string)).toEqual({ runId: 'r9' })
+  })
+
   it('sends edited JSON as the scope, and refuses JSON that is not an object', async () => {
     render(<TestStep workflowId="w1" node={NODE} runId={null} />)
     fireEvent.click(screen.getByRole('button', { name: 'Edit the input' }))
@@ -46,10 +58,10 @@ describe('TestStep', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Test step' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(calls).toHaveLength(0)
-    fireEvent.change(box, { target: { value: '{"trigger":{"text":"yes"}}' } })
+    fireEvent.change(box, { target: { value: '{"input":{"text":"yes"}}' } })
     fireEvent.click(screen.getByRole('button', { name: 'Test step' }))
     await waitFor(() => expect(calls).toHaveLength(1))
-    expect(JSON.parse(calls[0].init!.body as string)).toEqual({ scope: { trigger: { text: 'yes' } } })
+    expect(JSON.parse(calls[0].init!.body as string)).toEqual({ scope: { input: { text: 'yes' } } })
   })
 
   it('pins the output with its exit', async () => {

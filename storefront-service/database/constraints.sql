@@ -362,3 +362,19 @@ ALTER TABLE ONLY public.vault_access_log
     ADD CONSTRAINT vault_access_log_pkey PRIMARY KEY (id);
 ALTER TABLE public.vault_access_log
     ADD CONSTRAINT vault_access_log_action_check CHECK (action IN ('stream','download'));
+
+--
+-- webhook_inbox, event_outbox
+--
+ALTER TABLE ONLY public.webhook_inbox
+    ADD CONSTRAINT webhook_inbox_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.webhook_inbox
+    ADD CONSTRAINT webhook_inbox_provider_event_key UNIQUE (provider, event_id);
+ALTER TABLE public.webhook_inbox
+    ADD CONSTRAINT webhook_inbox_status_check CHECK (status IN ('processing','processed','failed'));
+ALTER TABLE ONLY public.event_outbox
+    ADD CONSTRAINT event_outbox_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.event_outbox
+    ADD CONSTRAINT event_outbox_dedupe_key UNIQUE (dedupe_key);
+ALTER TABLE public.event_outbox
+    ADD CONSTRAINT event_outbox_status_check CHECK (status IN ('pending','processing','done','dead'));

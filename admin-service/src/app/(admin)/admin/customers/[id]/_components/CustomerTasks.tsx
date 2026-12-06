@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
@@ -51,7 +53,10 @@ const PRIORITY_BADGE: Record<string, string> = {
   low: 'bg-surface-secondary text-foreground-muted',
 }
 
+// i18n-keys: admin.customers.customers.tasks.priorityBadge.*
 export default function CustomerTasks({ customerId, canWrite: canWriteProp = false }: CustomerTasksProps) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const canWriteScope = useCanWrite('customers:write')
   const canWrite = canWriteProp && canWriteScope
   const router = useRouter()
@@ -92,8 +97,8 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
   const paged = usePagedRows(tasks, 10, showCompleted)
 
   async function add() {
-    const t = title.trim()
-    if (!t) return
+    const trimmed = title.trim()
+    if (!trimmed) return
     setBusy(true)
     try {
       const res = await fetch(`/api/admin/customers/${customerId}/tasks`, {
@@ -101,7 +106,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          title: t,
+          title: trimmed,
           description: description.trim() || null,
           due_date: dueDate || null,
           priority,
@@ -141,7 +146,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
   }
 
   async function remove(taskId: string) {
-    const ok = await confirm({ message: 'Delete this task?', variant: 'danger', confirmLabel: 'Delete' })
+    const ok = await confirm({ message: t('customers.tasks.deleteConfirm'), variant: 'danger', confirmLabel: t('customers.tasks.delete') })
     if (!ok) return
     setBusy(true)
     try {
@@ -161,7 +166,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
   ) {
     const f = a.first_name || ''
     const l = a.last_name || ''
-    return `${f} ${l}`.trim() || a.username || 'Admin'
+    return `${f} ${l}`.trim() || a.username || t('customers.tasks.admin')
   }
 
   function dueLabel(d: string | null) {
@@ -171,24 +176,24 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
     const due = new Date(d)
     due.setHours(0, 0, 0, 0)
     const diff = Math.round((due.getTime() - today.getTime()) / 86400000)
-    if (diff < 0) return { text: `${Math.abs(diff)}d overdue`, color: 'text-red-600 dark:text-red-400 font-semibold' }
-    if (diff === 0) return { text: 'Due today', color: 'text-orange-600 dark:text-orange-400 font-semibold' }
-    if (diff === 1) return { text: 'Due tomorrow', color: 'text-orange-500 dark:text-orange-400' }
-    if (diff <= 7) return { text: `Due in ${diff}d`, color: 'text-foreground-secondary' }
-    return { text: due.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), color: 'text-foreground-muted' }
+    if (diff < 0) return { text: t('customers.tasks.overdue', { n: String(Math.abs(diff)) }), color: 'text-red-600 dark:text-red-400 font-semibold' }
+    if (diff === 0) return { text: t('customers.tasks.dueToday'), color: 'text-orange-600 dark:text-orange-400 font-semibold' }
+    if (diff === 1) return { text: t('customers.tasks.dueTomorrow'), color: 'text-orange-500 dark:text-orange-400' }
+    if (diff <= 7) return { text: t('customers.tasks.dueIn', { n: String(diff) }), color: 'text-foreground-secondary' }
+    return { text: formatDate(due, locale, { day: '2-digit', month: 'short' }), color: 'text-foreground-muted' }
   }
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Tasks</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.tasks.title')}</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowCompleted(s => !s)}
             className="text-[10px] uppercase tracking-wider text-foreground-muted hover:text-foreground transition-colors"
           >
-            {showCompleted ? 'Show Open' : 'Show Completed'}
+            {showCompleted ? t('customers.tasks.showOpen') : t('customers.tasks.showCompleted')}
           </button>
           {!adding && canWrite && (
             <button
@@ -196,7 +201,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
               onClick={() => setAdding(true)}
               className="hidden md:inline-flex items-center px-2.5 h-control-sm bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-semibold transition-all active:scale-95"
             >
-              + Add
+              {t('customers.tasks.add')}
             </button>
           )}
         </div>
@@ -208,38 +213,38 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
             type="text"
             value={title}
             onChange={e => setTitle(e.target.value)}
-            placeholder="Task title (e.g. Call about return)"
+            placeholder={t('customers.tasks.titlePlaceholder')}
             maxLength={255}
             className="w-full px-2.5 h-control-sm text-sm border border-border-secondary rounded bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <textarea
             value={description}
             onChange={e => setDescription(e.target.value)}
-            placeholder="Notes (optional)"
+            placeholder={t('customers.tasks.notesPlaceholder')}
             rows={2}
             maxLength={2000}
             className="w-full px-2.5 py-1.5 text-sm border border-border-secondary rounded bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500 resize-none"
           />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <DatePicker value={dueDate} onChange={setDueDate} placeholder="Due date" className="w-full" />
+            <DatePicker value={dueDate} onChange={setDueDate} placeholder={t('customers.tasks.dueDate')} className="w-full" />
             <AdminSelect
               sm
               value={priority}
               onChange={v => setPriority(v as any)}
               options={[
-                { value: 'low', label: 'Low' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'high', label: 'High' },
-                { value: 'urgent', label: 'Urgent' },
+                { value: 'low', label: t('customers.tasks.low') },
+                { value: 'medium', label: t('customers.tasks.medium') },
+                { value: 'high', label: t('customers.tasks.high') },
+                { value: 'urgent', label: t('customers.tasks.urgent') },
               ]}
             />
             <AdminSelect
               sm
               value={assignedTo}
               onChange={v => setAssignedTo(v)}
-              placeholder="Assign to me"
+              placeholder={t('customers.tasks.assignToMe')}
               options={[
-                { value: '', label: 'Assign to me' },
+                { value: '', label: t('customers.tasks.assignToMe') },
                 ...admins.map(a => ({ value: a.id, label: adminName(a) })),
               ]}
             />
@@ -255,7 +260,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
               }}
               className="px-3 h-control-sm text-xs font-medium text-foreground-secondary hover:text-foreground transition-colors"
             >
-              Cancel
+              {t('customers.tasks.cancel')}
             </button>
             <button
               type="button"
@@ -263,7 +268,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
               disabled={busy || !title.trim()}
               className="px-3 h-control-sm whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
             >
-              Create Task
+              {t('customers.tasks.create')}
             </button>
           </div>
         </div>
@@ -272,28 +277,28 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
       {!loaded ? (
         <LoadingLines lines={3} />
       ) : tasks.length === 0 ? (
-        <p className="text-xs text-foreground-muted italic">{showCompleted ? 'No completed tasks' : 'No open tasks'}</p>
+        <p className="text-xs text-foreground-muted italic">{showCompleted ? t('customers.tasks.noCompleted') : t('customers.tasks.noOpen')}</p>
       ) : (
         <>
         <div className="space-y-2">
-          {paged.shown.map(t => {
-            const due = dueLabel(t.due_date)
-            const completed = t.status === 'completed'
+          {paged.shown.map(task => {
+            const due = dueLabel(task.due_date)
+            const completed = task.status === 'completed'
             return (
               <div
-                key={t.id}
+                key={task.id}
                 className={`border border-border-default rounded-lg p-2.5 group transition-colors ${completed ? 'bg-surface-secondary/40' : 'bg-surface'}`}
               >
                 <div className="flex items-start gap-2">
                   {canWrite && (
                     <button
                       type="button"
-                      onClick={() => toggle(t)}
+                      onClick={() => toggle(task)}
                       disabled={busy}
                       className={`mt-0.5 w-4 h-4 rounded border-2 shrink-0 flex items-center justify-center transition-colors ${
                         completed ? 'bg-green-500 border-green-500' : 'border-border-secondary hover:border-accent-500'
                       }`}
-                      aria-label={completed ? 'Mark incomplete' : 'Mark complete'}
+                      aria-label={completed ? t('customers.tasks.markIncomplete') : t('customers.tasks.markComplete')}
                     >
                       {completed && (
                         <svg
@@ -313,14 +318,14 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                       <p
                         className={`min-w-0 break-words text-sm font-medium ${completed ? 'line-through text-foreground-muted' : 'text-foreground'}`}
                       >
-                        {t.title}
+                        {task.title}
                       </p>
                       {canWrite && (
                         <button
                           type="button"
-                          onClick={() => remove(t.id)}
+                          onClick={() => remove(task.id)}
                           className="relative hit-44 shrink-0 text-foreground-muted transition-opacity hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
-                          aria-label="Delete task"
+                          aria-label={t('customers.tasks.deleteTask')}
                         >
                           <svg
                             className="w-3.5 h-3.5"
@@ -338,15 +343,15 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                         </button>
                       )}
                     </div>
-                    {t.description && (
+                    {task.description && (
                       <p
                         className={`text-xs mt-1 whitespace-pre-wrap break-words ${completed ? 'text-foreground-muted' : 'text-foreground-secondary'}`}
                       >
-                        {t.description}
+                        {task.description}
                       </p>
                     )}
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                      {t.auto_created && (
+                      {task.auto_created && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-violet-500/10 text-violet-700 dark:text-violet-400">
                           <svg className="w-2.5 h-2.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                             <path
@@ -355,20 +360,20 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                               clipRule="evenodd"
                             />
                           </svg>
-                          auto
+                          {t('customers.tasks.auto')}
                         </span>
                       )}
-                      <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${PRIORITY_BADGE[t.priority]}`}>
-                        {t.priority}
+                      <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${PRIORITY_BADGE[task.priority]}`}>
+                        {t(`customers.tasks.priorityBadge.${task.priority}`)}
                       </span>
                       {due && !completed && <span className={`text-[10px] ${due.color}`}>{due.text}</span>}
-                      {t.assigned_to && (
+                      {task.assigned_to && (
                         <span className="text-[10px] text-foreground-muted">
                           →{' '}
                           {adminName({
-                            first_name: t.assigned_to_first_name,
-                            last_name: t.assigned_to_last_name,
-                            username: t.assigned_to_username,
+                            first_name: task.assigned_to_first_name,
+                            last_name: task.assigned_to_last_name,
+                            username: task.assigned_to_username,
                           })}
                         </span>
                       )}
@@ -379,7 +384,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
             )
           })}
         </div>
-        <Pager control={paged.pager} noun="tasks" />
+        <Pager control={paged.pager} noun={t('customers.tasks.noun')} />
         </>
       )}
     </div>

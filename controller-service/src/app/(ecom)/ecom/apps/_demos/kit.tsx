@@ -2,6 +2,8 @@
 
 import { useState, Fragment, type ReactNode, type ComponentType } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
 import { BrowserFrame } from '@controller/app/(ecom)/ecom/BrowserFrame'
@@ -40,6 +42,7 @@ export function AppDemoShell({
   caption: string
   children: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
   const idx = steps.findIndex(s => s.id === step)
   const cur = steps[Math.max(0, idx)]
   const CurIcon = cur.icon
@@ -51,7 +54,7 @@ export function AppDemoShell({
             <CurIcon className="w-4 h-4 shrink-0 ecom-accent-text" />
             <span className="truncate">{cur.label}</span>
           </span>
-          <span className="shrink-0 text-xs font-medium tabular-nums text-foreground-muted">{idx + 1} of {steps.length}</span>
+          <span className="shrink-0 text-xs font-medium tabular-nums text-foreground-muted">{t('apps.kit.stepCount', { current: idx + 1, total: steps.length })}</span>
         </div>
         <div className="flex gap-1.5">
           {steps.map((s, i) => (
@@ -118,7 +121,7 @@ export function AppDemoShell({
           disabled={idx === 0}
           className="flex-1 sm:flex-initial min-h-11 sm:min-h-0 org-sand org-sand-hover rounded-full px-5 py-2 text-sm font-semibold text-foreground disabled:opacity-40"
         >
-          Back
+          {t('apps.kit.back')}
         </button>
         <button
           type="button"
@@ -126,7 +129,7 @@ export function AppDemoShell({
           disabled={idx === steps.length - 1}
           className="flex-1 sm:flex-initial min-h-11 sm:min-h-0 ecom-accent-bg rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
         >
-          Next step
+          {t('apps.kit.next')}
         </button>
       </div>
     </div>
@@ -135,6 +138,13 @@ export function AppDemoShell({
 
 // ── view primitives ──
 export const rs = (n: number) => '₹' + n.toLocaleString('en-IN')
+
+/** A made-up 2024 date for sample rows, in the reader's language. */
+export function useSampleDate() {
+  const locale = useLocale()
+  return (month: number, day: number, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
+    formatDate(new Date(Date.UTC(2024, month - 1, day, 6)), locale, options)
+}
 
 export const TONE: Record<string, string> = {
   ok: 'org-sage org-sage-text',
@@ -255,13 +265,14 @@ export function Done({ icon: Icon, title, copy, action, done, onAction, actionLa
   doneLabel?: string
   action?: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
   return (
     <div className="h-full grid place-items-center text-center">
       <div className="max-w-sm">
         <span className={clsx('mx-auto grid place-items-center w-16 h-16 rounded-full', done ? 'org-sage org-sage-text' : 'org-peach ecom-accent-text')}>
           {done ? <Check className="w-8 h-8" /> : <Icon className="w-8 h-8" />}
         </span>
-        <h3 className="mt-5 font-display font-black text-2xl text-foreground">{done ? (doneLabel ?? 'Done') : title}</h3>
+        <h3 className="mt-5 font-display font-black text-2xl text-foreground">{done ? (doneLabel ?? t('apps.kit.done')) : title}</h3>
         <p className="mt-2 text-sm text-foreground-secondary">{copy}</p>
         <div className="mt-5">{done ? action : <Btn onClick={onAction}>{actionLabel}</Btn>}</div>
       </div>

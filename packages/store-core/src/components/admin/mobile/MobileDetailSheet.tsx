@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 interface MobileDetailSheetProps {
@@ -22,6 +23,7 @@ export default function MobileDetailSheet({
   children,
   footer,
 }: MobileDetailSheetProps) {
+  const tc = useTranslations('common')
   const prefersReduced = useReducedMotion()
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function MobileDetailSheet({
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Close"
+                  aria-label={tc('actions.close')}
                   className="relative hit-44 flex-shrink-0 p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted hover:text-foreground transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

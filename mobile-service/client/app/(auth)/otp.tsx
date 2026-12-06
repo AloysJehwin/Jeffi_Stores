@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { loginWithOtp, requestOtp, type OtpChannel } from '../../src/api/auth'
 import { updateProfile } from '../../src/api/account'
 import { businessLogin } from '../../src/api/business'
@@ -15,6 +16,7 @@ import { useLeaveAuth } from '../../src/components/account/hooks'
 
 export default function OtpScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.auth')
   const done = useLeaveAuth()
   const params = useLocalSearchParams<{
     email: string
@@ -62,7 +64,7 @@ export default function OtpScreen() {
         router.replace({ pathname: '/(auth)/signup', params: { email, from: 'login' } })
         return
       }
-      if (!result.user) throw new Error('Login failed')
+      if (!result.user) throw new Error(tr('errors.loginFailed'))
       await finishSignIn(result.user, result.token)
       // Channel preference (+ phone for SMS/WhatsApp), non-blocking like the web.
       updateProfile({
@@ -71,7 +73,7 @@ export default function OtpScreen() {
       }).catch(() => {})
       done()
     } catch (err: any) {
-      setError(err?.message || 'Invalid code. Please try again.')
+      setError(err?.message || tr('errors.invalidCodeRetry'))
       setShake(n => n + 1)
       setOtp('')
       submittedRef.current = ''
@@ -90,9 +92,9 @@ export default function OtpScreen() {
         router.replace({ pathname: '/(auth)/business-signup', params: { email } })
         return
       }
-      throw new Error(data.error || 'Login failed')
+      throw new Error(data.error || tr('errors.loginFailed'))
     }
-    if (data.approvalStatus === 'rejected') throw new Error('Your business account application was not approved. Please contact support.')
+    if (data.approvalStatus === 'rejected') throw new Error(tr('errors.businessRejected'))
     if (data.approvalStatus !== 'approved' || !data.user || !data.token) {
       router.replace({ pathname: '/business/pending', params: { status: 'pending' } })
       return
@@ -124,23 +126,35 @@ export default function OtpScreen() {
       })
       if (!res.ok) {
         if (res.status === 429 && typeof res.data.retryAfter === 'number') setResendCooldown(res.data.retryAfter)
-        throw new Error(res.data.error || 'Failed to resend the code')
+        throw new Error(res.data.error || tr('errors.resendFailed'))
       }
       setResendCooldown(typeof res.data.nextCooldown === 'number' ? res.data.nextCooldown : 60)
-      showToast('New code sent', 'success')
+      showToast(tr('newCodeSent'), 'success')
       setTimeout(() => inputRef.current?.focus(), 0)
     } catch (err: any) {
-      setError(err?.message || 'Failed to resend the code')
+      setError(err?.message || tr('errors.resendFailed'))
     } finally {
       setIsLoading(false)
     }
   }
 
-  const where =
-    channel === 'email' ? email : `+91 ••••• ${loginPhone.slice(-4)} on ${channel === 'sms' ? 'SMS' : 'WhatsApp'}`
+  const subtitle =
+    channel === 'email'
+      ? tr('codeSent', { destination: email })
+      : tr('codeSentPhone', { last4: loginPhone.slice(-4), channel: channel === 'sms' ? 'SMS' : 'WhatsApp' })
+
+  const link = (chunks: ReactNode) => (
+    <Text
+      accessibilityRole="link"
+      className="font-semibold text-accent-600 dark:text-accent-400"
+      onPress={() => router.replace(business ? '/(auth)/business-signup' : '/(auth)/signup')}
+    >
+      {chunks}
+    </Text>
+  )
 
   return (
-    <AuthScreen title="Enter the code" subtitle={`We sent a 6-digit code to ${where}.`}>
+    <AuthScreen title={tr('enterCode')} subtitle={subtitle}>
       <View className="gap-5">
         <View>
           <OtpField value={otp} onChange={setOtp} inputRef={inputRef} shake={shake} />
@@ -149,34 +163,27 @@ export default function OtpScreen() {
 
         <View className="flex-row items-center justify-between">
           <TextButton
-            label={resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+            label={resendCooldown > 0 ? tr('resendIn', { seconds: resendCooldown }) : tr('resend')}
             tone={resendCooldown > 0 || isLoading ? 'muted' : 'accent'}
             onPress={() => {
               if (!isLoading && resendCooldown <= 0) handleResend()
             }}
           />
-          <TextButton label={channel === 'email' ? 'Change email' : 'Change number'} tone="muted" onPress={() => router.back()} />
+          <TextButton label={channel === 'email' ? tr('changeEmail') : tr('changeNumber')} tone="muted" onPress={() => router.back()} />
         </View>
 
         {requiresPolicy && <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />}
 
         <Button
-          label="Verify"
-          loadingLabel="Verifying…"
+          label={tr('verify')}
+          loadingLabel={tr('verifying')}
           loading={isLoading}
           disabled={otp.length !== 6 || (requiresPolicy && !policyAccepted)}
           onPress={() => otp.length === 6 && submitLogin(otp)}
         />
 
         <Text className="text-center text-sm text-foreground-secondary">
-          New here?{' '}
-          <Text
-            accessibilityRole="link"
-            className="font-semibold text-accent-600 dark:text-accent-400"
-            onPress={() => router.replace(business ? '/(auth)/business-signup' : '/(auth)/signup')}
-          >
-            {business ? 'Apply for a business account' : 'Create an account'}
-          </Text>
+          {business ? tr.rich('otp.newHereBusiness', { link }) : tr.rich('otp.newHere', { link })}
         </Text>
       </View>
     </AuthScreen>

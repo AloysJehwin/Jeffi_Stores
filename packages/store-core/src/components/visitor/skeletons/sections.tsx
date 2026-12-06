@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { HALF_CELL, HALF_ROW } from '@/components/visitor/home/layout-classes'
 import type { LayoutSection } from '@/lib/catalog/homepage-layout'
@@ -569,14 +570,15 @@ export function groupLayoutRows<T extends { side: SectionSide }>(sections: T[]):
 }
 
 /** The page's sections, as HomeSections lays them out, each drawn as its placeholder. */
-export function HomeLayoutSkeleton({ sections, label = 'Loading home' }: { sections: LayoutSection[]; label?: string }) {
+export function HomeLayoutSkeleton({ sections, label }: { sections: LayoutSection[]; label?: string }) {
+  const t = useTranslations('storefront.skeleton.home')
   let rowIndex = 0
   const draw = (s: LayoutSection, key: number) => (
     <SectionSkeleton key={key} type={s.type} rowIndex={isRow(s.type) ? rowIndex++ : rowIndex} />
   )
   let n = 0
   return (
-    <div className="bg-surface" role="status" aria-busy="true" aria-label={label}>
+    <div className="bg-surface" role="status" aria-busy="true" aria-label={label ?? t('loading')}>
       {/* The page's height isn't known until its data lands (empty rows collapse), so the footer stays hidden, not
           shifted, while this shows; the style goes with the skeleton when the page replaces it. */}
       <style dangerouslySetInnerHTML={{ __html: '[data-storefront]>footer{visibility:hidden}' }} />

@@ -12,6 +12,20 @@ type CacheEntry = { ctx: TenantContext | null; expires: number }
 const cache = new Map<string, CacheEntry>()
 const CACHE_TTL_MS = 60_000
 
+// Concurrent misses share one control-plane read.
+const inflight = new Map<string, Promise<TenantContext | null>>()
+
+function once(key: string, load: () => Promise<TenantContext | null>): Promise<TenantContext | null> {
+  let pending = inflight.get(key)
+  if (!pending) {
+    pending = load().finally(() => {
+      if (inflight.get(key) === pending) inflight.delete(key)
+    })
+    inflight.set(key, pending)
+  }
+  return pending
+}
+
 /** Parse a Host header into a tenant slug, or null if it's a platform/app host. */
 /**
  * Development hosts, which are never a tenant's custom domain.
@@ -137,9 +151,9 @@ export async function resolveTenantFromHost(hostname: string): Promise<TenantCon
   const { slug, isCustomDomain } = slugFromHost(key)
   try {
     if (slug) {
-      ctx = await lookupTenant('slug', slug)
+      ctx = await once(`host:${key}`, () => lookupTenant('slug', slug))
     } else if (isCustomDomain) {
-      ctx = await lookupTenant('custom_domain', key)
+      ctx = await once(`host:${key}`, () => lookupTenant('custom_domain', key))
     }
   } catch (err) {
     // Fail closed on tenant hosts: returning null here would serve the platform DB.
@@ -153,6 +167,7 @@ export async function resolveTenantFromHost(hostname: string): Promise<TenantCon
 /** Test/ops hook: drop the resolver cache (e.g. after a tenant status change). */
 export function clearTenantCache(): void {
   cache.clear()
+  inflight.clear()
 }
 
 /**
@@ -167,7 +182,7 @@ export async function lookupTenantContextBySlug(slug: string): Promise<TenantCon
   const now = Date.now()
   const cached = cache.get(key)
   if (cached && cached.expires > now) return cached.ctx
-  const ctx = await lookupTenant('slug', slug)
+  const ctx = await once(key, () => lookupTenant('slug', slug))
   cache.set(key, { ctx, expires: now + CACHE_TTL_MS })
   return ctx
 }

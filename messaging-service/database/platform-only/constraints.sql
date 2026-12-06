@@ -53,3 +53,6 @@ ALTER TABLE ONLY public.bulk_job_items ADD CONSTRAINT bulk_job_items_pkey PRIMAR
 ALTER TABLE ONLY public.bulk_job_items ADD CONSTRAINT bulk_job_items_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'done'::character varying, 'failed'::character varying, 'skipped'::character varying])::text[])));
 ALTER TABLE ONLY public.messaging_tenant_settings ADD CONSTRAINT messaging_tenant_settings_pkey PRIMARY KEY (tenant_id);
 ALTER TABLE ONLY public.messaging_tenant_settings ADD CONSTRAINT messaging_tenant_settings_mode_check CHECK (((standard_templates)::text = ANY ((ARRAY['all'::character varying, 'selected'::character varying])::text[])));
+ALTER TABLE ONLY public.message_dispatch ADD CONSTRAINT message_dispatch_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.message_dispatch ADD CONSTRAINT message_dispatch_tenant_key UNIQUE (tenant_id, dedupe_key);
+ALTER TABLE ONLY public.message_dispatch ADD CONSTRAINT message_dispatch_status_check CHECK (status IN ('sending','sent','failed','retry','dead','unknown'));

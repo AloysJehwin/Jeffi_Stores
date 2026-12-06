@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import FeaturedForYou from '@/components/visitor/FeaturedForYou'
 import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
 import { CheckoutProvider, useCheckoutParts } from './context'
@@ -26,6 +27,7 @@ import {
  */
 export function CheckoutGate({ children }: { children: ReactNode }) {
   const c = useCheckoutParts()
+  const t = useTranslations('checkout')
   if (!c) return <>{children}</>
   if (c.phase === 'verifying')
     return (
@@ -37,16 +39,16 @@ export function CheckoutGate({ children }: { children: ReactNode }) {
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground">Confirming your payment…</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('checkoutScreen.verifying.title')}</h2>
           <p className="text-sm text-foreground-secondary">
-            Your payment was received. We&apos;re confirming your order — please don&apos;t close this page.
+            {t('checkoutScreen.verifying.text')}
           </p>
           <button
             type="button"
             className="text-sm text-accent-600 hover:underline"
             onClick={c.retryVerify}
           >
-            Retry confirmation
+            {t('checkoutScreen.verifying.retry')}
           </button>
         </div>
       </div>
@@ -68,10 +70,11 @@ export default function CheckoutView() {
 
 function BuiltInCheckout() {
   const c = useCheckoutParts()!
+  const t = useTranslations('checkout')
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">Place Order</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('checkoutScreen.title')}</h1>
 
         <CheckoutError c={c} />
 
@@ -80,7 +83,7 @@ function BuiltInCheckout() {
             <div className="lg:col-span-2">
               {/* Order Items Summary */}
               <div className={`${CARD} mb-8`}>
-                <h2 className="text-xl font-bold text-foreground mb-6">Order Items</h2>
+                <h2 className="text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderItems')}</h2>
                 <OrderItemsList c={c} />
               </div>
 
@@ -106,7 +109,7 @@ function BuiltInCheckout() {
             {/* Order Summary & Contact */}
             <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
               <div className={CARD}>
-                <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+                <h2 className="text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderSummary')}</h2>
 
                 <SummaryLines c={c} />
 

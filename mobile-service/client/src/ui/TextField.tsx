@@ -1,6 +1,7 @@
 import { forwardRef, useState, type ReactNode } from 'react'
 import { Pressable, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native'
 import { X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { Text } from './Text'
 import { cn } from './cn'
@@ -86,6 +87,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
   ref,
 ) {
   const t = useTokens()
+  const common = useTranslations('common')
   const [focused, setFocused] = useState(false)
   return (
     <View className={containerClassName}>
@@ -116,7 +118,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
           {...props}
         />
         {clearable && props.value ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear" hitSlop={10} onPress={() => props.onChangeText?.('')} className="ml-2 h-6 w-6 items-center justify-center rounded-full bg-border-default">
+          <Pressable accessibilityRole="button" accessibilityLabel={common('actions.clear')} hitSlop={10} onPress={() => props.onChangeText?.('')} className="ml-2 h-6 w-6 items-center justify-center rounded-full bg-border-default">
             <X size={14} color={t.foregroundSecondary} strokeWidth={2.5} />
           </Pressable>
         ) : null}
@@ -131,6 +133,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
 /** +91 and a 10-digit number. */
 export const PhoneField = forwardRef<TextInputInstance, Omit<TextFieldProps, 'onChangeText' | 'onChange' | 'value'> & { value: string; onChange: (v: string) => void }>(
   function PhoneField({ value, onChange, ...props }, ref) {
+    const tr = useTranslations('mobile.ui')
     return (
       <TextField
         ref={ref}
@@ -140,7 +143,7 @@ export const PhoneField = forwardRef<TextInputInstance, Omit<TextFieldProps, 'on
         textContentType="telephoneNumber"
         autoComplete="tel"
         maxLength={10}
-        placeholder="10-digit mobile number"
+        placeholder={tr('mobilePlaceholder')}
         prefix={
           <View className="mr-3 flex-row items-center border-r border-border-default pr-3">
             <Text className="text-base font-semibold text-foreground-secondary">+91</Text>

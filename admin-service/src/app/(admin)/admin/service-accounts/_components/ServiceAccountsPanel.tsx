@@ -1,6 +1,7 @@
 import { listServiceAccounts } from '@/lib/auth/service-accounts-list'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { ADMIN_SCOPES, assignableScopes, hasScope } from '@/lib/auth/scopes'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
@@ -26,9 +27,13 @@ export default async function ServiceAccountsPanel() {
   const canWrite = hasScope(role, scopes, 'service_accounts:write')
   const accounts = await listServiceAccounts()
 
+  const t = await getTranslations('admin.core')
+  const tc = await getTranslations('common')
   const scopeLabels: Record<string, string> = {}
+  // i18n-keys: admin.core.scopes.*
   ADMIN_SCOPES.forEach(s => {
-    scopeLabels[s.key] = s.label
+    const key = `scopes.${s.key.replace(/[:_](\w)/g, (_, c) => c.toUpperCase())}.label`
+    scopeLabels[s.key] = t.has(key) ? t(key) : s.label
   })
 
   const active = accounts.filter((a: any) => !a.is_revoked).length
@@ -36,7 +41,7 @@ export default async function ServiceAccountsPanel() {
   const neverUsed = accounts.filter((a: any) => !a.last_used_at && !a.is_revoked).length
 
   const createLink = canWrite ? (
-    <TabAction href={ap('/admin/service-accounts/add')} icon={<Plus className="w-4 h-4" />} label="Create" />
+    <TabAction href={ap('/admin/service-accounts/add')} icon={<Plus className="w-4 h-4" />} label={t('serviceAccounts.create')} />
   ) : undefined
 
   return (
@@ -44,18 +49,18 @@ export default async function ServiceAccountsPanel() {
       <SettingsHub active="service-accounts" actions={createLink} />
       <div className="p-4 sm:p-6 space-y-5">
         <KpiGrid>
-          <Kpi label="Total" value={String(accounts.length)} />
-          <Kpi label="Active" value={String(active)} />
-          <Kpi label="Revoked" value={String(revoked)} />
-          <Kpi label="Never Used" value={String(neverUsed)} sub={neverUsed > 0 ? 'Active but never called' : undefined} />
+          <Kpi label={t('serviceAccounts.kpis.total')} value={String(accounts.length)} />
+          <Kpi label={tc('status.active')} value={String(active)} />
+          <Kpi label={t('serviceAccounts.revoked')} value={String(revoked)} />
+          <Kpi label={t('serviceAccounts.kpis.neverUsed')} value={String(neverUsed)} sub={neverUsed > 0 ? t('serviceAccounts.kpis.neverCalled') : undefined} />
         </KpiGrid>
 
         <Card
-          title="All Accounts"
-          hint="M2M authentication via mTLS client certificates"
+          title={t('serviceAccounts.all.title')}
+          hint={t('serviceAccounts.all.hint')}
           action={
             <div className="flex items-center gap-2">
-              {!canWrite && <span className={badgeCls('muted')}>Read-only access</span>}
+              {!canWrite && <span className={badgeCls('muted')}>{t('serviceAccounts.readOnlyAccess')}</span>}
               <ExportButton exportKey="service-accounts.list" />
             </div>
           }
@@ -64,11 +69,11 @@ export default async function ServiceAccountsPanel() {
           {accounts.length === 0 ? (
             <EmptyState
               bare
-              title="No service accounts"
-              body="Create one to enable M2M authentication via mTLS."
+              title={t('serviceAccounts.empty.title')}
+              body={t('serviceAccounts.empty.body')}
               actionNode={
                 canWrite ? (
-                  <TabAction href={ap('/admin/service-accounts/add')} icon={<Plus className="w-4 h-4" />} label="Create first account" />
+                  <TabAction href={ap('/admin/service-accounts/add')} icon={<Plus className="w-4 h-4" />} label={t('serviceAccounts.empty.action')} />
                 ) : undefined
               }
             />
@@ -78,15 +83,15 @@ export default async function ServiceAccountsPanel() {
         </Card>
 
         {/* Scope reference */}
-        <Card title="Scope Roles" hint="Assign the minimum scopes needed — write always implies read">
+        <Card title={t('serviceAccounts.roles.title')} hint={t('serviceAccounts.roles.hint')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-surface-secondary border border-foreground-muted shrink-0" />
-                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">Read-only scopes</p>
+                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.roles.readTitle')}</p>
               </div>
               <p className="text-xs text-foreground-muted">
-                Can call GET endpoints only. Safe to give to monitoring scripts, dashboards, and read-heavy automation.
+                {t('serviceAccounts.roles.readBody')}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {assignableScopes(false).filter(s => s.key.endsWith(':read')).map(s => (
@@ -94,7 +99,7 @@ export default async function ServiceAccountsPanel() {
                     key={s.key}
                     className={badgeCls('muted')}
                   >
-                    {s.label}
+                    {scopeLabels[s.key] || s.label}
                   </span>
                 ))}
               </div>
@@ -102,11 +107,10 @@ export default async function ServiceAccountsPanel() {
             <div className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">Write scopes</p>
+                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.roles.writeTitle')}</p>
               </div>
               <p className="text-xs text-foreground-muted">
-                Can call POST, PUT, DELETE endpoints. Grants write implicitly includes read. Use only for automation
-                that needs to mutate data.
+                {t('serviceAccounts.roles.writeBody')}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {assignableScopes(false).filter(s => !s.key.endsWith(':read')).map(s => (
@@ -114,7 +118,7 @@ export default async function ServiceAccountsPanel() {
                     key={s.key}
                     className={badgeCls('amber')}
                   >
-                    {s.label}
+                    {scopeLabels[s.key] || s.label}
                   </span>
                 ))}
               </div>

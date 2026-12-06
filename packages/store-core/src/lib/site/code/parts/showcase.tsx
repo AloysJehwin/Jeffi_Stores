@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { defineCodeComponent, type RenderCtx } from '../registry'
 import { MAX_EACH } from '../allow'
@@ -101,8 +102,9 @@ defineCodeComponent({
     const v = await view(ctx.data)
     const list = v ? serviceViews(v.content).slice(0, p.limit) : []
     if (!list.length) return null
+    const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Services" fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items(list, ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />)}
       </ItemsLayout>
     )
@@ -125,8 +127,9 @@ defineCodeComponent({
     const v = await view(ctx.data)
     const list = v ? workViews(v.content).slice(0, p.limit) : []
     if (!list.length) return null
+    const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Our work" fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
         {items(list, ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
       </ItemsLayout>
     )
@@ -150,9 +153,10 @@ defineCodeComponent({
     const v = await view(ctx.data)
     const list = v ? testimonialViews(v.content, p.minRating).slice(0, p.limit) : []
     if (!list.length) return null
+    const t = await getTranslations('ui.showcaseParts')
     // The slide width is for the carousel only: on a grid's items it shrank each card to a third of its cell.
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label="Testimonials" fallbackGrid="grid gap-5 md:grid-cols-3">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label={t('testimonials')} fallbackGrid="grid gap-5 md:grid-cols-3">
         {items(list, ctx, (t, i) => <TestimonialCard key={i} t={t} />)}
       </ItemsLayout>
     )
@@ -175,8 +179,9 @@ defineCodeComponent({
     const v = await view(ctx.data)
     const list = v ? statViews(v.content).slice(0, p.limit) : []
     if (!list.length) return null
+    const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Numbers" fallbackGrid="grid grid-cols-2 gap-6 md:grid-cols-4">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('numbers')} fallbackGrid="grid grid-cols-2 gap-6 md:grid-cols-4">
         {items(list, ctx, (s, i) => <StatTile key={i} s={s} />)}
       </ItemsLayout>
     )

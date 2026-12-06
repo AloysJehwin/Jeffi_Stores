@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ReceiptText } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { timeAgo } from '@/lib/client/draft-lock-client'
@@ -22,10 +24,10 @@ interface HeldBill {
   lock: { ownerName: string | null; mine: boolean } | null
 }
 
-const inr = (n: string | number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
 /** Bills parked at the counter: no invoice number or stock change until Complete Sale. */
 export default function HeldBills() {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -43,10 +45,10 @@ export default function HeldBills() {
 
   async function discard(b: HeldBill) {
     const ok = await confirm({
-      title: 'Discard held bill',
-      message: `Discard "${b.label || 'Held bill'}"? Its items are not sold and nothing changes in stock.`,
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep',
+      title: t('cashSale.discard.title'),
+      message: t('cashSale.discard.namedMessage', { name: b.label || t('cashSale.held.fallbackName') }),
+      confirmLabel: t('cashSale.discard.confirm'),
+      cancelLabel: t('cashSale.discard.keep'),
       variant: 'danger',
     })
     if (!ok) return
@@ -54,8 +56,8 @@ export default function HeldBills() {
     try {
       const res = await fetch(`/api/admin/invoices/cash-sale/drafts/${b.id}`, { method: 'DELETE', credentials: 'include' })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) return showToast(j.error || 'Could not discard the bill', 'error')
-      showToast('Held bill discarded', 'success')
+      if (!res.ok) return showToast(j.error || t('cashSale.discard.failed'), 'error')
+      showToast(t('cashSale.discard.done'), 'success')
       load()
     } finally {
       setBusyId(null)
@@ -78,7 +80,7 @@ export default function HeldBills() {
         </ul>
       </section>
     )
-  if (!bills.length) return <EmptyState title="No held bills" body="Use Hold Bill on a sale to park it and serve the next customer." />
+  if (!bills.length) return <EmptyState title={t('cashSale.held.emptyTitle')} body={t('cashSale.held.emptyBody')} />
   return (
     <section className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
       <ul className="divide-y divide-border-default">
@@ -87,10 +89,10 @@ export default function HeldBills() {
             <div className="flex min-w-0 items-center gap-3">
               <ReceiptText className="h-4 w-4 shrink-0 text-foreground-muted" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground" title={b.label || undefined}>{b.label || 'Held bill'}</p>
+                <p className="truncate text-sm font-medium text-foreground" title={b.label || undefined}>{b.label || t('cashSale.held.fallbackName')}</p>
                 <p className="text-xs text-foreground-muted">
-                  {b.line_count} item{b.line_count === 1 ? '' : 's'} · ₹{inr(b.total_estimate)} · held by {b.admin_name || 'someone'} · {timeAgo(b.updated_at)}
-                  {b.lock && !b.lock.mine && ` · being rung up by ${b.lock.ownerName || 'another cashier'}`}
+                  {t('cashSale.held.items', { count: b.line_count })} · ₹{f.number(Number(b.total_estimate || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · {t('cashSale.held.heldBy', { name: b.admin_name || t('cashSale.held.someone') })} · {timeAgo(b.updated_at)}
+                  {b.lock && !b.lock.mine && ` · ${t('cashSale.held.beingRungUp', { name: b.lock.ownerName || t('cashSale.held.anotherCashier') })}`}
                 </p>
               </div>
             </div>
@@ -102,20 +104,20 @@ export default function HeldBills() {
                   disabled={busyId === b.id}
                   className="control-sm inline-flex items-center border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
-                  Discard
+                  {t('cashSale.discard.confirm')}
                 </button>
               )}
               <Link
                 href={ap(`/admin/cash-sale?draft=${b.id}`)}
                 className="control-sm inline-flex items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20"
               >
-                Resume
+                {t('cashSale.held.resume')}
               </Link>
             </div>
           </li>
         ))}
       </ul>
-      <Pager control={paged.pager} noun="held bills" className="px-4 pb-3" />
+      <Pager control={paged.pager} noun={t('cashSale.held.noun')} className="px-4 pb-3" />
     </section>
   )
 }

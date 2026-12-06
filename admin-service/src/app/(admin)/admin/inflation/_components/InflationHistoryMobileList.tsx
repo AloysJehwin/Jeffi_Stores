@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -55,12 +57,11 @@ function fmt(val: number | null): string {
   return `₹${val.toFixed(2)}`
 }
 
-function dateTime(s: string) {
-  const d = new Date(s)
-  return `${d.toLocaleDateString('en-IN')} ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
-}
-
 export default function InflationHistoryMobileList({ logs, canWrite, rollingBack, onRollback }: Props) {
+  const t = useTranslations('admin.commerce')
+  const formatters = createFormatters(useLocale())
+  const dateOnly = (s: string) => formatters.date(s, { day: 'numeric', month: 'numeric', year: 'numeric' })
+  const dateTime = (s: string) => `${dateOnly(s)} ${formatters.date(s, { hour: '2-digit', minute: '2-digit' })}`
   const [active, setActive] = useState<InflationLog | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -69,7 +70,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
     if (canWrite && !log.is_rollback && !log.rolled_back_at && log.snapshot) {
       actions.push({
         key: 'rollback',
-        label: rollingBack === log.id ? 'Rolling back...' : 'Rollback price change',
+        label: rollingBack === log.id ? t('inflation.rollingBack') : t('inflation.rollbackAction'),
         danger: true,
         disabled: rollingBack === log.id,
         onSelect: () => {
@@ -86,7 +87,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
       {logs.map(log => (
         <MobileListCard
           key={log.id}
-          ariaLabel={`Open ${log.category_name} inflation`}
+          ariaLabel={t('inflation.openRun', { name: log.category_name })}
           onTap={() => setActive(log)}
           className={log.rolled_back_at ? 'opacity-60' : ''}
         >
@@ -96,7 +97,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                 <span className="font-medium text-foreground truncate" title={log.category_name}>{log.category_name}</span>
                 {log.is_rollback && (
                   <span className={`shrink-0 ${badgeCls('amber')}`}>
-                    Rollback
+                    {t('inflation.rollback')}
                   </span>
                 )}
               </span>
@@ -108,7 +109,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
-              <span className="shrink-0">{log.product_count} products</span>
+              <span className="shrink-0">{t('inflation.productsCount', { count: log.product_count })}</span>
               <span className="min-w-0 truncate" title={log.applied_by}>{log.applied_by}</span>
             </div>
             <div className="text-xs text-foreground-muted">{dateTime(log.applied_at)}</div>
@@ -120,7 +121,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
         open={!!active}
         onClose={() => setActive(null)}
         title={active?.category_name}
-        subtitle={active ? `${active.is_rollback ? '−' : '+'}${active.percentage}% on ${active.product_count} products` : undefined}
+        subtitle={active ? t('inflation.changeOn', { change: `${active.is_rollback ? '−' : '+'}${active.percentage}%`, count: active.product_count }) : undefined}
         footer={
           active && buildActions(active).length > 0 ? (
             <button
@@ -128,7 +129,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
               onClick={() => setActionsOpen(true)}
               className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
             >
-              Actions
+              {t('inflation.actions')}
             </button>
           ) : undefined
         }
@@ -137,18 +138,18 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
           <div className="px-5 py-4 space-y-4 text-sm">
             <div className="space-y-2">
               <div className="flex justify-between gap-3">
-                <span className="shrink-0 text-foreground-secondary">Applied by</span>
+                <span className="shrink-0 text-foreground-secondary">{t('inflation.col.appliedBy')}</span>
                 <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{active.applied_by}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-foreground-secondary">Date</span>
+                <span className="text-foreground-secondary">{t('inflation.col.date')}</span>
                 <span className="text-foreground">{dateTime(active.applied_at)}</span>
               </div>
               {active.rolled_back_at && (
                 <div className="flex justify-between">
-                  <span className="text-foreground-secondary">Rolled back</span>
+                  <span className="text-foreground-secondary">{t('inflation.rolledBack')}</span>
                   <span className="text-orange-600 dark:text-orange-400">
-                    {new Date(active.rolled_back_at).toLocaleDateString('en-IN')}
+                    {dateOnly(active.rolled_back_at)}
                   </span>
                 </div>
               )}
@@ -156,7 +157,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
 
             {active.snapshot && active.snapshot.length > 0 && (
               <div className="space-y-3 border-t border-border-default pt-3">
-                <p className="text-xs font-medium text-foreground-secondary uppercase tracking-wide">Price changes</p>
+                <p className="text-xs font-medium text-foreground-secondary uppercase tracking-wide">{t('inflation.priceChanges')}</p>
                 {active.snapshot.map(p => (
                   <div key={p.id} className="rounded-lg border border-border-default p-3 space-y-1.5">
                     <p className="font-medium text-foreground break-words">{p.name}</p>
@@ -172,7 +173,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                       ))
                     ) : (
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-foreground-secondary">MRP (Ex. GST)</span>
+                        <span className="text-foreground-secondary">{t('inflation.col.mrpExGst')}</span>
                         <span className="shrink-0 tabular-nums">
                           <span className="text-foreground-muted line-through mr-1.5">{fmt(p.before.mrp_ex_gst)}</span>
                           <span className="text-green-600 dark:text-green-400 font-medium">{fmt(p.after.mrp_ex_gst)}</span>

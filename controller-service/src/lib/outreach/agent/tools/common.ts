@@ -4,6 +4,8 @@ import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import * as build from '../../build'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
+import { getProgramState } from '../../program-state'
+import { isTestNumber } from '../../reach'
 import { canTransition, InvalidTransitionError, transition } from '../../state'
 import { nextWindowTime } from '../../worker'
 import type { ContactStatus, OutreachContact } from '../../types'
@@ -96,14 +98,26 @@ export async function applyOptOut(contact: Pick<OutreachContact, 'id' | 'phone'>
   for (const o of others.rows as { id: string }[]) await tryMove(o.id, 'suppressed', callId, { set: { opted_out_at: now }, data: { reason, source } }, actor)
 }
 
-/** A callback time: at least 15 minutes out, inside the calling window, at most 30 days ahead. */
-export function callbackTime(when: string, now: Date): Date | null {
+/** A callback time: at least 15 minutes out, at most 30 days ahead, inside the calling window unless `anyHour`. */
+export function callbackTime(when: string, now: Date, anyHour = false): Date | null {
   const t = new Date(when)
   if (Number.isNaN(t.getTime())) return null
   const earliest = new Date(now.getTime() + 15 * 60_000)
   const latest = new Date(now.getTime() + 30 * 86_400_000)
   if (t > latest) return null
-  return nextWindowTime(t < earliest ? earliest : t)
+  const at = t < earliest ? earliest : t
+  return anyHour ? at : nextWindowTime(at)
+}
+
+/** A program test number, called at any hour. A program that cannot be read keeps the window. */
+export async function callsAnyHour(contact: Pick<OutreachContact, 'program' | 'phone'>): Promise<boolean> {
+  try {
+    // Late: the runtime loads the tool catalog, which loads this file.
+    const { settingsProgram } = await import('../runtime')
+    return isTestNumber(await getProgramState(settingsProgram(contact)), contact.phone)
+  } catch {
+    return false
+  }
 }
 
 export async function siteOf(contact: Pick<OutreachContact, 'showcase_site_id'>): Promise<ShowcaseSiteRow | null> {

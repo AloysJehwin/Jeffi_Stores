@@ -2,27 +2,18 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 type Action = 'cancel_now' | 'cancel_at_end' | 'pause' | 'resume' | 'sync'
 
-const CONFIRM: Partial<Record<Action, { title: string; message: string; label: string; danger?: boolean }>> = {
-  cancel_now: {
-    title: 'Cancel immediately',
-    message: 'Cancel this subscription now? No further charges will be made and the mandate ends today.',
-    label: 'Cancel now',
-    danger: true,
-  },
-  cancel_at_end: {
-    title: 'Cancel at cycle end',
-    message: 'Cancel this subscription at the end of the current cycle?',
-    label: 'Schedule cancel',
-    danger: true,
-  },
-  pause: { title: 'Pause subscription', message: 'Pause collections for this subscription?', label: 'Pause' },
-  resume: { title: 'Resume subscription', message: 'Resume collections for this subscription?', label: 'Resume' },
+const CONFIRM: Partial<Record<Action, { key: string; danger?: boolean }>> = {
+  cancel_now: { key: 'cancelNow', danger: true },
+  cancel_at_end: { key: 'cancelAtEnd', danger: true },
+  pause: { key: 'pause' },
+  resume: { key: 'resume' },
 }
 
 export default function SubscriptionActions({
@@ -42,31 +33,34 @@ export default function SubscriptionActions({
   const toast = useActionToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('subscriptions:write')
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   if (!canWrite) return null
 
   const live = ['active', 'authenticated', 'pending', 'halted', 'paused'].includes(status)
   const secondary = 'border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
   const buttons: { action: Action; label: string; show: boolean; cls: string }[] = [
-    { action: 'sync', label: autopay ? 'Sync from PhonePe' : 'Sync from Razorpay', show: true, cls: secondary },
-    { action: 'pause', label: 'Pause', show: status === 'active', cls: secondary },
-    { action: 'resume', label: status === 'halted' ? 'Retry payment' : 'Resume', show: status === 'paused' || (autopay && status === 'halted'), cls: secondary },
+    { action: 'sync', label: autopay ? t('subscriptions.actions.syncPhonePe') : t('subscriptions.actions.syncRazorpay'), show: true, cls: secondary },
+    { action: 'pause', label: t('subscriptions.actions.pause'), show: status === 'active', cls: secondary },
+    { action: 'resume', label: status === 'halted' ? t('subscriptions.actions.retryPayment') : t('subscriptions.actions.resume'), show: status === 'paused' || (autopay && status === 'halted'), cls: secondary },
     {
       action: 'cancel_at_end',
-      label: 'Cancel at cycle end',
+      label: t('subscriptions.actions.cancelAtEnd'),
       show: live && !cancelAtCycleEnd,
       cls: 'border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10',
     },
-    { action: 'cancel_now', label: 'Cancel now', show: live, cls: 'bg-red-600 text-white hover:bg-red-700' },
+    { action: 'cancel_now', label: t('subscriptions.actions.cancelNow'), show: live, cls: 'bg-red-600 text-white hover:bg-red-700' },
   ]
 
   const run = async (action: Action) => {
     const c = CONFIRM[action]
     if (c) {
+      // i18n-keys: admin.commerce.subscriptions.confirm.*
       const ok = await confirm({
-        title: c.title,
-        message: c.message,
-        confirmLabel: c.label,
-        cancelLabel: 'Back',
+        title: t(`subscriptions.confirm.${c.key}.title`),
+        message: t(`subscriptions.confirm.${c.key}.message`),
+        confirmLabel: t(`subscriptions.confirm.${c.key}.label`),
+        cancelLabel: tc('actions.back'),
         variant: c.danger ? 'danger' : undefined,
       })
       if (!ok) return
@@ -79,8 +73,8 @@ export default function SubscriptionActions({
     })
     const data = await res.json().catch(() => ({}))
     setBusy(null)
-    if (!res.ok) return toast.error(data.error || 'Action failed')
-    toast.success('Subscription updated')
+    if (!res.ok) return toast.error(data.error || t('subscriptions.actions.failed'))
+    toast.success(t('subscriptions.actions.updated'))
     router.refresh()
   }
 
@@ -95,7 +89,7 @@ export default function SubscriptionActions({
             disabled={busy !== null}
             className={`control-md font-medium disabled:opacity-50 ${b.cls}`}
           >
-            {busy === b.action ? 'Working…' : b.label}
+            {busy === b.action ? t('subscriptions.actions.working') : b.label}
           </button>
         ))}
     </div>

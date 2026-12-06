@@ -135,7 +135,7 @@ describe('fireDueSchedules', () => {
     const r = await fireDueSchedules(NOW)
     expect(r).toEqual({ fired: 1, skipped: 0, failed: 0 })
     expect(h.startRun).toHaveBeenCalledTimes(1)
-    expect(h.startRun).toHaveBeenCalledWith(expect.objectContaining({ workflowId: 'w1', subject: { type: 'none', id: null }, source: 'schedule', sourceRef: 'sched:t:2026-12-03T03:30:00.000Z', advance: false }))
+    expect(h.startRun).toHaveBeenCalledWith(expect.objectContaining({ workflowId: 'w1', subject: { type: 'none' }, source: 'schedule', sourceRef: 'sched:t:2026-12-03T03:30:00.000Z', advance: false }))
     const update = client.query.mock.calls.find(c => String(c[0]).includes('UPDATE workflow_schedules SET last_at'))!
     expect((update[1][3] as Date).toISOString()).toBe('2026-12-06T03:30:00.000Z')
     expect(String(client.query.mock.calls.find(c => String(c[0]).includes('SELECT s.workflow_id'))![0])).toContain('FOR UPDATE OF s SKIP LOCKED')

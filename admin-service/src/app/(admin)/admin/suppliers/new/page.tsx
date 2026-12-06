@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -27,6 +28,8 @@ const emptyForm = {
 }
 
 export default function NewSupplierPage() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const router = useRouter()
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
@@ -53,7 +56,7 @@ export default function NewSupplierPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.name.trim()) {
-      setError('Supplier name is required')
+      setError(t('suppliers.form.nameRequired'))
       return
     }
     setError('')
@@ -66,13 +69,13 @@ export default function NewSupplierPage() {
       })
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error || 'Failed to create supplier')
+        setError(json.error || t('suppliers.form.createFailed'))
         setSaving(false)
         return
       }
       router.push(ap('/admin/suppliers?tab=suppliers&active=true'))
     } catch {
-      setError('Failed to create supplier')
+      setError(t('suppliers.form.createFailed'))
       setSaving(false)
     }
   }
@@ -81,21 +84,21 @@ export default function NewSupplierPage() {
     <MobileEditBlock>
       <form onSubmit={handleSubmit}>
         <FormPage
-          header={<PageHeader back={{ href: listHref, label: 'Suppliers' }} title="New Supplier" description="Add a new vendor or supplier" />}
+          header={<PageHeader back={{ href: listHref, label: t('suppliers.page.title') }} title={t('suppliers.form.newTitle')} description={t('suppliers.form.newDescription')} />}
           footer={
             <FormFooter cancelHref={listHref}>
               <RequireWrite scope="inventory">
-                <FormButton disabled={saving || !form.name.trim()} pending={saving} pendingLabel="Saving...">
-                  Create Supplier
+                <FormButton disabled={saving || !form.name.trim()} pending={saving} pendingLabel={tc('status.saving')}>
+                  {t('suppliers.form.create')}
                 </FormButton>
               </RequireWrite>
             </FormFooter>
           }
         >
-          <FormSection title="Basic Information">
+          <FormSection title={t('suppliers.form.basicInfo')}>
             <FormGrid cols={3}>
-              <FormField label="Name" htmlFor="sup-name" required>
-                <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Supplier or company name" />
+              <FormField label={t('suppliers.form.name')} htmlFor="sup-name" required>
+                <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={t('suppliers.form.namePlaceholder')} />
               </FormField>
               <FormField label="GSTIN" htmlFor="sup-gstin">
                 <TextInput
@@ -103,17 +106,18 @@ export default function NewSupplierPage() {
                   className="font-mono"
                   value={form.gstin}
                   onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
+                  // i18n-ignore
                   placeholder="00XXXXX0000X0Z0"
                   maxLength={15}
                 />
               </FormField>
-              <FormField label="Payment Terms (days)" htmlFor="sup-terms">
+              <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">
                 <NumberInput id="sup-terms" min="0" value={form.payment_terms} onChange={e => setForm(f => ({ ...f, payment_terms: e.target.value }))} placeholder="30" />
               </FormField>
-              <FormField label="Contact Name" htmlFor="sup-contact">
+              <FormField label={t('suppliers.form.contactName')} htmlFor="sup-contact">
                 <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
               </FormField>
-              <FormField label="Phone" htmlFor="sup-phone">
+              <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
                 <div className="flex">
                   <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                   <TextInput
@@ -124,25 +128,26 @@ export default function NewSupplierPage() {
                     className="rounded-l-none"
                     value={form.phone}
                     onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                    // i18n-ignore
                     placeholder="XXXXXXXXXX"
                   />
                 </div>
               </FormField>
-              <FormField label="Email" htmlFor="sup-email">
+              <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
                 <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
               </FormField>
-              <FormField label="Address" htmlFor="sup-address" span={3}>
+              <FormField label={t('suppliers.form.address')} htmlFor="sup-address" span={3}>
                 <TextArea id="sup-address" rows={2} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
               </FormField>
-              <FormField label="Notes" htmlFor="sup-notes" span={3}>
+              <FormField label={t('suppliers.form.notes')} htmlFor="sup-notes" span={3}>
                 <TextArea id="sup-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
               </FormField>
             </FormGrid>
           </FormSection>
 
-          <FormSection title="Bank & Payment Details">
+          <FormSection title={t('suppliers.form.bankDetails')}>
             <FormGrid cols={2}>
-              <FormField label="IFSC Code" htmlFor="sup-ifsc">
+              <FormField label={t('suppliers.form.ifscCode')} htmlFor="sup-ifsc">
                 <div className="relative">
                   <TextInput
                     id="sup-ifsc"
@@ -152,7 +157,7 @@ export default function NewSupplierPage() {
                       setIfscLookup('idle')
                     }}
                     onBlur={e => lookupIfsc(e.target.value)}
-                    placeholder="e.g. HDFC0001234"
+                    placeholder={t('suppliers.form.ifscPlaceholder')}
                     maxLength={11}
                   />
                   {ifscLookup === 'loading' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
@@ -160,14 +165,14 @@ export default function NewSupplierPage() {
                   {ifscLookup === 'error' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
                 </div>
               </FormField>
-              <FormField label="Bank Name" htmlFor="sup-bank">
-                <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder="Auto-filled from IFSC" />
+              <FormField label={t('suppliers.form.bankName')} htmlFor="sup-bank">
+                <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder={t('suppliers.form.bankNamePlaceholder')} />
               </FormField>
-              <FormField label="Account Number" htmlFor="sup-account">
+              <FormField label={t('suppliers.form.accountNumber')} htmlFor="sup-account">
                 <TextInput id="sup-account" value={form.account_number} onChange={e => setForm(f => ({ ...f, account_number: e.target.value }))} />
               </FormField>
-              <FormField label="UPI ID" htmlFor="sup-upi">
-                <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" />
+              <FormField label={t('suppliers.form.upiId')} htmlFor="sup-upi">
+                <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" /* i18n-ignore */ />
               </FormField>
             </FormGrid>
           </FormSection>

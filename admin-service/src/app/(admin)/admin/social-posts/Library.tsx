@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import Select from '@/components/ui/Select'
@@ -35,6 +36,8 @@ export default function Library() {
 }
 
 function Templates({ templates, reload }: { templates: Template[] | null; reload: () => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [editing, setEditing] = useState<Template | 'new' | null>(null)
@@ -43,18 +46,21 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
   const { shown, pager } = usePagedRows(templates ?? [])
 
   async function remove({ id, name }: Template) {
-    if (!(await confirm({ title: 'Delete this template?', message: `The caption template "${name}" is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('socialPosts.library.templates.deleteTitle'), message: t('socialPosts.library.templates.deleteMessage', { name }), confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     setBusy(id)
     const r = await api(`/api/admin/social/templates/${id}`, { method: 'DELETE' })
     setBusy(null)
-    if (!r.ok) showToast(r.data.error || 'Could not delete', 'error')
+    if (!r.ok) showToast(r.data.error || t('socialPosts.library.deleteFailed'), 'error')
     reload()
   }
 
   return (
-    <Section title="Caption templates" action={canWrite ? <IconButton icon={Plus} label="New template" onClick={() => setEditing('new')} /> : undefined}>
+    <Section title={t('socialPosts.library.templates.title')} action={canWrite ? <IconButton icon={Plus} label={t('socialPosts.library.templates.new')} onClick={() => setEditing('new')} /> : undefined}>
       <p className="text-xs text-foreground-muted mb-3">
-        Placeholders: <span className="font-mono">{'{name} {price} {old_price} {url}'}</span> are filled from the product.
+        {t.rich('socialPosts.library.templates.placeholders', {
+          tokens: '{name} {price} {old_price} {url}',
+          code: chunks => <span className="font-mono">{chunks}</span>,
+        })}
       </p>
       {editing && (
         <TemplateForm
@@ -68,27 +74,27 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
       {!templates ? (
         <LoadingLines lines={4} />
       ) : !templates.length ? (
-        <Empty msg="No templates yet." />
+        <Empty msg={t('socialPosts.library.templates.empty')} />
       ) : (
         <>
           <ul className="divide-y divide-border-default">
-            {shown.map(t => (
-              <li key={t.id} className="py-2 flex items-start gap-3">
+            {shown.map(tpl => (
+              <li key={tpl.id} className="py-2 flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{t.name}</p>
-                  <p className="text-xs text-foreground-muted line-clamp-2 whitespace-pre-line break-words" title={t.caption}>{t.caption}</p>
-                  {t.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={t.hashtags}>{t.hashtags}</p>}
+                  <p className="text-sm font-medium">{tpl.name}</p>
+                  <p className="text-xs text-foreground-muted line-clamp-2 whitespace-pre-line break-words" title={tpl.caption}>{tpl.caption}</p>
+                  {tpl.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={tpl.hashtags}>{tpl.hashtags}</p>}
                 </div>
                 {canWrite && (
                   <div className="flex gap-0.5">
-                    <IconButton icon={Pencil} size="sm" label="Edit" onClick={() => setEditing(t)} />
-                    <IconButton icon={Trash2} size="sm" variant="danger" label="Delete" busy={busy === t.id} onClick={() => remove(t)} />
+                    <IconButton icon={Pencil} size="sm" label={tc('actions.edit')} onClick={() => setEditing(tpl)} />
+                    <IconButton icon={Trash2} size="sm" variant="danger" label={tc('actions.delete')} busy={busy === tpl.id} onClick={() => remove(tpl)} />
                   </div>
                 )}
               </li>
             ))}
           </ul>
-          <Pager control={pager} noun="templates" />
+          <Pager control={pager} noun={t('socialPosts.library.templates.noun')} />
         </>
       )}
     </Section>
@@ -96,6 +102,8 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
 }
 
 function TemplateForm({ initial, onDone }: { initial: Template | null; onDone: (saved: boolean) => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [name, setName] = useState(initial?.name ?? '')
@@ -110,7 +118,7 @@ function TemplateForm({ initial, onDone }: { initial: Template | null; onDone: (
       ? await api(`/api/admin/social/templates/${initial.id}`, { method: 'PATCH', json })
       : await api('/api/admin/social/templates', { method: 'POST', json })
     setSaving(false)
-    if (!r.ok) return showToast(r.data.error || 'Could not save', 'error')
+    if (!r.ok) return showToast(r.data.error || t('socialPosts.post.saveFailed'), 'error')
     onDone(true)
   }
 
@@ -118,11 +126,11 @@ function TemplateForm({ initial, onDone }: { initial: Template | null; onDone: (
   return (
     <div className="mb-4 rounded-lg bg-surface-secondary p-3 space-y-2">
       <div>
-        <label className={lbl}>Name</label>
+        <label className={lbl}>{t('socialPosts.library.templates.name')}</label>
         <input className={inputCls} value={name} onChange={e => setName(e.target.value)} />
       </div>
       <div>
-        <label className={lbl}>Caption</label>
+        <label className={lbl}>{t('socialPosts.post.caption')}</label>
         <AIEnrichButton
           fieldLabel="Social caption template"
           value={caption}
@@ -134,19 +142,19 @@ function TemplateForm({ initial, onDone }: { initial: Template | null; onDone: (
           broadcast
           context={`Reusable social post caption "${name}"; {name} {price} {old_price} {url} are filled from the product.`}
         >
-          <textarea rows={4} className={`${inputCls} pr-8`} value={caption} onChange={e => setCaption(e.target.value)} placeholder="New in: {name}, now {price}. {url}" />
+          <textarea rows={4} className={`${inputCls} pr-8`} value={caption} onChange={e => setCaption(e.target.value)} placeholder={t('socialPosts.library.templates.captionPlaceholder', { nameToken: '{name}', priceToken: '{price}', urlToken: '{url}' })} />
         </AIEnrichButton>
       </div>
       <div>
-        <label className={lbl}>Hashtags</label>
+        <label className={lbl}>{t('socialPosts.post.hashtags')}</label>
         <input className={inputCls} value={hashtags} onChange={e => setHashtags(e.target.value)} />
       </div>
       <div className="flex gap-2 justify-end">
         <button type="button" className={btnGhost} onClick={() => onDone(false)}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
         <button type="button" className={btnPrimary} disabled={saving || !name.trim() || !caption.trim()} onClick={save}>
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? tc('status.saving') : tc('actions.save')}
         </button>
       </div>
     </div>
@@ -163,14 +171,12 @@ interface Rule {
   enabled: boolean
 }
 
-const TRIGGER_LABEL: Record<Rule['trigger'], string> = {
-  new_product: 'New product',
-  back_in_stock: 'Back in stock',
-  price_drop: 'Price drop',
-}
+const TRIGGERS: Rule['trigger'][] = ['new_product', 'back_in_stock', 'price_drop']
 const RULE_PLATFORMS = PLATFORMS.filter(p => p !== 'ig_reel' && p !== 'youtube')
 
 function Rules({ templates }: { templates: Template[] }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [rules, setRules] = useState<Rule[] | null>(null)
@@ -187,11 +193,13 @@ function Rules({ templates }: { templates: Template[] }) {
   }, [load])
 
   async function remove({ id, trigger }: Rule) {
-    if (!(await confirm({ title: 'Delete this rule?', message: `The "${TRIGGER_LABEL[trigger]}" auto-post rule is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    // i18n-keys: admin.marketing.socialPosts.library.rules.trigger.*
+    const name = t(`socialPosts.library.rules.trigger.${trigger}`)
+    if (!(await confirm({ title: t('socialPosts.library.rules.deleteTitle'), message: t('socialPosts.library.rules.deleteMessage', { trigger: name }), confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     setBusy(id)
     const r = await api(`/api/admin/social/autopost/${id}`, { method: 'DELETE' })
     setBusy(null)
-    if (!r.ok) showToast(r.data.error || 'Could not delete', 'error')
+    if (!r.ok) showToast(r.data.error || t('socialPosts.library.deleteFailed'), 'error')
     load()
   }
 
@@ -199,14 +207,14 @@ function Rules({ templates }: { templates: Template[] }) {
     setBusy(rule.id)
     const r = await api(`/api/admin/social/autopost/${rule.id}`, { method: 'PATCH', json: toBody({ ...rule, enabled: !rule.enabled }) })
     setBusy(null)
-    if (!r.ok) showToast(r.data.error || 'Could not save', 'error')
+    if (!r.ok) showToast(r.data.error || t('socialPosts.post.saveFailed'), 'error')
     load()
   }
 
   return (
-    <Section title="Auto-post rules" action={canWrite ? <IconButton icon={Plus} label="New rule" onClick={() => setEditing('new')} /> : undefined}>
+    <Section title={t('socialPosts.library.rules.title')} action={canWrite ? <IconButton icon={Plus} label={t('socialPosts.library.rules.new')} onClick={() => setEditing('new')} /> : undefined}>
       <p className="text-xs text-foreground-muted mb-3">
-        Posts new products, items back in stock and price drops on their own. The first run after a rule is added only records the current catalogue and posts nothing, so existing products are not flooded out.
+        {t('socialPosts.library.rules.intro')}
       </p>
       {editing && (
         <RuleForm
@@ -221,23 +229,24 @@ function Rules({ templates }: { templates: Template[] }) {
       {!rules ? (
         <LoadingLines lines={3} />
       ) : !rules.length ? (
-        <Empty msg="No rules yet." />
+        <Empty msg={t('socialPosts.library.rules.empty')} />
       ) : (
         <ul className="divide-y divide-border-default">
           {rules.map(r => (
             <li key={r.id} className="py-2 flex items-center gap-3 flex-wrap">
-              <span className="text-sm font-medium w-32">{TRIGGER_LABEL[r.trigger]}</span>
+              {/* i18n-keys: admin.marketing.socialPosts.library.rules.trigger.* */}
+              <span className="text-sm font-medium w-32">{t(`socialPosts.library.rules.trigger.${r.trigger}`)}</span>
               <span className="text-sm text-foreground-secondary flex-1 min-w-[10rem] break-words">
                 {r.platforms.map(p => PLATFORM_LABEL[p] ?? p).join(', ')}
-                {r.trigger === 'price_drop' ? `, at least ${r.min_drop_pct}% off` : ''}
-                {r.template_id ? `, template ${templates.find(t => t.id === r.template_id)?.name ?? ''}` : ''}
+                {r.trigger === 'price_drop' ? `, ${t('socialPosts.library.rules.atLeastOff', { percent: r.min_drop_pct })}` : ''}
+                {r.template_id ? `, ${t('socialPosts.library.rules.usesTemplate', { name: templates.find(x => x.id === r.template_id)?.name ?? '' })}` : ''}
               </span>
-              {r.require_approval && <Badge tone="amber">needs approval</Badge>}
-              {canWrite ? <Toggle size="sm" checked={r.enabled} disabled={busy === r.id} onChange={() => toggle(r)} label={r.enabled ? 'On' : 'Off'} /> : <Badge tone={r.enabled ? 'green' : 'muted'}>{r.enabled ? 'on' : 'off'}</Badge>}
+              {r.require_approval && <Badge tone="amber">{t('socialPosts.library.rules.needsApproval')}</Badge>}
+              {canWrite ? <Toggle size="sm" checked={r.enabled} disabled={busy === r.id} onChange={() => toggle(r)} label={r.enabled ? t('socialPosts.library.rules.on') : t('socialPosts.library.rules.off')} /> : <Badge tone={r.enabled ? 'green' : 'muted'}>{r.enabled ? t('socialPosts.library.rules.onBadge') : t('socialPosts.library.rules.offBadge')}</Badge>}
               {canWrite && (
                 <div className="flex gap-0.5">
-                  <IconButton icon={Pencil} size="sm" label="Edit" onClick={() => setEditing(r)} />
-                  <IconButton icon={Trash2} size="sm" variant="danger" label="Delete" busy={busy === r.id} onClick={() => remove(r)} />
+                  <IconButton icon={Pencil} size="sm" label={tc('actions.edit')} onClick={() => setEditing(r)} />
+                  <IconButton icon={Trash2} size="sm" variant="danger" label={tc('actions.delete')} busy={busy === r.id} onClick={() => remove(r)} />
                 </div>
               )}
             </li>
@@ -258,6 +267,8 @@ const toBody = (r: Omit<Rule, 'id'>) => ({
 })
 
 function RuleForm({ initial, templates, onDone }: { initial: Rule | null; templates: Template[]; onDone: (saved: boolean) => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [r, setR] = useState<Omit<Rule, 'id'>>(
@@ -272,7 +283,7 @@ function RuleForm({ initial, templates, onDone }: { initial: Rule | null; templa
       ? await api(`/api/admin/social/autopost/${initial.id}`, { method: 'PATCH', json: toBody(r) })
       : await api('/api/admin/social/autopost', { method: 'POST', json: toBody(r) })
     setSaving(false)
-    if (!res.ok) return showToast(res.data.error || 'Could not save', 'error')
+    if (!res.ok) return showToast(res.data.error || t('socialPosts.post.saveFailed'), 'error')
     onDone(true)
   }
 
@@ -281,34 +292,35 @@ function RuleForm({ initial, templates, onDone }: { initial: Rule | null; templa
     <div className="mb-4 rounded-lg bg-surface-secondary p-3 space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className={lbl}>When</label>
+          <label className={lbl}>{t('socialPosts.library.rules.when')}</label>
           <Select
             className="w-full"
-            aria-label="When"
+            aria-label={t('socialPosts.library.rules.when')}
             value={r.trigger}
             onChange={v => set({ trigger: v as Rule['trigger'] })}
-            options={Object.entries(TRIGGER_LABEL).map(([k, v]) => ({ value: k, label: v }))}
+            // i18n-keys: admin.marketing.socialPosts.library.rules.trigger.*
+            options={TRIGGERS.map(k => ({ value: k, label: t(`socialPosts.library.rules.trigger.${k}`) }))}
           />
         </div>
         <div>
-          <label className={lbl}>Template</label>
+          <label className={lbl}>{t('socialPosts.library.rules.template')}</label>
           <Select
             className="w-full"
-            aria-label="Template"
+            aria-label={t('socialPosts.library.rules.template')}
             value={String(r.template_id ?? '')}
             onChange={v => set({ template_id: v || null })}
-            options={[{ value: '', label: 'Generated caption' }, ...templates.map(t => ({ value: String(t.id), label: t.name }))]}
+            options={[{ value: '', label: t('socialPosts.library.rules.generatedCaption') }, ...templates.map(x => ({ value: String(x.id), label: x.name }))]}
           />
         </div>
         {r.trigger === 'price_drop' && (
           <div>
-            <label className={lbl}>Minimum drop (%)</label>
+            <label className={lbl}>{t('socialPosts.library.rules.minDrop')}</label>
             <input type="number" min={1} max={90} className={inputCls} value={r.min_drop_pct} onChange={e => set({ min_drop_pct: Number(e.target.value) })} />
           </div>
         )}
       </div>
       <div>
-        <label className={lbl}>Networks</label>
+        <label className={lbl}>{t('socialPosts.library.rules.networks')}</label>
         <div className="flex flex-wrap gap-3">
           {RULE_PLATFORMS.map(p => (
             <label key={p} className="flex items-center gap-1.5 text-sm">
@@ -323,15 +335,15 @@ function RuleForm({ initial, templates, onDone }: { initial: Rule | null; templa
         </div>
       </div>
       <div className="flex flex-wrap gap-4">
-        <Toggle checked={r.require_approval} onChange={v => set({ require_approval: v })} label="Wait for approval" />
-        <Toggle checked={r.enabled} onChange={v => set({ enabled: v })} label="Enabled" />
+        <Toggle checked={r.require_approval} onChange={v => set({ require_approval: v })} label={t('socialPosts.library.rules.waitForApproval')} />
+        <Toggle checked={r.enabled} onChange={v => set({ enabled: v })} label={t('socialPosts.library.rules.enabled')} />
       </div>
       <div className="flex gap-2 justify-end">
         <button type="button" className={btnGhost} onClick={() => onDone(false)}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
         <button type="button" className={btnPrimary} disabled={saving || !r.platforms.length} onClick={save}>
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? tc('status.saving') : tc('actions.save')}
         </button>
       </div>
     </div>

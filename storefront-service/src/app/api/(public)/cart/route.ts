@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
@@ -10,6 +11,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
+import { shopperMessage } from '@storefront/lib/shopper-messages'
 
 const AddCartSchema = z
   .object({
@@ -185,11 +187,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ items: cartItems || [] })
   } catch (err) {
     console.error('[cart] GET failed:', err)
-    return NextResponse.json({ error: 'Failed to fetch cart' }, { status: 500 })
+    const t = await getTranslations('checkout')
+    return NextResponse.json({ error: t('errors.cart.fetchFailed') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('checkout')
   try {
     const body = await request.json()
     const parsedCart = parseBody(AddCartSchema, body)
@@ -206,20 +210,20 @@ export async function POST(request: NextRequest) {
       'SELECT id, name, base_price, price_ex_gst, is_active, launch_date, discontinue_date, stock_status, is_digital, moq FROM products WHERE id = $1',
       [productId]
     )
-    if (!productId || !product) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
-    if (!product.is_active) return NextResponse.json({ error: 'This product is no longer available' }, { status: 410 })
+    if (!productId || !product) return NextResponse.json({ error: t('errors.cart.productNotFound') }, { status: 404 })
+    if (!product.is_active) return NextResponse.json({ error: t('errors.cart.unavailable') }, { status: 410 })
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     if (product.launch_date && new Date(product.launch_date) > today) {
-      return NextResponse.json({ error: 'This product is not yet available' }, { status: 410 })
+      return NextResponse.json({ error: t('errors.cart.notYetAvailable') }, { status: 410 })
     }
     if (product.discontinue_date && new Date(product.discontinue_date) <= today) {
-      return NextResponse.json({ error: 'This product has been discontinued' }, { status: 410 })
+      return NextResponse.json({ error: t('errors.cart.discontinued') }, { status: 410 })
     }
     // Digital titles skip the cart entirely; Buy Now grants access at payment.
     if (product.is_digital === true) {
       return NextResponse.json(
-        { error: 'Digital products are bought directly — use Buy Now', code: 'DIGITAL_BUY_NOW_ONLY' },
+        { error: t('errors.cart.digitalBuyNow'), code: 'DIGITAL_BUY_NOW_ONLY' },
         { status: 409 }
       )
     }
@@ -231,15 +235,15 @@ export async function POST(request: NextRequest) {
         'SELECT id, price, stock_status FROM product_sub_variants WHERE id = $1 AND is_active = true',
         [subVariantId]
       )
-      if (!subVariant) return NextResponse.json({ error: 'Sub-variant not found' }, { status: 404 })
+      if (!subVariant) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
       if (subVariant.stock_status === 'Out of Stock')
-        return NextResponse.json({ error: 'This item is currently out of stock' }, { status: 409 })
+        return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
       if (variantId) {
         const variant = await queryOne(
           'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
           [variantId, productId]
         )
-        if (!variant) return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+        if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
         priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
       } else {
         priceAtAddition = subVariant.price ?? product.base_price
@@ -249,13 +253,13 @@ export async function POST(request: NextRequest) {
         'SELECT id, price, price_ex_gst, stock_status FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
         [variantId, productId]
       )
-      if (!variant) return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+      if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
       if (variant.stock_status === 'Out of Stock')
-        return NextResponse.json({ error: 'This item is currently out of stock' }, { status: 409 })
+        return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
       priceAtAddition = variant.price ?? product.base_price
     } else {
       if (product.stock_status === 'Out of Stock')
-        return NextResponse.json({ error: 'This item is currently out of stock' }, { status: 409 })
+        return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
       priceAtAddition = product.price_ex_gst || product.base_price
     }
 
@@ -298,17 +302,17 @@ export async function POST(request: NextRequest) {
     if (sellingUnit) {
       const capErr = unitCapError(sellingUnit.max_qty, existingQty, Number(quantity))
       if (capErr) {
-        return NextResponse.json({ error: capErr, code: 'UNIT_MAX_EXCEEDED' }, { status: 400 })
+        return NextResponse.json({ error: shopperMessage(capErr, t), code: 'UNIT_MAX_EXCEEDED' }, { status: 400 })
       }
     }
     const qtyCheck = validatePurchaseQuantity(Number(quantity) + existingQty, sellingUnit)
     if (!qtyCheck.ok) {
-      return NextResponse.json({ error: qtyCheck.reason }, { status: 400 })
+      return NextResponse.json({ error: shopperMessage(qtyCheck.reason!, t) }, { status: 400 })
     }
     if (isBusiness && Number(product.moq) > 1) {
       const inLine = sellingUnit ? existingQty : await activeLineQuantity(userId, productId, variantId, subVariantId, buyMode)
       const err = moqError(product.moq, Number(quantity) + inLine, sellingUnit)
-      if (err) return NextResponse.json({ error: err, code: 'BELOW_MOQ' }, { status: 400 })
+      if (err) return NextResponse.json({ error: shopperMessage(err, t), code: 'BELOW_MOQ' }, { status: 400 })
     }
 
     const upsertResult = await query(
@@ -349,16 +353,17 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      message: wasInserted ? 'Item added to cart' : 'Cart updated',
+      message: wasInserted ? t('errors.cart.added') : t('errors.cart.updated'),
       quantity: newQuantity,
     })
   } catch (err) {
     console.error('[cart] POST failed:', err)
-    return NextResponse.json({ error: 'Failed to add to cart' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.cart.addFailed') }, { status: 500 })
   }
 }
 
 export async function PATCH(request: NextRequest) {
+  const t = await getTranslations('checkout')
   try {
     const body = await request.json()
     const parsedUpdate = parseBody(UpdateCartSchema, body)
@@ -367,7 +372,7 @@ export async function PATCH(request: NextRequest) {
 
     const { authUserId, isBusiness } = await resolveUser(request)
     const userId = await existingCartOwner(authUserId)
-    if (!userId) return NextResponse.json({ error: 'Cart item not found' }, { status: 404 })
+    if (!userId) return NextResponse.json({ error: t('errors.cart.itemNotFound') }, { status: 404 })
 
     const cartItem = await queryOne(
       `
@@ -379,12 +384,12 @@ export async function PATCH(request: NextRequest) {
       [cartItemId, userId]
     )
 
-    if (!cartItem) return NextResponse.json({ error: 'Cart item not found' }, { status: 404 })
+    if (!cartItem) return NextResponse.json({ error: t('errors.cart.itemNotFound') }, { status: 404 })
 
     if (cartItem.is_digital === true) {
       await query('DELETE FROM cart_items WHERE id = $1 AND user_id = $2', [cartItemId, userId])
       return NextResponse.json(
-        { error: 'Digital products are bought directly — use Buy Now', code: 'DIGITAL_BUY_NOW_ONLY' },
+        { error: t('errors.cart.digitalBuyNow'), code: 'DIGITAL_BUY_NOW_ONLY' },
         { status: 409 }
       )
     }
@@ -394,7 +399,7 @@ export async function PATCH(request: NextRequest) {
         'UPDATE cart_items SET saved_for_later = $1, saved_at = CASE WHEN $1 THEN NOW() ELSE NULL END, updated_at = NOW() WHERE id = $2',
         [savedForLater, cartItemId]
       )
-      return NextResponse.json({ message: savedForLater ? 'Saved for later' : 'Moved to cart' })
+      return NextResponse.json({ message: savedForLater ? t('errors.cart.savedForLater') : t('errors.cart.movedToCart') })
     }
 
     if (typeof quantity === 'number') {
@@ -404,32 +409,33 @@ export async function PATCH(request: NextRequest) {
           : null
       if (unit?.max_qty != null && quantity > unit.max_qty) {
         return NextResponse.json(
-          { error: `Maximum quantity is ${unit.max_qty} ${unit.unit}.`, code: 'UNIT_MAX_EXCEEDED' },
+          { error: t('errors.cart.maxQty', { max: String(unit.max_qty), unit: unit.unit }), code: 'UNIT_MAX_EXCEEDED' },
           { status: 400 }
         )
       }
       // Removing the line (quantity 0) is always allowed.
       const moqErr = isBusiness ? moqError(cartItem.moq, quantity, unit) : null
-      if (moqErr) return NextResponse.json({ error: moqErr, code: 'BELOW_MOQ' }, { status: 400 })
+      if (moqErr) return NextResponse.json({ error: shopperMessage(moqErr, t), code: 'BELOW_MOQ' }, { status: 400 })
       await query('UPDATE cart_items SET quantity = $1, updated_at = NOW() WHERE id = $2', [quantity, cartItemId])
-      return NextResponse.json({ message: 'Cart updated' })
+      return NextResponse.json({ message: t('errors.cart.updated') })
     }
 
-    return NextResponse.json({ error: 'No valid update fields provided' }, { status: 400 })
+    return NextResponse.json({ error: t('errors.cart.noFields') }, { status: 400 })
   } catch (err) {
     console.error('[cart] PATCH failed:', err)
-    return NextResponse.json({ error: 'Failed to update cart' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.cart.updateFailed') }, { status: 500 })
   }
 }
 
 export async function DELETE(request: NextRequest) {
+  const t = await getTranslations('checkout')
   try {
     const { searchParams } = new URL(request.url)
     const cartItemId = searchParams.get('id')
 
     const { authUserId } = await resolveUser(request)
     const userId = await existingCartOwner(authUserId)
-    if (!userId) return NextResponse.json({ message: 'Item removed from cart' })
+    if (!userId) return NextResponse.json({ message: t('errors.cart.removed') })
 
     const cartItem = await queryOne<{ product_id: string; product_name: string }>(
       `SELECT ci.product_id::text, p.name AS product_name
@@ -450,9 +456,9 @@ export async function DELETE(request: NextRequest) {
       }).catch(() => {})
     }
 
-    return NextResponse.json({ message: 'Item removed from cart' })
+    return NextResponse.json({ message: t('errors.cart.removed') })
   } catch (err) {
     console.error('[cart] DELETE failed:', err)
-    return NextResponse.json({ error: 'Failed to remove from cart' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.cart.removeFailed') }, { status: 500 })
   }
 }

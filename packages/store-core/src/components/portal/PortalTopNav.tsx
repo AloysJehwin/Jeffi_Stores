@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { storeHostForHost } from '@/lib/tenancy/forms-host'
 
@@ -26,8 +27,9 @@ interface Props {
 // Dedicated top bar shared by the public forms, the certificate portal and the staff notes
 // surfaces. Same dark band everywhere so the store's off-admin pages read as one product.
 export default function PortalTopNav({ title, homeHref, right, maxWidth = 'max-w-6xl' }: Props) {
+  const t = useTranslations('ui.portal.topNav')
   const storeConfig = useStoreConfig()
-  const storeName = storeConfig.identity.name || 'Our Store'
+  const storeName = storeConfig.identity.name || t('ourStore')
   const storeUrl = storeUrlFrom(storeConfig.identity.web)
   return (
     <header style={{ background: '#1a3a4a' }} className="w-full sticky top-0 z-40">
@@ -46,7 +48,7 @@ export default function PortalTopNav({ title, homeHref, right, maxWidth = 'max-w
         <div className="shrink-0">
           {right ?? (
             <Link href={storeUrl} className="text-sm text-white/80 hover:text-white transition-colors">
-              Shop with us →
+              {t('shopWithUs')}
             </Link>
           )}
         </div>

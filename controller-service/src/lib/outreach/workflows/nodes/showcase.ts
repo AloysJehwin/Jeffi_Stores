@@ -17,15 +17,32 @@ async function engage(contactId: string, status: string, actor: string): Promise
   }
 }
 
-/** Starts the preview from the brief so far (extra brief text, else the lead's category) and waits for the build to end. */
+const str = (v: unknown, max: number): string => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, max) : '')
+
+/** The node's rendered business details as the build's seed (each overrides the contact's column). */
+function seedOf(config: Record<string, unknown>): build.BuildSeed {
+  const highlights = str(config.highlights, 1000).split(/\r?\n/).map(h => h.trim()).filter(Boolean)
+  const seed: build.BuildSeed = {
+    businessName: str(config.businessName, 200),
+    whatTheyDo: str(config.whatTheyDo, 600),
+    city: str(config.city, 100),
+    address: str(config.address, 300),
+    hours: str(config.hours, 160),
+    language: str(config.language, 20),
+    ...(highlights.length ? { highlights } : {}),
+  }
+  return seed
+}
+
+/** Starts the preview from the node's business details (else what is on the contact) and waits for the build to end. */
 export const showcaseBuild: NodeExecutor = {
   async execute(ctx) {
     const actor = `workflow:${ctx.workflow.id}`
     try {
       await engage(ctx.contact.id, ctx.contact.status, actor)
-      const text = String(ctx.config.brief ?? '').trim().slice(0, 1000)
-      const whatTheyDo = text || ctx.contact.category || undefined
-      const r = await build.mergeBrief(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {})
+      const seed = seedOf(ctx.config)
+      const whatTheyDo = seed.whatTheyDo || ctx.contact.category || undefined
+      const r = await build.mergeBrief(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed)
       const fresh = await getContact(ctx.contact.id)
       const state = readBuild(fresh?.extra)
       if (!r.building && !isRunning(state)) {

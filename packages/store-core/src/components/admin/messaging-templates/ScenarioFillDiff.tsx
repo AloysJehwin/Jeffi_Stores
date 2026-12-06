@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import type { TemplateFillButton, TemplateScenarioFill } from '@/lib/ai/template-scenario.schema'
 import type { EditorFieldSnapshot } from '@/lib/ai/scenario-fill-apply'
 
 type Channel = 'whatsapp' | 'sms' | 'email'
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 interface Props {
   channel: Channel
@@ -26,18 +28,18 @@ function formatButtons(bs: TemplateFillButton[] | undefined): string {
   return bs.map(b => `${b.type.padEnd(12)} ${b.label}${b.value ? ' → ' + b.value : ''}`).join('\n')
 }
 
-function rowsFor(channel: Channel, current: EditorFieldSnapshot, proposed: TemplateScenarioFill): Row[] {
+function rowsFor(t: T, channel: Channel, current: EditorFieldSnapshot, proposed: TemplateScenarioFill): Row[] {
   const rows: Row[] = [
-    { key: 'name', label: 'Name', before: current.name || '', after: proposed.name || '' },
+    { key: 'name', label: t('templates.diff.name'), before: current.name || '', after: proposed.name || '' },
   ]
   if (channel === 'email') {
-    rows.push({ key: 'subject', label: 'Subject', before: current.subject || '', after: proposed.subject || '' })
-    rows.push({ key: 'preview', label: 'Preview', before: current.preview || '', after: proposed.preview || '' })
+    rows.push({ key: 'subject', label: t('templates.diff.subject'), before: current.subject || '', after: proposed.subject || '' })
+    rows.push({ key: 'preview', label: t('templates.diff.preview'), before: current.preview || '', after: proposed.preview || '' })
   }
-  rows.push({ key: 'body', label: 'Body', before: current.body || '', after: proposed.body || '' })
+  rows.push({ key: 'body', label: t('templates.diff.body'), before: current.body || '', after: proposed.body || '' })
   rows.push({
     key: 'placeholders',
-    label: 'Placeholders',
+    label: t('templates.diff.placeholders'),
     before: (current.placeholders || []).join('\n'),
     after: (proposed.placeholders || []).join('\n'),
     mono: true,
@@ -45,7 +47,7 @@ function rowsFor(channel: Channel, current: EditorFieldSnapshot, proposed: Templ
   if (channel !== 'sms') {
     rows.push({
       key: 'buttons',
-      label: 'Buttons',
+      label: t('templates.diff.buttons'),
       before: formatButtons(current.buttons),
       after: formatButtons(proposed.buttons),
       mono: true,
@@ -54,7 +56,7 @@ function rowsFor(channel: Channel, current: EditorFieldSnapshot, proposed: Templ
   if (channel !== 'sms' && (current.image_url || proposed.image_url)) {
     rows.push({
       key: 'image',
-      label: 'Header image',
+      label: t('templates.diff.headerImage'),
       before: current.image_url || '',
       after: proposed.image_url || '',
       mono: true,
@@ -65,7 +67,8 @@ function rowsFor(channel: Channel, current: EditorFieldSnapshot, proposed: Templ
 
 /** Side-by-side current vs proposed per field. Changed rows open by default; unchanged rows collapse. */
 export default function ScenarioFillDiff({ channel, current, proposed }: Props) {
-  const rows = rowsFor(channel, current, proposed)
+  const t = useTranslations('admin.customers')
+  const rows = rowsFor(t, channel, current, proposed)
   return (
     <div className="space-y-2">
       {rows.map(row => (
@@ -76,6 +79,7 @@ export default function ScenarioFillDiff({ channel, current, proposed }: Props) 
 }
 
 function DiffRow({ row }: { row: Row }) {
+  const t = useTranslations('admin.customers')
   const changed = row.before !== row.after
   const [open, setOpen] = useState(changed)
   const cellBase = row.mono ? 'font-mono text-[11px] leading-snug' : 'text-xs leading-snug'
@@ -94,13 +98,13 @@ function DiffRow({ row }: { row: Row }) {
         <span
           className={`text-[10px] uppercase tracking-wide ${changed ? 'text-amber-600 dark:text-amber-400' : 'text-foreground-muted'}`}
         >
-          {changed ? 'changed' : 'unchanged'}
+          {changed ? t('templates.diff.changed') : t('templates.diff.unchanged')}
         </span>
       </button>
       {open && (
         <div className="grid grid-cols-1 gap-2 border-t border-border-default p-3 sm:grid-cols-2">
-          <DiffCell label="Current" value={row.before} tone={changed ? 'before' : 'muted'} cls={cellBase} />
-          <DiffCell label="Proposed" value={row.after} tone={changed ? 'after' : 'muted'} cls={cellBase} />
+          <DiffCell label={t('templates.diff.current')} value={row.before} tone={changed ? 'before' : 'muted'} cls={cellBase} />
+          <DiffCell label={t('templates.diff.proposed')} value={row.after} tone={changed ? 'after' : 'muted'} cls={cellBase} />
         </div>
       )}
     </div>
@@ -108,13 +112,14 @@ function DiffRow({ row }: { row: Row }) {
 }
 
 function DiffCell({ label, value, tone, cls }: { label: string; value: string; tone: 'before' | 'after' | 'muted'; cls: string }) {
+  const t = useTranslations('admin.customers')
   const paint =
     tone === 'before'
       ? 'bg-rose-500/5 text-rose-700 dark:text-rose-400'
       : tone === 'after'
         ? 'bg-emerald-500/5 text-emerald-700 dark:text-emerald-400'
         : 'bg-surface-secondary text-foreground-secondary'
-  const content: ReactNode = value ? value : <em className="not-italic text-foreground-muted">empty</em>
+  const content: ReactNode = value ? value : <em className="not-italic text-foreground-muted">{t('templates.diff.empty')}</em>
   return (
     <div>
       <div className="mb-1 text-[10px] uppercase tracking-wide text-foreground-muted">{label}</div>

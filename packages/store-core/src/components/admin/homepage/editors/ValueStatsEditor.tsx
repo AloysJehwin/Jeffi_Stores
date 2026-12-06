@@ -1,9 +1,11 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { VALUE_STAT_METRICS, valueStatMetrics, type ValueStatMetric } from '@/lib/catalog/homepage-sections'
 import { Grid, HeadingFields, LABEL_CLASS, Note, Text, useSectionBinding, type EditorProps } from './fields'
 
 export default function ValueStatsEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const shown = new Map(valueStatMetrics(section).map(m => [m.metric, m.label]))
@@ -32,9 +34,9 @@ export default function ValueStatsEditor(props: EditorProps) {
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. By the numbers." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.valueStats.eyebrowHint')} />
       <div className="sm:col-span-2 space-y-2">
-        <span className={LABEL_CLASS}>Numbers to show</span>
+        <span className={LABEL_CLASS}>{t('homepage.editors.valueStats.numbers')}</span>
         {VALUE_STAT_METRICS.map(m => {
           const on = shown.has(m.metric)
           return (
@@ -50,11 +52,13 @@ export default function ValueStatsEditor(props: EditorProps) {
                   onChange={e => toggle(m.metric, e.target.checked)}
                   className="accent-accent-500"
                 />
-                {m.label}
+                {/* i18n-keys: admin.core.homepage.editors.valueStats.metrics.* */}
+                {t(`homepage.editors.valueStats.metrics.${m.metric}`)}
               </label>
               {on ? (
                 <Text
-                  label="Label"
+                  label={t('homepage.editors.shared.label')}
+                  aiLabel="Label"
                   value={shown.get(m.metric) ?? m.label}
                   disabled={!canWrite}
                   aiContext={`Caption under the live "${m.label}" number, 1-3 words.`}
@@ -67,10 +71,7 @@ export default function ValueStatsEditor(props: EditorProps) {
           )
         })}
       </div>
-      <Note>
-        Counted live from your orders and catalogue. A number that is still zero is not shown; large numbers are rounded
-        down, e.g. 1,234 shows as 1,200+.
-      </Note>
+      <Note>{t('homepage.editors.valueStats.note')}</Note>
     </Grid>
   )
 }

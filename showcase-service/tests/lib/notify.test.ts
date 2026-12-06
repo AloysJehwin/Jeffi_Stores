@@ -4,9 +4,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // The owner's email about a new enquiry, rendered through the real platform mail (only the sending chokepoint is
 // mocked, so nothing leaves): who it goes to, where a reply goes, the call/WhatsApp links and the escaping.
 
-const { getOwnerById, query, sendAuditedMail } = vi.hoisted(() => ({ getOwnerById: vi.fn(), query: vi.fn(), sendAuditedMail: vi.fn() }))
+const { getOwnerById, getPreferredLocale, query, sendAuditedMail } = vi.hoisted(() => ({ getOwnerById: vi.fn(), getPreferredLocale: vi.fn(), query: vi.fn(), sendAuditedMail: vi.fn() }))
 
 vi.mock('@/lib/tenant-registry/owners', () => ({ getOwnerById }))
+vi.mock('@/lib/i18n/preference', () => ({ getPreferredLocale }))
 vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ query }) }))
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail }))
 vi.mock('nodemailer', () => ({ default: { createTransport: vi.fn(() => ({ sendMail: vi.fn() })) } }))
@@ -35,6 +36,7 @@ async function mailFor(lead: ShowcaseLead, site = SITE) {
 describe('emailLeadToOwner', () => {
   beforeEach(() => {
     getOwnerById.mockResolvedValue({ id: 'owner-1', email: 'owner@example.com', name: 'Asha' })
+    getPreferredLocale.mockResolvedValue(null)
     query.mockResolvedValue({ rows: [{ slug: 'latte-ws' }] })
     sendAuditedMail.mockResolvedValue({})
   })
@@ -90,7 +92,16 @@ describe('emailLeadToOwner', () => {
     const mail = await mailFor(LEAD, { ...SITE, tenantId: null, business: { name: '' } } as unknown as ShowcaseSiteRow)
     expect(mail.subject).toBe('New enquiry from Priya Sharma · site-latte.jeffistores.in')
     expect(mail.html).toContain('href="https://ecom.jeffistores.in/dashboard/showcase/site-1/leads"')
-    expect(query).not.toHaveBeenCalled()
+    // No workspace to look up; the owner's saved language is still read.
+    expect(query).not.toHaveBeenCalledWith(expect.stringContaining('FROM tenants'), expect.anything())
+  })
+
+  it("writes in the owner's saved language", async () => {
+    getPreferredLocale.mockResolvedValueOnce('hi')
+    const mail = await mailFor(LEAD)
+    expect(getPreferredLocale).toHaveBeenCalledWith({ type: 'owner', id: 'owner-1' })
+    expect(mail.subject).toMatch(/[\u0900-\u097F]/)
+    expect(mail.subject).toContain('Priya Sharma')
   })
 
   it('sends nothing when the site has no owner on record', async () => {

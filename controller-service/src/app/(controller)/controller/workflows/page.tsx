@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
 import { BASE, TABS, type OutreachTab } from './shared'
 import WorkflowsClient from '@controller/components/outreach/workflows/WorkflowsClient'
@@ -21,11 +22,13 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   await controllerPageArea('outreach')
   const sp = await searchParams
   const tab: OutreachTab = TABS.find(t => t.id === sp.tab)?.id ?? 'workflows'
+  const tx = await getTranslations('controller.workflows.list')
+  // i18n-keys: controller.workflows.list.tabs.*
   return (
     <PageBody>
-      <PageHeader title="Workflows" description="Workflows of nodes and agents, run by executions on lists and inputs. Build a workflow, start an execution, and watch every run." />
+      <PageHeader title={tx('title')} description={tx('description')} />
       <div className="mb-5">
-        <TabLinks tabs={TABS.map(t => ({ ...t, href: t.id === 'workflows' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
+        <TabLinks tabs={TABS.map(t => ({ ...t, label: tx.has(`tabs.${t.id}`) ? tx(`tabs.${t.id}`) : t.label, href: t.id === 'workflows' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
       </div>
       {tab === 'workflows' && <WorkflowsClient />}
       {tab === 'executions' && <ExecutionsClient />}

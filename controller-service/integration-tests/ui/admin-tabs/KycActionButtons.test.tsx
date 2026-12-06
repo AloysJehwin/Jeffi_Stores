@@ -77,13 +77,13 @@ describe('KycActionButtons (pending)', () => {
   it('shows the KYB gate on a 409, lets the admin keep it in review or approve anyway', async () => {
     const f = vi
       .fn<(...a: any[]) => any>()
-      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ canForce: true, error: 'Incomplete', missing: { store: [{ item: 'pan', label: 'PAN card' }] } }) })
-      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ canForce: true, error: 'Incomplete', missing: { store: [{ item: 'pan', label: 'PAN card' }] } }) })
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ canForce: true, error: 'Incomplete', missing: { store: [{ item: 'pan', label: 'PAN' }] } }) })
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ canForce: true, error: 'Incomplete', missing: { store: [{ item: 'pan', label: 'PAN' }] } }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ok: true }) })
     vi.stubGlobal('fetch', f)
     view()
     fireEvent.click(screen.getByRole('button', { name: /^Approve$/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('PAN card')
+    expect(await screen.findByRole('alert')).toHaveTextContent('PAN')
     fireEvent.click(screen.getByRole('button', { name: 'Keep in review' }))
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^Approve$/ }))

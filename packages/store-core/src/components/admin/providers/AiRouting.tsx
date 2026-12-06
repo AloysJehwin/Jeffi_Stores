@@ -5,6 +5,7 @@ import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type D
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, ChevronRight, CloudOff, GripVertical, Plus, RotateCcw, TriangleAlert, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import Select from '@/components/ui/Select'
 import { Badge } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -37,13 +38,25 @@ import {
   type ProviderStatus,
   type ProvidersData,
 } from './model'
-import { Panel, SaveButton, btnSmall, iconBtn, useSectionSave } from './parts'
+import { Panel, SaveButton, btnSmall, iconBtn, useSaveError, useSectionSave } from './parts'
 
 // AI routing: per capability, the providers in fallback order, each with its model and the store's price.
 // Embeddings take one provider. A store edits its own routing when canEdit.ai; otherwise it inherits the platform's.
 
 const ORDER_CAPS: OrderCap[] = ['text', 'image', 'video', 'stt', 'tts']
 const QUALITIES = ['draft', 'standard', 'premium']
+// i18n-keys: admin.kit.providers.caps.*
+// i18n-keys: admin.kit.providers.quality.*
+// i18n-keys: admin.kit.providers.units.*
+
+/** unavailableReason, worded for the screen. */
+function useUnavailableText() {
+  const t = useTranslations('admin.kit')
+  return (s: ProviderStatus | undefined) => {
+    if (!unavailableReason(s)) return null
+    return s!.configured ? t('providers.routing.unhealthy') : t('providers.routing.notConfigured')
+  }
+}
 
 type Routing = { orders: Record<OrderCap, string[]>; embed: string; models: ModelMap; quality: string }
 
@@ -60,6 +73,8 @@ function routingOf(settings: Record<string, unknown>, gateway: ProvidersData['ga
 const pruned = (m: ModelMap): ModelMap => Object.fromEntries(Object.entries(m).filter(([, v]) => v && Object.keys(v).length)) as ModelMap
 
 export default function AiRouting({ data, canWrite, onSaved }: { data: ProvidersData; canWrite: boolean; onSaved: () => Promise<void> }) {
+  const t = useTranslations('admin.kit')
+  const errorText = useSaveError()
   const toast = useActionToast()
   const store = data.scope.kind === 'store'
   const tenantId = store ? (data.scope.tenantId ?? null) : null
@@ -69,7 +84,7 @@ export default function AiRouting({ data, canWrite, onSaved }: { data: Providers
   const saved = useMemo(() => routingOf(data.settings, gateway), [data.settings, gateway])
   const [draft, setDraft] = useState(saved)
   useEffect(() => setDraft(saved), [saved])
-  const { state, run, touch } = useSectionSave('AI routing')
+  const { state, run, touch } = useSectionSave(t('providers.routing.title'))
   const edit = (fn: (d: Routing) => Routing) => {
     touch()
     setDraft(fn)
@@ -105,7 +120,7 @@ export default function AiRouting({ data, canWrite, onSaved }: { data: Providers
       else delete next[cap]
       r = same(pruned(next), base) ? await clearSettings(tenantId, [MODELS_KEY]) : await putSettings(tenantId, [[MODELS_KEY, pruned(next)]])
     }
-    toast.result({ ok: r.ok, text: r.ok ? `${CAPS.find(c => c.id === cap)!.label} follows the platform again` : r.error })
+    toast.result({ ok: r.ok, text: r.ok ? t('providers.routing.followsAgain', { capability: t(`providers.caps.${cap}`) }) : errorText(r) })
     if (r.ok) await onSaved()
   }
 
@@ -114,41 +129,38 @@ export default function AiRouting({ data, canWrite, onSaved }: { data: Providers
   return (
     <Panel
       id="providers-ai"
-      title="AI routing"
-      description={
-        store
-          ? 'Each capability tries its providers in order and falls back to the next. Prices are what this store pays per use.'
-          : 'Each capability tries its providers in order and falls back to the next. Stores follow this unless they set their own. Prices are what a store pays per use.'
-      }
-      actions={editable && <SaveButton label="Save AI routing" dirty={dirty} invalid={empty.length > 0} state={state} onSave={save} />}
+      title={t('providers.routing.title')}
+      description={store ? t('providers.routing.storeDescription') : t('providers.routing.platformDescription')}
+      actions={editable && <SaveButton label={t('providers.routing.save')} dirty={dirty} invalid={empty.length > 0} state={state} onSave={save} />}
     >
       {!gateway && (
         <p className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
           <CloudOff aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
-          The AI gateway did not answer. Routing is editable from the saved settings; model lists and readiness are unknown until it is back.
+          {t('providers.routing.gatewayDown')}
         </p>
       )}
       <div className="divide-y divide-border-default">
         {CAPS.map(c => {
+          const label = t(`providers.caps.${c.id}`)
           const head = (
             <RowHead
-              label={c.label}
-              note={c.note}
+              label={label}
+              note={c.note ? t('providers.capNotes.text') : undefined}
               store={store}
               overridden={store && overridden(c.id)}
               onReset={editable && store && overridden(c.id) ? () => reset(c.id) : undefined}
             >
               {c.id === 'image' && (
                 <div className="mt-3 max-w-[11rem]">
-                  <span className="mb-1 block text-[11px] text-foreground-muted">Default quality</span>
+                  <span className="mb-1 block text-[11px] text-foreground-muted">{t('providers.routing.defaultQuality')}</span>
                   <Select
                     className="w-full"
                     size="sm"
-                    aria-label="Default image quality"
+                    aria-label={t('providers.routing.imageQuality')}
                     value={draft.quality}
                     disabled={!editable}
                     onChange={v => edit(d => ({ ...d, quality: v }))}
-                    options={[{ value: '', label: 'Caller decides' }, ...QUALITIES.map(q => ({ value: q, label: `${q[0].toUpperCase()}${q.slice(1)}` }))]}
+                    options={[{ value: '', label: t('providers.routing.callerDecides') }, ...QUALITIES.map(q => ({ value: q, label: t(`providers.quality.${q}`) }))]}
                   />
                 </div>
               )}
@@ -173,7 +185,7 @@ export default function AiRouting({ data, canWrite, onSaved }: { data: Providers
             <OrderRow
               key={c.id}
               cap={c.id}
-              label={c.label}
+              label={label}
               head={head}
               data={data}
               order={draft.orders[c.id]}
@@ -190,17 +202,18 @@ export default function AiRouting({ data, canWrite, onSaved }: { data: Providers
 }
 
 function RowHead({ label, note, store, overridden, onReset, children }: { label: string; note?: string; store: boolean; overridden: boolean; onReset?: () => void; children?: ReactNode }) {
+  const t = useTranslations('admin.kit')
   return (
     <div className="min-w-0">
       <p className="text-sm font-medium text-foreground">{label}</p>
       {note && <p className="mt-0.5 text-xs text-foreground-muted">{note}</p>}
       {store && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {overridden ? <Badge tone="blue">Store override</Badge> : <Badge>Inherited from platform</Badge>}
+          {overridden ? <Badge tone="blue">{t('providers.storeOverride')}</Badge> : <Badge>{t('providers.inherited')}</Badge>}
           {onReset && (
-            <button type="button" className={btnSmall} onClick={onReset} aria-label={`Reset ${label} to the platform's`}>
+            <button type="button" className={btnSmall} onClick={onReset} aria-label={t('providers.routing.resetAria', { capability: label })}>
               <RotateCcw aria-hidden className="h-3 w-3" />
-              Reset
+              {t('providers.reset')}
             </button>
           )}
         </div>
@@ -233,6 +246,8 @@ function OrderRow({
   onOrder: (o: string[]) => void
   onModel: (provider: string, id: string) => void
 }) {
+  const t = useTranslations('admin.kit')
+  const unavailable = useUnavailableText()
   const statuses = new Map(statusesOf(data.gateway, cap).map(s => [s.name, s]))
   const all = providersOf(data.gateway, cap, order)
   const rest = all.filter(p => !order.includes(p))
@@ -250,7 +265,7 @@ function OrderRow({
       <div className="min-w-0">
         <DndContext id={`providers-${cap}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={order} strategy={rectSortingStrategy}>
-            <ol aria-label={`${label} order`} className="flex flex-wrap items-stretch gap-y-3">
+            <ol aria-label={t('providers.routing.orderOf', { capability: label })} className="flex flex-wrap items-stretch gap-y-3">
               {order.map((p, i) => (
                 <Chip
                   key={p}
@@ -272,12 +287,12 @@ function OrderRow({
             </ol>
           </SortableContext>
         </DndContext>
-        {!order.length && <p className="text-xs text-red-600 dark:text-red-400">Add at least one provider.</p>}
+        {!order.length && <p className="text-xs text-red-600 dark:text-red-400">{t('providers.routing.addOne')}</p>}
         {editable && rest.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">Not in order</span>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">{t('providers.routing.notInOrder')}</span>
             {rest.map(p => {
-              const reason = unavailableReason(statuses.get(p))
+              const reason = unavailable(statuses.get(p))
               return (
                 <button
                   key={p}
@@ -285,12 +300,12 @@ function OrderRow({
                   disabled={!!reason}
                   title={reason ?? undefined}
                   onClick={() => onOrder([...order, p])}
-                  aria-label={`Add ${providerLabel(p)} to ${label}`}
+                  aria-label={t('providers.routing.addTo', { provider: providerLabel(p), capability: label })}
                   className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-border-secondary px-2.5 text-xs text-foreground hover:border-accent-500 hover:text-accent-600 disabled:cursor-not-allowed disabled:text-foreground-muted disabled:hover:border-border-secondary"
                 >
                   <Plus aria-hidden className="h-3 w-3" />
                   {providerLabel(p)}
-                  {reason && <span className="text-foreground-muted">· not configured</span>}
+                  {reason && <span className="text-foreground-muted">{t('providers.routing.notConfiguredTag')}</span>}
                 </button>
               )
             })}
@@ -318,28 +333,30 @@ function ModelPicker({
   disabled: boolean
   onChange: (id: string) => void
 }) {
-  const label = `${CAPS.find(c => c.id === cap)!.label} model for ${providerLabel(provider)}`
+  const t = useTranslations('admin.kit')
+  const label = t('providers.routing.modelFor', { capability: t(`providers.caps.${cap}`), provider: providerLabel(provider) })
   if (!options?.length) {
     return (
-      <p className="truncate font-mono text-xs text-foreground-secondary" title={gatewayDown ? 'Model list unknown while the gateway is down' : undefined}>
+      <p className="truncate font-mono text-xs text-foreground-secondary" title={gatewayDown ? t('providers.routing.modelsUnknown') : undefined}>
         <span className="sr-only">{label}: </span>
-        {value || 'Default model'}
+        {value || t('providers.routing.defaultModel')}
       </p>
     )
   }
   const current = value ?? defaultModel(options) ?? ''
-  const opts = options.map(m => ({ value: m.id, label: m.label || m.id, hint: m.default ? 'Default' : undefined }))
-  if (current && !options.some(m => m.id === current)) opts.push({ value: current, label: `${current} (not offered)`, hint: undefined })
+  const opts = options.map(m => ({ value: m.id, label: m.label || m.id, hint: m.default ? t('providers.routing.default') : undefined }))
+  if (current && !options.some(m => m.id === current)) opts.push({ value: current, label: t('providers.routing.notOffered', { model: current }), hint: undefined })
   return <Select className="w-full" size="sm" aria-label={label} value={current} disabled={disabled} onChange={onChange} options={opts} />
 }
 
 function Price({ cap, provider, model, prices }: { cap: Cap; provider: string; model: string | null; prices: ProvidersData['prices'] }) {
+  const t = useTranslations('admin.kit')
   const p = priceFor(prices, cap, provider, model)
-  if (!p) return <p className="text-[11px] text-foreground-muted">No price set</p>
+  if (!p) return <p className="text-[11px] text-foreground-muted">{t('providers.routing.noPrice')}</p>
   return (
     <p className="flex items-baseline justify-between gap-2">
       <span className="text-sm font-semibold tabular-nums text-foreground">{inr(p.inr)}</span>
-      <span className="text-[11px] text-foreground-muted">{p.unit}</span>
+      <span className="text-[11px] text-foreground-muted">{t(`providers.units.${cap}`)}</span>
     </p>
   )
 }
@@ -373,8 +390,10 @@ function Chip({
   onRemove: () => void
   onModel: (id: string) => void
 }) {
+  const t = useTranslations('admin.kit')
+  const unavailable = useUnavailableText()
   const { setNodeRef, setActivatorNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: provider, disabled: !editable })
-  const reason = unavailableReason(status)
+  const reason = unavailable(status)
   const name = providerLabel(provider)
   const primary = index === 0 && !reason
   const shownModel = model ?? defaultModel(status?.models)
@@ -410,19 +429,19 @@ function Chip({
           <span
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${primary ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted'}`}
           >
-            <span className="sr-only">Position </span>
+            <span className="sr-only">{t('providers.routing.position')} </span>
             {index + 1}
           </span>
           <span className={`min-w-0 flex-1 truncate text-sm font-medium ${reason ? 'text-foreground-muted' : 'text-foreground'}`}>{name}</span>
           {editable && (
             <span className="-mr-1 flex shrink-0 items-center">
-              <button type="button" className={iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${name} up in ${label}`} title="Earlier">
+              <button type="button" className={iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('providers.routing.moveUp', { provider: name, capability: label })} title={t('providers.routing.earlier')}>
                 <ArrowUp className="h-3.5 w-3.5" />
               </button>
-              <button type="button" className={iconBtn} disabled={index === total - 1} onClick={() => onMove(1)} aria-label={`Move ${name} down in ${label}`} title="Later">
+              <button type="button" className={iconBtn} disabled={index === total - 1} onClick={() => onMove(1)} aria-label={t('providers.routing.moveDown', { provider: name, capability: label })} title={t('providers.routing.later')}>
                 <ArrowDown className="h-3.5 w-3.5" />
               </button>
-              <button type="button" className={iconBtn} onClick={onRemove} aria-label={`Remove ${name} from ${label}`} title="Remove from the order">
+              <button type="button" className={iconBtn} onClick={onRemove} aria-label={t('providers.routing.removeFrom', { provider: name, capability: label })} title={t('providers.routing.removeFromOrder')}>
                 <X className="h-3.5 w-3.5" />
               </button>
             </span>
@@ -465,6 +484,8 @@ function EmbedRow({
   onPick: (p: string) => void
   onModel: (provider: string, id: string) => void
 }) {
+  const t = useTranslations('admin.kit')
+  const unavailable = useUnavailableText()
   const statuses = new Map(statusesOf(data.gateway, 'embed').map(s => [s.name, s]))
   const all = providersOf(data.gateway, 'embed', [value])
   const store = data.scope.kind === 'store'
@@ -473,10 +494,10 @@ function EmbedRow({
     <div className={rowCls} data-testid="route-embed">
       {head}
       <div className="min-w-0">
-        <div role="radiogroup" aria-label="Embeddings provider" className="flex flex-wrap gap-3">
+        <div role="radiogroup" aria-label={t('providers.routing.embedProvider')} className="flex flex-wrap gap-3">
           {all.map(p => {
             const s = statuses.get(p)
-            const reason = unavailableReason(s)
+            const reason = unavailable(s)
             const on = p === value
             const shownModel = models[p] ?? defaultModel(s?.models)
             return (
@@ -513,9 +534,7 @@ function EmbedRow({
         </div>
         <p className={`mt-3 flex items-start gap-1.5 text-xs ${changed ? 'text-amber-700 dark:text-amber-400' : 'text-foreground-muted'}`}>
           <TriangleAlert aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
-          {store
-            ? "Switching re-embeds this store's catalog. Search falls back to keywords until it finishes."
-            : "Switching re-embeds the catalog of every store that follows the platform. Search falls back to keywords until it finishes."}
+          {store ? t('providers.routing.reembedStore') : t('providers.routing.reembedPlatform')}
         </p>
       </div>
     </div>

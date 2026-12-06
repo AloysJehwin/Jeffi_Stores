@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -28,6 +29,7 @@ interface Props {
 
 const ACCEPT =
   '.mp4,.webm,.mov,.mp3,.m4a,.wav,.pdf,.png,.jpg,.jpeg,.webp,.zip,.epub'
+const KINDS = ['video', 'audio', 'pdf', 'image', 'other']
 
 function fmtBytes(n: number): string {
   if (!n) return '0 B'
@@ -37,6 +39,8 @@ function fmtBytes(n: number): string {
 }
 
 export default function DigitalFilesPanel({ productId, draftId = null }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('vault')
@@ -80,14 +84,14 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
         }),
       })
       const rd = await resv.json()
-      if (!resv.ok) throw new Error(rd.error || 'Reservation failed')
+      if (!resv.ok) throw new Error(rd.error || t('digitalFiles.reservationFailed'))
 
       const put = await fetch(rd.upload_url, {
         method: 'PUT',
         headers: { 'Content-Type': rd.mime_type },
         body: file,
       })
-      if (!put.ok) throw new Error('Upload failed')
+      if (!put.ok) throw new Error(t('digitalFiles.uploadFailed'))
 
       const comp = await fetch(base, {
         method: 'POST',
@@ -95,11 +99,11 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
         body: JSON.stringify({ action: 'complete', session_id: rd.session_id }),
       })
       const cd = await comp.json()
-      if (!comp.ok) throw new Error(cd.error || 'Finalise failed')
-      showToast(draftId ? 'File added to the draft — goes live when you publish' : 'File uploaded', 'success')
+      if (!comp.ok) throw new Error(cd.error || t('digitalFiles.finaliseFailed'))
+      showToast(draftId ? t('digitalFiles.addedToDraft') : t('digitalFiles.uploaded'), 'success')
       await load()
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Upload failed', 'error')
+      showToast(err instanceof Error ? err.message : t('digitalFiles.uploadFailed'), 'error')
     } finally {
       setBusy(false)
     }
@@ -115,16 +119,16 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
     })
     if (!res.ok) {
       setFiles(prev => prev.map(x => (x.id === f.id ? { ...x, downloadable: !next } : x)))
-      showToast('Could not update', 'error')
+      showToast(t('digitalFiles.couldNotUpdate'), 'error')
     }
   }
 
   async function remove(f: VaultFile) {
     if (
       !(await confirm({
-        title: 'Delete file',
-        message: `Delete "${f.display_name}"?`,
-        confirmLabel: 'Delete',
+        title: t('digitalFiles.deleteTitle'),
+        message: t('digitalFiles.deleteMessage', { name: f.display_name }),
+        confirmLabel: tc('actions.delete'),
         variant: 'danger',
       }))
     )
@@ -132,16 +136,16 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
     const res = await fetch(join(`file_id=${encodeURIComponent(f.id)}`), { method: 'DELETE' })
     if (res.ok) {
       setFiles(prev => prev.filter(x => x.id !== f.id))
-      showToast('File deleted', 'success')
+      showToast(t('digitalFiles.deleted'), 'success')
     } else {
-      showToast('Could not delete', 'error')
+      showToast(t('digitalFiles.couldNotDelete'), 'error')
     }
   }
 
   return (
     <div className="sm:col-span-2 pt-3 border-t border-border-default">
       <div className="flex items-center justify-between mb-2">
-        <h4 className="text-sm font-medium text-foreground">Digital Files</h4>
+        <h4 className="text-sm font-medium text-foreground">{t('digitalFiles.title')}</h4>
         {canWrite && (
           <>
             <input
@@ -158,31 +162,31 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
               disabled={busy}
               className="px-3 h-control-sm text-sm rounded-lg bg-accent-600 text-white disabled:opacity-50"
             >
-              {busy ? 'Uploading…' : 'Upload file'}
+              {busy ? t('digitalFiles.uploading') : t('digitalFiles.upload')}
             </button>
           </>
         )}
       </div>
 
       {loading ? (
-        <p className="text-xs text-foreground-muted">Loading…</p>
+        <p className="text-xs text-foreground-muted">{t('digitalFiles.loading')}</p>
       ) : files.length === 0 ? (
         <p className="text-xs text-foreground-muted">
-          No files yet. Buyers open these in the vault; downloads also require the store-wide download switch.
-          {draftId ? ' Changes here apply when the draft is published.' : ''}
+          {draftId ? t('digitalFiles.emptyDraft') : t('digitalFiles.empty')}
         </p>
       ) : (
         <ul className="divide-y divide-border-default border border-border-default rounded">
           {files.map(f => (
             <li key={f.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-3 py-2 text-sm">
               <span className={`shrink-0 uppercase ${badgeCls('muted')}`}>
-                {f.kind}
+                {/* i18n-keys: admin.commerce.digitalFiles.kinds.* */}
+                {KINDS.includes(f.kind) ? t(`digitalFiles.kinds.${f.kind}`) : f.kind}
               </span>
               <span className="flex-1 min-w-0 truncate text-foreground" title={f.display_name}>
                 {f.display_name}
               </span>
               {f.draft_id && (
-                <span className={`shrink-0 ${badgeCls('amber')}`}>In draft</span>
+                <span className={`shrink-0 ${badgeCls('amber')}`}>{t('digitalFiles.inDraft')}</span>
               )}
               <span className="shrink-0 text-xs text-foreground-muted">{fmtBytes(Number(f.size_bytes))}</span>
               <label className="shrink-0 flex items-center gap-1 text-xs text-foreground-muted">
@@ -192,10 +196,10 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
                   disabled={!canWrite}
                   onChange={() => toggleDownloadable(f)}
                 />
-                Downloadable
+                {t('digitalFiles.downloadable')}
               </label>
               {canWrite && (
-                <IconButton icon={Trash2} label="Delete" variant="danger" size="sm" className="shrink-0" onClick={() => remove(f)} />
+                <IconButton icon={Trash2} label={tc('actions.delete')} variant="danger" size="sm" className="shrink-0" onClick={() => remove(f)} />
               )}
             </li>
           ))}

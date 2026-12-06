@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import type { ReferralSettings } from '@/lib/referrals/settings'
@@ -13,12 +14,13 @@ const hintClass = 'mt-1 text-xs text-foreground-muted'
 const cardClass = 'rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-4'
 const headingClass = 'text-sm font-semibold uppercase tracking-wide text-foreground'
 
-function firstFieldError(body: { error?: string; fields?: Record<string, string> } | null): string {
+function firstFieldError(body: { error?: string; fields?: Record<string, string> } | null, fallback: string): string {
   const field = body?.fields ? Object.values(body.fields)[0] : null
-  return field || body?.error || 'Could not save the settings'
+  return field || body?.error || fallback
 }
 
 export default function ReferralSettingsForm({ initial }: { initial: ReferralSettings }) {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('campaigns')
@@ -43,13 +45,13 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
-        showToast(firstFieldError(body), 'error')
+        showToast(firstFieldError(body, t('programs.saveFailed')), 'error')
         return
       }
-      showToast('Referral settings saved', 'success')
+      showToast(t('programs.referralForm.saved'), 'success')
       router.refresh()
     } catch {
-      showToast('Could not save the settings', 'error')
+      showToast(t('programs.saveFailed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -58,11 +60,11 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
   return (
     <form onSubmit={save} className="space-y-6">
       <div className={cardClass}>
-        <h2 className={headingClass}>Rewards</h2>
+        <h2 className={headingClass}>{t('programs.referralForm.rewards')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div>
             <label htmlFor="referral-points" className={labelClass}>
-              Reward points
+              {t('programs.referralForm.rewardPoints')}
             </label>
             <input
               id="referral-points"
@@ -72,11 +74,11 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
               disabled={!canWrite}
               className={inputClass}
             />
-            <p className={hintClass}>Paid to the referrer per friend. Spendable only, never counts toward tier.</p>
+            <p className={hintClass}>{t('programs.referralForm.rewardPointsHint')}</p>
           </div>
           <div>
             <label htmlFor="referral-cap" className={labelClass}>
-              Rewards per customer per year
+              {t('programs.referralForm.yearlyCap')}
             </label>
             <input
               id="referral-cap"
@@ -86,11 +88,11 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
               disabled={!canWrite}
               className={inputClass}
             />
-            <p className={hintClass}>Counted over the last 12 months. A reward taken back frees its slot.</p>
+            <p className={hintClass}>{t('programs.referralForm.yearlyCapHint')}</p>
           </div>
           <div>
             <label htmlFor="referral-days" className={labelClass}>
-              First order within (days)
+              {t('programs.referralForm.qualifyDays')}
             </label>
             <input
               id="referral-days"
@@ -101,7 +103,7 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
               className={inputClass}
             />
             <p className={hintClass}>
-              The friend&apos;s first delivered order must be placed this soon after signing up.
+              {t('programs.referralForm.qualifyDaysHint')}
             </p>
           </div>
         </div>
@@ -113,10 +115,10 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
           disabled={saving}
           className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-60"
         >
-          {saving ? 'Saving' : 'Save settings'}
+          {saving ? t('programs.saving') : t('programs.saveSettings')}
         </button>
       ) : (
-        <p className="text-xs text-foreground-muted">Read-only access: these settings cannot be changed.</p>
+        <p className="text-xs text-foreground-muted">{t('programs.readOnly')}</p>
       )}
     </form>
   )

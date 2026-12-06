@@ -1,5 +1,5 @@
 import { Page, View, Text } from '@react-pdf/renderer'
-import { Doc, Body, Footer, Logo, Meta, Stamp, LabelPage, A4, pageStyle } from '../kit.js'
+import { Doc, Body, Footer, Logo, Meta, Stamp, LabelPage, A4, pageStyle, track } from '../kit.js'
 import type { Design } from '../types.js'
 
 // Classic accounting: seller masthead, double rule, ruled table, serif headings.
@@ -24,8 +24,8 @@ export const ledger: Design = {
               <Text style={{ fontSize: 8, color: t.muted, marginTop: 2 }}>{m.seller.lines.join('  ·  ')}</Text>
               {m.seller.gstin && <Text style={{ fontFamily: t.mono, fontSize: 8, marginTop: 2 }}>GSTIN {m.seller.gstin}</Text>}
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: t.head, fontSize: 15, letterSpacing: 3, color: t.accent, textTransform: 'uppercase' }}>{m.title}</Text>
+            <View style={{ alignItems: 'flex-end', ...(m.text.local ? { maxWidth: '40%' } : {}) }}>
+              <Text style={{ fontFamily: t.head, fontSize: 15, letterSpacing: track(t, 3), color: t.accent, textTransform: 'uppercase' }}>{m.title}</Text>
               <View style={{ marginTop: 6 }}><Meta m={m} t={t} align="right" /></View>
             </View>
           </View>

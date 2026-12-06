@@ -1,6 +1,7 @@
 'use client'
 
-import { ChartCard, TrendLines, GRAN_HINT, num, type Granularity, type Line, type OutflowSegment, type RankedItem, type TrendPoint } from '@/components/admin/kit/charts'
+import { useTranslations } from 'next-intl'
+import { ChartCard, TrendLines, num, type Granularity, type Line, type OutflowSegment, type RankedItem, type TrendPoint } from '@/components/admin/kit/charts'
 import { DonutSplit, RankedBars } from '@/components/admin/dashboard/Charts'
 
 // Finance-specific chart cards. The generic cards live in components/admin/kit/charts.tsx.
@@ -12,53 +13,59 @@ const CASH_OUT = 'rgb(239 68 68)'
 const CASH_NET = 'rgb(59 130 246)'
 
 export function CashflowTrendCard({ data, granularity }: { data: TrendPoint[]; granularity: Granularity }) {
+  const t = useTranslations('admin.commerce')
   const lines: Line[] = [
-    { key: 'in', label: 'Inflow', color: CASH_IN, points: data.map(d => num(d, 'cash_in')) },
-    { key: 'out', label: 'Outflow', color: CASH_OUT, points: data.map(d => num(d, 'cash_out')) },
-    { key: 'net', label: 'Net', color: CASH_NET, points: data.map(d => num(d, 'net')) },
+    { key: 'in', label: t('financial.kpi.inflow'), color: CASH_IN, points: data.map(d => num(d, 'cash_in')) },
+    { key: 'out', label: t('financial.kpi.outflow'), color: CASH_OUT, points: data.map(d => num(d, 'cash_out')) },
+    { key: 'net', label: t('financial.col.net'), color: CASH_NET, points: data.map(d => num(d, 'net')) },
   ]
   return (
-    <ChartCard title="Cash flow" hint={`Inflow, outflow and net ${GRAN_HINT[granularity]}`}>
+    // i18n-keys: admin.commerce.financial.chart.cashflowHint.*
+    <ChartCard title={t('financial.section.cashFlow')} hint={t(`financial.chart.cashflowHint.${granularity}`)}>
       <TrendLines
         months={data.map(d => d.label)}
         lines={lines}
         granularity={granularity}
-        ariaLabel="Cash inflow, outflow and net over the period."
+        ariaLabel={t('financial.chart.cashflowAria')}
       />
     </ChartCard>
   )
 }
 
 export function RevenueExpenseCard({ data, granularity }: { data: TrendPoint[]; granularity: Granularity }) {
+  const t = useTranslations('admin.commerce')
   const lines: Line[] = [
-    { key: 'rev', label: 'Sales', color: CASH_IN, points: data.map(d => num(d, 'revenue')) },
-    { key: 'gp', label: 'Gross profit', color: CASH_NET, points: data.map(d => num(d, 'revenue') - num(d, 'cogs')) },
-    { key: 'cogs', label: 'Cost of goods', color: 'rgb(234 179 8)', points: data.map(d => num(d, 'cogs')) },
-    { key: 'exp', label: 'Supplier payments', color: CASH_OUT, points: data.map(d => num(d, 'supplier_payments')) },
+    { key: 'rev', label: t('financial.col.sales'), color: CASH_IN, points: data.map(d => num(d, 'revenue')) },
+    { key: 'gp', label: t('financial.col.grossProfit'), color: CASH_NET, points: data.map(d => num(d, 'revenue') - num(d, 'cogs')) },
+    { key: 'cogs', label: t('financial.chart.costOfGoods'), color: 'rgb(234 179 8)', points: data.map(d => num(d, 'cogs')) },
+    { key: 'exp', label: t('financial.chart.supplierPayments'), color: CASH_OUT, points: data.map(d => num(d, 'supplier_payments')) },
   ]
   return (
-    <ChartCard title="Revenue vs expenses" hint={`Sales, cost and supplier payments ${GRAN_HINT[granularity]}`}>
+    // i18n-keys: admin.commerce.financial.chart.expenseHint.*
+    <ChartCard title={t('financial.section.revenueVsExpenses')} hint={t(`financial.chart.expenseHint.${granularity}`)}>
       <TrendLines
         months={data.map(d => d.label)}
         lines={lines}
         granularity={granularity}
-        ariaLabel="Sales, gross profit, cost of goods and supplier payments over the period."
+        ariaLabel={t('financial.chart.expenseAria')}
       />
     </ChartCard>
   )
 }
 
 export function OutflowDonutCard({ segments, total }: { segments: OutflowSegment[]; total: string }) {
+  const t = useTranslations('admin.commerce')
   return (
-    <ChartCard title="Outflow composition" hint="Where cash went">
-      <DonutSplit segments={segments} centerValue={total} centerLabel="Total outflow" />
+    <ChartCard title={t('financial.section.outflowComposition')} hint={t('financial.chart.whereCashWent')}>
+      <DonutSplit segments={segments} centerValue={total} centerLabel={t('financial.chart.totalOutflow')} />
     </ChartCard>
   )
 }
 
 export function TopPayablesCard({ items }: { items: RankedItem[] }) {
+  const t = useTranslations('admin.commerce')
   return (
-    <ChartCard title="Top payables by supplier" hint="Outstanding, highest first">
+    <ChartCard title={t('financial.chart.topPayables')} hint={t('financial.chart.highestFirst')}>
       <RankedBars items={items} barClass="bg-red-500/70" />
     </ChartCard>
   )

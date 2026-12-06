@@ -17,6 +17,10 @@ export interface AdminNavLink {
   locked?: boolean
   /** A live count shown beside the link (components/admin/NavBadge). */
   badge?: 'whatsapp'
+  /** Set on translated copies (lib/admin/nav-i18n): the English label for the icon, the shown group name and caption. */
+  iconKey?: string
+  groupLabel?: string
+  groupShort?: string
 }
 
 /** Collapsed-sidebar captions (the expanded sidebar shows the full group name). */

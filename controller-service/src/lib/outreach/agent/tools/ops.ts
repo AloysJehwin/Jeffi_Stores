@@ -5,7 +5,7 @@ import { agentCallQuota, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
 import type { OutreachContact } from '../../types'
 import type { ToolDef } from '../types'
-import { ALL, applyOptOut, callbackTime, isEngaged, nv, refusal, s, setCall, str, tryMove } from './common'
+import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, nv, refusal, s, setCall, str, tryMove } from './common'
 
 /** An owner handed to the team also lands in the owner inbox, so staff see it where they answer owners. */
 async function raiseOwnerHandOff(contact: OutreachContact, reason: string): Promise<void> {
@@ -77,7 +77,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
         await tryMove(contact.id, 'failed', call?.id ?? null, { data: { reason: 'callback_after_max_attempts' } }, actor)
         return { ok: false, say: L.callbackCapped, end: true, error: 'max_attempts', detail: { reason: 'max_attempts' } }
       }
-      const at = callbackTime(a.when, now)
+      const at = callbackTime(a.when, now, await callsAnyHour(contact))
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       if (call) await setCall(call.id, { outcome: 'callback', callback_at: at })
       await tryMove(contact.id, 'callback', call?.id ?? null, { set: { next_attempt_at: at }, data: { callbackAt: at.toISOString() } }, actor)
@@ -86,7 +86,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
     // An engaged contact: an agent task, counted against the agent's own call and task limits.
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
     if (q) return { ...refusal(q, ctx, L.callbackCapped), ...(channel === 'voice' ? { end: true } : {}) }
-    const at = callbackTime(a.when, now)
+    const at = callbackTime(a.when, now, await callsAnyHour(contact))
     if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
     if (!run) return { ok: false, error: 'no_run' }
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: at, reason: 'callback', createdBy: actor })
@@ -109,7 +109,7 @@ export const placeCall: ToolDef<typeof placeCallArgs> = {
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
     if (q) return refusal(q, ctx)
     if (!run) return refusal('no_run', ctx)
-    const due = nextWindowTime(now)
+    const due = (await callsAnyHour(contact)) ? now : nextWindowTime(now)
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: due, reason: 'requested', createdBy: actor })
     return { ok: true, data: { callAt: due.toISOString() }, detail: { dueAt: due.toISOString() } }
   },

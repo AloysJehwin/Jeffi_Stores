@@ -611,3 +611,21 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .table-stack td:not([data-label]) { text-align: left; }
   .table-stack td:empty { display: none; }
 }
+
+/* React Flow canvases (workflow editor, run graph): its controls and minimap are white by default, so dark mode
+   points them at the console tokens. */
+.dark .react-flow {
+  --xy-controls-button-background-color: var(--color-surface-elevated);
+  --xy-controls-button-background-color-hover: var(--color-surface-secondary);
+  --xy-controls-button-color: var(--color-foreground-muted);
+  --xy-controls-button-color-hover: var(--color-foreground);
+  --xy-controls-button-border-color: var(--color-border);
+  --xy-controls-box-shadow: 0 0 0 1px var(--color-border);
+  --xy-minimap-background-color: var(--color-surface-elevated);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  --xy-minimap-mask-stroke-color: var(--color-border-secondary);
+  --xy-attribution-background-color: transparent;
+  --xy-edge-label-background-color: var(--color-surface-elevated);
+  --xy-edge-label-color: var(--color-foreground-muted);
+}
+.dark .react-flow__minimap { border: 1px solid var(--color-border); border-radius: 0.375rem; overflow: hidden; }

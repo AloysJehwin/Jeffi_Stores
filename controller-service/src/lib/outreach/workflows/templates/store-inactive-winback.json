@@ -1,0 +1,189 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "store-inactive-winback",
+    "name": "Inactive store → win back",
+    "description": "When a store has had no order for a month, the reactivation agent talks to the owner about what is holding them back; if that does not work a person gets a task to call. Needs the stock store reactivation agent.",
+    "category": "Store owners",
+    "trigger": "trigger.event",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "owner-store-reactivation"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Inactive store → win back",
+    "description": "When a store has had no order for a month, the reactivation agent talks to the owner about what is holding them back; if that does not work a person gets a task to call. Needs the stock store reactivation agent.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.event",
+          "label": "Store inactive",
+          "config": {
+            "event": "store.inactive",
+            "days": 30
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "agent",
+          "type": "ai.agent",
+          "label": "Reactivation agent",
+          "config": {
+            "skillId": "owner-store-reactivation",
+            "instruction": "This store has had no orders for a while. Ask what is holding them back, look at the store setup and recent activity, and suggest one concrete next step.",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "handoff",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Inactive store: owner needs a person",
+            "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Call the owner",
+          "config": {
+            "title": "Inactive store: {{input.store_name}}",
+            "details": "{{input.owner_name}} did not answer the reactivation agent. Call them and find out what would help.",
+            "assignee": "Success team",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "finished",
+          "type": "end",
+          "label": "Handled",
+          "config": {
+            "outcome": "winback_handled"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "resolved",
+          "type": "end",
+          "label": "Task done",
+          "config": {
+            "outcome": "task_done"
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "unresolved",
+          "type": "end",
+          "label": "Still inactive",
+          "config": {
+            "outcome": "unresolved"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>agent",
+          "from": "start",
+          "fromPort": "out",
+          "to": "agent"
+        },
+        {
+          "id": "agent.done>finished",
+          "from": "agent",
+          "fromPort": "done",
+          "to": "finished"
+        },
+        {
+          "id": "agent.handed_off>handoff",
+          "from": "agent",
+          "fromPort": "handed_off",
+          "to": "handoff"
+        },
+        {
+          "id": "agent.failed>task",
+          "from": "agent",
+          "fromPort": "failed",
+          "to": "task"
+        },
+        {
+          "id": "handoff.ok>handed",
+          "from": "handoff",
+          "fromPort": "ok",
+          "to": "handed"
+        },
+        {
+          "id": "handoff.error>handed",
+          "from": "handoff",
+          "fromPort": "error",
+          "to": "handed"
+        },
+        {
+          "id": "task.done>resolved",
+          "from": "task",
+          "fromPort": "done",
+          "to": "resolved"
+        },
+        {
+          "id": "task.timeout>unresolved",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "unresolved"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "owner-store-reactivation"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

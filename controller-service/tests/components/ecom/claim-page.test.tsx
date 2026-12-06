@@ -27,7 +27,7 @@ vi.mock('@controller/lib/outreach/claim', () => ({
   CLAIM_ERRORS: { invalid: 'Not valid.', expired: 'Expired.', used: 'Already used.', no_site: 'No site.' },
 }))
 
-import ClaimPage, { metadata } from '@controller/app/(ecom)/ecom/claim/[token]/page'
+import ClaimPage, { generateMetadata } from '@controller/app/(ecom)/ecom/claim/[token]/page'
 
 const TOKEN = 'mabc12.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
 const SITE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -62,7 +62,7 @@ describe('ClaimPage', () => {
     h.redeemClaim.mockResolvedValue({ ok: false, code: 'used', error: 'Already used.' })
     await page()
     expect(screen.getByRole('heading', { name: "We couldn't claim this site" })).toBeTruthy()
-    expect(screen.getByText('Already used.')).toBeTruthy()
+    expect(screen.getByText('This claim link has already been used.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Go to your dashboard' }).getAttribute('href')).toBe('/dashboard')
     h.redeemClaim.mockRejectedValue(new Error('db down'))
     await page()
@@ -85,7 +85,7 @@ describe('ClaimPage', () => {
     expect(screen.getByRole('heading', { name: 'This claim link is not valid' })).toBeTruthy()
   })
 
-  it('is never indexed and sends no referrer', () => {
-    expect(metadata).toMatchObject({ robots: { index: false, follow: false }, referrer: 'no-referrer' })
+  it('is never indexed and sends no referrer', async () => {
+    expect(await generateMetadata()).toMatchObject({ robots: { index: false, follow: false }, referrer: 'no-referrer' })
   })
 })

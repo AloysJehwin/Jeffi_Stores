@@ -2,7 +2,10 @@
 
 import { DEFAULT_NAV } from '@/lib/site/chrome-types'
 import { useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import { useChromeLabels } from './chrome-labels'
 import SearchBar from './SearchBar'
 import UserMenu from './UserMenu'
 import MobileDrawer from './MobileDrawer'
@@ -16,12 +19,14 @@ import CartLink from './site/code/parts/chrome/CartLink'
 import { useCartPulse } from '@/lib/client/use-cart-pulse'
 
 export default function Header() {
+  const t = useTranslations('storefront.chrome')
+  const labels = useChromeLabels()
   const { cartCount } = useCart()
   const cartPulse = useCartPulse(cartCount)
   const { count: wishlistCount } = useWishlist()
   const { identity, storefront, chrome } = useStoreConfig()
   // Site Builder's menu links when set; the first three always show, the rest from xl up so no label wraps.
-  const nav = chrome?.nav?.length ? chrome.nav : DEFAULT_NAV
+  const nav = (chrome?.nav?.length ? chrome.nav : DEFAULT_NAV).map(labels.link)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
 
@@ -31,9 +36,9 @@ export default function Header() {
         <div className="container mx-auto px-3 sm:px-4 relative">
           <div className="flex items-center justify-between h-16 sm:h-16 lg:h-20 gap-3">
             {/* Logo: the name truncates on phones so the icon row always fits */}
-            <Link href="/" className="flex items-center min-w-0 lg:shrink-0">
+            <LocaleLink href="/" className="flex items-center min-w-0 lg:shrink-0">
               <StoreLogoMark name={identity.name} logoUrl={identity.logoUrl} tagline={storefront.metaTagline} />
-            </Link>
+            </LocaleLink>
 
             {/* Desktop Navigation: About Us and Support drop out below xl so no label wraps */}
             <nav
@@ -45,13 +50,13 @@ export default function Header() {
               aria-hidden={searchOpen}
             >
               {nav.map((l, i) => (
-                <Link
+                <LocaleLink
                   key={`${l.href}:${i}`}
                   href={l.href}
                   className={`${i >= 3 ? 'hidden xl:inline ' : ''}text-foreground-secondary hover:text-accent-500 font-medium transition-colors`}
                 >
                   {l.label}
-                </Link>
+                </LocaleLink>
               ))}
             </nav>
 
@@ -64,9 +69,9 @@ export default function Header() {
               <AiAssistantButton />
 
               {/* Wishlist Icon */}
-              <Link
+              <LocaleLink
                 href="/wishlist"
-                aria-label={wishlistCount > 0 ? `Wishlist, ${wishlistCount} items` : 'Wishlist'}
+                aria-label={wishlistCount > 0 ? t('header.wishlistCount', { count: wishlistCount }) : t('header.wishlist')}
                 className="hidden sm:flex p-2.5 min-w-[44px] min-h-[44px] items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all hover:scale-110 active:scale-95 relative"
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -82,7 +87,7 @@ export default function Header() {
                     {wishlistCount > 99 ? '99+' : wishlistCount}
                   </span>
                 )}
-              </Link>
+              </LocaleLink>
 
               {/* Cart Icon */}
               <CartLink count={cartCount} />
@@ -90,6 +95,9 @@ export default function Header() {
               <div className="hidden sm:block">
                 <UserMenu />
               </div>
+
+              {/* Language (desktop only; hidden while the store has one) */}
+              <LanguageSwitcher className="hidden lg:inline-flex" />
 
               {/* Theme Toggle (desktop only) */}
               <div className="hidden lg:block">
@@ -101,7 +109,7 @@ export default function Header() {
                 type="button"
                 className="lg:hidden relative p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all active:scale-90"
                 onClick={() => setMobileMenuOpen(true)}
-                aria-label={cartCount > 0 ? `Open menu, ${cartCount} in cart` : 'Open menu'}
+                aria-label={cartCount > 0 ? t('header.openMenuInCart', { count: cartCount }) : t('header.openMenu')}
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />

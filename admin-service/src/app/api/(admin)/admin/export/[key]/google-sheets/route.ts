@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { driveActor } from '@/lib/drive/http'
 import { ExportError, buildDocument, runContext } from '@/lib/export/pipeline'
@@ -18,7 +19,10 @@ type Params = { params: Promise<{ key: string }> }
 
 async function load(request: NextRequest, { params }: Params) {
   const def = getExport((await params).key)
-  if (!def) return { error: NextResponse.json({ error: 'Unknown export' }, { status: 404 }) }
+  if (!def) {
+    const t = await getTranslations('admin.core')
+    return { error: NextResponse.json({ error: t('api.export.unknownExport') }, { status: 404 }) }
+  }
   const admin = await requireAdminScope(request, def.exportScope ?? def.scope)
   if (admin instanceof NextResponse) return { error: admin }
   const actor = await driveActor(request, 'drive:write')
@@ -45,7 +49,8 @@ export async function POST(request: NextRequest, ctx: Params) {
   const { def, admin } = r
   const body = (await request.json().catch(() => null)) as (ExportRequestBody & { mode?: unknown }) | null
   if (!body?.options || (body.mode !== 'new' && body.mode !== 'refresh')) {
-    return NextResponse.json({ error: 'Invalid export request' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.export.invalidRequest') }, { status: 400 })
   }
   try {
     // The spreadsheet row cap and typed cells, whatever format the dialog has selected.

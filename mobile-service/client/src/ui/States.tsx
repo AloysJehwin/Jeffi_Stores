@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { CloudOff, PackageOpen } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { Text } from './Text'
 import { Button, type IconComponent } from './Button'
@@ -48,8 +49,20 @@ export function EmptyState({ icon = PackageOpen, ...props }: StateProps) {
 }
 
 /** A failed load, with a retry. */
-export function ErrorState({ title = "Couldn't load this", message = 'Check your connection and try again.', onRetry, icon = CloudOff, ...props }: Partial<StateProps> & { onRetry?: () => void }) {
-  return <StateView icon={icon} tile="bg-red-50 dark:bg-red-900/20" title={title} message={message} actionLabel={onRetry ? 'Try again' : undefined} onAction={onRetry} {...props} />
+export function ErrorState({ title, message, onRetry, icon = CloudOff, ...props }: Partial<StateProps> & { onRetry?: () => void }) {
+  const tr = useTranslations('mobile.ui')
+  const common = useTranslations('common')
+  return (
+    <StateView
+      icon={icon}
+      tile="bg-red-50 dark:bg-red-900/20"
+      title={title ?? tr('errorState.title')}
+      message={message ?? tr('errorState.message')}
+      actionLabel={onRetry ? common('actions.retry') : undefined}
+      onAction={onRetry}
+      {...props}
+    />
+  )
 }
 
 const NOTICE = {

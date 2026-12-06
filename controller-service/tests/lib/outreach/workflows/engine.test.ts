@@ -18,10 +18,11 @@ vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: (...a: unknown[]) => h.suppressed(...a) }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: (...a: unknown[]) => h.state(...a) }))
-vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: (...a: unknown[]) => h.phoneBusy(...a) }))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneHolder: async (...a: unknown[]) => ((await h.phoneBusy(...a)) ? { kind: 'agent_run', id: 'run0', status: 'active', what: null, since: '2026-01-01T00:00:00.000Z' } : null), SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: () => 'store' }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: (...a: unknown[]) => h.find(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes', () => ({ NODE_EXECUTORS: h.executors }))
+vi.mock('@controller/lib/outreach/workflows/library/registry', () => ({ executorOf: (t: string) => h.executors[t] ?? null }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ NIL_UUID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@controller/lib/outreach/workflows/store', () => ({
   getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null,
@@ -31,8 +32,8 @@ vi.mock('@controller/lib/outreach/workflows/store', () => ({
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({
   toRun: (r: unknown) => ({ ...(r as object) }),
   startRun: (...a: unknown[]) => h.startRun(...a),
-  upsertWorkflowContact: (...a: unknown[]) => h.upsert(...a),
 }))
+vi.mock('@controller/lib/outreach/workflows/recipient', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/workflows/recipient')>()), upsertRecipient: (...a: unknown[]) => h.upsert(...a) }))
 
 import { advanceRun, emitWorkflowEvent, emitSiteEvent, findWaitingContactByPhone, runDueWorkflows, startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
 import { drainInbox } from '@controller/lib/outreach/workflows/inbox'
@@ -63,8 +64,9 @@ function makePool(d: Db) {
     d.statements.push(s)
     if (/^(BEGIN|COMMIT|ROLLBACK)/.test(s)) return { rows: [] }
     if (s.startsWith('SELECT pg_advisory_xact_lock')) return { rows: [] }
-    if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: d.liveCall ? [{}] : [] }
+    if (s.startsWith("SELECT 'call' AS kind,")) return { rows: d.liveCall ? [{ kind: 'call', id: 'call0', since: '2026-01-01T00:00:00.000Z' }] : [] }
     if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: d.contacts[p[0]] ? [d.contacts[p[0]]] : [] }
+    if (s.startsWith('SELECT status, opted_out_at FROM outreach_contacts WHERE phone')) return { rows: Object.values(d.contacts).filter((c: any) => c.phone === p[0]).map((c: any) => ({ status: c.status, opted_out_at: c.opted_out_at ?? null })) }
     if (s.startsWith('SELECT showcase_site_id')) return { rows: [{ showcase_site_id: 'site-1' }] }
     if (s.startsWith('SELECT c.* FROM outreach_contacts c JOIN workflow_runs w')) {
       const waiting = Object.values(d.runs).find((r: any) => r.status === 'waiting' && r.wait?.event === 'whatsapp.reply')
@@ -130,6 +132,14 @@ function makePool(d: Db) {
       const rows = Object.values(d.runs).filter((r: any) => r.subject_id === p[0] && r.status === 'waiting' && r.wait?.event === p[1])
       return { rows: rows.sort((a: any, b: any) => (a.updated_at < b.updated_at ? 1 : -1)).map((r: any) => ({ ...r })) }
     }
+    if (s.startsWith("SELECT * FROM workflow_runs WHERE ((subject_type = 'none'")) {
+      const rows = Object.values(d.runs).filter(
+        (r: any) =>
+          r.status === 'waiting' && (r.wait?.event === p[0] || r.wait?.events?.includes(p[0])) &&
+          ((r.subject_type === 'none' && r.subject_id == null) || r.wait?.match?.runId === p[1] || r.wait?.match?.parentRunId === p[2])
+      )
+      return { rows: rows.map((r: any) => ({ ...r })) }
+    }
     // A forked run's waits live on its branch rows (WP2.1); no run here forks.
     if (s.startsWith('SELECT r.*, b.id AS branch_id') && s.includes('FROM workflow_run_branches b')) return { rows: [] }
     if (s.startsWith("SELECT * FROM workflow_runs WHERE status IN ('running', 'waiting')")) {
@@ -181,7 +191,7 @@ function makePool(d: Db) {
       return { rows: rows.map(e => ({ ...e })) }
     }
     if (s.startsWith('SELECT w.*, v.graph AS version_graph')) return { rows: d.active }
-    if (s.startsWith('SELECT c.id FROM outreach_contacts c WHERE c.list_id')) return { rows: d.listContacts }
+    if (s.startsWith('SELECT c.id, c.phone, c.business_name')) return { rows: d.listContacts }
     if (s.startsWith('SELECT source_ref FROM workflow_runs')) return { rows: d.known.map(source_ref => ({ source_ref })) }
     throw new Error(`fake db: unexpected SQL ${s.slice(0, 90)}`)
   })
@@ -194,7 +204,7 @@ const edge = (from: string, fromPort: string, to: string) => ({ id: `${from}.${f
 const CONTACT = { id: 'c1', phone: '+919876543210', status: 'interested', kind: 'lead', opted_out_at: null, handoff_at: null, owner_name: 'Ravi', business_name: 'Sharma Sweets', extra: {} }
 
 function addWorkflow(graph: WorkflowGraph, wfId = 'w1', versionId = 'v1') {
-  h.workflows.set(wfId, { id: wfId, slug: wfId, scope: 'outreach', audience: 'lead', status: 'active', current_version_id: versionId, draft_graph: graph })
+  h.workflows.set(wfId, { id: wfId, slug: wfId, scope: 'outreach', status: 'active', current_version_id: versionId, draft_graph: graph })
   h.versions.set(versionId, { id: versionId, workflow_id: wfId, version: 1, graph })
 }
 
@@ -590,16 +600,110 @@ describe('leases', () => {
   })
 })
 
+describe('workflow.finished for runs with no subject', () => {
+  it('reaches the waiting parent by the child run id, whatever the parent’s subject, and a no-subject parent too', async () => {
+    h.executors['wait.event'].execute = async () => ({ kind: 'wait', wait: { event: 'workflow.finished', match: { runId: 'child' }, timeoutAt: null } })
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.event', {}), node('e', 'end', { outcome: 'done' })], [edge('t', 'out', 'w'), edge('w', 'event', 'e')]))
+    addRun('r1', 'w1', 'v1', { subject_type: 'contact', subject_id: 'c1' })
+    await start()
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'none', subjectId: null, data: { runId: 'child', status: 'cancelled' } })).toEqual({ resumed: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'done' })
+    addRun('r2', 'w1', 'v1', { subject_type: 'none', subject_id: null })
+    await start('r2')
+    expect(await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'none', subjectId: null, data: { runId: 'child', status: 'cancelled' } })).toEqual({ resumed: 1 })
+    expect(db.runs.r2.status).toBe('completed')
+  })
+
+  it('an event for another child leaves the parent waiting', async () => {
+    h.executors['wait.event'].execute = async () => ({ kind: 'wait', wait: { event: 'workflow.finished', match: { runId: 'child' }, timeoutAt: null } })
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.event', {}), node('e', 'end', { outcome: 'done' })], [edge('t', 'out', 'w'), edge('w', 'event', 'e')]))
+    addRun('r1', 'w1', 'v1', { subject_type: 'contact', subject_id: 'c1' })
+    await start()
+    expect(await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'none', subjectId: null, data: { runId: 'other', status: 'cancelled' } })).toEqual({ resumed: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+  })
+})
+
+describe('the recipient of a channel node', () => {
+  const wa = (config: Record<string, unknown>) => line([node('t', 'trigger.manual'), node('m', 'whatsapp.template', { template: 'details_needed', ...config }), node('e', 'end', { outcome: 'sent' })], [edge('t', 'out', 'm'), edge('m', 'ok', 'e')])
+  const noSubject = (data: Record<string, unknown>) => addRun('r1', 'w1', 'v1', { subject_type: 'none', subject_id: null, context: { trigger: { kind: 'trigger.manual', data }, vars: {}, nodes: {} } })
+
+  it('reaches the number in the node’s To for a run with no subject, through the ledger, and gates on that row', async () => {
+    h.upsert.mockResolvedValue({ id: 'c7', phone: '+919000000001', status: 'new', kind: 'lead', opted_out_at: null, handoff_at: null })
+    addWorkflow(wa({ to: '{{input.phone}}' }))
+    noSubject({ phone: '9000000001' })
+    await start()
+    expect(h.upsert).toHaveBeenCalledWith('+919000000001', { overwrite: false })
+    expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
+    expect(h.executors['whatsapp.template'].execute.mock.calls[0][0].contact.phone).toBe('+919000000001')
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'sent' })
+  })
+
+  it('a refused recipient (opted out on any program) ends the run opted_out without sending', async () => {
+    h.upsert.mockResolvedValue({ id: 'c7', phone: '+919000000001', status: 'new', kind: 'lead', opted_out_at: null, handoff_at: null })
+    db.contacts.other = { id: 'other', phone: '+919000000001', status: 'opted_out', opted_out_at: '2026-12-01' }
+    addWorkflow(wa({ to: '+919000000001' }))
+    noSubject({})
+    await start()
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'opted_out' })
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+
+  it('a To equal to the subject’s number does not touch the ledger; a test run overwrites the display columns', async () => {
+    addWorkflow(wa({ to: '+919876543210' }))
+    addRun()
+    await start()
+    expect(h.upsert).not.toHaveBeenCalled()
+    h.upsert.mockResolvedValue({ id: 'c7', phone: '+919000000001', status: 'new', kind: 'lead', opted_out_at: null, handoff_at: null })
+    h.state.mockResolvedValue({ enabled: true, test_numbers: ['+919000000001'] })
+    addWorkflow(wa({ to: '+919000000001' }), 'w2', 'v2')
+    addRun('r2', 'w2', 'v2', { is_test: true })
+    await start('r2')
+    expect(h.upsert).toHaveBeenCalledWith('+919000000001', { overwrite: true })
+  })
+
+  it('a live test fails at a To that is not a test number, sending nothing', async () => {
+    h.state.mockResolvedValue({ enabled: true, test_numbers: ['+919876543210'] })
+    addWorkflow(wa({ to: '+919000000001' }))
+    addRun('r1', 'w1', 'v1', { is_test: true })
+    await start()
+    expect(db.runs.r1.status).toBe('failed')
+    expect(JSON.stringify(db.runs.r1)).toContain('not_test_number')
+    expect(h.upsert).not.toHaveBeenCalled()
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+
+  it('a To that is not a number, on a run with no subject, fails with no_recipient', async () => {
+    addWorkflow(wa({ to: 'nope' }))
+    noSubject({})
+    await start()
+    expect(db.runs.r1.status).toBe('failed')
+    expect(db.runs.r1.error).toMatch(/^no_recipient/)
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+})
+
 describe('starting runs from the cron', () => {
   const listGraph = () => line([node('t', 'trigger.list', { listId: 'L1' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'e')])
 
   it('starts a run for each new contact on an active list workflow', async () => {
     const g = listGraph()
-    db.active = [{ id: 'w1', slug: 'w1', scope: 'outreach', audience: 'lead', status: 'active', version_graph: g }]
-    db.listContacts = [{ id: 'c1' }, { id: 'c2' }]
+    db.active = [{ id: 'w1', slug: 'w1', scope: 'outreach', status: 'active', version_graph: g }]
+    db.listContacts = [{ id: 'c1', phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai', extra: { rating: 4.5 } }, { id: 'c2', phone: '+919876543211', business_name: 'Iyer Stores', extra: {} }]
     h.startRun.mockResolvedValue({ run: { id: 'rx' } })
     expect(await runDueWorkflows(NOW)).toMatchObject({ listStarted: 2 })
-    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w1', subject: { type: 'contact', id: 'c1' }, source: 'list', sourceRef: 'list:L1:c1', triggerData: { listId: 'L1' }, advance: false })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w1', subject: { type: 'phone', phone: '+919876543210' }, source: 'list', sourceRef: 'list:L1:c1', triggerData: { phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai', rating: 4.5 }, advance: false })
+    expect(db.statements.find(q => q.startsWith('SELECT c.id, c.phone'))).not.toContain('c.kind')
+  })
+
+  it('maps list columns to input names with the trigger mapping, and the subject is the mapped phone input', async () => {
+    const g = line([node('t', 'trigger.list', { listId: 'L1', inputs: [{ name: 'mobile', type: 'phone' }], subject: 'mobile', mapping: { mobile: 'phone', shop: 'business_name' } }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'e')])
+    db.active = [{ id: 'w1', slug: 'w1', scope: 'outreach', status: 'active', version_graph: g }]
+    db.listContacts = [{ id: 'c1', phone: '+919876543210', business_name: 'Sharma Sweets', extra: {} }]
+    h.startRun.mockResolvedValue({ run: { id: 'rx' } })
+    await runDueWorkflows(NOW)
+    expect(h.startRun).toHaveBeenCalledWith(expect.objectContaining({ subject: { type: 'phone', phone: '+919876543210' }, triggerData: expect.objectContaining({ mobile: '+919876543210', shop: 'Sharma Sweets' }) }))
   })
 
   it('advances the runs it just started in the same tick', async () => {
@@ -618,7 +722,7 @@ describe('starting runs from the cron', () => {
   const cand = { sourceRef: 'JS-1', inputs: { phone: '9876543210', first_name: 'Asha', order: 'JS-1', total: 500 }, dueAt: NOW }
 
   it('starts a store-event run per new occurrence, keyed <event>:<order>', async () => {
-    db.active = [{ id: 'w2', slug: 'cod', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() }]
+    db.active = [{ id: 'w2', slug: 'cod', scope: 'outreach', status: 'active', version_graph: eventGraph() }]
     h.find.mockResolvedValue([cand])
     h.startRun.mockResolvedValue({ run: { id: 'rx' } })
     expect(await startEventTriggeredRuns(NOW)).toEqual({ workflows: 1, candidates: 1, started: 1, skipped: 0 })
@@ -627,25 +731,25 @@ describe('starting runs from the cron', () => {
       expect.objectContaining({ phone: expect.objectContaining({ role: 'contact' }) }),
       NOW
     )
-    expect(h.upsert).toHaveBeenCalledWith('shopper', { phone: '9876543210', name: 'Asha' })
+    expect(h.upsert).toHaveBeenCalledWith('9876543210', { kind: 'shopper', display: { name: 'Asha' } })
     expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w2', subject: { type: 'contact', id: 'c9' }, source: 'event', sourceRef: 'order.placed_cod:JS-1', triggerData: { order: 'JS-1', total: 500 }, advance: true })
   })
 
-  it('never starts the same occurrence twice, and skips lead workflows', async () => {
+  it('never starts the same occurrence twice, and polls every store-event workflow whatever its audience', async () => {
     db.active = [
-      { id: 'w2', slug: 'cod', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() },
-      { id: 'w3', slug: 'lead', scope: 'outreach', audience: 'lead', status: 'active', version_graph: eventGraph() },
+      { id: 'w2', slug: 'cod', scope: 'outreach', status: 'active', version_graph: eventGraph() },
+      { id: 'w3', slug: 'lead', scope: 'outreach', status: 'active', version_graph: eventGraph() },
     ]
     h.find.mockResolvedValue([cand])
     db.known = ['order.placed_cod:JS-1']
-    expect(await startEventTriggeredRuns(NOW)).toEqual({ workflows: 1, candidates: 1, started: 0, skipped: 0 })
+    expect(await startEventTriggeredRuns(NOW)).toEqual({ workflows: 2, candidates: 2, started: 0, skipped: 0 })
     expect(h.startRun).not.toHaveBeenCalled()
   })
 
   it('one workflow’s failing poll does not stop the next', async () => {
     db.active = [
-      { id: 'w2', slug: 'a', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() },
-      { id: 'w4', slug: 'b', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() },
+      { id: 'w2', slug: 'a', scope: 'outreach', status: 'active', version_graph: eventGraph() },
+      { id: 'w4', slug: 'b', scope: 'outreach', status: 'active', version_graph: eventGraph() },
     ]
     h.find.mockRejectedValueOnce(new Error('poll down')).mockResolvedValueOnce([cand])
     h.startRun.mockResolvedValue({ run: { id: 'rx' } })

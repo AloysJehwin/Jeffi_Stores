@@ -6,6 +6,7 @@ import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { useRouter } from 'expo-router'
 import { useColorScheme } from 'nativewind'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { ChevronRight, Clock, ImageIcon, Layers, Search, Sparkles, X } from 'lucide-react-native'
 import { api } from '../../api/client'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
@@ -49,8 +50,9 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
 /** Product result rows while a search runs: thumb, name, price. */
 function ResultsSkeleton() {
+  const tr = useTranslations('mobile.nav.search')
   return (
-    <View className="py-1" accessible accessibilityLabel="Searching">
+    <View className="py-1" accessible accessibilityLabel={tr('searching')}>
       <View className="px-4 pt-3 pb-1.5">
         <Skeleton height={10} width={64} rounded="rounded" />
       </View>
@@ -76,6 +78,9 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const t = useTokens()
+  const tr = useTranslations('mobile.nav')
+  const home = useTranslations('mobile.home')
+  const common = useTranslations('common')
   const qc = useQueryClient()
   const { colorScheme } = useColorScheme()
   const isDark = colorScheme === 'dark'
@@ -166,7 +171,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
         className="bg-surface-elevated dark:border-b dark:border-border-default"
       >
         <View className="px-3 h-16 flex-row items-center justify-between gap-3">
-          <Pressable onPress={() => router.navigate('/(tabs)')} className="flex-row items-center gap-2 shrink" accessibilityRole="link" accessibilityLabel={`${identity.name}, home`}>
+          <Pressable onPress={() => router.navigate('/(tabs)')} className="flex-row items-center gap-2 shrink" accessibilityRole="link" accessibilityLabel={tr('homeLink', { name: identity.name })}>
             <StoreLogo uri={identity.logoUrl} name={identity.name} size={32} />
             <Text className="text-base font-bold text-secondary-500 dark:text-primary-400 shrink" numberOfLines={1}>
               {identity.name}
@@ -174,9 +179,9 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
           </Pressable>
 
           <View className="flex-row items-center gap-1 shrink-0">
-            <IconButton icon={Search} label="Search" color={iconColor} onPress={openSearch} />
+            <IconButton icon={Search} label={common('actions.search')} color={iconColor} onPress={openSearch} />
             {user ? (
-              <IconButton icon={Sparkles} label="Ask the assistant" color={iconColor} onPress={() => router.push('/info/support-chat')} />
+              <IconButton icon={Sparkles} label={tr('assistant')} color={iconColor} onPress={() => router.push('/info/support-chat')} />
             ) : null}
             {/* Cart, notifications and account moved into the menu to keep the bar to three icons. */}
             <MenuButton />
@@ -185,7 +190,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
       </View>
 
       {/* Search overlay */}
-      <Overlay open={searchOpen} onClose={closeSearch} closeLabel="Close search">
+      <Overlay open={searchOpen} onClose={closeSearch} closeLabel={tr('search.close')}>
         <View style={{ position: 'absolute', top: insets.top + 12, left: 16, right: 16, alignSelf: 'center', maxWidth: 640 }}>
           {/* Opaque under the field's translucent focus tint. */}
           <View style={fieldShadow} className="rounded-field bg-surface-elevated">
@@ -196,8 +201,8 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
               value={query}
               onChangeText={setQuery}
               onSubmitEditing={submit}
-              accessibilityLabel="Search"
-              placeholder="Search products, brands, categories..."
+              accessibilityLabel={common('actions.search')}
+              placeholder={tr('search.placeholder')}
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"
@@ -206,7 +211,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                   {query.length > 0 ? (
                     <IconButton
                       icon={X}
-                      label="Clear text"
+                      label={tr('search.clearText')}
                       variant="tinted"
                       size="xs"
                       onPress={() => {
@@ -216,7 +221,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                       }}
                     />
                   ) : null}
-                  <IconButton icon={X} label="Close search" size="sm" color={t.foregroundSecondary} onPress={closeSearch} />
+                  <IconButton icon={X} label={tr('search.close')} size="sm" color={t.foregroundSecondary} onPress={closeSearch} />
                 </View>
               }
             />
@@ -225,12 +230,12 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
           {showHistoryPanel && (
             <Card elevation="floating" padded={false} className="mt-3 overflow-hidden">
               <View className="flex-row items-center justify-between px-4 pb-1 pt-3">
-                <Overline>Recent Searches</Overline>
-                <TextButton label="Clear" tone="muted" onPress={clearHistory} accessibilityLabel="Clear recent searches" />
+                <Overline>{tr('search.recent')}</Overline>
+                <TextButton label={common('actions.clear')} tone="muted" onPress={clearHistory} accessibilityLabel={tr('search.clearRecent')} />
               </View>
               <View className="py-1">
                 {history.map(q => (
-                  <Pressable key={q} accessibilityRole="button" accessibilityLabel={`Search for ${q}`} onPress={() => searchFor(q)} className="min-h-[44px] flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-secondary">
+                  <Pressable key={q} accessibilityRole="button" accessibilityLabel={tr('search.searchFor', { query: q })} onPress={() => searchFor(q)} className="min-h-[44px] flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-secondary">
                     <View className="h-7 w-7 items-center justify-center rounded-md bg-surface-secondary">
                       <Clock size={14} color={t.foregroundMuted} />
                     </View>
@@ -250,12 +255,12 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                   <View className="py-1">
                     {categories.length > 0 && (
                       <>
-                        <Overline className="px-4 pb-1 pt-2">Categories</Overline>
+                        <Overline className="px-4 pb-1 pt-2">{tr('search.categories')}</Overline>
                         {categories.map(cat => (
                           <Pressable
                             key={cat.id}
                             accessibilityRole="button"
-                            accessibilityLabel={`Category, ${cat.name}`}
+                            accessibilityLabel={tr('search.categoryLabel', { name: cat.name })}
                             onPress={() => {
                               saveHistory(query)
                               closeSearch()
@@ -276,12 +281,12 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
 
                     {brands.length > 0 && (
                       <>
-                        <Overline className="px-4 pb-1 pt-3">Brands</Overline>
+                        <Overline className="px-4 pb-1 pt-3">{tr('search.brands')}</Overline>
                         {brands.map(brand => (
                           <Pressable
                             key={brand.id}
                             accessibilityRole="button"
-                            accessibilityLabel={`Brand, ${brand.name}`}
+                            accessibilityLabel={tr('search.brandLabel', { name: brand.name })}
                             onPress={() => {
                               saveHistory(query)
                               closeSearch()
@@ -306,7 +311,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
 
                     {products.length > 0 && (
                       <>
-                        <Overline className="px-4 pb-1 pt-3">Products</Overline>
+                        <Overline className="px-4 pb-1 pt-3">{tr('search.products')}</Overline>
                         {products.map(product => {
                           const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
                           const price = product.has_variants && product.variant_min_price ? product.variant_min_price : product.price_ex_gst || product.base_price
@@ -314,7 +319,9 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                             <Pressable
                               key={product.id}
                               accessibilityRole="button"
-                              accessibilityLabel={`${product.name}, ${product.has_variants ? 'from ' : ''}₹${inr(price)}`}
+                              accessibilityLabel={
+                                product.has_variants ? tr('search.productFromLabel', { name: product.name, price: `₹${inr(price)}` }) : `${product.name}, ₹${inr(price)}`
+                              }
                               onPress={() => {
                                 saveHistory(query)
                                 closeSearch()
@@ -334,7 +341,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                                   <Highlight text={product.name} query={query} />
                                 </Text>
                                 <Text className="mt-0.5 text-xs font-semibold text-accent-600 dark:text-accent-400">
-                                  {product.has_variants ? 'From ' : ''}₹{inr(price)}
+                                  {product.has_variants ? home('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
                                 </Text>
                               </View>
                               <ChevronRight size={16} color={t.foregroundMuted} />
@@ -349,7 +356,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                         variant="ghost"
                         size="sm"
                         icon={Search}
-                        label={`See all results for "${query}"`}
+                        label={tr('search.seeAll', { query })}
                         onPress={() => {
                           saveHistory(query)
                           searchFor(query)
@@ -358,7 +365,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                     </View>
                   </View>
                 ) : query.trim().length >= 2 ? (
-                  <EmptyState icon={Search} title={`No results for "${query}"`} message="Try a different term" />
+                  <EmptyState icon={Search} title={tr('search.noResults', { query })} message={tr('search.tryDifferent')} />
                 ) : null}
               </ScrollView>
             </Card>

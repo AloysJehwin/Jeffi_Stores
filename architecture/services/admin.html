@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Jeffi Stores architecture</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav">
+<a href="../index.html">Overview</a>
+<a href="../platform/infrastructure.html">Infrastructure</a>
+<a href="../platform/request-flows.html">Request flows</a>
+<a href="../services/storefront.html">Storefront</a>
+<a href="../services/admin.html" aria-current="page">Admin</a>
+<a href="../services/business.html">Business</a>
+<a href="../services/showcase.html">Showcase</a>
+<a href="../services/store-core.html">Store core</a>
+<a href="../services/mobile.html">Mobile</a>
+<a href="../services/controller.html">Controller</a>
+<a href="../services/messaging.html">Messaging</a>
+<a href="../services/document.html">Documents</a>
+<a href="../services/public-api.html">Public API</a>
+<a href="../services/voice.html">Voice</a>
+<a href="../services/ai-platform.html">AI platform</a>
+<a href="../services/packages.html">Shared packages</a>
+</nav>
+</header>
+<main class="page">
+<h1>Admin service</h1>
+<p class="lede">The store owner's back office: products, orders, invoices, GST, CRM, campaigns, marketplaces and ads. It also serves <code>/api/admin</code> and runs every scheduled job that belongs to a store.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<p><code>admin-service</code> is a Next.js app built on <a href="store-core.html">store core</a>. Each store runs its own copy. Its users are the store's owner (role <code>super_admin</code>) and the team members the owner adds (<code>admin</code> or <code>moderator</code>). The platform's own team works in the <a href="controller.html">controller</a>, not here.</p>
+<p><span class="tag">Next.js 15</span> <span class="tag">React</span> <span class="tag">TypeScript</span> <span class="tag">PostgreSQL</span> <span class="tag">Redis</span> <span class="tag">mTLS</span></p>
+<div class="grid">
+<div class="card"><h3>Sell</h3><p>Catalogue, inventory and shelving, orders, returns, invoices, quotations, purchase orders, packing slips and labels, cash sales, subscriptions.</p></div>
+<div class="card"><h3>Grow</h3><p>Campaigns, mailer, coupons, offers, loyalty, referrals, reviews, social posts, Google Ads, Meta Ads, Amazon Ads and the marketplace ad consoles.</p></div>
+<div class="card"><h3>Channels</h3><p>Amazon, Flipkart, Myntra and AJIO listings, orders and settlements; the Google Merchant Center feed; Delhivery shipping.</p></div>
+<div class="card"><h3>Run</h3><p>Customers and CRM, support and the WhatsApp inbox, the AI agent, GST and finance, the wallet, the Site Builder, team, settings and audit.</p></div>
+</div>
+<p>It serves these hosts. Every one of them needs a client certificate before any page loads.</p>
+<table>
+<thead><tr><th>Host</th><th>Certificate checked against</th></tr></thead>
+<tbody>
+<tr><td><code>admin.jeffistores.in</code> (the flagship)</td><td>The platform CA, at the edge</td></tr>
+<tr><td><code>admin-{slug}.jeffistores.in</code>, or <code>admin.</code> on the store's own domain</td><td>The store's own CA. The edge passes the certificate through and the middleware verifies it.</td></tr>
+<tr><td><code>/admin/*</code> on a store host</td><td>The same rules, by host</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<table>
+<thead><tr><th></th><th>Platform (the flagship store)</th><th>Each store tenant</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td><code>jeffi-stores-admin-service</code></td><td><code>{slug}-admin-service</code></td></tr>
+<tr><td>Namespace</td><td><code>jeffi</code></td><td><code>tenant-{slug}</code></td></tr>
+<tr><td>Port</td><td>3000</td><td>3000</td></tr>
+<tr><td>Copies</td><td>HorizontalPodAutoscaler fixed at 2 (min 2, max 2); PodDisruptionBudget</td><td>From the store's compute spec, for example 1 copy on Basic</td></tr>
+<tr><td>Resources</td><td>Requests 75m CPU and 512Mi; limits 1500m and 1400Mi</td><td>Sized per store by the compute spec</td></tr>
+<tr><td>Probes</td><td colspan="2"><code>/api/health</code> and <code>/api/ready</code>, sent with <code>Host: localhost</code></td></tr>
+<tr><td>Extra links</td><td><code>STOREFRONT_URL</code> and <code>CONTROLLER_URL</code> point at the platform's pods</td><td><code>STOREFRONT_URL</code> points at <code>{slug}-storefront-service</code></td></tr>
+</tbody>
+</table>
+<p>The image is built from <code>deploy/next-app.Dockerfile</code> with <code>APP=admin-service</code>. Its build output is served under <code>/_admin</code>, so its pages can share any host. Locally: <code>npm run dev:app:admin</code> on port 3011, behind the dev router on 3000. Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<h3>Pages</h3>
+<p>All pages sit under <code>src/app/(admin)/admin</code>: 145 pages in about 70 areas (counted on the date in the footer). Among them: <code>dashboard</code>, <code>products</code>, <code>categories</code>, <code>brands</code>, <code>inventory</code>, <code>shelving</code>, <code>orders</code>, <code>returns</code>, <code>replacements</code>, <code>invoices</code>, <code>quotations</code>, <code>purchase-orders</code>, <code>suppliers</code>, <code>packing-slips</code>, <code>labels</code>, <code>scan</code>, <code>cash-sale</code>, <code>customers</code>, <code>crm</code>, <code>tasks</code>, <code>support</code>, <code>whatsapp</code>, <code>campaigns</code>, <code>mailer</code>, <code>coupons</code>, <code>offers</code>, <code>loyalty</code>, <code>referrals</code>, <code>reviews</code>, <code>review-forms</code>, <code>social-posts</code>, <code>google-ads</code>, <code>meta-ads</code>, <code>amazon</code>, <code>amazon-ads</code>, <code>flipkart</code>, <code>myntra</code>, <code>ajio</code> (each with an <code>-ads</code> console), <code>merchant</code>, <code>delhivery</code>, <code>gst</code>, <code>financial</code>, <code>wallet</code>, <code>drive</code>, <code>agent</code>, <code>business</code>, <code>team</code>, <code>service-accounts</code>, <code>cli</code>, <code>controls</code>, <code>settings</code>, <code>setup</code>, <code>audit</code>, <code>traffic</code> and <code>login</code>. A page whose scope the store's plan does not sell shows <code>plan-locked</code>.</p>
+<h3>API routes</h3>
+<p>There are 847 route files. They fall into two groups:</p>
+<ul>
+<li><code>api/(admin)/admin/*</code>: 113 areas under <code>/api/admin</code>, mostly mirroring the pages (products, orders, invoices, campaigns, amazon, flipkart, google-ads, site-builder, whatsapp, mfa, auth, sessions, export and so on).</li>
+<li><code>api/(internal)/cron/*</code>: the store's scheduled jobs (below).</li>
+</ul>
+<p>The routing table sends <code>/api/admin/*</code> here on every host, except <code>/api/admin/ecom/*</code>, which is the controller's.</p>
+<h3 id="scopes">Admin scopes</h3>
+<p>Scopes are defined once in <code>packages/store-core/src/lib/auth/scopes.ts</code>. There are 121, in groups: Dashboard, Catalogue, Orders, Sales, Fulfilment, Marketing, Finance, AI, Business, Settings, and Ecom Store. The 7 Ecom Store scopes are marked <code>platformOnly</code> and mean nothing in a store.</p>
+<ul>
+<li>Every route and server action checks its caller, usually <code>requireAdminScope(request, 'products:write')</code>. A handler that changes data needs a <code>:write</code> scope. The <code>[admin-scope]</code> convention check and <code>admin-write-scope-audit.test.ts</code> enforce this.</li>
+<li>A <code>:write</code> scope implies its <code>:read</code>.</li>
+<li>The owner (<code>super_admin</code>) gets every scope the store's plan sells. Team members get the scopes the owner grants, also cut down to the plan.</li>
+<li>The plan check runs with the session (<code>auth-sessions.ts</code>). If the plan cannot be read, the admin falls back to <code>dashboard:read</code> and <code>settings:read</code> only: it fails closed.</li>
+<li>Middleware also maps each admin page to its scope (<code>getScopeForPath</code>) and sends a read-only member away from add and edit forms.</li>
+</ul>
+<h3>Sign-in</h3>
+<p>Sign-in has layers (<code>docs/ADMIN_SIGN_IN_SECURITY.md</code>): the client certificate first, then an identity step (email code, Google or a passkey), then a second factor where the policy asks for one (passkey, authenticator app, text or WhatsApp code, email code, recovery code). Sensitive changes ask for a fresh step-up. The session is bound to the certificate's CN. The sign-in policy is one platform-wide row in <code>admin_auth_policy</code>, edited in the controller.</p>
+<h3>Background work</h3>
+<p>The admin service is where a store's scheduled jobs run. No pod runs a timer for them (<code>IN_PROCESS_CRON=false</code>). Instead:</p>
+<ol>
+<li>A Kubernetes CronJob, generated from the job table by <code>deploy/k8s/gen-cronjobs.ts</code>, runs <code>deploy/k8s-cron.mjs</code>.</li>
+<li>For a store job it calls the controller's <code>/api/cron/fanout</code>.</li>
+<li>The fan-out calls the flagship's admin service and the <code>{slug}-admin-service</code> of every active store whose plan includes the job's feature (<code>CRON_STORE_BASE</code>). Each call sends the store's host and <code>Authorization: Bearer</code> with <code>CRON_SECRET</code>.</li>
+<li>The run is recorded through the controller's <code>/api/internal/cron-record</code>, which feeds the cron status page.</li>
+</ol>
+<p>The job table is <code>packages/store-core/src/lib/shared/cron-jobs.ts</code>. The store jobs are:</p>
+<table>
+<thead><tr><th>Area</th><th>Jobs and how often</th><th>Plan feature</th></tr></thead>
+<tbody>
+<tr><td>Orders and payments</td><td>cancel stale orders (1 min), Razorpay sweep (15 min), UPI sweep (10 min), subscription renewals (30 min), Razorpay settlements (6 h)</td><td><code>orders:read</code>, <code>financial:read</code></td></tr>
+<tr><td>Shipping</td><td>Delhivery status sync (10 min)</td><td><code>delhivery:read</code></td></tr>
+<tr><td>Marketplaces</td><td>Myntra, AJIO and Flipkart sync (10 min each); Amazon orders and stock (15 min), pricing (1 h), status and reports (6 h), fees (24 h); Amazon catalogue sync (daily)</td><td><code>myntra:read</code>, <code>ajio:read</code>, <code>flipkart:read</code>, <code>amazon:read</code></td></tr>
+<tr><td>Google</td><td>Google Ads sync (24 h), refresh (3 h), conversions (30 min), audiences (24 h), digest (7 days); Merchant Center reports (24 h), status refresh (6 h) and feed sync (daily)</td><td><code>google_ads:read</code>, <code>merchant_sync:read</code></td></tr>
+<tr><td>Meta and Amazon ads</td><td>Meta Ads sync (3 h), Meta Conversions API (15 min), Amazon Ads sync (3 h)</td><td><code>meta_ads:read</code>, <code>amazon_ads:read</code></td></tr>
+<tr><td>Marketing</td><td>run campaigns (30 min), dispatch mailer (1 min), publish social posts (1 min), social autopost and inbox (15 min), social insights (6 h), loyalty reconcile (30 min)</td><td><code>campaigns:read</code>, <code>mailer:read</code>, <code>social:read</code>, <code>social:write</code></td></tr>
+<tr><td>Customers and ops</td><td>store health (30 min), auto tasks (30 min), customer notes digest (24 h), support away notice (1 min), daily ops email (hourly, sends at the set hour), idle session sweep (5 min), push device prune (7 days), drive trash purge (daily)</td><td><code>crm:read</code>, <code>tasks:read</code>, <code>customers:read</code>, <code>dashboard:read</code></td></tr>
+<tr><td>AI</td><td>search embedding sync (30 min)</td><td><code>ai:storefront</code></td></tr>
+</tbody>
+</table>
+<p>Jobs with no plan feature (provisioning, domains, billing, platform costs, team access) are platform jobs and run on the controller. The site build (<code>/api/cron/site-build</code>) and a ping route also land here.</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>The admin service owns most of a store's schema: 218 tables in the <strong>tenant set</strong> and 4 in <code>platform-only/</code> (counted from <code>admin-service/database/</code> on the date in the footer). Tenant tables exist in every store's own database and in the flagship's. Platform-only tables exist only in the flagship database; stores reach them through the control-plane pool.</p>
+<table>
+<thead><tr><th>File</th><th>Tables</th><th>Set</th></tr></thead>
+<tbody>
+<tr><td><code>tables/catalog.sql</code></td><td><code>products</code>, <code>product_variants</code>, <code>product_sub_variants</code>, <code>product_images</code>, <code>product_media</code>, <code>product_files</code>, <code>product_faqs</code>, <code>product_units</code>, <code>product_unit_rules</code>, <code>product_batches</code>, <code>product_serials</code>, <code>variant_images</code>, <code>categories</code>, <code>category_faqs</code>, <code>brands</code>, <code>gallery_images</code>, <code>gallery_videos</code>, <code>hero_slides</code>, <code>homepage_sections</code>, <code>homepage_draft_branches</code>, <code>product_offers</code>, <code>product_offer_items</code>, <code>bulk_image_jobs</code>, <code>controls_operation_log</code>, and drafts for products, brands, categories, suppliers and offers</td><td>tenant</td></tr>
+<tr><td><code>tables/orders.sql</code></td><td><code>orders</code>, <code>order_adjustments</code>, <code>variant_change_requests</code>, <code>delhivery_pickup_requests</code></td><td>tenant</td></tr>
+<tr><td><code>tables/payments.sql</code></td><td><code>payments</code>, <code>payment_intents</code>, <code>payment_refunds</code>, <code>payment_disputes</code>, <code>razorpay_settlements</code>, <code>razorpay_settlement_items</code>, <code>upi_payment_intents</code>, <code>upi_bank_observations</code>, <code>expenses</code>, <code>expense_payments</code></td><td>tenant</td></tr>
+<tr><td><code>tables/users.sql</code>, <code>auth.sql</code>, <code>admin-mfa.sql</code></td><td><code>admins</code>, <code>admin_certificates</code>, <code>admin_passkeys</code>, <code>admin_mfa_preferences</code>, <code>admin_mfa_recovery_codes</code>, <code>admin_session_auth</code>, <code>auth_sessions</code>, <code>auth_session_keys</code>, <code>otp_verifications</code>, <code>failed_login_attempts</code>, <code>service_accounts</code>, <code>account_deletions</code>, <code>admin_saved_views</code>, <code>admin_export_presets</code></td><td>tenant</td></tr>
+<tr><td><code>tables/crm.sql</code></td><td><code>customer_profiles</code>, <code>customer_health</code>, <code>customer_health_history</code>, <code>customer_tags</code>, <code>customer_tag_definitions</code>, <code>customer_tasks</code>, <code>business_profiles</code>, <code>business_discounts</code>, <code>notifications</code>, <code>notification_preferences</code>, <code>admin_notifications</code>, <code>push_devices</code>, <code>push_queue</code>, <code>push_sends</code></td><td>tenant</td></tr>
+<tr><td><code>tables/marketing.sql</code></td><td><code>campaigns</code>, <code>campaign_drafts</code>, <code>campaign_send_counts</code>, <code>email_campaigns</code>, <code>email_campaigns_sent</code>, <code>email_campaign_logs</code>, <code>coupons</code>, <code>coupon_drafts</code>, <code>coupon_eligible_users</code>, <code>scenarios</code>, <code>custom_scenarios</code>, <code>scenario_drafts</code>, <code>scenario_audit_log</code>, <code>template_variables</code>, <code>offer_display_settings</code>, <code>loyalty_accounts</code>, <code>loyalty_ledger</code>, <code>referrals</code>, <code>referral_signups</code></td><td>tenant</td></tr>
+<tr><td><code>tables/marketplace.sql</code>, <code>marketplace-ads.sql</code>, <code>channels.sql</code></td><td><code>marketplace_orders</code>, <code>marketplace_order_items</code>, <code>marketplace_shipments</code>, <code>marketplace_returns</code>, <code>marketplace_listings</code>, <code>marketplace_listing_tasks</code>, <code>marketplace_inventory_state</code>, <code>marketplace_webhook_events</code>, <code>marketplace_settlements</code>, <code>marketplace_settlement_lines</code>, <code>marketplace_ad_daily</code>, <code>marketplace_ad_products</code>, <code>marketplace_ad_imports</code>, <code>channel_sync_log</code>, <code>channel_alerts</code>, <code>channel_change_log</code>, <code>channel_brand_approvals</code></td><td>tenant</td></tr>
+<tr><td><code>tables/amazon.sql</code>, <code>amazon-ads.sql</code></td><td>16 <code>amazon_*</code> tables (listings, offers, orders, inventory, FBA, fees, settlements, finance events, reports, sales and traffic) and 9 <code>aads_*</code> tables (Amazon Ads profiles, campaigns, keywords, metrics)</td><td>tenant</td></tr>
+<tr><td><code>tables/ads.sql</code>, <code>meta-ads.sql</code>, <code>merchant.sql</code></td><td>20 <code>ads_*</code> tables (Google Ads accounts, campaigns, keywords, metrics, audiences, conversions, alerts), 7 <code>mads_*</code> tables (Meta Ads and Conversions API events), 7 <code>gmc_*</code> tables (Merchant Center performance, price insights, issues)</td><td>tenant</td></tr>
+<tr><td><code>tables/site-builder.sql</code>, <code>settings.sql</code>, <code>setup-guide.sql</code>, <code>editor-sessions.sql</code></td><td><code>site_pages</code>, <code>site_theme</code>, <code>site_drafts</code>, <code>site_versions</code>, <code>site_assets</code>, <code>site_templates</code>, <code>site_settings</code>, <code>site_control_drafts</code>, <code>shipping_zones</code>, <code>suppliers</code>, <code>setup_guide_progress</code>, <code>editor_sessions</code>, <code>draft_locks</code>, <code>draft_presence</code></td><td>tenant</td></tr>
+<tr><td><code>tables/support.sql</code>, <code>whatsapp-inbox.sql</code>, <code>replies.sql</code></td><td><code>support_sessions</code>, <code>support_messages</code>, <code>support_message_parts</code>, <code>support_message_attachments</code>, <code>support_ai_actions</code>, <code>support_notes</code>, <code>support_ai_insights</code>, <code>wa_contacts</code>, <code>wa_quick_replies</code>, <code>reply_contexts</code>, <code>reply_context_sends</code></td><td>tenant</td></tr>
+<tr><td><code>tables/ai.sql</code></td><td><code>admin_agent_conversations</code>, <code>admin_agent_messages</code>, <code>admin_agent_attachments</code>, <code>admin_agent_proposed_tools</code>, <code>ai_usage</code>, <code>ai_briefing_log</code>, <code>embeddings</code>, <code>product_ai_enrichment_log</code>, <code>entity_ai_enrichment_log</code></td><td>tenant</td></tr>
+<tr><td><code>tables/logs.sql</code></td><td><code>admin_audit_log</code>, <code>entity_revisions</code>, <code>email_logs</code>, <code>message_logs</code>, <code>merchant_sync_log</code>, <code>merchant_gmc_status</code>, <code>merchant_gmc_refresh_meta</code>, <code>price_inflation_log</code>, <code>search_queries</code>, <code>upload_sessions</code>, <code>websocket_connections</code>, <code>schema_migrations</code>, <code>_debug_log</code></td><td>tenant</td></tr>
+<tr><td><code>tables/inventory.sql</code>, <code>reviews.sql</code>, <code>quotations.sql</code></td><td><code>shelf_stock</code>, <code>product_suppliers</code>, <code>review_forms</code>, <code>review_form_drafts</code>, <code>rfq_reply_drafts</code></td><td>tenant</td></tr>
+<tr><td><code>platform-only/tables/*.sql</code></td><td><code>admin_auth_policy</code> (the sign-in policy), <code>ai_prompt_presets</code>, <code>ai_cache</code> (read by the AI gateway), <code>amazon_notification_subscriptions</code></td><td>platform-only</td></tr>
+</tbody>
+</table>
+<p>Sessions for admins, shoppers and business buyers all live in <code>auth_sessions</code>, inside each store's own database. Every write runs with the acting admin recorded (<code>audit.admin_id</code> or <code>audit.actor</code> set on the connection), so database triggers can write the audit trail.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  ADM["Owner or team member, with a client certificate"] --> A["{slug}-admin-service"]
+  CJ["CronJob, then controller /api/cron/fanout"] -->|"Bearer CRON_SECRET"| A
+  A --> DB[("The store's own DB")]
+  A --> CP[("Control plane and platform-only tables")]
+  A --> R[("Redis")]
+  A -->|"/api/revalidate"| SF["{slug}-storefront-service"]
+  A -->|"signed service token"| MSG["messaging-service"]
+  A -->|"signed service token"| DOC["document-service"]
+  A -->|"AI_GATEWAY_TOKEN"| AI["AI gateway"]
+  A --> MP["Amazon, Flipkart, Myntra, AJIO"]
+  A --> ADS["Google Ads, Merchant Center, Meta"]
+  A --> OPS["Delhivery, Razorpay, FCM"]
+  A --> S3["S3 and CloudFront"]
+</pre>
+<figcaption>Calls into and out of a store's admin pod.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Peer</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Storefront</td><td>After a homepage or Site Builder publish, the admin asks its store's storefront to refresh its cache (<code>STOREFRONT_URL</code>, <code>/api/revalidate</code>). The admin UI also calls store <code>/api</code> routes, which the storefront answers.</td></tr>
+<tr><td>Controller</td><td>Store crons arrive through the controller's fan-out. Manual triggers of platform jobs from the admin's cron page go to <code>CONTROLLER_URL</code>.</td></tr>
+<tr><td>messaging-service</td><td>Campaigns, mailers, OTPs and the WhatsApp inbox send through it with an HMAC-signed service token carrying the store's id and slug.</td></tr>
+<tr><td>document-service</td><td>Invoices, quotations and purchase orders are rendered and stored there.</td></tr>
+<tr><td>AI gateway</td><td>The admin agent, catalogue enrichment, email writing, briefings and embeddings all call the gateway. Usage is charged to the store.</td></tr>
+<tr><td>Marketplaces</td><td>Amazon SP-API and Amazon Ads; Flipkart, Myntra and AJIO through the adapters in <code>lib/marketplace</code>. A brand the store has not had approved is never pushed to a marketplace (<code>channel_brand_approvals</code>).</td></tr>
+<tr><td>Google and Meta</td><td>Google Ads, Merchant Center, Google Workspace (Docs, Sheets, Drive), Meta Ads, the Conversions API and Instagram and Facebook posts.</td></tr>
+<tr><td>Delhivery</td><td>Pickups, waybills, labels and status sync.</td></tr>
+<tr><td>Razorpay and UPI</td><td>Settlements, refunds and sweeps for missed payment events.</td></tr>
+<tr><td>Push</td><td>App push notifications through FCM HTTP v1 (<code>packages/push</code>).</td></tr>
+<tr><td>S3 and CloudFront</td><td>Product media, the Drive file store and exports.</td></tr>
+</tbody>
+</table>
+<p>Connected accounts belong to the store: their credentials are typed in by the store and kept per store. Platform-wide keys live only in the secret stores.</p>
+</section>
+
+<section id="sequence">
+<h2>One request end to end: saving a product</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant B as Admin's browser
+  participant T as Traefik
+  participant A as Admin pod
+  participant CP as Control plane tables
+  participant DB as Store DB
+  participant R as Redis cache
+  B->>T: PUT /api/admin/products/ID on admin-slug host, with client certificate
+  T->>A: certificate passed through, path matches /api/admin
+  A->>CP: resolve the store from the host (cached)
+  A->>A: verify the certificate against the store's CA
+  A->>DB: resolve the admin_sid session, check it is bound to this certificate
+  A->>CP: read the plan's scopes, intersect with the admin's
+  A->>A: requireAdminScope products:write
+  A->>DB: BEGIN, set audit.admin_id, UPDATE products, COMMIT
+  A->>R: invalidate the cached catalogue for this store
+  A-->>B: 200 with the saved product
+</pre>
+<figcaption>An admin edits a product on a store's admin host.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. The admin service reads the same base settings as the <a href="storefront.html#config">storefront</a> (database, control plane, Redis, messaging, documents, AI gateway, sessions). On top of those:</p>
+<dl class="kv">
+<dt>Links</dt><dd><code>STOREFRONT_URL</code>, <code>CONTROLLER_URL</code></dd>
+<dt>Crons</dt><dd><code>CRON_SECRET</code>, <code>IN_PROCESS_CRON</code></dd>
+<dt>Sign-in</dt><dd><code>MFA_ENCRYPTION_KEY</code>, <code>RECOVERY_CODE_PEPPER</code>, <code>TENANT_CA_ENC_KEY</code>, <code>CLIENT_CERT_PROXY</code>, <code>SESSION_BINDING_SECRET</code></dd>
+<dt>Connected accounts</dt><dd><code>SOCIAL_TOKEN_ENC_KEY</code> (encrypts a store's own provider tokens), <code>META_GRAPH_VERSION</code>, <code>GOOGLE_SERVICE_ACCOUNT_JSON</code></dd>
+<dt>Shipping</dt><dd><code>DELHIVERY_TOKEN</code>, <code>DELHIVERY_API_KEY</code>, <code>DELHIVERY_PICKUP_LOCATION</code>, <code>DELHIVERY_ORIGIN_PINCODE</code></dd>
+<dt>Payments</dt><dd><code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code></dd>
+<dt>Push and mail</dt><dd><code>FCM_SERVICE_ACCOUNT_JSON</code>, <code>PUSH_DAILY_CAP</code>, <code>PUSH_QUIET_HOURS</code>, <code>SES_SMTP_USER</code>, <code>SES_SMTP_PASSWORD</code></dd>
+<dt>Secrets</dt><dd><code>SM_SECRET_ID</code> (<code>jeffi/store</code> on the platform), <code>SM_SECRET_FALLBACK_ID</code>, <code>SECRETS_BACKEND</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Copies.</strong> The flagship runs exactly 2 copies. A store's copies come from its compute spec.</li>
+<li><strong>Crons and many copies.</strong> A cron call is one HTTP request to the store's admin Service, so one copy handles it. The job table gives each job a Redis lock slightly shorter than its interval.</li>
+<li><strong>Old layout.</strong> A store still on the old all-in-one app gets only the crons that app understood; the fan-out marks the rest as skipped.</li>
+<li><strong>Plan lookups fail closed</strong> to <code>dashboard:read</code> and <code>settings:read</code>, never to the full grant.</li>
+<li><strong>Store isolation.</strong> A store's admin pod answers only its own store's host. Sessions are minted for one store and rejected on any other.</li>
+<li><strong>Database and readiness</strong> behave as in the storefront: a pool per store, 503 instead of the flagship database when the store cannot be resolved, and a busy pool reported as busy rather than down.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/admin-service/src/app">admin-service/src/app</a>: pages, <code>/api/admin</code> and cron routes</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/admin-service/database">admin-service/database</a>: owned tables, <code>platform-only/</code> and migrations</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/auth/scopes.ts">packages/store-core/src/lib/auth/scopes.ts</a>: scopes and roles</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/auth/auth-sessions.ts">packages/store-core/src/lib/auth/auth-sessions.ts</a>: sessions and the plan intersection</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/cron-jobs.ts">packages/store-core/src/lib/shared/cron-jobs.ts</a>: the job table</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/gen-cronjobs.ts">deploy/k8s/gen-cronjobs.ts</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s-cron.mjs">deploy/k8s-cron.mjs</a>: CronJobs</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/ADMIN_SIGN_IN_SECURITY.md">docs/ADMIN_SIGN_IN_SECURITY.md</a>: sign-in layers and factors</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/CODE_STYLE.md">docs/CODE_STYLE.md</a>: the admin route rules</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-store-services.yaml">deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
+</ul>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>

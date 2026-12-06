@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Dialog } from '@/components/admin/kit'
 import type { WorkspaceFeature, WorkspaceStatus } from '@/lib/google-workspace/types'
 import { connectGoogle } from './api'
@@ -10,23 +11,28 @@ export const FEATURES: { id: WorkspaceFeature; key: 'sheets' | 'drive' | 'docs';
   { id: 'docs', key: 'docs', name: 'Google Docs', what: 'Edit product descriptions, page text and quotation notes in Google Docs and bring the text back.' },
 ]
 
+// Rendered by id from drive.google.features; the brand-only names stay as written here.
+// i18n-keys: admin.kit.drive.google.features.*
 const btn = 'control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary'
 const primary = 'control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50'
 
 /** Ask for one feature's permission before using it. */
 export function ConnectDialog({ feature, status, newTab, onClose }: { feature: WorkspaceFeature; status: WorkspaceStatus; newTab?: boolean; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const f = FEATURES.find(x => x.id === feature)!
+  const name = f.id === 'base' ? t('drive.google.features.base.name') : f.name
   return (
     <Dialog
       open
       onClose={onClose}
       size="sm"
       zIndex="z-[1100]"
-      title={status.connected ? `Allow ${f.name}` : 'Connect Google Workspace'}
+      title={status.connected ? t('drive.google.allowFeature', { name }) : t('drive.google.connectWorkspace')}
       footer={
         <>
           <button type="button" onClick={onClose} className={btn}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           {status.configured && status.canManage && (
             <button
@@ -37,7 +43,7 @@ export function ConnectDialog({ feature, status, newTab, onClose }: { feature: W
               }}
               className={primary}
             >
-              Continue to Google
+              {t('drive.google.continue')}
             </button>
           )}
         </>
@@ -45,14 +51,14 @@ export function ConnectDialog({ feature, status, newTab, onClose }: { feature: W
     >
       <div className="space-y-2 text-sm text-foreground-secondary">
         {!status.configured ? (
-          <p>Google sign-in is not set up on this platform yet.</p>
+          <p>{t('drive.google.notSetUp')}</p>
         ) : !status.canManage ? (
-          <p>Ask an admin who can edit the Drive to turn this on.</p>
+          <p>{t('drive.google.askAdmin')}</p>
         ) : (
           <>
-            <p>{f.what}</p>
-            <p>Google asks you to allow it. Nothing moves between Google and this store until you click something.</p>
-            {newTab && <p>The sign-in opens in a new tab, so this page stays as it is.</p>}
+            <p>{t(`drive.google.features.${f.id}.what`)}</p>
+            <p>{t('drive.google.asksYou')}</p>
+            {newTab && <p>{t('drive.google.newTab')}</p>}
           </>
         )}
       </div>
@@ -68,6 +74,7 @@ export interface Report {
 
 /** What a transfer did, when something was left out. */
 export function ReportDialog({ report, onClose }: { report: Report; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
   return (
     <Dialog
       open
@@ -78,7 +85,7 @@ export function ReportDialog({ report, onClose }: { report: Report; onClose: () 
       description={report.summary}
       footer={
         <button type="button" onClick={onClose} className={primary}>
-          Done
+          {t('drive.google.done')}
         </button>
       }
     >

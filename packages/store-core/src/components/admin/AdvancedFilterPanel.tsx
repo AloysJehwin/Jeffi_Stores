@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { Sheet } from './kit/dialog'
@@ -37,7 +38,16 @@ const optionLabels = (f: AdvancedFilterField, raw: string) =>
     .map(v => f.options?.find(o => o.value === v)?.label || v)
     .join(', ')
 
-export function chipLabel(f: AdvancedFilterField, params: URLSearchParams): string {
+/** A chip's built-in words; English unless the caller passes translated ones. */
+export interface ChipWords {
+  from: (value: string) => string
+  to: (value: string) => string
+  yes: string
+}
+
+const CHIP_ENGLISH: ChipWords = { from: v => `from ${v}`, to: v => `to ${v}`, yes: 'Yes' }
+
+export function chipLabel(f: AdvancedFilterField, params: URLSearchParams, words: ChipWords = CHIP_ENGLISH): string {
   const name = Array.isArray(f.name) ? f.name[0] : f.name
   if (f.type === 'range') {
     const [min, max] = Array.isArray(f.name) ? f.name : [`${f.name}_min`, `${f.name}_max`]
@@ -53,10 +63,10 @@ export function chipLabel(f: AdvancedFilterField, params: URLSearchParams): stri
     const df = params.get(from)
     const dt = params.get(to)
     if (df && dt) return `${f.label}: ${df}–${dt}`
-    if (df) return `${f.label}: from ${df}`
-    if (dt) return `${f.label}: to ${dt}`
+    if (df) return `${f.label}: ${words.from(df)}`
+    if (dt) return `${f.label}: ${words.to(dt)}`
   }
-  if (f.type === 'boolean') return `${f.label}: Yes`
+  if (f.type === 'boolean') return `${f.label}: ${words.yes}`
   if (f.type === 'toggle' || f.type === 'select' || f.type === 'multi-select') {
     return `${f.label}: ${optionLabels(f, params.get(name) || '')}`
   }
@@ -122,6 +132,7 @@ function MultiSelectField({
   onChange: (v: string) => void
 }) {
   const selected = splitFilterValues(value, { commas: true })
+  const t = useTranslations('admin.kit')
   const [isOpen, setIsOpen] = useState(false)
   const btnRef = useRef<HTMLButtonElement>(null)
   const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null)
@@ -158,7 +169,7 @@ function MultiSelectField({
     onChange(joinFilterValues(next))
   }
 
-  const label = selected.length > 0 ? selected.map(v => options.find(o => o.value === v)?.label || v).join(', ') : 'Any'
+  const label = selected.length > 0 ? selected.map(v => options.find(o => o.value === v)?.label || v).join(', ') : t('filters.any')
 
   return (
     <div className="relative">
@@ -236,6 +247,7 @@ export function AdvancedFilterTrigger({
   expanded: boolean
   onToggle: () => void
 }) {
+  const t = useTranslations('admin.kit')
   return (
     <button
       type="button"
@@ -250,7 +262,7 @@ export function AdvancedFilterTrigger({
       {activeCount > 0 ? (
         <>
           <span className="font-semibold">
-            {activeCount} filter{activeCount > 1 ? 's' : ''}
+            {t('filters.count', { count: activeCount })}
           </span>
           {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </>
@@ -258,11 +270,11 @@ export function AdvancedFilterTrigger({
         <>
           {expanded ? (
             <>
-              <ChevronUp className="w-3 h-3" /> Hide filters
+              <ChevronUp className="w-3 h-3" /> {t('filters.hide')}
             </>
           ) : (
             <>
-              <ChevronDown className="w-3 h-3" /> More filters
+              <ChevronDown className="w-3 h-3" /> {t('filters.more')}
             </>
           )}
         </>
@@ -285,6 +297,12 @@ export default function AdvancedFilterPanel({
 }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const t = useTranslations('admin.kit')
+  const chipWords: ChipWords = {
+    from: value => t('filters.chipFrom', { value }),
+    to: value => t('filters.chipTo', { value }),
+    yes: t('filters.yes'),
+  }
   const [expandedLocal, setExpandedLocal] = useState(false)
   const expanded = forceExpanded ?? expandedLocal
   const [local, setLocal] = useState<Record<string, string>>({})
@@ -361,7 +379,7 @@ export default function AdvancedFilterPanel({
         const sectionFields = fields.filter(f => (f.section || 'General') === section)
         const sectionActive = sectionFields.filter(f => fieldIsActive(f, searchParams)).length
         return (
-          <FilterSection key={section} title={section} activeCount={sectionActive}>
+          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive}>
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
               return (
@@ -397,15 +415,15 @@ export default function AdvancedFilterPanel({
           <span
             className={`text-xs ${isOn ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-muted'}`}
           >
-            {isOn ? 'Yes only' : 'Any'}
+            {isOn ? t('filters.yesOnly') : t('filters.any')}
           </span>
         </button>
       )
     }
     if (f.type === 'toggle') {
       const opts = f.options || [
-        { value: 'true', label: 'Yes' },
-        { value: 'false', label: 'No' },
+        { value: 'true', label: t('filters.yes') },
+        { value: 'false', label: t('filters.no') },
       ]
       return (
         <div className="flex gap-1 flex-wrap">
@@ -414,7 +432,7 @@ export default function AdvancedFilterPanel({
             onClick={() => setLocalVal(name, '')}
             className={`h-control max-md:h-11 max-md:min-w-11 px-2.5 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
           >
-            Any
+            {t('filters.any')}
           </button>
           {opts.map(o => (
             <button
@@ -434,8 +452,8 @@ export default function AdvancedFilterPanel({
         <AdminSelect
           sm
           value={local[name] || ''}
-          placeholder="Any"
-          options={[{ value: '', label: 'Any' }, ...(f.options || [])]}
+          placeholder={t('filters.any')}
+          options={[{ value: '', label: t('filters.any') }, ...(f.options || [])]}
           onChange={v => setLocalVal(name, v)}
         />
       )
@@ -460,7 +478,7 @@ export default function AdvancedFilterPanel({
             <input
               type="number"
               min={0}
-              placeholder="Min"
+              placeholder={t('filters.min')}
               className={`${inputCls} ${u ? 'pl-6' : ''}`}
               value={local[minName] || ''}
               onChange={e => setLocalVal(minName, e.target.value)}
@@ -472,7 +490,7 @@ export default function AdvancedFilterPanel({
             <input
               type="number"
               min={0}
-              placeholder="Max"
+              placeholder={t('filters.max')}
               className={`${inputCls} ${u ? 'pl-6' : ''}`}
               value={local[maxName] || ''}
               onChange={e => setLocalVal(maxName, e.target.value)}
@@ -486,11 +504,11 @@ export default function AdvancedFilterPanel({
       return (
         <div className="col-span-2 flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <DatePicker value={local[fromName] || ''} onChange={v => setLocalVal(fromName, v)} placeholder="From" />
+            <DatePicker value={local[fromName] || ''} onChange={v => setLocalVal(fromName, v)} placeholder={t('filters.from')} />
           </div>
           <span className="text-foreground-muted flex-shrink-0">–</span>
           <div className="min-w-0 flex-1">
-            <DatePicker value={local[toName] || ''} onChange={v => setLocalVal(toName, v)} placeholder="To" />
+            <DatePicker value={local[toName] || ''} onChange={v => setLocalVal(toName, v)} placeholder={t('filters.to')} />
           </div>
         </div>
       )
@@ -502,7 +520,7 @@ export default function AdvancedFilterPanel({
           value={local[name] || ''}
           onChange={v => setLocalVal(name, v)}
           onSelect={item => setLocalVal(name, item.id)}
-          placeholder={f.placeholder || `Filter by ${f.label}`}
+          placeholder={f.placeholder || t('filters.filterBy', { label: f.label })}
           inputClassName={inputCls}
         />
       )
@@ -511,7 +529,7 @@ export default function AdvancedFilterPanel({
         <input
           type="text"
           className={inputCls}
-          placeholder={f.placeholder || `Filter by ${f.label}`}
+          placeholder={f.placeholder || t('filters.filterBy', { label: f.label })}
           value={local[name] || ''}
           onChange={e => setLocalVal(name, e.target.value)}
         />
@@ -546,7 +564,7 @@ export default function AdvancedFilterPanel({
       <Sheet
         open={!!open}
         onClose={() => onClose?.()}
-        title={title ?? 'Filters'}
+        title={title ?? t('filters.title')}
         footer={
           <>
             <button
@@ -554,14 +572,14 @@ export default function AdvancedFilterPanel({
               onClick={reset}
               className="px-3 h-control whitespace-nowrap text-sm font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
             >
-              Reset
+              {t('filters.reset')}
             </button>
             <button
               type="button"
               onClick={apply}
               className="px-5 h-control whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
             >
-              Apply
+              {t('filters.apply')}
             </button>
           </>
         }
@@ -582,7 +600,7 @@ export default function AdvancedFilterPanel({
                 key={i}
                 className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
               >
-                {chipLabel(f, searchParams)}
+                {chipLabel(f, searchParams, chipWords)}
                 <button type="button" onClick={() => removeChip(f)} className="max-md:-m-1.5 max-md:p-1.5">
                   <X className="w-3 h-3" />
                 </button>
@@ -593,7 +611,7 @@ export default function AdvancedFilterPanel({
               onClick={reset}
               className="text-xs text-foreground-muted hover:text-foreground underline"
             >
-              Clear all
+              {t('filters.clearAll')}
             </button>
           </div>
         )}
@@ -606,14 +624,14 @@ export default function AdvancedFilterPanel({
                 onClick={reset}
                 className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
               >
-                Reset All
+                {t('filters.resetAll')}
               </button>
               <button
                 type="button"
                 onClick={apply}
                 className="px-5 h-control-sm whitespace-nowrap text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
               >
-                Apply Filters
+                {t('filters.applyFilters')}
               </button>
             </div>
           </>
@@ -637,7 +655,7 @@ export default function AdvancedFilterPanel({
                   key={i}
                   className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
                 >
-                  {chipLabel(f, searchParams)}
+                  {chipLabel(f, searchParams, chipWords)}
                   <button type="button" onClick={() => removeChip(f)} className="max-md:-m-1.5 max-md:p-1.5">
                     <X className="w-3 h-3" />
                   </button>
@@ -648,7 +666,7 @@ export default function AdvancedFilterPanel({
                 onClick={reset}
                 className="text-xs text-foreground-muted hover:text-foreground underline"
               >
-                Clear all
+                {t('filters.clearAll')}
               </button>
             </div>
           )}
@@ -661,14 +679,14 @@ export default function AdvancedFilterPanel({
                   onClick={reset}
                   className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
                 >
-                  Reset All
+                  {t('filters.resetAll')}
                 </button>
                 <button
                   type="button"
                   onClick={apply}
                   className="px-5 h-control-sm whitespace-nowrap text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
                 >
-                  Apply Filters
+                  {t('filters.applyFilters')}
                 </button>
               </div>
             </>

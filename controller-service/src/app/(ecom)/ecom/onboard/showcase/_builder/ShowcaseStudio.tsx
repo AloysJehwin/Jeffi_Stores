@@ -1,17 +1,19 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, CloudOff, Loader2, RotateCcw, Sparkles, Wallet } from 'lucide-react'
 import { Card } from '../../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { noteCls, primaryBtn, secondaryBtn } from '../../ui'
-import { isAiDown, studioGet, studioPost, type StudioError, type StudioView } from '../../_studio/api'
+import { isAiDown, studioErrorText, studioGet, studioPost, type StudioError, type StudioView } from '../../_studio/api'
 import BriefStep, { type BriefCopy } from '../../_studio/BriefStep'
 import PlanStep from '../../_studio/PlanStep'
 import DirectionsStep from '../../_studio/DirectionsStep'
 import BuildStep from '../../_studio/BuildStep'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
 
 // The AI Site Studio for a Showcase (product 'showcase'): the store's studio steps (brief, plan, look, build with
 // preview, drag-and-drop arranging, content editing and AI changes) worded for a business's one page. The first design
@@ -19,20 +21,7 @@ import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 // shown before it starts. The studio's API calls carry ?product=showcase (onboard/_studio/api.ts studioProduct).
 
 type Phase = 'intro' | 'brief' | 'plan' | 'direction' | 'build'
-const PHASES: { id: Phase; label: string }[] = [
-  { id: 'brief', label: 'Brief' },
-  { id: 'plan', label: 'Sections' },
-  { id: 'direction', label: 'Look' },
-  { id: 'build', label: 'Build' },
-]
-
-const COPY: BriefCopy = {
-  sell: { title: 'What do you do?', hint: 'Your work and services, in your own words.', placeholder: 'e.g. Candid wedding and pre-wedding photography across Tamil Nadu' },
-  audience: { title: 'Who are your clients?', hint: 'Who comes to you, and why they choose you.', placeholder: 'e.g. Couples planning their wedding, and families for portraits' },
-  notes: { hint: 'What makes your business special. Your logo from Details is used too.', placeholder: 'e.g. Twelve years behind the camera; albums delivered in three weeks' },
-  finish: 'Plan my page',
-  finishing: 'Planning your page…',
-}
+const PHASES: Exclude<Phase, 'intro'>[] = ['brief', 'plan', 'direction', 'build']
 
 function phaseOf(v: StudioView | null): Phase {
   const s = v?.session
@@ -42,8 +31,6 @@ function phaseOf(v: StudioView | null): Phase {
   if (s.plan) return 'plan'
   return 'brief'
 }
-
-const priceText = (p: NonNullable<StudioView['allowance']['paid']>) => `₹${p.priceInr} from your wallet`
 
 export default function ShowcaseStudio({
   businessName,
@@ -58,6 +45,7 @@ export default function ShowcaseStudio({
   /** Every new state of the studio, so the page around it knows when the page is ready to publish. */
   onView?: (v: StudioView) => void
 }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [view, setView] = useState<StudioView | null>(null)
@@ -80,6 +68,15 @@ export default function ShowcaseStudio({
   const locked = !!s && (s.status === 'building' || built)
   const aiDown = aiOff || view?.ai?.available === false
   const paid = view?.allowance.paid ?? null
+  const price = paid ? showcasePrice(paid.priceInr) : ''
+  const strong = (chunks: ReactNode) => <strong className="font-semibold">{chunks}</strong>
+  const copy: BriefCopy = {
+    sell: { title: t('showcase.studio.brief.sellTitle'), hint: t('showcase.studio.brief.sellHint'), placeholder: t('showcase.studio.brief.sellPlaceholder') },
+    audience: { title: t('showcase.studio.brief.audienceTitle'), hint: t('showcase.studio.brief.audienceHint'), placeholder: t('showcase.studio.brief.audiencePlaceholder') },
+    notes: { hint: t('showcase.studio.brief.notesHint'), placeholder: t('showcase.studio.brief.notesPlaceholder') },
+    finish: t('showcase.studio.brief.finish'),
+    finishing: t('showcase.studio.brief.finishing'),
+  }
   // The free design is held back: another of the owner's sites was never paid for.
   const freeBlocked = !!view?.allowance.freeBlocked
 
@@ -97,8 +94,8 @@ export default function ShowcaseStudio({
 
   useEffect(() => {
     if (phase !== 'build' || !paidStart) return
-    const t = setTimeout(() => setPaidStart(false), 0)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setPaidStart(false), 0)
+    return () => clearTimeout(timer)
   }, [phase, paidStart])
 
   // The top-up note sits above the studio: bring it into view from the button that asked.
@@ -117,7 +114,7 @@ export default function ShowcaseStudio({
     setPhase(p)
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const failed = (e: unknown) => (isAiDown(e) ? setAiOff(true) : showToast((e as Error).message, 'error'))
+  const failed = (e: unknown) => (isAiDown(e) ? setAiOff(true) : showToast(studioErrorText(t, (e as Error).message), 'error'))
 
   async function call(label: string, path: string, body: object = {}, then?: (v: StudioView) => void) {
     setBusy(label)
@@ -139,13 +136,13 @@ export default function ShowcaseStudio({
     try {
       const v = await studioGet({ fresh: true })
       apply(v, false)
-      if (v.ai?.available === false) showToast('AI design is still not available. Try again in a little while.', 'info')
+      if (v.ai?.available === false) showToast(t('showcase.studio.stillDown'), 'info')
       else {
         setAiOff(false)
-        showToast('AI design is available again.', 'success')
+        showToast(t('showcase.studio.backAgain'), 'success')
       }
     } catch (e) {
-      showToast((e as Error).message, 'error')
+      showToast(studioErrorText(t, (e as Error).message), 'error')
     } finally {
       setChecking(false)
     }
@@ -153,12 +150,9 @@ export default function ShowcaseStudio({
 
   const startOver = async () => {
     const ok = await confirm({
-      title: 'Start over?',
-      message:
-        paid || view?.allowance.free === 'used'
-          ? `Your answers, sections and look are cleared, and so is the page in the studio (your live site stays as it is until you publish again). Designing a new page costs ${paid ? priceText(paid) : 'a redesign from your wallet'}.`
-          : 'Your answers, sections and look are cleared.',
-      confirmLabel: 'Start over',
+      title: t('showcase.studio.startOverTitle'),
+      message: paid ? t('showcase.studio.startOverPaid', { price }) : view?.allowance.free === 'used' ? t('showcase.studio.startOverUsed') : t('showcase.studio.startOverFree'),
+      confirmLabel: t('showcase.studio.startOver'),
       variant: 'danger',
     })
     if (!ok) return
@@ -170,8 +164,7 @@ export default function ShowcaseStudio({
     setWalletLow({ message: e.message, topUpUrl: url })
   }, [])
 
-  const steps = useMemo(() => PHASES.map(p => p.id), [])
-  const at = steps.indexOf(phase)
+  const at = PHASES.indexOf(phase as Exclude<Phase, 'intro'>)
   const reachable = (p: Phase) => {
     if (!s) return false
     if (p === 'brief') return true
@@ -185,7 +178,7 @@ export default function ShowcaseStudio({
     if (locked)
       return (
         <button type="button" onClick={() => go('build')} className={primaryBtn}>
-          See your page <ArrowRight className="h-4 w-4" />
+          {t('showcase.studio.seePage')} <ArrowRight className="h-4 w-4" />
         </button>
       )
     if (paid)
@@ -195,24 +188,24 @@ export default function ShowcaseStudio({
             type="button"
             disabled={!s.direction}
             className={primaryBtn}
-            title={s.direction ? undefined : 'Pick a look first'}
+            title={s.direction ? undefined : t('showcase.studio.pickLook')}
             onClick={async () => {
-              const ok = await confirm({ title: 'Design your page in this look?', message: `It costs ${priceText(paid)}. If the page can’t be made, you aren’t charged.`, confirmLabel: `Design my page · ₹${paid.priceInr}` })
+              const ok = await confirm({ title: t('showcase.studio.confirmTitle'), message: t('showcase.studio.confirmMessage', { price }), confirmLabel: t('showcase.studio.designPaid', { price }) })
               if (!ok) return
               setWalletLow(null)
               setPaidStart(true)
               go('build')
             }}
           >
-            <Sparkles className="h-4 w-4" /> Design my page · ₹{paid.priceInr}
+            <Sparkles className="h-4 w-4" /> {t('showcase.studio.designPaid', { price })}
           </button>
-          <span className="text-xs text-foreground-muted">A redesign costs {priceText(paid)}; you aren’t charged if the page can’t be made.</span>
+          <span className="text-xs text-foreground-muted">{t('showcase.studio.redesignCost', { price })}</span>
         </div>
       )
     return (
-      <button type="button" onClick={() => go('build')} disabled={!s.direction} className={primaryBtn} title={s.direction ? undefined : 'Pick a look first'}>
+      <button type="button" onClick={() => go('build')} disabled={!s.direction} className={primaryBtn} title={s.direction ? undefined : t('showcase.studio.pickLook')}>
         <Sparkles className="h-4 w-4" />
-        {view?.allowance.free === 'resume' ? 'Continue designing · Free' : 'Design my page · Free'}
+        {view?.allowance.free === 'resume' ? t('showcase.studio.continueFree') : t('showcase.studio.designFree')}
       </button>
     )
   })()
@@ -229,10 +222,10 @@ export default function ShowcaseStudio({
         <div role="status" className={`${noteCls} org-peach flex flex-col gap-3 sm:flex-row sm:items-center`}>
           <CloudOff className="h-5 w-5 shrink-0 org-brown" aria-hidden />
           <p className="min-w-0 flex-1 text-foreground">
-            <strong className="font-semibold">AI design isn’t available right now.</strong> Your details are saved; come back in a little while to design your page.
+            {t.rich('showcase.studio.aiDown', { strong })}
           </p>
           <button type="button" onClick={checkAgain} disabled={checking} className={`${secondaryBtn} max-sm:w-full`}>
-            {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} Check again
+            {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} {t('showcase.studio.checkAgain')}
           </button>
         </div>
       )}
@@ -242,33 +235,33 @@ export default function ShowcaseStudio({
           <p className="min-w-0 flex-1 text-foreground">{walletLow.message}</p>
           {walletLow.topUpUrl && (
             <a href={walletLow.topUpUrl} className={`${primaryBtn} max-sm:w-full`}>
-              Add money to your wallet
+              {t('showcase.studio.addMoney')}
             </a>
           )}
           <button type="button" onClick={() => setWalletLow(null)} className="text-xs font-medium text-foreground-muted hover:text-foreground">
-            Dismiss
+            {t('showcase.studio.dismiss')}
           </button>
         </div>
       )}
       <Card className="max-sm:px-4">
         {aiDown && built && (
           <p role="status" className={`${noteCls} org-peach mb-5 flex items-center gap-2 text-foreground`}>
-            <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> AI changes aren’t available right now. Your page is kept.
+            <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> {t('showcase.studio.changesDown')}
           </p>
         )}
         {freeBlocked && s?.status !== 'building' && (
           <p role="status" className={`${noteCls} org-peach mb-5 flex items-start gap-2 text-foreground`}>
             <Wallet className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />
             <span>
-              <strong className="font-semibold">This site’s AI design isn’t free.</strong> The free AI design is for one unpaid site at a time, and another of your sites hasn’t been paid for yet. To design this one free, publish and pay for that site, or finish it; or design this one now for {paid ? priceText(paid) : 'the redesign price from your wallet'}.
+              {paid ? t.rich('showcase.studio.freeBlockedPrice', { strong, price }) : t.rich('showcase.studio.freeBlocked', { strong })}
             </span>
           </p>
         )}
         {loadErr ? (
-          <p className="text-sm text-red-600">{loadErr}</p>
+          <p className="text-sm text-red-600">{studioErrorText(t, loadErr)}</p>
         ) : !view ? (
           <div className="flex items-center gap-2 py-8 text-sm text-foreground-secondary">
-            <Loader2 className="h-4 w-4 animate-spin" /> Opening the studio…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t('showcase.studio.opening')}
           </div>
         ) : phase === 'intro' || !s ? (
           <div className="flex flex-col items-start gap-4 py-2 sm:flex-row sm:items-center">
@@ -276,34 +269,36 @@ export default function ShowcaseStudio({
               <Sparkles className="h-7 w-7 org-brown" />
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="font-display text-xl font-black text-foreground">Design your page with AI</h3>
+              <h3 className="font-display text-xl font-black text-foreground">{t('showcase.studio.introTitle')}</h3>
               <p className="mt-1 text-sm text-foreground-secondary">
-                Answer a few questions, pick a look, and the AI designs your page around your details, work and reviews, live on desktop and phone.{freeBlocked ? '' : ' Your first design is free.'}
+                {t('showcase.studio.introBody')}
+                {freeBlocked ? '' : ` ${t('showcase.studio.firstFree')}`}
               </p>
             </div>
             <button type="button" onClick={() => void call('start', 'start', {}, () => go('brief'))} disabled={!!busy || aiDown} className={`${primaryBtn} max-sm:w-full`}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Start <ArrowRight className="h-4 w-4" />
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('showcase.studio.start')} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         ) : (
           <>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               {/* One line, never wrapped (a wrap left a connector dangling): it scrolls sideways if a phone is too narrow. */}
-              <ol ref={stepper} className="ecom-scroll-x relative -m-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 sm:gap-1.5" aria-label="Studio steps">
-                {PHASES.map((p, i) => {
-                  const on = p.id === phase
+              <ol ref={stepper} className="ecom-scroll-x relative -m-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 sm:gap-1.5" aria-label={t('showcase.studio.stepsAria')}>
+                {/* i18n-keys: controller.ecom.showcase.studio.phase.* */}
+                {PHASES.map((id, i) => {
+                  const on = id === phase
                   const done = i < at
                   return (
-                    <li key={p.id} className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                    <li key={id} className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                       <button
                         type="button"
-                        disabled={!reachable(p.id) || on || !!busy}
-                        onClick={() => go(p.id)}
+                        disabled={!reachable(id) || on || !!busy}
+                        onClick={() => go(id)}
                         aria-current={on ? 'step' : undefined}
                         className={`ecom-focus inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                       >
                         {done && <Check className="h-3 w-3" strokeWidth={3} />}
-                        {p.label}
+                        {t(`showcase.studio.phase.${id}`)}
                       </button>
                       {i < PHASES.length - 1 && <span className="h-px w-2 bg-border-default sm:w-3" aria-hidden />}
                     </li>
@@ -312,7 +307,7 @@ export default function ShowcaseStudio({
               </ol>
               {(s.plan || s.free_used_at) && (
                 <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
-                  <RotateCcw className="h-3.5 w-3.5" /> Start over
+                  <RotateCcw className="h-3.5 w-3.5" /> {t('showcase.studio.startOver')}
                 </button>
               )}
             </div>
@@ -321,9 +316,9 @@ export default function ShowcaseStudio({
               <BriefStep
                 answers={s.answers}
                 logoUrl={logoUrl}
-                storeName={s.brief?.storeName || businessName || 'Your business'}
+                storeName={s.brief?.storeName || businessName || t('showcase.yourBusiness')}
                 finishing={busy === 'finish'}
-                copy={COPY}
+                copy={copy}
                 onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
                 onHelp={async (key, a) => {
                   try {
@@ -351,7 +346,7 @@ export default function ShowcaseStudio({
                 subject="business"
                 onToggle={(key, on) => void call('toggle', 'plan', { enabled: { [key]: on } })}
                 onBack={() => go('brief')}
-                nextLabel={s.directions.length ? 'See the looks' : 'Choose a look'}
+                nextLabel={s.directions.length ? t('showcase.studio.seeLooks') : t('showcase.studio.chooseLook')}
                 onNext={() => {
                   if (s.directions.length || locked) go(locked && !s.directions.length ? 'build' : 'direction')
                   else void call('directions', 'directions', { action: 'generate' }, () => go('direction'))
@@ -363,7 +358,7 @@ export default function ShowcaseStudio({
               <DirectionsStep
                 directions={s.directions}
                 chosenId={s.direction?.id ?? null}
-                storeName={s.brief?.storeName || businessName || 'Your business'}
+                storeName={s.brief?.storeName || businessName || t('showcase.yourBusiness')}
                 locked={locked}
                 onChoose={async i => void (await call('choose', 'choose', { index: i }))}
                 onShuffle={async i => void (await call('shuffle', 'directions', { action: 'shuffle', index: i }))}
@@ -378,7 +373,7 @@ export default function ShowcaseStudio({
               <>
                 {!hasContent && (
                   <p className={`${noteCls} mb-4 bg-surface-secondary text-foreground-secondary`}>
-                    Sections for your services, work, reviews, numbers and questions stay hidden until you add them in Details.
+                    {t('showcase.studio.hiddenSections')}
                   </p>
                 )}
                 <BuildStep

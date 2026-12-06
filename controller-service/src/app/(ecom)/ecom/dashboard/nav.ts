@@ -4,6 +4,7 @@ import type { ServiceType } from '@/lib/tenant-registry'
 
 export interface NavItem {
   href: string
+  /** Message key under controller.ecom, as are group titles. */
   label: string
   icon: LucideIcon
   exact?: boolean
@@ -16,50 +17,52 @@ export interface NavGroup {
 }
 
 // One entry per owner-facing surface. New services: add a row here + a page under dashboard/.
+// i18n-keys: controller.ecom.console.nav.*
+// i18n-keys: controller.ecom.console.navGroups.*
 export const NAV_GROUPS: NavGroup[] = [
-  { items: [{ href: '/dashboard', label: 'Overview', icon: LayoutDashboard, exact: true }] },
+  { items: [{ href: '/dashboard', label: 'console.nav.overview', icon: LayoutDashboard, exact: true }] },
   {
-    title: 'Store',
+    title: 'console.navGroups.store',
     items: [
-      { href: '/dashboard/domains', label: 'Domains', icon: Globe, requires: 'store' },
-      { href: '/dashboard/delivery', label: 'Delivery', icon: Truck, requires: 'store' },
-      { href: '/dashboard/compute', label: 'Plan & servers', icon: Server, requires: 'store' },
-      { href: '/dashboard/add-store', label: 'Add a store', icon: Store, hideWhen: 'store' },
+      { href: '/dashboard/domains', label: 'console.nav.domains', icon: Globe, requires: 'store' },
+      { href: '/dashboard/delivery', label: 'console.nav.delivery', icon: Truck, requires: 'store' },
+      { href: '/dashboard/compute', label: 'console.nav.planServers', icon: Server, requires: 'store' },
+      { href: '/dashboard/add-store', label: 'console.nav.addStore', icon: Store, hideWhen: 'store' },
     ],
   },
   {
-    title: 'Developers',
+    title: 'console.navGroups.developers',
     items: [
-      { href: '/dashboard/services', label: 'Services', icon: LayoutGrid },
-      { href: '/dashboard/api-keys', label: 'API keys', icon: KeyRound },
-      { href: '/dashboard/messaging', label: 'Messaging', icon: MessageSquare, requires: 'messaging' },
-      { href: '/dashboard/documents', label: 'Documents', icon: FileText, requires: 'documents' },
+      { href: '/dashboard/services', label: 'console.nav.services', icon: LayoutGrid },
+      { href: '/dashboard/api-keys', label: 'console.nav.apiKeys', icon: KeyRound },
+      { href: '/dashboard/messaging', label: 'console.nav.messaging', icon: MessageSquare, requires: 'messaging' },
+      { href: '/dashboard/documents', label: 'console.nav.documents', icon: FileText, requires: 'documents' },
     ],
   },
   {
     // Sites lists the owner's sites; each site's pages (/dashboard/showcase/[siteId]/…) keep it highlighted.
-    title: 'Showcase',
+    title: 'console.navGroups.showcase',
     items: [
-      { href: '/dashboard/showcase', label: 'Sites', icon: PanelsTopLeft, requires: 'showcase' },
-      { href: '/dashboard/showcase', label: 'Get a website', icon: PanelsTopLeft, exact: true, hideWhen: 'showcase' },
+      { href: '/dashboard/showcase', label: 'console.nav.sites', icon: PanelsTopLeft, requires: 'showcase' },
+      { href: '/dashboard/showcase', label: 'console.nav.getWebsite', icon: PanelsTopLeft, exact: true, hideWhen: 'showcase' },
     ],
   },
   {
-    title: 'Finance',
+    title: 'console.navGroups.finance',
     items: [
-      { href: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
-      { href: '/dashboard/transactions', label: 'Transactions', icon: Receipt, requires: 'store' },
-      { href: '/dashboard/ledger', label: 'Settlement ledger', icon: BookOpen, requires: 'store' },
-      { href: '/dashboard/payouts', label: 'Payouts', icon: Landmark },
+      { href: '/dashboard/wallet', label: 'console.nav.wallet', icon: Wallet },
+      { href: '/dashboard/transactions', label: 'console.nav.transactions', icon: Receipt, requires: 'store' },
+      { href: '/dashboard/ledger', label: 'console.nav.ledger', icon: BookOpen, requires: 'store' },
+      { href: '/dashboard/payouts', label: 'console.nav.payouts', icon: Landmark },
     ],
   },
   {
-    title: 'Account',
+    title: 'console.navGroups.account',
     items: [
-      { href: '/dashboard/account', label: 'Sign-in details', icon: User },
-      { href: '/dashboard/billing', label: 'Billing', icon: CreditCard, requires: 'store' },
-      { href: '/dashboard/business', label: 'Business verification', icon: Building2 },
-      { href: '/dashboard/licences', label: 'Licences', icon: BadgeCheck, requires: 'store' },
+      { href: '/dashboard/account', label: 'console.nav.signInDetails', icon: User },
+      { href: '/dashboard/billing', label: 'console.nav.billing', icon: CreditCard, requires: 'store' },
+      { href: '/dashboard/business', label: 'console.nav.verification', icon: Building2 },
+      { href: '/dashboard/licences', label: 'console.nav.licences', icon: BadgeCheck, requires: 'store' },
     ],
   },
 ]

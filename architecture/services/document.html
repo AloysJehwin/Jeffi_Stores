@@ -1,0 +1,186 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documents · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html" aria-current="page">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav></header><main class="page">
+<h1>Document service</h1>
+<p class="lede">Makes and serves business documents: invoices, quotations, purchase orders and receipts. It keeps the store's invoicing, quotation and purchasing records, draws the PDFs, stores them, and serves the public links customers open. It is a Fastify service in TypeScript.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<div class="grid">
+<div class="card"><h3>Store documents</h3><p>The admin's invoice, cash sale, quotation and purchase order screens, including drafts, numbering, amendments and goods received.</p></div>
+<div class="card"><h3>API documents</h3><p>API customers send the data and get back a finished PDF in one of ten designs, one at a time or in bulk.</p></div>
+<div class="card"><h3>Public links</h3><p>Each document has a link the customer can open without signing in: a web page, its JSON, and the PDF.</p></div>
+<div class="card"><h3>Branding</h3><p>Per-workspace document settings: design, accent colour, font and logo.</p></div>
+</div>
+<p>Who calls it:</p>
+<ul>
+<li><strong>The store admin and business apps.</strong> Their <code>/api/admin/invoices</code>, <code>/quotations</code> and <code>/inventory/po</code> routes keep their URLs, sign the admin in, and forward the call here with the admin's identity in a service token (<code>packages/store-core/src/lib/documents/proxy.ts</code>).</li>
+<li><strong>Order flows</strong> in the store apps, to draft, number and generate an order's invoice.</li>
+<li><strong>The public API</strong>, for API customers' documents (<a href="../services/public-api.html">Public API</a>).</li>
+<li><strong>Customers and suppliers</strong>, who open the public document links.</li>
+</ul>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<table>
+<thead><tr><th></th><th>Platform</th><th>Each store</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td><code>jeffi-stores-document-service</code> in namespace <code>jeffi</code></td><td><code>{slug}-document-service</code> in namespace <code>tenant-{slug}</code></td></tr>
+<tr><td>Serves</td><td>The platform store's documents and services-only tenants' API documents. It skips store tenants (<code>SERVICE_SKIP_STORE_TENANTS=true</code>).</td><td>That one store only (<code>SERVICE_TENANT_SLUG</code>)</td></tr>
+<tr><td>Port</td><td>3102</td><td>3102</td></tr>
+<tr><td>Replicas</td><td>An autoscaler from 1 to 2 pods, on CPU and memory. It removes at most one pod every 2 minutes, after a 5-minute calm.</td><td>Set by the store's compute spec</td></tr>
+<tr><td>Public hosts</td><td><code>invoice.jeffistores.in</code>, <code>quotation.jeffistores.in</code>, <code>purchaseorder.jeffistores.in</code></td><td><code>invoice-{slug}.</code>, <code>quotation-{slug}.</code>, <code>purchaseorder-{slug}.jeffistores.in</code></td></tr>
+</tbody>
+</table>
+<dl class="kv">
+<dt>Resources (platform)</dt><dd>Requests 50m CPU and 256 MiB. Limits 1 CPU and 512 MiB. Node heap capped at 448 MB.</dd>
+<dt>Probes</dt><dd><code>/healthz</code> for startup and liveness, <code>/readyz</code> for readiness.</dd>
+<dt>Availability</dt><dd>Pods prefer different nodes. A disruption budget allows one pod down at a time.</dd>
+<dt>Edge</dt><dd>The public document hosts strip any client certificate at Traefik. They need no sign-in; the random token in the link is the key.</dd>
+</dl>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<table>
+<thead><tr><th>Routes</th><th>What they do</th></tr></thead>
+<tbody>
+<tr><td><code>POST /documents/{type}</code></td><td>Render one API document, store the PDF and record it.</td></tr>
+<tr><td><code>/documents/bulk</code> and <code>/documents/bulk/{id}</code></td><td>Bulk jobs: create, list, cancel, retry, and download every PDF as one zip, streamed from storage.</td></tr>
+<tr><td><code>GET /documents</code>, <code>/documents/{id}</code>, <code>/documents/{id}/pdf</code></td><td>List and fetch API documents.</td></tr>
+<tr><td><code>/designs</code>, <code>/settings</code>, <code>/settings/logo</code></td><td>The design list and previews, and the workspace's document settings.</td></tr>
+<tr><td><code>/admin/invoices/**</code>, <code>/admin/quotations/**</code>, <code>/admin/inventory/po/**</code></td><td>The store's own documents: drafts, publish, finalize, edit, amendments, cash sales, resend by email, quotation to invoice, purchase order receiving. Same paths as the store app's <code>/api/admin/*</code>, so the proxy forwards them one to one.</td></tr>
+<tr><td><code>/orders/{id}/invoice</code> and its <code>draft</code>, <code>number</code>, <code>generate</code> steps</td><td>An order's invoice, called by the store apps' order flows.</td></tr>
+<tr><td><code>/{token}</code>, <code>/{token}/json</code>, <code>/{token}/pdf</code> on the document hosts</td><td>The public viewer for store documents. The page speaks the recipient's language.</td></tr>
+<tr><td><code>/view/{token}</code>, <code>/view/{token}/pdf</code></td><td>The public viewer for API documents.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>src/admin/</code></td><td>The store document routes, moved here from the old all-in-one app.</td></tr>
+<tr><td><code>src/designs/</code></td><td>The API designs (aurora, block, boutique, compact, corporate, editorial, grid, ledger, minimal and mono), drawn with <code>@react-pdf/renderer</code>.</td></tr>
+<tr><td><code>src/lib/invoice-pdf.ts</code>, <code>quotation-pdf.ts</code>, <code>po-pdf.ts</code>, <code>receipt-pdf.ts</code></td><td>The store document PDFs, drawn with <code>pdfkit</code>.</td></tr>
+<tr><td><code>src/lib/gst.ts</code>, <code>src/totals.ts</code></td><td>GST and document totals.</td></tr>
+<tr><td><code>src/lib/inventory*.ts</code>, <code>shelf.ts</code></td><td>Stock movements when a sale is invoiced or goods are received.</td></tr>
+<tr><td><code>src/tenant/public.tsx</code></td><td>The public document pages, with Tailwind compiled at build time and inlined, so they need no CDN.</td></tr>
+<tr><td><code>src/storage.ts</code></td><td>PDF storage in S3, or a local folder in development.</td></tr>
+<tr><td><code>src/auth.ts</code></td><td>Reads the admin's identity and scopes from the service token. Sign-in already happened in the store app.</td></tr>
+</tbody>
+</table>
+<p>Background work: a bulk job worker (<code>@jeffi/bulk</code>), with concurrency from <code>DOCUMENT_BULK_CONCURRENCY</code>.</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>All 27 tables are in the tenant set, so each store's database has its own copy. The platform's copy is in the flagship database.</p>
+<table>
+<thead><tr><th>Area</th><th>Tables</th></tr></thead>
+<tbody>
+<tr><td>API documents</td><td><code>documents</code>, <code>document_sequences</code>, <code>document_settings</code></td></tr>
+<tr><td>Invoices and cash sales</td><td><code>invoices</code>, <code>cash_sales</code>, <code>cash_sale_items</code>, <code>cash_sale_drafts</code></td></tr>
+<tr><td>Quotations</td><td><code>quotations</code>, <code>quotation_items</code></td></tr>
+<tr><td>Purchasing and stock</td><td><code>purchase_orders</code>, <code>purchase_order_items</code>, <code>po_drafts</code>, <code>po_receive_drafts</code>, <code>grns</code>, <code>grn_items</code>, <code>inventory_transactions</code>, <code>warehouses</code>, <code>shelf_locations</code>, <code>shelf_stock_transactions</code></td></tr>
+<tr><td>Drive and Google Workspace</td><td><code>drive_folders</code>, <code>drive_files</code>, <code>drive_shares</code>, <code>drive_access_log</code>, <code>drive_google_links</code>, <code>drive_google_folders</code>, <code>google_doc_links</code>, <code>google_sheet_exports</code></td></tr>
+</tbody>
+</table>
+<h3>Where the files are stored</h3>
+<ul>
+<li><strong>API documents</strong> go to the documents bucket (<code>DOCUMENTS_BUCKET</code>) under <code>{tenantId}/{type}/{id}.pdf</code>. Links to them are signed S3 URLs that last one hour. With no bucket set, as in development, they go to a local folder.</li>
+<li><strong>Store invoices</strong> go to the store's own bucket (created at provisioning) under <code>invoices/{financial year}/{number}.pdf</code>, through <code>uploadInvoicePDF</code> in <code>@jeffi/tenancy</code>.</li>
+<li><strong>Quotation and purchase order PDFs</strong> on the public links are drawn on request from the database rows.</li>
+</ul>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<ul>
+<li><strong>Auth.</strong> Every route except the public viewers and health checks needs a service token from <code>@jeffi/service-auth</code>. Tokens from the store app's proxy last 60 seconds and carry the tenant and the admin's id, role and scopes. A store's pod refuses another tenant's token.</li>
+<li><strong>Rate limit.</strong> A per-tenant flood ceiling (<code>RATE_LIMIT_PER_MIN</code>). Internal tokens skip it. API keys are limited per key at the public API.</li>
+<li><strong>Wallet.</strong> Each API document is debited from the tenant's wallet before it is drawn, keyed on the document id. If drawing, storing or recording fails, the debit is refunded.</li>
+<li><strong>Messaging.</strong> Sending a document by email calls the messaging service's <code>/messages</code> (<code>MESSAGING_URL</code>).</li>
+<li><strong>Resilience.</strong> S3 calls run through <code>@jeffi/resilience</code>, which adds a time limit and a circuit breaker on top of the SDK's retries.</li>
+</ul>
+<p><span class="tag">Amazon S3</span> <span class="tag">Amazon SES, through messaging</span></p>
+<p>The Drive and Google Workspace tables are defined here, but this service makes no calls to Google itself.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  ADM["Store admin and business apps"] -->|proxy with service token| D["Document service"]
+  PA["Public API"] --> D
+  CUST["Customer browser"] -->|token link| D
+  D --> SDB[("Store database: invoices, quotations, POs")]
+  D --> W[("Wallet in control plane")]
+  D --> S3D[("Documents bucket")]
+  D --> S3S[("Store bucket: invoices")]
+  D --> M["Messaging service"]
+</pre>
+<figcaption>Callers, data and storage of the document service.</figcaption>
+</figure>
+</section>
+
+<section id="request">
+<h2>One request end to end: an API invoice</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant P as Public API
+  participant D as Document service
+  participant W as Wallet
+  participant DB as Database
+  participant S3 as Documents bucket
+  P->>D: POST /documents/invoice with a service token
+  D->>D: Check the design, work out totals and GST
+  D->>W: Debit the document price
+  alt balance too low
+    D-->>P: 402 insufficient_balance
+  else paid
+    D->>DB: BEGIN, take the next number for this financial year
+    D->>D: Draw the PDF
+    D->>S3: Put the PDF under tenant, type and id
+    D->>DB: Insert the document row, COMMIT
+    D-->>P: Totals, a one-hour PDF link and the view link
+  end
+</pre>
+<figcaption>If any step after the debit fails, the transaction rolls back and the wallet is refunded.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. The platform pod reads its secrets from <code>jeffi/documents/production</code> (<code>SM_SECRET_ID</code>).</p>
+<dl class="kv">
+<dt>Service</dt><dd><code>PORT</code>, <code>SERVICE_AUTH_SECRET</code>, <code>SERVICE_TENANT_SLUG</code>, <code>SERVICE_SKIP_STORE_TENANTS</code>, <code>RATE_LIMIT_PER_MIN</code>, <code>DOCUMENT_BULK_CONCURRENCY</code>, <code>LOG_LEVEL</code></dd>
+<dt>Database</dt><dd><code>DOCUMENTS_DATABASE_URL</code>, <code>DB_IAM_AUTH</code></dd>
+<dt>Storage</dt><dd><code>DOCUMENTS_BUCKET</code>, <code>DOCUMENTS_LOCAL_DIR</code>, <code>AWS_REGION</code>, <code>DOCUMENT_FONTS_DIR</code>, <code>DOCUMENT_FONTS_URL</code></dd>
+<dt>Links and services</dt><dd><code>PUBLIC_BASE_URL</code>, <code>MESSAGING_URL</code>, <code>APP_URL</code>, <code>ADMIN_BASE_URL</code>, <code>PLATFORM_DOMAIN</code>, <code>PLATFORM_BRAND_NAME</code></dd>
+<dt>Business rules</dt><dd><code>ENABLE_GST</code>, <code>BUSINESS_STATE_CODE</code>, <code>SES_FROM_EMAIL</code>, <code>REPLY_MAIL_DOMAIN</code>, shipping and COD charge settings</dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Numbering is safe under load.</strong> The next number comes from one upsert on <code>document_sequences</code> per tenant, type and financial year, inside the same transaction as the insert.</li>
+<li><strong>Charged once.</strong> The wallet debit is keyed on the document id, and any failure refunds it.</li>
+<li><strong>No stale zips.</strong> Bulk zips are streamed from storage on demand, so nothing extra is stored.</li>
+<li><strong>Request size.</strong> Bulk bodies are capped at 10 MB and logos at 2 MB.</li>
+<li><strong>Scaling out.</strong> The platform pod scales from 1 to 2. Each store has its own document pod.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/document-service">document-service/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/document-service/src/server.ts">document-service/src/server.ts</a>, API documents and the viewers</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/document-service/src/admin/index.ts">document-service/src/admin/index.ts</a>, store document routes</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/document-service/src/storage.ts">document-service/src/storage.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/document-service/src/designs">document-service/src/designs/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/document-service/src/tenant/public.tsx">document-service/src/tenant/public.tsx</a>, public pages</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/documents/proxy.ts">packages/store-core/src/lib/documents/proxy.ts</a>, the store app proxy</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/tenancy/src/s3.ts">packages/tenancy/src/s3.ts</a>, the store bucket</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/document-service/database">document-service/database/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/46-document-service.yaml">deploy/k8s/platform/46-document-service.yaml</a></li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

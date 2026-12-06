@@ -1,12 +1,9 @@
 import type { GraphValidation, WorkflowGraph, WorkflowRow, WorkflowRunRow, WorkflowStatus, WorkflowStepRow, WorkflowVersionRow } from '@controller/lib/outreach/workflows/types'
-import type { CallableInput } from '@controller/lib/outreach/workflows/node-manifest/callable'
+import type { WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 
 export const WF_API = '/api/admin/ecom/outreach/workflows'
 
-export type Audience = 'lead' | 'shopper' | 'owner'
-
 export type WorkflowItem = Omit<WorkflowRow, 'draft_graph'> & {
-  audience?: Audience
   scope?: string
   draft_graph?: WorkflowGraph
   /** listWorkflows (store.ts WorkflowSummary): runs by status, finished today, the draft's trigger type. */
@@ -17,7 +14,7 @@ export type WorkflowItem = Omit<WorkflowRow, 'draft_graph'> & {
 }
 
 export interface WorkflowDetail {
-  workflow: WorkflowRow & { audience?: Audience }
+  workflow: WorkflowRow
   versions: WorkflowVersionRow[]
   validation?: GraphValidation
 }
@@ -26,15 +23,15 @@ export interface WorkflowTemplate {
   key: string
   name: string
   description: string
-  audience: Audience
   graph: WorkflowGraph
 }
 
 export interface Options {
-  agents: { id: string; slug?: string; title: string; description?: string | null; status: string; audience: string }[]
-  workflows?: { id: string; name: string; status: string; audience?: string | null; published?: boolean; /** Declared by its published trigger.workflow node. */ inputs?: CallableInput[] }[]
+  agents: { id: string; slug?: string; title: string; description?: string | null; status: string; audience?: string }[]
+  workflows?: { id: string; name: string; status: string; published?: boolean; /** Declared by its published trigger.workflow node. */ inputs?: WorkflowInput[] }[]
   lists: { id: string; name: string; program?: string }[]
-  whatsappTemplates: { slug: string; name: string }[]
+  /** Approved ones first; `approved: false` still lists a template Meta has not signed off. */
+  whatsappTemplates: { slug: string; name: string; approved?: boolean }[]
   smsTemplates: { slug: string; name: string }[]
   /** WP4.1: connections for http.request (names and kinds only). */
   connections?: { id: string; name: string; kind: string }[]
@@ -52,7 +49,7 @@ export interface RunDetail {
   /** Only when the subject is a contact; the phone is masked. */
   contact?: { id?: string; phone?: string | null; name?: string | null; business_name?: string | null; status?: string; kind?: string } | null
   /** runs.ts getRun: the workflow, the version the run used (its graph) and the version published now. */
-  workflow?: { id: string; name: string; audience: string | null; version: number; graph: WorkflowGraph; currentVersion: number | null }
+  workflow?: { id: string; name: string; version: number; graph: WorkflowGraph; currentVersion: number | null }
   execution?: { id: string; mode: string; status: string } | null
   parent?: { id: string; status: string; started_at: string } | null
   reruns?: { id: string; status: string; started_at: string }[]

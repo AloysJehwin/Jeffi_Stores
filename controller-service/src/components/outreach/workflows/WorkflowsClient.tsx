@@ -3,24 +3,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Archive, Copy, Download, Pencil, Plus, RotateCcw, Upload } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
+import { Archive, Copy, Download, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { FileButton, TextInput } from '@/components/admin/kit/form'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
-import { BASE, AUDIENCE_LABEL, NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
+import { BASE } from '@controller/app/(controller)/controller/workflows/shared'
 import type { TemplateRequirement } from '@controller/lib/outreach/workflows/templates'
 import { TRIGGER_NAME, triggerOf } from './graph-utils'
 import TemplateSetup from './TemplateSetup'
-import { WF_API, workflowState, type Audience, type WorkflowItem, type WorkflowTemplate } from './types'
+import { WF_API, workflowState, type WorkflowItem, type WorkflowTemplate } from './types'
 
-const triggerLabel = (w: WorkflowItem) => {
-  const t = w.trigger ?? triggerOf(w.draft_graph)?.type
-  return t ? TRIGGER_NAME[t] ?? t : 'No trigger'
-}
+const triggerType = (w: WorkflowItem) => w.trigger ?? triggerOf(w.draft_graph)?.type
+// workflowState()'s English label to its message.
+const STATE_KEY: Record<string, string> = { Draft: 'draft', Active: 'active', Paused: 'paused', 'Not active': 'notActive' }
+// i18n-keys: controller.workflows.list.state.*
+// i18n-keys: controller.workflows.list.triggers.*
+// i18n-keys: controller.workflows.list.kinds.*
 interface ImportNotice {
   id: string
   name: string
@@ -35,9 +41,16 @@ interface Facets {
 }
 const NO_FOLDER = '__none'
 const countsOf = (w: WorkflowItem) => (w.runs ?? {}) as NonNullable<WorkflowItem['runs']>
+/** The templates in a category whose name, description or category has the search text. */
+export function filterTemplates<T extends { name: string; description: string; category?: string }>(all: T[], category: string, q: string): T[] {
+  const needle = q.trim().toLowerCase()
+  return all.filter(t => (!category || t.category === category) && (!needle || `${t.name} ${t.description} ${t.category ?? ''}`.toLowerCase().includes(needle)))
+}
 
-/** The Workflows tab: a card per workflow with its trigger, audience, status, run counts and an Activate/Pause switch. */
+/** The Workflows tab: a card per workflow with its trigger, status, run counts and an Activate/Pause switch. */
 export default function WorkflowsClient() {
+  const tx = useTranslations('controller.workflows.list')
+  const fmt = createFormatters(useLocale())
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
   const router = useRouter()
@@ -56,12 +69,18 @@ export default function WorkflowsClient() {
   const [creating, setCreating] = useState(false)
   const [templates, setTemplates] = useState<PickTemplate[]>([])
   const [pick, setPick] = useState<string>('')
+  const [tplCat, setTplCat] = useState('')
+  const [tplQ, setTplQ] = useState('')
   const [name, setName] = useState('')
-  const [audience, setAudience] = useState<Audience>('lead')
   const [busy, setBusy] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [imported, setImported] = useState<ImportNotice | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const word = (key: string, fallback: string) => (tx.has(key) ? tx(key) : fallback)
+  const triggerLabel = (w: WorkflowItem) => {
+    const type = triggerType(w)
+    return type ? word(`triggers.${type}`, TRIGGER_NAME[type] ?? type) : tx('noTrigger')
+  }
 
   const load = useCallback(async () => {
     const sp = new URLSearchParams()
@@ -71,11 +90,11 @@ export default function WorkflowsClient() {
     if (q.trim()) sp.set('q', q.trim())
     const qs = sp.toString()
     const { ok, data } = await api<{ workflows: ListItem[]; facets?: Facets }>(qs ? `${WF_API}?${qs}` : WF_API)
-    if (!ok) return setError(data.error || 'Could not load the workflows')
+    if (!ok) return setError(data.error || tx('toast.loadFailed'))
     setError(null)
     if (data.facets) setFacets(data.facets)
     setRows(data.workflows.filter(w => (view === 'archived' ? !!w.archived_at : !w.archived_at) && (!w.scope || w.scope === 'outreach')))
-  }, [view, tagFilter, folderFilter, q])
+  }, [view, tagFilter, folderFilter, q, tx])
   useEffect(() => {
     // Typing in the search box waits a moment; the other filters load at once.
     const t = setTimeout(() => void load(), q ? 250 : 0)
@@ -83,10 +102,9 @@ export default function WorkflowsClient() {
   }, [load, q])
   useEffect(() => {
     if (!creating || templates.length) return
-    // Shopper templates are not offered: shopper workflows belong to each store's admin panel.
     api<{ templates: PickTemplate[]; libraryAgents?: string[] }>(`${WF_API}/templates`).then(({ ok, data }) => {
       if (!ok) return
-      setTemplates(data.templates.filter(t => t.audience !== 'shopper'))
+      setTemplates(data.templates)
       setLibraryAgents(data.libraryAgents ?? [])
     })
   }, [creating, templates.length])
@@ -95,16 +113,16 @@ export default function WorkflowsClient() {
     setBusy(w.id)
     const { ok, data } = await api(`${WF_API}/${w.id}/status`, { method: 'POST', json: { status: on ? 'active' : 'paused' } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not change the status')
-    toast.success(on ? `${w.name} is active` : `${w.name} paused`)
+    if (!ok) return toast.error(data.error || tx('toast.statusFailed'))
+    toast.success(on ? tx('toast.isActive', { name: w.name }) : tx('toast.paused', { name: w.name }))
     load()
   }
 
   async function archive(w: WorkflowItem) {
     const { ok, data } = await api(`${WF_API}/${w.id}`, { method: 'DELETE' })
     setConfirming(null)
-    if (!ok) return toast.error(data.error || 'Could not archive')
-    toast.success('Workflow archived')
+    if (!ok) return toast.error(data.error || tx('toast.archiveFailed'))
+    toast.success(tx('toast.archived'))
     load()
   }
 
@@ -112,8 +130,8 @@ export default function WorkflowsClient() {
     setBusy(w.id)
     const { ok, data } = await api<{ workflow: { id: string } }>(`${WF_API}/${w.id}/duplicate`, { method: 'POST' })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not duplicate the workflow')
-    toast.success('Duplicated as a draft')
+    if (!ok) return toast.error(data.error || tx('toast.duplicateFailed'))
+    toast.success(tx('toast.duplicated'))
     router.push(`${BASE}/${data.workflow.id}`)
   }
 
@@ -122,14 +140,14 @@ export default function WorkflowsClient() {
     try {
       json = JSON.parse(await file.text())
     } catch {
-      return toast.error('That file is not valid JSON')
+      return toast.error(tx('toast.badJson'))
     }
     setBusy('import')
     const { ok, data } = await api<{ workflow: { id: string; name: string }; unresolved: ImportNotice['unresolved'] }>(`${WF_API}/import`, { method: 'POST', json })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not import the workflow')
+    if (!ok) return toast.error(data.error || tx('toast.importFailed'))
     if (!data.unresolved?.length) {
-      toast.success('Imported as a draft')
+      toast.success(tx('toast.imported'))
       return router.push(`${BASE}/${data.workflow.id}`)
     }
     setImported({ id: data.workflow.id, name: data.workflow.name, unresolved: data.unresolved })
@@ -140,8 +158,8 @@ export default function WorkflowsClient() {
     setBusy(w.id)
     const { ok, data } = await api(`${WF_API}/${w.id}/restore`, { method: 'POST' })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not restore')
-    toast.success(`${w.name} restored (paused)`)
+    if (!ok) return toast.error(data.error || tx('toast.restoreFailed'))
+    toast.success(tx('toast.restored', { name: w.name }))
     load()
   }
 
@@ -155,7 +173,7 @@ export default function WorkflowsClient() {
     setBusy(w.id)
     const { ok, data } = await api(WF_API, { method: 'PATCH', json: { id: w.id, tags: draftTags.split(',').map(t => t.trim()).filter(Boolean), folder: draftFolder.trim() || null } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not save the tags and folder')
+    if (!ok) return toast.error(data.error || tx('toast.labelsFailed'))
     setEditing(null)
     load()
   }
@@ -165,9 +183,9 @@ export default function WorkflowsClient() {
     // A sample that needs agents, templates or secrets goes through the setup step first.
     if (tpl?.requirements?.length) return setSetup(tpl)
     setBusy('new')
-    const { ok, data } = await api<{ workflow: { id: string } }>(WF_API, { method: 'POST', json: { name: name.trim(), ...(tpl ? { templateKey: tpl.key, audience: tpl.audience } : { audience }) } })
+    const { ok, data } = await api<{ workflow: { id: string } }>(WF_API, { method: 'POST', json: { name: name.trim(), ...(tpl ? { templateKey: tpl.key } : {}) } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not create the workflow')
+    if (!ok) return toast.error(data.error || tx('toast.createFailed'))
     router.push(`${BASE}/${data.workflow.id}`)
   }
 
@@ -177,45 +195,45 @@ export default function WorkflowsClient() {
   return (
     <div className="space-y-5">
       <Card
-        title="Workflows"
-        hint="Build what happens to a contact, step by step. Any number of workflows can be active at once."
+        title={tx('title')}
+        hint={tx('hint')}
         action={
           canWrite ? (
             <span className="hidden items-center gap-1 md:inline-flex">
-              <IconButton icon={Upload} label="Import workflow" disabled={busy === 'import'} onClick={() => fileRef.current?.click()} />
-              <IconButton icon={Plus} label="New workflow" onClick={() => setCreating(c => !c)} />
+              <FileButton
+                ref={fileRef}
+                aria-label={tx('fileAria')}
+                label={tx('import')}
+                accept="application/json,.json"
+                disabled={busy === 'import'}
+                onFile={f => {
+                  if (f) void importFile(f)
+                  if (fileRef.current) fileRef.current.value = ''
+                }}
+              />
+              <IconButton icon={Plus} label={tx('newWorkflow')} onClick={() => setCreating(c => !c)} />
             </span>
           ) : undefined
         }
       >
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          aria-label="Workflow file"
-          className="hidden"
-          onChange={e => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void importFile(f)
-          }}
-        />
         {imported && (
           <div role="status" data-testid="import-notice" className="mb-3 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-            <p className="font-medium">Imported {imported.name} as a draft. These were not found here and are left empty:</p>
+            <p className="font-medium">{tx('imported', { name: imported.name })}</p>
             <ul className="list-disc pl-5 text-xs">
               {imported.unresolved.map((u, i) => (
                 <li key={`${u.nodeId}-${u.field}-${i}`}>
-                  {u.kind} &ldquo;{u.name}&rdquo;{u.nodeId ? ` (step ${u.nodeId}, ${u.field})` : ` (${u.field})`}
+                  {u.nodeId
+                    ? tx('unresolvedStep', { kind: word(`kinds.${u.kind}`, u.kind), name: u.name, step: u.nodeId, field: u.field })
+                    : tx('unresolved', { kind: word(`kinds.${u.kind}`, u.kind), name: u.name, field: u.field })}
                 </li>
               ))}
             </ul>
             <div className="flex gap-2">
               <Link href={`${BASE}/${imported.id}`} className={btnPrimary}>
-                Open the draft
+                {tx('openDraft')}
               </Link>
               <button type="button" className={btnGhost} onClick={() => setImported(null)}>
-                Dismiss
+                {tx('dismiss')}
               </button>
             </div>
           </div>
@@ -231,17 +249,24 @@ export default function WorkflowsClient() {
         ) : creating ? (
           <div className="space-y-3" data-testid="new-workflow">
             <label className="block space-y-1 text-xs text-foreground-muted">
-              Name
-              <input aria-label="Workflow name" className={`${inputCls} sm:w-96`} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. WhatsApp intro for new leads" />
+              {tx('name')}
+              <TextInput aria-label={tx('nameAria')} className="sm:w-96" value={name} onChange={e => setName(e.target.value)} placeholder={tx('namePlaceholder')} />
             </label>
-            {!pick && (
-              <label className="block space-y-1 text-xs text-foreground-muted">
-                Who is it for?
-                <AdminSelect ariaLabel="Audience" className="sm:w-48" value={audience} onChange={v => setAudience(v as Audience)} options={NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label }))} />
-              </label>
+            {templates.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <AdminSelect
+                  ariaLabel={tx('categoryAria')}
+                  className="sm:w-44"
+                  sm
+                  value={tplCat}
+                  onChange={setTplCat}
+                  options={[{ value: '', label: tx('allCategories') }, ...[...new Set(templates.map(t => t.category).filter((c): c is string => !!c))].sort().map(c => ({ value: c, label: c }))]}
+                />
+                <TextInput aria-label={tx('searchTemplatesAria')} type="search" className="sm:w-64" placeholder={tx('searchTemplatesPlaceholder')} value={tplQ} onChange={e => setTplQ(e.target.value)} />
+              </div>
             )}
-            <div role="radiogroup" aria-label="Starting point" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {[{ key: '', name: 'Blank', description: 'Start with just a trigger.', audience: null }, ...templates].map(t => (
+            <div role="radiogroup" aria-label={tx('startingPoint')} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {[{ key: '', name: tx('blank'), description: tx('blankDescription') }, ...filterTemplates(templates, tplCat, tplQ)].map(t => (
                 <button
                   key={t.key}
                   type="button"
@@ -254,7 +279,6 @@ export default function WorkflowsClient() {
                     <span className="font-medium text-foreground">{t.name}</span>
                     <span className="flex shrink-0 items-center gap-1">
                       {'category' in t && t.category && <Badge tone="blue">{t.category}</Badge>}
-                      {t.audience && <Badge>{AUDIENCE_LABEL[t.audience] ?? t.audience}</Badge>}
                     </span>
                   </span>
                   <span className="mt-1 block text-xs text-foreground-muted">{t.description}</span>
@@ -263,35 +287,29 @@ export default function WorkflowsClient() {
             </div>
             <div className="flex gap-2">
               <button type="button" className={btnPrimary} disabled={!name.trim() || busy === 'new'} onClick={create}>
-                {busy === 'new' ? 'Creating…' : 'Create workflow'}
+                {busy === 'new' ? tx('creating') : tx('create')}
               </button>
               <button type="button" className={btnGhost} onClick={() => setCreating(false)}>
-                Cancel
+                {tx('cancel')}
               </button>
             </div>
           </div>
         ) : (
-          !rows.length && view === 'live' && !q && !tagFilter.length && !folderFilter && <p className="text-sm text-foreground-muted">No workflows yet. Create one from a template or from scratch.</p>
+          !rows.length && view === 'live' && !q && !tagFilter.length && !folderFilter && <p className="text-sm text-foreground-muted">{tx('empty')}</p>
         )}
       </Card>
 
       <div className="flex flex-wrap items-center gap-2" data-testid="list-filters">
-        <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-lg border border-border-default text-xs">
-          {(['live', 'archived'] as const).map(v => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1.5 ${view === v ? 'bg-surface-secondary font-medium text-foreground' : 'text-foreground-muted hover:bg-surface-secondary'}`}>
-              {v === 'live' ? 'Workflows' : 'Archive'}
-            </button>
-          ))}
-        </div>
-        <input aria-label="Search workflows" type="search" className={`${inputCls} sm:w-64`} placeholder="Search name, tag…" value={q} onChange={e => setQ(e.target.value)} />
+        <SegmentedControl ariaLabel={tx('viewAria')} value={view} onChange={setView} options={[{ value: 'live', label: tx('title') }, { value: 'archived', label: tx('archiveView') }]} />
+        <TextInput aria-label={tx('searchAria')} type="search" className="sm:w-64" placeholder={tx('searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
         {(facets.folders.length > 0 || folderFilter) && (
           <AdminSelect
-            ariaLabel="Folder"
+            ariaLabel={tx('folder')}
             className="sm:w-44"
             sm
             value={folderFilter}
             onChange={setFolderFilter}
-            options={[{ value: '', label: 'All folders' }, { value: NO_FOLDER, label: 'No folder' }, ...facets.folders.map(f => ({ value: f, label: f }))]}
+            options={[{ value: '', label: tx('allFolders') }, { value: NO_FOLDER, label: tx('noFolder') }, ...facets.folders.map(f => ({ value: f, label: f }))]}
           />
         )}
         {facets.tags.map(t => (
@@ -300,13 +318,13 @@ export default function WorkflowsClient() {
             type="button"
             aria-pressed={tagFilter.includes(t)}
             onClick={() => setTagFilter(cur => (cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]))}
-            className={`rounded-full border px-2.5 py-0.5 text-xs ${tagFilter.includes(t) ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+            className={`h-control rounded-lg border px-3 text-sm ${tagFilter.includes(t) ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             {t}
           </button>
         ))}
       </div>
-      {!rows.length && (view === 'archived' || q || tagFilter.length > 0 || folderFilter) && <p className="text-sm text-foreground-muted">{view === 'archived' ? 'Nothing archived here.' : 'No workflow matches.'}</p>}
+      {!rows.length && (view === 'archived' || q || tagFilter.length > 0 || folderFilter) && <p className="text-sm text-foreground-muted">{view === 'archived' ? tx('archiveEmpty') : tx('noMatch')}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {rows.map(w => {
@@ -321,7 +339,7 @@ export default function WorkflowsClient() {
                     {w.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-foreground-muted">
-                    {triggerLabel(w)} · {AUDIENCE_LABEL[w.audience ?? 'lead'] ?? w.audience}
+                    {triggerLabel(w)}
                     {w.folder ? ` · ${w.folder}` : ''}
                   </p>
                   {!!w.tags?.length && (
@@ -335,45 +353,45 @@ export default function WorkflowsClient() {
                 <div className="flex shrink-0 items-center gap-2">
                   {(() => {
                     const st = workflowState(w.status, published)
-                    return <Badge tone={st.tone}>{st.label}</Badge>
+                    return <Badge tone={st.tone}>{word(`state.${STATE_KEY[st.label]}`, st.label)}</Badge>
                   })()}
-                  <IconButton icon={Download} label="Export" size="sm" onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
-                  {canWrite && view === 'live' && <IconButton icon={Pencil} label="Tags and folder" size="sm" onClick={() => (editing === w.id ? setEditing(null) : startEdit(w))} />}
-                  {canWrite && view === 'live' && <IconButton icon={Copy} label="Duplicate" size="sm" disabled={busy === w.id} onClick={() => void duplicate(w)} />}
-                  {canWrite && view === 'archived' && <IconButton icon={RotateCcw} label="Restore" size="sm" disabled={busy === w.id} onClick={() => void restore(w)} />}
+                  <IconButton icon={Download} label={tx('export')} onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
+                  {canWrite && view === 'live' && <IconButton icon={Pencil} label={tx('tagsAndFolder')} onClick={() => (editing === w.id ? setEditing(null) : startEdit(w))} />}
+                  {canWrite && view === 'live' && <IconButton icon={Copy} label={tx('duplicate')} disabled={busy === w.id} onClick={() => void duplicate(w)} />}
+                  {canWrite && view === 'archived' && <IconButton icon={RotateCcw} label={tx('restore')} disabled={busy === w.id} onClick={() => void restore(w)} />}
                   {canWrite &&
                     view === 'live' &&
                     (confirming === w.id ? (
-                      <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => archive(w)}>
-                        Confirm archive
+                      <button type="button" className={btnGhost} onClick={() => archive(w)}>
+                        {tx('confirmArchive')}
                       </button>
                     ) : (
-                      <IconButton icon={Archive} label="Archive" size="sm" onClick={() => setConfirming(w.id)} />
+                      <IconButton icon={Archive} label={tx('archive')} onClick={() => setConfirming(w.id)} />
                     ))}
                 </div>
               </div>
               {editing === w.id && (
                 <div className="mt-3 space-y-2" data-testid={`labels-${w.id}`}>
                   <label className="block space-y-1 text-xs text-foreground-muted">
-                    Tags (comma separated)
-                    <input aria-label="Tags" className={inputCls} value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder="e.g. onboarding, whatsapp" />
+                    {tx('tagsLabel')}
+                    <TextInput aria-label={tx('tagsAria')} value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder={tx('tagsPlaceholder')} />
                   </label>
                   <label className="block space-y-1 text-xs text-foreground-muted">
-                    Folder
-                    <input aria-label="Folder name" className={inputCls} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder="e.g. Sales" />
+                    {tx('folder')}
+                    <TextInput aria-label={tx('folderAria')} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder={tx('folderPlaceholder')} />
                   </label>
                   <div className="flex gap-2">
                     <button type="button" className={btnPrimary} disabled={busy === w.id} onClick={() => void saveLabels(w)}>
-                      Save
+                      {tx('save')}
                     </button>
                     <button type="button" className={btnGhost} onClick={() => setEditing(null)}>
-                      Cancel
+                      {tx('cancel')}
                     </button>
                   </div>
                 </div>
               )}
               <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
-                {([['Open', c.running], ['Waiting', c.waiting], ['Done', c.completed], ['Failed', c.failed]] as const).map(([k, v]) => (
+                {([[tx('columns.open'), c.running], [tx('columns.waiting'), c.waiting], [tx('columns.done'), c.completed], [tx('columns.failed'), c.failed]] as const).map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-surface-secondary px-2 py-1.5">
                     <dd className="text-sm font-semibold text-foreground">{v ?? 0}</dd>
                     <dt className="text-[11px] text-foreground-muted">{k}</dt>
@@ -381,16 +399,16 @@ export default function WorkflowsClient() {
                 ))}
               </dl>
               {view === 'archived' ? (
-                <p className="mt-4 text-xs text-foreground-muted">Archived {w.archived_at ? new Date(w.archived_at).toLocaleDateString() : ''}. Restoring brings it back paused.</p>
+                <p className="mt-4 text-xs text-foreground-muted">{tx('archivedOn', { date: w.archived_at ? fmt.date(w.archived_at, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '' })}</p>
               ) : (
               <div className="mt-4 flex items-center justify-between gap-3">
                 <Toggle
-                  label="Active"
+                  label={tx('active')}
                   checked={w.status === 'active'}
                   disabled={!canWrite || busy === w.id || (!published && w.status !== 'active')}
                   onChange={on => toggle(w, on)}
                 />
-                {!published && <span className="text-xs text-foreground-muted">Publish it to activate</span>}
+                {!published && <span className="text-xs text-foreground-muted">{tx('publishToActivate')}</span>}
               </div>
               )}
             </section>

@@ -1,4 +1,6 @@
+import { createFormatters } from '@jeffi/i18n'
 import type { StatusMap } from '@/components/admin/kit/status'
+import { isSubscriptionInterval } from '@/lib/subscriptions/intervals'
 
 // Tones for the Razorpay subscription statuses (lib/subscriptions/intervals SUBSCRIPTION_STATUS_LABELS).
 export const SUBSCRIPTION_STATUS: StatusMap = {
@@ -13,8 +15,21 @@ export const SUBSCRIPTION_STATUS: StatusMap = {
   expired: { label: 'Expired', tone: 'muted' },
 }
 
-export const inr = (n: number) =>
-  `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+type Translate = (key: string) => string
 
-export const fmtDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+// i18n-keys: admin.commerce.subscriptions.status.*
+export const statusMap = (t: Translate): StatusMap =>
+  Object.fromEntries(Object.entries(SUBSCRIPTION_STATUS).map(([k, v]) => [k, { ...v, label: t(`subscriptions.status.${k}`) }]))
+
+// i18n-keys: admin.commerce.subscriptions.interval.*
+export const intervalText = (t: Translate, interval: unknown, fallback: string) =>
+  isSubscriptionInterval(interval) ? t(`subscriptions.interval.${interval}`) : fallback
+
+export function formatters(locale: string) {
+  const f = createFormatters(locale)
+  return {
+    inr: (n: number) => `₹${f.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    fmtDate: (iso: string | null | undefined) =>
+      (iso && f.date(iso, { day: 'numeric', month: 'short', year: 'numeric' })) || '—',
+  }
+}

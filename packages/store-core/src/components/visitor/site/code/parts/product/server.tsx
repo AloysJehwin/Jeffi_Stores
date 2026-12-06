@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { BadgeCheck, Heart, RotateCcw, Share2, ShieldCheck, Truck } from 'lucide-react'
 import ProductSpecifications from '@/components/visitor/pdp/ProductSpecifications'
 import ProductFeatures from '@/components/visitor/pdp/ProductFeatures'
@@ -24,8 +25,9 @@ const views = new WeakMap<object, ProductDetailView>()
 export async function currentProduct(ctx: RenderCtx): Promise<ProductDetailView | null> {
   const parts = productParts()
   if (parts) {
+    const t = await getTranslations('storefront.siteProduct')
     let v = views.get(parts)
-    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary)))
+    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t)))
     return v
   }
   const [first] = await ctx.data.products({ sort: 'featured', limit: 1 })
@@ -133,11 +135,12 @@ export async function relatedCount(data: SiteData, props: Record<string, unknown
 
 export async function renderRelated(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const limit = Math.min(8, Math.max(1, Number(props.limit) || 4))
+  const t = await getTranslations('storefront.siteProduct')
   // The list: its grid, or one product a slide.
   const list = (kids: ReactNode[]) =>
     props.layout === 'carousel' ? (
       <div className={typeof props.className === 'string' ? props.className : undefined}>
-        <SectionCarousel ariaLabel="Related products" itemClassName={own(props.itemClassName, 'w-[45%] md:w-[23%]')}>
+        <SectionCarousel ariaLabel={t('relatedProducts')} itemClassName={own(props.itemClassName, 'w-[45%] md:w-[23%]')}>
           {kids}
         </SectionCarousel>
       </div>

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { useTranslations } from 'next-intl'
 
 vi.mock('@controller/components/admin/ecom/tabs/ComplianceDocRow', () => ({
   default: (p: any) => (
@@ -48,11 +49,12 @@ const doc = (over: Record<string, unknown> = {}) => ({
 })
 
 describe('readinessOf', () => {
+  const t = useTranslations('controller.console')
   it('merges the to-do items across services with their problems', () => {
-    expect(readinessOf(kyb(), ['store', 'messaging'])).toEqual({ ready: false, verified: false, todo: [{ label: 'PAN', problem: 'PAN not given' }] })
+    expect(readinessOf(t, kyb(), ['store', 'messaging'])).toEqual({ ready: false, verified: false, todo: [{ label: 'PAN', problem: 'PAN not given' }] })
   })
   it('is undefined for services it has no data on', () => {
-    expect(readinessOf(kyb(), [])).toBeUndefined()
+    expect(readinessOf(t, kyb(), [])).toBeUndefined()
   })
 })
 

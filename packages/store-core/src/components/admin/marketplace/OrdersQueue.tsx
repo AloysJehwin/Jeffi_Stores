@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Check, ClipboardList, FileText, Package, PackageCheck, Search, Send, Tag, Truck, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import MobileCard from '@/components/admin/MobileCard'
@@ -23,27 +24,20 @@ import { CHANNEL_NAME, Countdown, LOGISTICS_LABEL, StatusPill, useNow, type Queu
 // from the marketplace (kept in the store's bucket after the first download). AJIO has no seller API:
 // outside mock its steps only record, and it offers no documents or manifests.
 
-const BUCKETS: { id: QueueBucket; label: string }[] = [
-  { id: 'new', label: 'New' },
-  { id: 'to_pack', label: 'To pack' },
-  { id: 'rtd', label: 'Ready to dispatch' },
-  { id: 'shipped', label: 'Shipped' },
-  { id: 'closed', label: 'Cancelled / returned' },
-]
+const BUCKETS: QueueBucket[] = ['new', 'to_pack', 'rtd', 'shipped', 'closed']
 const MANIFEST_MAX = 250
-const REASONS = ['Out of stock', 'Price or listing error', 'Item damaged', 'Cannot dispatch in time', 'Other']
+// Sent to the marketplace as written, so the values stay English; the key names the label shown.
+const REASONS = {
+  'Out of stock': 'outOfStock',
+  'Price or listing error': 'priceError',
+  'Item damaged': 'damaged',
+  'Cannot dispatch in time': 'cannotDispatch',
+  Other: 'other',
+}
+const FIRST_REASON = Object.keys(REASONS)[0]
 
 type Action = FulfilmentAction
 type Doc = 'label' | 'invoice' | 'manifest'
-const VERB: Record<Action, string> = {
-  accept: 'Accepted',
-  reject: 'Rejected',
-  pack: 'Packed',
-  ready_to_dispatch: 'Marked ready to dispatch',
-  ship: 'Marked shipped',
-  mark_delivered: 'Marked delivered',
-}
-
 interface ActionResponse {
   ok?: boolean
   done?: number
@@ -82,8 +76,9 @@ export default function OrdersQueue({
   base?: string
   onLoaded?: (data: QueueConsoleData) => void
 }) {
+  const t = useTranslations('admin.marketing')
   const all = channel === 'all'
-  const name = all ? 'marketplace' : CHANNEL_NAME[channel]
+  const name = all ? t('marketplace.queue.anyChannel') : CHANNEL_NAME[channel]
   const base = baseProp ?? (all ? '/api/admin/orders/marketplace' : `/api/admin/${channel}`)
   const scope = all ? 'orders:write' : `${channel}_orders:write`
   const nameOf = (r: QueueOrderRow) => CHANNEL_NAME[r.channel ?? (all ? 'amazon' : channel)]
@@ -104,8 +99,8 @@ export default function OrdersQueue({
   const byFile = channel === 'ajio' && ajioByFile
 
   useEffect(() => {
-    const t = setTimeout(() => setSearch(q.trim()), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setSearch(q.trim()), 300)
+    return () => clearTimeout(timer)
   }, [q])
 
   const load = useCallback(async () => {
@@ -114,14 +109,14 @@ export default function OrdersQueue({
     if (all || baseProp) params.set('channel', channel)
     const r = await api<QueueConsoleData>(`${base}/console?${params}`)
     setLoading(false)
-    if (!r.ok) return setError(r.data.error || 'Could not load orders')
+    if (!r.ok) return setError(r.data.error || t('marketplace.queue.loadFailed'))
     setError(null)
     setRows(r.data.orders)
     setCounts(r.data.counts)
     setModes(r.data.modes)
     onLoaded?.(r.data)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, bucket, search, channel, all, baseProp])
+  }, [base, bucket, search, channel, all, baseProp, t])
   useEffect(() => {
     setLoading(true)
     load()
@@ -134,20 +129,22 @@ export default function OrdersQueue({
     setBusy(null)
     const failed = r.data.results?.filter(x => !x.ok) ?? []
     const done = r.data.done ?? (r.data.results ? r.data.results.length - failed.length : list.length)
-    if (!r.ok) toast.error(r.data.error || 'Request failed')
-    else if (failed.length) toast.warning(`${VERB[action]} ${done}; ${failed.length} failed: ${failed[0].error ?? 'unknown error'}`)
-    else toast.success(`${VERB[action]} ${list.length === 1 ? `order ${list[0].external_order_id}` : `${done} orders`}.`)
+    // i18n-keys: admin.marketing.marketplace.queue.done.*
+    const said = `marketplace.queue.done.${action}`
+    if (!r.ok) toast.error(r.data.error || t('marketplace.common.requestFailed'))
+    else if (failed.length) toast.warning(t(`${said}.partial`, { done, failed: failed.length, error: failed[0].error ?? t('marketplace.queue.unknownError') }))
+    else toast.success(list.length === 1 ? t(`${said}.order`, { id: list[0].external_order_id }) : t(`${said}.orders`, { count: done }))
     await load()
     return r.ok
   }
 
   async function manifest(list: QueueOrderRow[]) {
-    if (list.length > MANIFEST_MAX) return toast.error(`A manifest takes at most ${MANIFEST_MAX} packets; ${list.length} are selected.`)
+    if (list.length > MANIFEST_MAX) return toast.error(t('marketplace.queue.manifestMax', { max: MANIFEST_MAX, selected: list.length }))
     setBusy('manifest')
     const r = await api<{ manifestId?: string; packets?: number }>(`${base}/manifest`, { method: 'POST', json: { ids: list.map(o => o.id) } })
     setBusy(null)
-    if (r.ok) toast.success(`Manifest ${r.data.manifestId} created for ${r.data.packets} packet${r.data.packets === 1 ? '' : 's'}.`)
-    else toast.error(r.data.error || 'Could not create the manifest')
+    if (r.ok) toast.success(t('marketplace.queue.manifestCreated', { id: String(r.data.manifestId), count: r.data.packets ?? 0 }))
+    else toast.error(r.data.error || t('marketplace.queue.manifestFailed'))
     await load()
   }
 
@@ -157,7 +154,8 @@ export default function OrdersQueue({
       const res = await fetch(`${base}/orders/${row.id}/document?kind=${kind}`, { credentials: 'include', headers: { 'x-requested-with': 'fetch' } })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        return toast.error(data.error || `Could not get the ${kind}`)
+        // i18n-keys: admin.marketing.marketplace.queue.docFailed.*
+        return toast.error(data.error || t(`marketplace.queue.docFailed.${kind}`))
       }
       const url = URL.createObjectURL(await res.blob())
       const a = document.createElement('a')
@@ -179,17 +177,17 @@ export default function OrdersQueue({
     const direct = (a: Action) => can(a) && !needsForm(r, a)
     const viaPage = (a: Action) => can(a) && needsForm(r, a) && !!orderHref
     return [
-      { key: 'accept', label: 'Accept', icon: Check, variant: 'accent', scope: rowScope, hidden: !direct('accept'), busy: busy === `accept:${r.id}`, onSelect: () => void act('accept', [r]) },
-      { key: 'pack', label: 'Mark packed', icon: Package, scope: rowScope, hidden: !direct('pack'), busy: busy === `pack:${r.id}`, onSelect: () => void act('pack', [r]) },
-      { key: 'rtd', label: 'Ready to dispatch', icon: Truck, variant: 'accent', scope: rowScope, hidden: !direct('ready_to_dispatch'), busy: busy === `ready_to_dispatch:${r.id}`, onSelect: () => void act('ready_to_dispatch', [r]) },
-      { key: 'deliver', label: 'Mark delivered', icon: PackageCheck, scope: rowScope, hidden: !direct('mark_delivered'), busy: busy === `mark_delivered:${r.id}`, onSelect: () => void act('mark_delivered', [r]) },
-      { key: 'form-pack', label: 'Open order to pack', icon: Package, scope: rowScope, hidden: !viaPage('pack'), href: orderHref },
-      { key: 'form-rtd', label: 'Open order to book pickup', icon: Truck, variant: 'accent', scope: rowScope, hidden: !viaPage('ready_to_dispatch'), href: orderHref },
-      { key: 'ship', label: 'Open order to ship with tracking', icon: Send, variant: 'accent', scope: rowScope, hidden: !viaPage('ship'), href: orderHref },
-      { key: 'reject', label: 'Reject', icon: X, variant: 'danger', scope: rowScope, hidden: !can('reject'), onSelect: () => setRejecting([r]) },
-      { key: 'label', label: 'Download label', icon: Tag, hidden: !docs, busy: busy === `label:${r.id}`, onSelect: () => download(r, 'label') },
-      { key: 'invoice', label: 'Download invoice', icon: FileText, hidden: !docs, busy: busy === `invoice:${r.id}`, onSelect: () => download(r, 'invoice') },
-      { key: 'manifest', label: 'Download manifest', icon: ClipboardList, hidden: noDocs || !r.manifest_id, busy: busy === `manifest:${r.id}`, onSelect: () => download(r, 'manifest') },
+      { key: 'accept', label: t('marketplace.queue.actions.accept'), icon: Check, variant: 'accent', scope: rowScope, hidden: !direct('accept'), busy: busy === `accept:${r.id}`, onSelect: () => void act('accept', [r]) },
+      { key: 'pack', label: t('marketplace.queue.actions.pack'), icon: Package, scope: rowScope, hidden: !direct('pack'), busy: busy === `pack:${r.id}`, onSelect: () => void act('pack', [r]) },
+      { key: 'rtd', label: t('marketplace.queue.actions.readyToDispatch'), icon: Truck, variant: 'accent', scope: rowScope, hidden: !direct('ready_to_dispatch'), busy: busy === `ready_to_dispatch:${r.id}`, onSelect: () => void act('ready_to_dispatch', [r]) },
+      { key: 'deliver', label: t('marketplace.queue.actions.deliver'), icon: PackageCheck, scope: rowScope, hidden: !direct('mark_delivered'), busy: busy === `mark_delivered:${r.id}`, onSelect: () => void act('mark_delivered', [r]) },
+      { key: 'form-pack', label: t('marketplace.queue.actions.openToPack'), icon: Package, scope: rowScope, hidden: !viaPage('pack'), href: orderHref },
+      { key: 'form-rtd', label: t('marketplace.queue.actions.openToPickup'), icon: Truck, variant: 'accent', scope: rowScope, hidden: !viaPage('ready_to_dispatch'), href: orderHref },
+      { key: 'ship', label: t('marketplace.queue.actions.openToShip'), icon: Send, variant: 'accent', scope: rowScope, hidden: !viaPage('ship'), href: orderHref },
+      { key: 'reject', label: t('marketplace.queue.actions.reject'), icon: X, variant: 'danger', scope: rowScope, hidden: !can('reject'), onSelect: () => setRejecting([r]) },
+      { key: 'label', label: t('marketplace.queue.actions.label'), icon: Tag, hidden: !docs, busy: busy === `label:${r.id}`, onSelect: () => download(r, 'label') },
+      { key: 'invoice', label: t('marketplace.queue.actions.invoice'), icon: FileText, hidden: !docs, busy: busy === `invoice:${r.id}`, onSelect: () => download(r, 'invoice') },
+      { key: 'manifest', label: t('marketplace.queue.actions.manifest'), icon: ClipboardList, hidden: noDocs || !r.manifest_id, busy: busy === `manifest:${r.id}`, onSelect: () => download(r, 'manifest') },
     ]
   }
 
@@ -209,11 +207,12 @@ export default function OrdersQueue({
         {r.items || '-'}
       </p>
       <p className="flex flex-wrap items-center gap-1 text-xs text-foreground-muted">
-        {r.units} unit{r.units === 1 ? '' : 's'}
-        {r.logistics && r.logistics !== 'marketplace' && <Badge tone="blue">{LOGISTICS_LABEL[r.logistics]}</Badge>}
+        {t('marketplace.queue.units', { count: r.units ?? 0 })}
+        {/* i18n-keys: admin.marketing.marketplace.logistics.* */}
+        {r.logistics && r.logistics !== 'marketplace' && <Badge tone="blue">{t.has(`marketplace.logistics.${r.logistics}`) ? t(`marketplace.logistics.${r.logistics}`) : LOGISTICS_LABEL[r.logistics]}</Badge>}
         {(r.stock_state === 'short' || r.stock_state === 'unmatched' || r.unmatched) && (
           <span title={r.stock_note ?? ''}>
-            <Badge tone="red">{r.stock_state === 'short' ? 'Short on stock' : 'SKU not matched'}</Badge>
+            <Badge tone="red">{r.stock_state === 'short' ? t('marketplace.queue.shortStock') : t('marketplace.queue.unmatched')}</Badge>
           </span>
         )}
       </p>
@@ -222,7 +221,7 @@ export default function OrdersQueue({
   const packetCell = (r: QueueOrderRow) =>
     r.packet_id || r.tracking_number ? (
       <div className="text-xs">
-        {r.packet_id && <p className="text-foreground">Packet {r.packet_id}</p>}
+        {r.packet_id && <p className="text-foreground">{t('marketplace.queue.packet', { id: r.packet_id })}</p>}
         {r.tracking_number && (
           <p className="text-foreground-muted">
             {r.courier ? `${r.courier} ` : ''}
@@ -235,36 +234,41 @@ export default function OrdersQueue({
             )}
           </p>
         )}
-        {r.manifest_id && <p className="text-foreground-muted">Manifest {r.manifest_id}</p>}
+        {r.manifest_id && <p className="text-foreground-muted">{t('marketplace.queue.manifest', { id: r.manifest_id })}</p>}
       </div>
     ) : (
       <span className="text-foreground-muted">-</span>
     )
-  const deadline = bucket === 'new' ? { label: 'Accept by', at: (r: QueueOrderRow) => r.accept_by } : bucket === 'to_pack' ? { label: 'Dispatch by', at: (r: QueueOrderRow) => r.dispatch_by } : null
+  const deadline =
+    bucket === 'new'
+      ? { label: t('marketplace.queue.cols.acceptBy'), at: (r: QueueOrderRow) => r.accept_by }
+      : bucket === 'to_pack'
+        ? { label: t('marketplace.queue.cols.dispatchBy'), at: (r: QueueOrderRow) => r.dispatch_by }
+        : null
 
   const cols: DataCol<QueueOrderRow>[] = [
-    ...(all ? [{ key: 'channel', label: 'Channel', render: (r: QueueOrderRow) => <Badge tone="amber">{nameOf(r)}</Badge>, sort: (r: QueueOrderRow) => r.channel }] : []),
-    { key: 'order', label: 'Order', render: orderCell, sort: r => r.external_order_id },
-    { key: 'items', label: 'Items', render: itemsCell, className: 'whitespace-normal' },
-    { key: 'total', label: 'Amount', num: true, render: r => money(r.order_total == null ? null : Number(r.order_total), 2), sort: r => Number(r.order_total ?? 0) },
+    ...(all ? [{ key: 'channel', label: t('marketplace.queue.cols.channel'), render: (r: QueueOrderRow) => <Badge tone="amber">{nameOf(r)}</Badge>, sort: (r: QueueOrderRow) => r.channel }] : []),
+    { key: 'order', label: t('marketplace.columns.order'), render: orderCell, sort: r => r.external_order_id },
+    { key: 'items', label: t('marketplace.queue.cols.items'), render: itemsCell, className: 'whitespace-normal' },
+    { key: 'total', label: t('marketplace.queue.cols.amount'), num: true, render: r => money(r.order_total == null ? null : Number(r.order_total), 2), sort: r => Number(r.order_total ?? 0) },
     ...(deadline
       ? [{ key: 'deadline', label: deadline.label, render: (r: QueueOrderRow) => <Countdown at={deadline.at(r)} now={now} />, sort: (r: QueueOrderRow) => deadline.at(r) ?? '9999' }]
-      : [{ key: 'packet', label: 'Packet / tracking', render: packetCell, hideBelow: 'lg' as const }]),
-    { key: 'status', label: 'Status', render: r => <StatusPill status={r.status} /> },
+      : [{ key: 'packet', label: t('marketplace.queue.cols.packet'), render: packetCell, hideBelow: 'lg' as const }]),
+    { key: 'status', label: t('marketplace.columns.status'), render: r => <StatusPill status={r.status} /> },
   ]
 
   const bulk: BulkAction<QueueOrderRow>[] = []
   const eligible = (list: QueueOrderRow[], a: Action) => list.filter(r => actionsOf(r, channel).includes(a) && !needsForm(r, a))
   if (bucket === 'new') {
-    bulk.push({ key: 'accept', label: 'Accept', icon: <Check className="h-3.5 w-3.5" />, scope, onRun: rows => void act('accept', eligible(rows, 'accept')) })
-    bulk.push({ key: 'reject', label: 'Reject', icon: <X className="h-3.5 w-3.5" />, danger: true, scope, onRun: rows => setRejecting(eligible(rows, 'reject').length ? eligible(rows, 'reject') : null) })
+    bulk.push({ key: 'accept', label: t('marketplace.queue.actions.accept'), icon: <Check className="h-3.5 w-3.5" />, scope, onRun: rows => void act('accept', eligible(rows, 'accept')) })
+    bulk.push({ key: 'reject', label: t('marketplace.queue.actions.reject'), icon: <X className="h-3.5 w-3.5" />, danger: true, scope, onRun: rows => setRejecting(eligible(rows, 'reject').length ? eligible(rows, 'reject') : null) })
   } else if (bucket === 'to_pack') {
-    if (channel !== 'myntra') bulk.push({ key: 'pack', label: 'Mark packed', icon: <Package className="h-3.5 w-3.5" />, scope, onRun: rows => void act('pack', eligible(rows, 'pack')) })
-    bulk.push({ key: 'rtd', label: 'Ready to dispatch', icon: <Truck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('ready_to_dispatch', eligible(rows, 'ready_to_dispatch')) })
+    if (channel !== 'myntra') bulk.push({ key: 'pack', label: t('marketplace.queue.actions.pack'), icon: <Package className="h-3.5 w-3.5" />, scope, onRun: rows => void act('pack', eligible(rows, 'pack')) })
+    bulk.push({ key: 'rtd', label: t('marketplace.queue.actions.readyToDispatch'), icon: <Truck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('ready_to_dispatch', eligible(rows, 'ready_to_dispatch')) })
   } else if (bucket === 'rtd' && channel !== 'myntra' && !byFile) {
-    bulk.push({ key: 'manifest', label: `Create manifest (max ${MANIFEST_MAX})`, icon: <ClipboardList className="h-3.5 w-3.5" />, scope, onRun: rows => manifest(rows.filter(r => !r.manifest_id && r.channel !== 'myntra' && r.channel !== 'amazon')) })
+    bulk.push({ key: 'manifest', label: t('marketplace.queue.actions.createManifest', { max: MANIFEST_MAX }), icon: <ClipboardList className="h-3.5 w-3.5" />, scope, onRun: rows => manifest(rows.filter(r => !r.manifest_id && r.channel !== 'myntra' && r.channel !== 'amazon')) })
   } else if (bucket === 'shipped' && (all || baseProp)) {
-    bulk.push({ key: 'deliver', label: 'Mark delivered', icon: <PackageCheck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('mark_delivered', eligible(rows, 'mark_delivered')) })
+    bulk.push({ key: 'deliver', label: t('marketplace.queue.actions.deliver'), icon: <PackageCheck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('mark_delivered', eligible(rows, 'mark_delivered')) })
   }
 
   const mobileCard = (r: QueueOrderRow) => (
@@ -284,32 +288,33 @@ export default function OrdersQueue({
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label={`${name} order stages`}>
-        {BUCKETS.map(b => {
-          const active = b.id === bucket
+      <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label={t('marketplace.queue.stages', { channel: name })}>
+        {BUCKETS.map(id => {
+          const active = id === bucket
           return (
             <button
-              key={b.id}
+              key={id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setBucket(b.id)}
+              onClick={() => setBucket(id)}
               className={`control-sm shrink-0 border ${active ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
             >
-              {b.label}
-              {counts && <span className="ml-1.5 tabular-nums text-xs opacity-80">{counts[b.id]}</span>}
+              {/* i18n-keys: admin.marketing.marketplace.queue.buckets.* */}
+              {t(`marketplace.queue.buckets.${id}`)}
+              {counts && <span className="ml-1.5 tabular-nums text-xs opacity-80">{counts[id]}</span>}
             </button>
           )
         })}
       </div>
 
       {byFile && bucket !== 'shipped' && bucket !== 'closed' && (
-        <p className="text-xs text-foreground-muted">AJIO has no seller API: do each step on AJIO Seller Central, then record it here.</p>
+        <p className="text-xs text-foreground-muted">{t('marketplace.queue.ajioByFile')}</p>
       )}
       {bucket === 'rtd' && channel === 'flipkart' && (
-        <p className="text-xs text-foreground-muted">The Flipkart manifest covers every shipment waiting for handover at your location. Hand the packets and the manifest to Flipkart&apos;s courier.</p>
+        <p className="text-xs text-foreground-muted">{t('marketplace.queue.flipkartManifest')}</p>
       )}
-      {bucket === 'to_pack' && channel === 'flipkart' && <p className="text-xs text-foreground-muted">Pack first: Flipkart then makes the label and invoice, which can take up to 30 minutes. Download both, then mark ready to dispatch.</p>}
+      {bucket === 'to_pack' && channel === 'flipkart' && <p className="text-xs text-foreground-muted">{t('marketplace.queue.flipkartPack')}</p>}
 
       <DataTable<QueueOrderRow>
         rows={rows}
@@ -321,18 +326,21 @@ export default function OrdersQueue({
         bulkActions={bulk}
         rowActions={rowActions}
         mobileCard={mobileCard}
-        noun="orders"
+        noun={t('marketplace.queue.noun')}
         exportKey={all || channel === 'amazon' ? undefined : `${channel}.orders`}
         toolbar={
           <>
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Order, packet or tracking" aria-label="Search orders" className={`${inputCls} pl-9`} />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('marketplace.queue.searchPlaceholder')} aria-label={t('marketplace.queue.searchLabel')} className={`${inputCls} pl-9`} />
             </div>
             {!all && channel !== 'amazon' && <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />}
           </>
         }
-        empty={{ title: bucket === 'new' ? `No new ${name} orders` : 'Nothing here', body: bucket !== 'new' ? undefined : all ? 'Orders from every connected marketplace appear here.' : byFile ? 'Import AJIO’s order report under Import reports; new orders appear here.' : `Orders ${name} pushes appear here to accept.` }}
+        empty={{
+          title: bucket === 'new' ? t('marketplace.queue.emptyNew', { channel: name }) : t('marketplace.queue.emptyOther'),
+          body: bucket !== 'new' ? undefined : all ? t('marketplace.queue.emptyAll') : byFile ? t('marketplace.queue.emptyFile') : t('marketplace.queue.emptyPush', { channel: name }),
+        }}
       />
 
       <RejectDialog
@@ -351,11 +359,13 @@ export default function OrdersQueue({
 }
 
 function RejectDialog({ name, byFile, orders, busy, onClose, onReject }: { name: string; byFile: boolean; orders: QueueOrderRow[] | null; busy: boolean; onClose: () => void; onReject: (reason: string) => void }) {
-  const [preset, setPreset] = useState(REASONS[0])
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  const [preset, setPreset] = useState(FIRST_REASON)
   const [detail, setDetail] = useState('')
   useEffect(() => {
     if (orders) {
-      setPreset(REASONS[0])
+      setPreset(FIRST_REASON)
       setDetail('')
     }
   }, [orders])
@@ -365,24 +375,25 @@ function RejectDialog({ name, byFile, orders, busy, onClose, onReject }: { name:
     <Dialog
       open={!!orders}
       onClose={onClose}
-      title={n === 1 ? `Reject ${name} order ${orders![0].external_order_id}` : `Reject ${n} ${name} orders`}
-      description={`${byFile ? `Cancel on AJIO Seller Central too: this only records it. The order${n === 1 ? ' is' : 's are'} cancelled here` : `${name} cancels the order${n === 1 ? '' : 's'}`} and stock held for ${n === 1 ? 'it' : 'them'} comes back.`}
+      title={n === 1 ? t('marketplace.queue.reject.titleOne', { channel: name, id: orders![0].external_order_id }) : t('marketplace.queue.reject.titleMany', { channel: name, count: n })}
+      description={byFile ? t('marketplace.queue.reject.byFile', { count: n }) : t('marketplace.queue.reject.pushed', { channel: name, count: n })}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={`${btnPrimary} bg-red-600 hover:bg-red-700`} disabled={busy || reason.length < 3} onClick={() => onReject(reason)}>
-            {busy ? 'Rejecting...' : 'Reject'}
+            {busy ? t('marketplace.queue.reject.rejecting') : t('marketplace.queue.actions.reject')}
           </button>
         </>
       }
     >
       <div className="space-y-3">
-        <AdminSelect label="Reason" value={preset} onChange={setPreset} options={REASONS.map(r => ({ value: r, label: r }))} />
+        {/* i18n-keys: admin.marketing.marketplace.queue.reasons.* */}
+        <AdminSelect label={t('marketplace.queue.reject.reason')} value={preset} onChange={setPreset} options={Object.entries(REASONS).map(([value, key]) => ({ value, label: t(`marketplace.queue.reasons.${key}`) }))} />
         <div>
           <label htmlFor="mp-reject-detail" className="mb-1 block text-xs font-medium text-foreground-muted">
-            {preset === 'Other' ? 'Reason (required)' : 'Details (optional)'}
+            {preset === 'Other' ? t('marketplace.queue.reject.reasonRequired') : t('marketplace.queue.reject.details')}
           </label>
           <textarea id="mp-reject-detail" rows={3} maxLength={400} value={detail} onChange={e => setDetail(e.target.value)} className={inputCls} />
         </div>

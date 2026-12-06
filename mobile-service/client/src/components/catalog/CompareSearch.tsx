@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Image } from 'expo-image'
 import { ImageIcon, Plus, Search } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { searchProducts, type ProductSearchResult } from '../../api/products'
 import { absUrl } from '../../lib/links'
 import { inr } from '../../lib/format'
@@ -27,6 +28,7 @@ function SearchPanel({
   placeholder: string
 }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.compare')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ProductSearchResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -64,7 +66,7 @@ function SearchPanel({
   }
 
   return (
-    <ModalSheet open={visible} onClose={onClose} title="Find a product">
+    <ModalSheet open={visible} onClose={onClose} title={tr('findProduct')}>
       <TextField
         autoFocus
         value={query}
@@ -105,12 +107,12 @@ function SearchPanel({
                     {r.brand_name ? `${r.brand_name} · ` : ''}₹{inr(r.price)}
                   </Text>
                 </View>
-                {categoryId && r.category_id === categoryId ? <Badge label="Same cat" tone="accent" size="sm" /> : null}
+                {categoryId && r.category_id === categoryId ? <Badge label={tr('sameCategory')} tone="accent" size="sm" /> : null}
               </Pressable>
             )
           })
         ) : query.length >= 2 && loading ? (
-          <View accessible accessibilityLabel="Searching">
+          <View accessible accessibilityLabel={tr('searching')}>
             {(['70%', '55%', '80%'] as const).map((w, i) => (
               <View key={i} className="flex-row items-center gap-3 py-2.5">
                 <Skeleton width={44} height={44} rounded="rounded-xl" />
@@ -122,9 +124,9 @@ function SearchPanel({
             ))}
           </View>
         ) : query.length >= 2 ? (
-          <Text className="py-3 text-sm text-foreground-muted">No products found.</Text>
+          <Text className="py-3 text-sm text-foreground-muted">{tr('noResults')}</Text>
         ) : (
-          <Text className="py-3 text-[13px] text-foreground-muted">Type at least 2 characters to search.</Text>
+          <Text className="py-3 text-[13px] text-foreground-muted">{tr('typeMore')}</Text>
         )}
       </View>
     </ModalSheet>
@@ -134,9 +136,10 @@ function SearchPanel({
 /** "Add product": appends the pick to the comparison. */
 export function CompareAddButton({ currentIds, categoryId, onAdd }: { currentIds: string[]; categoryId: string | null; onAdd: (r: ProductSearchResult) => void }) {
   const [open, setOpen] = useState(false)
+  const tr = useTranslations('mobile.compare')
   return (
     <>
-      <Button label="Add product" icon={Plus} variant="outline" size="sm" block={false} onPress={() => setOpen(v => !v)} />
+      <Button label={tr('addProduct')} icon={Plus} variant="outline" size="sm" block={false} onPress={() => setOpen(v => !v)} />
       <SearchPanel
         visible={open}
         onClose={() => setOpen(false)}
@@ -146,7 +149,7 @@ export function CompareAddButton({ currentIds, categoryId, onAdd }: { currentIds
         }}
         categoryId={categoryId}
         excludeIds={currentIds}
-        placeholder="Search product to add…"
+        placeholder={tr('searchToAdd')}
       />
     </>
   )
@@ -165,9 +168,10 @@ export function CompareChangeButton({
   onChange: (r: ProductSearchResult) => void
 }) {
   const [open, setOpen] = useState(false)
+  const tr = useTranslations('mobile.compare')
   return (
     <>
-      <TextButton label="Change" onPress={() => setOpen(v => !v)} />
+      <TextButton label={tr('change')} onPress={() => setOpen(v => !v)} />
       <SearchPanel
         visible={open}
         onClose={() => setOpen(false)}
@@ -177,7 +181,7 @@ export function CompareChangeButton({
         }}
         categoryId={categoryId}
         excludeIds={currentIds.filter(id => id !== productId)}
-        placeholder="Search product…"
+        placeholder={tr('searchProduct')}
       />
     </>
   )

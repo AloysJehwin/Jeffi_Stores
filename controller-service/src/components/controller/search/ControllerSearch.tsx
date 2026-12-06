@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, Clock, CornerDownLeft, FileText, LayoutGrid, Loader2, LifeBuoy, Moon, PanelLeft, Plus, Rocket, Search, Store, Sun, UserRound, UsersRound, X } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useScrollLock } from '@/components/admin/kit/dialog'
@@ -17,7 +18,12 @@ export const CONTROLLER_SEARCH_OPEN = 'controller-search:open'
 const RECENTS: RecentScope = { prefix: 'jeffi.controller.search.recent.', entityPages: CONTROLLER_ENTITY_PAGES }
 const NAV_LIMIT = 8
 const ACTION_LIMIT = 4
-const PLACEHOLDER = 'Search pages, stores, owners…'
+
+// Words for record kinds and groups; the English from lib/search stays the fallback.
+// i18n-keys: controller.console.search.groups.*
+// i18n-keys: controller.console.search.nouns.*
+// i18n-keys: controller.console.search.storeTabs.*
+const typeKey = (type: string) => (type === 'tenant_tabs' ? 'tenantTabs' : type)
 
 type Item =
   | { key: string; kind: 'nav'; entry: AdminSearchEntry; indices: number[] }
@@ -49,7 +55,7 @@ function navIcon(entry?: AdminSearchEntry): ReactNode {
   return <LayoutGrid className="h-4 w-4" />
 }
 
-const trail = (e: AdminSearchEntry) => (e.kind === 'action' ? 'Quick action' : [e.group, e.kind === 'tab' ? e.parent : null].filter(Boolean).join(' › '))
+const trail = (e: AdminSearchEntry, quickAction: string) => (e.kind === 'action' ? quickAction : [e.group, e.kind === 'tab' ? e.parent : null].filter(Boolean).join(' › '))
 const labelOf = (item?: Item) => (!item ? null : item.kind === 'nav' ? item.entry.label : item.kind === 'recent' ? item.recent.label : item.kind === 'entity' ? item.label : null)
 const hrefOf = (item: Item) => (item.kind === 'nav' ? item.entry.href : item.kind === 'recent' ? item.recent.href : item.kind === 'entity' ? item.href : null)
 
@@ -66,6 +72,8 @@ interface Props {
  * it). Cmd/Ctrl+K or / focuses it from anywhere; on mobile an icon turns the bar into the field.
  */
 export default function ControllerSearch({ entries, userId, onToggleSidebar }: Props) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const router = useRouter()
   const { resolvedTheme, toggleTheme } = useTheme()
   const box = useRef<HTMLDivElement>(null)
@@ -140,7 +148,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     }
     const ctrl = new AbortController()
     setLoading(true)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(`/api/controller/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal, credentials: 'include' })
         .then(r => (r.ok ? r.json() : { groups: [] }))
         .then((d: { groups?: AdminEntityGroup[] }) => {
@@ -155,7 +163,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
         })
     }, 140)
     return () => {
-      clearTimeout(t)
+      clearTimeout(timer)
       ctrl.abort()
     }
   }, [q, open])
@@ -165,17 +173,17 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       {
         key: 'cmd:theme',
         kind: 'command',
-        label: resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+        label: resolvedTheme === 'dark' ? tc('theme.toLight') : tc('theme.toDark'),
         icon: resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
         run: toggleTheme,
         keywords: ['theme', 'dark', 'light', 'appearance'],
       },
     ]
     if (onToggleSidebar && surface !== 'mobile') {
-      out.push({ key: 'cmd:sidebar', kind: 'command', label: 'Collapse or expand sidebar', icon: <PanelLeft className="h-4 w-4" />, run: onToggleSidebar, keywords: ['menu', 'nav'] })
+      out.push({ key: 'cmd:sidebar', kind: 'command', label: t('search.toggleSidebar'), icon: <PanelLeft className="h-4 w-4" />, run: onToggleSidebar, keywords: ['menu', 'nav'] })
     }
     return out
-  }, [resolvedTheme, toggleTheme, onToggleSidebar, surface])
+  }, [resolvedTheme, toggleTheme, onToggleSidebar, surface, t, tc])
 
   const byId = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries])
   const shownRecent = useMemo(() => visibleRecent(recent, entries, RECENTS), [recent, entries])
@@ -186,10 +194,10 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       if (shownRecent.length) {
         out.push({
           id: 'recent',
-          label: 'Recent',
+          label: t('search.sections.recent'),
           items: shownRecent.map(r => ({ key: `recent:${r.id}`, kind: 'recent', recent: r, entry: byId.get(r.id) })),
           action: {
-            label: 'Clear',
+            label: tc('actions.clear'),
             run: () => {
               clearRecent(userId, RECENTS)
               setRecent([])
@@ -198,17 +206,25 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
         })
       } else {
         const pages = entries.filter(e => e.kind === 'page').slice(0, NAV_LIMIT)
-        out.push({ id: 'pages', label: 'Go to', items: pages.map(e => ({ key: e.id, kind: 'nav', entry: e, indices: [] })) })
+        out.push({ id: 'pages', label: t('search.sections.goTo'), items: pages.map(e => ({ key: e.id, kind: 'nav', entry: e, indices: [] })) })
       }
       const actions = entries.filter(e => e.kind === 'action').slice(0, ACTION_LIMIT)
-      out.push({ id: 'actions', label: 'Quick actions', items: [...actions.map(e => ({ key: e.id, kind: 'nav' as const, entry: e, indices: [] })), ...commands] })
+      out.push({ id: 'actions', label: t('search.sections.quickActions'), items: [...actions.map(e => ({ key: e.id, kind: 'nav' as const, entry: e, indices: [] })), ...commands] })
       return out.filter(s => s.items.length)
     }
     const ranked = rankEntries(q, entries, recent.map(r => r.id)).slice(0, NAV_LIMIT)
-    const nav: Section = { id: 'nav', label: 'Jump to', items: ranked.map(r => ({ key: r.entry.id, kind: 'nav', entry: r.entry, indices: r.indices })) }
+    const nav: Section = { id: 'nav', label: t('search.sections.jumpTo'), items: ranked.map(r => ({ key: r.entry.id, kind: 'nav', entry: r.entry, indices: r.indices })) }
+    const groupName = (g: AdminEntityGroup) => {
+      const key = `search.groups.${typeKey(g.type)}`
+      if (!t.has(key)) return g.label
+      if (g.type !== 'tenant_tabs') return t(key)
+      // "Stores · <tab>": the tab is named by the results' ?tab=.
+      const tab = g.items[0]?.href.split('?tab=')[1]
+      return t(key, { tab: tab && t.has(`search.storeTabs.${tab}`) ? t(`search.storeTabs.${tab}`) : g.label.split(' · ')[1] ?? '' })
+    }
     const records: Section[] = groups.map(g => ({
       id: `entity:${g.type}`,
-      label: g.label,
+      label: groupName(g),
       items: g.items.map(it => ({ key: `entity:${g.type}:${it.id}`, kind: 'entity', type: g.type, id: it.id, label: it.label, sublabel: it.sublabel, href: it.href })),
     }))
     const lower = q.toLowerCase()
@@ -216,8 +232,8 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     // Record groups whose labels contain the query come first, like a page named for it.
     const labelScore = (sec: Section) => Math.max(0, ...sec.items.map(it => (it.kind === 'entity' ? fuzzyMatch(q, it.label)?.score ?? 0 : 0)).filter(n => n >= 100))
     const scored = records.map((sec, i) => ({ sec, i, score: labelScore(sec) })).sort((a, b) => b.score - a.score || a.i - b.i)
-    return [nav, ...scored.map(x => x.sec), { id: 'commands', label: 'Commands', items: cmd }].filter(s => s.items.length)
-  }, [q, entries, recent, shownRecent, byId, commands, groups, userId])
+    return [nav, ...scored.map(x => x.sec), { id: 'commands', label: t('search.sections.commands'), items: cmd }].filter(s => s.items.length)
+  }, [q, entries, recent, shownRecent, byId, commands, groups, userId, t, tc])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
 
@@ -307,7 +323,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value),
     onKeyDown,
     role: 'combobox' as const,
-    'aria-label': 'Search the controller',
+    'aria-label': t('search.label'),
     'aria-expanded': open,
     'aria-controls': listId,
     'aria-autocomplete': 'both' as const,
@@ -329,11 +345,13 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     if (item.kind === 'nav') {
       icon = navIcon(item.entry)
       label = <Highlight text={item.entry.label} indices={item.indices} />
-      meta = !q && item.entry.kind === 'action' ? undefined : trail(item.entry)
+      meta = !q && item.entry.kind === 'action' ? undefined : trail(item.entry, t('search.quickAction'))
     } else if (item.kind === 'recent') {
       icon = item.recent.kind === 'entity' ? ENTITY_ICONS[item.recent.type || ''] ?? <Clock className="h-4 w-4" /> : navIcon(item.entry)
       label = item.recent.label
-      meta = item.entry ? trail(item.entry) : item.recent.type ? CONTROLLER_ENTITY_PAGES[item.recent.type]?.noun : undefined
+      const type = item.recent.type
+      const noun = type && t.has(`search.nouns.${typeKey(type)}`) ? t(`search.nouns.${typeKey(type)}`) : type ? CONTROLLER_ENTITY_PAGES[type]?.noun : undefined
+      meta = item.entry ? trail(item.entry, t('search.quickAction')) : noun
     } else if (item.kind === 'entity') {
       icon = ENTITY_ICONS[item.type] ?? <FileText className="h-4 w-4" />
       label = item.label
@@ -392,7 +410,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
 
   const results = (
     <>
-      <div ref={list} id={listId} role="listbox" aria-label="Search results" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <div ref={list} id={listId} role="listbox" aria-label={t('search.results')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {sections.map(s => (
           <div key={s.id} role="group" aria-label={s.label} className="pb-2 last:pb-0">
             <div className="flex items-center justify-between px-2.5 pb-1 pt-1.5">
@@ -408,18 +426,18 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
         ))}
         {!flat.length && (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm font-medium text-foreground">{loading ? 'Searching…' : `Nothing matches “${q}”`}</p>
-            {!loading && <p className="mt-1 text-xs text-foreground-muted">Try a page name, a store, an owner’s email or a teammate.</p>}
+            <p className="text-sm font-medium text-foreground">{loading ? t('search.searching') : t('search.noMatches', { query: q })}</p>
+            {!loading && <p className="mt-1 text-xs text-foreground-muted">{t('search.emptyHint')}</p>}
           </div>
         )}
       </div>
       {mac !== null && (
         <div className="hidden shrink-0 items-center gap-4 border-t border-border-default px-4 py-2 text-[11px] text-foreground-muted sm:flex">
-          <span className="inline-flex items-center gap-1.5"><Keys keys={['↑', '↓']} /> Move</span>
-          <span className="inline-flex items-center gap-1.5"><Keys keys={['Tab']} /> Complete</span>
-          <span className="inline-flex items-center gap-1.5"><Keys keys={['↵']} /> Open</span>
-          <span className="inline-flex items-center gap-1.5"><Keys keys={formatCombo('mod+enter', mac).map(k => (k === 'ENTER' ? '↵' : k))} /> New tab</span>
-          <span className="ml-auto inline-flex items-center gap-1.5"><Keys keys={['Esc']} /> Close</span>
+          <span className="inline-flex items-center gap-1.5"><Keys keys={['↑', '↓']} /> {t('search.keys.move')}</span>
+          <span className="inline-flex items-center gap-1.5"><Keys keys={['Tab']} /> {t('search.keys.complete')}</span>
+          <span className="inline-flex items-center gap-1.5"><Keys keys={['↵']} /> {t('search.keys.open')}</span>
+          <span className="inline-flex items-center gap-1.5"><Keys keys={formatCombo('mod+enter', mac).map(k => (k === 'ENTER' ? '↵' : k))} /> {t('search.keys.newTab')}</span>
+          <span className="ml-auto inline-flex items-center gap-1.5"><Keys keys={['Esc']} /> {tc('actions.close')}</span>
         </div>
       )}
     </>
@@ -445,11 +463,11 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
             onBlur={e => {
               if (!box.current?.contains(e.relatedTarget as Node)) setSurface(null)
             }}
-            placeholder={PLACEHOLDER}
+            placeholder={t('search.placeholder')}
             className={`relative h-full w-full min-w-0 bg-transparent pl-9 pr-20 text-sm focus:outline-none ${openDesktop ? 'text-foreground placeholder:text-foreground-muted' : 'cursor-pointer text-white placeholder:text-white/60'}`}
           />
           <span className="pointer-events-none absolute right-2 flex items-center gap-1.5">
-            {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label="Searching records" />}
+            {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('search.searchingRecords')} />}
             {!openDesktop && mac !== null && <Keys keys={[mac ? '⌘' : 'Ctrl', 'K']} dark />}
           </span>
         </div>
@@ -463,7 +481,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       <button
         type="button"
         onClick={() => setSurface('mobile')}
-        aria-label="Search the controller"
+        aria-label={t('search.label')}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
       >
         <Search className="h-5 w-5" aria-hidden />
@@ -471,7 +489,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       {surface === 'mobile' && (
         <div className="lg:hidden">
           <div className="fixed inset-x-0 top-0 z-[1100] flex h-12 items-center gap-1 bg-secondary-500 px-2 dark:bg-secondary-700">
-            <button type="button" onClick={reset} aria-label="Close search" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
+            <button type="button" onClick={reset} aria-label={t('search.closeSearch')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">
@@ -481,7 +499,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
                   <span className="text-white/40">{ghost}</span>
                 </div>
               )}
-              <input ref={mobileInput} {...comboProps} placeholder={PLACEHOLDER} className="relative h-full w-full min-w-0 bg-transparent pl-3 pr-9 text-base text-white placeholder:text-white/50 focus:outline-none" />
+              <input ref={mobileInput} {...comboProps} placeholder={t('search.placeholder')} className="relative h-full w-full min-w-0 bg-transparent pl-3 pr-9 text-base text-white placeholder:text-white/50 focus:outline-none" />
               {query && (
                 <button
                   type="button"
@@ -489,7 +507,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
                     setQuery('')
                     mobileInput.current?.focus()
                   }}
-                  aria-label="Clear search"
+                  aria-label={t('search.clearSearch')}
                   className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}

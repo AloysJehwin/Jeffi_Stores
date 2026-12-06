@@ -3,6 +3,8 @@
 import { Dialog } from '@/components/admin/kit'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 
 interface Distribution {
   b0_20: number
@@ -22,6 +24,7 @@ const BUCKETS = [
 ]
 
 function Bars({ d, tall }: { d: Distribution; tall?: boolean }) {
+  const t = useTranslations('admin.customers')
   const max = Math.max(d.b0_20, d.b20_40, d.b40_60, d.b60_80, d.b80_100, 1)
   return (
     <div className={`space-y-${tall ? '4' : '2'}`}>
@@ -39,7 +42,7 @@ function Bars({ d, tall }: { d: Distribution; tall?: boolean }) {
       ))}
       {d.unscored > 0 && (
         <p className="text-[10px] text-foreground-muted pt-1">
-          {d.unscored.toLocaleString('en-IN')} customer(s) not yet scored
+          {t('crm.distribution.unscored', { n: formatNumber(d.unscored) })}
         </p>
       )}
     </div>
@@ -47,17 +50,18 @@ function Bars({ d, tall }: { d: Distribution; tall?: boolean }) {
 }
 
 export default function HealthDistributionCard({ distribution }: { distribution: Distribution }) {
+  const t = useTranslations('admin.customers')
   const [expanded, setExpanded] = useState(false)
 
   return (
     <>
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Health Distribution</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.distribution.title')}</h2>
           <button
             onClick={() => setExpanded(true)}
             className="p-1.5 rounded-md text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
-            aria-label="Expand health distribution"
+            aria-label={t('crm.distribution.expand')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -72,7 +76,7 @@ export default function HealthDistributionCard({ distribution }: { distribution:
         <Bars d={distribution} />
       </div>
 
-      <Dialog open={expanded} onClose={() => setExpanded(false)} title="Health Distribution" size="md" zIndex="z-[300]">
+      <Dialog open={expanded} onClose={() => setExpanded(false)} title={t('crm.distribution.title')} size="md" zIndex="z-[300]">
         <Bars d={distribution} tall />
       </Dialog>
     </>

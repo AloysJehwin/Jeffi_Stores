@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 
@@ -18,6 +20,7 @@ interface Product {
 
 export default function FeaturedProducts() {
   const [products, setProducts] = useState<Product[]>([])
+  const t = useTranslations('storefront')
 
   useEffect(() => {
     fetch('/api/products?sort=popular&limit=4')
@@ -32,7 +35,7 @@ export default function FeaturedProducts() {
 
   return (
     <div className="mt-8">
-      <h2 className="text-base font-semibold text-foreground mb-3">You might also like</h2>
+      <h2 className="text-base font-semibold text-foreground mb-3">{t('discovery.alsoLike')}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {products.map(p => {
           const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
@@ -72,7 +75,7 @@ export default function FeaturedProducts() {
                 )}
                 {discount > 0 && (
                   <span className="absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                    {discount}% off
+                    {t('product.price.off', { percent: discount })}
                   </span>
                 )}
               </div>
@@ -81,10 +84,10 @@ export default function FeaturedProducts() {
                   {p.name}
                 </p>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-sm font-bold text-foreground">₹{Number(price).toLocaleString('en-IN')}</span>
+                  <span className="text-sm font-bold text-foreground">₹{formatNumber(Number(price))}</span>
                   {mrp && mrp > price && (
                     <span className="text-[10px] text-foreground-muted line-through">
-                      ₹{mrp.toLocaleString('en-IN')}
+                      ₹{formatNumber(mrp)}
                     </span>
                   )}
                 </div>

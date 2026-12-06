@@ -136,7 +136,7 @@ describe('RunOverlay', () => {
     const onClose = vi.fn()
     render(<RunOverlay detail={detail} error={null} showCounts={false} countsReady={false} onToggleCounts={onToggle} onDebug={() => ({ pinned: 0, skipped: 0 })} onClose={onClose} canWrite={false} />)
     expect(screen.queryByText('Debug in editor')).toBeNull()
-    fireEvent.click(screen.getByLabelText(/Runs per connection/))
+    fireEvent.click(screen.getByRole('switch', { name: /Runs per connection/ }))
     expect(onToggle).toHaveBeenCalledWith(true)
     fireEvent.click(screen.getByLabelText('Close run overlay'))
     expect(onClose).toHaveBeenCalled()

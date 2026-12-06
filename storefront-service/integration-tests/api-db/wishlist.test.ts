@@ -3,9 +3,12 @@
 // DB-backed API test (jeffi_test tier) — storefront wishlist. Exemplar proving the harness:
 // real customer session (resolveSession), real POST/DELETE handlers, real SQL side-effects asserted
 // against jeffi_test. Opt-in via API_DB=1. Run: npm run test:db
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, cleanupRows, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+// The routes translate their messages; this tier has no setup file to stand in for next-intl.
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('wishlist API (real DB)', () => {
   let POST: (req: any) => Promise<Response>

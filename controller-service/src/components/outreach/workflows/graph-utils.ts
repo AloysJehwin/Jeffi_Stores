@@ -1,7 +1,11 @@
 import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
-import { NODE_MANIFEST, nodePorts, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
+import type { useTranslations } from 'next-intl'
+import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
+import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
+import { humanize, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
+import { textKey, type NodeText } from './node-text'
 import { stableJson } from './types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
@@ -34,75 +38,61 @@ export const EMPTY_GRAPH: WorkflowGraph = { nodes: [], edges: [] }
 
 export const nodeLabel = (n: Pick<WorkflowNode, 'type' | 'label'>) => n.label?.trim() || nodeSpec(n.type)?.label || n.type
 
-/** `{{...}}` paths a text field can use: the contact, the trigger, vars and the earlier nodes' outputs. */
-export const TEMPLATE_PATHS = ['{{contact.business_name}}', '{{contact.name}}', '{{contact.city}}', '{{contact.category}}', '{{trigger.data.}}', '{{vars.}}']
+export { nodeSummary }
 
-const isStr = (v: unknown): v is string => typeof v === 'string'
-const short = (s: string, n = 34) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-
-/** One line of the node's key config for the canvas card. */
-export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, string>; lists?: Record<string, string>; workflows?: Record<string, string> } = {}): string {
-  const c = n.config ?? {}
-  const f = (k: string) => (isStr(c[k]) ? (c[k] as string) : '')
-  switch (n.type) {
-    case 'trigger.list': return f('listId') ? `List: ${names.lists?.[f('listId')] ?? 'selected'}` : 'Pick a list'
-    case 'trigger.event': return [...STORE_TRIGGER_EVENTS, ...OWNER_TRIGGER_EVENTS].find(e => e.value === f('event'))?.label ?? (f('event') || 'Pick an event')
-    case 'whatsapp.template': return f('template') || 'Pick a template'
-    case 'sms.template': return f('template') || 'Pick an SMS'
-    case 'whatsapp.text': return short(f('text')) || 'Write a message'
-    case 'link.send': return `${f('link') || 'preview'} link`
-    case 'call.place': case 'ai.agent': return f('skillId') ? (names.agents?.[f('skillId')] ?? 'Agent selected') : 'Pick an agent'
-    case 'wait.reply': return `Up to ${c.timeoutMinutes ?? '?'} min`
-    case 'wait.event': return `${f('event') || 'event'} · ${c.timeoutMinutes ?? '?'} min`
-    case 'delay': return `${c.minutes ?? '?'} min${c.callingHoursOnly ? ' (calling hours)' : ''}`
-    case 'logic.if': return short(`${f('value')} ${f('op')} ${f('compare')}`.trim())
-    case 'logic.switch': return short(f('value')) || 'Pick a value'
-    case 'ai.classify': return Array.isArray(c.labels) ? short((c.labels as unknown[]).join(', ')) : ''
-    case 'ai.respond': return short(f('instruction'))
-    case 'end': return f('outcome') || 'done'
-    case 'contact.handoff': return short(f('reason'))
-    case 'tool': return f('tool') || 'Pick a tool'
-    case 'http.request': return short(f('url'))
-    case 'agent.router': case 'agent.team': return Array.isArray(c.agents) && c.agents.length ? short((c.agents as unknown[]).join(', ')) : 'Pick agents'
-    case 'flow.subworkflow': return f('workflowId') ? (names.workflows?.[f('workflowId')] ?? 'Workflow selected') : 'Pick a workflow'
-    case 'flow.split': return `${c.percent ?? 50}% to a`
-    case 'flow.wait_until': return c.mode === 'date' ? short(f('date')) || 'Pick a date' : `Until ${f('time') || '10:00'} IST`
-    case 'flow.stop': return short(f('reason'))
-    case 'data.lookup': return `${f('kind') || 'contact'}${f('ref') ? ` ${short(f('ref'), 16)}` : ''}`
-    case 'data.transform': return c.values && typeof c.values === 'object' ? short(Object.keys(c.values as object).join(', ')) : ''
-    case 'data.date': return `${f('op') || 'add'} ${c.amount ?? ''} ${f('unit')}`.trim()
-    case 'list.add': return f('listId') ? `List: ${names.lists?.[f('listId')] ?? 'selected'}` : 'Pick a list'
-    case 'contact.tag': return Array.isArray(c.tags) ? short((c.tags as unknown[]).join(', ')) : ''
-    case 'contact.note': return short(f('text'))
-    case 'ai.extract': return Array.isArray(c.fields) ? short((c.fields as unknown[]).join(', ')) : ''
-    case 'ai.translate': return f('language')
-    case 'ai.generate': return short(f('prompt'))
-    case 'whatsapp.media': return `${f('mediaKind') || 'image'}: ${short(f('url'), 24)}`
-    case 'whatsapp.buttons': return Array.isArray(c.buttons) ? short((c.buttons as unknown[]).join(' / ')) : ''
-    case 'email.send': return short(f('subject'))
-    case 'notify.staff': case 'human.approval': return short(f('title'))
-    case 'store.order': return short(f('order'))
-    case 'flow.dedupe': return `Once per ${Number(c.window ?? 30) > 0 ? `${c.window ?? 30} days` : 'contact, ever'}${f('key') ? ` · ${short(f('key'), 18)}` : ''}`
-    case 'flow.business_hours': return `${f('start') || '10:00'}–${f('end') || '19:00'} IST · ${Array.isArray(c.days) ? c.days.length : 6} days`
-    case 'wait.any': return `${Array.isArray(c.events) && c.events.length ? short((c.events as unknown[]).join(' / ')) : 'pick events'} · ${c.timeoutMinutes ?? '?'} min`
-    case 'event.emit': return short(f('name')) || 'Name the event'
-    case 'data.math': return short(`${f('name') || '?'} = ${f('expression')}`)
-    case 'data.random': return c.mode === 'integer' ? `${c.min ?? 1} to ${c.max ?? 100}` : Array.isArray(c.values) && c.values.length ? short((c.values as unknown[]).join(', ')) : 'Add values'
-    case 'data.json': return `${c.mode === 'stringify' ? 'stringify' : 'parse'}${f('name') ? ` → ${f('name')}` : ''}`
-    case 'ai.score': return short(f('rubric')) || 'Write a rubric'
-    case 'ai.decide': return short(f('question')) || 'Ask a question'
-    case 'ai.answer': return short(f('question'))
-    case 'ai.moderate': return short(f('text'))
-    case 'contact.check': return `Can we reach them: ${f('channel') || 'any'}`
-    case 'store.review_request': case 'store.product_link': return short(f('product')) || 'First unreviewed product'
-    case 'store.track_shipment': return short(f('order')) || 'This run’s order'
-    case 'store.product_search': return short(f('query'))
-    case 'store.checkout_link': return f('via') || 'whatsapp'
-    case 'store.cod_confirm': return f('confirmed') === 'no' ? 'Refused' : 'Confirmed'
-    case 'support.ticket': return short(f('summary'))
-    case 'human.task': return short(f('title')) || 'Name the task'
-    default: return ''
+/** Every node that can reach `nodeId` by edges, nearest first. */
+function upstreamOf(graph: WorkflowGraph, nodeId: string): string[] {
+  const seen = new Set<string>([nodeId])
+  const order: string[] = []
+  let layer = [nodeId]
+  while (layer.length) {
+    const next: string[] = []
+    for (const id of layer) for (const e of graph.edges) if (e.to === id && !seen.has(e.from)) {
+      seen.add(e.from)
+      order.push(e.from)
+      next.push(e.from)
+    }
+    layer = next
   }
+  return order
+}
+
+/** The words of an input path's label; English unless the caller passes its own. */
+export interface PathWords {
+  previousStep: (key: string) => string
+  output: (node: string) => string
+  runValue: string
+  runId: string
+  nodeName: (n: Pick<WorkflowNode, 'type' | 'label'>) => string
+}
+
+const PATH_WORDS: PathWords = { previousStep: key => `Previous step: ${key}`, output: node => `${node}: output`, runValue: 'Run value', runId: 'Run id', nodeName: nodeLabel }
+
+/**
+ * `{{...}}` paths a parameter can use: the declared inputs, the previous node's output as `json`, every earlier node's
+ * output as `nodes.<id>`, then vars and the run id.
+ */
+export function inputPaths(graph: WorkflowGraph, nodeId?: string, words: PathWords = PATH_WORDS): { label: string; path: string }[] {
+  const out: { label: string; path: string }[] = []
+  for (const i of workflowInputs(graph)) out.push({ label: i.label ?? humanize(i.name), path: `{{input.${i.name}}}` })
+  if (nodeId) {
+    const byId = new Map(graph.nodes.map(n => [n.id, n]))
+    const up = upstreamOf(graph, nodeId)
+    for (const e of graph.edges) {
+      if (e.to !== nodeId) continue
+      const from = byId.get(e.from)
+      for (const o of (from && nodeSpec(from.type)?.outputs) || []) out.push({ label: words.previousStep(o.key), path: `{{json.${o.key}}}` })
+    }
+    for (const id of up) {
+      const n = byId.get(id)
+      if (!n || isTrigger(n)) continue
+      const keys = nodeSpec(n.type)?.outputs ?? []
+      if (!keys.length) out.push({ label: words.output(words.nodeName(n)), path: `{{nodes.${id}.}}` })
+      for (const o of keys) out.push({ label: `${words.nodeName(n)}: ${o.key}`, path: `{{nodes.${id}.${o.key}}}` })
+    }
+  }
+  out.push({ label: words.runValue, path: '{{vars.}}' }, { label: words.runId, path: '{{run.id}}' })
+  return out
 }
 
 export const defaultConfig = (type: string): Record<string, unknown> => {
@@ -153,8 +143,29 @@ export const TRIGGER_NAME: Record<string, string> = {
   'trigger.manual': 'Manual', 'trigger.list': 'List', 'trigger.event': 'Event', 'trigger.webhook': 'Webhook',
 }
 
-export const paletteEntries = () => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({ type, ...spec }))
+/** Every node type for the palette and the search; `words` translates, `english` keeps the manifest's words searchable. */
+export const paletteEntries = (words?: Pick<NodeText, 'label' | 'description'>) => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({
+  type,
+  ...spec,
+  english: [spec.label, spec.description],
+  ...(words ? { label: words.label(type), description: words.description(type) } : {}),
+}))
 export type { FieldSpec }
+
+// Config keys whose entries the user types and that become exits.
+const TYPED_PORT_KEYS = ['cases', 'labels', 'buttons', 'agents', 'branches']
+
+/** A port's name for display. An exit typed into the node's own config is data and stays as written. */
+// i18n-keys: controller.workflows.ports.*
+export function portName(node: Pick<WorkflowNode, 'type' | 'config'> | undefined, port: string, t: ReturnType<typeof useTranslations<'controller.workflows'>>): string {
+  const config: Record<string, unknown> = typeof nodeSpec(node?.type ?? '')?.ports === 'function' ? node?.config ?? {} : {}
+  const typed = TYPED_PORT_KEYS.some(k => {
+    const list = config[k]
+    return Array.isArray(list) && list.some(v => typeof v === 'string' && v.trim() === port)
+  })
+  const key = `ports.${textKey(port)}`
+  return !typed && t.has(key) ? t(key) : port
+}
 
 // ---- WP3.3 canvas: clipboard fragments, insert on an edge, stale tracking ----
 

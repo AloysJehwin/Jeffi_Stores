@@ -1,0 +1,271 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Controller · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html" aria-current="page">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav></header><main class="page">
+<h1>Controller service</h1>
+<p class="lede">The control plane. It signs stores up, builds and tears down their infrastructure, bills them, and runs the platform team's own panel. It is a Next.js app. Stores never run it.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<p>Every store on Jeffi Stores is a <em>tenant</em>. The controller keeps the list of tenants and everything the platform needs to know about them. Their own shop data lives in each store's database, not here.</p>
+<div class="grid">
+<div class="card"><h3>Provisioning</h3><p>Builds a store's database, storage, servers and pods step by step, keeps its schema current, and tears it down again.</p></div>
+<div class="card"><h3>Billing and wallet</h3><p>Plans, Razorpay subscriptions, and a prepaid wallet per tenant that messaging, documents and AI draw from.</p></div>
+<div class="card"><h3>Team access</h3><p>The platform team's own sign-in, roles, and their AWS, Azure, GitHub and Tailscale access.</p></div>
+<div class="card"><h3>Controller panel</h3><p>The team's console at <code>controller.jeffistores.in</code>: stores, approvals, billing, pricing, numbers, infrastructure, support and audit.</p></div>
+<div class="card"><h3>Ecom portal</h3><p>Store owners sign up and run their workspace at <code>ecom.jeffistores.in</code>: onboarding, KYC, wallet, billing, API keys and services.</p></div>
+<div class="card"><h3>Platform jobs</h3><p>Platform crons, provider webhooks, the cron fan-out to every store, and the Outreach program that drives the voice service.</p></div>
+</div>
+<p>Who calls it:</p>
+<ul>
+<li><strong>Store owners</strong>, in the ecom portal.</li>
+<li><strong>The platform team</strong>, in the controller panel. Store admins download their client certificates from the certificate portal (<code>certificate.jeffistores.in</code>), which the controller also serves.</li>
+<li><strong>Kubernetes CronJobs and the release pipeline</strong>, on internal routes.</li>
+<li><strong>Providers</strong>, on webhooks: Razorpay, Twilio, Meta, AWS messaging and SES.</li>
+<li><strong>The voice service</strong>, which fetches call sessions and reports call events.</li>
+</ul>
+<p class="callout"><code>docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of the multi-tenant work. It marks several parts described here as built but not yet deployed when it was written: the per-service pods, the tenant schema set, configurable compute and bought domains. This page describes the code.</p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<dl class="kv">
+<dt>Deployment</dt><dd><code>jeffi-stores-controller-service</code> in namespace <code>jeffi</code>, on the core nodes (<code>jeffi.io/role: core</code>).</dd>
+<dt>Port</dt><dd>Container and Service port 3000.</dd>
+<dt>Replicas</dt><dd>An autoscaler held at 2 minimum and 2 maximum. A third pod needs room in the flagship database's connection budget. A disruption budget keeps at least 1 pod up.</dd>
+<dt>Resources</dt><dd>Requests 100m CPU and 768 MiB. Limits 1.5 CPU and 1400 MiB.</dd>
+<dt>Probes</dt><dd><code>/api/health</code> for startup and liveness, <code>/api/ready</code> for readiness.</dd>
+<dt>Rollout</dt><dd>Rolling update, one extra pod at a time, none taken away first. Ten-second pre-stop sleep, 60-second grace.</dd>
+<dt>Kubernetes rights</dt><dd>Its service account may call the Kubernetes API (<code>43-provisioner-rbac.yaml</code>), because provisioning creates each store's namespace and pods.</dd>
+<dt>Scheduled jobs</dt><dd>The pods never schedule work themselves (<code>IN_PROCESS_CRON=false</code>). Generated CronJobs in <code>jeffi</code> run a small script from the controller image that calls a controller route.</dd>
+</dl>
+<p>Which requests reach it is decided by one table, <code>ROUTES</code> in <code>packages/store-core/src/lib/service-routing.ts</code>. The ingress, each app's request gate and the local dev router all follow it.</p>
+<table>
+<thead><tr><th>Host or path</th><th>What it serves</th></tr></thead>
+<tbody>
+<tr><td><code>controller.jeffistores.in</code></td><td>The controller panel and its sign-in API (<code>/api/controller</code>).</td></tr>
+<tr><td><code>ecom.jeffistores.in</code></td><td>The owner console: sign-up, onboarding, dashboard.</td></tr>
+<tr><td><code>certificate.jeffistores.in</code></td><td>The certificate portal and the terminal's sign-in (<code>/api/dev-cli</code>).</td></tr>
+<tr><td><code>/api/ecom</code>, <code>/api/admin/ecom</code>, <code>/api/certportal</code> on any host</td><td>Owner and platform-admin APIs.</td></tr>
+<tr><td><code>/api/internal</code>, <code>/api/cron</code> (platform jobs)</td><td>Internal calls from CronJobs and the release pipeline.</td></tr>
+<tr><td><code>/api/webhooks/razorpay</code>, <code>…/twilio</code>, <code>…/meta-whatsapp</code>, <code>…/meta-social</code>, <code>…/aws-messaging</code>, <code>…/ses-inbound</code>, <code>…/outreach-workflows</code></td><td>Provider webhooks.</td></tr>
+</tbody>
+</table>
+<p>A store still on the old all-in-one app runs the controller image as that app, inside its own namespace, until a release moves it onto its own services (<code>lib/provisioning/layout-switch.ts</code>).</p>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>lib/provisioning/</code></td><td>The provisioning pipeline (<code>pipeline.ts</code>), its steps (<code>steps.ts</code>), the entry point (<code>trigger.ts</code>), compute changes on a running store (<code>compute-reconcile.ts</code>), the move off the old app (<code>layout-switch.ts</code>), failure alerts (<code>alerts.ts</code>) and the go-live email (<code>start-store.ts</code>).</td></tr>
+<tr><td><code>lib/db-files.ts</code>, <code>lib/tenant-migrations.ts</code>, <code>lib/tenant-migrations-schema.ts</code></td><td>Which SQL files make up each schema set, and the fan-out that applies them to every store database.</td></tr>
+<tr><td><code>lib/compute/</code></td><td>A store's server and database spec, presets, quotes and prices.</td></tr>
+<tr><td><code>lib/billing/</code>, <code>lib/payments/</code></td><td>Billing lines, Razorpay subscriptions and webhooks, entitlements, the billing sweep, nightly bucket sizes.</td></tr>
+<tr><td><code>lib/team-access/</code></td><td>Members, roles, cloud access grants, connectors (AWS, Azure, GitHub, Tailscale), role-driven provisioning, member certificates, dev credentials.</td></tr>
+<tr><td><code>lib/kyb/</code>, <code>lib/domains/</code>, <code>lib/messaging/</code></td><td>Business verification per service, bought domains, and each store's sender numbers.</td></tr>
+<tr><td><code>lib/outreach/</code></td><td>The Outreach program: contact lists, the calling window, the link to the voice service, in-call Showcase builds and WhatsApp follow-ups. See <a href="../services/voice.html">Voice</a>.</td></tr>
+<tr><td><code>lib/costs/</code>, <code>lib/overviews/</code></td><td>Provider bills (AWS, Azure, Google Cloud, Anthropic, Razorpay, Twilio, manual entries) and the panel's dashboards.</td></tr>
+<tr><td><code>app/(controller)/controller/**</code></td><td>Panel pages. <code>app/(ecom)</code> is the owner console, <code>app/(portal)</code> the certificate portal.</td></tr>
+</tbody>
+</table>
+
+<h3>The provisioning pipeline</h3>
+<p>When a store is approved, the controller builds a <em>pipeline</em> for it from its compute spec and pins it on the job. A pipeline is a list of jobs, and each job is a list of steps. The worker runs one step per tick. Every step is safe to run twice, so a crash or retry just runs it again.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  P["Preflight"] --> D["Database"]
+  D --> S["Schema and data"]
+  S --> ST["Storage and settings"]
+  ST --> C["Compute"]
+  C --> N["Network"]
+  N --> G["Go live"]
+  G --> CR["Scheduled jobs"]
+  CR --> SITE["Your site"]
+  D -.- D1["own server: launch server, attach disk, start Postgres, create database"]
+  D -.- D2["RDS: parameter group, create, wait"]
+  S -.- S1["load_schema, restore_data, seed_data"]
+  ST -.- ST1["create_bucket, write_infra, generate_legals, seed_settings"]
+  C -.- C1["ensure_compute, setup_delhivery"]
+  G -.- G1["issue_owner_certificate, activate"]
+  SITE -.- SITE1["build_site"]
+</pre>
+<figcaption>The jobs of a store's pipeline (<code>buildPipeline</code> in <code>lib/provisioning/pipeline.ts</code>). Steps are left out when the spec rules them out: Network runs only on the old EC2 engine or to verify a real store, and Scheduled jobs and Your site run only on Kubernetes.</figcaption>
+</figure>
+<ul>
+<li><strong>Database.</strong> The default is Postgres on the store's own server. A dedicated RDS instance is an option on paid plans. Retired Starter stores used a shared host.</li>
+<li><strong>Compute.</strong> On Kubernetes, <code>ensure_compute</code> creates the namespace <code>tenant-{slug}</code> and the store's pods, sized from its compute spec.</li>
+<li><strong>Go live.</strong> <code>activate</code> refuses to mark a store live until its database endpoint is saved, so a store can never fall back to the platform database.</li>
+<li><strong>Your site.</strong> <code>build_site</code> calls the store admin's <code>/api/cron/site-build</code> until its first site is published. The AI cost is paid by the platform, capped by <code>SITE_BUILD_BUDGET_INR</code>.</li>
+</ul>
+<p>How a job moves: <code>triggerProvisioning()</code> runs up to six cheap steps straight away. After that the provisioning worker takes over. On Kubernetes a CronJob calls <code>/api/internal/provisioning/worker</code> every minute, and each call moves every active job one step. An hourly reconcile catches drift. Four flows trigger provisioning: KYC approval or the first subscription payment, a plan change, a cancelled or missed payment (deprovision), and an operator's manual action.</p>
+
+<h3>Schema sets and the fan-out</h3>
+<p>Every service keeps its tables in its own <code>database/</code> folder. One manifest decides which files load where, and in what order: extensions, tables, functions, triggers, indexes, constraints, then foreign keys.</p>
+<table>
+<thead><tr><th>Set</th><th>Loaded into</th><th>Folders</th></tr></thead>
+<tbody>
+<tr><td><code>platform</code></td><td>The flagship database</td><td>Every <code>&lt;service&gt;/database/</code> plus each <code>platform-only/</code> folder.</td></tr>
+<tr><td><code>tenant</code></td><td>Each store's own database</td><td>Every <code>&lt;service&gt;/database/</code>, without <code>platform-only/</code>.</td></tr>
+<tr><td><code>control-plane</code></td><td>The flagship database only</td><td>Each <code>&lt;service&gt;/database/control-plane/</code>.</td></tr>
+</tbody>
+</table>
+<p><code>scripts/db-files.mjs</code> is the manifest the release scripts and CI read. <code>controller-service/src/lib/db-files.ts</code> is the same logic inside the controller image, and a test (<code>tests/lib/db-files.test.ts</code>) keeps the two equal. A file in the right folder is picked up without being listed anywhere.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart TB
+  M["scripts/db-files.mjs and lib/db-files.ts"] --> PS["platform set"]
+  M --> TS["tenant set"]
+  M --> CP["control-plane set"]
+  PS --> F[("flagship database")]
+  CP --> F
+  TS --> L["load_schema at provisioning"]
+  TS --> FO["schema fan-out at release"]
+  L --> T1[("store database")]
+  FO --> T1
+  FO --> T2[("every other store database")]
+</pre>
+<figcaption>One manifest feeds the flagship database, new stores and the release fan-out.</figcaption>
+</figure>
+<ul>
+<li><strong>New store.</strong> <code>load_schema</code> loads the tenant set into the fresh database. A fresh store holds no rows.</li>
+<li><strong>Release.</strong> After approval, the pipeline runs <code>deploy/k8s/db/release-db.sh --tenants</code> in a one-off Job from the release's controller image. It calls <code>/api/internal/migrations/fanout</code> (the schema) and <code>/files-fanout</code> (tenant migrations) for every store, before any service rolls. A store already recorded for that git commit is skipped.</li>
+<li><strong>Inventory.</strong> <code>/api/internal/migrations/report</code> lists, per store, tables outside the tenant set and missing tenant tables, in a read-only transaction.</li>
+<li><strong>Migrations</strong> are only for destructive or data changes. A store never runs <code>platform-only/migrations</code>. A held drop of old platform tables from store databases sits in <code>migrations/held/</code>, which is never loaded.</li>
+</ul>
+
+<h3>Billing and wallet</h3>
+<ul>
+<li><strong>Plans.</strong> Basic, Grow (slug <code>growth</code>), Pro and Enterprise (<code>database/seeds/seed-plans.sql</code>). A store's monthly price is its plan fee plus its servers at cloud cost with the plan's margin, plus GST on the servers (<code>lib/compute/pricing.ts</code>).</li>
+<li><strong>Payment per store.</strong> At approval the platform administrator picks Mandatory or Optional (<code>tenants.payment_required</code>). Mandatory creates a Razorpay subscription and starts the store on its first charge. Optional starts the build at once.</li>
+<li><strong>Subscription lines.</strong> <code>lib/billing/lines.ts</code> bills a workspace for its lines (store plan, Showcase sites, the messaging add-on, ad-free) on one Razorpay subscription (<code>billing_subscriptions</code>, <code>billing_lines</code>, <code>billing_charges</code>). The design is in <code>docs/plans/SUBSCRIPTION_BILLING_PLAN.md</code>.</li>
+<li><strong>Wallet.</strong> Each tenant has a prepaid balance (<code>tenant_wallets</code>) and a ledger (<code>wallet_ledger</code>). Owners top up through Razorpay. Messages, documents, AI, shipping and domains are debited per use. Every debit carries an external reference that is unique per tenant, so a retry never charges twice. The flagship is billed like any store, from an unlimited wallet that never blocks but still records.</li>
+<li><strong>AI holds.</strong> A paid AI generation holds its cap on the wallet first (<code>ai_wallet_holds</code>). The <code>ai_hold_sweep</code> cron settles holds whose process died.</li>
+<li><strong>Order payouts.</strong> Razorpay Route linked accounts split store orders. Settlements are kept in <code>settlement_ledger</code> and <code>linked_account_settlements</code>.</li>
+</ul>
+
+<h3>Team access</h3>
+<p>The controller has its own identity, separate from store admins (<code>docs/CONTROLLER_TEAM_ACCESS.md</code>).</p>
+<ul>
+<li><strong>Sign-in.</strong> The platform client certificate at the edge, then an email code or a passkey, then a second factor every time. Any change needs a fresh passkey or authenticator confirmation within 15 minutes.</li>
+<li><strong>Roles.</strong> administrator, manager, developer, finance, support and viewer. An administrator can edit a role's preset (<code>controller_role_scopes</code>).</li>
+<li><strong>Cloud access.</strong> Grants go <code>requested → approved → active → revoking → revoked</code> (<code>access_grants</code>). Only an administrator approves. Connectors: AWS (an IAM user per member under a permissions boundary), Azure (a guest invitation and an allowlisted role), GitHub (team membership through a GitHub App) and Tailscale (a tailnet invitation).</li>
+<li><strong>Role-driven provisioning.</strong> A matrix maps each role to its access, and the <code>team_access_reconcile</code> cron applies it. Each system has an Off, Dry run or Live switch.</li>
+<li><strong>Also:</strong> member mTLS certificates, an activity feed of members' cloud activity, and short-lived dev credentials for the terminal.</li>
+</ul>
+
+<h3>The controller panel</h3>
+<p>Pages under <code>app/(controller)/controller/</code>: Overview, Stores, Approvals, Billing, Pricing, Providers, Numbers, Store status, Instances, Infrastructure, Domains, Google Ads, Outreach, Workflows, Templates, Support, Team, Audit, Platform apps, CLI, Settings and Profile. The Overview reads only control-plane tables through <code>controlPlanePool()</code> (<code>docs/CONTROLLER_OVERVIEW.md</code>). Changes are audited in <code>controller_audit_log</code>.</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>The controller owns the control plane. Control-plane tables load only into the flagship database. So do platform-only tables. The tenant-set tables are created in every store's database too.</p>
+<table>
+<thead><tr><th>Set</th><th>Tables</th></tr></thead>
+<tbody>
+<tr><td>Control plane (66, <code>database/control-plane/</code>)</td><td>Tenants and owners: <code>tenants</code>, <code>owners</code>, <code>owner_tenants</code>, <code>tenant_kyc</code>, <code>tenant_compliance_documents</code>, <code>onboarding_drafts</code>, <code>tenant_bank_accounts</code>, <code>tenant_archives</code>. Plans and compute: <code>plans</code>, <code>plan_features</code>, <code>tenant_compute</code>, <code>tenant_compute_periods</code>, <code>compute_prices</code>, <code>shared_db_hosts</code>, <code>platform_infra</code>. Provisioning: <code>tenant_infra</code>, <code>provisioning_jobs</code>, <code>provisioning_step_events</code>, <code>tenant_migration_runs</code>. Money: <code>tenant_wallets</code>, <code>wallet_ledger</code>, <code>tenant_transactions</code>, <code>settlement_ledger</code>, <code>linked_account_settlements</code>, <code>billing_subscriptions</code>, <code>billing_lines</code>, <code>billing_charges</code>, <code>razorpay_subscription_index</code>, <code>razorpay_downtimes</code>, <code>ai_wallet_holds</code>. Domains and certificates: <code>tenant_custom_domains</code>, <code>tenant_domain_orders</code>, <code>tenant_domain_renewals</code>, <code>tenant_ca</code>, <code>tenant_admin_certs</code>, <code>portal_certs</code>. API and providers: <code>api_keys</code>, <code>api_key_usage_daily</code>, <code>admin_api_tokens</code>, <code>ai_price_list</code>, <code>ai_provider_identities</code>, <code>platform_provider_settings</code>, <code>tenant_messaging_senders</code>, <code>tenant_integration_credentials</code>. Also social posting, owner support, owner attribution, platform costs, Site Studio sessions, imports and metrics.</td></tr>
+<tr><td>Platform only (29, <code>database/platform-only/</code>)</td><td>Controller identity: <code>controller_users</code>, <code>controller_role_scopes</code>, <code>controller_passkeys</code>, <code>controller_recovery_codes</code>, <code>controller_sessions</code>, <code>controller_certificates</code>, <code>controller_audit_log</code>, <code>access_grants</code>. Team access: <code>team_access_settings</code>, <code>team_activity_events</code>, <code>team_activity_cursors</code>, <code>team_dev_logins</code>, <code>team_dev_tokens</code>, <code>team_dev_credentials</code>, <code>team_dev_credential_use</code>. Outreach: <code>outreach_lists</code>, <code>outreach_contacts</code>, <code>outreach_calls</code>, <code>outreach_messages</code>, <code>outreach_events</code>, <code>outreach_suppressions</code> and the agent and skill tables. Also <code>platform_invoices</code> and <code>tenant_service_approvals</code>.</td></tr>
+<tr><td>Tenant set (15, <code>database/tables/</code>)</td><td>Workflows: <code>workflows</code>, <code>workflow_versions</code>, <code>workflow_runs</code>, <code>workflow_steps</code>, <code>workflow_executions</code>, <code>workflow_run_logs</code>, <code>workflow_settings</code>, <code>workflow_run_branches</code>, <code>workflow_connections</code>, <code>workflow_events</code>, <code>workflow_memory</code>, <code>workflow_schedules</code>, <code>workflow_stats_daily</code>. Also <code>delhivery_pickup_locations</code> and <code>admin_agent_actions</code>.</td></tr>
+</tbody>
+</table>
+<p>It also reads and writes each store's own database: during provisioning, in the schema fan-out, and in the cron fan-out, which runs store jobs against that store's data.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<table>
+<thead><tr><th>Direction</th><th>With</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>In</td><td>Owners and the team</td><td>Browser sessions. The panel needs a platform client certificate, checked at Traefik (<code>CLIENT_CERT_PROXY=traefik</code>).</td></tr>
+<tr><td>In</td><td>CronJobs, release pipeline</td><td><code>Authorization: Bearer</code> with <code>CRON_SECRET</code>.</td></tr>
+<tr><td>In</td><td>Voice service</td><td>Service token (<code>service: "voice"</code>) on <code>/api/internal/outreach/…</code>: voice config, call session, tools, events.</td></tr>
+<tr><td>In</td><td>Providers</td><td>Signed webhooks: Razorpay, Twilio, Meta, AWS messaging, SES inbound.</td></tr>
+<tr><td>Out</td><td>Store admin services</td><td>The cron fan-out calls each job's route on <code>{slug}-admin-service</code> with that store's host, so the route works on that store's data. Also <code>build_site</code>.</td></tr>
+<tr><td>Out</td><td>Messaging and document services</td><td>HTTP with a 60-second HMAC service token (<code>@jeffi/service-auth</code>). Admin document routes are thin proxies that forward the admin's id, role and scopes.</td></tr>
+<tr><td>Out</td><td>Voice service</td><td><code>POST /calls</code> and <code>/calls/{id}/hangup</code> with a service token.</td></tr>
+<tr><td>Out</td><td>AI gateway</td><td>Through store-core's AI client, like every other app.</td></tr>
+<tr><td>Out</td><td>Kubernetes API</td><td>Store namespaces, pods, routes and node pools.</td></tr>
+</tbody>
+</table>
+<p>External providers:</p>
+<p><span class="tag">AWS EC2 and EBS</span> <span class="tag">AWS RDS</span> <span class="tag">AWS S3</span> <span class="tag">Route 53 and Route 53 Domains</span> <span class="tag">AWS Secrets Manager</span> <span class="tag">AWS IAM</span> <span class="tag">AWS Cost Explorer</span> <span class="tag">Azure Key Vault</span> <span class="tag">Azure Graph and RBAC</span> <span class="tag">Azure Cost Management</span> <span class="tag">Kubernetes</span> <span class="tag">Razorpay</span> <span class="tag">Delhivery</span> <span class="tag">GitHub App</span> <span class="tag">Tailscale</span> <span class="tag">Google Ads API</span> <span class="tag">Google Cloud billing export</span> <span class="tag">Anthropic usage reports</span></p>
+</section>
+
+<section id="request">
+<h2>One request end to end: from approval to a live store</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  actor Admin as Platform admin
+  participant C as Controller
+  participant RZ as Razorpay
+  actor Owner as Store owner
+  participant W as Worker CronJob
+  participant K as Kubernetes API
+  participant DB as Store database
+  participant SA as Store admin service
+  Admin->>C: Approve KYC, payment Mandatory
+  C->>RZ: Create subscription for the store's price
+  C-->>Owner: Email with the checkout link
+  Owner->>RZ: Pay
+  RZ->>C: Webhook subscription.charged
+  C->>C: triggerProvisioning runs up to six steps
+  loop every minute until done
+    W->>C: GET /api/internal/provisioning/worker
+    C->>C: Run the next step of each active job
+  end
+  C->>DB: load_schema with the tenant set
+  C->>K: ensure_compute creates namespace and pods
+  C->>C: verify_serving, issue_owner_certificate, activate
+  C->>SA: connect_crons, then build_site
+  C-->>Owner: Store live email
+</pre>
+<figcaption>A Mandatory-payment store. With payment Optional, approval starts the build at once and no subscription is made.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. Values live in the platform's secret stores (<code>jeffi/production</code> in AWS Secrets Manager, mirrored in Azure Key Vault) and reach the pod as environment variables.</p>
+<dl class="kv">
+<dt>Service links</dt><dd><code>MESSAGING_URL</code>, <code>DOCUMENTS_URL</code>, <code>VOICE_SERVICE_URL</code>, <code>AI_GATEWAY_URL</code>, <code>AI_GATEWAY_TOKEN</code>, <code>SERVICE_AUTH_SECRET</code>, <code>REDIS_URL</code></dd>
+<dt>Crons</dt><dd><code>CRON_SECRET</code>, <code>IN_PROCESS_CRON</code>, <code>CRON_FLAGSHIP_BASE</code>, <code>CRON_STORE_BASE</code>, <code>CRON_FANOUT_CONCURRENCY</code>, <code>CRON_FANOUT_TIMEOUT_MS</code></dd>
+<dt>Provisioning</dt><dd><code>PROVISIONING_PROVIDER</code> (<code>aws</code> or <code>stub</code>), <code>PROVISIONING_COMPUTE</code> (<code>k8s</code>), <code>COMPUTE_SPEC_ENABLED</code>, <code>DOMAIN_REGISTRAR</code>, <code>SITE_BUILD_BUDGET_INR</code>, <code>TENANT_ARCHIVE_RETENTION_DAYS</code>; ConfigMap <code>provisioning</code></dd>
+<dt>Databases</dt><dd><code>DATABASE_URL</code>, <code>CONTROL_PLANE_DATABASE_URL</code>; CA bundle from ConfigMap <code>rds-ca</code></dd>
+<dt>Payments</dt><dd><code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code></dd>
+<dt>Team access</dt><dd><code>CONTROLLER_OWNER_EMAILS</code>, <code>TEAM_ACCESS_LIVE</code>, <code>TEAM_AWS_ROLE_ARN</code>, <code>TEAM_AWS_PERMISSIONS_BOUNDARY_ARN</code>, <code>TEAM_AZURE_TENANT_ID</code>, <code>TEAM_AZURE_CLIENT_ID</code>, <code>TEAM_AZURE_SUBSCRIPTION_ID</code>, <code>TEAM_GITHUB_APP_ID</code>, <code>TEAM_GITHUB_PRIVATE_KEY</code>, <code>TEAM_GITHUB_ORG</code>, <code>TEAM_TAILSCALE_API_KEY</code>, <code>TEAM_TAILSCALE_TAILNET</code></dd>
+<dt>Platform</dt><dd><code>SM_SECRET_ID</code>, <code>CLIENT_CERT_PROXY</code>, <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> (Secret <code>google-sa</code>), <code>OTEL_*</code> tracing to Coroot; Secrets <code>redis</code>, <code>cron-secret</code>, <code>platform-ca-key</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Fixed at two pods.</strong> The autoscaler's floor and ceiling are both 2, to stay inside the flagship database's connection budget.</li>
+<li><strong>Retries with backoff.</strong> A step that fails for a passing reason (a timeout, a throttle) retries with exponential backoff: 15 seconds at first, at most 10 minutes, up to 8 attempts.</li>
+<li><strong>Rollback.</strong> A terminal error (bad SQL, access denied, a failed preflight) fails the job at once and rolls back: DNS, servers, bucket, database, then the parameter group once the database is gone. The store is left <code>suspended</code>, which tells it apart from a clean deprovision.</li>
+<li><strong>Alerts.</strong> <code>sweepProvisioningIncidents()</code> mails the admin once when a job fails or sits on one step too long, once if it then fails, and once on recovery.</li>
+<li><strong>Moving stores.</strong> When a release moves a store onto its own services, the new pods start beside the old app and routes move only once they are ready. A store that can't start goes back to the old app and the release stops.</li>
+<li><strong>Crons.</strong> Each CronJob forbids overlapping runs. The fan-out calls up to 5 stores at a time, with a per-call timeout.</li>
+<li><strong>Readiness.</strong> <code>/api/ready</code> checks dependencies with a short timeout and a short cache, so probes never hammer the database.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service">controller-service/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/provisioning/pipeline.ts">controller-service/src/lib/provisioning/pipeline.ts</a>, the pipeline</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/provisioning/steps.ts">controller-service/src/lib/provisioning/steps.ts</a>, the steps and rollback</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/provisioning/trigger.ts">controller-service/src/lib/provisioning/trigger.ts</a>, the entry point</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/scripts/db-files.mjs">scripts/db-files.mjs</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/db-files.ts">controller-service/src/lib/db-files.ts</a>, the schema manifest</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/tenant-migrations.ts">controller-service/src/lib/tenant-migrations.ts</a>, the fan-out</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/src/lib/billing">controller-service/src/lib/billing/</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/payments/wallet.ts">packages/store-core/src/lib/payments/wallet.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/src/lib/team-access">controller-service/src/lib/team-access/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/database">controller-service/database/</a>, the tables</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-controller-service.yaml">deploy/k8s/platform/40-controller-service.yaml</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/cronjobs.yaml">cronjobs.yaml</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">packages/store-core/src/lib/service-routing.ts</a>, the routing table</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/SAAS_MULTITENANT_STATUS.md">docs/SAAS_MULTITENANT_STATUS.md</a>, <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/CONTROLLER_TEAM_ACCESS.md">docs/CONTROLLER_TEAM_ACCESS.md</a></li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { aiFeatureLabel } from '@/lib/ai/feature-labels'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -31,28 +33,28 @@ export type AiSpendRow = { feature: string; calls: number; spent: number; unpaid
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-const CATEGORY_LABEL: Record<string, string> = {
-  shipping_forward: 'Shipping — forward',
-  shipping_rvp: 'Shipping — return pickup',
-  shipping_correction: 'Shipping — correction',
-  shipping_cancel_credit: 'Shipping — cancelled (credit)',
-  recharge: 'Recharge',
-  goodwill_credit: 'Goodwill credit',
-  campaign: 'Campaign',
+type T = (key: string, values?: Record<string, string | number>) => string
+const categoryLabels = (t: T): Record<string, string> => ({
+  shipping_forward: t('wallet.category.shippingForward'),
+  shipping_rvp: t('wallet.category.shippingRvp'),
+  shipping_correction: t('wallet.category.shippingCorrection'),
+  shipping_cancel_credit: t('wallet.category.shippingCancelCredit'),
+  recharge: t('wallet.category.recharge'),
+  goodwill_credit: t('wallet.category.goodwillCredit'),
+  campaign: t('wallet.category.campaign'),
   ai: 'AI',
   sms: 'SMS',
   whatsapp: 'WhatsApp',
-  email: 'Email',
-  media: 'Media',
-  ad_free: 'Ad-free',
-  messaging_addon: 'SMS & WhatsApp add-on',
-  domain: 'Domain',
-  infra: 'Servers',
-  showcase: 'Showcase site',
-  adjustment: 'Adjustment',
-}
+  email: t('wallet.category.email'),
+  media: t('wallet.category.media'),
+  ad_free: t('wallet.category.adFree'),
+  messaging_addon: t('wallet.category.messagingAddon'),
+  domain: t('wallet.category.domain'),
+  infra: t('wallet.category.infra'),
+  showcase: t('wallet.category.showcase'),
+  adjustment: t('wallet.category.adjustment'),
+})
 const catOf = (e: LedgerEntry) => e.category || e.entry_type
-const catLabel = (c: string) => CATEGORY_LABEL[c] || c
 const STATUS_TONE: Record<string, 'green' | 'amber' | 'red' | 'muted'> = { ok: 'green', sent: 'green', delivered: 'green', read: 'green', pending: 'amber', queued: 'amber', unpaid: 'red', failed: 'red', undelivered: 'red', error: 'red' }
 
 function loadRazorpayScript(): Promise<boolean> {
@@ -82,13 +84,17 @@ export default function WalletClient({
   ledger: LedgerPage
   loadPage?: LoadPage<LedgerEntry>
 }) {
+  const t = useTranslations('admin.commerce')
+  const formatters = createFormatters(useLocale())
+  const categories = categoryLabels(t)
+  const catLabel = (c: string) => categories[c] || c
   const canWrite = useCanWrite('delhivery:write')
   const [wallet, setWallet] = useState<Wallet | null>(initial)
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
   const toast = useActionToast()
   // Top-up responses are toasts; same call sites, no banner.
-  const setToast = (t: { ok: boolean; text: string } | null) => t && toast.result(t)
+  const setToast = (v: { ok: boolean; text: string } | null) => v && toast.result(v)
   const [method, setMethod] = useState<PaymentChoice>(upiEnabled ? 'upi' : 'razorpay')
   const upi = useUpiPayment({ returnTo: ap('/admin/wallet'), returnPath: id => ap(`/admin/pay/upi/${id}/return`), apiBase: '/api/admin/financial/wallet/topup/upi' })
 
@@ -110,23 +116,23 @@ export default function WalletClient({
 
   async function topUp() {
     const amountInr = Number(amount)
-    if (!(amountInr > 0)) return setToast({ ok: false, text: 'Enter an amount greater than zero.' })
+    if (!(amountInr > 0)) return setToast({ ok: false, text: t('wallet.enterAmount') })
     if (upiEnabled && method === 'upi') {
       const started = await upi.start({ purpose: 'wallet_topup', amountInr })
-      if (!started) setToast({ ok: false, text: 'Could not start the UPI payment. Try again or use another method.' })
+      if (!started) setToast({ ok: false, text: t('wallet.upiStartFailed') })
       return
     }
     setBusy(true)
     setToast(null)
     try {
-      if (!(await loadRazorpayScript())) return setToast({ ok: false, text: 'Failed to load payment gateway.' })
+      if (!(await loadRazorpayScript())) return setToast({ ok: false, text: t('wallet.gatewayFailed') })
       const res = await fetch('/api/admin/financial/wallet/topup/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amountInr }),
       })
       const data = await res.json()
-      if (!res.ok) return setToast({ ok: false, text: data.error || 'Failed to start top-up' })
+      if (!res.ok) return setToast({ ok: false, text: data.error || t('wallet.startFailed') })
       const rzp = new (window as any).Razorpay({
         key: data.key_id,
         amount: data.amount,
@@ -146,9 +152,9 @@ export default function WalletClient({
             }),
           })
           if (!vres.ok) {
-            setToast({ ok: false, text: `Paid, but crediting failed. Payment ID: ${response.razorpay_payment_id}` })
+            setToast({ ok: false, text: t('wallet.creditFailed', { id: response.razorpay_payment_id }) })
           } else {
-            setToast({ ok: true, text: `Added ₹${amountInr.toLocaleString('en-IN')} to the wallet. The tax invoice is on its way to your email.` })
+            setToast({ ok: true, text: t('wallet.added', { amount: amountInr.toLocaleString('en-IN') }) })
             setAmount('')
             refresh()
           }
@@ -157,7 +163,7 @@ export default function WalletClient({
       })
       rzp.open()
     } catch {
-      setToast({ ok: false, text: 'Network error' })
+      setToast({ ok: false, text: t('wallet.networkError') })
     } finally {
       setBusy(false)
     }
@@ -168,14 +174,14 @@ export default function WalletClient({
   const low = !unlimited && balance < (wallet?.minBalance ?? 0)
 
   const when = (iso: string) =>
-    new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+    formatters.date(iso, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const cols: DataCol<LedgerEntry>[] = [
-    { key: 'date', label: 'When', sortParam: 'date', sortType: 'date', render: e => <span className="whitespace-nowrap text-foreground-secondary">{when(e.occurred_at)}</span> },
-    { key: 'cat', label: 'Category', sortParam: 'cat', render: e => <span className={badgeCls('muted')}>{catLabel(catOf(e))}</span> },
-    { key: 'what', label: 'What', render: e => <EntryWhat e={e} /> },
+    { key: 'date', label: t('wallet.col.when'), sortParam: 'date', sortType: 'date', render: e => <span className="whitespace-nowrap text-foreground-secondary">{when(e.occurred_at)}</span> },
+    { key: 'cat', label: t('wallet.col.category'), sortParam: 'cat', render: e => <span className={badgeCls('muted')}>{catLabel(catOf(e))}</span> },
+    { key: 'what', label: t('wallet.col.what'), render: e => <EntryWhat e={e} /> },
     {
       key: 'ref',
-      label: 'Reference',
+      label: t('wallet.col.reference'),
       sortParam: 'ref',
       hideBelow: 'md',
       render: e => (
@@ -188,7 +194,7 @@ export default function WalletClient({
     },
     {
       key: 'amount',
-      label: 'Amount',
+      label: t('wallet.col.amount'),
       num: true,
       sortParam: 'amount',
       render: e => {
@@ -206,37 +212,41 @@ export default function WalletClient({
   return (
     <PageBody>
       <PageHeader
-        title="Shipping Wallet"
-        description="Prepaid balance the platform debits for Delhivery charges (forward shipments, return pickups, corrections), messaging and AI."
+        title={t('wallet.title')}
+        description={t('wallet.description')}
       />
 
       <KpiGrid>
         <Kpi
-          label="Balance"
-          value={unlimited ? 'Unlimited' : inr(balance)}
-          sub={unlimited ? `net ${inr(balance)} · every charge is still recorded` : low ? `below minimum ${inr(wallet?.minBalance ?? 0)}` : `minimum ${inr(wallet?.minBalance ?? 0)}`}
+          label={t('wallet.balance')}
+          value={unlimited ? t('wallet.unlimited') : inr(balance)}
+          sub={unlimited ? t('wallet.netRecorded', { amount: inr(balance) }) : low ? t('wallet.belowMinimum', { amount: inr(wallet?.minBalance ?? 0) }) : t('wallet.minimum', { amount: inr(wallet?.minBalance ?? 0) })}
           highlight
         />
-        <Kpi label={filters ? 'Credits (filtered)' : 'Credits'} value={inr(ledger.credit)} sub="recharges + credits" />
-        <Kpi label={filters ? 'Debits (filtered)' : 'Debits'} value={inr(ledger.debit)} sub="shipping + charges" />
+        <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
+        <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
       </KpiGrid>
 
-      {low && <Banner ok={false}>Balance is below the minimum. Shipments may be blocked.</Banner>}
+      {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
 
       {canWrite && !unlimited && (
-        <Card title="Top up">
+        <Card title={t('wallet.topUp')}>
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-40">
-              <FormField label="Amount (₹)" htmlFor="wallet-topup">
+              <FormField label={t('wallet.amountInr')} htmlFor="wallet-topup">
                 <input id="wallet-topup" type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="2000" className={fieldInputCls} />
               </FormField>
             </div>
-            <FormButton type="button" onClick={topUp} pending={busy || upi.busy} pendingLabel="Processing…">
-              Top up
+            <FormButton type="button" onClick={topUp} pending={busy || upi.busy} pendingLabel={t('wallet.processing')}>
+              {t('wallet.topUp')}
             </FormButton>
             {Number(amount) > 0 && (
               <span className="pb-1.5 text-xs tabular-nums text-foreground-muted">
-                ₹{Number(amount).toLocaleString('en-IN')} credit + ₹{topupAmounts(Number(amount)).gst.toLocaleString('en-IN')} GST (18%) = pay ₹{topupAmounts(Number(amount)).total.toLocaleString('en-IN')} · tax invoice emailed
+                {t('wallet.preview', {
+                  amount: Number(amount).toLocaleString('en-IN'),
+                  gst: topupAmounts(Number(amount)).gst.toLocaleString('en-IN'),
+                  total: topupAmounts(Number(amount)).total.toLocaleString('en-IN'),
+                })}
               </span>
             )}
           </div>
@@ -251,9 +261,9 @@ export default function WalletClient({
 
       {aiSpend.length > 0 && <AiSpendSection rows={aiSpend} days={aiSpendDays} />}
 
-      <Card title="Ledger" flush>
+      <Card title={t('wallet.ledger')} flush>
         <div className="px-4 pb-4 sm:px-5">
-          <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun="Entries" exportable />
+          <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun={t('wallet.entriesTitle')} exportable />
         </div>
         <DataTable<LedgerEntry>
           bare
@@ -263,11 +273,11 @@ export default function WalletClient({
           total={ledger.total}
           page={1}
           pageSize={ledger.pageSize}
-          noun="entries"
+          noun={t('wallet.entries')}
           cols={cols}
           rowKey={e => e.id}
           exportKey="wallet"
-          empty="No matching entries."
+          empty={t('wallet.noEntries')}
           mobileCard={e => {
             const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
             return (
@@ -307,21 +317,22 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
 }
 
 function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
+  const t = useTranslations('admin.commerce')
   const total = rows.reduce((a, r) => a + r.spent, 0)
   const unpaid = rows.reduce((a, r) => a + r.unpaid, 0)
   const cols: DataCol<AiSpendRow>[] = [
-    { key: 'feature', label: 'Feature', sort: r => aiFeatureLabel(r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureLabel(r.feature)}{r.paidBy && <span className={`ml-2 ${badgeCls('green')}`}>Free (paid by {r.paidBy})</span>}</span> },
-    { key: 'calls', label: 'Calls', num: true, sort: r => r.calls, render: r => <span className="text-foreground-secondary">{r.calls.toLocaleString('en-IN')}</span> },
-    { key: 'spent', label: 'Spent', num: true, sort: r => r.spent, render: r => <span className="font-semibold text-foreground">{inr(r.spent)}</span> },
+    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureLabel(r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureLabel(r.feature)}{r.paidBy && <span className={`ml-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
+    { key: 'calls', label: t('wallet.col.calls'), num: true, sort: r => r.calls, render: r => <span className="text-foreground-secondary">{r.calls.toLocaleString('en-IN')}</span> },
+    { key: 'spent', label: t('wallet.col.spent'), num: true, sort: r => r.spent, render: r => <span className="font-semibold text-foreground">{inr(r.spent)}</span> },
   ]
   return (
     <Card
-      title={`AI spend, last ${days} days`}
+      title={t('wallet.aiSpendTitle', { days })}
       flush
       action={
         <p className="text-sm tabular-nums text-foreground-secondary">
           {inr(total)}
-          {unpaid > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{unpaid} unpaid calls</span>}
+          {unpaid > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{t('wallet.unpaidCalls', { count: unpaid })}</span>}
         </p>
       }
     >

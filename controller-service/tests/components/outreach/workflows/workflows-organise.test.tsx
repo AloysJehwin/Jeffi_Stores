@@ -48,7 +48,7 @@ afterEach(() => {
 })
 
 const wf = (o: object = {}) => ({
-  id: 'w1', tenant_id: null, slug: 'one', name: 'Intro to leads', description: null, audience: 'lead', scope: 'outreach', status: 'paused', published: true, created_by: null,
+  id: 'w1', tenant_id: null, slug: 'one', name: 'Intro to leads', description: null, scope: 'outreach', status: 'paused', published: true, created_by: null,
   created_at: '', updated_at: '', archived_at: null, trigger: 'trigger.list', runs: {}, tags: [], folder: null, ...o,
 })
 const facets = { tags: ['sales', 'whatsapp'], folders: ['Q1'] }
@@ -151,7 +151,6 @@ describe('creating from a template', () => {
     key: 'hot-lead-routing',
     name: 'Hot lead routing',
     description: 'Scores a lead',
-    audience: 'lead',
     category: 'Sales',
     trigger: 'trigger.manual',
     requirements: [{ kind: 'agent', name: 'lead-qualifier' }],
@@ -168,8 +167,9 @@ describe('creating from a template', () => {
     routes = setupRoutes()
     render(<WorkflowsClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'New workflow' }))
-    fireEvent.click(await screen.findByRole('radio', { name: /Hot lead routing/ }))
-    expect(screen.getByText('Sales')).toBeTruthy()
+    const card = await screen.findByRole('radio', { name: /Hot lead routing/ })
+    fireEvent.click(card)
+    expect(within(card).getByText('Sales')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Workflow name'), { target: { value: 'My routing' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create workflow' }))
     expect(await screen.findByTestId('template-setup')).toBeTruthy()

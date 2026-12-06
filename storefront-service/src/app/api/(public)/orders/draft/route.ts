@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
+import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
@@ -20,6 +22,7 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { shopperMessage } from '@storefront/lib/shopper-messages'
 
 const DraftSchema = z.object({
   addressId: zUuid,
@@ -33,8 +36,9 @@ const DraftSchema = z.object({
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
+  const t = await getTranslations('checkout')
   const authUser = await authenticateUser(req)
-  if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!authUser) return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
 
   const body = await req.json().catch(() => ({}))
   const parsed = parseBody(DraftSchema, body)
@@ -43,10 +47,10 @@ export async function POST(req: NextRequest) {
   let resolvedIntent: Awaited<ReturnType<typeof verifyIntent>> = null
   if (parsed.data.intent) {
     resolvedIntent = await verifyIntent(parsed.data.intent)
-    if (!resolvedIntent) return NextResponse.json({ error: 'Invalid or expired intent' }, { status: 400 })
+    if (!resolvedIntent) return NextResponse.json({ error: t('errors.checkout.invalidIntent') }, { status: 400 })
     mode = resolvedIntent.mode === 'cart' ? 'cart' : 'buyNow'
     if (resolvedIntent.mode === 'cart' && resolvedIntent.userId !== authUser.userId) {
-      return NextResponse.json({ error: 'Intent does not belong to this user' }, { status: 403 })
+      return NextResponse.json({ error: t('errors.checkout.intentNotYours') }, { status: 403 })
     }
   }
   const addressId = parsed.data.addressId
@@ -54,16 +58,16 @@ export async function POST(req: NextRequest) {
   const isCod = false
   const notes = parsed.data.notes ? parsed.data.notes.trim().slice(0, 1000) : null
 
-  if (!addressId) return NextResponse.json({ error: 'addressId is required' }, { status: 400 })
+  if (!addressId) return NextResponse.json({ error: t('errors.order.addressRequired') }, { status: 400 })
 
   const address = await loadAddress(authUser.userId, addressId)
-  if (!address) return NextResponse.json({ error: 'Address not found' }, { status: 404 })
+  if (!address) return NextResponse.json({ error: t('errors.order.addressNotFound') }, { status: 404 })
 
   const existing = await findExistingUnpaidRazorpayOrder(authUser.userId)
   if (existing) {
     return NextResponse.json(
       {
-        error: 'You have an unpaid order. Please complete or cancel it before placing a new one.',
+        error: t('errors.order.unpaid'),
         existingOrderId: existing.id,
         existingOrderNumber: existing.order_number,
       },
@@ -84,7 +88,7 @@ export async function POST(req: NextRequest) {
 
   if (mode === 'cart') {
     const cart = await loadActiveCart(authUser.userId)
-    if (cart.length === 0) return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
+    if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     subtotal = cartSubtotal(cart, gstEnabled)
     cartHash = hashCartItems(cartItemsForHash(cart))
     cartItemIds = cart.map(c => `${c.product_id}:${c.variant_id || ''}:${c.sub_variant_id || ''}:${c.buy_mode}`)
@@ -130,7 +134,7 @@ export async function POST(req: NextRequest) {
     } else {
       const item = body.item
       if (!item || !item.productId || !item.qty) {
-        return NextResponse.json({ error: 'Item details are required for buy now' }, { status: 400 })
+        return NextResponse.json({ error: t('errors.order.itemRequiredBuyNow') }, { status: 400 })
       }
       resolveInput = {
         productId: String(item.productId),
@@ -142,7 +146,7 @@ export async function POST(req: NextRequest) {
       }
     }
     const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
-    if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: 400 })
+    if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
     subtotal = round2(resolved.item.price * resolved.item.qty)
     buyNowItem = resolved.item
     if (!resolved.item.isDigital) {
@@ -184,7 +188,8 @@ export async function POST(req: NextRequest) {
 
   const minOrder = await getMinOrderAmount()
   if (minOrder > 0 && subtotal < minOrder) {
-    return NextResponse.json({ error: `Minimum order value is ₹${minOrder}` }, { status: 400 })
+    const amount = formatMoney(minOrder, { fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
+    return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
   }
 
   let appliedDiscount = 0

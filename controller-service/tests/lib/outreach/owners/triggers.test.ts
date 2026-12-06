@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ cp: vi.fn(), op: vi.fn(), startRun: vi.fn(), upsert: vi.fn() }))
+const h = vi.hoisted(() => ({ cp: vi.fn(), op: vi.fn(), startRun: vi.fn(), upsert: vi.fn(), tenant: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: h.cp }) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.op }) }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: h.startRun }))
-vi.mock('@controller/lib/outreach/owners/contacts', () => ({ upsertOwnerContact: h.upsert }))
+vi.mock('@controller/lib/outreach/owners/contacts', () => ({ upsertOwnerContact: h.upsert, findTenant: h.tenant }))
 
 import {
-  COOLDOWN_DAYS, daysFor, findOwnerEventCandidates, istDay, sourceRefFor, startOwnerEventRuns,
+  COOLDOWN_DAYS, daysFor, findOwnerEventCandidates, istDay, ownerEventData, sourceRefFor, startOwnerEventRuns,
 } from '@controller/lib/outreach/owners/triggers'
 import { OWNER_TRIGGER_EVENTS } from '@controller/lib/outreach/workflows/node-manifest'
 
@@ -36,7 +36,8 @@ function outreachAnswers(workflows: unknown[], recent: Record<string, string[]> 
 beforeEach(() => {
   vi.clearAllMocks()
   h.cp.mockResolvedValue({ rows: [] })
-  h.upsert.mockImplementation(async ({ tenantId }: { tenantId: string }) => ({ ok: true, contact: { id: `contact-${tenantId}` } }))
+  h.upsert.mockImplementation(async ({ tenantId }: { tenantId: string }) => ({ ok: true, contact: { id: `contact-${tenantId}`, phone: '+919876543210', owner_name: 'Asha' } }))
+  h.tenant.mockImplementation(async (id: string) => ({ id, name: `Store ${id.slice(0, 2)}`, slug: `store-${id.slice(0, 2)}` }))
   h.startRun.mockImplementation(async () => ({ run: { id: 'r' } }))
 })
 
@@ -139,6 +140,24 @@ describe('findOwnerEventCandidates: selection', () => {
   })
 })
 
+describe('ownerEventData', () => {
+  const cand = (data: Record<string, unknown>) => ({ tenantId: T1, ownerId: O1, storeName: 'Store 11', data })
+  const contact = { phone: '+919876543210', owner_name: null }
+
+  it('emits plain input fields, days_left from the event and amount from the balance', () => {
+    expect(ownerEventData('trial.ending', cand({ days_left: 2, trial_ends_at: 'x' }), contact, null)).toMatchObject({ phone: '+919876543210', owner_name: null, store_name: 'Store 11', store_slug: null, tenant_id: T1, days_left: 2, trial_ends_at: 'x' })
+    const w = ownerEventData('wallet.low', cand({ balance: 5 }), contact, 'acme')
+    expect(w).toMatchObject({ amount: 5, store_slug: 'acme' })
+    expect(w).not.toHaveProperty('days_left')
+  })
+
+  it('every field of the fixed owner schema is a key a run can carry', async () => {
+    const { eventInputs } = await import('@controller/lib/outreach/workflows/trigger-inputs')
+    const data = ownerEventData('trial.ending', cand({ days_left: 1, balance: 2 }), contact, 's')
+    for (const i of eventInputs('trial.ending')) expect(data).toHaveProperty(i.name)
+  })
+})
+
 describe('startOwnerEventRuns', () => {
   it('starts a run per store with the owner contact, a day-scoped source ref and the trigger data', async () => {
     outreachAnswers([wfRow('w1', 'wallet.low')])
@@ -152,16 +171,20 @@ describe('startOwnerEventRuns', () => {
       subject: { type: 'contact', id: `contact-${T1}` },
       source: 'event',
       sourceRef: `owner:wallet.low:${T1}:2026-12-02`,
-      triggerData: { event: 'wallet.low', tenant: T1, owner: O1, store: 'Store 11', balance: 10, min_balance: 100 },
+      triggerData: {
+        event: 'wallet.low', balance: 10, min_balance: 100,
+        phone: '+919876543210', owner_name: 'Asha', store_name: 'Store 11', store_slug: 'store-11', tenant_id: T1, amount: 10,
+        tenant: T1, owner: O1, store: 'Store 11',
+      },
       advance: true,
     })
   })
 
-  it('only reads active owner workflows with an owner event and takes the days from the trigger', async () => {
+  it('only reads active workflows with an owner event and takes the days from the trigger', async () => {
     outreachAnswers([wfRow('w1', 'trial.ending', { days: 5 }), wfRow('w2', 'order.delivered'), { id: 'w3', slug: 'manual', version_graph: { nodes: [{ id: 's', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }], edges: [] } }])
     const sum = await startOwnerEventRuns(NOW)
     expect(sum.workflows).toBe(1)
-    expect(h.op.mock.calls[0][0]).toContain("w.audience = 'owner'")
+    expect(h.op.mock.calls[0][0]).not.toContain('audience')
     expect(h.op.mock.calls[0][0]).toContain("w.status = 'active'")
     expect(h.cp.mock.calls[0][1][1]).toEqual(new Date('2026-12-07T10:00:00Z'))
   })

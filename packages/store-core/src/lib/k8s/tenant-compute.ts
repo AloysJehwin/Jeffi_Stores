@@ -1,6 +1,7 @@
 import 'server-only'
 import crypto from 'node:crypto'
 import { apply, get, list, listAll, patchMerge, remove, type K8sObject } from './client'
+import { TELEMETRY_CONFIG } from './baseline'
 import {
   renderTenantWorkload,
   tenantAppName,
@@ -435,7 +436,7 @@ export async function reclaimEmptyPoolNodes(terminate: (id: string) => Promise<v
   return out
 }
 
-/** Copy platform-provided Secrets/ConfigMaps a tenant namespace needs (pull secret, RDS CA). */
+/** Copy platform-provided Secrets/ConfigMaps a tenant namespace needs (pull secret, RDS CA, telemetry). */
 async function seedNamespace(ns: string) {
   const regcred = await get<any>('Secret', 'regcred', PLATFORM_NS)
   if (regcred) {
@@ -450,6 +451,9 @@ async function seedNamespace(ns: string) {
   const rdsCa = await get<any>('ConfigMap', 'rds-ca', PLATFORM_NS)
   if (rdsCa)
     await apply({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'rds-ca', namespace: ns }, data: rdsCa.data })
+  const telemetry = await get<any>('ConfigMap', TELEMETRY_CONFIG, PLATFORM_NS)
+  if (telemetry)
+    await apply({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: TELEMETRY_CONFIG, namespace: ns }, data: telemetry.data })
   if (!(await get('Secret', 'redis', ns))) {
     await apply({
       apiVersion: 'v1',
@@ -529,6 +533,8 @@ export async function applyTenantWorkload(
     images: { ...(await releaseImages()), ...(running && { controller: running }), ...input.images },
     storeSecret: input.storeSecret ?? process.env.STORE_SECRET_ID,
     platform,
+    nodeDbBaseline: input.nodeDbBaseline ?? process.env.TENANT_NODE_DB_BASELINE === 'true',
+    readOnlyRootFs: input.readOnlyRootFs ?? process.env.TENANT_READONLY_ROOTFS === 'true',
   })
   if (!running && !input.images?.controller && objs.some(o => o.kind === 'Deployment' && o.metadata.name === app))
     throw new Error(`${input.slug} runs no all-in-one app to keep; it can only run its own services`)

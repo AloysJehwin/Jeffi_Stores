@@ -3,38 +3,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ExternalLink, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
-import { api, Badge, when } from '@/components/admin/kit/core'
+import { useTranslations } from 'next-intl'
+import { api, Badge } from '@/components/admin/kit/core'
 import { TextInput } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import DatePicker from '@/components/ui/DatePicker'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RUN_SOURCES, RUN_STATUSES } from '@controller/lib/outreach/workflows/types'
+import { withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import { RUN_STATUS_TONE, runPath, WF_API, type RunSearchRow, type WorkflowItem } from '../workflows/types'
 import BulkBar from './BulkBar'
 import TopFailures from './TopFailures'
+import { useRunText } from './run-text'
 
 const PAGE = 50
-const TEST_OPTIONS = [{ value: '', label: 'Test and production' }, { value: '1', label: 'Test only' }, { value: '0', label: 'Production only' }]
-const DRY_OPTIONS = [{ value: '', label: 'Dry and real' }, { value: '1', label: 'Dry only' }, { value: '0', label: 'Real only' }]
+// `label` is a key under runs.search.
+// i18n-keys: controller.workflows.runs.search.*
+const TEST_OPTIONS = [{ value: '', label: 'testAndProduction' }, { value: '1', label: 'testOnly' }, { value: '0', label: 'productionOnly' }]
+const DRY_OPTIONS = [{ value: '', label: 'dryAndReal' }, { value: '1', label: 'dryOnly' }, { value: '0', label: 'realOnly' }]
 const MAX_META_COLUMNS = 4
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
-const duration = (r: RunSearchRow) => {
-  const end = r.finished_at ? new Date(r.finished_at).getTime() : null
-  if (end === null) return '-'
-  const s = Math.max(0, Math.round((end - new Date(r.started_at).getTime()) / 1000))
-  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
-}
-const ago = (iso: string) => {
-  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
-  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`
-}
 const startOfDay = (d: string) => new Date(`${d}T00:00:00`).toISOString()
 const endOfDay = (d: string) => new Date(`${d}T23:59:59.999`).toISOString()
 
 /** The Runs tab: every run of every workflow, filterable, newest first, loaded by cursor. */
 export default function RunsSearchClient({ executionId: execFromUrl }: { executionId?: string } = {}) {
+  const tr = useTranslations('controller.workflows.runs')
+  const rt = useRunText()
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([])
   const [workflowId, setWorkflowId] = useState('')
   const [wfText, setWfText] = useState('')
@@ -107,11 +102,11 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
     const id = ++seq.current
     const { ok, data } = await api<{ runs: RunSearchRow[] }>(query())
     if (id !== seq.current) return
-    if (!ok) return setError(data.error || 'Could not load the runs')
+    if (!ok) return setError(data.error || tr('loadFailed'))
     setError(null)
     setRows(data.runs)
     setMore(data.runs.length >= PAGE)
-  }, [query])
+  }, [query, tr])
   useEffect(() => {
     setRows(null)
     load()
@@ -125,7 +120,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
     const { ok, data } = await api<{ runs: RunSearchRow[] }>(query(last.started_at))
     setLoadingMore(false)
     if (id !== seq.current) return
-    if (!ok) return setError(data.error || 'Could not load more runs')
+    if (!ok) return setError(data.error || tr('search.loadMoreFailed'))
     setRows(r => [...(r ?? []), ...data.runs])
     setMore(data.runs.length >= PAGE)
   }
@@ -142,8 +137,33 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
     setWfOpen(false)
   }
 
+  const duration = (r: RunSearchRow) => {
+    const end = r.finished_at ? new Date(r.finished_at).getTime() : null
+    if (end === null) return '-'
+    const s = Math.max(0, Math.round((end - new Date(r.started_at).getTime()) / 1000))
+    if (s < 60) return tr('duration.seconds', { seconds: s })
+    return s < 3600 ? tr('duration.minutes', { minutes: Math.floor(s / 60), seconds: s % 60 }) : tr('duration.hours', { hours: Math.floor(s / 3600), minutes: Math.floor((s % 3600) / 60) })
+  }
+  const ago = (iso: string) => {
+    const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
+    if (s < 60) return tr('ago.justNow')
+    return s < 3600 ? tr('ago.minutes', { count: Math.floor(s / 60) }) : s < 86400 ? tr('ago.hours', { count: Math.floor(s / 3600) }) : tr('ago.days', { count: Math.floor(s / 86400) })
+  }
+  const headers: { key: string; label: string; right?: boolean }[] = [
+    { key: 'started', label: tr('columns.started') },
+    { key: 'workflow', label: tr('columns.workflow') },
+    { key: 'subject', label: tr('columns.subject') },
+    { key: 'status', label: tr('columns.status') },
+    { key: 'outcome', label: tr('columns.outcomeError') },
+    ...metaKeys.map(k => ({ key: `meta.${k}`, label: k })),
+    { key: 'source', label: tr('columns.source') },
+    { key: 'steps', label: tr('columns.steps'), right: true },
+    { key: 'duration', label: tr('columns.duration'), right: true },
+    { key: 'actions', label: '' },
+  ]
+
   return (
-    <Card title="Runs" hint="Every run of every workflow, newest first." action={<span className="flex items-center gap-1"><IconButton icon={TriangleAlert} label={showFailures ? 'Hide top failures' : 'Top failures'} onClick={() => setShowFailures(v => !v)} /><IconButton icon={RefreshCw} label="Refresh runs" onClick={load} /></span>}>
+    <Card title={tr('title')} hint={tr('search.hint')} action={<span className="flex items-center gap-1"><IconButton icon={TriangleAlert} label={showFailures ? tr('search.hideTopFailures') : tr('search.topFailures')} onClick={() => setShowFailures(v => !v)} /><IconButton icon={RefreshCw} label={tr('refresh')} onClick={load} /></span>}>
       {showFailures && (
         <TopFailures
           onFilter={g => {
@@ -157,9 +177,9 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <div className="relative w-56">
           <TextInput
-            aria-label="Workflow"
+            aria-label={tr('search.workflowAria')}
             className="pr-8"
-            placeholder="All workflows"
+            placeholder={tr('search.allWorkflows')}
             value={wfText}
             onFocus={() => setWfOpen(true)}
             onBlur={() => setTimeout(() => setWfOpen(false), 150)}
@@ -170,7 +190,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
             }}
           />
           {(wfText || workflowId) && (
-            <button type="button" aria-label="Clear workflow" className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground" onMouseDown={e => e.preventDefault()} onClick={() => pick(null)}>
+            <button type="button" aria-label={tr('search.clearWorkflow')} className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground" onMouseDown={e => e.preventDefault()} onClick={() => pick(null)}>
               <X className="h-4 w-4" />
             </button>
           )}
@@ -183,36 +203,36 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
                   </li>
                 ))
               ) : (
-                <li className="px-3 py-1.5 text-sm text-foreground-muted">No workflow matches</li>
+                <li className="px-3 py-1.5 text-sm text-foreground-muted">{tr('search.noWorkflowMatches')}</li>
               )}
             </ul>
           )}
         </div>
-        <AdminSelect ariaLabel="Status" className="w-36" value={status} onChange={setStatus} options={[{ value: '', label: 'All statuses' }, ...RUN_STATUSES.map(s => ({ value: s, label: cap(s) }))]} />
-        <AdminSelect ariaLabel="Source" className="w-36" value={source} onChange={setSource} options={[{ value: '', label: 'All sources' }, ...RUN_SOURCES.map(s => ({ value: s, label: cap(s) }))]} />
-        <AdminSelect ariaLabel="Test" className="w-44" value={test} onChange={setTest} options={TEST_OPTIONS} />
-        <DatePicker aria-label="From" placeholder="From" className="w-40" clearable value={from} max={to || undefined} onChange={setFrom} />
-        <DatePicker aria-label="To" placeholder="To" className="w-40" clearable value={to} min={from || undefined} onChange={setTo} />
-        <AdminSelect ariaLabel="Dry" className="w-36" value={dry} onChange={setDry} options={DRY_OPTIONS} />
-        <TextInput aria-label="Tag" className="w-32" placeholder="Tag" value={tag} onChange={e => setTag(e.target.value)} />
-        <TextInput aria-label="Node reached" className="w-36" placeholder="Node id reached" value={node} onChange={e => setNode(e.target.value)} />
-        <TextInput aria-label="Run data" className="w-40" placeholder="meta key=value" value={metaText} onChange={e => setMetaText(e.target.value)} />
+        <AdminSelect ariaLabel={tr('search.statusAria')} className="w-36" value={status} onChange={setStatus} options={[{ value: '', label: tr('search.allStatuses') }, ...RUN_STATUSES.map(s => ({ value: s, label: rt.statusName(s) }))]} />
+        <AdminSelect ariaLabel={tr('search.sourceAria')} className="w-36" value={source} onChange={setSource} options={[{ value: '', label: tr('search.allSources') }, ...RUN_SOURCES.map(s => ({ value: s, label: rt.sourceName(s) }))]} />
+        <AdminSelect ariaLabel={tr('search.testAria')} className="w-44" value={test} onChange={setTest} options={TEST_OPTIONS.map(o => ({ value: o.value, label: tr(`search.${o.label}`) }))} />
+        <DatePicker aria-label={tr('search.from')} placeholder={tr('search.from')} className="w-40" clearable value={from} max={to || undefined} onChange={setFrom} />
+        <DatePicker aria-label={tr('search.to')} placeholder={tr('search.to')} className="w-40" clearable value={to} min={from || undefined} onChange={setTo} />
+        <AdminSelect ariaLabel={tr('search.dryAria')} className="w-36" value={dry} onChange={setDry} options={DRY_OPTIONS.map(o => ({ value: o.value, label: tr(`search.${o.label}`) }))} />
+        <TextInput aria-label={tr('search.tag')} className="w-32" placeholder={tr('search.tag')} value={tag} onChange={e => setTag(e.target.value)} />
+        <TextInput aria-label={tr('search.nodeReachedAria')} className="w-36" placeholder={tr('search.nodeReachedPlaceholder')} value={node} onChange={e => setNode(e.target.value)} />
+        <TextInput aria-label={tr('search.runDataAria')} className="w-40" placeholder={tr('search.runDataPlaceholder')} value={metaText} onChange={e => setMetaText(e.target.value)} />
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <TextInput aria-label="Search runs" className="pl-8" placeholder="Name, last digits, run id, error" value={qText} onChange={e => setQText(e.target.value)} />
+          <TextInput aria-label={tr('search.searchAria')} className="pl-8" placeholder={tr('search.searchPlaceholder')} value={qText} onChange={e => setQText(e.target.value)} />
         </div>
       </div>
 
       {executionId && (
         <p className="mb-2 text-sm text-foreground-muted">
-          Runs of execution <span className="font-mono">{executionId.slice(0, 8)}</span>{' '}
-          <button type="button" className="underline" onClick={() => setExecutionId('')}>clear</button>
+          {tr.rich('search.ofExecution', { id: executionId.slice(0, 8), mono: c => <span className="font-mono">{c}</span> })}{' '}
+          <button type="button" className="underline" onClick={() => setExecutionId('')}>{tr('search.clear')}</button>
         </p>
       )}
       {fail && (
         <p className="mb-2 text-sm text-foreground-muted">
-          Failed at <span className="font-mono">{fail.node}</span> with {fail.code}{' '}
-          <button type="button" className="underline" onClick={() => setFail(null)}>clear</button>
+          {tr.rich('search.failedAt', { node: fail.node, code: fail.code, mono: c => <span className="font-mono">{c}</span> })}{' '}
+          <button type="button" className="underline" onClick={() => setFail(null)}>{tr('search.clear')}</button>
         </p>
       )}
       <div className="mb-3"><BulkBar filters={filters} meta={meta} /></div>
@@ -222,31 +242,31 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
       ) : !rows ? (
         <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
       ) : !rows.length ? (
-        <p className="py-6 text-center text-sm text-foreground-muted">No runs match these filters.</p>
+        <p className="py-6 text-center text-sm text-foreground-muted">{tr('search.noMatch')}</p>
       ) : (
         <div className="min-w-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
-                  {['Started', 'Workflow', 'Subject', 'Status', 'Outcome / error', ...metaKeys, 'Source', 'Steps', 'Duration', ''].map(h => (
-                    <th key={h} className={`whitespace-nowrap px-2 py-2 font-medium ${h === 'Steps' || h === 'Duration' ? 'text-right' : ''}`}>{h}</th>
+                  {headers.map(h => (
+                    <th key={h.key} className={`whitespace-nowrap px-2 py-2 font-medium ${h.right ? 'text-right' : ''}`}>{h.label}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map(r => (
                   <tr key={r.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary">
-                    <td className="whitespace-nowrap px-2 py-2" title={when(r.started_at)}>
+                    <td className="whitespace-nowrap px-2 py-2" title={rt.when(r.started_at)}>
                       <Link href={runPath(r.id)} className="text-foreground hover:underline">{ago(r.started_at)}</Link>
                     </td>
                     <td className="px-2 py-2">{r.workflow_name}</td>
-                    <td className="whitespace-nowrap px-2 py-2">{[r.contact?.name ?? r.subject?.label, r.contact?.phone].filter(Boolean).join(' · ') || '-'}</td>
+                    <td className="whitespace-nowrap px-2 py-2">{withPhone(r.contact?.name ?? r.subject?.label, r.contact?.phone) || '-'}</td>
                     <td className="whitespace-nowrap px-2 py-2">
                       <span className="inline-flex gap-1">
-                        <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{r.status}</Badge>
-                        {r.is_test && <Badge tone="amber">Test</Badge>}
-                        {r.is_dry && <Badge tone="amber">Dry</Badge>}
+                        <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{rt.status(r.status)}</Badge>
+                        {r.is_test && <Badge tone="amber">{tr('test')}</Badge>}
+                        {r.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
                         {r.annotation?.tags?.map(t => <Badge key={t} tone="blue">{t}</Badge>)}
                       </span>
                     </td>
@@ -254,10 +274,10 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
                       {r.error ? <span className="text-red-600 dark:text-red-400">{r.error}</span> : r.outcome ?? '-'}
                     </td>
                     {metaKeys.map(k => <td key={k} className="max-w-40 truncate px-2 py-2" title={r.meta?.[k]}>{r.meta?.[k] ?? '-'}</td>)}
-                    <td className="whitespace-nowrap px-2 py-2">{r.source}</td>
+                    <td className="whitespace-nowrap px-2 py-2">{rt.source(r.source)}</td>
                     <td className="px-2 py-2 text-right tabular-nums">{r.steps}</td>
                     <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{duration(r)}</td>
-                    <td className="px-2 py-2 text-right"><IconButton icon={ExternalLink} label="Open run" size="sm" href={runPath(r.id)} /></td>
+                    <td className="px-2 py-2 text-right"><IconButton icon={ExternalLink} label={tr('openRun')} href={runPath(r.id)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -266,7 +286,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
           {more && (
             <div className="mt-3 flex justify-center">
               <button type="button" className="inline-flex h-control items-center rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50" disabled={loadingMore} onClick={loadMore}>
-                {loadingMore ? 'Loading…' : 'Load more'}
+                {loadingMore ? tr('search.loading') : tr('search.loadMore')}
               </button>
             </div>
           )}

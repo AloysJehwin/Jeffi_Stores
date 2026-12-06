@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { cache } from 'react'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { LISTING_PAGE_SIZE, buildListingModel, getListingProducts } from '@/lib/catalog/listing-model'
 import { loadPartsPage } from '@/components/visitor/site/code/parts/taxonomy/site-page'
@@ -30,11 +31,14 @@ const getCategoryBySlug = cache(async (slug: string) =>
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const category = await getCategoryBySlug(slug)
-  if (!category) return { title: 'Category Not Found' }
+  const t = await getTranslations('storefront.categories')
+  if (!category) return { title: t('notFound') }
   return listingMetadata({
     title: category.meta_title || category.name,
     description: category.meta_description || category.description,
-    fallbackDescription: `Shop ${category.name}${category.parent_name ? ` in ${category.parent_name}` : ''}.`,
+    fallbackDescription: category.parent_name
+      ? t('shopIn', { name: category.name, parent: category.parent_name })
+      : t('shop', { name: category.name }),
     path: `/categories/${category.slug}`,
     image: category.hero_image_desktop || category.image_url,
     noindex: category.seo_noindex === true,
@@ -67,9 +71,11 @@ export default async function CategoryDetailPage({
   }
 
   const [subcategories, faqs] = await Promise.all([getSubcategories(category.id), listCategoryFaqs(category.id)])
+  const t = await getTranslations('storefront.categories')
+  const tl = await getTranslations('storefront.listing')
   const crumbs = [
-    { name: 'Home', path: '/' },
-    { name: 'Categories', path: '/categories' },
+    { name: tl('home'), path: '/' },
+    { name: t('breadcrumb'), path: '/categories' },
     ...(category.parent_slug ? [{ name: category.parent_name, path: `/categories/${category.parent_slug}` }] : []),
     { name: category.name },
   ]
@@ -124,7 +130,7 @@ export default async function CategoryDetailPage({
 
   const subcategoryGrid = subcategories.length > 0 && !own('SubCategories') && (
             <div className="mb-8">
-              <h2 className="text-xl font-bold text-foreground mb-4">Subcategories</h2>
+              <h2 className="text-xl font-bold text-foreground mb-4">{t('subcategories')}</h2>
               <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-3">
                 {subcategories.map(subcategory => (
                   <Link
@@ -170,7 +176,7 @@ export default async function CategoryDetailPage({
           {/* Products */}
           <div>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-foreground">Products ({total})</h2>
+              <h2 className="text-xl font-bold text-foreground">{tl('productsHeading', { total })}</h2>
             </div>
 
             {products.length > 0 ? (
@@ -205,18 +211,16 @@ export default async function CategoryDetailPage({
                     />
                   </svg>
                   <h3 className="text-xl font-semibold text-foreground mb-2">
-                    {filtered ? 'No Products Found' : 'No Products Yet'}
+                    {filtered ? tl('noProductsFound') : tl('noProductsYet')}
                   </h3>
                   <p className="text-foreground-secondary mb-6">
-                    {filtered
-                      ? 'Nothing in this category matches these filters. Try adjusting them.'
-                      : "We're working on adding products to this category. Check back soon!"}
+                    {filtered ? t('nothingMatches') : t('comingSoon')}
                   </p>
                   <Link
                     href={filtered ? `/categories/${category.slug}` : '/products'}
                     className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
                   >
-                    {filtered ? 'Clear filters' : 'Browse All Products'}
+                    {filtered ? tl('clearFilters') : tl('browseAllProducts')}
                   </Link>
                 </div>
               </>
@@ -243,7 +247,7 @@ export default async function CategoryDetailPage({
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
           {!ownTrail && (
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm mb-4">
+          <nav aria-label={t('breadcrumbNav')} className="flex flex-wrap items-center gap-2 text-sm mb-4">
             {crumbs.map((crumb, i) => (
               <span key={crumb.path ?? crumb.name} className="flex items-center gap-2">
                 {i > 0 && <span className="text-foreground-muted">/</span>}

@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): every workflow node type, one tiny published workflow each (trigger -> node -> an End per exit),
-// started through a real test execution (createExecution, mode 'test', one row) and driven by the real engine
+// started through a real test execution (createExecution, mode 'test', one typed row of the trigger's declared inputs) and driven by the real engine
 // (advanceRun inside the execution, runDueWorkflows and emitWorkflowEvent for waits). Asserted: the run's status and
 // outcome, one step row per node with its exit, and the node's side effects in the DB.
 // Only boundaries are mocked: the AI gateway, the voice client, the mail sender and the https request behind http.request.
@@ -50,6 +50,14 @@ vi.mock('node:https', async orig => {
 
 const PROGRAM = 'showcase-offer'
 const TYPES = Object.keys(NODE_MANIFEST)
+/** The trigger's declared schema: the phone the run is about, and the plain fields the fixtures read (other row keys are kept as given). */
+const INPUTS = [
+  { name: 'phone', label: 'Phone', type: 'phone', required: true },
+  { name: 'business_name', type: 'text' },
+  { name: 'source', type: 'text' },
+  { name: 'name', type: 'text' },
+  { name: 'order', type: 'text' },
+]
 
 describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engine, mocked boundaries)', () => {
   let pool: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }
@@ -57,6 +65,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   let executions: typeof import('@controller/lib/outreach/workflows/executions')
   let runsMod: typeof import('@controller/lib/outreach/workflows/runs')
   let engine: typeof import('@controller/lib/outreach/workflows/engine')
+  let recipient: typeof import('@controller/lib/outreach/workflows/recipient')
 
   const suffix = crypto.randomBytes(3).toString('hex')
   const base = 9_800_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100
@@ -84,7 +93,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     const ports = nodePorts(n)
     const front = park ? [{ id: 'w', type: 'wait.reply', config: { timeoutMinutes: 60 }, position }] : []
     return {
-      nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, ...front, n, ...ports.map(p => endNode(`e_${p}`, `port:${p}`))],
+      nodes: [{ id: 't', type: 'trigger.manual', config: { subject: 'phone', inputs: INPUTS }, position }, ...front, n, ...ports.map(p => endNode(`e_${p}`, `port:${p}`))],
       edges: [
         ...(park ? [{ id: 'x0', from: 't', fromPort: 'out', to: 'w' }, { id: 'x1', from: 'w', fromPort: 'reply', to: 'n' }] : [{ id: 'x0', from: 't', fromPort: 'out', to: 'n' }]),
         ...ports.map(p => ({ id: `x_${p}`, from: 'n', fromPort: p, to: `e_${p}` })),
@@ -92,23 +101,24 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     }
   }
 
-  async function publish(name: string, graph: unknown, audience: 'lead' | 'shopper' = 'lead') {
-    const wf = await store.createWorkflow({ name: `wfe2e ${name} ${suffix}`, audience }, actor)
+  async function publish(name: string, graph: unknown) {
+    const wf = await store.createWorkflow({ name: `wfe2e ${name} ${suffix}` }, actor)
     made.workflows.push(wf.id)
     await store.updateDraft(wf.id, { graph }, actor)
     await store.publishWorkflow(wf.id, actor)
     return wf
   }
 
-  /** A lead who has consented to WhatsApp, with the 24-hour window open (what a reply would have done). */
+  /** The number's ledger row, with WhatsApp consent and the 24-hour window open (what a reply would have done); a program test number. */
   async function leadContact(phone: string, consent = true, window = true) {
-    const c = await runsMod.upsertWorkflowContact('lead', { phone, businessName: `E2E ${phone.slice(-4)}`, extra: { source: 'e2e' } })
+    const c = await recipient.upsertRecipient(phone, { display: { business_name: `E2E ${phone.slice(-4)}` }, overwrite: true })
     await q(`UPDATE outreach_contacts SET consent_whatsapp_at = CASE WHEN $2 THEN now() END, wa_window_expires_at = CASE WHEN $3 THEN now() + interval '20 hours' END WHERE id = $1`, [c.id, consent, window])
     await q(`UPDATE outreach_program_state SET test_numbers = array_append(test_numbers, $2) WHERE program = $1`, [PROGRAM, phone])
     return c
   }
 
   async function startTest(wfId: string, phone: string, row: Record<string, unknown> = {}) {
+    // Non-dry: the number is a program test number (leadContact), so the real gates run.
     const exec = await executions.createExecution({ workflowId: wfId, mode: 'test', source: { kind: 'rows', rows: [{ phone, business_name: `E2E ${phone.slice(-4)}`, source: 'e2e', ...row }] } }, actor)
     const runs = (await q(`SELECT id FROM workflow_runs WHERE execution_id = $1`, [exec.id])).rows
     expect(runs, 'a test execution of one row makes exactly one run').toHaveLength(1)
@@ -141,6 +151,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     executions = await import('@controller/lib/outreach/workflows/executions')
     runsMod = await import('@controller/lib/outreach/workflows/runs')
     engine = await import('@controller/lib/outreach/workflows/engine')
+    recipient = await import('@controller/lib/outreach/workflows/recipient')
     const skills = await import('@controller/lib/outreach/agent/skill/store')
     const builtin = await import('@controller/lib/outreach/agent/skill/builtin')
 
@@ -148,10 +159,10 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     programBefore = { enabled: ps.enabled, daily_cap: ps.daily_cap, concurrency: ps.concurrency, test_numbers: ps.test_numbers ?? [] }
     await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000 WHERE program = $1`, [PROGRAM])
 
-    // Two lead agents the agent nodes can use: the default Showcase skill under test names, with one input that is the phone.
+    // Two lead agents the agent nodes can use: the default Showcase skill under test names (call.place passes the phone itself).
     const src = builtin.BUILTIN_SKILLS.find(b => b.slug === 'showcase-offer')!
     for (const [key, tag] of [['a', 'a'], ['b', 'b']] as const) {
-      const content = src.content.replace('name: showcase-offer', `name: wfe2e-${tag}-${suffix}`).replace('default_language: en\n', 'default_language: en\ninputs:\n  customer_phone: { type: phone, required: true, role: contact }\n')
+      const content = src.content.replace('name: showcase-offer', `name: wfe2e-${tag}-${suffix}`)
       expect(content).not.toBe(src.content)
       const created = await skills.createSkill({ tenantId: null, program: PROGRAM, content, actor })
       made.skills.push(created.skill.id)
@@ -188,12 +199,11 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       const e2e = f.e2e
       const config = subst(f.config)
       const phone = nextPhone()
-      let contactId = ''
-      if ((e2e.audience ?? 'lead') === 'lead') contactId = (await leadContact(phone, e2e.contact?.consent ?? true, e2e.contact?.window ?? true)).id
+      const contactId = (await leadContact(phone, e2e.contact?.consent ?? true, e2e.contact?.window ?? true)).id
       h.ai = subst(e2e.ai ?? f.env?.ai ?? 'ok')
-      const wf = await publish(type, graphOf(type, config), e2e.audience ?? 'lead')
-      const { runId } = await startTest(wf.id, phone, e2e.audience === 'shopper' ? { name: 'Asha', business_name: undefined, source: undefined, ...e2e.row } : e2e.row)
-      if (!contactId) contactId = (await q(`SELECT subject_id FROM workflow_runs WHERE id = $1`, [runId])).rows[0].subject_id
+      const wf = await publish(type, graphOf(type, config))
+      const { runId } = await startTest(wf.id, phone, e2e.row)
+      if (!NODE_MANIFEST[type].trigger) expect((await runOf(runId)).subject_id, `${type}: the run is about the typed phone's ledger row`).toBe(contactId)
 
       let run = await runOf(runId)
       expect(e2e.status, `${type}: run status ${run.status} (error ${run.error})`).toContain(run.status)

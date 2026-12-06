@@ -1,16 +1,19 @@
 import { View } from 'react-native'
 import { Image } from 'expo-image'
+import { useTranslations } from 'use-intl'
 import { Button, Card, Checkbox, Divider, Heading, Label, Notice, Radio, SelectField, Text, TextField } from '../../ui'
-import { DAY, fmtQty, REASONS, thumbOf, type Order, type ReturnRequest } from './shared'
+import { DAY, fmtQty, returnReasons, thumbOf, type Order, type ReturnRequest } from './shared'
 
 /** The items of an open return or replacement request. */
 export function ReturnItems({ returnRequest }: { returnRequest: ReturnRequest }) {
+  const tr = useTranslations('mobile.returns')
   const items = returnRequest.items ?? []
+  const total = items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toLocaleString('en-IN')
   return (
     <Card>
-      <Heading>{returnRequest.type === 'replacement' ? 'Items Requested for Replacement' : 'Items Being Returned'}</Heading>
+      <Heading>{returnRequest.type === 'replacement' ? tr('itemsReplacement') : tr('itemsReturned')}</Heading>
       <Text className="mt-0.5 text-sm text-foreground-secondary">
-        ₹{items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toLocaleString('en-IN')} {returnRequest.type === 'refund' ? 'refund' : 'value'}
+        {returnRequest.type === 'refund' ? tr('totalRefund', { amount: total }) : tr('totalValue', { amount: total })}
       </Text>
       <View className="mt-3 overflow-hidden rounded-field bg-surface">
         {items.map((item, idx) => (
@@ -25,7 +28,7 @@ export function ReturnItems({ returnRequest }: { returnRequest: ReturnRequest })
               </View>
               <View className="ml-4 items-end">
                 <Text className="text-xs text-foreground-secondary">
-                  Qty {fmtQty(item.quantity)} × ₹{parseFloat(String(item.unit_price)).toLocaleString('en-IN')}
+                  {tr('line', { qty: fmtQty(item.quantity), price: parseFloat(String(item.unit_price)).toLocaleString('en-IN') })}
                 </Text>
                 <Text className="text-sm font-semibold text-foreground">₹{parseFloat(String(item.refund_amount)).toLocaleString('en-IN')}</Text>
               </View>
@@ -75,6 +78,8 @@ export function ReturnForm({
   onSubmit: () => void
   onCancel: () => void
 }) {
+  const tr = useTranslations('mobile.returns')
+  const common = useTranslations('common')
   return (
     <Card>
       <Heading className="mb-4">{title}</Heading>
@@ -86,16 +91,16 @@ export function ReturnForm({
       <View className="gap-4">
         {canRefund && canReplace && (
           <View>
-            <Label>What would you like?</Label>
+            <Label>{tr('form.whatLike')}</Label>
             <View accessibilityRole="radiogroup" className="flex-row gap-6">
               {(['refund', 'replacement'] as const).map(rt => (
-                <Radio key={rt} selected={returnType === rt} onSelect={() => onType(rt)} label={rt === 'refund' ? 'Refund' : 'Replacement'} />
+                <Radio key={rt} selected={returnType === rt} onSelect={() => onType(rt)} label={rt === 'refund' ? tr('form.refund') : tr('form.replacement')} />
               ))}
             </View>
           </View>
         )}
         <View>
-          <Label required>Select items to return</Label>
+          <Label required>{tr('form.selectItems')}</Label>
           <View className="overflow-hidden rounded-field bg-surface px-3">
             {order.items.map(item => {
               const eligible =
@@ -120,7 +125,7 @@ export function ReturnForm({
                         </Text>
                       )}
                       <Text className="text-xs text-foreground-muted">
-                        Qty: {fmtQty(item.quantity)} · ₹{item.unitPrice.toFixed(0)}
+                        {tr('form.itemMeta', { qty: fmtQty(item.quantity), price: item.unitPrice.toFixed(0) })}
                       </Text>
                     </View>
                   </View>
@@ -129,22 +134,22 @@ export function ReturnForm({
             })}
           </View>
         </View>
-        <SelectField label="Reason" value={reason} placeholder="Select a reason…" options={REASONS} onChange={onReason} />
+        <SelectField label={tr('form.reason')} value={reason} placeholder={tr('form.reasonPlaceholder')} options={returnReasons()} onChange={onReason} />
         <TextField
-          label="Description (optional)"
+          label={tr('form.description')}
           value={description}
           onChangeText={onDescription}
           multiline
           maxLength={500}
-          placeholder="Please describe the issue in detail..."
+          placeholder={tr('form.descriptionPlaceholder')}
           helper={`${description.length}/500`}
         />
         <View className="flex-row gap-3">
           <View className="flex-1">
-            <Button label="Cancel" variant="secondary" size="md" disabled={submitting} onPress={onCancel} />
+            <Button label={common('actions.cancel')} variant="secondary" size="md" disabled={submitting} onPress={onCancel} />
           </View>
           <View className="flex-1">
-            <Button label="Submit Request" loadingLabel="Submitting..." loading={submitting} size="md" onPress={onSubmit} />
+            <Button label={tr('form.submit')} loadingLabel={tr('form.submitting')} loading={submitting} size="md" onPress={onSubmit} />
           </View>
         </View>
       </View>

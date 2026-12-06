@@ -45,7 +45,7 @@ describe('sendLink', () => {
     const r = await sendLink.run(ctx({ status: 'building' }), { kind: 'preview' })
     expect(h.sendQuota).toHaveBeenCalledWith('k1', 'template', HARD_LIMITS, NOW)
     expect(h.startDraft).toHaveBeenCalledWith('k1', { businessName: 'Ravi Stores', language: 'en' })
-    expect(h.send).toHaveBeenCalledWith('k1', { template: 'preview_ready', url: 'https://site-x/preview?t=fresh', actor: 'outreach:agent', callId: null }, NOW)
+    expect(h.send).toHaveBeenCalledWith('k1', { template: 'preview_ready', url: 'https://site-x/preview?t=fresh', language: 'en', actor: 'outreach:agent', callId: null }, NOW)
     expect(r.data).toEqual({ sent: true, kind: 'preview', mode: 'captured' })
     expect(JSON.stringify(r)).not.toContain('t=fresh')
   })

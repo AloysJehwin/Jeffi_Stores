@@ -21,7 +21,6 @@
   "workflow": {
     "name": "Lead qualification team",
     "description": "A qualifier and a callback booker work a lead together; the results are summarised, kept on the contact and sent to your team.",
-    "audience": "lead",
     "settings": {},
     "graph": {
       "nodes": [
@@ -29,7 +28,25 @@
           "id": "start",
           "type": "trigger.manual",
           "label": "Start",
-          "config": {},
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "business_name",
+                "label": "Business name",
+                "type": "text",
+                "required": true,
+                "example": "Sri Ganesh Sweets"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              }
+            ]
+          },
           "position": {
             "x": 0,
             "y": 150
@@ -96,7 +113,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Lead qualified: {{contact.business_name}}",
+            "title": "Lead qualified: {{input.business_name}}",
             "message": "{{nodes.summary.summary}}",
             "severity": "info"
           },
@@ -122,7 +139,7 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Lead qualification failed: {{contact.business_name}}",
+            "title": "Lead qualification failed: {{input.business_name}}",
             "message": "The agents could not finish. Look at the run.",
             "severity": "warning"
           },

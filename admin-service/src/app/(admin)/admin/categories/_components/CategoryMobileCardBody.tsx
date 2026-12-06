@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import { badgeCls } from '@/components/admin/kit'
 
@@ -16,6 +17,8 @@ interface Props {
 }
 
 export default function CategoryMobileCardBody({ category, isSubcat, subCount }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   return (
     <>
       <div className="flex items-start justify-between gap-3 mb-2">
@@ -44,12 +47,12 @@ export default function CategoryMobileCardBody({ category, isSubcat, subCount }:
         <span
           className={`flex-shrink-0 ${badgeCls(category.is_active ? 'green' : 'muted')}`}
         >
-          {category.is_active ? 'Active' : 'Inactive'}
+          {category.is_active ? tc('status.active') : tc('status.inactive')}
         </span>
       </div>
       <div className="flex items-center justify-between text-xs text-foreground-muted">
         <span className="truncate" title={category.slug}>{category.slug}</span>
-        <span className="flex-shrink-0 ml-2">Order: {category.display_order}</span>
+        <span className="flex-shrink-0 ml-2">{t('categories.mobile.order', { order: category.display_order })}</span>
       </div>
     </>
   )

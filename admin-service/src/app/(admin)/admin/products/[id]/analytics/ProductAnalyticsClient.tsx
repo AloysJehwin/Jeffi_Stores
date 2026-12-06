@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { AnalyticsKpis } from './_components/AnalyticsKpis'
 import { AnalyticsToolbar } from './_components/AnalyticsToolbar'
 import { PreviewCard } from './_components/PreviewCard'
@@ -9,8 +10,8 @@ import { useProductAnalytics } from './_components/useProductAnalytics'
 import type { AnalyticsData } from './_components/analytics'
 
 export default function ProductAnalyticsClient({ productId, initial }: { productId: string; initial: AnalyticsData }) {
+  const t = useTranslations('admin.commerce')
   const { data, days, loading, changeRange } = useProductAnalytics(productId, initial)
-  const range = `last ${days} days`
 
   return (
     <div className="space-y-5">
@@ -22,10 +23,10 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
           <TrafficCard series={data.timeSeries} />
         </div>
         <PreviewCard
-          title="Top Referrers"
+          title={t('products.analytics.topReferrers')}
           rows={data.referrers}
-          empty="No referrer data yet."
-          summary={`${data.referrers.length} sources · ${range}`}
+          empty={t('products.analytics.noReferrers')}
+          summary={t('products.analytics.sourcesSummary', { count: data.referrers.length, days })}
           preview={(rows, more) => (
             <div className="space-y-2.5">
               {rows.map(r => (
@@ -46,10 +47,10 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <PreviewCard
-          title="Variant Breakdown"
+          title={t('products.analytics.variantBreakdown')}
           rows={data.variantBreakdown}
-          empty="No paid orders in this range."
-          summary={`${data.variantBreakdown.length} variants · ${range}`}
+          empty={t('products.analytics.noPaidOrders')}
+          summary={t('products.analytics.variantsSummary', { count: data.variantBreakdown.length, days })}
           moreClassName="pt-2.5 pb-0.5"
           preview={(rows, more) => (
             <div className="overflow-x-auto">
@@ -64,10 +65,10 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
           )}
         />
         <PreviewCard
-          title="Recent Buyers"
+          title={t('products.analytics.recentBuyers')}
           rows={data.recentBuyers}
-          empty="No buyers yet."
-          summary={`${data.recentBuyers.length} orders · ${range}`}
+          empty={t('products.analytics.noBuyers')}
+          summary={t('products.analytics.ordersSummary', { count: data.recentBuyers.length, days })}
           preview={(rows, more) => (
             <div className="space-y-2.5">
               {rows.map((b, i) => (

@@ -2,6 +2,8 @@
 
 import { useCallback, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import {
   Kpi,
   Section,
@@ -25,8 +27,10 @@ import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
 import type { CrmInsights as CrmInsightsData } from '@/lib/shared/crm-insights-shared'
 import CrmInsights from './CrmInsights'
-import { PERIOD_PRESETS, insightsRangeFor, matchPreset, periodLabel, presetPeriod, type Period } from './_lib/period'
+import { PERIOD_PRESETS, insightsRangeFor, matchPreset, periodText, presetPeriod, type Period } from './_lib/period'
 import type { CohortRow, CrmOverviewData, OverviewAttention, TopCustomer } from './_lib/overview'
+
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 const DOT: Record<OverviewAttention['severity'], string> = {
   high: 'bg-red-500',
@@ -34,18 +38,17 @@ const DOT: Record<OverviewAttention['severity'], string> = {
   low: 'bg-border-default',
 }
 
-const TREND_SERIES: SeriesDef[] = [
+const TREND_SERIES: Omit<SeriesDef, 'label'>[] = [
   {
     key: 'returningRevenue',
-    label: 'Returning revenue',
     color: 'rgb(16 185 129)',
     kind: 'area',
     axis: 'money',
     on: true,
   },
-  { key: 'newRevenue', label: 'New customer revenue', color: 'rgb(59 130 246)', kind: 'area', axis: 'money', on: true },
-  { key: 'newBuyers', label: 'New buyers', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
-  { key: 'returningBuyers', label: 'Returning buyers', color: 'rgb(168 85 247)', kind: 'line', axis: 'count' },
+  { key: 'newRevenue', color: 'rgb(59 130 246)', kind: 'area', axis: 'money', on: true },
+  { key: 'newBuyers', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
+  { key: 'returningBuyers', color: 'rgb(168 85 247)', kind: 'line', axis: 'count' },
 ]
 
 function PeriodPicker({
@@ -59,6 +62,7 @@ function PeriodPicker({
   disabled: boolean
   onChange: (p: Period) => void
 }) {
+  const t = useTranslations('admin.customers')
   const active = matchPreset(value, today)
   return (
     <div className="flex max-w-[calc(100vw-2rem)] flex-col gap-2 sm:max-w-none sm:flex-row sm:items-center sm:flex-wrap">
@@ -73,24 +77,25 @@ function PeriodPicker({
               active === p.key ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
-            {p.label}
+            {/* i18n-keys: admin.customers.crm.period.* */}
+            {t(`crm.period.${p.key}`)}
           </button>
         ))}
       </div>
       <div className="flex items-center gap-1.5 text-xs text-foreground-muted">
-        <span aria-label="From">
+        <span aria-label={t('crm.period.from')}>
           <DatePicker
-            aria-label="From"
+            aria-label={t('crm.period.from')}
             value={value.from}
             max={value.to}
             disabled={disabled}
             onChange={v => v && onChange({ from: v, to: value.to })}
           />
         </span>
-        <span>to</span>
-        <span aria-label="To">
+        <span>{t('crm.period.toWord')}</span>
+        <span aria-label={t('crm.period.to')}>
           <DatePicker
-            aria-label="To"
+            aria-label={t('crm.period.to')}
             value={value.to}
             min={value.from}
             max={today}
@@ -104,7 +109,8 @@ function PeriodPicker({
 }
 
 function AttentionList({ items, host }: { items: OverviewAttention[]; host: string }) {
-  if (!items.length) return <p className="text-sm text-foreground-muted">No customer trends need action right now.</p>
+  const t = useTranslations('admin.customers')
+  if (!items.length) return <p className="text-sm text-foreground-muted">{t('crm.overview.noAttention')}</p>
   return (
     <div className="divide-y divide-border-default">
       {items.map(it => (
@@ -126,12 +132,8 @@ function AttentionList({ items, host }: { items: OverviewAttention[]; host: stri
   )
 }
 
-function cohortLabel(ym: string) {
-  return new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-IN', {
-    month: 'short',
-    year: '2-digit',
-    timeZone: 'UTC',
-  })
+function cohortLabel(ym: string, locale: string) {
+  return formatDate(`${ym}-01T00:00:00Z`, locale, { month: 'short', year: '2-digit' }, 'UTC')
 }
 
 function cellStyle(v: number | null) {
@@ -141,14 +143,16 @@ function cellStyle(v: number | null) {
 }
 
 function CohortTable({ rows }: { rows: CohortRow[] }) {
-  if (!rows.length) return <Empty msg="No first orders in the last 12 months" />
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
+  if (!rows.length) return <Empty msg={t('crm.overview.noCohorts')} />
   return (
     <div className="overflow-x-auto -mx-1">
       <table className="w-full text-xs border-separate border-spacing-1">
         <thead>
           <tr>
-            <th className="text-left font-medium text-foreground-muted px-1 py-1">First order</th>
-            <th className="text-right font-medium text-foreground-muted px-1 py-1">Customers</th>
+            <th className="text-left font-medium text-foreground-muted px-1 py-1">{t('crm.overview.firstOrder')}</th>
+            <th className="text-right font-medium text-foreground-muted px-1 py-1">{t('crm.common.customers')}</th>
             {[1, 2, 3, 4, 5, 6].map(m => (
               <th key={m} className="text-right font-medium text-foreground-muted px-1.5 py-1 tabular-nums">
                 M{m}
@@ -159,7 +163,7 @@ function CohortTable({ rows }: { rows: CohortRow[] }) {
         <tbody>
           {rows.map(r => (
             <tr key={r.cohort}>
-              <td className="text-foreground-secondary px-1 py-1 whitespace-nowrap">{cohortLabel(r.cohort)}</td>
+              <td className="text-foreground-secondary px-1 py-1 whitespace-nowrap">{cohortLabel(r.cohort, locale)}</td>
               <td className="text-right text-foreground px-1 py-1 tabular-nums">{count(r.size)}</td>
               {r.retention.map((v, i) => (
                 <td key={i} className="text-right px-1.5 py-1 tabular-nums rounded text-foreground" style={cellStyle(v)}>
@@ -174,8 +178,8 @@ function CohortTable({ rows }: { rows: CohortRow[] }) {
   )
 }
 
-function riskBadge(c: TopCustomer) {
-  if (c.healthScore == null) return <Badge>Not scored</Badge>
+function riskBadge(c: TopCustomer, t: T) {
+  if (c.healthScore == null) return <Badge>{t('crm.overview.notScored')}</Badge>
   const tone = c.churnRisk === 'high' ? 'red' : c.churnRisk === 'rising_concern' ? 'amber' : 'green'
   return <Badge tone={tone}>{c.healthScore}</Badge>
 }
@@ -201,6 +205,8 @@ export default function CrmOverview({
   segments: ReactNode
   activity: ReactNode
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [data, setData] = useState<CrmOverviewData>(initial)
   const [period, setPeriod] = useState<Period>(initial.period)
   const [loading, setLoading] = useState(false)
@@ -220,25 +226,27 @@ export default function CrmOverview({
       const { ok, data: d } = await api<CrmOverviewData>(`/api/admin/crm/overview?from=${p.from}&to=${p.to}`).catch(
         () => ({
           ok: false,
-          data: { error: 'Network error' } as CrmOverviewData & { error?: string },
+          data: { error: t('crm.overview.networkError') } as CrmOverviewData & { error?: string },
         })
       )
       if (ok) setData(d)
-      else setError(d.error || 'Failed to load')
+      else setError(d.error || t('crm.overview.failedToLoad'))
       setLoading(false)
     },
-    [period]
+    [period, t]
   )
 
   const k = data.current
   const p = data.prior
   const syncRange = insightsRangeFor(matchPreset(period, today))
-  const points: ChartPoint[] = data.trend.map(t => ({ ...t }))
+  const points: ChartPoint[] = data.trend.map(row => ({ ...row }))
+  // i18n-keys: admin.customers.crm.overview.series.*
+  const series: SeriesDef[] = TREND_SERIES.map(s => ({ ...s, label: t(`crm.overview.series.${s.key}`) }))
 
   const cols: Col<TopCustomer>[] = [
     {
       key: 'name',
-      label: 'Customer',
+      label: t('crm.overview.col.customer'),
       render: c => (
         <Link href={ap(`/admin/customers/${c.id}`, host)} className="block min-w-0 hover:text-accent-500">
           <span className="font-medium text-foreground">{c.name}</span>
@@ -246,22 +254,22 @@ export default function CrmOverview({
         </Link>
       ),
     },
-    { key: 'orders', label: 'Orders', num: true, render: c => count(c.orders), sort: c => c.orders },
-    { key: 'revenue', label: 'Revenue', num: true, render: c => money(c.revenue), sort: c => c.revenue },
-    { key: 'ltv', label: 'Lifetime', num: true, render: c => money(c.ltv), sort: c => c.ltv },
+    { key: 'orders', label: t('crm.overview.col.orders'), num: true, render: c => count(c.orders), sort: c => c.orders },
+    { key: 'revenue', label: t('crm.overview.col.revenue'), num: true, render: c => money(c.revenue), sort: c => c.revenue },
+    { key: 'ltv', label: t('crm.overview.col.lifetime'), num: true, render: c => money(c.ltv), sort: c => c.ltv },
     {
       key: 'last',
-      label: 'Last order',
+      label: t('crm.overview.col.lastOrder'),
       render: c => <span className="whitespace-nowrap text-xs">{when(c.lastAt)}</span>,
     },
-    { key: 'health', label: 'Health', render: riskBadge, sort: c => c.healthScore ?? -1 },
+    { key: 'health', label: t('crm.overview.col.health'), render: c => riskBadge(c, t), sort: c => c.healthScore ?? -1 },
   ]
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="CRM"
-        description={`${periodLabel(data.period)} compared with ${periodLabel(data.previous)}`}
+        title={t('crm.title')}
+        description={t('crm.period.comparedWith', { period: periodText(data.period, locale, t), previous: periodText(data.previous, locale, t) })}
         actions={<><ExportButton exportKey="crm.watchlist" /><PeriodPicker value={period} today={today} disabled={loading} onChange={changePeriod} /></>}
       />
 
@@ -269,66 +277,66 @@ export default function CrmOverview({
 
       <div className={`grid gap-3 grid-cols-2 md:grid-cols-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <Kpi
-          label="Total customers"
+          label={t('crm.overview.kpi.totalCustomers')}
           value={count(k.totalCustomers)}
           delta={change(k.totalCustomers, p.totalCustomers)}
-          sub="Registered accounts"
+          sub={t('crm.overview.kpi.totalSub')}
         />
         <Kpi
-          label="New customers"
+          label={t('crm.overview.kpi.newCustomers')}
           value={count(k.newCustomers)}
           delta={change(k.newCustomers, p.newCustomers)}
-          sub={`${count(k.firstTimeBuyers)} placed a first order`}
+          sub={t('crm.overview.kpi.newSub', { n: count(k.firstTimeBuyers) })}
         />
         <Kpi
-          label="Active customers"
+          label={t('crm.overview.kpi.activeCustomers')}
           value={count(k.activeCustomers)}
           delta={change(k.activeCustomers, p.activeCustomers)}
-          sub={`${count(k.orders)} orders in period`}
+          sub={t('crm.overview.kpi.activeSub', { n: count(k.orders) })}
           highlight
         />
         <Kpi
-          label="Repeat purchase rate"
+          label={t('crm.overview.kpi.repeatRate')}
           value={pct(k.repeatRate, 0)}
           delta={k.repeatRate != null && p.repeatRate != null ? change(k.repeatRate, p.repeatRate) : null}
-          sub="Active customers with 2+ orders to date"
+          sub={t('crm.overview.kpi.repeatSub')}
         />
         <Kpi
-          label="Avg order value"
+          label={t('crm.overview.kpi.aov')}
           value={money(k.aov)}
           delta={k.aov != null && p.aov != null ? change(k.aov, p.aov) : null}
         />
         <Kpi
-          label="Revenue per customer"
+          label={t('crm.overview.kpi.revenuePerCustomer')}
           value={money(k.revenuePerCustomer)}
           delta={
             k.revenuePerCustomer != null && p.revenuePerCustomer != null
               ? change(k.revenuePerCustomer, p.revenuePerCustomer)
               : null
           }
-          sub={`${money(k.revenue)} from customers`}
+          sub={t('crm.overview.kpi.revenueSub', { amount: money(k.revenue) })}
         />
         <Kpi
-          label="Avg lifetime value"
+          label={t('crm.overview.kpi.clv')}
           value={money(k.avgClv)}
           delta={k.avgClv != null && p.avgClv != null ? change(k.avgClv, p.avgClv) : null}
-          sub={`${count(k.buyersToDate)} customers who have bought`}
+          sub={t('crm.overview.kpi.clvSub', { n: count(k.buyersToDate) })}
         />
         <Kpi
-          label="At risk + churned"
+          label={t('crm.overview.kpi.atRisk')}
           value={count(k.atRisk + k.churned)}
           delta={change(k.atRisk + k.churned, p.atRisk + p.churned)}
           invert
-          sub={`${count(k.atRisk)} at risk (90-180d), ${count(k.churned)} churned (180d+)`}
+          sub={t('crm.overview.kpi.atRiskSub', { atRisk: count(k.atRisk), churned: count(k.churned) })}
         />
       </div>
       <p className="text-[11px] text-foreground-muted -mt-2">
-        Revenue counts paid or COD-collected orders by registered customers, excluding cancelled and returned orders.
+        {t('crm.overview.revenueNote')}
       </p>
 
-      <GroupLabel title="Needs attention" />
+      <GroupLabel title={t('crm.overview.needsAttention')} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title="Customer trends">
+        <Section title={t('crm.overview.customerTrends')}>
           <AttentionList items={data.attention} host={host} />
         </Section>
         <div className="space-y-5">
@@ -337,32 +345,32 @@ export default function CrmOverview({
         </div>
       </div>
 
-      <GroupLabel title="Customers and revenue" hint={periodLabel(data.period)} />
+      <GroupLabel title={t('crm.overview.customersAndRevenue')} hint={periodText(data.period, locale, t)} />
       <div className={`space-y-5 transition-opacity ${loading ? 'opacity-60' : ''}`}>
-        <Section title="New vs returning customers">
+        <Section title={t('crm.overview.newVsReturning')}>
           <TrendChart
             points={points}
             bucket={data.bucket}
-            series={TREND_SERIES}
-            ariaLabel="Revenue from new and returning customers"
+            series={series}
+            ariaLabel={t('crm.overview.chartLabel')}
           />
         </Section>
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
           <div className="xl:col-span-3 min-w-0 xl:flex xl:flex-col xl:[&>*]:flex-1">
-            <Section title="Top customers by revenue" action={<ExportButton exportKey="crm.top-customers" range={period} />}>
+            <Section title={t('crm.overview.topCustomers')} action={<ExportButton exportKey="crm.top-customers" range={period} />}>
               <Table
                 rows={data.topCustomers}
                 cols={cols}
                 rowKey={c => c.id}
-                empty="No customer orders in this period"
+                empty={t('crm.overview.noCustomerOrders')}
                 pageSize={10}
               />
             </Section>
           </div>
           <div className="xl:col-span-2 min-w-0 xl:flex xl:flex-col xl:[&>*]:flex-1">
-            <Section title="Retention by first-order month" action={<ExportButton exportKey="crm.cohorts" />}>
+            <Section title={t('crm.overview.retention')} action={<ExportButton exportKey="crm.cohorts" />}>
               <p className="text-[11px] text-foreground-muted -mt-2 mb-3">
-                Share of each cohort ordering again 1 to 6 months later.
+                {t('crm.overview.retentionHelp')}
               </p>
               <CohortTable rows={data.cohorts} />
             </Section>
@@ -370,24 +378,20 @@ export default function CrmOverview({
         </div>
       </div>
 
-      <GroupLabel title="Health" hint="current" />
+      <GroupLabel title={t('crm.overview.health')} hint={t('crm.overview.current')} />
       {health}
 
-      <GroupLabel title="Segments" />
+      <GroupLabel title={t('crm.overview.segments')} />
       {segments}
 
-      <GroupLabel title="Activity" />
+      <GroupLabel title={t('crm.overview.activity')} />
       {activity}
 
       {insights && (
         <>
           <GroupLabel
-            title="Deep dive"
-            hint={
-              syncRange
-                ? 'follows the period above; filter by segment'
-                : 'pick a range here; custom periods do not apply'
-            }
+            title={t('crm.overview.deepDive')}
+            hint={t(syncRange ? 'crm.overview.hintSynced' : 'crm.overview.hintOwn')}
           />
           <CrmInsights initial={insights} syncRange={syncRange} />
         </>

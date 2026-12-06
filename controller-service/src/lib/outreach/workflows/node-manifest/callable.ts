@@ -1,34 +1,14 @@
+import { parseInputs, type WorkflowInput } from '../inputs'
 import type { NodeSpec } from './types'
 
-export const CALLABLE_INPUT_TYPES = ['text', 'number', 'boolean', 'json'] as const
-export type CallableInputType = (typeof CALLABLE_INPUT_TYPES)[number]
-
-/** One input a callable workflow declares on its trigger.workflow node. */
-export interface CallableInput {
-  name: string
-  type: CallableInputType
-  required?: boolean
-  description?: string
-}
-
-export const INPUT_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/
+// Re-exported (live bindings) so inputs.ts can import the manifest without a load-time cycle.
+export { INPUT_FIELD_TYPES as CALLABLE_INPUT_TYPES, INPUT_NAME } from '../inputs'
+export type CallableInputType = WorkflowInput['type']
+/** One input a callable workflow declares on its trigger.workflow node (the same schema every trigger uses). */
+export type CallableInput = WorkflowInput
 
 /** The declared inputs of a trigger.workflow config, ignoring malformed entries. */
-export function declaredInputs(config: unknown): CallableInput[] {
-  const raw = (config as { inputs?: unknown } | null)?.inputs
-  if (!Array.isArray(raw)) return []
-  const out: CallableInput[] = []
-  for (const x of raw) {
-    if (!x || typeof x !== 'object') continue
-    const o = x as Record<string, unknown>
-    const name = typeof o.name === 'string' ? o.name.trim() : ''
-    if (!INPUT_NAME.test(name) || out.some(i => i.name === name)) continue
-    const type = CALLABLE_INPUT_TYPES.includes(o.type as CallableInputType) ? (o.type as CallableInputType) : 'text'
-    const description = typeof o.description === 'string' ? o.description.trim().slice(0, 200) : ''
-    out.push({ name, type, ...(o.required === true ? { required: true } : {}), ...(description ? { description } : {}) })
-  }
-  return out
-}
+export const declaredInputs = (config: unknown): CallableInput[] => parseInputs((config as { inputs?: unknown } | null)?.inputs)
 
 export const CALLABLE_NODES: Record<string, NodeSpec> = {
   'trigger.workflow': {

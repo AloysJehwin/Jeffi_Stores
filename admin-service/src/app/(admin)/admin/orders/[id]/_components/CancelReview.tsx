@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 
 export default function CancelReview({ orderId }: { orderId: string }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const router = useRouter()
   const canWrite = useCanWrite('reviews:write')
   const toast = useActionToast()
@@ -29,13 +32,11 @@ export default function CancelReview({ orderId }: { orderId: string }) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to process cancellation review')
+        throw new Error(data.error || t('orders.cancelReview.failed'))
       }
 
       toast.success(
-        action === 'approve'
-          ? 'Cancellation approved. Order has been cancelled and stock restored.'
-          : 'Cancellation rejected. Customer has been notified with your reason.'
+        action === 'approve' ? t('orders.cancelReview.approved') : t('orders.cancelReview.rejected')
       )
 
       setTimeout(() => router.refresh(), 1500)
@@ -50,15 +51,13 @@ export default function CancelReview({ orderId }: { orderId: string }) {
 
   return (
     <div>
-      <p className="mb-4 text-sm text-foreground-secondary">
-        The customer has requested to cancel this order. Please review and approve or reject the cancellation.
-      </p>
+      <p className="mb-4 text-sm text-foreground-secondary">{t('orders.cancelReview.intro')}</p>
 
       {showRejectForm ? (
         <div className="space-y-3">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-              Reason for rejection <span className="text-red-500">*</span>
+              {t('orders.cancelReview.reason')} <span className="text-red-500">*</span>
             </label>
             <AIEnrichButton
               fieldLabel="Reason for rejecting the cancellation"
@@ -72,15 +71,15 @@ export default function CancelReview({ orderId }: { orderId: string }) {
                 value={rejectNote}
                 onChange={e => setRejectNote(e.target.value)}
                 rows={3}
-                placeholder="e.g. Order is already shipped and cannot be cancelled at this stage."
+                placeholder={t('orders.cancelReview.placeholder')}
                 className="resize-none pr-8"
                 disabled={isProcessing}
               />
             </AIEnrichButton>
           </div>
           <div className="flex flex-wrap gap-2">
-            <FormButton type="button" onClick={() => handleReview('reject')} disabled={!rejectNote.trim()} pending={isProcessing} pendingLabel="Sending...">
-              Confirm Rejection
+            <FormButton type="button" onClick={() => handleReview('reject')} disabled={!rejectNote.trim()} pending={isProcessing} pendingLabel={t('orders.cancelReview.sending')}>
+              {t('orders.cancelReview.confirmRejection')}
             </FormButton>
             <FormButton
               type="button"
@@ -91,17 +90,17 @@ export default function CancelReview({ orderId }: { orderId: string }) {
               }}
               disabled={isProcessing}
             >
-              Back
+              {tc('actions.back')}
             </FormButton>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <FormButton type="button" onClick={() => handleReview('approve')} pending={isProcessing} pendingLabel="Processing..." className="bg-red-600 hover:bg-red-700">
-            Approve Cancellation
+          <FormButton type="button" onClick={() => handleReview('approve')} pending={isProcessing} pendingLabel={t('orders.cancelReview.processing')} className="bg-red-600 hover:bg-red-700">
+            {t('orders.cancelReview.approve')}
           </FormButton>
           <FormButton type="button" variant="secondary" onClick={() => setShowRejectForm(true)} disabled={isProcessing}>
-            Reject (Keep Order)
+            {t('orders.cancelReview.reject')}
           </FormButton>
         </div>
       )}

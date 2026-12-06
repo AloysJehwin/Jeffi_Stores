@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageIcon } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ModalSheet, Pill, Text, usePressScale } from '../../ui'
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
@@ -34,6 +35,7 @@ function PhotoIcon({ color }: { color: string }) {
 
 export default function RecentlyViewed({ section }: SectionProps) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home')
   const stored = useRecentlyViewedStore(s => s.items)
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   // The last product stays in the sheet while it slides away.
@@ -50,7 +52,7 @@ export default function RecentlyViewed({ section }: SectionProps) {
   return (
     <>
       <View className="px-4 py-12">
-        <SectionHeading title={section.copy.title ?? 'Recently viewed'} className="mb-6" />
+        <SectionHeading title={section.copy.title ?? tr('recent.title')} className="mb-6" />
         <Grid cols={2} gap={12}>
           {products.map(product => (
             <Tile key={product.id} product={product} onPress={() => open(product.slug)} onLongPress={() => setQuickView(product)} />
@@ -65,7 +67,7 @@ export default function RecentlyViewed({ section }: SectionProps) {
         footer={
           shown ? (
             <Button
-              label="View Full Details"
+              label={tr('recent.viewDetails')}
               onPress={() => {
                 const slug = shown.slug
                 setQuickView(null)
@@ -83,6 +85,7 @@ export default function RecentlyViewed({ section }: SectionProps) {
 
 function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPress: () => void; onLongPress: () => void }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.home')
   const press = usePressScale(0.97)
   const discount = product.mrp && product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0
   const tile = useColumnWidth(2, 12)
@@ -97,7 +100,7 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
         unstable_pressDelay={80}
         accessibilityRole="button"
         accessibilityLabel={product.name}
-        accessibilityHint="Long press for a quick view"
+        accessibilityHint={tr('recent.longPressHint')}
         {...press.handlers}
       >
         <Card padded={false} className="flex-1 overflow-hidden">
@@ -109,7 +112,7 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
                 <PhotoIcon color={t.foregroundMuted} />
               </View>
             )}
-            {discount > 0 ? <Pill label={`${discount}% off`} tone="accent" className="absolute left-1.5 top-1.5" /> : null}
+            {discount > 0 ? <Pill label={tr('percentOff', { percent: discount })} tone="accent" className="absolute left-1.5 top-1.5" /> : null}
           </View>
           <View className="flex-1 gap-0.5 p-2">
             {product.brand ? (
@@ -141,6 +144,7 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
 
 function QuickView({ product }: { product: RecentProduct }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.home')
   const image = useImageSource()(product.image, 72)
   const off = product.mrp && product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0
   return (
@@ -168,12 +172,12 @@ function QuickView({ product }: { product: RecentProduct }) {
         {product.mrp && product.mrp > product.price ? (
           <>
             <Text className="text-sm text-foreground-muted line-through">₹{inr(product.mrp)}</Text>
-            {off > 0 ? <Badge label={`${off}% off`} tone="accent" solid /> : null}
+            {off > 0 ? <Badge label={tr('percentOff', { percent: off })} tone="accent" solid /> : null}
           </>
         ) : null}
       </View>
 
-      <Text className="text-xs text-foreground-muted">Incl. all taxes</Text>
+      <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text>
     </View>
   )
 }

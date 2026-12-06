@@ -41,6 +41,9 @@
     "check:route-tests": "node scripts/check-route-tests.mjs",
     "check:ai-routing": "node scripts/check-ai-routing.mjs",
     "test:ai-routing": "node --test scripts/check-ai-routing.test.mjs",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:translate": "node scripts/i18n-translate.mjs",
+    "test:i18n": "node --test scripts/i18n-check.test.mjs",
     "test:ui:editor": "SITE_EDITOR_E2E=1 playwright test --config playwright.ui.config.ts storefront-service/ui-tests/site-editor admin-service/ui-tests/site-editor",
     "test:ui:kit": "UI_APP=kit playwright test -c playwright.ui.config.ts",
     "test:post-deploy": "playwright test -c playwright.post-deploy.config.ts",
@@ -100,7 +103,6 @@
     "@tiptap/react": "3.31.4",
     "@tiptap/starter-kit": "3.31.4",
     "@types/papaparse": "5.3.16",
-    "@vercel/otel": "^2.1.3",
     "@xyflow/react": "12.12.1",
     "@zxing/browser": "^0.2.0",
     "@zxing/library": "^0.22.0",
@@ -119,6 +121,7 @@
     "mailparser": "^3.15.0",
     "motion": "^13.4.6",
     "next": "^15.5.29",
+    "next-intl": "^4.16.3",
     "node-forge": "^1.4.4",
     "nodemailer": "^10.6.1",
     "openai": "^6.37.0",
@@ -143,6 +146,7 @@
     "tailwindcss": "^3.4.1",
     "twilio": "^6.0.2",
     "unicode-emoji-json": "^0.8.0",
+    "use-intl": "^4.15.1",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
@@ -191,7 +195,8 @@
     },
     "readdir-glob": "^4.0.0",
     "@peculiar/asn1-schema": "2.11.1",
-    "@peculiar/asn1-x509": "2.11.1"
+    "@peculiar/asn1-x509": "2.11.1",
+    "minimatch@^11.0.0": "^11.0.10"
   },
   "engines": {
     "node": ">=18.0.0"

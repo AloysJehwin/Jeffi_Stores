@@ -1,4 +1,6 @@
 import { Star } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import ProductImage from './ProductImage'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { badgeCls } from '@/components/admin/kit'
@@ -8,6 +10,8 @@ interface Props {
 }
 
 export default function ProductMobileCardBody({ product }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const stock = product.has_variants
     ? Number(product.variant_inventory_total)
     : Number(product.inventory_quantity ?? 0)
@@ -42,11 +46,11 @@ export default function ProductMobileCardBody({ product }: Props) {
           <span
             className={badgeCls(product.is_active ? 'green' : 'muted')}
           >
-            {product.is_active ? 'Active' : 'Inactive'}
+            {product.is_active ? tc('status.active') : tc('status.inactive')}
           </span>
           {product.is_featured && (
             <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-              <Star className="w-3 h-3 fill-current" /> Featured
+              <Star className="w-3 h-3 fill-current" /> {t('products.stats.featured')}
             </span>
           )}
         </div>
@@ -56,22 +60,22 @@ export default function ProductMobileCardBody({ product }: Props) {
           {product.has_variants ? (
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold text-foreground">
-                From Rs. {Number(product.variant_min_price || 0).toLocaleString('en-IN')}
+                {t('products.table.fromPrice', { price: formatNumber(Number(product.variant_min_price || 0)) })}
               </span>
               {product.variant_min_mrp && Number(product.variant_min_mrp) > Number(product.variant_min_price || 0) && (
                 <span className="text-xs text-foreground-muted line-through">
-                  Rs. {Number(product.variant_min_mrp).toLocaleString('en-IN')}
+                  Rs. {formatNumber(Number(product.variant_min_mrp))}
                 </span>
               )}
             </div>
           ) : (
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold text-foreground">
-                Rs. {Number(product.base_price || 0).toLocaleString('en-IN')}
+                Rs. {formatNumber(Number(product.base_price || 0))}
               </span>
               {product.mrp && Number(product.mrp) > Number(product.base_price || 0) && (
                 <span className="text-xs text-foreground-muted line-through">
-                  Rs. {Number(product.mrp).toLocaleString('en-IN')}
+                  Rs. {formatNumber(Number(product.mrp))}
                 </span>
               )}
             </div>
@@ -82,7 +86,7 @@ export default function ProductMobileCardBody({ product }: Props) {
         </div>
         <div className="space-y-0.5 text-right">
           <div className="flex items-center justify-end gap-1.5">
-            <span className="text-xs text-foreground-muted">Inv</span>
+            <span className="text-xs text-foreground-muted">{t('products.mobile.inv')}</span>
             <span
               className={`text-sm font-semibold ${isOut ? 'text-red-600 dark:text-red-400' : isLow ? 'text-orange-500 dark:text-orange-400' : 'text-foreground'}`}
             >
@@ -91,14 +95,14 @@ export default function ProductMobileCardBody({ product }: Props) {
           </div>
           {listedStock !== null && (
             <div className="flex items-center justify-end gap-1.5">
-              <span className="text-xs text-foreground-muted">Listed</span>
+              <span className="text-xs text-foreground-muted">{t('products.mobile.listed')}</span>
               <span className="text-sm text-foreground">{listedStock}</span>
             </div>
           )}
           <span
             className={badgeCls(isOut ? 'red' : isLow ? 'amber' : 'green')}
           >
-            {isOut ? 'Out' : isLow ? 'Low' : 'In Stock'}
+            {isOut ? t('products.stockShort.out') : isLow ? t('products.stockShort.low') : t('products.stockShort.inStock')}
           </span>
         </div>
       </div>

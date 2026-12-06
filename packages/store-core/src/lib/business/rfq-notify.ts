@@ -4,6 +4,7 @@ import { sendAuditedMail, mailShell, escapeHtml } from '@/lib/email/shared'
 import { businessBaseUrlAsync, currentBrandNameAsync, customerMailFromAsync } from '@/lib/catalog/brand'
 import { openReplyContextSafe } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
+import { mailFor } from '@/lib/email/recipient'
 
 // Our reply on a quote request (an offer or a message) reaches the customer by email; they can
 // answer in the portal or just reply to the email.
@@ -21,26 +22,29 @@ export async function notifyRfqReply(rfqId: string, messageId: string): Promise<
 
   const ci: Array<{ rfq_item_id: string; offered_price: number }> = m.counter_items ? (Array.isArray(m.counter_items) ? m.counter_items : JSON.parse(m.counter_items)) : []
   const items = ci.length ? await queryMany<any>(`SELECT id, description, quantity, unit FROM business_rfq_items WHERE rfq_id = $1`, [rfqId]) : []
+  const mail = await mailFor('email.rfq', { kind: 'customer', userId: r.user_id, email: r.email })
   const rows = ci
     .map(c => {
       const it = items.find(i => i.id === c.rfq_item_id)
-      return `<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb">${escapeHtml(it?.description ?? 'Item')}</td>
+      return `<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb">${escapeHtml(it?.description ?? mail.t('item'))}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${it?.quantity ?? ''} ${escapeHtml(it?.unit ?? '')}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${rupees(Number(c.offered_price))}</td></tr>`
     })
     .join('')
   const [brand, portal, from] = await Promise.all([currentBrandNameAsync(), businessBaseUrlAsync(), customerMailFromAsync()])
   const offer = !!rows
+  const th = (align: string, key: string) => `<th style="text-align:${align};padding:6px 8px">${mail.t(key)}</th>`
   const html = mailShell({
     brand,
-    kicker: `Quote request ${r.rfq_number}`,
-    title: offer ? 'We have an offer for you' : 'A reply to your quote request',
+    ...mail.frame,
+    kicker: mail.t('kicker', { number: r.rfq_number }),
+    title: mail.t(offer ? 'offerTitle' : 'replyTitle'),
     content: `
-      <p>Hi ${escapeHtml(r.name || 'there')},</p>
+      <p>${r.name ? mail.t('greeting', { name: escapeHtml(r.name) }) : mail.t('greetingNoName')}</p>
       <p style="white-space:pre-wrap;">${escapeHtml(m.message)}</p>
-      ${offer ? `<table style="width:100%;border-collapse:collapse;margin:12px 0"><tr><th style="text-align:left;padding:6px 8px">Item</th><th style="text-align:right;padding:6px 8px">Qty</th><th style="text-align:right;padding:6px 8px">Price each</th></tr>${rows}</table>` : ''}
-      <div class="cta"><a href="${portal}/quotes/${encodeURIComponent(rfqId)}" class="button">View in your account</a></div>
-      <p class="muted" style="text-align:center;">${offer ? 'You can accept it there, or simply reply to this email: "accepted", or your counter-offer.' : 'You can reply to this email.'}</p>`,
+      ${offer ? `<table style="width:100%;border-collapse:collapse;margin:12px 0"><tr>${th('left', 'item')}${th('right', 'qty')}${th('right', 'priceEach')}</tr>${rows}</table>` : ''}
+      <div class="cta"><a href="${portal}/quotes/${encodeURIComponent(rfqId)}" class="button">${mail.t('view')}</a></div>
+      <p class="muted" style="text-align:center;">${mail.t(offer ? 'acceptHint' : 'replyHint')}</p>`,
   })
 
   // One open question per RFQ: it always reads our latest message and offer.
@@ -50,7 +54,8 @@ export async function notifyRfqReply(rfqId: string, messageId: string): Promise<
     sendAuditedMail({
       to: r.email,
       from,
-      subject: offer ? `Our offer on your quote request ${r.rfq_number}` : `Re: your quote request ${r.rfq_number}`,
+      subject: mail.t(offer ? 'offerSubject' : 'replySubject', { number: r.rfq_number }),
+      locale: mail.locale,
       html,
       kind: 'business',
       templateName: offer ? 'rfq_offer' : 'rfq_message',

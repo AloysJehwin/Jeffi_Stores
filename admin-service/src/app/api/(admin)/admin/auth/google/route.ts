@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { query } from '@/lib/shared/db'
 import { continueAfterIdentity } from '@/lib/auth/admin-login'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
@@ -14,15 +15,20 @@ export async function POST(request: NextRequest) {
   try {
     const { idToken, accessToken } = await request.json().catch(() => ({}))
     if (!idToken && !accessToken) {
-      return NextResponse.json({ error: 'idToken or accessToken required' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.auth.tokenRequired') }, { status: 400 })
     }
 
     const payload = await verifyGoogle({ idToken, accessToken })
-    if (!payload) return NextResponse.json({ error: 'Invalid Google token' }, { status: 401 })
+    if (!payload) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.auth.invalidGoogleToken') }, { status: 401 })
+    }
 
     const admin = await resolveAdminByEmail(payload.email)
     if (!admin || (admin.google_id && admin.google_id !== payload.sub)) {
-      return NextResponse.json({ error: 'Not an authorized admin account' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.auth.notAuthorizedAdmin') }, { status: 403 })
     }
 
     const certCN = request.headers.get('x-client-cert-cn') || ''
@@ -48,6 +54,7 @@ export async function POST(request: NextRequest) {
 
     return await continueAfterIdentity(request, admin, { identity: 'google', certCN: gate.certCN, surface: 'admin' })
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.serverError') }, { status: 500 })
   }
 }

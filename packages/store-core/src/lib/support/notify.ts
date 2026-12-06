@@ -2,6 +2,8 @@ import 'server-only'
 import { query, queryOne } from '@/lib/shared/db'
 import { sendSupportReplyEmail } from '@/lib/email'
 import { notifyPush } from '@/lib/push/notify'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { getTranslator } from '@jeffi/i18n/load'
 import { isActive } from './types'
 
 // A human agent joined or replied while the customer was away from the chat: email them (and push
@@ -22,10 +24,11 @@ export async function notifyCustomerIfAway(
     email: string | null
     first_name: string | null
     last_name: string | null
+    preferred_locale?: string | null
     business: boolean
   }>(
     `SELECT s.user_id, s.channel, s.status, s.ticket_number, s.customer_last_seen_at, s.customer_notified_at,
-            u.email, u.first_name, u.last_name,
+            u.email, u.first_name, u.last_name, u.preferred_locale,
             EXISTS (SELECT 1 FROM business_profiles b WHERE b.user_id = s.user_id AND b.approval_status = 'approved') AS business
        FROM support_sessions s LEFT JOIN users u ON u.id = s.user_id
       WHERE s.id = $1`,
@@ -44,7 +47,8 @@ export async function notifyCustomerIfAway(
   )
   if (!claimed) return false
 
-  const name = [s.first_name, s.last_name].filter(Boolean).join(' ').trim() || 'there'
+  // Empty when unknown: the mail greets without a name, in the customer's language.
+  const name = [s.first_name, s.last_name].filter(Boolean).join(' ').trim()
   const chatPath = s.business ? '/business/support' : '/support'
   if (s.email) {
     await sendSupportReplyEmail({
@@ -59,10 +63,13 @@ export async function notifyCustomerIfAway(
       chatPath,
     })
   }
+  const locale = await recipientLocale({ preferred: s.preferred_locale ?? null })
+  const t = await getTranslator(locale, 'messaging')
   await notifyPush(s.user_id, {
     category: 'account',
-    title: p.joined ? `${p.agentName} joined your support chat` : `${p.agentName} replied`,
-    body: p.preview?.slice(0, 160) || 'Open the chat to continue.',
+    title: p.joined ? t('push.support.joined', { agent: p.agentName }) : t('push.support.replied', { agent: p.agentName }),
+    body: p.preview?.slice(0, 160) || t('push.support.openChat'),
+    locale,
     link: '/support',
     source: 'transactional',
     sourceRef: sessionId,

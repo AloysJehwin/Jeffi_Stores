@@ -1,3 +1,4 @@
+import '@jeffi/telemetry/register'
 import Fastify, { type FastifyRequest } from 'fastify'
 import pg from 'pg'
 import rateLimit from '@fastify/rate-limit'
@@ -14,11 +15,16 @@ import { computeTotals } from './totals.js'
 import { readFile } from 'node:fs/promises'
 import { renderDocument, resolveDesign, DESIGNS, DEFAULT_DESIGN, designList, fontList } from './designs/index.js'
 import { sampleRequest } from './designs/sample.js'
+import { docText } from './lib/doc-text.js'
 import { getSettings, saveSettings, saveLogo, loadLogo, resolveBranding } from './designs/settings.js'
 import { putPdf, getPdf, pdfUrl } from './storage.js'
-import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope } from '@jeffi/tenancy'
+import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope, endCachedPools } from '@jeffi/tenancy'
 import { publicRoutes } from './tenant/public.js'
 import { adminRoutes } from './admin/index.js'
+import { onClose, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
+import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
 const url = process.env.DOCUMENTS_DATABASE_URL
 if (!url) throw new Error('DOCUMENTS_DATABASE_URL is not set')
@@ -26,7 +32,8 @@ const db = mainPool(url, 10)
 const PUBLIC_BASE = (process.env.PUBLIC_BASE_URL || 'http://localhost:3100').replace(/\/$/, '')
 const PREFIX: Record<string, string> = { invoice: 'INV', quotation: 'QT', receipt: 'RCT', packing_slip: 'PS', label: 'LBL', purchase_order: 'PO' }
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' } })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, keepAliveTimeout: 95_000 })
 // Proxied POST/DELETE calls may carry content-type without a body.
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
   if (!body || !String(body).trim()) return done(null, undefined)
@@ -59,7 +66,7 @@ await app.register(rateLimit, {
 })
 
 app.addHook('onRequest', async (req, reply) => {
-  if (req.url.startsWith('/view/') || req.url.startsWith('/t/') || req.url === '/healthz' || /^\/designs\/[a-z0-9-]+\/thumbnail\.png$/.test(req.url)) return
+  if (req.url.startsWith('/view/') || req.url.startsWith('/t/') || req.url === '/healthz' || req.url === '/readyz' || /^\/designs\/[a-z0-9-]+\/thumbnail\.png$/.test(req.url)) return
   if (isPublicDocHost(req)) {
     if (!/^\/[^/]+(\/(pdf|json))?$/.test(req.url.split('?')[0])) return reply.code(404).send({ error: 'not_found' })
     return
@@ -77,6 +84,11 @@ app.setErrorHandler((err: any, _req, reply) => {
   return reply.code(500).send({ error: 'internal_error', message: 'Something went wrong' })
 })
 app.get('/healthz', async () => ({ ok: true, service: 'documents' }))
+const dbReady = probe('db', () => pingPool(db))
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady })
+  return reply.code(r.status).send(r.body)
+})
 await app.register(publicRoutes)
 await app.register(adminRoutes)
 
@@ -179,6 +191,7 @@ function bulkInputs(b: BulkDocumentsRequest) {
       template: raw.template ?? b.template,
       branding: raw.branding ?? b.branding,
       seller: raw.seller ?? b.seller,
+      locale: raw.locale ?? b.locale,
     })
     if (!type.success) errors.push({ index, message: 'type is required (job or item): invoice, quotation, receipt, packing_slip, label or purchase_order' })
     else if (!body.success) errors.push({ index, message: body.error.issues.map(i => `${i.path.join('.') || 'item'}: ${i.message}`).join('; ') })
@@ -275,13 +288,13 @@ app.get<{ Params: { key: string } }>('/designs/:key/thumbnail.png', async (req, 
   if (!png) return reply.code(404).send({ error: 'not_found' })
   return reply.header('content-type', 'image/png').header('cache-control', 'public, max-age=86400').send(png)
 })
-app.get<{ Params: { key: string; type: string }; Querystring: { accent?: string; font?: string } }>('/designs/:key/preview/:type', async (req, reply) => {
+app.get<{ Params: { key: string; type: string }; Querystring: { accent?: string; font?: string; locale?: string } }>('/designs/:key/preview/:type', async (req, reply) => {
   const type = DocumentType.parse(req.params.type)
   if (!resolveDesign(req.params.key)) return reply.code(404).send({ error: 'unknown_template', message: `Designs: ${DESIGNS.map(d => d.key).join(', ')}` })
   const { branding } = await resolveBranding(db, req.claims.tenantId, null, {
     accent: req.query.accent || undefined, font: req.query.font ? DocumentFont.parse(req.query.font) : undefined,
   })
-  const sample = sampleRequest(type)
+  const sample = { ...sampleRequest(type), locale: req.query.locale }
   const pdf = await renderDocument(req.params.key, type, sample, computeTotals(sample), 'PREVIEW/0001', `${PUBLIC_BASE}/d/preview`, branding)
   return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${req.params.key}-${type}.pdf"`).send(pdf)
 })
@@ -311,7 +324,10 @@ app.get<{ Params: { token: string } }>('/view/:token', async (req, reply) => {
   const pdf = esc(await pdfUrl(d.s3_key, `/d/${d.view_token}/pdf`))
   reply.type('text/html; charset=utf-8')
   const number = esc(d.number)
-  return `<!doctype html><meta charset="utf-8"><title>${number}</title><style>body{margin:0;font-family:system-ui;background:#f5f0e6}header{padding:12px 20px;display:flex;justify-content:space-between;align-items:center;background:#fffdf7;border-bottom:1px solid #e3dacb}a{color:#a9552f;font-weight:600}iframe{width:100%;height:calc(100vh - 53px);border:0}</style><header><strong>${esc(TITLES[d.type] ?? d.type)} · ${number}</strong><a href="${pdf}" download>Download PDF</a></header><iframe src="${pdf}"></iframe>`
+  const text = await docText(d.payload?.locale)
+  // i18n-keys: documents.view.type.*
+  const title = DocumentType.safeParse(d.type).success ? text.t(`view.type.${d.type}`) : d.type
+  return `<!doctype html>${text.local ? `<html lang="${text.locale}">` : ''}<meta charset="utf-8"><title>${number}</title><style>body{margin:0;font-family:system-ui;background:#f5f0e6}header{padding:12px 20px;display:flex;justify-content:space-between;align-items:center;background:#fffdf7;border-bottom:1px solid #e3dacb}a{color:#a9552f;font-weight:600}iframe{width:100%;height:calc(100vh - 53px);border:0}</style><header><strong>${esc(title)} · ${number}</strong><a href="${pdf}" download>${esc(text.t('view.download'))}</a></header><iframe src="${pdf}"></iframe>`
 })
 app.get<{ Params: { token: string } }>('/view/:token/pdf', async (req, reply) => {
   const r = await db.query<DocRow>(`SELECT s3_key, number FROM documents WHERE view_token=$1`, [req.params.token])
@@ -320,13 +336,12 @@ app.get<{ Params: { token: string } }>('/view/:token/pdf', async (req, reply) =>
   return getPdf(r.rows[0].s3_key)
 })
 
-const TITLES: Record<string, string> = { invoice: 'Invoice', quotation: 'Quotation', receipt: 'Receipt', packing_slip: 'Packing slip', label: 'Shipping label', purchase_order: 'Purchase order' }
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 
 const port = Number(process.env.PORT || 3102)
 await app.listen({ port, host: '0.0.0.0' })
 
-startWorker(db, 'documents', async (item, job) => {
+const stopWorker = startWorker(db, 'documents', async (item, job) => {
   const { type, body } = item.input as { type: DocumentType; body: RenderDocumentRequest }
   try {
     const d = await createDocument({ tenantId: job.tenant_id, apiKeyId: job.api_key_id }, type, body)
@@ -337,3 +352,11 @@ startWorker(db, 'documents', async (item, job) => {
     throw e
   }
 }, { concurrency: Number(process.env.DOCUMENT_BULK_CONCURRENCY || 4), sequential: true, log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) })
+
+if (!process.env.VITEST) {
+  onStopAndWait(stopWorker)
+  onClose(() => db.end())
+  onClose(endCachedPools)
+  onClose(shutdownTelemetry)
+  shutdownOnSignals(app)
+}

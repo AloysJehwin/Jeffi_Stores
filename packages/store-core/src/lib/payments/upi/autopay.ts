@@ -1,5 +1,6 @@
 import { PHONEPE_API_BASE, PhonePeError, accessToken, clearPhonePeTokenCache, type PhonePeClientCreds } from './phonepe'
 import { resolveUpiProvider, upiAvailable } from './creds'
+import { resilientFetch } from '@jeffi/resilience'
 
 /**
  * PhonePe Autopay (PG v2, Standard Checkout flavour): mandate setup on the hosted page, then for each
@@ -14,7 +15,7 @@ export const AUTOPAY_MAX_AMOUNT_PAISE = 1_500_000
 
 async function call<T = any>(creds: PhonePeClientCreds, method: 'GET' | 'POST', path: string, body: unknown, what: string): Promise<T> {
   const token = await accessToken(creds)
-  const res = await fetch(`${PHONEPE_API_BASE[creds.env]}${path}`, {
+  const res = await resilientFetch('phonepe', `${PHONEPE_API_BASE[creds.env]}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `O-Bearer ${token}` },
     body: body === undefined ? undefined : JSON.stringify(body),

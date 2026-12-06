@@ -1,9 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { PeriodBar, usePeriod, useOverviewData } from '@/components/admin/overview/kit'
 import { PageInsights, type InsightsConfig } from '@/components/admin/insights'
 import type { Period } from '@/lib/overview/period'
+import { localizeInsights } from './ecom-insights'
 
 /** Period bar + loader shared by the platform overviews; renders children only with fresh data. */
 export function useEcomOverview<T>(endpoint: string, extra = '') {
@@ -36,12 +39,21 @@ export function OverviewShell<T>({
   insights?: InsightsConfig
   children: (d: T) => ReactNode
 }) {
+  const t = useTranslations('controller.console')
+  // i18n-keys: controller.console.overview.insights.*
+  const sheet = useMemo(() => {
+    const say = (k: string, en: string) => {
+      const [page, name] = k.split('.')
+      return t.has(`overview.insights.${page}.${name}`) ? t(`overview.insights.${page}.${name}`) : en
+    }
+    return insights && localizeInsights(insights, say)
+  }, [insights, t])
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={insights && <PageInsights config={insights} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={sheet && <PageInsights config={sheet} />} />
       {error ? (
         <p className="rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
-          {error}
+          {error === 'Failed to load' ? t('overview.failedToLoad') : error}
         </p>
       ) : !data ? (
         skeleton
@@ -64,8 +76,8 @@ export function bytes(v: number | null | undefined): string {
   return `${n.toFixed(n >= 10 || i === 0 ? 0 : 1)} ${u[i]}`
 }
 
-export const dateIn = (v: string | null | undefined) =>
-  v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'
+export const dateIn = (v: string | null | undefined, locale = 'en') =>
+  v ? createFormatters(locale).date(v, { day: 'numeric', month: 'short', year: 'numeric' }) : '-'
 
 export const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
 

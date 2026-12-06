@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { FlatList, RefreshControl, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { Bell, BellOff, CheckCheck } from 'lucide-react-native'
 import { listNotifications, markNotificationOpened, markNotificationsRead, type InboxItem, type InboxPage } from '../src/api/notifications'
 import { categoryIcon } from '../src/components/push/categories'
@@ -16,7 +17,9 @@ import { Card, EmptyState, ErrorState, IconButton, ListSkeleton, Screen, ScreenH
 
 function NotificationRow({ item, onPress }: { item: InboxItem; onPress: () => void }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.inbox')
   const Icon = categoryIcon(item.category)
+  const text = `${item.title}${item.body ? `. ${item.body}` : ''}`
   const unread = !item.is_read
   return (
     <Card
@@ -24,7 +27,7 @@ function NotificationRow({ item, onPress }: { item: InboxItem; onPress: () => vo
       padded={false}
       wrapperClassName="mx-4"
       className="flex-row gap-3 p-4"
-      accessibilityLabel={`${unread ? 'Unread. ' : ''}${item.title}${item.body ? `. ${item.body}` : ''}`}
+      accessibilityLabel={unread ? tr('unreadLabel', { text }) : text}
     >
       <View className={cn('h-10 w-10 items-center justify-center rounded-xl', unread ? 'bg-accent-50 dark:bg-accent-900/30' : 'bg-surface-secondary')}>
         <Icon size={20} color={unread ? t.accent600 : t.foregroundSecondary} />
@@ -50,6 +53,7 @@ function NotificationRow({ item, onPress }: { item: InboxItem; onPress: () => vo
 export default function NotificationsScreen() {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.inbox')
   const qc = useQueryClient()
   const bottom = useBottomInset(32)
   const userId = useAuthStore(s => s.user?.id ?? null)
@@ -98,7 +102,7 @@ export default function NotificationsScreen() {
     } catch {
       qc.setQueryData(key, before)
       qc.setQueryData(unreadKey(userId), beforeUnread)
-      toast.error("Couldn't mark them as read")
+      toast.error(tr('markFailed'))
     }
   }
 
@@ -113,10 +117,10 @@ export default function NotificationsScreen() {
 
   const header = (
     <ScreenHeader
-      title="Notifications"
+      title={tr('title')}
       actions={
         userId && items.length ? (
-          <IconButton icon={CheckCheck} label="Mark all read" color={t.foregroundSecondary} disabled={unread === 0} onPress={markAll} />
+          <IconButton icon={CheckCheck} label={tr('markAllRead')} color={t.foregroundSecondary} disabled={unread === 0} onPress={markAll} />
         ) : null
       }
     />
@@ -131,9 +135,9 @@ export default function NotificationsScreen() {
           <EmptyState
             fill
             icon={Bell}
-            title="Sign in to see your notifications"
-            message="Order updates, account alerts and offers show up here."
-            actionLabel="Sign in"
+            title={tr('signInTitle')}
+            message={tr('signInMessage')}
+            actionLabel={tr('signIn')}
             onAction={() => router.push('/(auth)/login')}
           />
         }
@@ -156,7 +160,7 @@ export default function NotificationsScreen() {
           renderItem={({ item }) => <NotificationRow item={item} onPress={() => open(item)} />}
           ItemSeparatorComponent={() => <View className="h-3" />}
           contentContainerStyle={{ paddingTop: 16, paddingBottom: bottom, flexGrow: items.length ? undefined : 1 }}
-          ListEmptyComponent={<EmptyState fill icon={BellOff} title="No notifications yet" message="Order updates, account alerts and offers will show up here." />}
+          ListEmptyComponent={<EmptyState fill icon={BellOff} title={tr('emptyTitle')} message={tr('emptyMessage')} />}
           ListFooterComponent={q.isFetchingNextPage ? <Spinner fill={false} className="py-6" /> : undefined}
           onEndReached={() => {
             if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage()

@@ -1,4 +1,4 @@
-export { InsightsDrawer, defaultInsightsStats, insightsIsoDays, type InsightsDrawerProps, type InsightsConfig, type InsightsCopy, type InsightsFilter, type InsightsSection, type InsightsStat } from './InsightsDrawer'
+export { InsightsDrawer, defaultInsightsStats, insightsIsoDays, type InsightsDrawerProps, type InsightsConfig, type InsightsCopy, type InsightsFilter, type InsightsSection, type InsightsStat, type InsightsWord } from './InsightsDrawer'
 export { InsightsButton, type InsightsButtonProps } from './InsightsButton'
 export { PageInsights, insightsLoader, type PageInsightsProps } from './PageInsights'
 export { weekdaySection, weeklySection } from './sections'

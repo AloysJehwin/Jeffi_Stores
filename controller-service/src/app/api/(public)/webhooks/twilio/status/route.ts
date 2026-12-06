@@ -7,6 +7,7 @@ import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,31 +35,37 @@ export async function POST(request: Request) {
   const price = params.Price ? Number(params.Price) : 0
   if (!sid || !tenantId) return new NextResponse(null, { status: 204 })
 
-  // The pricing sheet decides the USD rate and whether Twilio's reported price replaces the fixed one (Ecom → Configuration).
-  await loadMessagePricing()
-  const priceInr = price && followsProviderPrice(channel, 'twilio') ? withMargin(usdToInr(price)) : 0
-  const terminalFailure = status === 'failed' || status === 'undelivered'
+  // One event per message status and price: a later callback that adds the price still runs.
+  const inbox = { provider: 'twilio-status', eventId: `${sid}:${status}:${params.Price || ''}`, eventType: status, payload: JSON.stringify(params) }
+  const done = () => new NextResponse(null, { status: 204 })
+  const retry = () => NextResponse.json({ error: 'retry' }, { status: 503 })
+  return inWebhookInbox(inbox, async () => {
+    // The pricing sheet decides the USD rate and whether Twilio's reported price replaces the fixed one (Ecom → Configuration).
+    await loadMessagePricing()
+    const priceInr = price && followsProviderPrice(channel, 'twilio') ? withMargin(usdToInr(price)) : 0
+    const terminalFailure = status === 'failed' || status === 'undelivered'
 
-  try {
-    // Terminal failure: refund the estimate down to the processing fee; net wallet charge = fee.
-    // Success with a priced row: existing true-up to the exact provider price. Both are keyed on
-    // msg:<sid> so Twilio retries are idempotent.
-    let chargedInr: number | null = priceInr || null
-    if (terminalFailure) {
-      const { keptInr } = await refundMessageEstimate({ tenantId, sid, channel, status })
-      chargedInr = keptInr
-    } else if (priceInr > 0) {
-      await debitMessageCost({ tenantId, channel, providerSid: sid, priceInr })
+    try {
+      // Terminal failure: refund the estimate down to the processing fee; net wallet charge = fee.
+      // Success with a priced row: existing true-up to the exact provider price. Both are keyed on
+      // msg:<sid> so Twilio retries are idempotent.
+      let chargedInr: number | null = priceInr || null
+      if (terminalFailure) {
+        const { keptInr } = await refundMessageEstimate({ tenantId, sid, channel, status })
+        chargedInr = keptInr
+      } else if (priceInr > 0) {
+        await debitMessageCost({ tenantId, channel, providerSid: sid, priceInr })
+      }
+      const ctx = await lookupTenantContextById(tenantId)
+      if (ctx) {
+        await runWithTenantContext(ctx, () =>
+          applyDeliveryStatus({ providerSid: sid, status, provider: 'twilio', priceInr: chargedInr, error: params.ErrorMessage || (params.ErrorCode ? `Error ${params.ErrorCode}` : null) })
+        )
+      }
+      return done()
+    } catch {
+      // Let Twilio retry; the debit / refund is idempotent on msg:<sid>.
+      return retry()
     }
-    const ctx = await lookupTenantContextById(tenantId)
-    if (ctx) {
-      await runWithTenantContext(ctx, () =>
-        applyDeliveryStatus({ providerSid: sid, status, provider: 'twilio', priceInr: chargedInr, error: params.ErrorMessage || (params.ErrorCode ? `Error ${params.ErrorCode}` : null) })
-      )
-    }
-    return new NextResponse(null, { status: 204 })
-  } catch {
-    // Let Twilio retry; the debit / refund is idempotent on msg:<sid>.
-    return NextResponse.json({ error: 'retry' }, { status: 503 })
-  }
+  }, { duplicate: done, inFlight: retry })
 }

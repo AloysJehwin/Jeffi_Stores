@@ -1,4 +1,5 @@
-import { AUTH_POINTS, AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import { useTranslations } from 'next-intl'
+import { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // The admin sign-in screen with its real wording; the store's name, logo and headline shimmer.
@@ -18,8 +19,10 @@ function Check({ cls }: { cls: string }) {
 }
 
 export default function Loading() {
+  const t = useTranslations('admin.core')
+  const points = [t('login.points.orders'), t('login.points.customers'), t('login.points.devices')]
   return (
-    <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label="Loading Admin Panel">
+    <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={t('login.loading')}>
       <aside className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${theme.panel}`}>
         <div aria-hidden className="absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full bg-white/10" />
         <div aria-hidden className="absolute -left-16 top-24 h-40 w-40 rounded-full bg-white/10" />
@@ -32,9 +35,9 @@ export default function Loading() {
             {panelSk('h-11 w-11/12')}
             {panelSk('h-11 w-2/3')}
           </div>
-          <p className="mt-4 text-base leading-relaxed opacity-80">The admin panel for orders, catalogue, customers and accounts.</p>
+          <p className="mt-4 text-base leading-relaxed opacity-80">{t('login.sub')}</p>
           <ul className="mt-8 space-y-3">
-            {AUTH_POINTS.admin.map(p => (
+            {points.map(p => (
               <li key={p} className="flex items-start gap-3 opacity-90">
                 <Check cls={theme.check} />
                 {p}
@@ -42,7 +45,7 @@ export default function Loading() {
             ))}
           </ul>
         </div>
-        <p className="relative text-sm opacity-70">Authorized personnel only. All access is logged and monitored.</p>
+        <p className="relative text-sm opacity-70">{t('login.footnote')}</p>
       </aside>
 
       <main className="flex min-w-0 flex-col justify-center px-4 pb-10 pt-20 sm:px-12 sm:py-16">
@@ -52,37 +55,37 @@ export default function Loading() {
         </div>
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-6">
-            <h1 className="text-3xl font-bold text-foreground mb-1">Admin Panel</h1>
-            <p className="text-sm text-foreground-muted">Sign in to access the dashboard</p>
+            <h1 className="text-3xl font-bold text-foreground mb-1">{t('login.title')}</h1>
+            <p className="text-sm text-foreground-muted">{t('login.signInToAccess')}</p>
           </div>
           <div className="mb-6 px-4 py-3 rounded-lg flex items-center gap-3 text-sm border bg-surface-secondary text-foreground-muted border-border-default">
             <div className="w-5 h-5 flex-shrink-0 border-2 border-foreground-muted border-t-transparent rounded-full animate-spin" />
-            <span className="font-medium">Checking certificate...</span>
+            <span className="font-medium">{t('login.cert.checking')}</span>
           </div>
           <div className="space-y-5">
             {GOOGLE && (
               <>
-                <div className="control-md w-full gap-3 border border-border-default bg-surface-elevated font-medium text-foreground opacity-60">Continue with Google</div>
+                <div className="control-md w-full gap-3 border border-border-default bg-surface-elevated font-medium text-foreground opacity-60">{t('login.google')}</div>
                 <div className="flex items-center gap-3 text-foreground-muted text-sm">
                   <div className="flex-1 h-px bg-border-default" />
-                  <span>or</span>
+                  <span>{t('login.or')}</span>
                   <div className="flex-1 h-px bg-border-default" />
                 </div>
               </>
             )}
             <div className="space-y-6">
               <div>
-                <p className="block text-sm font-medium text-foreground mb-1.5">Admin email</p>
+                <p className="block text-sm font-medium text-foreground mb-1.5">{t('login.email')}</p>
                 <Sk className="h-control rounded-lg" />
               </div>
-              <div className="control-md w-full bg-accent-500 text-white font-semibold opacity-50">Send verification code</div>
+              <div className="control-md w-full bg-accent-500 text-white font-semibold opacity-50">{t('login.sendVerification')}</div>
             </div>
           </div>
         </div>
         <div className="mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">
           <Sk className="h-5 w-3/4" />
           <ul className="mt-3 space-y-2.5">
-            {AUTH_POINTS.admin.map(p => (
+            {points.map(p => (
               <li key={p} className="flex items-start gap-3 text-sm text-foreground-secondary">
                 <Check cls={theme.accent} />
                 <span className="min-w-0">{p}</span>

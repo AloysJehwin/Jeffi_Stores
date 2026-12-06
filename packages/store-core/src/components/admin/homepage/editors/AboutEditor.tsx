@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import AdminImage from '@/components/admin/AdminImage'
 import { SECTION_TILE_DEFAULTS } from '@/lib/catalog/homepage-sections'
 import {
@@ -10,8 +11,8 @@ import {
   LABEL_CLASS,
   Text,
   TextArea,
-  copyHint,
   sectionCopy,
+  useCopyHint,
   useSectionBinding,
   type EditorProps,
 } from './fields'
@@ -22,6 +23,8 @@ const STAT_KEYS = ['value', 'label']
 const optional = (v: string) => (v.trim() ? v : null)
 
 export default function AboutEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const { section, canWrite, options } = props
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
@@ -33,27 +36,29 @@ export default function AboutEditor(props: EditorProps) {
     <Grid>
       <HeadingFields props={props} />
       <TextArea
-        label="Story"
+        label={t('homepage.editors.about.story')}
+        aiLabel="Story"
         value={section.subtitle ?? d.subtitle ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.subtitle == null && !!d.subtitle, 'The store story beside the photo.')}
+        hint={hintFor(section.subtitle == null && !!d.subtitle, t('homepage.editors.about.storyHint'))}
         onCommit={b.subtitle}
       />
       <TextArea
-        label="Second paragraph"
+        label={t('homepage.editors.about.secondParagraph')}
+        aiLabel="Second paragraph"
         value={body ?? d.body ?? ''}
         disabled={!canWrite}
-        hint={copyHint(body == null && !!d.body)}
+        hint={hintFor(body == null && !!d.body)}
         onCommit={v => b.saveConfig({ body: optional(v) })}
       />
       <Image
-        label="Photo"
+        label={t('homepage.editors.about.photo')}
         value={imageUrl ?? d.imageUrl ?? ''}
         video={video}
         allowVideo
         size={['wide', 'landscape']}
         disabled={!canWrite}
-        hint={copyHint(imageUrl == null && !!d.imageUrl, 'Image or video shown beside the story.')}
+        hint={hintFor(imageUrl == null && !!d.imageUrl, t('homepage.editors.about.photoHint'))}
         onCommit={(img, vid) =>
           b.saveConfig({
             // Adding a video over the default photo keeps the photo a default.
@@ -63,23 +68,28 @@ export default function AboutEditor(props: EditorProps) {
         }
       />
       <div>
-        <p className={LABEL_CLASS}>Photo preview</p>
+        <p className={LABEL_CLASS}>{t('homepage.editors.about.photoPreview')}</p>
         <div className="aspect-video w-full max-w-xs overflow-hidden rounded-lg border border-border-default">
-          <AdminImage src={imageUrl || d.imageUrl} alt="About photo" className="w-full h-full object-cover" />
+          <AdminImage src={imageUrl || d.imageUrl} alt={t('homepage.editors.about.photoAlt')} className="w-full h-full object-cover" />
         </div>
       </div>
       <TileListEditor
-        label="Stats"
-        hint="Shown over the photo."
+        label={t('homepage.editors.about.stats')}
+        hint={t('homepage.editors.about.statsHint')}
         tiles={readTiles(b.cfg.stats, STAT_KEYS)}
         defaults={options?.tileDefaults?.about ?? SECTION_TILE_DEFAULTS.about}
         fields={[
-          { key: 'value', label: 'Value', placeholder: '10+' },
-          { key: 'label', label: 'Label', placeholder: 'Years in Business' },
+          { key: 'value', label: t('homepage.editors.about.statValue'), placeholder: '10+' },
+          {
+            key: 'label',
+            label: t('homepage.editors.shared.label'),
+            aiLabel: 'Label',
+            placeholder: t('homepage.editors.about.statLabelPlaceholder'),
+          },
         ]}
         blank={{ value: '', label: '' }}
         showIcon={false}
-        itemLabel="Stat"
+        itemLabel={t('homepage.editors.about.stat')}
         disabled={!canWrite}
         max={4}
         onCommit={items => b.saveConfig({ stats: items })}
@@ -87,7 +97,7 @@ export default function AboutEditor(props: EditorProps) {
       <CtaFields
         props={props}
         urlPlaceholder="/about"
-        hint="The main button. A second button always opens all products."
+        hint={t('homepage.editors.about.ctaHint')}
       />
     </Grid>
   )

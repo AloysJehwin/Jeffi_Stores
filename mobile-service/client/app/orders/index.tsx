@@ -3,6 +3,8 @@ import { FlatList, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageOff, ShoppingBag } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
+import { getTranslations } from '../../src/i18n'
 import { cancelOrder } from '../../src/api/orders'
 import { listOrdersPage, type ListOrder } from '../../src/api/account'
 import { useInfiniteList, useRequireAuth } from '../../src/components/account/hooks'
@@ -25,16 +27,17 @@ function resolveOrderEdd(order: ListOrder): string | null {
 }
 
 function getEddDisplay(order: ListOrder, edd: string): { label: string; color: string } {
-  if (order.status === 'delivered') return { label: edd ? 'Delivered · ' + edd : 'Delivered', color: 'text-green-600 dark:text-green-400' }
-  if (order.status === 'out_for_delivery') return { label: 'Arriving Today', color: 'text-accent-600 dark:text-accent-400' }
+  const tr = getTranslations('mobile.orders')
+  if (order.status === 'delivered') return { label: edd ? tr('eta.deliveredOn', { date: edd }) : tr('eta.delivered'), color: 'text-green-600 dark:text-green-400' }
+  if (order.status === 'out_for_delivery') return { label: tr('eta.arrivingToday'), color: 'text-accent-600 dark:text-accent-400' }
   const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
   todayIST.setHours(0, 0, 0, 0)
   const eddDate = new Date(String(order.estimated_delivery_date).slice(0, 10) + 'T00:00:00')
   const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
-  if (diffDays === 0) return { label: 'Arriving Today', color: 'text-accent-600 dark:text-accent-400' }
-  if (diffDays === 1) return { label: 'Arriving Tomorrow', color: 'text-accent-600 dark:text-accent-400' }
-  if (diffDays < 0) return { label: 'Delayed · ' + edd, color: 'text-orange-600 dark:text-orange-400' }
-  return { label: 'Est. ' + edd, color: 'text-foreground-muted' }
+  if (diffDays === 0) return { label: tr('eta.arrivingToday'), color: 'text-accent-600 dark:text-accent-400' }
+  if (diffDays === 1) return { label: tr('eta.arrivingTomorrow'), color: 'text-accent-600 dark:text-accent-400' }
+  if (diffDays < 0) return { label: tr('eta.delayed', { date: edd }), color: 'text-orange-600 dark:text-orange-400' }
+  return { label: tr('eta.est', { date: edd }), color: 'text-foreground-muted' }
 }
 
 const qtyText = (q: number, mode?: string, unit?: string | null) =>
@@ -75,6 +78,7 @@ function OrdersLoading() {
 const OrderCard = memo(function OrderCard({ order, cancelling, onCancel }: { order: ListOrder; cancelling: boolean; onCancel: (id: string) => void }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.orders')
   const first = order.order_items[0]
   const img = first?.products?.product_images?.find(i => i.is_primary) || first?.products?.product_images?.[0]
   const extra = order.order_items.length - 1
@@ -112,10 +116,11 @@ const OrderCard = memo(function OrderCard({ order, cancelling, onCancel }: { ord
               {first.product_name}
             </Text>
             <Text className="mt-0.5 text-[13px] text-foreground-secondary">
-              Qty: {qtyText(first.quantity, first.buy_mode, first.buy_unit)}
+              {tr('list.qty', { qty: qtyText(first.quantity, first.buy_mode, first.buy_unit) })}
               {extra > 0 && (
                 <Text className="text-foreground-muted">
-                  {'  '}+{extra} more item{extra > 1 ? 's' : ''}
+                  {'  '}
+                  {tr('list.moreItems', { count: extra })}
                 </Text>
               )}
             </Text>
@@ -124,9 +129,9 @@ const OrderCard = memo(function OrderCard({ order, cancelling, onCancel }: { ord
       )}
       <Divider className="mb-2 mt-4" />
       <View className="flex-row items-center justify-between gap-2">
-        <TextButton label="View Details" onPress={open} />
+        <TextButton label={tr('list.viewDetails')} onPress={open} />
         {(order.status === 'pending' || order.status === 'confirmed') && (
-          <TextButton label={cancelling ? 'Submitting…' : 'Request Cancellation'} tone="danger" onPress={() => !cancelling && onCancel(order.id)} />
+          <TextButton label={cancelling ? tr('cancel.submitting') : tr('cancel.request')} tone="danger" onPress={() => !cancelling && onCancel(order.id)} />
         )}
       </View>
     </Card>
@@ -137,6 +142,7 @@ export default function OrdersScreen() {
   const bottom = useBottomInset()
   const router = useRouter()
   const user = useRequireAuth()
+  const tr = useTranslations('mobile.orders')
   const [cancellingId, setCancellingId] = useState<string | null>(null)
 
   const list = useInfiniteList<ListOrder>({
@@ -154,11 +160,12 @@ export default function OrdersScreen() {
   const reload = useRef(list.reload)
   reload.current = list.reload
   const handleCancel = useCallback(async (orderId: string) => {
+    const tr = getTranslations('mobile.orders')
     const ok = await confirm({
-      title: 'Request cancellation?',
-      message: 'Request cancellation for this order? This action cannot be undone.',
-      confirmLabel: 'Request Cancellation',
-      cancelLabel: 'Keep Order',
+      title: tr('cancel.confirmTitle'),
+      message: tr('cancel.confirmMessage'),
+      confirmLabel: tr('cancel.request'),
+      cancelLabel: tr('cancel.keep'),
       destructive: true,
     })
     if (!ok) return
@@ -173,7 +180,7 @@ export default function OrdersScreen() {
   }, [])
 
   return (
-    <Screen title="My Orders" mode="none">
+    <Screen title={tr('list.title')} mode="none">
       <FlatList
         data={!user || list.loading ? [] : orders}
         keyExtractor={o => o.id}
@@ -189,16 +196,16 @@ export default function OrdersScreen() {
           ) : (
             <EmptyState
               icon={ShoppingBag}
-              title="No orders yet"
-              message="You haven't placed any orders yet."
-              actionLabel="Browse products"
+              title={tr('list.emptyTitle')}
+              message={tr('list.emptyMessage')}
+              actionLabel={tr('list.browse')}
               onAction={() => router.navigate('/(tabs)/products')}
             />
           )
         }
         ListFooterComponent={
           <View className="px-4">
-            <InfiniteFooter shown={orders.length} list={list} noun="orders" />
+            <InfiniteFooter shown={orders.length} list={list} noun={tr('list.noun')} />
           </View>
         }
       />

@@ -8,7 +8,7 @@ import * as runs from './runs'
 import { coerceInputs } from './skill/inputs'
 import { getAgent } from './skill/store'
 import { resolveRefs } from './store/refs'
-import { PROGRAM_OF, REF_TYPES, type AgentAudience, type AgentRunRow, type JobRow, type JobSource, type JobStatus } from './types'
+import { PROGRAM_OF, REF_TYPES, type AgentAudience, type AgentRunRow, type JobContext, type JobRow, type JobSource, type JobStatus } from './types'
 
 // Jobs (docs/plans/OUTREACH_AGENTS.md §1): one task for one person. This file creates them, lists them and moves them
 // through their life; the scheduler that starts them is runtime.ts runDueJobs. Plain SQL over outreach_jobs.
@@ -36,7 +36,7 @@ const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : Strin
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
 
 export function toJob(r: any): JobRow {
-  return { ...r, due_at: iso(r.due_at), created_at: iso(r.created_at), updated_at: iso(r.updated_at), ended_at: isoOrNull(r.ended_at), inputs: r.inputs ?? {}, refs: r.refs ?? {} }
+  return { ...r, due_at: iso(r.due_at), created_at: iso(r.created_at), updated_at: iso(r.updated_at), ended_at: isoOrNull(r.ended_at), inputs: r.inputs ?? {}, refs: r.refs ?? {}, context: r.context ?? {} }
 }
 
 export async function getJobById(id: string): Promise<JobRow | null> {
@@ -54,6 +54,12 @@ export interface CreateJobInput {
   sourceRef?: string | null
   dueAt?: Date
   actor: { id: string | null; label: string }
+  /** The number to reach. Given, the agent needs no role: contact input and the owner lookup is skipped. */
+  phone?: string
+  /** An existing contact to use (the workflow's recipient): no upsert, no owner lookup. */
+  contactId?: string
+  /** What the workflow tells the agent about this task (stored on the job). */
+  context?: JobContext
 }
 
 export interface CreateJobResult {
@@ -94,10 +100,16 @@ export async function createJob(input: CreateJobInput): Promise<CreateJobResult>
 
   const { inputs, errors } = coerceInputs(meta.inputs, input.inputs ?? {})
   const entries = Object.entries(meta.inputs)
+  const explicit = !!(input.phone || input.contactId)
   const phoneKey = entries.find(([, s]) => s.role === 'contact')?.[0]
-  if (!phoneKey) return refresh(['This agent has no input with role: contact, so a job has nobody to reach'])
+  if (!phoneKey && !explicit) return refresh(['This agent has no input with role: contact, so a job has nobody to reach'])
   if (errors.length) return refresh(errors)
-  const phone = inputs[phoneKey] as string | undefined
+  let given: OutreachContact | null = null
+  if (input.contactId) {
+    given = (await outreachPool().query(`SELECT * FROM outreach_contacts WHERE id = $1`, [input.contactId])).rows[0] ?? null
+    if (!given) return refresh(['Contact not found'])
+  }
+  const phone = given?.phone ?? input.phone ?? (inputs[phoneKey!] as string | undefined)
   if (!phone) return refresh([`${phoneKey} is required`])
   const key = (role: 'name' | 'language') => entries.find(([, s]) => s.role === role)?.[0]
   const name = (key('name') ? (inputs[key('name')!] as string | undefined) : undefined) ?? null
@@ -112,7 +124,9 @@ export async function createJob(input: CreateJobInput): Promise<CreateJobResult>
   }
 
   let contact: OutreachContact
-  if (meta.audience === 'owner') {
+  if (given) contact = given
+  else if (input.phone) contact = await upsertContact(contactProgram(meta.audience), meta.audience, phone, name, language)
+  else if (meta.audience === 'owner') {
     // An owner job is about one store: the `tenant` (slug or id) input, else the store the number's contact is already about.
     const { resolveOwnerContact, OWNER_REFUSAL_TEXT } = await import('../owners/contacts')
     const known = await outreachPool().query(`SELECT tenant_id FROM outreach_contacts WHERE program = $1 AND phone = $2`, [PROGRAM_OF.owner, phone])
@@ -126,11 +140,11 @@ export async function createJob(input: CreateJobInput): Promise<CreateJobResult>
   const sourceRef = input.sourceRef !== undefined ? input.sourceRef : input.source === 'test' || dedupeValue == null ? null : String(dedupeValue)
   const pool = outreachPool()
   const ins = await pool.query(
-    `INSERT INTO outreach_jobs (skill_id, skill_version_id, contact_id, inputs, refs, source, source_ref, due_at, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()), $9)
+    `INSERT INTO outreach_jobs (skill_id, skill_version_id, contact_id, inputs, refs, context, source, source_ref, due_at, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9, now()), $10)
      ON CONFLICT (skill_id, source_ref) WHERE source_ref IS NOT NULL DO NOTHING
      RETURNING *`,
-    [input.skillId, resolved.versionId, contact.id, JSON.stringify(inputs), JSON.stringify(refs), input.source, sourceRef, input.dueAt ?? null, input.actor.id ?? input.actor.label]
+    [input.skillId, resolved.versionId, contact.id, JSON.stringify(inputs), JSON.stringify(refs), JSON.stringify(input.context ?? {}), input.source, sourceRef, input.dueAt ?? null, input.actor.id ?? input.actor.label]
   )
   if (ins.rows[0]) {
     const job = toJob(ins.rows[0])
@@ -249,17 +263,29 @@ export async function getJobDetail(id: string): Promise<JobDetail | null> {
 
 // ---- lifecycle ----
 
-/** True when another job for this phone is live, or a run for it is open for a different job. */
-export async function phoneBusy(phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<boolean> {
+export interface PhoneHolder {
+  kind: 'job' | 'agent_run'
+  id: string
+  status: string
+  /** The run's skill. */
+  what: string | null
+  since: string
+}
+
+/** What keeps this phone busy: another live job, or a run open for a different job. Null when free. */
+export async function phoneHolder(phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<PhoneHolder | null> {
   const r = await db.query(
-    `SELECT 1 FROM outreach_jobs j JOIN outreach_contacts c ON c.id = j.contact_id WHERE c.phone = $1 AND j.id <> $2 AND j.status = ANY($3)
+    `SELECT 'job' AS kind, j.id, j.status, NULL::text AS what, j.created_at AS since FROM outreach_jobs j JOIN outreach_contacts c ON c.id = j.contact_id WHERE c.phone = $1 AND j.id <> $2 AND j.status = ANY($3)
      UNION ALL
-     SELECT 1 FROM outreach_agent_runs r JOIN outreach_contacts c ON c.id = r.contact_id WHERE c.phone = $1 AND r.status IN ('active', 'handed_off') AND r.job_id IS DISTINCT FROM $2
+     SELECT 'agent_run', r.id, r.status, r.skill_ref, r.started_at FROM outreach_agent_runs r JOIN outreach_contacts c ON c.id = r.contact_id WHERE c.phone = $1 AND r.status IN ('active', 'handed_off') AND r.job_id IS DISTINCT FROM $2
      LIMIT 1`,
     [phone, exceptJobId, LIVE_JOB_STATUSES]
   )
-  return r.rows.length > 0
+  const h = r.rows[0]
+  return h ? { ...h, since: new Date(h.since).toISOString() } : null
 }
+
+export const phoneBusy = async (phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<boolean> => !!(await phoneHolder(phone, exceptJobId, db))
 
 /** Ends the job's open run, drops the contact's pending tasks and frees a shopper contact for the next job. */
 async function endJobRun(job: JobRow, runStatus: 'completed' | 'stopped', reason: string, now: Date): Promise<void> {

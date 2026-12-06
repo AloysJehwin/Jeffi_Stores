@@ -1,22 +1,41 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 
 /** The Orders overview body while its data loads. */
 export default function OrdersOverviewSkeleton() {
+  const t = useTranslations('admin.commerce')
+  const orders = t('orders.page.title')
+  const value = t('orders.overview.value')
+  const share = t('orders.overview.share')
+  const kpis = [
+    t('orders.overview.kpi.ordersPlaced'),
+    t('orders.overview.kpi.orderValue'),
+    t('orders.overview.kpi.averageOrder'),
+    t('orders.overview.kpi.paidRevenue'),
+    t('orders.overview.kpi.cancelRate'),
+    t('orders.overview.kpi.codShare'),
+    t('orders.overview.kpi.shipped'),
+    t('orders.overview.kpi.timeToDispatch'),
+    t('orders.overview.kpi.delivered'),
+    t('orders.overview.kpi.timeInTransit'),
+    t('orders.overview.kpi.onTime'),
+    t('orders.overview.kpi.rtoRate'),
+  ]
   return (
     <>
-      <LoadingKpis labels={['Orders placed', 'Order value', 'Average order', 'Paid revenue', 'Cancel rate', 'COD share', 'Shipped', 'Time to dispatch', 'Delivered', 'Time in transit', 'On time', 'RTO rate']} />
+      <LoadingKpis labels={kpis} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <LoadingSection title="Needs attention" lines={3} />
-        <LoadingSection title="Open orders now" lines={4} />
+        <LoadingSection title={t('orders.overview.needsAttention')} lines={3} />
+        <LoadingSection title={t('orders.overview.openOrdersNow')} lines={4} />
       </div>
-      <LoadingChart title="Orders over time" />
+      <LoadingChart title={t('orders.overview.ordersOverTime')} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <LoadingSection title="Payment mix" lines={3} />
-        <LoadingSection title="By channel" lines={3} />
-        <LoadingSection title="Cancellations by reason" lines={3} />
+        <LoadingSection title={t('orders.overview.paymentMix')} lines={3} />
+        <LoadingSection title={t('orders.overview.byChannel')} lines={3} />
+        <LoadingSection title={t('orders.overview.cancellationsByReason')} lines={3} />
       </div>
-      <LoadingSection title="Top states">
-        <LoadingTable bare rows={5} columns={['State', 'Orders', 'Value', 'Share']} numeric={['Orders', 'Value', 'Share']} />
+      <LoadingSection title={t('orders.overview.topStates')}>
+        <LoadingTable bare rows={5} columns={[t('orders.overview.state'), orders, value, share]} numeric={[orders, value, share]} />
       </LoadingSection>
     </>
   )

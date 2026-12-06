@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -20,10 +21,11 @@ const CreateAddressSchema = z.object({
 })
 
 export async function GET(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const user = await authenticateUser(request)
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
     }
 
     const userId = user.userId
@@ -36,15 +38,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ addresses: addresses || [] })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const user = await authenticateUser(request)
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
     }
 
     const userId = user.userId
@@ -67,12 +70,12 @@ export async function POST(request: NextRequest) {
     } = parsed.data
 
     if (!phone) {
-      return NextResponse.json({ error: 'Phone number is required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.user.phoneRequired') }, { status: 400 })
     }
     const phoneDigits = phone.replace(/\D/g, '')
     const cleanedPhone = phoneDigits.startsWith('91') && phoneDigits.length === 12 ? phoneDigits.slice(2) : phoneDigits
     if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.user.invalidMobile') }, { status: 400 })
     }
     const normalizedPhone = `+91${cleanedPhone}`
 
@@ -104,7 +107,7 @@ export async function POST(request: NextRequest) {
     )
 
     if (!address) {
-      return NextResponse.json({ error: 'Failed to create address' }, { status: 500 })
+      return NextResponse.json({ error: t('errors.user.addressCreateFailed') }, { status: 500 })
     }
 
     logActivity({
@@ -119,6 +122,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ address })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }

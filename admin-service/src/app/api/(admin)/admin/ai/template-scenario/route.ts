@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
@@ -26,16 +27,21 @@ export async function POST(request: NextRequest) {
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
 
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
 
   const parsed = TemplateScenarioRequest.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid body' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.ai.invalidBody') }, { status: 400 })
   }
   const body = parsed.data
 
   if (!rateLimit(admin.adminId, body.scenarioText)) {
-    return NextResponse.json({ error: 'please wait a few seconds before retrying this scenario' }, { status: 429 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.ai.scenarioRateLimit') }, { status: 429 })
   }
 
   const tenantId = await resolveTenantId()
@@ -49,6 +55,7 @@ export async function POST(request: NextRequest) {
     }
     if (err instanceof AiMediaError) return NextResponse.json({ error: err.message }, { status: err.status })
     if (err instanceof TemplateScenarioError) return NextResponse.json({ error: err.message }, { status: err.status })
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'AI service error' }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err instanceof Error ? err.message : t('api.common.aiServiceError') }, { status: 502 })
   }
 }

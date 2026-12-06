@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { ChevronRight, Cloud, Download, ExternalLink, File, FileSpreadsheet, FileText, Folder, Image as ImageIcon, Presentation, Search, Users, Video, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { EmptyState, ErrorState, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { formatBytes, type DriveFile, type DriveKind } from '@/lib/drive/types'
 import { GOOGLE_SHEET_MIME, GOOGLE_SLIDES_MIME, type GoogleItem, type TransferResult, type WorkspaceStatus } from '@/lib/google-workspace/types'
@@ -52,10 +54,13 @@ function icon(i: GoogleItem) {
   return File
 }
 
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+const day = (iso: string | null, locale: string) => (iso ? new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
 /** The linked Google Drive as a source: browse, search, preview, and import what is ticked. */
 export default function GoogleDriveBrowser({ status, onImported }: { status: WorkspaceStatus; onImported: (r: TransferResult & { folderId: string }) => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const toast = useActionToast()
   const [path, setPath] = useState<GoogleCrumb[]>([])
   const [search, setSearch] = useState('')
@@ -73,8 +78,8 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
   const ready = status.features.drive
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(search.trim()), 350)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setQ(search.trim()), 350)
+    return () => clearTimeout(timer)
   }, [search])
 
   useEffect(() => {
@@ -99,12 +104,12 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
         <EmptyState
           bare
           icon={<Cloud className="h-5 w-5" />}
-          title={status.connected ? 'Allow access to your Google Drive' : 'Connect Google Workspace'}
-          body="Browse and search your Google Drive and shared drives here, then import the files you pick. Nothing is copied until you click."
+          title={status.connected ? t('drive.google.allowTitle') : t('drive.google.connectWorkspace')}
+          body={t('drive.google.browseBody')}
           actionNode={
             status.canManage ? (
               <button type="button" onClick={() => connectGoogle('drive')} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {status.connected ? 'Allow Google Drive' : 'Connect Google Drive'}
+                {status.connected ? t('drive.google.allowDrive') : t('drive.google.connectDrive')}
               </button>
             ) : undefined
           }
@@ -130,7 +135,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
     const f = previewFileFor(i)
     if (f) setPreview(f)
     else if (i.webViewLink) window.open(i.webViewLink, '_blank', 'noopener')
-    else toast.info('No preview for this file')
+    else toast.info(t('drive.google.noPreview'))
   }
   const more = async () => {
     try {
@@ -154,7 +159,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
             Google Drive
           </button>
           {q ? (
-            <span className="text-foreground-muted">· Search results</span>
+            <span className="text-foreground-muted">{t('drive.google.searchResults')}</span>
           ) : (
             path.map((c, i) => (
               <span key={c.id} className="flex min-w-0 items-center gap-1">
@@ -172,18 +177,18 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
       <div className="border-b border-border-default px-4 py-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search Google Drive and shared drives" className={`${fieldInputCls} w-full pl-8`} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('drive.google.searchPlaceholder')} className={`${fieldInputCls} w-full pl-8`} />
         </div>
       </div>
 
       {selected.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-surface-secondary px-4 py-2 text-sm">
-          <button type="button" onClick={() => setSelected(new Map())} aria-label="Clear selection" className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-elevated">
+          <button type="button" onClick={() => setSelected(new Map())} aria-label={t('drive.clearSelection')} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-elevated">
             <X className="h-4 w-4" />
           </button>
-          <span className="font-medium text-foreground">{selected.size} selected</span>
+          <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
           <button type="button" onClick={() => setImporting(true)} className="control-sm ml-auto inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
-            <Download className="h-4 w-4" /> Import
+            <Download className="h-4 w-4" /> {t('drive.google.import')}
           </button>
         </div>
       )}
@@ -196,11 +201,11 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
             actionNode={
               error.code === 'reconnect' || error.code === 'scope_missing' ? (
                 <button type="button" onClick={() => connectGoogle('drive')} className="control-md border border-border-default">
-                  Connect again
+                  {t('drive.google.connectAgain')}
                 </button>
               ) : (
                 <button type="button" onClick={() => setReload(n => n + 1)} className="control-md border border-border-default">
-                  Try again
+                  {tc('actions.retry')}
                 </button>
               )
             }
@@ -210,7 +215,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
             <DriveItemsLoading view="list" />
           </div>
         ) : !items.length && !drives.length ? (
-          <EmptyState bare icon={<Cloud className="h-5 w-5" />} title={q ? 'No files match your search' : 'This folder is empty'} />
+          <EmptyState bare icon={<Cloud className="h-5 w-5" />} title={q ? t('drive.empty.noMatch') : t('drive.empty.folder')} />
         ) : (
           <>
             <ul>
@@ -218,16 +223,16 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
                 const Icon = icon(i)
                 return (
                   <li key={i.id} className={row}>
-                    <input type="checkbox" checked={selected.has(i.id)} onChange={() => toggle(i)} aria-label={`Select ${i.name}`} className="h-4 w-4 shrink-0" />
+                    <input type="checkbox" checked={selected.has(i.id)} onChange={() => toggle(i)} aria-label={t('drive.select', { name: i.name })} className="h-4 w-4 shrink-0" />
                     <button type="button" onClick={() => view(i)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                       <Icon className="h-5 w-5 shrink-0 text-foreground-muted" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm text-foreground">{i.name}</span>
-                        <span className="block text-xs text-foreground-muted">{[day(i.modifiedAt), i.size != null ? formatBytes(i.size) : ''].filter(Boolean).join(' · ')}</span>
+                        <span className="block text-xs text-foreground-muted">{[day(i.modifiedAt, locale), i.size != null ? formatBytes(i.size) : ''].filter(Boolean).join(' · ')}</span>
                       </span>
                     </button>
                     {i.webViewLink && (
-                      <a href={i.webViewLink} target="_blank" rel="noopener noreferrer" aria-label={`Open ${i.name} in Google`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                      <a href={i.webViewLink} target="_blank" rel="noopener noreferrer" aria-label={t('drive.google.openNamed', { name: i.name })} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
                         <ExternalLink className="h-4 w-4" />
                       </a>
                     )}
@@ -238,13 +243,13 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
             {next && (
               <div className="flex justify-center p-4">
                 <button type="button" onClick={more} className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-                  Show more
+                  {t('drive.showMore')}
                 </button>
               </div>
             )}
             {drives.length > 0 && (
               <>
-                <p className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">Shared drives</p>
+                <p className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.google.sharedDrives')}</p>
                 <ul>
                   {drives.map(s => (
                     <li key={s.id} className={row}>
@@ -264,18 +269,18 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
       {preview && <FilePreview f={preview} onClose={() => setPreview(null)} />}
       {importing && (
         <MoveDialog
-          title={`Import ${picked.length === 1 ? `“${picked[0].name}”` : `${picked.length} items`}`}
-          verb="Import"
+          title={picked.length === 1 ? t('drive.google.importOne', { name: picked[0].name }) : t('drive.google.importMany', { count: picked.length })}
+          moveLabel={place => t('drive.google.importTo', { place })}
           allowRoot
-          rootLabel="My files"
+          rootLabel={t('drive.google.myFiles')}
           extra={
             converts ? (
               <fieldset className="mb-3 space-y-1 text-sm text-foreground">
-                <legend className="mb-1 text-xs font-semibold text-foreground-secondary">Google Docs, Sheets and Slides arrive as</legend>
+                <legend className="mb-1 text-xs font-semibold text-foreground-secondary">{t('drive.google.arriveAs')}</legend>
                 {(['office', 'pdf'] as const).map(v => (
                   <label key={v} className="flex items-center gap-2">
                     <input type="radio" name="google-format" checked={format === v} onChange={() => setFormat(v)} />
-                    {v === 'office' ? 'Word, Excel and PowerPoint files' : 'PDF files'}
+                    {v === 'office' ? t('drive.google.office') : t('drive.google.pdf')}
                   </label>
                 ))}
               </fieldset>

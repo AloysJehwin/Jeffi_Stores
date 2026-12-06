@@ -12,7 +12,6 @@
   "workflow": {
     "name": "Order help desk",
     "description": "A customer writes in about an order: check the message, answer from the store’s facts when the AI is sure, otherwise open a ticket and give your team a task.",
-    "audience": "shopper",
     "settings": {},
     "graph": {
       "nodes": [
@@ -20,7 +19,24 @@
           "id": "start",
           "type": "trigger.manual",
           "label": "Start",
-          "config": {},
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "name",
+                "label": "Customer name",
+                "type": "text",
+                "example": "Asha"
+              }
+            ]
+          },
           "position": {
             "x": 0,
             "y": 300
@@ -31,7 +47,8 @@
           "type": "whatsapp.text",
           "label": "Ask",
           "config": {
-            "text": "Hi {{contact.name}}, what can we help you with about your order?"
+            "to": "{{input.phone}}",
+            "text": "Hi {{input.name}}, what can we help you with about your order?"
           },
           "position": {
             "x": 280,
@@ -72,7 +89,7 @@
           "type": "notify.staff",
           "label": "Alert the team",
           "config": {
-            "title": "Abusive message from {{contact.name}}",
+            "title": "Abusive message from {{input.name}}",
             "message": "{{nodes.last_reply.text}}",
             "severity": "warning"
           },
@@ -99,6 +116,7 @@
           "type": "whatsapp.text",
           "label": "Send the answer",
           "config": {
+            "to": "{{input.phone}}",
             "text": "{{nodes.answer.answer}}"
           },
           "position": {
@@ -124,7 +142,7 @@
           "type": "human.task",
           "label": "Team follows up",
           "config": {
-            "title": "Follow up with {{contact.name}}",
+            "title": "Follow up with {{input.name}}",
             "details": "{{nodes.last_reply.text}}",
             "assignee": "Support",
             "timeoutMinutes": 2880

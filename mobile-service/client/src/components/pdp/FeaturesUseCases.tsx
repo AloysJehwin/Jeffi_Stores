@@ -1,4 +1,5 @@
 import { View } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { Card, Overline, Text } from '../../ui'
 
 // The AI-enriched "Features & Use Cases" card from the PDP page.tsx (single column at the mobile breakpoint).
@@ -17,6 +18,7 @@ function Bullets({ items }: { items: string[] }) {
 }
 
 export default function FeaturesUseCases({ product }: { product: Record<string, any> }) {
+  const tr = useTranslations('mobile.product')
   const features: string[] = Array.isArray(product.ai_features) ? product.ai_features : []
   const useCases: string[] = Array.isArray(product.ai_use_cases) ? product.ai_use_cases : []
   const whoUses: string | null = product.ai_who_uses_it || null
@@ -28,12 +30,12 @@ export default function FeaturesUseCases({ product }: { product: Record<string, 
   return (
     <Card className="mb-6 p-5" padded={false}>
       <Text accessibilityRole="header" className="mb-5 font-display text-xl font-extrabold text-foreground">
-        {'Features & Use Cases'}
+        {tr('features.title')}
       </Text>
       <View className="gap-6">
         {hasFeatures ? (
           <View>
-            <Overline className="mb-2">Key Features</Overline>
+            <Overline className="mb-2">{tr('features.key')}</Overline>
             <Bullets items={features} />
           </View>
         ) : null}
@@ -41,7 +43,7 @@ export default function FeaturesUseCases({ product }: { product: Record<string, 
           <>
             {hasFeatures ? <View className="border-t border-border-default" /> : null}
             <View>
-              <Overline className="mb-2">Use Cases</Overline>
+              <Overline className="mb-2">{tr('features.useCases')}</Overline>
               <Bullets items={useCases} />
             </View>
           </>
@@ -52,13 +54,13 @@ export default function FeaturesUseCases({ product }: { product: Record<string, 
             <View className="gap-5">
               {whoUses ? (
                 <View>
-                  <Text className="mb-0.5 text-xs text-foreground-muted">Who Uses It</Text>
+                  <Text className="mb-0.5 text-xs text-foreground-muted">{tr('features.whoUses')}</Text>
                   <Text className="text-sm font-semibold text-foreground">{whoUses}</Text>
                 </View>
               ) : null}
               {application ? (
                 <View>
-                  <Text className="mb-0.5 text-xs text-foreground-muted">Application</Text>
+                  <Text className="mb-0.5 text-xs text-foreground-muted">{tr('features.application')}</Text>
                   <Text className="text-sm font-semibold text-foreground">{application}</Text>
                 </View>
               ) : null}

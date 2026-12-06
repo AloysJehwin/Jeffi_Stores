@@ -4,11 +4,16 @@ import { zUuid } from '@/lib/shared/validate'
 import { resolveRequestTenant } from '@/lib/shared/db'
 import { syncAutopaySetup } from '@/lib/subscriptions/autopay'
 import { SubscriptionError } from '@/lib/subscriptions/types'
+import { translateError } from '@storefront/lib/payment-messages'
 
 export const dynamic = 'force-dynamic'
 
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  return translateError(await handleGet(request, context))
+}
+
 // The return page polls this: reads the mandate setup from PhonePe and activates the subscription once paid.
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGet(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

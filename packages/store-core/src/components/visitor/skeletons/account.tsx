@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import AccountMobileHeader, { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader, { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
@@ -111,10 +112,13 @@ export function DefaultAddressSkeleton() {
 
 /** /account: hero (phones), stats, Profile, Default Address and Recent Orders. */
 export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.account')
+  const tc = useTranslations('common')
   const store = portal === 'store'
-  const profileRows = store ? ['Phone', 'Date of Birth', 'Member since'] : ['Phone', 'Member since']
+  // i18n-keys: storefront.skeleton.account.*
+  const profileRows = store ? ['phone', 'dob', 'memberSince'] : ['phone', 'memberSince']
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading account">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="bg-gradient-to-br from-accent-600 to-accent-500 dark:from-accent-700 dark:to-accent-600 px-4 pt-8 pb-14 lg:hidden">
         <div className="flex items-center gap-4">
           <span aria-hidden className="sk block w-16 h-16 rounded-2xl bg-white/20 flex-shrink-0" />
@@ -125,9 +129,9 @@ export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
           <span className="flex-shrink-0 w-8 h-8 rounded-xl bg-white/10" />
         </div>
         <div className="grid grid-cols-3 gap-2 mt-5">
-          <HeroStat label="Total Orders" />
-          <HeroStat label="Total Spent" wide />
-          <HeroStat label="Active" />
+          <HeroStat label={t('totalOrders')} />
+          <HeroStat label={t('totalSpent')} wide />
+          <HeroStat label={t('active')} />
         </div>
       </div>
       <div className={`lg:hidden relative z-10 ${store ? '-mt-12' : '-mt-8'}`}>
@@ -136,13 +140,13 @@ export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
       <div className={`container mx-auto px-4 ${store ? 'pb-8' : ''}`}>
         <div className={`${store ? 'pt-2 pb-4' : 'py-4 sm:py-6'} space-y-4 max-w-3xl lg:max-w-none`}>
           <div className="hidden lg:grid grid-cols-3 gap-3">
-            <DeskStat label="Total Orders" tone="bg-accent-500/10" />
-            <DeskStat label="Total Spent" tone="bg-green-500/10" />
-            <DeskStat label="Active Orders" tone="bg-blue-500/10" />
+            <DeskStat label={t('totalOrders')} tone="bg-accent-500/10" />
+            <DeskStat label={t('totalSpent')} tone="bg-green-500/10" />
+            <DeskStat label={t('activeOrders')} tone="bg-blue-500/10" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className={`${TILE} p-4 sm:p-5`}>
-              <SectionHead title="Profile" action="Edit" />
+              <SectionHead title={t('profile')} action={tc('actions.edit')} />
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3">
                   <Sk className="w-10 h-10 rounded-xl flex-shrink-0" />
@@ -154,7 +158,7 @@ export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
                 <div className="pt-2 border-t border-border-default space-y-2">
                   {profileRows.map(r => (
                     <div key={r} className="flex justify-between items-center">
-                      <span className="text-xs text-foreground-muted">{r}</span>
+                      <span className="text-xs text-foreground-muted">{t(r)}</span>
                       <Sk className="h-3 w-24" />
                     </div>
                   ))}
@@ -162,14 +166,14 @@ export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
               </div>
             </div>
             <div className={`${TILE} p-4 sm:p-5`}>
-              <SectionHead title="Default Address" action="Manage" />
+              <SectionHead title={t('defaultAddress')} action={t('manage')} />
               <DefaultAddressSkeleton />
             </div>
           </div>
           <div className={`${TILE} p-4 sm:p-5`}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="ui-heading text-sm font-semibold text-foreground">Recent Orders</h2>
-              <span className="text-xs text-accent-600 dark:text-accent-400 font-medium">View all</span>
+              <h2 className="ui-heading text-sm font-semibold text-foreground">{t('recentOrders')}</h2>
+              <span className="text-xs text-accent-600 dark:text-accent-400 font-medium">{tc('actions.viewAll')}</span>
             </div>
             <div className="space-y-2">
               <RecentOrderRowSkeleton />
@@ -187,6 +191,7 @@ export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
 
 /** One order card: the compact phone card and the desktop card with its column labels. */
 export function OrderCardSkeleton() {
+  const t = useTranslations('storefront.skeleton.orders')
   return (
     <div className={`${CARD} overflow-hidden`}>
       <div className="sm:hidden">
@@ -206,7 +211,7 @@ export function OrderCardSkeleton() {
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-border-default">
-            <span className="text-accent-600 dark:text-accent-400 font-medium text-sm">View Details</span>
+            <span className="text-accent-600 dark:text-accent-400 font-medium text-sm">{t('viewDetails')}</span>
           </div>
         </div>
       </div>
@@ -214,9 +219,10 @@ export function OrderCardSkeleton() {
         <div className="bg-surface border-b border-border-default px-6 py-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-6">
-              {['Order Number', 'Order Date', 'Total'].map(l => (
+              {/* i18n-keys: storefront.skeleton.orders.* */}
+              {['number', 'date', 'total'].map(l => (
                 <div key={l}>
-                  <p className="text-xs text-foreground-muted mb-1">{l}</p>
+                  <p className="text-xs text-foreground-muted mb-1">{t(l)}</p>
                   <Sk className="h-4 w-24" />
                 </div>
               ))}
@@ -234,7 +240,7 @@ export function OrderCardSkeleton() {
             </div>
           </div>
           <div className="mt-4 pt-4 border-t border-border-default">
-            <span className="text-accent-600 dark:text-accent-400 font-medium text-sm">View Order Details</span>
+            <span className="text-accent-600 dark:text-accent-400 font-medium text-sm">{t('viewOrderDetails')}</span>
           </div>
         </div>
       </div>
@@ -254,15 +260,16 @@ export function OrderCardsSkeleton({ count = 3 }: { count?: number }) {
 
 /** /account/orders; the portal's page puts a search box above the list. */
 export function OrdersListSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.orders')
   return (
-    <Frame portal={portal} label="Loading orders" className="pt-4 pb-8">
+    <Frame portal={portal} label={t('loading')} className="pt-4 pb-8">
       {portal === 'business' && (
         <div className="mb-4 hidden sm:block max-w-xs">
           <div className="ui-card relative w-full pl-9 pr-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground-muted">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            Search orders…
+            {t('search')}
           </div>
         </div>
       )}
@@ -282,17 +289,18 @@ function Total({ label, value = 'w-20' }: { label: string; value?: string }) {
 
 /** /account/orders/[id]: order header, items with totals, and the address. */
 export function OrderDetailSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.orders')
   return (
-    <Frame portal={portal} label="Loading order" className="pb-8">
+    <Frame portal={portal} label={t('loadingOne')} className="pb-8">
       <div className="py-4 sm:py-6 space-y-4 sm:space-y-6">
         <div className={`${CARD} p-4 sm:p-6`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="ui-heading flex items-center gap-1 text-xl font-bold text-foreground">
-                Order #<Sk className="inline-block h-6 w-36" />
+                {t.rich('heading', { number: () => <Sk className="inline-block h-6 w-36" /> })}
               </h2>
               <div className="flex items-center gap-1 text-sm text-foreground-secondary mt-1">
-                Placed on <Sk className="inline-block h-4 w-44" />
+                {t.rich('placedOn', { date: () => <Sk className="inline-block h-4 w-44" /> })}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -303,7 +311,7 @@ export function OrderDetailSkeleton({ portal = 'store' }: { portal?: Portal }) {
         </div>
         <div className={`${CARD} p-4 sm:p-6`}>
           <h3 className="ui-heading flex items-center gap-1 text-lg font-bold text-foreground mb-4">
-            Order Items (<Sk className="inline-block h-5 w-14" />)
+            {t.rich('items', { count: () => <Sk className="inline-block h-5 w-14" /> })}
           </h3>
           <div className="space-y-4">
             {Array.from({ length: 2 }).map((_, i) => (
@@ -318,9 +326,9 @@ export function OrderDetailSkeleton({ portal = 'store' }: { portal?: Portal }) {
             ))}
           </div>
           <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
-            <Total label="Subtotal" />
+            <Total label={t('subtotal')} />
             <div className="flex justify-between items-center pt-2">
-              <span className="text-lg font-bold text-foreground">Total</span>
+              <span className="text-lg font-bold text-foreground">{t('grandTotal')}</span>
               <Sk className="h-7 w-28" />
             </div>
           </div>
@@ -342,11 +350,13 @@ export function OrderDetailSkeleton({ portal = 'store' }: { portal?: Portal }) {
 
 /** /account/addresses: type filter, "+ Add New Address" and the address cards. */
 export function AddressesSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.addresses')
+  const tc = useTranslations('common')
   return (
-    <Frame portal={portal} label="Loading addresses" className="pt-4">
+    <Frame portal={portal} label={t('loading')} className="pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <Pills labels={['All', 'Shipping', 'Billing']} />
-        <span className="px-5 py-2 bg-accent-600 text-white rounded-lg font-semibold text-sm">+ Add New Address</span>
+        <Pills labels={[t('all'), t('shipping'), t('billing')]} />
+        <span className="px-5 py-2 bg-accent-600 text-white rounded-lg font-semibold text-sm">{t('addNew')}</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {Array.from({ length: 2 }).map((_, i) => (
@@ -359,9 +369,9 @@ export function AddressesSkeleton({ portal = 'store' }: { portal?: Portal }) {
               <Sk className="h-4 w-28 mt-2" />
             </div>
             <div className="flex gap-2">
-              <span className="px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg text-sm font-medium">Edit</span>
+              <span className="px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg text-sm font-medium">{tc('actions.edit')}</span>
               <span className="px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg text-sm font-medium">
-                Delete
+                {tc('actions.delete')}
               </span>
             </div>
           </div>
@@ -373,10 +383,12 @@ export function AddressesSkeleton({ portal = 'store' }: { portal?: Portal }) {
 
 /** /account/transactions: status filter and payment cards. */
 export function TransactionsSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.transactions')
+  const ts = useTranslations('common.status')
   return (
-    <Frame portal={portal} label="Loading transactions" className="pt-4 pb-8">
+    <Frame portal={portal} label={t('loading')} className="pt-4 pb-8">
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <Pills labels={['All', 'Completed', 'Pending', 'Failed', 'Refunded']} />
+        <Pills labels={[t('all'), ts('completed'), ts('pending'), ts('failed'), t('refunded')]} />
       </div>
       <div className="space-y-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -429,8 +441,9 @@ export function SubscriptionCardSkeleton() {
 
 /** /account/subscriptions. */
 export function SubscriptionsSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.subscriptions')
   return (
-    <Frame portal={portal} label="Loading subscriptions" className="pt-4 pb-8 space-y-4">
+    <Frame portal={portal} label={t('loading')} className="pt-4 pb-8 space-y-4">
       <SubscriptionCardSkeleton />
       <SubscriptionCardSkeleton />
     </Frame>
@@ -458,13 +471,14 @@ export function QuoteRowsSkeleton({ count = 4 }: { count?: number }) {
 
 /** /account/quotes (approved business buyers on the store). */
 export function AccountQuotesSkeleton() {
+  const t = useTranslations('storefront.skeleton.quotes')
   return (
-    <div className="bg-surface min-h-screen py-6 lg:py-8" role="status" aria-busy="true" aria-label="Loading quotes">
+    <div className="bg-surface min-h-screen py-6 lg:py-8" role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4 pb-8">
         <AccountMobileHeader />
         <div className={CARD}>
           <div className="px-6 py-4 border-b border-border-default">
-            <p className="text-sm text-foreground-secondary">Track your RFQ submissions. Our team will review and respond.</p>
+            <p className="text-sm text-foreground-secondary">{t('intro')}</p>
           </div>
           <QuoteRowsSkeleton />
         </div>
@@ -494,6 +508,7 @@ function ListCard({ title, rows }: { title: string; rows: number }) {
 
 /** The rewards body (tier, redeem, history; "How it works"), inside AccountRewards' container. */
 export function RewardsBodySkeleton() {
+  const t = useTranslations('storefront.skeleton.rewards')
   return (
     <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
       <div className="min-w-0 space-y-4 lg:col-span-2">
@@ -505,21 +520,21 @@ export function RewardsBodySkeleton() {
           <Sk className="h-4 w-64 max-w-full mt-2" />
         </div>
         <div className={XCARD}>
-          <h2 className="ui-heading font-semibold text-foreground">Redeem points</h2>
+          <h2 className="ui-heading font-semibold text-foreground">{t('redeemTitle')}</h2>
           <Sk className="h-4 w-3/4 mt-2" />
           <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
             <div className="sm:flex-1">
-              <p className="block text-xs font-medium text-foreground-secondary mb-1">Points to redeem</p>
+              <p className="block text-xs font-medium text-foreground-secondary mb-1">{t('pointsToRedeem')}</p>
               <Sk className="h-10 w-full sm:w-40 rounded-lg" />
             </div>
             <Sk className="h-9 w-full sm:w-28 rounded-lg" />
           </div>
         </div>
-        <ListCard title="Points history" rows={4} />
+        <ListCard title={t('history')} rows={4} />
       </div>
       <div className="min-w-0 lg:sticky lg:top-4">
         <div className={XCARD}>
-          <h2 className="ui-heading font-semibold text-foreground">How it works</h2>
+          <h2 className="ui-heading font-semibold text-foreground">{t('how')}</h2>
           <div className="mt-3 space-y-2">
             {['w-11/12', 'w-4/5', 'w-2/3', 'w-full'].map((w, i) => (
               <Sk key={i} className={`h-4 ${w}`} />
@@ -528,9 +543,9 @@ export function RewardsBodySkeleton() {
           <table className="mt-4 w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-                <th className="py-2 pr-4 font-medium">Tier</th>
-                <th className="py-2 pr-4 font-medium">Points needed</th>
-                <th className="py-2 font-medium">Earning rate</th>
+                <th className="py-2 pr-4 font-medium">{t('tier')}</th>
+                <th className="py-2 pr-4 font-medium">{t('pointsNeeded')}</th>
+                <th className="py-2 font-medium">{t('rate')}</th>
               </tr>
             </thead>
             <tbody>
@@ -557,19 +572,20 @@ export function RewardsBodySkeleton() {
 
 /** The referrals body (share card, stats, friends; "How it works"), inside AccountReferrals' container. */
 export function ReferralsBodySkeleton() {
+  const t = useTranslations('storefront.skeleton.referrals')
   return (
     <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
       <div className="min-w-0 space-y-4 lg:col-span-2">
         <div className="rounded-xl border border-border-default shadow-sm bg-gradient-to-br from-accent-100 to-accent-50 dark:from-accent-900/40 dark:to-accent-800/20 p-4 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">Refer &amp; Earn</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">{t('eyebrow')}</p>
           <span aria-hidden className="sk block rounded bg-white/60 dark:bg-white/10 h-7 w-72 max-w-full mt-2" />
           <p className="mt-2 text-sm text-foreground-secondary">
-            When a friend signs up with your link and their first order is delivered, the points are yours.
+            {t('subtitle')}
           </p>
           <div className="ui-card mt-4 flex items-center gap-2 rounded-lg bg-surface-elevated border border-border-default pl-3 pr-1.5 py-1.5">
             <Sk className="flex-1 h-4" />
             <span className="shrink-0 inline-flex items-center px-2.5 py-1.5 rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary">
-              Copy
+              {t('copy')}
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-sm">
@@ -577,26 +593,27 @@ export function ReferralsBodySkeleton() {
               WhatsApp
             </span>
             <span className="inline-flex items-center justify-center px-3 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium">
-              Share
+              {t('share')}
             </span>
           </div>
           <p className="mt-3 flex items-center gap-1 text-xs text-foreground-muted">
-            Or share your code <Sk className="inline-block h-5 w-20" />
+            {t.rich('orCode', { code: () => <Sk className="inline-block h-5 w-20" /> })}
           </p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl border border-border-default bg-border-default overflow-hidden">
-          {['Friends joined', 'Rewarded', 'Points earned', 'Left this year'].map(l => (
+          {/* i18n-keys: storefront.skeleton.referrals.* */}
+          {['joined', 'rewarded', 'points', 'left'].map(l => (
             <div key={l} className="bg-surface-elevated px-4 py-3">
               <Sk className="h-6 w-10 mb-1" />
-              <p className="text-xs text-foreground-secondary">{l}</p>
+              <p className="text-xs text-foreground-secondary">{t(l)}</p>
             </div>
           ))}
         </div>
-        <ListCard title="Your friends" rows={3} />
+        <ListCard title={t('friends')} rows={3} />
       </div>
       <div className="min-w-0 lg:sticky lg:top-4">
         <div className={XCARD}>
-          <h2 className="ui-heading font-semibold text-foreground">How it works</h2>
+          <h2 className="ui-heading font-semibold text-foreground">{t('how')}</h2>
           <ol className="mt-3 space-y-3">
             {[1, 2, 3].map(n => (
               <li key={n} className="flex gap-3">
@@ -615,8 +632,10 @@ export function ReferralsBodySkeleton() {
 
 /** /account/rewards and /account/referrals: the mobile header, then the body. */
 export function LoyaltySkeleton({ kind }: { kind: 'rewards' | 'referrals' }) {
+  const t = useTranslations('storefront.skeleton')
+  const label = kind === 'rewards' ? t('rewards.loading') : t('referrals.loading')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={`Loading ${kind}`}>
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={label}>
       <AccountMobileHeader />
       <div className="container mx-auto px-4 pt-4 pb-10">
         {kind === 'rewards' ? <RewardsBodySkeleton /> : <ReferralsBodySkeleton />}
@@ -627,15 +646,16 @@ export function LoyaltySkeleton({ kind }: { kind: 'rewards' | 'referrals' }) {
 
 /** /wishlist: it sits outside the account layout, so it brings the nav bar itself. */
 export function WishlistSkeleton() {
+  const t = useTranslations('storefront')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading wishlist">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('skeleton.wishlist.loading')}>
       <div className="hidden lg:block">
         <AccountNavBar />
       </div>
       <AccountMobileHeader />
       <div className="container mx-auto px-4 py-4 sm:py-6">
         <div className="mb-4">
-          <Pills labels={['All', 'In Stock', 'Out of Stock']} />
+          <Pills labels={[t('wishlist.filterAll'), t('product.stock.inStock'), t('product.stock.outOfStock')]} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -647,7 +667,7 @@ export function WishlistSkeleton() {
                   <Sk className="h-4 w-1/2" />
                 </div>
                 <Sk className="h-6 w-24 mb-1" />
-                <p className="text-[10px] text-foreground-muted mb-3">Inclusive of all taxes</p>
+                <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
                 <Sk className="h-3.5 w-14 mb-3" />
                 <Sk className="h-9 w-full rounded-lg" />
               </div>

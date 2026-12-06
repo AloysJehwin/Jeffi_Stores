@@ -98,6 +98,12 @@ describe('scheduleCallback', () => {
     expect(h.transition).not.toHaveBeenCalled()
   })
 
+  it('books a test number for the hour it asked, even outside calling hours', async () => {
+    h.query.mockImplementation(async (sql: string) => (String(sql).startsWith('SELECT') && String(sql).includes('outreach_program_state') ? { rows: [{ test_numbers: ['+919876543210'] }] } : { rows: [], rowCount: 1 }))
+    await scheduleCallback.run(voice(), { when: '2026-11-27T22:30:00+05:30' })
+    expect(h.scheduleTask.mock.calls[0][0].dueAt.toISOString()).toBe('2026-11-27T17:00:00.000Z')
+  })
+
   it('an engaged contact over a quota or without a run is refused', async () => {
     h.agentCallQuota.mockResolvedValueOnce('call_limit')
     expect(await scheduleCallback.run(voice(), { when: '2026-11-27T17:00:00+05:30' })).toMatchObject({ ok: false, error: 'call_limit', say: LINES.en.callbackCapped, end: true })
@@ -128,6 +134,13 @@ describe('placeCall', () => {
     // 22:00 IST: held for 09:30 next day
     await placeCall.run(ctx({ now: new Date('2026-11-27T16:30:00Z') }), {})
     expect(h.scheduleTask.mock.calls[1][0].dueAt.toISOString()).toBe('2026-11-28T04:00:00.000Z')
+  })
+
+  it('calls a test number now, even outside calling hours', async () => {
+    h.query.mockImplementation(async (sql: string) => (String(sql).startsWith('SELECT') && String(sql).includes('outreach_program_state') ? { rows: [{ test_numbers: ['+919876543210'] }] } : { rows: [], rowCount: 1 }))
+    const late = new Date('2026-11-27T16:30:00Z')
+    await placeCall.run(ctx({ now: late }), {})
+    expect(h.scheduleTask.mock.calls[0][0].dueAt).toEqual(late)
   })
 
   it('refuses a contact that is not engaged, DND, or over a quota', async () => {

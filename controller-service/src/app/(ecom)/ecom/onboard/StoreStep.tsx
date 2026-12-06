@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
 import { ChoiceChips } from '../_ui'
 import { PhoneInput } from '../_ui/phone'
 import { Card } from '../dashboard/_components/Card'
 import DomainSearch from '../_domains/DomainSearch'
-import CompliancePanel from './CompliancePanel'
+import CompliancePanel, { categoryLabel } from './CompliancePanel'
 import { fieldInput, fieldLabel, fieldRow, ghostBtn } from './ui'
 import { ABOUT_MAX, TAGLINE_MAX, type StoreContact, type StoreDetails } from './store-details'
 import { SELLING_CATEGORIES, type ComplianceState } from '@controller/lib/catalog/compliance'
@@ -17,7 +19,6 @@ import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 
 const inp = fieldInput
 const lbl = fieldLabel
-const optional = <span className="text-foreground-muted font-normal">(optional)</span>
 const errCls = 'text-xs text-[#8a2e1f] mt-1'
 
 export interface DomainPick {
@@ -34,6 +35,8 @@ const SOCIAL_HINT: Record<StoreSocialNetwork, string> = {
   linkedin: 'linkedin.com/company/yourstore',
   pinterest: 'pinterest.com/yourstore',
 }
+// Hints with words in them; the rest are handles and addresses.
+const WORDED_HINTS: StoreSocialNetwork[] = ['instagram', 'youtube']
 
 export default function StoreStep({
   upgrade,
@@ -70,6 +73,9 @@ export default function StoreStep({
   domainPick: DomainPick | null
   onDomainPick: (d: DomainPick | null) => void
 }) {
+  const t = useTranslations('controller.ecom')
+  const tc = useTranslations('common')
+  const optional = <span className="text-foreground-muted font-normal">{t('onboard.field.optional')}</span>
   const [logoBusy, setLogoBusy] = useState(false)
   const [logoErr, setLogoErr] = useState<string | null>(null)
   const c = details.contact
@@ -85,12 +91,12 @@ export default function StoreStep({
       const res = await fetch('/api/ecom/onboard/brand-upload', { method: 'POST', body: fd })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setLogoErr(data.error || 'Upload failed')
+        setLogoErr(data.error || t('onboard.upload.failedPlain'))
         return
       }
       onLogo({ s3Key: data.s3Key, url: data.url })
     } catch {
-      setLogoErr('Network error')
+      setLogoErr(t('onboard.upload.networkError'))
     } finally {
       setLogoBusy(false)
     }
@@ -98,18 +104,18 @@ export default function StoreStep({
 
   return (
     <div className="space-y-4">
-      <Card title="Your store">
+      <Card title={t('onboard.store.yourStore')}>
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div>
               <label htmlFor="store-name" className={lbl}>
-                Store name
+                {t('onboard.store.storeName')}
               </label>
               <input id="store-name" className={inp} value={displayName} maxLength={200} onChange={e => onDisplayName(e.target.value)} />
             </div>
             <div>
               <label htmlFor="store-subdomain" className={lbl}>
-                Subdomain
+                {t('onboard.store.subdomain')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -121,26 +127,26 @@ export default function StoreStep({
                 />
                 <span className="shrink-0 text-sm text-foreground-muted whitespace-nowrap font-mono">.jeffistores.in</span>
               </div>
-              {upgrade && <p className="text-xs text-foreground-muted mt-1">Your workspace&apos;s subdomain — already reserved for your store.</p>}
+              {upgrade && <p className="text-xs text-foreground-muted mt-1">{t('onboard.store.reserved')}</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[9rem_1fr]">
             <div>
-              <span className={lbl}>Logo</span>
+              <span className={lbl}>{t('onboard.store.logo')}</span>
               <label className="ecom-focus flex min-h-[112px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-default bg-surface p-3 transition-colors hover:border-accent-500">
                 {logo.url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logo.url} alt="Store logo" className="max-h-16 object-contain" />
+                  <img src={logo.url} alt={t('onboard.store.logoAlt')} className="max-h-16 object-contain" />
                 ) : (
-                  <span className="text-center text-xs text-foreground-muted">{logoBusy ? 'Uploading…' : 'Upload your logo'}</span>
+                  <span className="text-center text-xs text-foreground-muted">{logoBusy ? t('onboard.upload.uploading') : t('onboard.store.uploadLogo')}</span>
                 )}
-                {logo.url && <span className="text-[11px] text-foreground-muted">{logoBusy ? 'Uploading…' : 'Change'}</span>}
+                {logo.url && <span className="text-[11px] text-foreground-muted">{logoBusy ? t('onboard.upload.uploading') : t('onboard.store.change')}</span>}
                 <input
                   type="file"
                   accept=".png,.jpg,.jpeg,.webp"
                   className="sr-only"
-                  aria-label="Upload your store logo"
+                  aria-label={t('onboard.store.logoAria')}
                   disabled={logoBusy}
                   onChange={e => {
                     const f = e.target.files?.[0]
@@ -149,31 +155,31 @@ export default function StoreStep({
                   }}
                 />
               </label>
-              {logoErr ? <p className={errCls}>{logoErr}</p> : <p className="mt-1 text-[11px] text-foreground-muted">PNG, JPG or WebP, up to 3 MB.</p>}
+              {logoErr ? <p className={errCls}>{logoErr}</p> : <p className="mt-1 text-[11px] text-foreground-muted">{t('onboard.store.logoHint')}</p>}
             </div>
             <div className="space-y-4">
               <div>
                 <label htmlFor="store-tagline" className={lbl}>
-                  Tagline {optional}
+                  {t('onboard.store.tagline')} {optional}
                 </label>
                 <input
                   id="store-tagline"
                   className={inp}
                   maxLength={TAGLINE_MAX}
-                  placeholder="e.g. Handwoven silk from Kanchipuram"
+                  placeholder={t('onboard.store.taglinePlaceholder')}
                   value={details.tagline}
                   onChange={e => onDetails(d => ({ ...d, tagline: e.target.value }))}
                 />
               </div>
               <div>
                 <label htmlFor="store-about" className={lbl}>
-                  About your store {optional}
+                  {t('onboard.store.about')} {optional}
                 </label>
                 <textarea
                   id="store-about"
                   className={`${inp} h-24 resize-none`}
                   maxLength={ABOUT_MAX}
-                  placeholder="Two or three lines on who you are and what makes your products special."
+                  placeholder={t('onboard.store.aboutPlaceholder')}
                   value={details.about}
                   onChange={e => onDetails(d => ({ ...d, about: e.target.value }))}
                 />
@@ -183,22 +189,22 @@ export default function StoreStep({
         </div>
       </Card>
 
-      <Card title="What you sell">
+      <Card title={t('onboard.store.whatYouSell')}>
         <div className="space-y-5">
           <div>
             <span className={lbl}>
-              Pick all that apply
+              {t('onboard.store.pickAll')}
             </span>
             <ChoiceChips
               multiple
               size="md"
-              ariaLabel="Product categories"
+              ariaLabel={t('onboard.store.categoriesAria')}
               className="mt-2"
               value={categories}
               onChange={onCategories}
-              options={SELLING_CATEGORIES.map(x => ({ value: x, label: x }))}
+              options={SELLING_CATEGORIES.map(x => ({ value: x, label: categoryLabel(x, t) }))}
             />
-            {categories.length === 0 && <p className="text-xs text-foreground-muted mt-2">Select at least one category.</p>}
+            {categories.length === 0 && <p className="text-xs text-foreground-muted mt-2">{t('onboard.store.selectOne')}</p>}
           </div>
           <div className="border-t border-border-default pt-5">
             <CompliancePanel categories={categories} value={compliance} onChange={onCompliance} />
@@ -206,23 +212,23 @@ export default function StoreStep({
         </div>
       </Card>
 
-      <Card title="How customers reach you">
-        <p className="-mt-2 mb-4 text-xs text-foreground-muted">Shown on your site. India&apos;s e-commerce rules ask stores to show a phone number and email for customer care.</p>
+      <Card title={t('onboard.store.reach')}>
+        <p className="-mt-2 mb-4 text-xs text-foreground-muted">{t('onboard.store.reachBody')}</p>
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
               <label htmlFor="store-phone" className={lbl}>
-                Phone
+                {t('onboard.store.phone')}
               </label>
               <PhoneInput id="store-phone" value={c.phone} onChange={v => setContact({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />
             </div>
             <div>
               <label htmlFor="store-whatsapp" className={lbl}>
-                WhatsApp {optional}
+                {t('onboard.store.whatsapp')} {optional}
               </label>
               {c.whatsappSame ? (
                 <div className={`flex items-center rounded-xl border border-border-default bg-surface-secondary/60 px-3.5 text-sm text-foreground-secondary ${fieldRow}`}>
-                  {c.phone || 'Same as the phone number'}
+                  {c.phone || t('onboard.store.sameAsNumber')}
                 </div>
               ) : (
                 <PhoneInput id="store-whatsapp" value={c.whatsapp} onChange={v => setContact({ whatsapp: v })} inputClassName={`${inp} min-w-0 flex-1`} />
@@ -234,27 +240,27 @@ export default function StoreStep({
                   checked={c.whatsappSame}
                   onChange={e => setContact({ whatsappSame: e.target.checked, ...(e.target.checked ? {} : { whatsapp: c.whatsapp || c.phone }) })}
                 />
-                Same as phone
+                {t('onboard.store.sameAsPhone')}
               </label>
             </div>
           </div>
           <div>
             <label htmlFor="store-email" className={lbl}>
-              Email
+              {t('onboard.store.email')}
             </label>
             <input id="store-email" type="email" autoComplete="email" className={inp} maxLength={200} value={c.email} onChange={e => setContact({ email: e.target.value.trim() })} />
           </div>
           <div className="space-y-3">
             <div>
               <label htmlFor="store-address" className={lbl}>
-                Address {optional}
+                {t('onboard.field.address')} {optional}
               </label>
               <input
                 id="store-address"
                 className={inp}
                 maxLength={300}
                 autoComplete="street-address"
-                placeholder="Shop number, street and area"
+                placeholder={t('onboard.store.addressPlaceholder')}
                 value={c.address}
                 onChange={e => setContact({ address: e.target.value })}
               />
@@ -262,19 +268,19 @@ export default function StoreStep({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="store-city" className={lbl}>
-                  City
+                  {t('onboard.field.city')}
                 </label>
                 <input id="store-city" className={inp} maxLength={80} autoComplete="address-level2" value={c.city} onChange={e => setContact({ city: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="store-state" className={lbl}>
-                  State
+                  {t('onboard.field.state')}
                 </label>
                 <input id="store-state" className={inp} maxLength={80} autoComplete="address-level1" value={c.state} onChange={e => setContact({ state: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="store-pin" className={lbl}>
-                  PIN code
+                  {t('onboard.field.pinCode')}
                 </label>
                 <input
                   id="store-pin"
@@ -289,15 +295,15 @@ export default function StoreStep({
                     setContact({ pincode, ...(!c.state && pincode.length === 6 && stateFromPincode(pincode) ? { state: stateFromPincode(pincode)! } : {}) })
                   }}
                 />
-                {c.pincode && c.pincode.length !== 6 && <p className={errCls}>6 digits</p>}
+                {c.pincode && c.pincode.length !== 6 && <p className={errCls}>{t('onboard.business.pinDigits')}</p>}
               </div>
             </div>
           </div>
         </div>
       </Card>
 
-      <Card title="Social links">
-        <p className="-mt-2 mb-4 text-xs text-foreground-muted">All optional. Paste a profile link or type the handle; your site links to each one you add.</p>
+      <Card title={t('onboard.store.social')}>
+        <p className="-mt-2 mb-4 text-xs text-foreground-muted">{t('onboard.store.socialBody')}</p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {STORE_SOCIAL_NETWORKS.map(n => {
             const raw = details.socials[n] ?? ''
@@ -313,12 +319,12 @@ export default function StoreStep({
                   inputMode="url"
                   autoCapitalize="none"
                   maxLength={300}
-                  placeholder={SOCIAL_HINT[n]}
+                  placeholder={WORDED_HINTS.includes(n) ? t(`onboard.store.socialHint.${n}`) : SOCIAL_HINT[n]}
                   value={raw}
                   onChange={e => onDetails(d => ({ ...d, socials: { ...d.socials, [n]: e.target.value } }))}
                 />
                 {url === null ? (
-                  <p className={errCls}>That doesn&apos;t look like a {STORE_SOCIAL_LABELS[n]} profile.</p>
+                  <p className={errCls}>{t('onboard.store.notProfile', { network: STORE_SOCIAL_LABELS[n] })}</p>
                 ) : url && url !== raw.trim() ? (
                   <p className="mt-1 truncate text-[11px] text-foreground-muted">{url}</p>
                 ) : null}
@@ -328,16 +334,16 @@ export default function StoreStep({
         </div>
       </Card>
 
-      <Card title="Your own domain">
+      <Card title={t('onboard.store.ownDomain')}>
         <p className="text-xs text-foreground-muted mb-3">
-          Optional. Get a domain like yourbrand.in for your store. We buy it from your wallet once your store is approved, renew it yearly, and set it up for you.
+          {t('onboard.store.ownDomainBody')}
         </p>
         {domainPick ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl org-sand px-4 py-3">
             <span className="min-w-0 flex-1 break-all font-mono text-sm text-foreground">{domainPick.name}</span>
-            <span className="text-sm text-foreground">₹{domainPick.priceInr.toLocaleString('en-IN')}/year</span>
+            <span className="text-sm text-foreground">{t('onboard.store.pricePerYear', { price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }) })}</span>
             <button type="button" onClick={() => onDomainPick(null)} className={ghostBtn}>
-              Remove
+              {tc('actions.remove')}
             </button>
           </div>
         ) : (

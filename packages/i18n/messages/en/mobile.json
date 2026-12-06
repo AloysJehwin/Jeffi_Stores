@@ -1,0 +1,2742 @@
+{
+  "language": {
+    "subtitle": "Used across the app and for the messages we send you."
+  },
+  "time": {
+    "justNow": "Just now",
+    "minutes": "{count}m",
+    "hours": "{count}h",
+    "yesterday": "Yesterday",
+    "days": "{count}d"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "Order updates",
+        "description": "Confirmed, shipped, out for delivery, delivered"
+      },
+      "account": {
+        "name": "Account",
+        "description": "Payments, refunds and account alerts"
+      },
+      "offers": {
+        "name": "Offers",
+        "description": "Deals and coupons"
+      },
+      "price_alerts": {
+        "name": "Price alerts",
+        "description": "Price drops and back in stock"
+      }
+    }
+  },
+  "home": {
+    "fromPrice": "From {price}",
+    "mrpPrice": "MRP {price}",
+    "percentOff": "{percent}% off",
+    "readMore": "Read more",
+    "seeAll": "See all",
+    "seeAllIn": "See all {name}",
+    "viewAllIn": "View all {name}",
+    "products": "Products",
+    "browseProducts": "Browse Products",
+    "learnMore": "Learn More",
+    "shopTitle": "Shop {title}",
+    "about": {
+      "eyebrow": "About Us",
+      "title": "Your Trusted Hardware Partner",
+      "body": "We combine product breadth with expert service so your operations stay seamless and efficient.",
+      "teamImage": "{store} team"
+    },
+    "benefits": {
+      "gst": {
+        "title": "Save up to 18% with GST",
+        "sub": "Claim input tax credit on every purchase with a valid GSTIN invoice"
+      },
+      "bulk": {
+        "title": "Bulk order discounts",
+        "sub": "Special pricing for businesses ordering in volume — contact us for a quote"
+      },
+      "manager": {
+        "title": "Dedicated account manager",
+        "sub": "Registered businesses get priority support and a personal account manager"
+      }
+    },
+    "blog": {
+      "eyebrow": "Guides",
+      "title": "Tips and how-tos"
+    },
+    "brands": {
+      "items": "{count, plural, one {{count} item} other {{count} items}}",
+      "itemLabel": "{name}, {count, plural, one {{count} item} other {{count} items}}"
+    },
+    "businessCta": {
+      "eyebrow": "For Business",
+      "title": "Buying for a business?",
+      "subtitle": "Bulk discounts, GSTIN invoicing, and a dedicated account manager. Trusted by 500+ businesses across India.",
+      "cta": "Register Now",
+      "tieredPricing": "Tiered bulk pricing",
+      "gstInvoices": "GST-compliant invoices",
+      "rfqTurnaround": "24h RFQ turnaround"
+    },
+    "composed": {
+      "days": "Days",
+      "hours": "Hours",
+      "mins": "Mins",
+      "secs": "Secs",
+      "reviewBy": "{author} on {product}"
+    },
+    "deal": {
+      "eyebrow": "Limited Time",
+      "title": "Deal of the Day",
+      "countdownEyebrow": "Limited time",
+      "countdownTitle": "Deal ends soon",
+      "countdownCta": "Grab the deal",
+      "endsIn": "Offer ends in",
+      "endsInDays": "Offer ends in {days, plural, one {{days} day} other {{days} days}} {hours, plural, one {{hours} hour} other {{hours} hours}} {minutes, plural, one {{minutes} minute} other {{minutes} minutes}}",
+      "endsInHours": "Offer ends in {hours, plural, one {{hours} hour} other {{hours} hours}} {minutes, plural, one {{minutes} minute} other {{minutes} minutes}}",
+      "days": "Days",
+      "hrs": "Hrs",
+      "min": "Min",
+      "sec": "Sec"
+    },
+    "featured": {
+      "eyebrow": "Picked for you",
+      "title": "Featured For You"
+    },
+    "hero": {
+      "shopNow": "Shop Now",
+      "slideOf": "Slide {index} of {count}",
+      "nextSlide": "Next slide",
+      "previousSlide": "Previous slide",
+      "badges": {
+        "newArrivals": "New Arrivals",
+        "topPicks": "Top Picks",
+        "bestSellers": "Best Sellers",
+        "trustedQuality": "Trusted Quality",
+        "inStock": "In Stock",
+        "precisionParts": "Precision Parts",
+        "heavyDuty": "Heavy Duty",
+        "staySafe": "Stay Safe"
+      },
+      "subtitles": {
+        "fasteners": "Bolts, nuts, screws & more — precision engineered for industrial use",
+        "powerTransmission": "V-belts, timing belts, bearings and transmission components",
+        "toolsEquipment": "Drill bits, cutting tools and accessories for every job",
+        "weldingSupplies": "Welding rods, electrodes and accessories for every application",
+        "electricalCables": "Industrial cables, wires and electrical accessories",
+        "industrialComponents": "Gears, flanges, bearings and machined components",
+        "materialHandling": "Chains, hooks, pulleys and lifting equipment",
+        "abrasives": "Grinding wheels, cutting discs and abrasive products",
+        "lubricantsChemicals": "Industrial lubricants, greases and specialty chemicals",
+        "safetyEquipment": "PPE, helmets, gloves and workplace safety gear"
+      }
+    },
+    "offers": {
+      "goTo": "Go to offer {index}"
+    },
+    "spotlight": {
+      "eyebrow": "Spotlight",
+      "cta": "Shop now",
+      "chooseOptions": "Choose options for {name}",
+      "quickAdd": "Quick add {name} to cart"
+    },
+    "slides": {
+      "chooseOptions": "Choose options",
+      "quickAdd": "Quick add to cart"
+    },
+    "recent": {
+      "title": "Recently viewed",
+      "viewDetails": "View Full Details",
+      "longPressHint": "Long press for a quick view",
+      "inclTaxes": "Incl. all taxes"
+    },
+    "social": {
+      "eyebrow": "Follow along",
+      "title": "Find us on social",
+      "follow": "Follow us",
+      "openPost": "Open post"
+    },
+    "testimonials": {
+      "eyebrow": "Customer reviews",
+      "title": "What our customers say",
+      "rating": "Rated {rating} out of 5",
+      "verified": "Verified purchase"
+    },
+    "trust": {
+      "freeDelivery": "Free delivery above {amount}",
+      "gstInvoice": "GST invoice on every order",
+      "inStock": "10,000+ products in stock",
+      "cod": "Cash on delivery available"
+    },
+    "valueStats": {
+      "eyebrow": "By the numbers",
+      "title": "Trusted by our customers"
+    },
+    "whyUs": {
+      "eyebrow": "Why us",
+      "title": "Built for Industry",
+      "delivery": {
+        "title": "Fast Delivery",
+        "desc": "Prompt dispatch and reliable delivery to your doorstep across India."
+      },
+      "range": {
+        "title": "Wide Range",
+        "desc": "Fasteners, power tools, electrical, welding, and hundreds of industrial categories."
+      },
+      "support": {
+        "title": "24/7 Support",
+        "desc": "Expert team always available to help you source the right product fast."
+      }
+    }
+  },
+  "nav": {
+    "homeLink": "{name}, home",
+    "logo": "{name} Logo",
+    "assistant": "Ask the assistant",
+    "tabs": {
+      "home": "Home",
+      "products": "All Products",
+      "cart": "Cart",
+      "wishlist": "Wishlist",
+      "account": "Account"
+    },
+    "search": {
+      "placeholder": "Search products, brands, categories...",
+      "searching": "Searching",
+      "close": "Close search",
+      "clearText": "Clear text",
+      "recent": "Recent Searches",
+      "clearRecent": "Clear recent searches",
+      "searchFor": "Search for {query}",
+      "categories": "Categories",
+      "brands": "Brands",
+      "products": "Products",
+      "categoryLabel": "Category, {name}",
+      "brandLabel": "Brand, {name}",
+      "productFromLabel": "{name}, from {price}",
+      "seeAll": "See all results for \"{query}\"",
+      "noResults": "No results for \"{query}\"",
+      "tryDifferent": "Try a different term"
+    }
+  },
+  "menu": {
+    "open": "Open menu",
+    "openWithCounts": "Open menu, {cart} in cart, {unread} unread",
+    "close": "Close menu",
+    "theme": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "systemLabel": "System theme",
+      "lightLabel": "Light theme",
+      "darkLabel": "Dark theme"
+    },
+    "myAccount": "My account",
+    "myOrders": "My orders",
+    "notifications": "Notifications",
+    "notificationSettings": "Notification settings",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "businessSignIn": "Business sign in",
+    "business": "Business",
+    "myQuotes": "My quotes",
+    "newQuote": "New quote",
+    "company": "Company",
+    "devices": "Signed-in devices",
+    "shop": "Shop",
+    "home": "Home",
+    "products": "Products",
+    "categories": "Categories",
+    "brands": "Brands",
+    "compare": "Compare",
+    "cartAndWishlist": "Cart and wishlist",
+    "cart": "Cart",
+    "wishlist": "Wishlist",
+    "help": "Help and info",
+    "about": "About us",
+    "contact": "Contact",
+    "support": "Support",
+    "returnPolicy": "Return policy",
+    "legal": "Legal",
+    "signOut": "Sign out"
+  },
+  "inbox": {
+    "title": "Notifications",
+    "unreadLabel": "Unread. {text}",
+    "markAllRead": "Mark all read",
+    "markFailed": "Couldn't mark them as read",
+    "signInTitle": "Sign in to see your notifications",
+    "signInMessage": "Order updates, account alerts and offers show up here.",
+    "signIn": "Sign in",
+    "emptyTitle": "No notifications yet",
+    "emptyMessage": "Order updates, account alerts and offers will show up here."
+  },
+  "pushPrompt": {
+    "reasons": {
+      "welcome": {
+        "title": "Stay in the loop",
+        "subtitle": "Get order updates, offers and price drops as they happen. You choose what you get."
+      },
+      "order": {
+        "title": "Get delivery updates",
+        "subtitle": "We'll let you know when your order ships, is out for delivery and arrives."
+      },
+      "settings": {
+        "title": "Turn on notifications",
+        "subtitle": "Order and account updates as they happen. You choose what else you get."
+      },
+      "reminder": {
+        "title": "Notifications are off",
+        "subtitle": "Turn them on so you don't miss order, delivery and payment updates."
+      }
+    },
+    "points": {
+      "delivery": "Shipping and delivery updates",
+      "alerts": "Payment, refund and account alerts",
+      "choose": "Choose what you get in Notification settings"
+    },
+    "on": "Notifications are on",
+    "failed": "Couldn't turn on notifications",
+    "blocked": "Notifications are off for this app. Turn them on in Android settings.",
+    "openSettings": "Open settings",
+    "turnOn": "Turn on",
+    "notNow": "Not now",
+    "categories": {
+      "orders": "Confirmed, shipped, out for delivery, delivered, refunds and returns.",
+      "account": "Payments, subscriptions, quotes and account alerts.",
+      "offers": "Deals, coupons and new arrivals.",
+      "price_alerts": "Price drops and back in stock on your wishlist."
+    }
+  },
+  "accountHome": {
+    "title": "Account",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out for Delivery",
+      "delivered": "Delivered",
+      "granted": "Access granted",
+      "cancelled": "Cancelled",
+      "cancel_requested": "Cancel Requested",
+      "return_requested": "Return Requested",
+      "return_approved": "Return Approved",
+      "return_received": "Return Received",
+      "return_rejected": "Return Rejected",
+      "returned": "Returned"
+    },
+    "rows": {
+      "orders": "Track, return or review",
+      "transactions": "Payments and refunds",
+      "rewards": "Points, tiers and coupons",
+      "referrals": "Invite friends, earn points",
+      "quotes": "Request and track quotes",
+      "sessions": "Where your business account is signed in"
+    },
+    "company": {
+      "industry": "Industry",
+      "address": "Address",
+      "fallbackName": "Your company",
+      "account": "Business account",
+      "approved": "Approved",
+      "change": "To change your company details, <link>contact support</link>."
+    },
+    "signedOut": {
+      "title": "Welcome Back",
+      "body": "Login to your {store} account",
+      "signIn": "Sign in",
+      "noAccount": "Don't have an account? <link>Create one</link>"
+    },
+    "version": "Version {version}",
+    "profileHint": "Name, phone and date of birth",
+    "noAddress": "No default address saved",
+    "signOut": "Sign out",
+    "totalOrders": "Total Orders",
+    "totalSpent": "Total Spent",
+    "shopping": "Shopping",
+    "yourAccount": "Your account",
+    "notifications": "Notifications",
+    "notificationsSubtitle": "Order updates, offers and alerts",
+    "recentOrders": "Recent orders",
+    "noOrders": "No orders yet",
+    "startShopping": "Start shopping",
+    "moreItems": "{name} +{count} more",
+    "recentSearches": "Recent searches",
+    "clearAll": "Clear all",
+    "signOutRow": "Sign Out",
+    "deleteAccount": "Delete account"
+  },
+  "stories": {
+    "eyebrow": "Fresh today",
+    "title": "Stories",
+    "ring": "{title} story",
+    "ringNew": "{title} story, new",
+    "position": "{title}, story {index} of {count}",
+    "next": "Next story",
+    "previous": "Previous story",
+    "shop": "Shop"
+  },
+  "storeSwitch": {
+    "label": "Shop in",
+    "store": "Store",
+    "business": "Business",
+    "regularStore": "Regular store",
+    "businessStore": "Business store"
+  },
+  "brands": {
+    "title": "All Brands",
+    "subtitle": "Browse products by brand",
+    "emptyTitle": "No Brands Yet",
+    "emptyBody": "Check back soon!",
+    "notFoundTitle": "Brand not found",
+    "notFoundBody": "This brand doesn't exist or is no longer available.",
+    "noProductsBody": "We're working on adding products for this brand. Check back soon!",
+    "about": "About {name}",
+    "warrantyService": "Warranty & service",
+    "founded": "Founded",
+    "headquarters": "Headquarters",
+    "origin": "Origin",
+    "standardWarranty": "Standard warranty",
+    "servicePhone": "Service phone",
+    "serviceEmail": "Service email",
+    "support": "Support",
+    "openSupport": "Open support page",
+    "catalogue": "Catalogue",
+    "downloadPdf": "Download PDF",
+    "years": "{count, plural, one {{count} year} other {{count} years}}",
+    "months": "{count, plural, one {{count} month} other {{count} months}}"
+  },
+  "catalog": {
+    "loadFailed": "Failed to load",
+    "retry": "Retry",
+    "loadingMore": "Loading more...",
+    "loadMore": "Load more",
+    "footer": {
+      "products": "Showing <b>{shown}</b> products",
+      "productsOf": "Showing <b>{shown}</b> of <b>{total}</b> products",
+      "noun": "Showing <b>{shown}</b> {noun}",
+      "nounOf": "Showing <b>{shown}</b> of <b>{total}</b> {noun}"
+    },
+    "browseAll": "Browse All Products",
+    "browseProducts": "Browse Products",
+    "viewAllProducts": "View All Products",
+    "allProducts": "All Products",
+    "recentlyViewed": "Recently viewed",
+    "otherGroup": "Other",
+    "groupCount": "{count, plural, one {{count} products} other {{count} products}}",
+    "groupByCategory": "Group by Category",
+    "gridView": "Grid view",
+    "tableView": "Table view",
+    "empty": {
+      "title": "No Products Found",
+      "body": "We couldn't find any products matching your filters. Try adjusting your search criteria."
+    },
+    "noProductsYet": "No Products Yet",
+    "productCount": "{count, plural, one {{count} product} other {{count} products}}",
+    "nameAndCount": "{name}, {count, plural, one {{count} product} other {{count} products}}",
+    "productsHeading": "Products ({count})",
+    "moreCount": "+{count} more"
+  },
+  "categories": {
+    "title": "All Categories",
+    "subtitle": "Browse our complete range of product categories",
+    "subcategoriesLabel": "Subcategories:",
+    "subcategories": "Subcategories",
+    "notFoundTitle": "Category not found",
+    "notFoundBody": "This category doesn't exist or is no longer available.",
+    "noProductsBody": "We're working on adding products to this category. Check back soon!"
+  },
+  "compare": {
+    "title": "Product Comparison",
+    "empty": "No products available to compare.",
+    "backToProducts": "← Back to Products",
+    "specs": {
+      "brand": "Brand",
+      "category": "Category",
+      "material": "Material",
+      "finish": "Finish",
+      "variantType": "Variant Type",
+      "subVariant": "Sub-Variant",
+      "condition": "Condition",
+      "color": "Color",
+      "weight": "Weight",
+      "netWeight": "Net Weight",
+      "volume": "Volume",
+      "packageDims": "Package Dims",
+      "packageType": "Package Type",
+      "origin": "Origin",
+      "warranty": "Warranty",
+      "compliance": "Compliance",
+      "safetyRating": "Safety Rating",
+      "certifications": "Certifications",
+      "hazards": "Hazards",
+      "hsnCode": "HSN Code",
+      "barcode": "Barcode"
+    },
+    "hazards": {
+      "fragile": "Fragile",
+      "hazardous": "Hazardous",
+      "flammable": "Flammable"
+    },
+    "months": "{count, plural, one {{count} month} other {{count} months}}",
+    "monthsWithType": "{count, plural, one {{count} month ({type})} other {{count} months ({type})}}",
+    "removeFromCompare": "Remove {name} from compare",
+    "compareNow": "Compare Now",
+    "compare": "Compare",
+    "compareCount": "Compare ({count})",
+    "findProduct": "Find a product",
+    "sameCategory": "Same cat",
+    "searching": "Searching",
+    "noResults": "No products found.",
+    "typeMore": "Type at least 2 characters to search.",
+    "addProduct": "Add product",
+    "searchToAdd": "Search product to add…",
+    "change": "Change",
+    "searchProduct": "Search product…"
+  },
+  "filters": {
+    "title": "Filters",
+    "titleCount": "Filters ({count})",
+    "sort": "Sort",
+    "sortBy": "Sort By",
+    "sortByColumn": "Sort by {column}",
+    "apply": "Apply",
+    "applyFilters": "Apply Filters",
+    "clearAll": "Clear all",
+    "showLess": "Show less",
+    "more": "+{count} more",
+    "priceRange": "Price Range",
+    "priceUnder": "Under {price}",
+    "min": "Min",
+    "max": "Max",
+    "minPrice": "Minimum price",
+    "maxPrice": "Maximum price",
+    "availability": "Availability",
+    "inStockOnly": "In Stock only ({count})",
+    "onSale": "On Sale ({count})",
+    "offers": "Offers",
+    "rating": "Rating",
+    "starsAndAbove": "{stars} & above",
+    "color": "Color",
+    "grade": "Grade",
+    "material": "Material",
+    "finish": "Finish",
+    "compliance": "Compliance Standard",
+    "origin": "Country of Origin",
+    "variantType": "Variant Type",
+    "specifications": "Specifications",
+    "categories": "Categories",
+    "allCategories": "All Categories",
+    "showSubcategories": "Show {name} subcategories",
+    "hideSubcategories": "Hide {name} subcategories",
+    "brands": "Brands",
+    "allBrands": "All Brands",
+    "sorts": {
+      "featured": "Featured",
+      "newest": "Newest first",
+      "priceAsc": "Price: low to high",
+      "priceDesc": "Price: high to low",
+      "nameAsc": "Name: A to Z"
+    },
+    "columns": {
+      "name": "Product",
+      "price": "Price",
+      "discount": "Off",
+      "stock": "Stock"
+    }
+  },
+  "productCard": {
+    "inStock": "In Stock",
+    "outOfStock": "Out of Stock",
+    "lowStock": "Low Stock",
+    "spokenInStock": "In stock",
+    "spokenOutOfStock": "Out of stock",
+    "fromPrice": "From {price}",
+    "percentOff": "{percent}% off",
+    "inclTaxes": "Inclusive of all taxes",
+    "addToWishlist": "Add to wishlist",
+    "removeFromWishlist": "Remove from wishlist",
+    "digitalStock": "Digital, instant access",
+    "instantAccess": "Instant access",
+    "onSale": "On sale",
+    "deliverByText": "Deliver by {date}",
+    "deliverBy": "Deliver by <b>{date}</b>",
+    "chooseOptions": "Choose options",
+    "quickAddToCart": "Quick add to cart",
+    "businessOffer": "Business offer",
+    "sale": "Sale",
+    "digital": "Digital",
+    "brand": "Brand: {name}",
+    "category": "Category: {name}",
+    "viewDetails": "View Details →"
+  },
+  "quickAdd": {
+    "chooseOptionsFor": "Choose options for {name}",
+    "quickAddName": "Quick add {name} to cart",
+    "viewProduct": "View product",
+    "loadError": "Couldn’t load the options right now.",
+    "shareMessage": "Check out {name}\n{url}",
+    "viewName": "View {name}",
+    "share": "Share",
+    "notifyMe": "Notify me when back",
+    "inVault": "Already in your vault",
+    "buyNow": "Buy now · {price}",
+    "pleaseWait": "Please wait…",
+    "maxInCart": "Max quantity in cart",
+    "addItem": "Add item · {price}",
+    "adding": "Adding…",
+    "buyBy": "Buy by",
+    "select": "Select {option}",
+    "subVariant": "Sub-Variant",
+    "quantity": "Quantity",
+    "fullDetails": "View full details"
+  },
+  "ui": {
+    "loading": "Loading",
+    "seeAll": "See all",
+    "ok": "OK",
+    "verificationCode": "Verification code",
+    "mobilePlaceholder": "10-digit mobile number",
+    "select": {
+      "placeholder": "Select",
+      "notSet": "{label}: not set"
+    },
+    "errorState": {
+      "title": "Couldn't load this",
+      "message": "Check your connection and try again."
+    },
+    "pager": {
+      "next": "Next slide",
+      "previous": "Previous slide",
+      "position": "Slide {number} of {count}",
+      "goTo": "Go to slide {number}"
+    },
+    "stepper": {
+      "quantity": "Quantity",
+      "quantityFor": "Quantity for {name}",
+      "decrease": "Decrease quantity",
+      "decreaseFor": "Decrease quantity for {name}",
+      "increase": "Increase quantity",
+      "increaseFor": "Increase quantity for {name}",
+      "edit": "Edit quantity"
+    },
+    "datePicker": {
+      "fieldNotSet": "{title}, not set",
+      "opensCalendar": "Opens a calendar",
+      "pickYear": "Pick the year",
+      "pickMonth": "Pick the month",
+      "pickDay": "Pick the day",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "weekdays": {
+        "su": "Su",
+        "mo": "Mo",
+        "tu": "Tu",
+        "we": "We",
+        "th": "Th",
+        "fr": "Fr",
+        "sa": "Sa"
+      }
+    },
+    "updatePrompt": {
+      "store": {
+        "title": "A new version is available",
+        "body": "Update for the latest fixes and features."
+      },
+      "required": {
+        "title": "Please update the app",
+        "body": "This version is no longer supported. Update to keep shopping."
+      },
+      "ota": {
+        "title": "An update is ready",
+        "body": "Restart the app to finish updating. It only takes a second."
+      },
+      "update": "Update",
+      "restart": "Restart",
+      "notNow": "Not now"
+    }
+  },
+  "wishlist": {
+    "title": "Wishlist",
+    "all": "All",
+    "backInStock": "Back in stock",
+    "priceDropped": "Price dropped {percent}%",
+    "removeItem": "Remove {name} from wishlist",
+    "was": "Was <s>{price}</s>",
+    "buyNow": "Buy Now",
+    "addToCart": "Add to Cart",
+    "processing": "Processing...",
+    "adding": "Adding...",
+    "confirmTitle": "Remove from wishlist?",
+    "confirmMessage": "Are you sure you want to remove this item from your wishlist?",
+    "removed": "Item removed from wishlist",
+    "removeFailed": "Failed to remove item",
+    "checkoutFailed": "Failed to start checkout",
+    "movedToCart": "Moved to cart",
+    "addedToCart": "Item added to cart!",
+    "addFailed": "Failed to add to cart",
+    "signInTitle": "Sign in to see your wishlist",
+    "hint": "Tap the heart on any product to save it here.",
+    "signIn": "Sign in",
+    "emptyTitle": "No saved items yet",
+    "browse": "Browse products",
+    "toggleRemoved": "Removed from wishlist",
+    "toggleAdded": "Added to wishlist",
+    "updateFailed": "Could not update wishlist"
+  },
+  "product": {
+    "notFound": "Product Not Found",
+    "browse": "Browse products",
+    "shareMessage": "Check out {name}\n{url}",
+    "share": "Share product",
+    "wishlist": {
+      "add": "Add to wishlist",
+      "remove": "Remove from wishlist"
+    },
+    "lowStock": "Only a few left — order soon",
+    "notify": {
+      "submitted": "We'll email you when this is back in stock.",
+      "placeholder": "Enter your email",
+      "emailLabel": "Email for back-in-stock alert",
+      "button": "Notify me",
+      "failed": "Failed to save. Try again."
+    },
+    "description": "Product Description",
+    "related": "Related Products",
+    "checkout": {
+      "failed": "Failed to start checkout",
+      "unreachable": "Could not reach the server. Please try again."
+    },
+    "cart": {
+      "add": "Add to Cart",
+      "adding": "Adding...",
+      "view": "View cart",
+      "added": "Item added to cart!",
+      "addFailed": "Failed to add to cart",
+      "maxInCart": "Max quantity already in cart",
+      "maxInCartLimit": "Max quantity already in cart (max {max})",
+      "addUpTo": "You can add up to {left} more — {inCart} already in your cart (max {max})",
+      "alreadyInCart": "{quantity} already in cart",
+      "alreadyInCartUnit": "{quantity} {unit} already in cart"
+    },
+    "buyNow": "Buy Now",
+    "processing": "Processing...",
+    "requestQuote": "Request a quote",
+    "openVault": "Open in vault",
+    "comingSoon": "Coming Soon — Available from {date}",
+    "discontinued": "This product has been discontinued",
+    "variant": {
+      "fallback": "Variant",
+      "buyBy": "Buy by",
+      "select": "Select {type}",
+      "selectDefault": "Select Variant",
+      "selectSub": "Select Sub-Variant",
+      "selectWeight": "Select Weight",
+      "selectLength": "Select Length",
+      "pleaseSelect": "Please select a {type}",
+      "pleaseSelectSub": "Please select a sub-variant",
+      "showFewer": "Show fewer",
+      "showAll": "Show all {count} options",
+      "chooseOptions": "Choose options",
+      "chooseAbove": "Choose options above"
+    },
+    "mode": {
+      "unit": "By Piece",
+      "weight": "weight",
+      "length": "length"
+    },
+    "price": {
+      "total": "Total ({quantity} {unit}):",
+      "businessOff": "Business {percent}% extra off",
+      "off": "{percent}% off",
+      "youSave": "You save ₹{amount}",
+      "inclTaxes": "Inclusive of all taxes",
+      "inclTaxesGst": "Inclusive of all taxes ({rate}% GST)",
+      "inclTaxesShort": "Incl. all taxes",
+      "from": "From ₹{price}"
+    },
+    "quantity": {
+      "label": "Quantity",
+      "labelUnit": "Quantity ({unit})",
+      "min": "Min: {value}",
+      "max": "Max: {value}",
+      "step": "Step: {value}",
+      "short": "Qty {quantity}"
+    },
+    "stock": {
+      "in": "In Stock",
+      "out": "Out of Stock",
+      "outShort": "Out of stock",
+      "unavailable": "Currently unavailable"
+    },
+    "sticky": {
+      "quickBuy": "Quick buy",
+      "quickAdd": "Quick add to cart"
+    },
+    "gallery": {
+      "slide": "{name}, image {number} of {total}",
+      "show": "Show image {number} of {total}",
+      "opens": "Opens full screen",
+      "closes": "Closes the full screen view",
+      "previous": "Previous image",
+      "next": "Next image",
+      "sale": "Sale"
+    },
+    "offers": {
+      "title": "Bank Offers via Razorpay",
+      "terms": "{title}. Bank offer terms",
+      "next": "Next offer",
+      "number": "Offer {number}"
+    },
+    "warning": {
+      "flammable": "FLAMMABLE",
+      "hazardous": "HAZARDOUS",
+      "fragile": "FRAGILE"
+    },
+    "compare": {
+      "title": "Compare Similar Products",
+      "full": "Full Comparison",
+      "viewFull": "View Full Comparison",
+      "now": "Compare Now",
+      "remove": "Remove {name}",
+      "viewing": "Viewing",
+      "change": "Change",
+      "changeName": "Change {name}",
+      "with": "Compare with",
+      "row": {
+        "brand": "Brand",
+        "material": "Material",
+        "finish": "Finish",
+        "variant": "Variant",
+        "condition": "Condition",
+        "color": "Color",
+        "weight": "Weight",
+        "netWeight": "Net Weight",
+        "volume": "Volume",
+        "origin": "Origin",
+        "warranty": "Warranty",
+        "compliance": "Compliance",
+        "safetyRating": "Safety Rating",
+        "certifications": "Certifications",
+        "hazards": "Hazards",
+        "hsnCode": "HSN Code",
+        "gst": "GST"
+      },
+      "condition": {
+        "new": "new",
+        "refurbished": "refurbished",
+        "used": "used",
+        "open_box": "open_box"
+      },
+      "warrantyType": {
+        "manufacturer": "manufacturer",
+        "seller": "seller"
+      }
+    },
+    "bought": {
+      "title": "Frequently bought together",
+      "thisItem": "<strong>This item: </strong>{name}",
+      "notAdded": "{name}: could not be added",
+      "added": "{count, plural, one {Item added to cart!} other {{count} items added to cart!}}",
+      "partial": "Added {added} of {total} items. {failure}",
+      "totalFor": "Total for {count, plural, one {{count} item} other {{count} items}}",
+      "addSelected": "Add selected to cart"
+    },
+    "alsoViewed": "Customers also viewed",
+    "featured": {
+      "eyebrow": "Picked for you",
+      "title": "Featured For You"
+    },
+    "recent": {
+      "title": "Recently Viewed",
+      "hint": "Long press for a quick view",
+      "viewDetails": "View Full Details"
+    },
+    "features": {
+      "title": "Features & Use Cases",
+      "key": "Key Features",
+      "useCases": "Use Cases",
+      "whoUses": "Who Uses It",
+      "application": "Application"
+    },
+    "info": {
+      "inTheBox": "What's in the box",
+      "legal": "Legal disclosures",
+      "howToUse": "How to use",
+      "care": "Care",
+      "safety": "Safety warnings",
+      "manufacturer": "Manufacturer",
+      "packer": "Packer",
+      "importer": "Importer",
+      "netQuantity": "Net quantity",
+      "mfgDate": "Month & year of manufacture",
+      "bestBefore": "Best before",
+      "origin": "Country of origin",
+      "consumerCare": "Consumer care"
+    },
+    "media": {
+      "model": "3D model",
+      "spin": "360° view",
+      "audio": "Audio",
+      "video": "Video",
+      "more": "Videos, 3D & more",
+      "showMore": "Show more",
+      "documents": "Documents & downloads",
+      "document": "Document",
+      "faqs": "Frequently asked questions"
+    }
+  },
+  "reviews": {
+    "eyebrow": "What buyers say",
+    "title": "Customer Reviews",
+    "sort": {
+      "title": "Sort reviews",
+      "recent": "Most recent",
+      "highest": "Highest rated",
+      "lowest": "Lowest rated"
+    },
+    "rated": "Rated {rating} out of 5",
+    "summaryLabel": "Rated {rating} out of 5 from {count, plural, one {{count} review} other {{count} reviews}}. Go to reviews",
+    "count": "{count, plural, one {{count} review} other {{count} reviews}}",
+    "barLabel": "{star} star, {count, plural, one {{count} review} other {{count} reviews}}",
+    "write": "Review",
+    "loginToWrite": "Please login to write a review",
+    "empty": {
+      "title": "No reviews yet",
+      "message": "Be the first to share your experience with this product."
+    },
+    "noRatings": {
+      "title": "No ratings yet",
+      "message": "Be the first to rate"
+    },
+    "clearFilter": "Clear filter",
+    "showing": "Showing {count, plural, one {{count} review} other {{count} reviews}} with {stars, plural, one {{stars} star} other {{stars} stars}}",
+    "noneWithStars": "No {stars}-star reviews",
+    "showMore": "Show more reviews ({count} remaining)",
+    "verified": "Verified",
+    "editYours": "Edit your review",
+    "readMore": "Read more",
+    "photoNumber": "Review photo {number}",
+    "photo": "Review photo",
+    "closePhoto": "Closes the photo",
+    "untitled": "Review"
+  },
+  "delivery": {
+    "deliverBy": "Deliver by <strong>{date}</strong>",
+    "change": "Change",
+    "deliverTo": "Deliver to",
+    "free": {
+      "label": "Free Delivery",
+      "sub": "On orders above ₹{amount}",
+      "detail": "Free delivery on all orders above ₹{amount}. Standard shipping charges apply below this threshold.",
+      "days": "Delivered within 3–7 business days",
+      "sameDay": "Same-day dispatch on orders placed before 2 PM",
+      "tracking": "Tracking link sent via {channels} after dispatch",
+      "coverage": "Delivery available across India including remote areas",
+      "link": "Read Shipping Policy"
+    },
+    "returns": {
+      "label": "Easy Returns",
+      "sub": "{days}-day return policy",
+      "detail": "Hassle-free returns within {days} days of delivery.",
+      "raise": "Raise a return request within {days} days of delivery",
+      "unused": "Item must be unused and in original packaging",
+      "refund": "Refund processed within 5–7 business days after pickup",
+      "pickup": "Free pickup arranged from your doorstep",
+      "link": "Read Return & Refund Policy"
+    },
+    "noReturns": {
+      "label": "Non-Returnable",
+      "sub": "This product cannot be returned",
+      "detail": "This product is non-returnable due to its nature.",
+      "review": "Please review the product details carefully before ordering",
+      "damaged": "Damaged or defective items — contact support within 48 hours",
+      "wrong": "Wrong item received? We will arrange a replacement",
+      "team": "Our team is available 9 AM – 6 PM Mon–Sat"
+    },
+    "replacement": {
+      "label": "Free Replacement",
+      "sub": "{days}-day guarantee",
+      "detail": "Free replacement within {days} days for defective or damaged products.",
+      "request": "Request replacement within {days} days of delivery",
+      "applicable": "Applicable for manufacturing defects & damage on delivery",
+      "photos": "Upload photos of the defect when raising the request",
+      "dispatched": "Replacement dispatched within 2–3 business days of approval"
+    },
+    "noReplacement": {
+      "label": "Non-Replaceable",
+      "sub": "This product cannot be replaced",
+      "detail": "This product is not eligible for replacement under our standard policy.",
+      "damaged": "Damaged on delivery? Contact support within 48 hours with photos",
+      "incorrect": "Incorrect item received will be replaced at no cost",
+      "warranty": "Manufacturing defects covered under brand warranty",
+      "contact": "Contact us at {email} for assistance"
+    },
+    "genuine": {
+      "label": "100% Genuine",
+      "sub": "Verified authentic products",
+      "detail": "Every product is sourced directly from authorised distributors or manufacturers.",
+      "sourced": "Sourced directly from authorised distributors",
+      "noFakes": "Zero tolerance for counterfeit or grey-market goods",
+      "inspection": "Quality inspection before every dispatch",
+      "warranty": "Brand warranty honoured on all genuine products",
+      "link": "Read Warranty Policy"
+    },
+    "payment": {
+      "label": "Secure Payment",
+      "short": "Secure payment",
+      "sub": "Encrypted & protected checkout",
+      "detail": "All payments are processed over an encrypted, PCI-DSS compliant gateway. Your card and bank details are never stored on our servers.",
+      "ssl": "256-bit SSL encrypted checkout",
+      "accepted": "UPI, Cards, Net Banking & Wallets accepted",
+      "codAvailable": "Cash on Delivery available for eligible orders",
+      "prepaidOnly": "Prepaid orders only for this product",
+      "confirmation": "Instant payment confirmation & receipt",
+      "link": "Read Payment Terms",
+      "cards": "Cards",
+      "netBanking": "Net Banking",
+      "wallets": "Wallets",
+      "cod": "Cash on Delivery"
+    },
+    "pincode": {
+      "title": "Check Delivery",
+      "placeholder": "Enter pincode",
+      "label": "Pincode",
+      "check": "Check",
+      "checking": "Checking…",
+      "invalid": "Enter a valid 6-digit pincode",
+      "failed": "Could not check delivery. Try again."
+    }
+  },
+  "specs": {
+    "title": "Specifications",
+    "handling": "Handling",
+    "flag": {
+      "fragile": "Fragile",
+      "hazardous": "Hazardous",
+      "flammable": "Flammable",
+      "perishable": "Perishable"
+    },
+    "group": {
+      "keyDetails": "Key details",
+      "technical": "Technical specifications",
+      "standards": "Standards and safety",
+      "warranty": "Warranty and origin",
+      "ordering": "Ordering and returns",
+      "codes": "Product codes"
+    },
+    "label": {
+      "brand": "Brand",
+      "modelNumber": "Model number",
+      "series": "Series",
+      "partNumber": "Part number",
+      "material": "Material",
+      "grade": "Grade",
+      "finish": "Finish",
+      "color": "Color",
+      "size": "Size",
+      "dimensions": "Dimensions",
+      "netWeight": "Net weight",
+      "volume": "Volume",
+      "license": "License",
+      "fileFormat": "File format",
+      "worksWith": "Works with",
+      "compliance": "Compliance",
+      "certifications": "Certifications",
+      "safetyRating": "Safety rating",
+      "warranty": "Warranty",
+      "origin": "Country of origin",
+      "shelfLife": "Shelf life",
+      "condition": "Condition",
+      "suitableFor": "Suitable for",
+      "packSize": "Pack size",
+      "minimumOrder": "Minimum order",
+      "leadTime": "Lead time",
+      "returnWindow": "Return window",
+      "replacementPolicy": "Replacement policy",
+      "hsnCode": "HSN code",
+      "gstRate": "GST rate"
+    },
+    "years": "{count, plural, one {{count} year} other {{count} years}}",
+    "months": "{count, plural, one {{count} month} other {{count} months}}",
+    "days": "{count, plural, one {{count} day} other {{count} days}}",
+    "ageRange": "{min} to {max} years",
+    "ageFrom": "{min}+ years",
+    "ageUpTo": "Up to {max} years",
+    "units": "{count} units",
+    "condition": {
+      "refurbished": "Refurbished",
+      "used": "Used",
+      "open_box": "Open Box"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "warrantyType": {
+      "manufacturer": "Manufacturer",
+      "seller": "Seller"
+    }
+  },
+  "cart": {
+    "line": {
+      "min": "Min: {value}",
+      "max": "Max: {value}",
+      "step": "Step: {value}",
+      "unavailable": "Unavailable",
+      "perPiece": "{price}/pc",
+      "businessPrice": "Business price",
+      "percentOff": "{percent}% off",
+      "digitalQty": "Qty 1 · Digital",
+      "saveForLater": "Save for later",
+      "saveForLaterA11y": "Save {name} for later",
+      "removeA11y": "Remove {name} from cart",
+      "moveToCart": "Move to cart",
+      "moveToCartA11y": "Move {name} to cart",
+      "subtotal": "<label>Subtotal: </label><value>{amount}</value>"
+    },
+    "warnings": {
+      "flammable": "FLAMMABLE",
+      "hazardous": "HAZARDOUS",
+      "fragile": "FRAGILE"
+    },
+    "ai": {
+      "glance": "Your order at a glance",
+      "summary": "AI summary",
+      "tag": "AI"
+    },
+    "upsell": {
+      "eyebrow": "Customers also bought",
+      "title": "Frequently bought with your cart"
+    },
+    "featured": {
+      "eyebrow": "Picked for you",
+      "title": "Featured For You"
+    },
+    "shipping": {
+      "unlocked": "You have unlocked free delivery",
+      "addMore": "Add <strong>{amount}</strong> more to get free delivery",
+      "rule": "Free delivery on orders of {amount} or more, for parcels under {weight} kg."
+    },
+    "title": "Shopping Cart",
+    "signIn": "Sign in",
+    "empty": {
+      "title": "Your cart is empty",
+      "message": "Start shopping to add items to your cart",
+      "action": "Browse products",
+      "moveOrBrowse": "Move an item from below or <link>browse products</link>."
+    },
+    "savedHeader": "Saved for later <muted>({count})</muted>",
+    "removeConfirm": {
+      "title": "Remove from cart?",
+      "message": "Are you sure you want to remove this item from your cart?"
+    },
+    "toast": {
+      "quantityFailed": "Failed to update quantity",
+      "removed": "Item removed from cart",
+      "removeFailed": "Failed to remove item",
+      "saved": "Saved for later",
+      "saveFailed": "Failed to save",
+      "moved": "Moved to cart",
+      "moveFailed": "Failed to move"
+    },
+    "summary": {
+      "title": "Order Summary",
+      "subtotalCount": "{count, plural, one {Subtotal ({count} items)} other {Subtotal ({count} items)}}",
+      "inclGst": "Incl. GST",
+      "total": "Total",
+      "youSave": "You save {amount} with this coupon",
+      "taxInclusive": "Price inclusive of all taxes"
+    },
+    "removeUnavailable": "Remove unavailable items to checkout",
+    "proceed": "Proceed to Checkout",
+    "starting": "Starting…",
+    "loginToCheckout": "Login to Checkout",
+    "newCustomer": "New customer? <link>Create an account</link>",
+    "requestQuote": "Request a quote for this cart",
+    "continueShopping": "Continue shopping"
+  },
+  "checkout": {
+    "items": {
+      "percentOff": "{percent}% off",
+      "inclGst": "incl. {amount} GST @ {rate}%",
+      "single": "Item",
+      "title": "{count, plural, one {Order Items ({count} item)} other {Order Items ({count} items)}}",
+      "modifyCart": "Modify cart"
+    },
+    "recommended": "You Might Also Like",
+    "startFailed": "Failed to start checkout",
+    "unreachable": "Could not reach the server. Please try again.",
+    "unpaidOrder": "You have an unpaid order.",
+    "paymentStartFailed": "Failed to start payment",
+    "title": "Order Review",
+    "signInTitle": "Sign in to review your order",
+    "signIn": "Sign in",
+    "address": {
+      "title": "Delivery Address",
+      "addNew": "+ Add New Address",
+      "none": "No saved addresses found",
+      "add": "Add Delivery Address",
+      "default": "Default",
+      "type": {
+        "shipping": "Shipping",
+        "billing": "Billing",
+        "both": "Both"
+      },
+      "landmark": "Landmark: {landmark}",
+      "phone": "Phone: {phone}"
+    },
+    "delivery": {
+      "label": "Delivery",
+      "vault": "Delivered to your vault",
+      "vaultHint": "Available to open as soon as payment completes",
+      "selectAddress": "Select a delivery address to see expected delivery date",
+      "expected": "Expected Delivery",
+      "unavailable": "Delivery date unavailable for this pincode",
+      "notServiceable": "Delivery is not available to this pincode. Please use a different delivery address."
+    },
+    "promise": {
+      "title": "Our Delivery Promise",
+      "sameDay": "Orders placed before 5 PM are dispatched the same day",
+      "tracked": "Tracked shipment with {channels} updates",
+      "packaging": "Secure packaging to ensure safe delivery"
+    },
+    "summary": {
+      "subtotal": "Subtotal",
+      "businessDiscount": "Business Discount",
+      "deliveryCharges": "Delivery Charges",
+      "unavailable": "Unavailable",
+      "free": "Free",
+      "selectAddress": "Select address",
+      "freeAbove": "Free delivery on orders above ₹{amount}",
+      "freeAlways": "Free delivery on every order",
+      "codFee": "COD handling fee"
+    },
+    "coupon": {
+      "have": "Have a coupon?",
+      "placeholder": "Enter code"
+    },
+    "minimum": {
+      "toast": "Minimum order value is ₹{minimum}. Add {amount} more to proceed.",
+      "inline": "Minimum order ₹{minimum} — add {amount} more to proceed."
+    },
+    "notes": {
+      "label": "Order Notes (Optional)",
+      "placeholder": "Any special instructions..."
+    },
+    "manualNotice": "Your order is placed unpaid. Our team will contact you with payment details; you can also pay it online later from the order page.",
+    "noMethod": "No payment method is available for this order.",
+    "selectAddressFirst": "Please select a delivery address",
+    "previousCancelled": "Previous order cancelled. You can now place a new order.",
+    "cancelFailed": "Failed to cancel order",
+    "goToOrder": "Go to Order {number}",
+    "cancelPrevious": "Cancel Previous Order",
+    "cancelling": "Cancelling...",
+    "cannotAccept": "We are unable to accept orders right now due to a technical issue. Please try again later or contact support.",
+    "pay": "Pay {amount}",
+    "placeCod": "Place Order — Pay on Delivery",
+    "place": "Place Order",
+    "calculating": "Calculating delivery…",
+    "goBack": "Go back",
+    "backToCart": "Back to Cart",
+    "secure": "Secure Checkout"
+  },
+  "confirmation": {
+    "celebration": {
+      "title": "Order Confirmed!",
+      "thanks": "Thank you for your purchase. Your order has been successfully placed.",
+      "number": "Order Number"
+    },
+    "title": "Order Confirmation",
+    "notFound": "Order Not Found",
+    "loadFailed": "Unable to load order details",
+    "viewAll": "View all orders",
+    "summary": "Order Summary",
+    "quantity": "Quantity: {qty}",
+    "total": "Total",
+    "address": "Shipping Address",
+    "phone": "Phone: {phone}",
+    "status": "Order Status",
+    "placedOn": "Placed on {date}",
+    "emailSent": "A confirmation email has been sent to your email address with your order details.",
+    "continueShopping": "Continue shopping",
+    "shopMore": "Shop More Products"
+  },
+  "payment": {
+    "methods": {
+      "online": "Pay Online",
+      "onlineWithUpi": "Cards, Net Banking, Wallets",
+      "onlineNoUpi": "UPI, Cards, Net Banking",
+      "cod": "Cash on Delivery",
+      "codHint": "Pay when your order arrives",
+      "manual": "Manual payment",
+      "manualHint": "Bank transfer or invoice — our team will contact you",
+      "heading": "Payment Method",
+      "upi": "Pay with UPI",
+      "upiHint": "PhonePe, GPay, Paytm, BHIM — any UPI app",
+      "other": "Other payment methods"
+    },
+    "title": "Payment",
+    "failed": "Payment failed. Please try again.",
+    "confirmed": "Payment confirmed!",
+    "success": "Payment successful!",
+    "verifyFailed": "Payment received but confirmation failed. Check My Orders — if no order appears in 2 minutes, contact support with payment ID: {paymentId}",
+    "notInBuild": "Online payment is not available in this build of the app. Please update the app or choose another method.",
+    "cancelledToast": "Payment cancelled — your cart is still here.",
+    "orderFailed": "Failed to create order",
+    "confirming": "Confirming your payment…",
+    "confirmingHint": "Your payment was received. We're confirming your order — please don't close this page.",
+    "retryConfirm": "Retry confirmation",
+    "retrying": "Retrying…",
+    "myOrders": "Go to My Orders",
+    "processing": "Processing...",
+    "placing": "Placing Order..."
+  },
+  "coupons": {
+    "terms": {
+      "percent": "{percent}% off",
+      "percentUpTo": "{percent}% off (up to {max})",
+      "amount": "{amount} off",
+      "percentMin": "{percent}% off on orders of {min} or more",
+      "percentUpToMin": "{percent}% off (up to {max}) on orders of {min} or more",
+      "amountMin": "{amount} off on orders of {min} or more",
+      "validTill": "{terms} · valid till {date}"
+    },
+    "apply": "Apply",
+    "applying": "Applying...",
+    "applyA11y": "Apply coupon {code}",
+    "logInToApply": "Log in to apply",
+    "nudge": {
+      "unlock": "Add <strong>{amount}</strong> more to unlock <mono>{code}</mono> and save {saving}",
+      "use": "Use <mono>{code}</mono> to save <strong>{saving}</strong>"
+    },
+    "yours": {
+      "title": "Your coupons",
+      "seeAll": "See all",
+      "addMore": "Add <strong>{amount}</strong> more to use it"
+    },
+    "hint": {
+      "earned": "You earned a coupon — <mono>{code}</mono> ({discount}).",
+      "apply": "Apply →",
+      "dismiss": "Dismiss coupon"
+    },
+    "invalid": "Invalid coupon",
+    "code": "Coupon code",
+    "applied": "{code} applied",
+    "appliedToast": "Coupon \"{code}\" applied — saving {amount}",
+    "removeA11y": "Remove coupon {code}",
+    "row": "Coupon ({code})",
+    "link": {
+      "savedCode": "Coupon {code} is saved to your account. Add something to your cart and it applies here.",
+      "savedYours": "Your coupon is saved to your account. Add something to your cart and it applies here.",
+      "signInCode": "Sign in to use coupon {code}. It's saved to your account.",
+      "signInYours": "Sign in to use your coupon. It's saved to your account."
+    }
+  },
+  "upi": {
+    "title": "UPI Payment",
+    "success": "Payment successful!",
+    "notedShortly": "Payment noted — the store will confirm it shortly.",
+    "rejected": "The store could not match this payment. If money left your account, contact the store with your UTR.",
+    "notThrough": "The payment did not go through. No money has been taken — you can try again.",
+    "expired": "This payment request expired before it was paid. Start again to get a fresh one.",
+    "pageOpenFailed": "Could not open the payment page.",
+    "pageNotOpened": "The payment page could not be opened.",
+    "startFailed": "Could not start the UPI payment. Please try again.",
+    "cancelConfirm": {
+      "title": "Cancel this payment?",
+      "message": "If you've already paid in your UPI app, go back and tap \"Payment done\" instead.",
+      "confirm": "Cancel payment",
+      "keep": "Keep waiting"
+    },
+    "checkFailed": "Could not check the payment. Please try again.",
+    "appNotOpened": "{app} could not be opened. Scan the QR or pay to the UPI ID instead.",
+    "anyAppNotOpened": "A UPI app could not be opened. Scan the QR or pay to the UPI ID instead.",
+    "utrInvalid": "Enter the UTR / transaction ID shown in your UPI app (usually 12 digits).",
+    "recordFailed": "Could not record the payment. Please try again.",
+    "idCopied": "UPI ID copied",
+    "starting": "Starting UPI payment…",
+    "noting": "Noting your payment…",
+    "checking": "Checking…",
+    "phonepe": {
+      "title": "Complete the payment in your UPI app",
+      "body": "Pick your UPI app on the payment page and approve {amount}. This screen updates on its own once the payment goes through.",
+      "waiting": "Waiting for payment…",
+      "openAgain": "Open payment page again",
+      "paidCheck": "I've paid — check now"
+    },
+    "queue": {
+      "position": "You're {position} in line",
+      "inLine": "You're in line",
+      "body": "The store takes one UPI payment at a time. Your turn to pay {amount} comes up on its own — keep this screen open.",
+      "waiting": "Waiting for your turn…"
+    },
+    "active": {
+      "title": "Pay {amount} via UPI",
+      "body": "Pay the exact amount, then come back and tap \"Payment done\".",
+      "timeLeft": "Time left {time}",
+      "payTo": "Pay to",
+      "copyId": "Copy UPI ID",
+      "payWith": "Pay with {app}",
+      "otherApp": "Other UPI app",
+      "scan": "Or scan with another phone",
+      "qr": "UPI payment QR code",
+      "done": "Payment done — check my payment"
+    },
+    "processing": {
+      "title": "Checking with your bank…",
+      "body": "Looking for your payment of {amount}. This takes up to half a minute — please don't close the app.",
+      "timeLeft": "{time} left"
+    },
+    "lapsed": {
+      "title": "We couldn't see your payment yet",
+      "bodyExpired": "The time to pay ran out. If you paid {amount}, enter the UTR from your UPI app and the store will match it. If you didn't pay, just try again.",
+      "bodyFailed": "The bank hasn't told us about it. If you paid {amount}, enter the UTR from your UPI app and the store will match it. If you didn't pay, just try again.",
+      "utrLabel": "UTR / transaction ID",
+      "utrPlaceholder": "e.g. 4152XXXXXXXX",
+      "utrHelper": "The 12-digit UPI reference shown once the payment is complete.",
+      "submit": "Submit UTR"
+    },
+    "otherMethod": "Choose another payment method",
+    "cancelled": {
+      "title": "Payment cancelled",
+      "body": "This UPI payment was cancelled. Nothing has been charged."
+    },
+    "loading": "Loading your payment…",
+    "awaiting": {
+      "title": "Payment noted",
+      "body": "The store will confirm your payment of {amount} once it shows up in its account. Your order updates then — you don't need to keep this screen open."
+    },
+    "checkAgain": "Check again",
+    "myOrders": "Go to My Orders",
+    "timeout": {
+      "title": "Still waiting for the payment",
+      "body": "We haven't heard back yet. If you completed the payment, check again in a moment — otherwise start over with a fresh request.",
+      "startOver": "Start over"
+    },
+    "failedTitle": "UPI payment failed"
+  },
+  "chat": {
+    "screen": {
+      "support": "Support",
+      "assistant": "Assistant",
+      "storeSupport": "{store} Support",
+      "storeAssistant": "{store} Assistant",
+      "ended": "Chat ended",
+      "typing": "typing…",
+      "online": "Online",
+      "joining": "A support specialist will join shortly",
+      "replies": "Replies instantly · a person can join anytime",
+      "assistantTyping": "Assistant is typing",
+      "agentTyping": "{name} is typing",
+      "agent": "Agent",
+      "startFailed": "Could not start the chat",
+      "actionFailed": "Could not do that",
+      "endTitle": "End this chat?",
+      "endMessage": "You can start a new one anytime. The conversation stays in your history.",
+      "end": "End chat",
+      "keep": "Keep chatting",
+      "loading": "Loading…",
+      "welcomeTitle": "Hi! How can we help?",
+      "welcomeBody": "Our assistant can track, cancel or return orders, change a delivery address and answer questions right away. Ask for a person anytime.",
+      "endedNote": "This chat has ended. Write below to start a new one.",
+      "startNew": "Start a new chat…",
+      "placeholder": "Type your message"
+    },
+    "starters": {
+      "whereOrder": "Where is my order?",
+      "cancel": "Cancel an order",
+      "returnRefund": "Return or refund",
+      "changeAddress": "Change delivery address",
+      "payment": "Payment issue",
+      "person": "Talk to a person"
+    },
+    "composer": {
+      "placeholder": "Type a message",
+      "message": "Message",
+      "attach": "Attach",
+      "send": "Send",
+      "tooBig": "{name} is over 25 MB",
+      "cameraAccess": "Allow camera access in Settings to take a photo",
+      "openFailed": "Couldn't open that",
+      "remove": "Remove {name}",
+      "photoVideo": "Photo or video",
+      "fromGallery": "From your gallery",
+      "camera": "Camera",
+      "takePhoto": "Take a photo",
+      "document": "Document",
+      "documentHint": "PDF, Word, Excel and more, up to 25 MB"
+    },
+    "attachment": {
+      "video": "Video",
+      "audio": "Audio",
+      "file": "File",
+      "open": "Open {name}",
+      "openFailed": "Couldn't open the file"
+    },
+    "language": {
+      "button": "Chat language, {language}",
+      "title": "Chat language",
+      "subtitle": "Messages are translated both ways."
+    },
+    "message": {
+      "showTranslation": "Show translation",
+      "translatedFrom": "Translated from {language} · Show original",
+      "notSentRetry": "Not sent. Tap to retry",
+      "notSent": "Not sent",
+      "retry": "Retry",
+      "newMessages": "{count, plural, one {{count} new message} other {{count} new messages}}",
+      "typing": "Typing"
+    },
+    "receipt": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Seen",
+      "failed": "Not sent"
+    },
+    "card": {
+      "done": "Done",
+      "confirmed": "Confirmed, working on it…",
+      "declined": "Declined",
+      "failed": "Could not complete",
+      "expired": "Expired",
+      "keep": "No, keep it",
+      "waiting": "Waiting for you to confirm",
+      "orderA11y": "Order {number}, {status}, {amount}"
+    },
+    "orderStatus": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out For Delivery",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "cancel_requested": "Cancel Requested",
+      "cancel_rejected": "Cancel Rejected",
+      "return_requested": "Return Requested",
+      "return_approved": "Return Approved",
+      "return_received": "Return Received",
+      "return_rejected": "Return Rejected",
+      "returned": "Returned",
+      "granted": "Granted",
+      "refunded": "Refunded",
+      "failed": "Failed"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "errors": {
+      "tooBig": "Files can be up to 25 MB",
+      "upload": "Upload failed",
+      "openFile": "Could not open the file",
+      "gone": "This chat is no longer available",
+      "load": "Could not load the chat",
+      "noChat": "No chat"
+    }
+  },
+  "info": {
+    "about": {
+      "title": "About {name}",
+      "subtitle": "Your trusted partner for quality products and services",
+      "who": "Who We Are",
+      "p1": "{name} is your trusted partner, offering a wide selection of quality products. We guarantee high availability of quality components for all your needs.",
+      "p2": "With years of experience, we've built a reputation for reliability, quality, and exceptional customer service. Our mission is to keep your operations running smoothly with the right tools and products.",
+      "p3": "We ensure high availability of quality products and components. Count on us for reliable products and expert service to keep your operations seamless!",
+      "why": "Why Choose Us",
+      "features": {
+        "quality": {
+          "title": "Quality Products",
+          "body": "We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more."
+        },
+        "support": {
+          "title": "24/7 Support",
+          "body": "Get round-the-clock assistance with our 24/7 support--always here when you need us!"
+        },
+        "range": {
+          "title": "Wide Range",
+          "body": "From bolts and nuts to power tools and belts, we have everything you need in one place."
+        },
+        "team": {
+          "title": "Expert Team",
+          "body": "Our knowledgeable staff is ready to help you find exactly what you need."
+        }
+      },
+      "offer": "What We Offer",
+      "categories": "{count, plural, one {{count} Categories} other {{count} Categories}}",
+      "offerSubtitle": "Premium products from the brands you trust",
+      "viewAll": "View All Categories",
+      "ready": "Ready to Get Started?",
+      "readyBody": "Contact us today for all your product and service needs.",
+      "contact": "Contact Us",
+      "browse": "Browse Products"
+    },
+    "categories": {
+      "subcategories": "{count, plural, one {{count} subcategories} other {{count} subcategories}}",
+      "collapse": "Collapse {name}",
+      "expand": "Expand {name}"
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms & Conditions",
+      "returns": "Return & Refund Policy",
+      "shipping": "Shipping Policy",
+      "cancellation": "Cancellation Policy",
+      "warranty": "Warranty Policy",
+      "faq": "FAQ",
+      "grievance": "Grievance Redressal"
+    },
+    "title": "Policies & Legal",
+    "section": "Legal & Policies",
+    "intro": "Everything you need to know about how we operate, your rights, and our commitments to you.",
+    "loadFailed": "Couldn't load the policies",
+    "tryAgain": "Please try again.",
+    "updated": "Updated {date}",
+    "download": "Download {title} as PDF",
+    "subscriptions": {
+      "title": "Subscriptions & auto-debit",
+      "renew": "Subscriptions renew automatically each cycle through a Razorpay payment mandate (UPI Autopay, card or e-mandate) until you cancel, up to ₹15,000 per cycle.",
+      "manage": "Pause, resume or cancel any time from My subscriptions. Cancellation takes effect at the end of the current cycle; you are not charged again.",
+      "digital": "A charged cycle of a digital subscription is non-refundable once access is granted.",
+      "physical": "Each delivered cycle of a physical subscription follows the Return & Refund Policy.",
+      "mandate": "The mandate shows the payment collector's name: \"Jeffi\" where the store collects through the Jeffi Commerce platform, otherwise the store's own name.",
+      "fullTerms": "Full terms: <terms>Terms & Conditions</terms> · <returns>Return & Refund Policy</returns>"
+    },
+    "cantFind": "Can't find what you're looking for? Our support team can help.",
+    "contactSupport": "Contact Support",
+    "policy": {
+      "questions": "Have questions about our policies?",
+      "notFound": "Policy not found",
+      "lastUpdated": "Last updated: {date}",
+      "downloadPdf": "Download PDF"
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "My Orders",
+      "noun": "orders",
+      "emptyTitle": "No orders yet",
+      "emptyMessage": "You haven't placed any orders yet.",
+      "browse": "Browse products",
+      "qty": "Qty: {qty}",
+      "moreItems": "+{count, plural, one {{count} more item} other {{count} more items}}",
+      "viewDetails": "View Details"
+    },
+    "cancel": {
+      "request": "Request Cancellation",
+      "submitting": "Submitting…",
+      "confirmTitle": "Request cancellation?",
+      "confirmMessage": "Request cancellation for this order? This action cannot be undone.",
+      "keep": "Keep Order",
+      "order": "Cancel Order",
+      "askNow": "Cancel this order?",
+      "askRequest": "Request cancellation for this order?",
+      "bodyNow": "This order will be cancelled immediately and stock will be restored. This action cannot be undone.",
+      "bodyRequest": "Your cancellation request will be sent to our team for review. You will be notified once it is approved or rejected.",
+      "yesNow": "Yes, Cancel Order",
+      "yesRequest": "Yes, Request Cancellation",
+      "cancelling": "Cancelling...",
+      "sending": "Submitting...",
+      "pendingNotice": "Your cancellation request is pending review by our team. You will receive an email once it is approved or rejected."
+    },
+    "eta": {
+      "delivered": "Delivered",
+      "deliveredOn": "Delivered · {date}",
+      "arrivingToday": "Arriving Today",
+      "arrivingTomorrow": "Arriving Tomorrow",
+      "delayed": "Delayed · {date}",
+      "est": "Est. {date}",
+      "outForDelivery": "Out for delivery",
+      "expectedBy": "Expected by {date}",
+      "deliveryDelayed": "Delivery delayed",
+      "courierEstimate": "Courier estimate",
+      "estimated": "Estimated Delivery"
+    },
+    "detail": {
+      "title": "Order Details",
+      "notFound": "Order Not Found",
+      "loadFailed": "Unable to load order details",
+      "viewAll": "View all orders",
+      "continueShopping": "Continue shopping"
+    },
+    "errors": {
+      "cancel": "Failed to cancel order",
+      "paymentFailedReasonRetry": "Payment failed: {reason}. Please try again.",
+      "paymentFailedRetry": "Payment failed. Please try again.",
+      "paymentFailedReason": "Payment failed: {reason}",
+      "unconfirmed": "Payment received but confirmation failed. Contact support — your payment is safe.",
+      "confirmChange": "Failed to confirm change",
+      "declineChanges": "Could not decline the changes",
+      "declineChange": "Failed to decline change"
+    },
+    "header": {
+      "orderNumber": "Order #{number}",
+      "replacementFor": "Replacement for <link>#{number}</link>",
+      "placedOn": "Placed on {date} at {time}",
+      "payment": "Payment: {status}",
+      "viewInvoice": "View Invoice",
+      "vault": "Open my vault"
+    },
+    "paymentStatus": {
+      "unpaid": "Unpaid",
+      "paid": "Paid",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "pending": "Pending",
+      "partial": "Partial",
+      "cancelled": "Cancelled",
+      "cod_pending": "Cod_pending",
+      "cod_collected": "Cod_collected"
+    },
+    "changes": {
+      "processing": "Processing…",
+      "decline": "Decline",
+      "remove": "Remove <s>{name}</s> ({qty})",
+      "awaitingTitle": "Complete the payment to apply the changes",
+      "approvalTitle": "Changes to your order need your approval",
+      "refund": "We'll <b>refund {amount}</b> to your original payment.",
+      "collect": "An extra <b>{amount}</b> is payable — you'll pay it securely on confirm.",
+      "codTotal": "Your new total is <b>{amount}</b>, payable on delivery.",
+      "noPayChange": "No change to what you pay.",
+      "confirmPay": "Confirm & pay {amount}",
+      "confirmAll": "Confirm changes",
+      "variantTitle": "A variant change needs your approval",
+      "variantProposal": "For <b>{product}</b>, we propose changing <s>{from}</s> → <b>{to}</b>.",
+      "variantCod": "Your total will be adjusted; you pay the updated amount on delivery.",
+      "noTotalChange": "No change to your total.",
+      "confirmDifference": "Confirm & pay difference",
+      "confirmOne": "Confirm change"
+    },
+    "items": {
+      "title": "Order Items ({count, plural, one {{count} item} other {{count} items}})",
+      "accessGranted": "Access granted",
+      "openVault": "Open in vault",
+      "accessRevoked": "Access revoked",
+      "digital": "Digital item · access on payment",
+      "quantity": "Quantity: {qty}",
+      "subtotal": "Subtotal",
+      "inclGst": "Incl. GST",
+      "discount": "Discount",
+      "businessDiscount": "Business discount",
+      "delivery": "Delivery",
+      "codFee": "COD handling fee",
+      "total": "Total",
+      "taxInclusive": "Price inclusive of all taxes"
+    },
+    "payment": {
+      "received": "Payment received. Thank you for your purchase!",
+      "expired": "Time expired. Cancelling order and restoring items to your cart...",
+      "scanQr": "Scan this QR with any UPI app to pay ₹{amount}. This page updates once the payment arrives.",
+      "qrA11y": "UPI payment QR code",
+      "manualOnline": "Our team will contact you with payment details for this order. You can also pay online now.",
+      "pendingOnline": "Payment is pending for this order. Pay online to confirm your order instantly.",
+      "timeLeft": "Time remaining to pay: {countdown}",
+      "pay": "Pay ₹{amount}",
+      "processing": "Processing...",
+      "contact": "Our team will contact you to confirm your order and provide payment details.",
+      "contactBoth": "Our team will contact you to confirm your order and provide payment details. For queries, call {phone} or email {email}.",
+      "contactPhone": "Our team will contact you to confirm your order and provide payment details. For queries, call {phone}.",
+      "contactEmail": "Our team will contact you to confirm your order and provide payment details. For queries, email {email}.",
+      "failed": "Payment failed for this order. Please retry to complete your purchase.",
+      "retry": "Retry Payment"
+    },
+    "reviews": {
+      "title": "Rate Your Order",
+      "allDone": "You have reviewed all items in this order.",
+      "prompt": "Share your experience with the products you received.",
+      "edit": "Edit Reviews",
+      "write": "Write Reviews",
+      "starsA11y": "{rating} of 5 stars"
+    },
+    "notes": {
+      "storeTitle": "Notes from the store",
+      "storeSubtitle": "Sketches, measurements and messages our team shared with you for this order.",
+      "openImage": "Open image",
+      "playVoice": "Play voice note",
+      "orderTitle": "Order Notes"
+    },
+    "address": {
+      "billing": "Billing Address",
+      "shipping": "Shipping Address",
+      "landmark": "Landmark: {landmark}",
+      "phone": "Phone: {phone}",
+      "requestedTitle": "Address change requested",
+      "waiting": "Waiting for the store to approve. Your order ships to the new address only after approval.",
+      "withdraw": "Withdraw request",
+      "withdrawing": "Withdrawing...",
+      "declined": "Your address change request was declined.",
+      "declinedNote": "Your address change request was declined: {notes}",
+      "change": "Change delivery address",
+      "sheetTitle": "Change Delivery Address",
+      "sheetSubtitle": "Pick one of your saved addresses. The store reviews the request, and the address changes only after it is approved.",
+      "request": "Request Change",
+      "submitting": "Submitting...",
+      "none": "No saved addresses found.",
+      "current": "Current delivery address",
+      "defaultBadge": "Default",
+      "types": {
+        "shipping": "Shipping",
+        "billing": "Billing",
+        "both": "Both"
+      },
+      "addNew": "+ Add new address",
+      "loadFailed": "Could not load your saved addresses",
+      "submitFailed": "Could not submit your request",
+      "withdrawFailed": "Could not withdraw your request"
+    }
+  },
+  "returns": {
+    "title": {
+      "both": "Request Return / Replacement",
+      "refund": "Request Return",
+      "replacement": "Request Replacement"
+    },
+    "reasons": {
+      "defective": "Defective product",
+      "wrongItem": "Wrong item sent",
+      "notAsDescribed": "Not as described",
+      "damaged": "Damaged in transit",
+      "other": "Other"
+    },
+    "itemsReplacement": "Items Requested for Replacement",
+    "itemsReturned": "Items Being Returned",
+    "totalRefund": "₹{amount} refund",
+    "totalValue": "₹{amount} value",
+    "line": "Qty {qty} × ₹{price}",
+    "form": {
+      "whatLike": "What would you like?",
+      "refund": "Refund",
+      "replacement": "Replacement",
+      "selectItems": "Select items to return",
+      "itemMeta": "Qty: {qty} · ₹{price}",
+      "reason": "Reason",
+      "reasonPlaceholder": "Select a reason…",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Please describe the issue in detail...",
+      "submit": "Submit Request",
+      "submitting": "Submitting..."
+    },
+    "errors": {
+      "reason": "Please select a reason.",
+      "items": "Please select at least one item to return.",
+      "submit": "Failed to submit return request"
+    },
+    "submitted": "Your return request has been submitted. Our team will review it shortly.",
+    "badges": {
+      "windowClosed": "Return window closed",
+      "limitReached": "Monthly return limit reached"
+    },
+    "status": {
+      "requested": "Return request submitted — awaiting admin review.",
+      "approvedTitle": "Return Approved",
+      "approvedBody": "Please ship the item back. A team member will contact you with return shipping instructions.",
+      "receivedReplacement": "Item received — processing your replacement order.",
+      "receivedRefund": "Item received — processing your refund.",
+      "rejectedTitle": "Return Request Rejected",
+      "resolvedTitle": "Resolved",
+      "replacementCreated": "Your replacement order <link>#{number}</link> has been created and confirmed.",
+      "chargeOnly": "Your return has been accepted. A ₹{charge} return handling charge applied to the ₹{gross} returnable amount, so no amount was refunded for this return.",
+      "refundedLess": "Your refund of ₹{net} has been processed (₹{gross} less a ₹{charge} return handling charge). It may take 5–7 business days to reflect in your account.",
+      "refunded": "Your refund has been processed. It may take 5–7 business days to reflect in your account."
+    }
+  },
+  "support": {
+    "title": "Help & Support",
+    "heading": "How can we help?",
+    "intro": "Chat with our assistant or reach us directly.",
+    "chatTitle": "Chat with us",
+    "chatBody": "Our assistant can track, cancel or return orders, change a delivery address and answer questions right away. Ask for a person anytime.",
+    "openChat": "Open support chat",
+    "signInToChat": "Sign in to chat",
+    "contact": "Contact Us",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "hoursTitle": "Business Hours",
+    "hours": {
+      "weekdays": "Mon – Fri",
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "weekdayTime": "9 AM – 7 PM",
+      "saturdayTime": "9 AM – 6 PM",
+      "closed": "Closed"
+    },
+    "quickLinks": "Quick Links",
+    "links": {
+      "orders": "My Orders",
+      "account": "My Account",
+      "wishlist": "Wishlist",
+      "products": "Browse Products",
+      "categories": "All Categories",
+      "about": "About Us"
+    },
+    "legalTitle": "Legal & Policies",
+    "chat": {
+      "title": "Support chat",
+      "signInTitle": "Sign in to chat with us",
+      "signInMessage": "Log in to chat with our assistant and get help with your orders and account.",
+      "signIn": "Sign in"
+    }
+  },
+  "tracking": {
+    "title": "Shipment Tracking",
+    "returnTitle": "Return Shipment Tracking",
+    "status": {
+      "created": "Shipment Created",
+      "pickedUp": "Picked Up",
+      "inTransit": "In Transit",
+      "outForDelivery": "Out for Delivery",
+      "delivered": "Delivered",
+      "attempted": "Delivery Attempted",
+      "returnInitiated": "Return Initiated",
+      "returningToOrigin": "Returning to Origin",
+      "outForReturn": "Out for Return",
+      "returnedToOrigin": "Returned to Origin",
+      "onHold": "On Hold",
+      "misrouted": "Misrouted",
+      "lost": "Lost",
+      "inProgress": "In Progress",
+      "pickupScheduled": "Pickup Scheduled",
+      "received": "Received"
+    },
+    "history": "Shipment History",
+    "loadFailed": "Could not load tracking",
+    "notYet": "Tracking information not yet available.",
+    "facts": {
+      "origin": "Origin",
+      "destination": "Destination",
+      "expected": "Expected Delivery"
+    },
+    "lastUpdate": "Last update: {time}",
+    "viewHistory": "View history ({count})"
+  },
+  "auth": {
+    "mobileNumber": "Mobile number",
+    "mobileOptional": "Mobile number (optional)",
+    "emailAddress": "Email address",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "dateOfBirth": "Date of birth",
+    "selectDob": "Select your date of birth",
+    "getCodeOn": "Get the code on",
+    "sendingCode": "Sending code…",
+    "continueGoogle": "Continue with Google",
+    "signUpGoogle": "Sign up with Google",
+    "or": "or",
+    "terms": "By continuing, you agree to our <terms>Terms & Conditions</terms> and <privacy>Privacy Policy</privacy>.",
+    "almostThere": "Almost there",
+    "enterCode": "Enter the code",
+    "codeSent": "We sent a 6-digit code to {destination}.",
+    "codeSentPhone": "We sent a 6-digit code to +91 ••••• {last4} on {channel}.",
+    "resend": "Resend code",
+    "resendIn": "Resend code in {seconds}s",
+    "changeEmail": "Change email",
+    "changeNumber": "Change number",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "newCodeSent": "New code sent",
+    "login": {
+      "title": "Login or sign up",
+      "subtitlePhone": "Enter your mobile number and we’ll send you a code.",
+      "subtitleEmail": "Enter your email and we’ll send you a code.",
+      "codeOn": "We’ll send the code on {channel}.",
+      "useEmail": "Use email instead",
+      "useMobile": "Use mobile number instead",
+      "business": "Buying for a business? <link>Business sign in</link>"
+    },
+    "otp": {
+      "newHere": "New here? <link>Create an account</link>",
+      "newHereBusiness": "New here? <link>Apply for a business account</link>"
+    },
+    "signup": {
+      "title": "Create your account",
+      "join": "Join {store} for faster checkout, order tracking and member deals.",
+      "googleSubtitle": "Add a mobile number and date of birth to finish signing up.",
+      "invited": "{name} invited you to {store}.",
+      "noAccountConfirm": "No account found for <b>{email}</b>. Confirm your details to continue.",
+      "noAccountCreate": "No account found for <b>{identifier}</b>. Create one to continue.",
+      "firstPlaceholder": "First",
+      "lastPlaceholder": "Last",
+      "email": "Email",
+      "sendCodeOn": "Send my code on",
+      "sendCode": "Send code",
+      "creating": "Creating account…",
+      "changeDetails": "Change details",
+      "createAccount": "Create account",
+      "haveAccount": "Already have an account? <link>Log in</link>",
+      "verifyMobile": "Verify your mobile number"
+    },
+    "business": {
+      "signInTitle": "Business sign in",
+      "signInSubtitle": "Sign in to your business account for trade prices, quotes and GST invoices.",
+      "alreadyRegistered": "This email already has a business account. Sign in to continue.",
+      "email": "Business email",
+      "registeredMobile": "Registered mobile number",
+      "newBusiness": "New business? <link>Apply for an account</link>",
+      "shopping": "Shopping for yourself? <link>Customer sign in</link>",
+      "detailsTitle": "Business details",
+      "applyTitle": "Apply for a business account",
+      "detailsSubtitle": "Tell us about your business. We review applications within 24–48 hours.",
+      "applySubtitle": "Apply once for trade pricing, bulk quotes and GST invoicing in your company's name at {store}.",
+      "alreadyApplied": "Already applied? <link>Business sign in</link>",
+      "noBusinessAccount": "No business account for <b>{email}</b>. Add your company details to apply.",
+      "companyName": "Company name",
+      "gstNumber": "GST number",
+      "gstInvalid": "This doesn’t look like a valid GST number",
+      "industry": "Industry",
+      "selectIndustry": "Select industry…",
+      "address": "Address",
+      "addressPlaceholder": "Building, street, area",
+      "pinCode": "PIN code",
+      "lookingUp": "Looking up…",
+      "pinNotFound": "PIN not found. Enter the city and state.",
+      "landmark": "Landmark",
+      "locality": "Locality",
+      "city": "City",
+      "state": "State",
+      "submit": "Submit application",
+      "submitting": "Submitting…",
+      "errors": {
+        "companyRequired": "Company name is required",
+        "gstRequired": "Enter a valid 15-character GST number",
+        "industryRequired": "Please select an industry",
+        "addressRequired": "Enter the business address",
+        "pinInvalid": "Enter a valid 6-digit PIN code",
+        "cityState": "Enter the city and state"
+      }
+    },
+    "industries": {
+      "manufacturing": "Manufacturing",
+      "construction": "Construction",
+      "solar": "Solar & Renewable Energy",
+      "electronics": "Electronics & Electrical",
+      "retail": "Retail & Distribution",
+      "engineering": "Engineering & Fabrication",
+      "agriculture": "Agriculture",
+      "education": "Education",
+      "government": "Government",
+      "healthcare": "Healthcare",
+      "it": "IT & Technology",
+      "other": "Other"
+    },
+    "errors": {
+      "googleFailed": "Google sign-in failed",
+      "googleUnavailable": "Google sign-in isn't available right now — use your mobile number or email instead.",
+      "googleExpired": "Google sign-up session expired. Please try again.",
+      "loginFailed": "Login failed",
+      "generic": "An error occurred",
+      "invalidCode": "Invalid code",
+      "invalidCodeRetry": "Invalid code. Please try again.",
+      "sendCodeFailed": "Failed to send the code",
+      "resendFailed": "Failed to resend the code",
+      "signUpFailed": "Sign-up failed",
+      "businessRejected": "Your business account application was not approved. Please contact support."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "myAccountHeading": "My Account",
+    "myAccountA11y": "My account",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "phone": "Phone",
+    "dateOfBirth": "Date of Birth",
+    "memberSince": "Member since",
+    "updated": "Profile updated successfully!",
+    "updateFailed": "Failed to update profile",
+    "verifyMobile": "Verify Mobile Number",
+    "notVerified": "Mobile number not verified. Your name was saved.",
+    "dobNudge": "Add your date of birth so we can send you a birthday treat.",
+    "dismiss": "Dismiss"
+  },
+  "addresses": {
+    "title": "My Addresses",
+    "emptyTitle": "No addresses yet",
+    "emptyMessage": "Add an address to make checkout faster.",
+    "addNew": "Add New Address",
+    "editTitle": "Edit Address",
+    "update": "Update Address",
+    "save": "Save Address",
+    "deleteTitle": "Delete Address",
+    "deleteMessage": "Are you sure you want to delete this address? This action cannot be undone.",
+    "deleted": "Address deleted successfully",
+    "deleteFailed": "Failed to delete address",
+    "saveFailed": "Failed to save address",
+    "saved": "Address saved",
+    "fillRequired": "Please fill in all required fields",
+    "defaultBadge": "Default",
+    "near": "Near: {landmark}",
+    "phone": "Phone: {phone}",
+    "editA11y": "Edit address for {name}",
+    "deleteA11y": "Delete address for {name}",
+    "types": {
+      "all": "All",
+      "shipping": "Shipping",
+      "billing": "Billing",
+      "both": "Both"
+    },
+    "form": {
+      "type": "Address Type",
+      "fullName": "Full Name",
+      "phoneNumber": "Phone Number",
+      "line1": "Address Line 1",
+      "line1Placeholder": "House/Flat No., Street, Area",
+      "pinCode": "PIN Code",
+      "pinPlaceholder": "6-digit PIN code",
+      "pinNotFound": "PIN code not found. Please check and try again.",
+      "city": "City / District",
+      "autoFilled": "Auto-filled from PIN",
+      "state": "State",
+      "locality": "Locality / Village",
+      "selectLocality": "Select locality",
+      "localityPlaceholder": "Area, Colony, Village",
+      "landmark": "Landmark (Optional)",
+      "landmarkPlaceholder": "Nearby landmark",
+      "setDefault": "Set as default address"
+    }
+  },
+  "security": {
+    "title": "Signed-in devices",
+    "intro": "Where your business account is signed in. Sign out any device you don’t recognise.",
+    "empty": "No active sessions",
+    "unknownDevice": "Unknown device",
+    "appOn": "App on {os}",
+    "browserOn": "{browser} on {os}",
+    "confirmCurrentTitle": "Sign out of this device?",
+    "confirmOtherTitle": "Sign out this device?",
+    "confirmCurrentMessage": "You’ll need to sign in again here.",
+    "confirmOtherMessage": "That device will need to sign in again.",
+    "signOut": "Sign out",
+    "signedOut": "Device signed out",
+    "signOutDeviceFailed": "Could not sign out that device",
+    "allTitle": "Sign out everywhere?",
+    "allMessage": "Every device, including this one, will need to sign in again.",
+    "all": "Sign out everywhere",
+    "signOutFailed": "Could not sign out",
+    "lastActive": "Last active {time}",
+    "lastActiveIp": "Last active {time} · {ip}",
+    "signedIn": "Signed in {time}",
+    "thisDevice": "This device"
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "intro": "This permanently deletes:",
+    "items": {
+      "profile": "Profile, phone and date of birth",
+      "addresses": "Saved addresses",
+      "cart": "Cart and wishlist",
+      "reviews": "Reviews and their photos",
+      "loyalty": "Loyalty points and referrals",
+      "history": "Search history and sign-in sessions"
+    },
+    "retained": "{count, plural, one {Your {count} order and invoices stay on record for tax law, without your email or phone.} other {Your {count} orders and invoices stay on record for tax law, without your email or phone.}}",
+    "policy": "Read the full policy",
+    "typeLabel": "Type DELETE to confirm",
+    "button": "Delete my account",
+    "confirmTitle": "Delete your account?",
+    "confirmMessage": "This cannot be undone.",
+    "failedTitle": "Could not delete your account",
+    "tryAgain": "Please try again.",
+    "deletedTitle": "Account deleted",
+    "deletedMessage": "Your account and personal data have been deleted.",
+    "networkTitle": "Network error",
+    "networkMessage": "Please check your connection and try again."
+  },
+  "notificationSettings": {
+    "title": "Notification settings",
+    "channels": {
+      "push": "Push",
+      "email": "Email"
+    },
+    "switchLabel": "{category} by {channel}",
+    "permissionOn": "Push notifications are on for this device.",
+    "manage": "Manage in Android settings",
+    "blocked": "Notifications are off for this app in Android settings. Your inbox still gets every update.",
+    "off": "Push notifications are off on this device. Your inbox still gets every update.",
+    "openSettings": "Open settings",
+    "turnOn": "Turn on",
+    "saveFailed": "Couldn't save that. Try again.",
+    "thisDevice": "This device",
+    "offersTitle": "Offers on this device",
+    "offersSubtitle": "Deals and price drops, even while you're signed out",
+    "signInNotice": "Sign in to choose how you get order updates and account alerts.",
+    "signIn": "Sign in",
+    "unsubscribed": "You unsubscribed from marketing messages, so offers and price alerts are off. Turn one on to get it again."
+  },
+  "businessPending": {
+    "title": "Business account",
+    "rejectedHeading": "Application not approved",
+    "pendingHeading": "Application under review",
+    "rejectedBody": "Your application to the {store} Business Partner program wasn’t approved. Contact support if you think this is a mistake.",
+    "pendingBody": "Thank you for applying to the {store} Business Partner program. Our team is reviewing your application and will get back to you within 24–48 hours.",
+    "next": "What happens next",
+    "steps": {
+      "review": "Our team reviews your business details and GST number.",
+      "email": "Once approved, you’ll receive an email notification.",
+      "signIn": "Sign back in to access exclusive business pricing and quote tools."
+    },
+    "browse": "Browse products",
+    "support": "Contact support",
+    "signInAgain": "Sign in again"
+  },
+  "phoneVerify": {
+    "verifyTitle": "Verify Mobile Number",
+    "addTitle": "Add Mobile Number",
+    "subtitleEmail": "Enter the 6-digit code we emailed you to verify +91 {phone}.",
+    "subtitleWhatsapp": "Enter the 6-digit code sent on WhatsApp to +91 {phone}.",
+    "subtitleSms": "Enter the 6-digit code sent by SMS to +91 {phone}.",
+    "subtitleAdd": "Add your mobile number so we can keep you updated on your orders.",
+    "subtitleAddPolicy": "Add your mobile number and accept our policies so we can keep you updated on your orders.",
+    "mobileNumber": "Mobile Number",
+    "dateOfBirth": "Date of Birth",
+    "sendOtp": "Send OTP",
+    "sending": "Sending...",
+    "enterOtp": "Enter OTP",
+    "verify": "Verify & Continue",
+    "verifying": "Verifying...",
+    "resend": "Resend OTP",
+    "resendIn": "Resend OTP in {seconds}s",
+    "changeNumber": "Change number",
+    "cancel": "Cancel and sign out",
+    "errors": {
+      "otpLength": "Enter the 6-digit OTP",
+      "verifyFailed": "Failed to verify OTP",
+      "dobFailed": "Failed to save date of birth"
+    }
+  },
+  "reviewForm": {
+    "editTitle": "Edit Your Reviews",
+    "rateTitle": "Rate Your Order",
+    "update": "Update Reviews",
+    "submit": "Submit Reviews",
+    "submitting": "Submitting…",
+    "rating": "Rating",
+    "stars": "{count, plural, one {{count} star} other {{count} stars}}",
+    "liked": "What did you like?",
+    "tags": {
+      "greatQuality": "Great quality",
+      "fastDelivery": "Fast delivery",
+      "worthPrice": "Worth the price",
+      "asDescribed": "Exactly as described",
+      "wellPacked": "Well packed",
+      "buyAgain": "Will buy again",
+      "recommend": "Highly recommend"
+    },
+    "generate": "Generate with AI",
+    "generating": "Generating…",
+    "titleLabel": "Title (optional)",
+    "titlePlaceholder": "Summarise your experience",
+    "reviewLabel": "Your review",
+    "reviewPlaceholder": "Tell others about your experience…",
+    "photos": "Photos (up to 3)",
+    "removePhoto": "Remove photo",
+    "errors": {
+      "rating": "Please select a star rating",
+      "comment": "Please write a comment",
+      "submitFailed": "Failed to submit review for {product}"
+    }
+  },
+  "accountShared": {
+    "nav": {
+      "profile": "Profile",
+      "orders": "My Orders",
+      "transactions": "Transactions",
+      "addresses": "My Addresses",
+      "wishlist": "Wishlist",
+      "subscriptions": "Subscriptions",
+      "rewards": "Rewards",
+      "referrals": "Refer & Earn",
+      "quotes": "My Quotes",
+      "sessions": "Signed-in devices"
+    },
+    "updateChannels": {
+      "email": "email",
+      "two": "{first} & {last}",
+      "three": "{first}, {second} & {last}"
+    },
+    "couldNotLoad": "Could not load",
+    "email": "Email",
+    "errors": {
+      "invalidMobile": "Enter a valid 10-digit mobile number",
+      "invalidDob": "Enter a valid date of birth",
+      "firstNameRequired": "First name is required",
+      "acceptPolicies": "Please accept the Privacy Policy and Terms & Conditions",
+      "sendOtpFailed": "Failed to send OTP"
+    },
+    "dob": {
+      "title": "Date of birth",
+      "select": "Select date"
+    },
+    "consent": "I agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
+    "list": {
+      "retry": "Retry",
+      "loadingMore": "Loading more…",
+      "loadMore": "Load more",
+      "showing": "Showing <b>{shown}</b> {noun}",
+      "showingOf": "Showing <b>{shown}</b> of <b>{total}</b> {noun}"
+    },
+    "orderStatus": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out for Delivery",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "cancel_requested": "Cancellation Requested",
+      "cancel_rejected": "Cancellation Rejected",
+      "return_requested": "Return Requested",
+      "return_approved": "Return Approved",
+      "return_received": "Return Received",
+      "return_rejected": "Return Rejected",
+      "returned": "Returned",
+      "granted": "Access granted",
+      "refunded": "Refunded",
+      "failed": "Failed"
+    },
+    "buyAgain": "Buy again",
+    "pastOrders": "Past orders",
+    "alsoLike": "You might also like",
+    "percentOff": "{percent}% off"
+  },
+  "quotes": {
+    "percentOff": "{percent}% off",
+    "yourTarget": "Your Target",
+    "optional": "Optional",
+    "maxDiscountError": "Maximum discount is {percent}% — minimum target price is ₹{price}",
+    "item": "Item",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "unitFallback": "unit",
+    "submitting": "Submitting…",
+    "submittedToast": "Quote request {number} submitted! Our team will get back to you.",
+    "newRequest": "New quote request",
+    "viewQuotation": "View Quotation",
+    "viewQuotationNumber": "View Quotation ({number})",
+    "viewInvoice": "View Invoice",
+    "viewInvoiceNumber": "View Invoice ({number})",
+    "status": {
+      "pending": "Pending Review",
+      "reviewed": "Under Review",
+      "negotiating": "Negotiating",
+      "offer_accepted": "Offer Accepted",
+      "converted": "Quotation Ready",
+      "rejected": "Rejected"
+    },
+    "statusShort": {
+      "pending": "Pending",
+      "reviewed": "Reviewed",
+      "negotiating": "Negotiating",
+      "offer_accepted": "Offer Accepted",
+      "converted": "Converted",
+      "rejected": "Rejected"
+    },
+    "payment": {
+      "paid": "Paid",
+      "partial": "Partially paid",
+      "unpaid": "Unpaid"
+    },
+    "units": {
+      "pair": "pair",
+      "set": "set",
+      "box": "box",
+      "pack": "pack",
+      "roll": "roll",
+      "sheet": "sheet",
+      "bundle": "bundle",
+      "case": "case",
+      "kit": "kit",
+      "dozen": "dozen",
+      "mt": "mt (tonne)"
+    },
+    "list": {
+      "title": "My Quotes",
+      "statusMessage": {
+        "pending": "Awaiting review by our team",
+        "reviewed": "Under review — quotation being prepared",
+        "negotiating": "Negotiating — check messages for updates",
+        "offer_accepted": "Offer accepted — quotation being prepared",
+        "converted": "Quotation issued",
+        "rejected": "Not accepted — contact support for details"
+      },
+      "invoiceTotal": "Invoice total",
+      "quotedValue": "Quoted value",
+      "requestedValue": "Requested value",
+      "pendingReview": "Pending review",
+      "inProgress": "In progress",
+      "notAccepted": "Not accepted",
+      "quoteA11y": "Quote {number}",
+      "itemsDate": "{count, plural, one {{count} item} other {{count} items}} · {date}",
+      "all": "All",
+      "emptyTitle": "No quote requests yet",
+      "emptyMessage": "Use the “Request Quote” button on any product page or cart to get started.",
+      "browse": "Browse products",
+      "noneWithStatus": "No quotes with this status.",
+      "noneWithStatusMore": "No quotes with this status yet — load more to see older quotes.",
+      "noun": "quotes"
+    },
+    "detail": {
+      "title": "Quote Details",
+      "offerReceived": "Offer received",
+      "ourPrice": "Our Price",
+      "percentDiscount": "{percent}% discount",
+      "quotedPrice": "Quoted Price",
+      "offered": "Offered",
+      "lineTotal": "Line Total",
+      "targetAmount": "Target: ₹{amount}",
+      "quantityUnit": "Quantity ({unit})",
+      "targetPrice": "Target Price (₹)",
+      "maxDiscountHelper": "Max {percent}% discount off listed price",
+      "itemNotes": "Item Notes",
+      "me": "Me",
+      "offeredPrices": "Offered Prices",
+      "pendingOffer": "You have a pending offer",
+      "acceptOffer": "Accept Offer",
+      "negotiate": "Negotiate",
+      "counterPrices": "Your counter prices",
+      "adminOffered": "Admin offered ₹{price}",
+      "counterPlaceholder": "Explain your counter offer or ask a question…",
+      "sendCounter": "Send Counter Offer",
+      "invoiceOrder": "Invoice / Order",
+      "payment": "Payment",
+      "awaitingPayment": "Awaiting Payment",
+      "total": "Total",
+      "paymentReceived": "Payment received. Thank you!",
+      "payNow": "Pay now",
+      "viewOrder": "View Order",
+      "statusHeading": "Status",
+      "stepCurrent": "{status}, current",
+      "stepDone": "{status}, done",
+      "notFound": "Quote not found.",
+      "backToQuotes": "Back to my quotes",
+      "changesSaved": "Changes saved successfully.",
+      "saveFailed": "Failed to save",
+      "sendFailed": "Failed to send",
+      "acceptTitle": "Accept this offer?",
+      "acceptMessage": "Our team will prepare your quotation at the offered prices.",
+      "respondFailed": "Failed to respond",
+      "resubmitFailed": "Failed to resubmit",
+      "overLimit": "Target price exceeds the {percent}% discount limit — please adjust before saving.",
+      "reviewChanges": "Review your changes before saving",
+      "saveChanges": "Save Changes",
+      "saving": "Saving…",
+      "submittedOn": "Submitted {date}",
+      "rejectionReason": "Reason for rejection:",
+      "teamNote": "Note from our team:",
+      "reviseTitle": "Need to revise and try again?",
+      "reviseBody": "You can submit a new quote request with the same items. Our team will review it as a fresh ticket.",
+      "resubmitPlaceholder": "Optional: any updated context or reason for the resubmission...",
+      "requestNewQuote": "Request New Quote",
+      "requestedItems": "Requested Items",
+      "editRequest": "Edit Request",
+      "totalTarget": "Total Target Value",
+      "overallNotes": "Overall Notes",
+      "notesPlaceholder": "Any additional notes…",
+      "messages": "Messages",
+      "noMessages": "No messages yet.",
+      "offerAcceptedTitle": "Offer accepted",
+      "offerAcceptedBody": "Our team is preparing your quotation. You’ll be notified once it’s ready.",
+      "awaitingResponse": "Awaiting a response from our team.",
+      "messagePlaceholder": "Write a message to our team…",
+      "sendMessage": "Send Message",
+      "yourNotes": "Your Notes"
+    },
+    "new": {
+      "title": "Submit Quote Request",
+      "itemNumber": "Item {number}",
+      "itemName": "item {number}",
+      "description": "Description",
+      "descriptionPlaceholder": "Product name or description",
+      "targetPrice": "Target Price (₹, optional)",
+      "targetPlaceholder": "Your target price per unit",
+      "maxDiscount": "Maximum discount allowed: {percent}% off the listed price",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Specifications, grade, brand preference…",
+      "noItems": "Add at least one item with a description.",
+      "failed": "Failed to submit RFQ",
+      "submit": "Submit RFQ",
+      "items": "Items",
+      "addItem": "Add Item",
+      "overallNotes": "Overall Notes (optional)",
+      "overallPlaceholder": "Delivery requirements, project context, urgency…"
+    },
+    "sheet": {
+      "title": "Request a Quote",
+      "current": "Current",
+      "discount": "Discount",
+      "saving": "Potential saving of ₹{amount} per {unit} if approved",
+      "atOrAbove": "Target price is at or above current price",
+      "failed": "Failed to submit quote request",
+      "viewQuote": "View quote",
+      "done": "Done",
+      "submittedTitle": "Quote request submitted",
+      "submittedBody": "<b>{number}</b> is with our team. We’ll get back to you with a quotation.",
+      "overLimit": "Target price exceeds the {percent}% discount limit — please adjust before submitting.",
+      "submit": "Submit Quote",
+      "currentPrice": "Current Price",
+      "targetPrice": "Target Price <muted>— optional, enter one</muted>",
+      "perUnit": "₹ per {unit}",
+      "example": "e.g. {value}",
+      "percentDiscount": "% discount",
+      "itemNotes": "Item Notes — grade, brand, specs, etc.",
+      "itemNotesPlaceholder": "e.g. Grade 10.9, stainless, specific tolerance…",
+      "additionalNotes": "Additional Notes — delivery, urgency, project context",
+      "additionalPlaceholder": "Any other requirements or context for this quote…"
+    }
+  },
+  "referrals": {
+    "title": "Refer & Earn",
+    "loadFailed": "Could not load your referrals",
+    "unavailable": "Referrals are not available for this account",
+    "backToAccount": "Back to my account",
+    "status": {
+      "rewarded": "Rewarded +{points}",
+      "returned": "Order returned",
+      "capped": "Yearly limit reached",
+      "notEligible": "Not eligible",
+      "ordered": "Order placed",
+      "joined": "Joined"
+    },
+    "share": {
+      "inviteTitle": "Invite friends, earn {points} points each",
+      "inviteBody": "When a friend signs up with your link and their first order is delivered, the points are yours.",
+      "message": "I shop at {store}. Create your account with my link: {link}",
+      "copy": "Copy",
+      "copyLink": "Copy link",
+      "share": "Share",
+      "code": "Or share your code",
+      "copyFailed": "Could not copy the link"
+    },
+    "stats": {
+      "joined": "Friends joined",
+      "rewarded": "Rewarded",
+      "earned": "Points earned",
+      "left": "Left this year"
+    },
+    "how": {
+      "title": "How it works",
+      "step1": "Share your link with a friend who has not shopped with us before.",
+      "step2": "They create an account using your link.",
+      "step3": "When their first online order is delivered (within {days} days of signing up), you get {points} points.",
+      "cap": "You can earn up to {count} referral rewards a year.",
+      "returned": "If your friend returns or cancels that order, the points are taken back.",
+      "tier": "Referral points can be spent like any other points but do not count toward your tier.",
+      "self": "Signing up yourself with your own link, phone number or device does not count.",
+      "seePoints": "See your points"
+    },
+    "friends": {
+      "title": "Your friends",
+      "empty": "No one has joined with your link yet. Share it above to get started.",
+      "joinedOn": "Joined {date}",
+      "noun": "friends"
+    }
+  },
+  "rewards": {
+    "title": "Rewards",
+    "loadFailed": "Could not load your rewards",
+    "unavailable": "Rewards are not available for this account",
+    "backToAccount": "Back to my account",
+    "tier": {
+      "name": "{name} tier",
+      "multiplier": "{multiplier}x points",
+      "available": "points available, worth {amount}",
+      "toNext": "{points} more points to reach {tier}",
+      "highest": "You are at the highest tier",
+      "pending": "{points} points on the way.",
+      "pendingNext": "{points} points on the way, the next from {date}."
+    },
+    "redeem": {
+      "title": "Redeem points",
+      "intro": "Turn points into a coupon. Each point is worth {value}, from {points} points.",
+      "label": "Points to redeem",
+      "tooMany": "You do not have that many points",
+      "atLeast": "Enter at least {points} points",
+      "getAmount": "Get {amount} coupon",
+      "get": "Get coupon",
+      "creating": "Creating coupon",
+      "need": "You need {points} more points to redeem.",
+      "failed": "Could not redeem points",
+      "ready": "Coupon {code} is ready"
+    },
+    "coupons": {
+      "title": "Your coupons",
+      "intro": "Apply one in your cart, or enter the code in the coupon box at checkout.",
+      "status": {
+        "usable": "Ready to use",
+        "used": "Used",
+        "expired": "Expired"
+      },
+      "source": {
+        "game": "Won in the rewards game",
+        "loyalty": "Redeemed points",
+        "store": "From the store"
+      },
+      "validTill": "{source} · valid till {date}",
+      "expiredOn": "{source} · expired {date}",
+      "copy": "Copy",
+      "copyA11y": "Copy coupon {code}",
+      "apply": "Apply in cart",
+      "applyA11y": "Apply coupon {code} in your cart",
+      "copyFailed": "Could not copy the code"
+    },
+    "history": {
+      "title": "Points history",
+      "empty": "No points yet. They appear here after your first delivered order.",
+      "noun": "entries",
+      "earn": "Points for order {number}",
+      "earnUnknown": "Points for an order",
+      "reversal": "Points taken back for order {number}",
+      "reversalUnknown": "Points taken back for an order",
+      "redeemCode": "Redeemed for coupon {code}",
+      "redeem": "Redeemed for a coupon",
+      "refundCode": "Points returned for coupon {code}",
+      "refund": "Points returned",
+      "referral": "Reward for referring a friend",
+      "referralReversal": "Referral reward taken back (your friend's order was returned)",
+      "adjustment": "Adjustment by the store"
+    },
+    "how": {
+      "title": "How it works",
+      "earn": "Earn 1 point for every {amount} you spend on online orders.",
+      "delay": "Points are added {days} days after your order is delivered.",
+      "onDelivery": "Points are added once your order is delivered.",
+      "returns": "Returned or cancelled orders do not earn points.",
+      "tier": "Your tier is based on all the points you have earned, and redeeming never lowers it.",
+      "columnTier": "Tier",
+      "columnPoints": "Points needed",
+      "columnRate": "Earning rate"
+    }
+  },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "updated": "Subscription updated",
+    "updateFailed": "Could not update the subscription",
+    "cancel": {
+      "title": "Cancel subscription?",
+      "messageAccess": "It will stop renewing. You keep access until {date}.",
+      "messageDeliveries": "It will stop renewing. You keep deliveries until {date}.",
+      "confirm": "Cancel subscription",
+      "a11y": "Cancel {name} subscription"
+    },
+    "pause": {
+      "title": "Pause subscription?",
+      "message": "No further charges until you resume.",
+      "action": "Pause",
+      "a11y": "Pause {name} subscription"
+    },
+    "resume": {
+      "title": "Resume subscription?",
+      "message": "Charges restart from the next cycle.",
+      "action": "Resume",
+      "a11y": "Resume {name} subscription"
+    },
+    "address": {
+      "confirmTitle": "Change delivery address?",
+      "confirmMessage": "Future cycles will ship to the selected address.",
+      "change": "Change address",
+      "a11y": "Change delivery address for {name}",
+      "heading": "Deliver future cycles to",
+      "none": "No saved addresses. <link>Add one</link>"
+    },
+    "ends": "Ends {date}",
+    "qty": "Qty {quantity}",
+    "cycleOf": "Cycle {paid} of {total}",
+    "nextCharge": "Next charge {date}",
+    "accessUntil": "Access until {date}",
+    "locked": "Minimum {min} charges: you can cancel or pause after charge {min} ({paid} paid so far).",
+    "cycleOrders": "Cycle orders ({count})",
+    "cycleOrder": "Cycle {cycle} · {order}",
+    "emptyTitle": "No subscriptions yet",
+    "emptyMessage": "Subscribe to products you buy often and they arrive on schedule.",
+    "browse": "Browse products"
+  },
+  "transactions": {
+    "title": "Transactions",
+    "all": "All",
+    "allMethods": "All Methods",
+    "paymentMethod": "Payment method",
+    "status": {
+      "completed": "Completed",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    },
+    "method": {
+      "cod": "Cash on Delivery",
+      "bankTransfer": "Bank Transfer",
+      "na": "N/A"
+    },
+    "order": "Order {number}",
+    "emptyTitle": "No transactions yet",
+    "emptyMessage": "Your payment transactions will appear here once you place an order.",
+    "browse": "Browse products",
+    "noun": "transactions"
+  },
+  "rewardsGame": {
+    "eyebrow": "Your reward",
+    "title": "Spin to win",
+    "cta": "Play now",
+    "limit": {
+      "once": "Play once",
+      "daily": "Play once a day",
+      "weekly": "Play once a week"
+    },
+    "played": "You've played this one",
+    "comeBackAfter": "Come back after {date}",
+    "comeBackTomorrow": "Come back tomorrow",
+    "comeBackNextWeek": "Come back next week",
+    "playFailed": "Could not play right now",
+    "signIn": "Sign in to play",
+    "reveal": "Reveal",
+    "scratchHint": "Scratch sideways across the card to reveal your prize",
+    "loadFailed": "Could not load your reward",
+    "shareFailed": "Could not share the code",
+    "won": "You won",
+    "thisTime": "This time",
+    "shareCode": "Share code",
+    "used": "You have used this coupon.",
+    "expired": "This coupon has expired.",
+    "saved": "Saved to your account. Add something to your cart and apply it there.",
+    "applyInCart": "Apply in cart",
+    "shopNow": "Shop now",
+    "yourCoupons": "Your coupons",
+    "wheelA11y": "Prize wheel",
+    "scratchA11y": "Scratch card",
+    "scratchHere": "Scratch here"
+  },
+  "businessHome": {
+    "account": {
+      "eyebrow": "Your account",
+      "title": "Account at a glance",
+      "paymentsDue": "Payments due",
+      "orders": "{count, plural, one {{count} order} other {{count} orders}}",
+      "openQuotes": "Open quotes",
+      "recentOrders": "Recent orders",
+      "salesContact": "Your sales contact",
+      "call": "Call",
+      "email": "Email"
+    },
+    "offers": {
+      "eyebrow": "Business prices",
+      "title": "Your business offers"
+    },
+    "reorder": {
+      "eyebrow": "Buy again",
+      "title": "Reorder your regulars"
+    },
+    "quotes": {
+      "eyebrow": "Quotes",
+      "title": "Buying in bulk?",
+      "subtitle": "Send us your list and get a quote on business terms.",
+      "cta": "Request a quote",
+      "open": "Open quotes",
+      "openCount": "Open quotes · {count}",
+      "itemsDate": "{count, plural, one {{count} item} other {{count} items}} · {date}"
+    }
+  }
+}

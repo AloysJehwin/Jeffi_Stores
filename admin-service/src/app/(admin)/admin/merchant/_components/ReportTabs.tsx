@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ExternalLink, Wrench } from 'lucide-react'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -11,62 +12,67 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 
-const SERIES: SeriesDef[] = [
-  { key: 'organic', label: 'Free listing clicks', color: 'rgb(16 185 129)', kind: 'bar', axis: 'count', on: true },
-  { key: 'ads', label: 'Shopping ad clicks', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'impressions', label: 'Impressions', color: 'rgb(234 179 8)', kind: 'line', axis: 'count', on: false },
+type T = ReturnType<typeof useTranslations>
+
+const series = (t: T): SeriesDef[] => [
+  { key: 'organic', label: t('merchant.overview.freeListingClicks'), color: 'rgb(16 185 129)', kind: 'bar', axis: 'count', on: true },
+  { key: 'ads', label: t('merchant.overview.shoppingAdClicks'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+  { key: 'impressions', label: t('merchant.overview.impressions'), color: 'rgb(234 179 8)', kind: 'line', axis: 'count', on: false },
 ]
 
 const ctr = (c: number, i: number) => (i ? c / i : null)
 
 export function OverviewView({ d }: { d: any }) {
+  const t = useTranslations('admin.marketing')
+  // i18n-keys: admin.marketing.merchant.pushStatus.*
+  const pushStatus = (s: string) => (t.has(`merchant.pushStatus.${s}`) ? t(`merchant.pushStatus.${s}`) : s)
   if (!d) return null
-  const t = d.totals
+  const totals = d.totals
   const p = d.previous
   const s = d.summary
   const bs = d.bestsellers ?? {}
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Clicks" value={count(t.clicks)} delta={change(t.clicks, p.clicks)} />
-        <Kpi label="Impressions" value={count(t.impressions)} delta={change(t.impressions, p.impressions)} />
-        <Kpi label="CTR" value={pct(ctr(t.clicks, t.impressions), 2)} />
-        <Kpi label="Free listing clicks" value={count(d.organic.clicks)} sub={`${count(d.ads.clicks)} from Shopping ads`} highlight />
-        <Kpi label="Conversions" value={count(t.conversions)} delta={change(t.conversions, p.conversions)} sub={money(t.value)} />
+        <Kpi label={t('merchant.overview.clicks')} value={count(totals.clicks)} delta={change(totals.clicks, p.clicks)} />
+        <Kpi label={t('merchant.overview.impressions')} value={count(totals.impressions)} delta={change(totals.impressions, p.impressions)} />
+        <Kpi label={t('merchant.overview.ctr')} value={pct(ctr(totals.clicks, totals.impressions), 2)} />
+        <Kpi label={t('merchant.overview.freeListingClicks')} value={count(d.organic.clicks)} sub={t('merchant.overview.fromShoppingAds', { count: count(d.ads.clicks) })} highlight />
+        <Kpi label={t('merchant.overview.conversions')} value={count(totals.conversions)} delta={change(totals.conversions, p.conversions)} sub={money(totals.value)} />
         <Kpi
-          label="Products approved"
+          label={t('merchant.overview.productsApproved')}
           value={s ? `${count(s.approved)} / ${count(s.total)}` : '-'}
-          sub={s ? `${count(s.disapproved)} disapproved, ${count(s.pending)} pending` : 'Refresh the status'}
+          sub={s ? t('merchant.overview.disapprovedPending', { disapproved: count(s.disapproved), pending: count(s.pending) }) : t('merchant.overview.refreshStatus')}
         />
       </KpiGrid>
-      <Section title="Clicks by day">
-        {d.daily.length ? <TrendChart points={d.daily.map((x: any) => ({ label: x.date, organic: x.organic, ads: x.ads, impressions: x.impressions }))} series={SERIES} ariaLabel="Merchant clicks by day" /> : <Empty msg="No performance data yet. Refresh reports (top right)." />}
+      <Section title={t('merchant.overview.clicksByDay')}>
+        {d.daily.length ? <TrendChart points={d.daily.map((x: any) => ({ label: x.date, organic: x.organic, ads: x.ads, impressions: x.impressions }))} series={series(t)} ariaLabel={t('merchant.overview.chartLabel')} /> : <Empty msg={t('merchant.overview.noPerformance')} />}
       </Section>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <Section title="Account">
+        <Section title={t('merchant.tabs.account')}>
           <p className="text-sm">
-            {d.accountIssues ? <Badge tone="red">{d.accountIssues} account issue(s)</Badge> : <Badge tone="green">No account issues</Badge>}
+            {d.accountIssues ? <Badge tone="red">{t('merchant.overview.accountIssues', { count: String(d.accountIssues) })}</Badge> : <Badge tone="green">{t('merchant.overview.noAccountIssues')}</Badge>}
           </p>
-          <p className="text-xs text-foreground-muted mt-2">Status refreshed {when(s?.last_refreshed_at)}</p>
+          <p className="text-xs text-foreground-muted mt-2">{t('merchant.overview.statusRefreshed', { date: when(s?.last_refreshed_at) })}</p>
         </Section>
-        <Section title="Last product push">
+        <Section title={t('merchant.overview.lastPush')}>
           {d.lastPush ? (
             <>
-              <Badge tone={d.lastPush.status === 'success' ? 'green' : d.lastPush.status === 'running' ? 'amber' : 'red'}>{d.lastPush.status}</Badge>
+              <Badge tone={d.lastPush.status === 'success' ? 'green' : d.lastPush.status === 'running' ? 'amber' : 'red'}>{pushStatus(d.lastPush.status)}</Badge>
               <p className="text-xs text-foreground-muted mt-2">
-                {count(d.lastPush.synced)} pushed, {when(d.lastPush.finished_at ?? d.lastPush.started_at)}
+                {t('merchant.overview.pushed', { count: count(d.lastPush.synced), date: when(d.lastPush.finished_at ?? d.lastPush.started_at) })}
               </p>
             </>
           ) : (
-            <Empty msg="No push yet" />
+            <Empty msg={t('merchant.overview.noPush')} />
           )}
         </Section>
-        <Section title="Best sellers in India">
+        <Section title={t('merchant.bestSellers.title')}>
           <ul className="text-sm space-y-1">
-            <li>{count(bs.in_stock ?? 0)} you sell and have in stock</li>
-            <li className={bs.not_listed ? 'text-amber-600' : ''}>{count(bs.not_listed ?? 0)} you carry but Google does not show</li>
-            <li>{count(bs.out_of_stock ?? 0)} you list but are out of stock</li>
-            <li className="text-foreground-muted">{count(bs.not_carried ?? 0)} you do not carry</li>
+            <li>{t('merchant.overview.inStock', { count: count(bs.in_stock ?? 0) })}</li>
+            <li className={bs.not_listed ? 'text-amber-600' : ''}>{t('merchant.overview.notListed', { count: count(bs.not_listed ?? 0) })}</li>
+            <li>{t('merchant.overview.outOfStock', { count: count(bs.out_of_stock ?? 0) })}</li>
+            <li className="text-foreground-muted">{t('merchant.overview.notCarried', { count: count(bs.not_carried ?? 0) })}</li>
           </ul>
         </Section>
       </div>
@@ -75,20 +81,21 @@ export function OverviewView({ d }: { d: any }) {
 }
 
 export function PerformanceView({ d, range }: { d: any; range?: { from: string; to: string } }) {
+  const t = useTranslations('admin.marketing')
   return (
-    <Section title="Products on Google" action={<ExportButton exportKey="merchant.performance" range={range} />}>
+    <Section title={t('merchant.performance.title')} action={<ExportButton exportKey="merchant.performance" range={range} />}>
       <Table
         rows={d?.rows ?? []}
         rowKey={(r: any) => r.offerId}
-        empty="No clicks or impressions in this range."
+        empty={t('merchant.performance.empty')}
         cols={[
-          { key: 'title', label: 'Product', render: (r: any) => r.title ?? r.offerId },
-          { key: 'organic', label: 'Free clicks', num: true, render: (r: any) => count(r.organicClicks), sort: (r: any) => r.organicClicks },
-          { key: 'ads', label: 'Ad clicks', num: true, render: (r: any) => count(r.adsClicks), sort: (r: any) => r.adsClicks },
-          { key: 'impr', label: 'Impr.', num: true, render: (r: any) => count(r.impressions), sort: (r: any) => r.impressions },
-          { key: 'ctr', label: 'CTR', num: true, render: (r: any) => pct(ctr(r.clicks, r.impressions), 2), sort: (r: any) => ctr(r.clicks, r.impressions) ?? 0 },
-          { key: 'conv', label: 'Conv.', num: true, render: (r: any) => count(r.conversions), sort: (r: any) => r.conversions },
-          { key: 'value', label: 'Value', num: true, render: (r: any) => money(r.value), sort: (r: any) => r.value },
+          { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
+          { key: 'organic', label: t('merchant.cols.freeClicks'), num: true, render: (r: any) => count(r.organicClicks), sort: (r: any) => r.organicClicks },
+          { key: 'ads', label: t('merchant.cols.adClicks'), num: true, render: (r: any) => count(r.adsClicks), sort: (r: any) => r.adsClicks },
+          { key: 'impr', label: t('merchant.cols.impr'), num: true, render: (r: any) => count(r.impressions), sort: (r: any) => r.impressions },
+          { key: 'ctr', label: t('merchant.cols.ctr'), num: true, render: (r: any) => pct(ctr(r.clicks, r.impressions), 2), sort: (r: any) => ctr(r.clicks, r.impressions) ?? 0 },
+          { key: 'conv', label: t('merchant.cols.conv'), num: true, render: (r: any) => count(r.conversions), sort: (r: any) => r.conversions },
+          { key: 'value', label: t('merchant.cols.value'), num: true, render: (r: any) => money(r.value), sort: (r: any) => r.value },
         ]}
       />
     </Section>
@@ -97,6 +104,7 @@ export function PerformanceView({ d, range }: { d: any; range?: { from: string; 
 
 function IssueDetail({ offerId }: { offerId: string }) {
   const [state, setState] = useState<{ issues?: any[]; error?: string } | null>(null)
+  const t = useTranslations('admin.marketing')
   if (!state)
     return (
       <button
@@ -105,7 +113,7 @@ function IssueDetail({ offerId }: { offerId: string }) {
         onClick={async () => {
           setState({})
           const r = await api(`/api/admin/merchant/console/issues/${encodeURIComponent(offerId)}`)
-          setState(r.ok ? { issues: r.data.issues } : { error: r.data.error || 'Could not load' })
+          setState(r.ok ? { issues: r.data.issues } : { error: r.data.error || t('merchant.issues.loadFailed') })
         }}
       >
         {offerId}
@@ -113,7 +121,7 @@ function IssueDetail({ offerId }: { offerId: string }) {
     )
   if (state.error) return <span className="text-xs text-red-500">{state.error}</span>
   if (!state.issues) return <Sk className="h-3.5 w-48" />
-  if (!state.issues.length) return <span className="text-xs text-foreground-muted">{offerId}: no issues now</span>
+  if (!state.issues.length) return <span className="text-xs text-foreground-muted">{t('merchant.issues.noIssuesNow', { offerId })}</span>
   return (
     <div className="rounded border border-border-default p-2 space-y-2 text-xs">
       <p className="font-medium">{offerId}</p>
@@ -137,27 +145,28 @@ function IssueDetail({ offerId }: { offerId: string }) {
 }
 
 export function IssuesView({ d }: { d: any }) {
+  const t = useTranslations('admin.marketing')
   const groups = d?.groups ?? []
   return (
-    <Section title="Product issues by type" action={<ExportButton exportKey="merchant.issues" />}>
+    <Section title={t('merchant.issues.title')} action={<ExportButton exportKey="merchant.issues" />}>
       {!groups.length ? (
-        <Empty msg="No product issues in the last status refresh." />
+        <Empty msg={t('merchant.issues.empty')} />
       ) : (
         <div className="space-y-3">
           {groups.map((g: any) => (
             <details key={g.code} className="rounded-lg border border-border-default p-3">
               <summary className="cursor-pointer flex items-center gap-2 flex-wrap">
-                <Badge tone={g.servability === 'disapproved' ? 'red' : 'amber'}>{g.servability || 'issue'}</Badge>
+                <Badge tone={g.servability === 'disapproved' ? 'red' : 'amber'}>{g.servability || t('merchant.issues.issue')}</Badge>
                 <span className="font-medium text-sm">{g.description || g.code}</span>
-                <span className="text-xs text-foreground-muted">{count(g.products)} product(s)</span>
+                <span className="text-xs text-foreground-muted">{t('merchant.issues.products', { count: count(g.products) })}</span>
               </summary>
               {g.detail && <p className="text-xs text-foreground-muted mt-2">{g.detail}</p>}
               {g.documentation && (
                 <a href={g.documentation} target="_blank" rel="noreferrer" className="text-xs text-accent-500 underline inline-flex items-center gap-1 mt-1">
-                  Google help <ExternalLink className="w-3 h-3" />
+                  {t('merchant.issues.googleHelp')} <ExternalLink className="w-3 h-3" />
                 </a>
               )}
-              <p className="text-xs text-foreground-muted mt-2">Click a product for Google&apos;s explanation and fix links:</p>
+              <p className="text-xs text-foreground-muted mt-2">{t('merchant.issues.clickProduct')}</p>
               <div className="flex flex-col gap-1 mt-1">
                 {g.offers.map((o: string) => (
                   <IssueDetail key={o} offerId={o} />
@@ -172,27 +181,28 @@ export function IssuesView({ d }: { d: any }) {
 }
 
 export function CompetitivenessView({ d }: { d: any }) {
+  const t = useTranslations('admin.marketing')
   const rows = d?.rows ?? []
   return (
-    <Section title="Your price vs the market (benchmark)">
+    <Section title={t('merchant.competitiveness.title')}>
       {!rows.length ? (
-        <Empty msg="Google has no price benchmarks for your products yet (it needs other sellers of the same product). Refresh reports to check again." />
+        <Empty msg={t('merchant.competitiveness.empty')} />
       ) : (
         <Table
           rows={rows}
           rowKey={(r: any) => r.offerId}
           cols={[
-            { key: 'title', label: 'Product', render: (r: any) => r.title ?? r.offerId },
-            { key: 'price', label: 'Your price', num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
-            { key: 'bench', label: 'Benchmark', num: true, render: (r: any) => money(r.benchmark), sort: (r: any) => r.benchmark ?? 0 },
+            { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
+            { key: 'price', label: t('merchant.cols.yourPrice'), num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
+            { key: 'bench', label: t('merchant.cols.benchmark'), num: true, render: (r: any) => money(r.benchmark), sort: (r: any) => r.benchmark ?? 0 },
             {
               key: 'gap',
-              label: 'Gap',
+              label: t('merchant.cols.gap'),
               num: true,
               render: (r: any) => (r.gap == null ? '-' : <Badge tone={r.gap > 0.05 ? 'red' : r.gap < -0.05 ? 'green' : 'muted'}>{pct(r.gap)}</Badge>),
               sort: (r: any) => r.gap ?? 0,
             },
-            { key: 'clicks', label: 'Clicks 30d', num: true, render: (r: any) => count(r.clicks), sort: (r: any) => r.clicks },
+            { key: 'clicks', label: t('merchant.cols.clicks30d'), num: true, render: (r: any) => count(r.clicks), sort: (r: any) => r.clicks },
           ]}
         />
       )}
@@ -201,19 +211,20 @@ export function CompetitivenessView({ d }: { d: any }) {
 }
 
 export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite('merchant_sync')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
   const rows = d?.rows ?? []
   const cols = useMemo(
     () => [
-      { key: 'title', label: 'Product', render: (r: any) => r.title ?? r.offerId },
-      { key: 'price', label: 'Price', num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
-      { key: 'sug', label: 'Suggested', num: true, render: (r: any) => money(r.suggested), sort: (r: any) => r.suggested ?? 0 },
-      { key: 'clk', label: 'Clicks', num: true, render: (r: any) => pct(r.clicksChange), sort: (r: any) => r.clicksChange ?? 0 },
-      { key: 'conv', label: 'Conversions', num: true, render: (r: any) => pct(r.conversionsChange), sort: (r: any) => r.conversionsChange ?? 0 },
+      { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
+      { key: 'price', label: t('merchant.cols.price'), num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
+      { key: 'sug', label: t('merchant.cols.suggested'), num: true, render: (r: any) => money(r.suggested), sort: (r: any) => r.suggested ?? 0 },
+      { key: 'clk', label: t('merchant.cols.clicks'), num: true, render: (r: any) => pct(r.clicksChange), sort: (r: any) => r.clicksChange ?? 0 },
+      { key: 'conv', label: t('merchant.cols.conversions'), num: true, render: (r: any) => pct(r.conversionsChange), sort: (r: any) => r.conversionsChange ?? 0 },
       {
         key: 'margin',
-        label: 'Margin / unit',
+        label: t('merchant.cols.marginUnit'),
         num: true,
         render: (r: any) =>
           r.marginSuggested == null ? '-' : (
@@ -223,7 +234,7 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
           ),
         sort: (r: any) => r.marginSuggested ?? 0,
       },
-      { key: 'eff', label: 'Confidence', render: (r: any) => <Badge tone={r.effectiveness === 'HIGH' ? 'green' : r.effectiveness === 'MEDIUM' ? 'amber' : 'muted'}>{r.effectiveness ?? '-'}</Badge> },
+      { key: 'eff', label: t('merchant.cols.confidence'), render: (r: any) => <Badge tone={r.effectiveness === 'HIGH' ? 'green' : r.effectiveness === 'MEDIUM' ? 'amber' : 'muted'}>{r.effectiveness ?? '-'}</Badge> },
       ...(canWrite
         ? [
             {
@@ -232,27 +243,27 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
               render: (r: any) =>
                 r.suggested && r.productId ? (
                   <button type="button" className="inline-flex items-center gap-1 text-xs text-accent-500 underline" onClick={() => setPending({ action: 'product.price', offerId: r.offerId, price: r.suggested })}>
-                    <Wrench className="w-3 h-3" /> Use suggested
+                    <Wrench className="w-3 h-3" /> {t('merchant.insights.useSuggested')}
                   </button>
                 ) : null,
             },
           ]
         : []),
     ],
-    [canWrite]
+    [canWrite, t]
   )
   return (
-    <Section title="Price insights">
+    <Section title={t('merchant.tabs.insights')}>
       <p className="text-xs text-foreground-muted mb-3">
-        Google&apos;s suggested price and the change it predicts if you used it. Margin uses your cost price and the product&apos;s GST; applying a price changes it on your store and re-sends the product.
+        {t('merchant.insights.note')}
       </p>
-      {!rows.length ? <Empty msg="No price insights yet. Google shows them once your products have enough traffic." /> : <Table rows={rows} rowKey={(r: any) => r.offerId} cols={cols} />}
+      {!rows.length ? <Empty msg={t('merchant.insights.empty')} /> : <Table rows={rows} rowKey={(r: any) => r.offerId} cols={cols} />}
       {pending && (
         <PreviewApply
           writeScope="merchant_sync:write"
           endpoint="/api/admin/merchant/console/actions"
           payload={pending}
-          applyLabel="Change price"
+          applyLabel={t('merchant.insights.changePrice')}
           onClose={() => setPending(null)}
           onDone={onChanged}
         />
@@ -262,26 +273,29 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
 }
 
 const BS_TONE: Record<string, 'green' | 'amber' | 'red' | 'muted'> = { in_stock: 'green', out_of_stock: 'red', not_listed: 'amber', not_carried: 'muted' }
-const BS_LABEL: Record<string, string> = { in_stock: 'Selling', out_of_stock: 'Out of stock', not_listed: 'Carried, not showing', not_carried: 'Not carried' }
+const BS_KEY: Record<string, string> = { in_stock: 'inStock', out_of_stock: 'outOfStock', not_listed: 'notListed', not_carried: 'notCarried' }
 
 export function BestSellersView({ d }: { d: any }) {
+  const t = useTranslations('admin.marketing')
+  // i18n-keys: admin.marketing.merchant.bestSellers.status.*
+  const statusLabel = (s: string) => (BS_KEY[s] ? t(`merchant.bestSellers.status.${BS_KEY[s]}`) : s)
   const [filter, setFilter] = useState<string>('all')
   const rows = (d?.rows ?? []).filter((r: any) => filter === 'all' || r.status === filter)
   return (
     <Section
-      title={`Best sellers in India${d?.reportDate ? ` (week of ${String(d.reportDate).slice(0, 10)})` : ''}`}
+      title={d?.reportDate ? t('merchant.bestSellers.titleWeek', { date: String(d.reportDate).slice(0, 10) }) : t('merchant.bestSellers.title')}
       action={
         <Select
           size="sm"
           value={filter}
           onChange={setFilter}
-          aria-label="Filter best sellers"
-          options={[{ value: 'all', label: 'All' }, ...Object.entries(BS_LABEL).map(([k, v]) => ({ value: k, label: String(v) }))]}
+          aria-label={t('merchant.bestSellers.filter')}
+          options={[{ value: 'all', label: t('merchant.bestSellers.all') }, ...Object.keys(BS_KEY).map(k => ({ value: k, label: statusLabel(k) }))]}
         />
       }
     >
       {!d?.rows?.length ? (
-        <Empty msg="No best-seller data. Google shares it with accounts enrolled in Market insights; refresh reports to check again." />
+        <Empty msg={t('merchant.bestSellers.empty')} />
       ) : (
         <Table
           rows={rows}
@@ -289,12 +303,12 @@ export function BestSellersView({ d }: { d: any }) {
           titleKey="title"
           cols={[
             { key: 'rank', label: '#', num: true, render: (r: any) => r.rank, sort: (r: any) => r.rank },
-            { key: 'move', label: 'Prev', num: true, render: (r: any) => r.previousRank ?? 'new' },
-            { key: 'title', label: 'Product', render: (r: any) => r.title },
-            { key: 'brand', label: 'Brand', render: (r: any) => r.brand ?? '-' },
-            { key: 'cat', label: 'Category', render: (r: any) => <span className="text-xs">{r.category}</span> },
-            { key: 'demand', label: 'Demand', render: (r: any) => r.demand ?? '-' },
-            { key: 'status', label: 'You', render: (r: any) => <Badge tone={BS_TONE[r.status]}>{BS_LABEL[r.status]}</Badge> },
+            { key: 'move', label: t('merchant.cols.prev'), num: true, render: (r: any) => r.previousRank ?? t('merchant.bestSellers.new') },
+            { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title },
+            { key: 'brand', label: t('merchant.cols.brand'), render: (r: any) => r.brand ?? '-' },
+            { key: 'cat', label: t('merchant.cols.category'), render: (r: any) => <span className="text-xs">{r.category}</span> },
+            { key: 'demand', label: t('merchant.cols.demand'), render: (r: any) => r.demand ?? '-' },
+            { key: 'status', label: t('merchant.cols.you'), render: (r: any) => <Badge tone={BS_TONE[r.status]}>{statusLabel(r.status)}</Badge> },
           ]}
         />
       )}

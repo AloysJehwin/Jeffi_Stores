@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto'
 import type { WorkflowEvent, WorkflowEventKind } from '@controller/lib/outreach/workflows/types'
 
 // One fixture per NODE_MANIFEST type: the minimal valid config, what the node does on healthy boundaries, and (for waiting
@@ -35,6 +36,7 @@ export interface E2eCheck {
 export interface NodeE2e {
   /** Why this node has no DB end-to-end run (it must still be listed). */
   skip?: string
+  /** @deprecated no workflow has an audience; kept so the DB e2e still compiles until it drops the field. */
   audience?: 'lead' | 'shopper'
   /** The node runs real agents: the test creates them and swaps IDS.agent / IDS.agent2 for their ids. */
   agents?: boolean
@@ -77,14 +79,19 @@ export interface NodeFixture {
 const out = (port: string): Happy => ({ kind: 'next', port })
 const portOut = (...ports: string[]) => ports.map(p => `port:${p}`)
 
+const SERVICE_ACCOUNT_JSON = JSON.stringify({
+  client_email: 'jeffi-test@example.iam.gserviceaccount.com',
+  private_key: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+})
+
 export const NODE_FIXTURES: Record<string, NodeFixture> = {
-  'trigger.manual': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.manual': { config: { inputs: [{ name: 'phone', type: 'phone', required: true }] }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.list': { config: { listId: IDS.list }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.event': {
     config: { event: 'order.delivered' },
     happy: out('out'),
     trigger: { order: 'JS-1' },
-    e2e: { audience: 'shopper', row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
+    e2e: { row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
   },
   'trigger.webhook': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.workflow': { config: { inputs: [{ name: 'order', type: 'text' }] }, happy: out('out'), trigger: { order: 'JS-1' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
@@ -141,7 +148,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   },
 
   'call.place': {
-    config: { skillId: IDS.agent },
+    config: { to: '{{input.phone}}', skillId: IDS.agent },
     happy: { kind: 'wait' },
     prior: { callId: 'call1', jobId: 'job1' },
     resume: { event: ev('call.ended', { callId: 'call1', answered: true }), port: 'answered' },
@@ -340,6 +347,16 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     happy: out('ok'),
     e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
   },
+  'message.send': {
+    config: { order: 'email', email: 'Owner@Example.com', subject: 'Hello', text: 'A short note.' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
+  },
+  'data.validate': {
+    config: { phone: '98765 43210', email: 'Owner@Example.com', required: { name: 'Asha' } },
+    happy: out('valid'),
+    e2e: { outcomes: portOut('valid'), status: ['completed'] },
+  },
   'notify.staff': {
     config: { title: 'Look at this run', message: 'Details', severity: 'warning' },
     happy: out('ok'),
@@ -429,6 +446,32 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     config: { url: 'https://hooks.example.com/run', method: 'POST', body: { source: 'jeffi' } },
     happy: out('ok'),
     e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'slack.message': {
+    config: { webhook: 'https://hooks.slack.com/services/T000/B000/XXXXXXXX', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'discord.message': {
+    config: { webhook: 'https://discord.com/api/webhooks/123456/token-abc', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'teams.message': {
+    config: { webhook: 'https://example.webhook.office.com/webhookb2/abc', title: 'Lead', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'telegram.message': {
+    config: { botToken: '123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi', chatId: '-1001234567890', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  // The stubbed token endpoint answers without an access_token, so the node takes its error exit after signing the JWT.
+  'sheets.append': {
+    config: { credentials: SERVICE_ACCOUNT_JSON, spreadsheetId: '1AbCdEfGhIjKlMnOpQrStUv', sheet: 'Leads', values: { name: 'Asha', phone: '9876543210' } },
+    happy: out('error'),
+    e2e: { outcomes: portOut('error'), status: ['completed'] },
   },
 
   // ---- second wave ----
@@ -535,6 +578,24 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { ai: 'safe', outcomes: portOut('safe'), status: ['completed'] },
   },
 
+  'contact.consent': {
+    config: { consent: '{{input.whatsapp_opt_in}}', wording: 'Send me updates from Jeffi Stores on WhatsApp', source: 'Website signup form', proof: '{{input.submission_id}}' },
+    trigger: { whatsapp_opt_in: 'yes', submission_id: 'sub-1' },
+    happy: out('yes'),
+    e2e: {
+      contact: { consent: false },
+      row: { whatsapp_opt_in: 'yes', submission_id: 'sub-1' },
+      outcomes: portOut('yes'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT consent_whatsapp_at, consent_evidence FROM outreach_contacts WHERE id = $1`, [contactId])
+        const ev = r.rows[0]?.consent_evidence
+        if (!r.rows[0]?.consent_whatsapp_at || ev?.source !== 'Website signup form' || ev?.proof !== 'sub-1' || ev?.via !== 'workflow') throw new Error(`consent is ${JSON.stringify(r.rows[0])}`)
+        const e = await q(`SELECT count(*)::int AS n FROM outreach_events WHERE contact_id = $1 AND kind = 'consent_recorded'`, [contactId])
+        if (e.rows[0].n !== 1) throw new Error(`consent_recorded events: ${e.rows[0].n}`)
+      },
+    },
+  },
   'contact.check': {
     config: { channel: 'whatsapp' },
     happy: out('ok'),

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { BackLink } from '@/components/admin/kit'
 import CampaignViewClient from './CampaignViewClient'
 import { ap } from '@/lib/shared/admin-path'
@@ -10,6 +11,7 @@ export const revalidate = 0
 
 export default async function CampaignViewPage({ params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params
+  const t = await getTranslations('admin.customers')
   const host = await getHost()
   // Non-empty fields = a pending draft. Empty marker rows (from the API GET) don't count.
   const draft = await queryOne<{ fields: Record<string, unknown> | null }>(
@@ -21,7 +23,7 @@ export default async function CampaignViewPage({ params }: { params: Promise<{ k
   const held = lockId ? await heldDraftForView('campaign', lockId, `/admin/campaigns/${kind}/edit`) : null
   return (
     <div className="p-4 sm:p-6 space-y-5">
-      <BackLink href={ap('/admin/campaigns', host)} label={'Campaigns'} />
+      <BackLink href={ap('/admin/campaigns', host)} label={t('campaigns.page.title')} />
       <CampaignViewClient kind={kind} hasDraftInitial={hasDraft} heldDraft={held} />
     </div>
   )

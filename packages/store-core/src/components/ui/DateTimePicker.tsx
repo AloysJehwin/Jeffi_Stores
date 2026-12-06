@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocale, useTranslations } from 'next-intl'
+import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
 import { portalRoot } from '@/lib/shared/portal-root'
 
 interface DateTimePickerProps {
@@ -17,21 +19,28 @@ interface DateTimePickerProps {
   size?: 'xs' | 'sm' | 'md'
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
+const DAY_INDEXES = Array.from({ length: 7 }, (_, i) => i)
+
+// Calendar names in the page's language. English short names are the first letters ("Sep", not Intl's "Sept").
+function monthName(month: number, locale: string, width: 'long' | 'short' = 'long'): string {
+  const cut = width === 'short' && locale === 'en'
+  const name = formatDate(Date.UTC(2023, month, 15), locale, { month: cut ? 'long' : width }, 'UTC')
+  return cut ? name.slice(0, 3) : name
+}
+
+// 1 January 2023 was a Sunday.
+function dayName(day: number, locale: string): string {
+  const date = Date.UTC(2023, 0, 1 + day)
+  return locale === 'en'
+    ? formatDate(date, locale, { weekday: 'long' }, 'UTC').slice(0, 2)
+    : formatDate(date, locale, { weekday: 'narrow' }, 'UTC')
+}
+
+function dateLabel(year: number, month: number, day: number, locale: string): string {
+  if (locale !== 'en') return formatDate(Date.UTC(year, month, day), locale, DATE_FORMAT, 'UTC')
+  return `${String(day).padStart(2, '0')} ${monthName(month, locale, 'short')} ${year}`
+}
 
 function parseDT(val: string): { year: number; month: number; day: number; hour: number; minute: number } | null {
   if (!val) return null
@@ -54,10 +63,10 @@ function daysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate()
 }
 
-function fmtDisplay(val: string): string {
+function fmtDisplay(val: string, locale: string): string {
   const p = parseDT(val)
   if (!p) return ''
-  return `${String(p.day).padStart(2, '0')} ${MONTHS[p.month].slice(0, 3)} ${p.year}, ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
+  return `${dateLabel(p.year, p.month, p.day, locale)}, ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
 }
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i)
@@ -71,9 +80,12 @@ export default function DateTimePicker({
   min,
   max,
   className = '',
-  placeholder = 'Select date & time',
+  placeholder,
   size = 'md',
 }: DateTimePickerProps) {
+  const t = useTranslations('ui.datePicker')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const parsed = parseDT(value)
   const today = new Date()
 
@@ -202,7 +214,7 @@ export default function DateTimePicker({
     return false
   }
 
-  const displayVal = fmtDisplay(value)
+  const displayVal = fmtDisplay(value, locale)
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
@@ -218,7 +230,7 @@ export default function DateTimePicker({
             : 'border-border-default hover:border-border-secondary'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
-        <span className={`truncate ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>{displayVal || placeholder}</span>
+        <span className={`truncate ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>{displayVal || (placeholder ?? t('selectDateTime'))}</span>
         <svg
           className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`}
           fill="none"
@@ -261,7 +273,7 @@ export default function DateTimePicker({
                     onClick={() => setMode('month')}
                     className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
                   >
-                    {MONTHS[viewMonth]} {viewYear}
+                    {formatDate(Date.UTC(viewYear, viewMonth, 15), locale, { month: 'long', year: 'numeric' }, 'UTC')}
                   </button>
                   <button
                     type="button"
@@ -274,9 +286,9 @@ export default function DateTimePicker({
                   </button>
                 </div>
                 <div className="grid grid-cols-7 mb-1">
-                  {DAYS.map(d => (
+                  {DAY_INDEXES.map(d => (
                     <div key={d} className="text-center text-xs font-medium text-foreground-muted py-1">
-                      {d}
+                      {dayName(d, locale)}
                     </div>
                   ))}
                 </div>
@@ -315,7 +327,7 @@ export default function DateTimePicker({
                       onClick={clearValue}
                       className="max-md:min-h-11 max-md:px-4 text-xs text-red-500 hover:text-red-600 font-medium transition-colors"
                     >
-                      Clear
+                      {tc('actions.clear')}
                     </button>
                   </div>
                 )}
@@ -352,7 +364,7 @@ export default function DateTimePicker({
                   </button>
                 </div>
                 <div className="grid grid-cols-3 gap-1">
-                  {MONTHS.map((name, m) => (
+                  {MONTH_INDEXES.map(m => (
                     <button
                       key={m}
                       type="button"
@@ -364,7 +376,7 @@ export default function DateTimePicker({
                         m === viewMonth ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-secondary'
                       }`}
                     >
-                      {name.slice(0, 3)}
+                      {monthName(m, locale, 'short')}
                     </button>
                   ))}
                 </div>
@@ -421,11 +433,11 @@ export default function DateTimePicker({
             {mode === 'time' && selDate && (
               <>
                 <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-3">
-                  {String(selDate.day).padStart(2, '0')} {MONTHS[selDate.month].slice(0, 3)} {selDate.year}
+                  {dateLabel(selDate.year, selDate.month, selDate.day, locale)}
                 </p>
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Hour</p>
+                    <p className="text-xs text-foreground-muted mb-1.5">{t('hour')}</p>
                     <div className="h-40 max-md:h-48 overflow-y-auto rounded-lg border border-border-default bg-surface-secondary p-1 space-y-0.5 scrollbar-thin">
                       {HOUR_OPTIONS.map(h => (
                         <button
@@ -442,7 +454,7 @@ export default function DateTimePicker({
                     </div>
                   </div>
                   <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Minute</p>
+                    <p className="text-xs text-foreground-muted mb-1.5">{t('minute')}</p>
                     <div className="rounded-lg border border-border-default bg-surface-secondary p-1 space-y-0.5">
                       {MINUTE_OPTIONS.map(m => (
                         <button
@@ -465,14 +477,14 @@ export default function DateTimePicker({
                     onClick={() => setMode('day')}
                     className="flex-1 py-1.5 max-md:min-h-11 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
                   >
-                    ← Back
+                    ← {tc('actions.back')}
                   </button>
                   <button
                     type="button"
                     onClick={confirmTime}
                     className="flex-1 py-1.5 max-md:min-h-11 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
                   >
-                    Confirm
+                    {tc('actions.confirm')}
                   </button>
                 </div>
               </>

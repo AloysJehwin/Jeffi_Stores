@@ -1,34 +1,37 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 
 /** The Inventory overview body (below the period and filter bars) while its data loads. */
 export default function InventoryOverviewSkeleton() {
+  const t = useTranslations('admin.commerce')
+  const reorderNumeric = [t('inventory.overview.onHand'), t('inventory.overview.soldPerDay'), t('inventory.overview.daysOfCover'), t('inventory.overview.leadTime'), t('inventory.overview.reorderQty'), t('inventory.overview.estCost')]
   return (
     <>
-      <LoadingSection title="Needs attention" lines={3} />
+      <LoadingSection title={t('inventory.overview.needsAttention')} lines={3} />
       <div className="space-y-3">
-        <LoadingKpis labels={['Stock value at cost', 'At selling price', 'Units on hand', 'SKUs low / out', 'Open POs', 'Overdue POs']} />
-        <LoadingKpis labels={['Units sold', 'Cost of goods sold', 'Inventory turnover', 'Days of cover', 'Units in', 'Units out']} />
+        <LoadingKpis labels={[t('inventory.overview.stockAtCost'), t('inventory.overview.atSellingPrice'), t('inventory.overview.unitsOnHand'), t('inventory.overview.skusLowOut'), t('inventory.overview.openPos'), t('inventory.overview.overduePos')]} />
+        <LoadingKpis labels={[t('inventory.overview.unitsSold'), t('inventory.overview.cogs'), t('inventory.overview.turnover'), t('inventory.overview.daysOfCover'), t('inventory.overview.unitsIn'), t('inventory.overview.unitsOut')]} />
       </div>
-      <LoadingSection title="Reorder suggestions">
-        <LoadingTable bare rows={5} columns={['SKU', 'On hand', 'Sold / day', 'Days of cover', 'Lead time', 'Reorder qty', 'Est. cost', 'Supplier']} numeric={['On hand', 'Sold / day', 'Days of cover', 'Lead time', 'Reorder qty', 'Est. cost']} />
+      <LoadingSection title={t('inventory.overview.reorder')}>
+        <LoadingTable bare rows={5} columns={['SKU', ...reorderNumeric, t('inventory.overview.supplier')]} numeric={reorderNumeric} />
       </LoadingSection>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <LoadingChart title="Stock value by category" />
-        <LoadingSection title="Top SKUs by stock value" lines={6} />
+        <LoadingChart title={t('inventory.charts.stockByCategory')} />
+        <LoadingSection title={t('inventory.charts.topSkus')} lines={6} />
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <LoadingChart title="Stock movements" />
-        <LoadingChart title="Purchase order value trend" />
+        <LoadingChart title={t('inventory.charts.movements')} />
+        <LoadingChart title={t('inventory.charts.poTrend')} />
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <LoadingSection title="Dead stock">
-          <LoadingTable bare rows={4} columns={['SKU', 'On hand', 'Value at cost', 'Last sale']} numeric={['On hand', 'Value at cost']} />
+        <LoadingSection title={t('inventory.overview.deadStock')}>
+          <LoadingTable bare rows={4} columns={['SKU', t('inventory.overview.onHand'), t('inventory.overview.valueAtCost'), t('inventory.overview.lastSale')]} numeric={[t('inventory.overview.onHand'), t('inventory.overview.valueAtCost')]} />
         </LoadingSection>
-        <LoadingSection title="Expiring soon">
-          <LoadingTable bare rows={4} columns={['Batch', 'Qty', 'Expiry', 'Value']} numeric={['Qty', 'Value']} />
+        <LoadingSection title={t('inventory.overview.expiringSoon')}>
+          <LoadingTable bare rows={4} columns={[t('inventory.overview.batch'), t('inventory.overview.qty'), t('inventory.overview.expiry'), t('inventory.overview.value')]} numeric={[t('inventory.overview.qty'), t('inventory.overview.value')]} />
         </LoadingSection>
       </div>
-      <LoadingSection title="Recent stock movements">
+      <LoadingSection title={t('inventory.overview.recent')}>
         <LoadingLines lines={5} />
       </LoadingSection>
     </>

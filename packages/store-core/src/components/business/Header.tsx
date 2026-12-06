@@ -3,14 +3,18 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import SearchBar from '@/components/visitor/SearchBar'
 import ThemeToggle from '@/components/ThemeToggle'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { bp } from '@/lib/shared/business-path'
 
 export default function BusinessHeader() {
+  const t = useTranslations('business.nav')
+  const tc = useTranslations('common')
   const { cartCount } = useCart()
   const { user, logout } = useAuth()
   const { identity } = useStoreConfig()
@@ -25,9 +29,9 @@ export default function BusinessHeader() {
   useEffect(() => {
     if (cartCount > prevCount.current) {
       setPulseBadge(true)
-      const t = setTimeout(() => setPulseBadge(false), 500)
+      const timer = setTimeout(() => setPulseBadge(false), 500)
       prevCount.current = cartCount
-      return () => clearTimeout(t)
+      return () => clearTimeout(timer)
     }
     prevCount.current = cartCount
   }, [cartCount])
@@ -46,11 +50,11 @@ export default function BusinessHeader() {
   }, [userMenuOpen])
 
   const NAV = [
-    { href: '/business', label: 'Home' },
-    { href: '/business/products', label: 'Products' },
-    { href: '/business/categories', label: 'Categories' },
-    { href: '/business/about', label: 'About Us', wide: true },
-    { href: '/business/support', label: 'Support', wide: true },
+    { href: '/business', label: t('home') },
+    { href: '/business/products', label: t('products') },
+    { href: '/business/categories', label: t('categories') },
+    { href: '/business/about', label: t('about'), wide: true },
+    { href: '/business/support', label: t('support'), wide: true },
   ]
   // Home is a prefix of every portal path, so it only lights up on itself.
   const isActive = (href: string) => (href === '/business' ? pathname === bp(href) : pathname.startsWith(bp(href)))
@@ -64,13 +68,13 @@ export default function BusinessHeader() {
             <Link href={bp('/business')} className="flex items-center shrink-0">
               <div className="flex items-center gap-2 sm:gap-3">
                 {identity.logoUrl && (
-                  <img src={identity.logoUrl} alt={`${identity.name} Logo`} className="h-8 sm:h-10 lg:h-12 w-auto" />
+                  <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-8 sm:h-10 lg:h-12 w-auto" />
                 )}
                 <div>
                   <div className="text-base sm:text-lg lg:text-xl font-bold text-secondary-500 dark:text-primary-400 leading-tight">
                     {identity.name}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-accent-500 font-semibold leading-tight">Business</div>
+                  <div className="text-[10px] sm:text-xs text-accent-500 font-semibold leading-tight">{t('portal')}</div>
                 </div>
               </div>
             </Link>
@@ -145,7 +149,7 @@ export default function BusinessHeader() {
                     {user?.firstName?.[0]?.toUpperCase() || 'B'}
                   </div>
                   <span className="hidden lg:block text-sm font-medium text-foreground max-w-[120px] truncate">
-                    {user?.firstName || 'Account'}
+                    {user?.firstName || t('account')}
                   </span>
                 </button>
                 {userMenuOpen && (
@@ -154,26 +158,27 @@ export default function BusinessHeader() {
                       href={bp('/business/account')}
                       className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
                     >
-                      My Profile
+                      {t('profile')}
                     </Link>
                     <Link
                       href={bp('/business/account/orders')}
                       className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
                     >
-                      My Orders
+                      {t('orders')}
                     </Link>
                     <Link
                       href={bp('/business/quotes')}
                       className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
                     >
-                      My Quotes
+                      {t('quotes')}
                     </Link>
                     <div className="border-t border-border-default my-1" />
+                    <LanguageSwitcher className="flex justify-between px-4 py-2" />
                     <button
                       onClick={logout}
                       className="block w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-surface-secondary transition-colors"
                     >
-                      Sign Out
+                      {t('signOut')}
                     </button>
                   </div>
                 )}
@@ -188,7 +193,7 @@ export default function BusinessHeader() {
                 type="button"
                 className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all active:scale-90"
                 onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open menu"
+                aria-label={t('openMenu')}
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -214,7 +219,7 @@ export default function BusinessHeader() {
                 {identity.logoUrl && <img src={identity.logoUrl} alt={identity.name} className="h-10 w-auto" />}
                 <div>
                   <span className="font-bold text-secondary-500 dark:text-primary-400">{identity.name}</span>
-                  <p className="text-xs text-accent-500 font-semibold">Business</p>
+                  <p className="text-xs text-accent-500 font-semibold">{t('portal')}</p>
                 </div>
               </Link>
               <button
@@ -254,7 +259,7 @@ export default function BusinessHeader() {
                 className="flex items-center justify-between px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <span className="font-medium">Cart</span>
+                <span className="font-medium">{t('cart')}</span>
                 {cartCount > 0 && (
                   <span className="bg-accent-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
                     {cartCount}
@@ -290,19 +295,19 @@ export default function BusinessHeader() {
                 href={bp('/business/account')}
                 className="px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
               >
-                My Profile
+                {t('profile')}
               </Link>
               <Link
                 href={bp('/business/account/orders')}
                 className="px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
               >
-                My Orders
+                {t('orders')}
               </Link>
               <Link
                 href={bp('/business/quotes')}
                 className="px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
               >
-                My Quotes
+                {t('quotes')}
               </Link>
               <button
                 type="button"
@@ -312,13 +317,14 @@ export default function BusinessHeader() {
                 }}
                 className="px-4 py-3 rounded-lg text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium transition-colors text-sm"
               >
-                Sign Out
+                {t('signOut')}
               </button>
             </div>
 
             <div className="mt-auto p-4 border-t border-border-default">
+              <LanguageSwitcher showLabel className="flex justify-between px-4 pb-3" />
               <div className="flex items-center justify-between px-4">
-                <span className="text-sm text-foreground-muted">Theme</span>
+                <span className="text-sm text-foreground-muted">{tc('theme.label')}</span>
                 <ThemeToggle variant="header" />
               </div>
             </div>

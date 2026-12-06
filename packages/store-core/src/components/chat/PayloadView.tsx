@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import { ORDER_STATUSES } from '@/lib/orders/status-flow'
 import type { ConfirmPayload, SupportPayload } from '@/lib/support/types'
 
 const STATUS_TONE: Record<string, string> = {
@@ -10,9 +13,13 @@ const STATUS_TONE: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
 }
 
+const SETTLED = ['done', 'confirmed', 'declined', 'failed', 'expired']
+
 const inr = (n: number) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId: string, d: 'confirm' | 'decline') => Promise<void> }) {
+  const t = useTranslations('ui.chat.confirm')
+  const tc = useTranslations('common')
   const [busy, setBusy] = useState<'confirm' | 'decline' | null>(null)
   const decide = async (d: 'confirm' | 'decline') => {
     if (!onDecide || busy) return
@@ -23,8 +30,8 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
       setBusy(null)
     }
   }
-  const settled =
-    p.status === 'done' ? 'Done' : p.status === 'confirmed' ? 'Confirmed, working on it…' : p.status === 'declined' ? 'Declined' : p.status === 'failed' ? 'Could not complete' : p.status === 'expired' ? 'Expired' : null
+  // i18n-keys: ui.chat.confirm.status.*
+  const settled = p.status && SETTLED.includes(p.status) ? t(`status.${p.status}`) : null
   return (
     <div className="rounded-xl border border-border-default bg-surface p-3 space-y-2 text-foreground">
       <p className="text-sm font-semibold">{p.title}</p>
@@ -37,7 +44,7 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
             onClick={() => decide('confirm')}
             className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-primary-500 hover:bg-primary-600 text-white disabled:opacity-60"
           >
-            {busy === 'confirm' ? 'Working…' : p.confirmLabel || 'Confirm'}
+            {busy === 'confirm' ? t('working') : p.confirmLabel || tc('actions.confirm')}
           </button>
           <button
             type="button"
@@ -45,12 +52,12 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
             onClick={() => decide('decline')}
             className="flex-1 py-1.5 rounded-lg text-xs font-semibold border border-border-default hover:bg-surface-secondary disabled:opacity-60"
           >
-            {busy === 'decline' ? '…' : 'No, keep it'}
+            {busy === 'decline' ? '…' : t('decline')}
           </button>
         </div>
       ) : (
         <p className={`text-xs font-medium ${p.status === 'failed' ? 'text-red-500' : p.status === 'done' ? 'text-emerald-600' : 'text-foreground-muted'}`}>
-          {p.status === 'pending' ? 'Waiting for the customer to confirm' : settled}
+          {p.status === 'pending' ? t('waiting') : settled}
           {p.resultText ? ` · ${p.resultText}` : ''}
         </p>
       )}
@@ -70,6 +77,8 @@ interface Props {
 
 /** Rich parts of a message: confirm cards, order cards, reply chips, links. */
 export default function PayloadView({ payloads, onDecide, onChip, orderHref }: Props) {
+  const tStatus = useTranslations('ui.chat.orderStatus')
+  const locale = useLocale()
   if (!payloads.length) return null
   return (
     <div className="space-y-2 mt-1.5">
@@ -84,12 +93,13 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold">#{o.number}</span>
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_TONE[o.status] ?? 'bg-surface-secondary text-foreground-secondary'}`}>
-                        {o.status.replace(/_/g, ' ')}
+                        {/* i18n-keys: ui.chat.orderStatus.* */}
+                        {ORDER_STATUSES.includes(o.status) ? tStatus(o.status) : o.status.replace(/_/g, ' ')}
                       </span>
                     </div>
                     {o.items && <p className="text-xs text-foreground-secondary truncate mt-0.5">{o.items}</p>}
                     <div className="flex items-center justify-between mt-0.5 text-[11px] text-foreground-muted">
-                      <span>{new Date(o.placedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span>{formatDate(o.placedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                       <span className="font-semibold text-foreground">{inr(o.total)}</span>
                     </div>
                   </>

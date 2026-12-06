@@ -9,7 +9,7 @@ const truthy = (v: unknown) => v !== false && v !== 'false' && v !== 0 && v !== 
 const nodeOut = (o: unknown): Record<string, unknown> => (o && typeof o === 'object' ? (o as Record<string, unknown>) : {})
 
 /**
- * Starts another workflow for the same contact. It is started without advancing, so the cron takes it up a moment later,
+ * Starts another workflow for the same subject. It is started without advancing, so the cron takes it up a moment later,
  * after this run has parked: its 'workflow.finished' event can never arrive before the parent waits. The source_ref's
  * 'sub:' prefix is what makes the engine send that event.
  */
@@ -35,7 +35,7 @@ export const flowSubworkflow: NodeExecutor = {
       const sourceRef = `sub:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}`
       const r = await startRun({
         workflowId,
-        subject: ctx.config.subject === 'none' || !ctx.contact.id ? { type: 'none', id: null } : { type: 'contact', id: ctx.contact.id },
+        subject: ctx.config.subject === 'none' || !ctx.run.subject_id ? { type: 'none' } : { type: 'contact', id: ctx.run.subject_id },
         source: ctx.run.source === 'test' ? 'test' : 'manual',
         dry: !!ctx.run.is_dry,
         sourceRef,
@@ -68,7 +68,7 @@ export const flowSubworkflow: NodeExecutor = {
   },
 }
 
-/** 'a' or 'b' for a subject: a hash of the test name and the subject, so a contact always lands on the same side. */
+/** 'a' or 'b' for a subject: a hash of the test name and the subject (the run id when it has none), so a number always lands on the same side. */
 export function splitSide(salt: string, subjectId: string, percent: number): 'a' | 'b' {
   const bucket = (createHash('sha1').update(`${salt}:${subjectId}`).digest().readUInt32BE(0) % 10000) / 100
   return bucket < percent ? 'a' : 'b'
@@ -79,7 +79,7 @@ export const flowSplit: NodeExecutor = {
     const raw = Number(ctx.config.percent)
     const percent = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 50
     const salt = String(ctx.config.salt ?? '').trim() || `${ctx.workflow.id}:${ctx.node.id}`
-    const side = splitSide(salt, ctx.contact.id, percent)
+    const side = splitSide(salt, ctx.run.subject_id ?? ctx.run.id, percent)
     return { kind: 'next', port: side, output: { side, percent } }
   },
 }

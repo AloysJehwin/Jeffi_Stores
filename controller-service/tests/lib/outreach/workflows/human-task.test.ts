@@ -35,6 +35,14 @@ describe('human.task', () => {
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Task: Check stock', message: null }))
   })
 
+  it('parks on a run with no subject: the task never reads the contact', async () => {
+    const c = ctx({ title: 'Check stock' })
+    c.contact = { id: '', phone: '' }
+    c.run.subject_id = null
+    expect(await humanTask.execute(c)).toMatchObject({ kind: 'wait', output: { status: 'pending', title: 'Check stock' } })
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ link: '/workflows/runs/r1' }))
+  })
+
   it('still parks when the bell fails', async () => {
     h.bell.mockRejectedValueOnce(new Error('db'))
     expect(await humanTask.execute(ctx({ title: 'x' }))).toMatchObject({ kind: 'wait' })

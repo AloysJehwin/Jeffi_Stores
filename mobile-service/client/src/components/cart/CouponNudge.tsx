@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Text, TextButton } from '../../ui'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { getCouponNudge } from '../../api/cart'
 import { money } from './lines'
 
@@ -19,6 +20,7 @@ export default function CouponNudge({
   onApply: (code: string) => void
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.coupons')
   const amount = Math.round(subtotal * 100) / 100
   const [debounced, setDebounced] = useState(amount)
   useEffect(() => {
@@ -34,30 +36,30 @@ export default function CouponNudge({
   })
 
   if (!nudge || amount <= 0) return null
-  const code = <Text className="font-bold text-accent-700 dark:text-accent-300" style={{ fontFamily: 'monospace' }}>{nudge.code}</Text>
+  const strong = (chunks: ReactNode) => <Text className="font-semibold text-foreground">{chunks}</Text>
+  const code = (chunks: ReactNode) => <Text className="font-bold text-accent-700 dark:text-accent-300" style={{ fontFamily: 'monospace' }}>{chunks}</Text>
 
   return (
     <View className="mt-2 flex-row items-center justify-between gap-3 rounded-field border border-dashed border-accent-300 bg-accent-50 px-3 py-2 dark:border-accent-700 dark:bg-accent-900/20">
       {nudge.shortfall > 0 ? (
         <Text className="flex-1 text-xs text-foreground-secondary">
-          Add <Text className="font-semibold text-foreground">{money(nudge.shortfall)}</Text> more to unlock {code} and save{' '}
-          {money(nudge.saving)}
+          {tr.rich('nudge.unlock', { amount: money(nudge.shortfall), code: nudge.code, saving: money(nudge.saving), strong, mono: code })}
         </Text>
       ) : (
         <>
           <Text className="flex-1 text-xs text-foreground-secondary">
-            Use {code} to save <Text className="font-semibold text-foreground">{money(nudge.saving)}</Text>
+            {tr.rich('nudge.use', { code: nudge.code, saving: money(nudge.saving), strong, mono: code })}
           </Text>
           {signedIn ? (
             <TextButton
-              label={applying ? 'Applying...' : 'Apply'}
-              accessibilityLabel={`Apply coupon ${nudge.code}`}
+              label={applying ? tr('applying') : tr('apply')}
+              accessibilityLabel={tr('applyA11y', { code: nudge.code })}
               onPress={() => onApply(nudge.code)}
               disabled={applying}
               className="shrink-0 self-center"
             />
           ) : (
-            <TextButton label="Log in to apply" onPress={() => router.push('/(auth)/login')} className="shrink-0 self-center" />
+            <TextButton label={tr('logInToApply')} onPress={() => router.push('/(auth)/login')} className="shrink-0 self-center" />
           )}
         </>
       )}

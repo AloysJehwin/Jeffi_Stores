@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import HeroCarousel from '@/components/visitor/HeroCarousel'
 import { ContentBlock } from '@/components/visitor/site/ContentBlocks'
 import ComposedBlock from '@/components/visitor/site/ComposedBlock'
@@ -124,6 +125,8 @@ export default function SectionRenderer({
   const extra = data.extras.get(section.id)
   const aspect = sectionAspect(section)
   const sides = sectionSides(section)
+  const tr = useTranslations('storefront')
+  const tc = useTranslations('common.actions')
 
   switch (section.type) {
     case 'hero':
@@ -196,14 +199,14 @@ export default function SectionRenderer({
       const newDays = justLandedDays(section)
       return (
         <ProductRowSection
-          title={section.title ?? SECTION_COPY_DEFAULTS.product_row.title}
+          title={section.title ?? tr('home.products')}
           eyebrow={section.eyebrow ?? ''}
           products={products}
           gstEnabled={data.gstEnabled}
           viewAllHref={section.cta_url ?? SECTION_COPY_DEFAULTS.product_row.ctaUrl}
-          viewAllLabel={section.cta_label ?? SECTION_COPY_DEFAULTS.product_row.ctaLabel}
+          viewAllLabel={section.cta_label ?? tr('home.viewAll')}
           carousel={carousel}
-          badgeFor={newDays ? p => (launchedWithin(p, newDays) ? 'New' : null) : undefined}
+          badgeFor={newDays ? p => (launchedWithin(p, newDays) ? tr('siteProduct.badge.new') : null) : undefined}
           imageAspect={aspect}
           portal={portal}
           {...style}
@@ -305,7 +308,7 @@ export default function SectionRenderer({
     case 'recently_viewed':
       return (
         <RecentlyViewed
-          title={section.title ?? SECTION_COPY_DEFAULTS.recently_viewed.title}
+          title={section.title ?? tr('listing.recentlyViewed')}
           limit={sectionLimit(section, 6)}
           minItems={configNumber(section, 'minItems', 2, 12)}
           className="container mx-auto px-4 py-12 md:py-16"
@@ -335,17 +338,17 @@ export default function SectionRenderer({
       const products = (extra as any[] | undefined) ?? []
       if (products.length === 0) return null
       const bundle = section.type === 'bundle_spotlight'
-      const copy = bundle ? SECTION_COPY_DEFAULTS.bundle_spotlight : SECTION_COPY_DEFAULTS.back_in_stock
+      const backInStock = tr('wishlist.backInStock')
       return (
         <ProductRowSection
-          title={section.title ?? copy.title}
-          eyebrow={section.eyebrow ?? copy.eyebrow}
+          title={section.title ?? (bundle ? tr('home.bundles.title') : backInStock)}
+          eyebrow={section.eyebrow ?? (bundle ? tr('home.bundles.eyebrow') : tr('home.restocked'))}
           products={products}
           gstEnabled={data.gstEnabled}
           viewAllHref={safeHref(section.cta_url) ?? ''}
-          viewAllLabel={section.cta_label ?? 'View all'}
+          viewAllLabel={section.cta_label ?? tc('viewAll')}
           carousel={carousel}
-          badgeFor={bundle ? p => (p.is_bundle ? 'Bundle' : null) : () => 'Back in stock'}
+          badgeFor={bundle ? p => (p.is_bundle ? tr('home.bundles.badge') : null) : () => backInStock}
           portal={portal}
           {...ROW_STYLES[bundle ? 1 : 2]}
         />

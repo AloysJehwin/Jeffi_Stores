@@ -77,6 +77,38 @@ describe('redis module — with REDIS_URL (ioredis path)', () => {
   })
 })
 
+describe('reconnectStrategy', () => {
+  const ended = () => ({ status: 'end', manuallyClosing: false, options: { enableOfflineQueue: true }, connect: vi.fn().mockResolvedValue(undefined) })
+
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('retries three times, gives up, then connects again later without queueing commands', async () => {
+    const { reconnectStrategy, REDIS_REVIVE_MS } = await import('@/lib/shared/redis')
+    const client = ended()
+    const strategy = reconnectStrategy(() => client)
+    expect([strategy(1), strategy(2), strategy(3)]).toEqual([200, 400, 600])
+    expect(strategy(4)).toBeNull()
+    expect(client.connect).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(REDIS_REVIVE_MS)
+    expect(client.connect).toHaveBeenCalledTimes(1)
+    expect(client.options.enableOfflineQueue).toBe(false)
+    // The attempt failed: retryStrategy is asked again and schedules the next one.
+    expect(strategy(5)).toBeNull()
+    await vi.advanceTimersByTimeAsync(REDIS_REVIVE_MS)
+    expect(client.connect).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a client that was quit, or already reconnected, alone', async () => {
+    const { reconnectStrategy, REDIS_REVIVE_MS } = await import('@/lib/shared/redis')
+    for (const client of [{ ...ended(), manuallyClosing: true }, { ...ended(), status: 'ready' }]) {
+      reconnectStrategy(() => client)(4)
+      await vi.advanceTimersByTimeAsync(REDIS_REVIVE_MS)
+      expect(client.connect).not.toHaveBeenCalled()
+    }
+  })
+})
+
 describe('redis module — without REDIS_URL (in-memory fallback)', () => {
   beforeEach(() => {
     vi.resetModules()

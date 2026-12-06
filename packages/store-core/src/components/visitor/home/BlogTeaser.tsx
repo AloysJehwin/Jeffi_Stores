@@ -1,9 +1,7 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import { BookOpen } from 'lucide-react'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.blog_teaser
 
 export interface BlogTeaserItem {
   title: string
@@ -28,15 +26,16 @@ interface BlogTeaserProps {
 }
 
 export default function BlogTeaser({ items, eyebrow, title, ctaLabel, ctaUrl, aspect }: BlogTeaserProps) {
+  const t = useTranslations('storefront.home.blog')
   return (
     <section className="py-12 md:py-16 bg-surface">
       <div className="container mx-auto px-4">
         <div className="flex items-end justify-between mb-7 gap-4">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
           </div>
           {ctaUrl && ctaLabel && (
             <Link
@@ -78,7 +77,7 @@ export default function BlogTeaser({ items, eyebrow, title, ctaLabel, ctaUrl, as
                   {item.title}
                 </h3>
                 {item.excerpt && <p className="text-sm text-foreground-secondary line-clamp-3">{item.excerpt}</p>}
-                <span className="mt-auto pt-2 text-sm font-semibold text-accent-500">Read more</span>
+                <span className="mt-auto pt-2 text-sm font-semibold text-accent-500">{t('readMore')}</span>
               </div>
             </Link>
           ))}

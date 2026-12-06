@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { importWorkflow } from '@controller/lib/outreach/workflows/portable'
-import { AudienceSchema, failure, GraphSchema, SettingsSchema } from '../_shared'
+import { failure, GraphSchema, SettingsSchema } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +12,8 @@ const File = z.object({
   workflow: z.object({
     name: z.string().trim().min(1).max(120),
     description: z.string().trim().max(500).nullable().optional(),
-    audience: AudienceSchema.optional(),
+    // Files from before 2026-12 carry an audience; it is ignored.
+    audience: z.unknown().optional(),
     // errorWorkflow (a slug) is a file-only key; cleanSettings checks the rest again.
     settings: SettingsSchema.omit({ errorWorkflowId: true }).extend({ errorWorkflow: z.string().max(120).optional() }).optional(),
     graph: GraphSchema,

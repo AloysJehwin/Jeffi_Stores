@@ -9,16 +9,16 @@ export interface KeyLike {
 }
 
 /** Copy and paste are the browser's own `copy` and `paste` events (they carry the clipboard, also across tabs), so they are not matched here. */
-export const SHORTCUT_HELP: { keys: string; label: string }[] = [
-  { keys: 'Delete', label: 'Delete the selection' },
-  { keys: 'Ctrl/Cmd+D', label: 'Duplicate' },
-  { keys: 'D', label: 'Turn the selected nodes off or on' },
-  { keys: '1', label: 'Fit the workflow in view' },
-  { keys: 'Ctrl/Cmd+Z', label: 'Undo' },
-  { keys: 'Ctrl/Cmd+Shift+Z', label: 'Redo' },
-  { keys: 'Ctrl/Cmd+C / V', label: 'Copy and paste nodes' },
-  { keys: '/', label: 'Add a node by search' },
-  { keys: 'Shift+Alt+T', label: 'Tidy up' },
+export const SHORTCUT_HELP: { id: string; keys: string; label: string }[] = [
+  { id: 'delete', keys: 'Delete', label: 'Delete the selection' },
+  { id: 'duplicate', keys: 'Ctrl/Cmd+D', label: 'Duplicate' },
+  { id: 'disable', keys: 'D', label: 'Turn the selected nodes off or on' },
+  { id: 'fit', keys: '1', label: 'Fit the workflow in view' },
+  { id: 'undo', keys: 'Ctrl/Cmd+Z', label: 'Undo' },
+  { id: 'redo', keys: 'Ctrl/Cmd+Shift+Z', label: 'Redo' },
+  { id: 'copyPaste', keys: 'Ctrl/Cmd+C / V', label: 'Copy and paste nodes' },
+  { id: 'search', keys: '/', label: 'Add a node by search' },
+  { id: 'tidy', keys: 'Shift+Alt+T', label: 'Tidy up' },
 ]
 
 /** What a key press asks for, or null. Text fields are the caller's check (isTextTarget). */

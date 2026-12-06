@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, Chip, ChipGroup, Text, cn, statusTone } from '../../ui'
 import { useTokens } from '../../theme'
 import { inr } from '../../lib/format'
@@ -14,6 +15,8 @@ import { shortDate } from './format'
 type Decide = (actionId: string, d: 'confirm' | 'decline') => Promise<void>
 
 function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: Decide }) {
+  const tr = useTranslations('mobile.chat')
+  const common = useTranslations('common')
   const [busy, setBusy] = useState<'confirm' | 'decline' | null>(null)
   const decide = async (d: 'confirm' | 'decline') => {
     if (!onDecide || busy) return
@@ -25,15 +28,15 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: Decide }) 
     }
   }
   const settled =
-    p.status === 'done' ? 'Done' : p.status === 'confirmed' ? 'Confirmed, working on it…' : p.status === 'declined' ? 'Declined' : p.status === 'failed' ? 'Could not complete' : p.status === 'expired' ? 'Expired' : null
+    p.status === 'done' ? tr('card.done') : p.status === 'confirmed' ? tr('card.confirmed') : p.status === 'declined' ? tr('card.declined') : p.status === 'failed' ? tr('card.failed') : p.status === 'expired' ? tr('card.expired') : null
   return (
     <View className="gap-2 rounded-xl border border-border-default bg-surface p-3">
       <Text className="text-sm font-semibold text-foreground">{p.title}</Text>
       {p.detail ? <Text className="text-xs leading-[18px] text-foreground-secondary">{p.detail}</Text> : null}
       {p.status === 'pending' && onDecide ? (
         <View className="flex-row gap-2 pt-1">
-          <Button label={p.confirmLabel || 'Confirm'} size="sm" className="flex-1" loading={busy === 'confirm'} disabled={!!busy} haptics onPress={() => decide('confirm')} />
-          <Button label="No, keep it" size="sm" variant="outline" className="flex-1" loading={busy === 'decline'} disabled={!!busy} onPress={() => decide('decline')} />
+          <Button label={p.confirmLabel || common('actions.confirm')} size="sm" className="flex-1" loading={busy === 'confirm'} disabled={!!busy} haptics onPress={() => decide('confirm')} />
+          <Button label={tr('card.keep')} size="sm" variant="outline" className="flex-1" loading={busy === 'decline'} disabled={!!busy} onPress={() => decide('decline')} />
         </View>
       ) : (
         <Text
@@ -42,7 +45,7 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: Decide }) 
             p.status === 'failed' ? 'text-red-600 dark:text-red-400' : p.status === 'done' ? 'text-green-700 dark:text-green-400' : 'text-foreground-muted'
           )}
         >
-          {p.status === 'pending' ? 'Waiting for you to confirm' : settled}
+          {p.status === 'pending' ? tr('card.waiting') : settled}
           {p.resultText ? ` · ${p.resultText}` : ''}
         </Text>
       )}
@@ -52,20 +55,23 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: Decide }) 
 
 function OrderCards({ p, onOrder }: { p: OrderCardPayload; onOrder?: (id: string) => void }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.chat')
+  // i18n-keys: mobile.chat.orderStatus.*
+  const statusLabel = (s: string) => (tr.has(`orderStatus.${s}`) ? tr(`orderStatus.${s}`) : s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
   return (
     <View className="gap-1.5">
       {p.orders.map(o => (
         <Pressable
           key={o.id}
           accessibilityRole={onOrder ? 'button' : undefined}
-          accessibilityLabel={`Order ${o.number}, ${o.status.replace(/_/g, ' ')}, ₹${inr(o.total)}`}
+          accessibilityLabel={tr('card.orderA11y', { number: String(o.number), status: statusLabel(o.status).toLowerCase(), amount: `₹${inr(o.total)}` })}
           disabled={!onOrder}
           onPress={() => onOrder?.(o.id)}
           className="rounded-xl border border-border-default bg-surface px-3 py-2 active:bg-surface-secondary"
         >
           <View className="flex-row items-center justify-between gap-2">
             <Text className="text-xs font-bold text-foreground">#{o.number}</Text>
-            <Badge size="sm" tone={statusTone(o.status)} label={o.status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} />
+            <Badge size="sm" tone={statusTone(o.status)} label={statusLabel(o.status)} />
           </View>
           {o.items ? (
             <Text numberOfLines={1} className="mt-0.5 text-xs text-foreground-secondary">

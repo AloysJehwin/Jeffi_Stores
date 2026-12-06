@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { fieldInputCls } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -44,6 +45,8 @@ export default function OfferProductPicker({
   brandOptions: AssignOption[]
 }) {
   const { showToast, showConfirm } = useToast()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [members, setMembers] = useState<PickedProduct[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -64,11 +67,11 @@ export default function OfferProductPicker({
       const d = await res.json()
       setMembers(d.products || [])
     } catch {
-      showToast('Could not load offer products', 'error')
+      showToast(t('offersPicker.loadFailed'), 'error')
     } finally {
       setLoading(false)
     }
-  }, [productsUrl, showToast])
+  }, [productsUrl, showToast, t])
 
   useEffect(() => {
     load()
@@ -110,11 +113,11 @@ export default function OfferProductPicker({
         body: JSON.stringify({ productIds: next.map(p => p.id) }),
       })
       if (!res.ok) {
-        showToast('Failed to save products', 'error')
+        showToast(t('offersPicker.saveFailed'), 'error')
         await load()
       }
     } catch {
-      showToast('Failed to save products', 'error')
+      showToast(t('offersPicker.saveFailed'), 'error')
       await load()
     } finally {
       setSaving(false)
@@ -139,10 +142,10 @@ export default function OfferProductPicker({
   async function runBulk(kind: BulkKind, action: BulkAction, option: AssignOption) {
     if (action === 'remove') {
       const ok = await showConfirm({
-        title: 'Remove products?',
-        message: `Every product in ${option.name} will be removed from this offer.`,
-        confirmText: 'Remove',
-        cancelText: 'Cancel',
+        title: t('offersPicker.removeTitle'),
+        message: t('offersPicker.removeMessage', { name: option.name }),
+        confirmText: tc('actions.remove'),
+        cancelText: tc('actions.cancel'),
         type: 'danger',
       })
       if (!ok) return
@@ -157,23 +160,22 @@ export default function OfferProductPicker({
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(d.error || 'Failed to update products', 'error')
+        showToast(d.error || t('offersPicker.updateFailed'), 'error')
         return
       }
       const n: number = d.changed ?? 0
-      const noun = `product${n === 1 ? '' : 's'}`
       const message =
         action === 'add'
           ? n
-            ? `Added ${n} ${noun} from ${option.name}`
-            : `Everything in ${option.name} is already in this offer`
+            ? t('offersPicker.added', { count: n, name: option.name })
+            : t('offersPicker.allAlready', { name: option.name })
           : n
-            ? `Removed ${n} ${noun} from ${option.name}`
-            : `No products from ${option.name} were in this offer`
+            ? t('offersPicker.removed', { count: n, name: option.name })
+            : t('offersPicker.noneFrom', { name: option.name })
       showToast(message, 'success')
       await load()
     } catch {
-      showToast('Failed to update products', 'error')
+      showToast(t('offersPicker.updateFailed'), 'error')
     } finally {
       setBulkBusy(false)
     }
@@ -187,13 +189,14 @@ export default function OfferProductPicker({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Products in this offer</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offersPicker.title')}</h2>
         {loading && !members.length ? (
           <Sk className="h-3 w-20" />
         ) : (
           <span className="text-xs text-foreground-muted">
-            {members.length} assigned
-            {saving || bulkBusy ? ' · saving…' : ''}
+            {saving || bulkBusy
+              ? t('offersPicker.assignedSaving', { count: members.length })
+              : t('offersPicker.assigned', { count: members.length })}
           </span>
         )}
       </div>
@@ -201,19 +204,19 @@ export default function OfferProductPicker({
       <RequireWrite scope="coupons:write">
         <div className="space-y-4">
           <div>
-            <p className="text-xs font-medium text-foreground-secondary mb-1.5">Add a single product</p>
+            <p className="text-xs font-medium text-foreground-secondary mb-1.5">{t('offersPicker.addSingle')}</p>
             <div className="relative">
               <input
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Search products by name or SKU…"
+                placeholder={t('offersPicker.searchPlaceholder')}
                 disabled={!canWrite || busy}
                 className={fieldInputCls}
               />
               {(results.length > 0 || searching) && query.trim().length >= 2 && (
                 <div className="absolute z-10 mt-1 w-full max-h-60 overflow-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
-                  {searching && <p className="px-3 py-2 text-xs text-foreground-muted">Searching…</p>}
+                  {searching && <p className="px-3 py-2 text-xs text-foreground-muted">{t('offersPicker.searching')}</p>}
                   {results.map(item => {
                     const already = members.some(m => m.id === item.id)
                     return (
@@ -230,12 +233,12 @@ export default function OfferProductPicker({
                             <span className="block truncate text-[11px] text-foreground-muted" title={item.sublabel}>{item.sublabel}</span>
                           )}
                         </span>
-                        {already && <span className="text-[10px] text-foreground-muted shrink-0">added</span>}
+                        {already && <span className="text-[10px] text-foreground-muted shrink-0">{t('offersPicker.alreadyAdded')}</span>}
                       </button>
                     )
                   })}
                   {!searching && results.length === 0 && (
-                    <p className="px-3 py-2 text-xs text-foreground-muted">No matches</p>
+                    <p className="px-3 py-2 text-xs text-foreground-muted">{t('offersPicker.noMatches')}</p>
                   )}
                 </div>
               )}
@@ -244,17 +247,17 @@ export default function OfferProductPicker({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <BulkAssign
-              label="Assign by category"
-              placeholder="Choose a category"
-              hint="Includes its subcategories. Only active products are added."
+              label={t('offersPicker.byCategory')}
+              placeholder={t('offersPicker.chooseCategory')}
+              hint={t('offersPicker.categoryHint')}
               options={categoryOptions}
               disabled={!canWrite || busy}
               onRun={(action, option) => runBulk('category', action, option)}
             />
             <BulkAssign
-              label="Assign by brand"
-              placeholder="Choose a brand"
-              hint="Only active products are added."
+              label={t('offersPicker.byBrand')}
+              placeholder={t('offersPicker.chooseBrand')}
+              hint={t('offersPicker.brandHint')}
               options={brandOptions}
               disabled={!canWrite || busy}
               onRun={(action, option) => runBulk('brand', action, option)}
@@ -269,7 +272,7 @@ export default function OfferProductPicker({
             type="text"
             value={filter}
             onChange={e => setFilter(e.target.value)}
-            placeholder={`Filter ${members.length} assigned products…`}
+            placeholder={t('offersPicker.filterPlaceholder', { count: members.length })}
             className="w-full sm:max-w-sm px-3 h-control-sm rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
           />
         )}
@@ -278,10 +281,10 @@ export default function OfferProductPicker({
             !members.length &&
             ['w-28', 'w-36', 'w-24', 'w-32', 'w-40', 'w-28', 'w-20', 'w-36'].map((w, i) => <Sk key={i} className={`h-6 rounded-full ${w}`} />)}
           {!loading && members.length === 0 && (
-            <p className="text-xs text-foreground-muted">No products assigned yet.</p>
+            <p className="text-xs text-foreground-muted">{t('offersPicker.empty')}</p>
           )}
           {!loading && members.length > 0 && visible.length === 0 && (
-            <p className="text-xs text-foreground-muted">No assigned products match &quot;{filter.trim()}&quot;.</p>
+            <p className="text-xs text-foreground-muted">{t('offersPicker.noFilterMatch', { query: filter.trim() })}</p>
           )}
           {visible.map(m => (
             <span
@@ -296,7 +299,7 @@ export default function OfferProductPicker({
                 <button
                   type="button"
                   onClick={() => remove(m.id)}
-                  title="Remove"
+                  title={tc('actions.remove')}
                   disabled={busy}
                   className="w-4 h-4 rounded-full flex items-center justify-center text-foreground-muted hover:text-red-500 hover:bg-red-500/10 disabled:opacity-40"
                 >
@@ -328,6 +331,7 @@ function BulkAssign({
   disabled: boolean
   onRun: (action: BulkAction, option: AssignOption) => void
 }) {
+  const t = useTranslations('admin.commerce')
   const [value, setValue] = useState('')
   const selected = options.find(o => o.value === value) ?? null
   const inactive = disabled || !selected
@@ -339,7 +343,7 @@ function BulkAssign({
         ariaLabel={label}
         value={value}
         options={options}
-        placeholder={options.length ? placeholder : 'Nothing available'}
+        placeholder={options.length ? placeholder : t('offersPicker.nothingAvailable')}
         disabled={disabled || options.length === 0}
         onChange={setValue}
         sm
@@ -352,7 +356,7 @@ function BulkAssign({
           onClick={() => selected && onRun('add', selected)}
           className="px-3 h-control-sm rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {selected ? `Add ${selected.count} product${selected.count === 1 ? '' : 's'}` : 'Add all'}
+          {selected ? t('offersPicker.addCount', { count: selected.count }) : t('offersPicker.addAll')}
         </button>
         <button
           type="button"
@@ -360,7 +364,7 @@ function BulkAssign({
           onClick={() => selected && onRun('remove', selected)}
           className="px-3 h-control-sm rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:text-red-600 hover:border-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Remove from offer
+          {t('offersPicker.removeFromOffer')}
         </button>
       </div>
     </div>

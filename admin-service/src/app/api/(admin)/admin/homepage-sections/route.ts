@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { NO_APP_ERROR, storeHasApp } from '@/lib/site/app-surface'
+import { getTranslations } from 'next-intl/server'
+import { storeHasApp } from '@/lib/site/app-surface'
 import { randomUUID } from 'crypto'
 import { authenticateAdmin, type AdminJWTPayload } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -36,9 +37,13 @@ export const dynamic = 'force-dynamic'
 
 async function guard(request: NextRequest): Promise<AdminJWTPayload | NextResponse> {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   return admin
 }
@@ -75,7 +80,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) return parsed.response
   const d = parsed.data
   if (endsBeforeStart(d.startsAt, d.endsAt)) {
-    return NextResponse.json({ error: 'The end time must be after the start time' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepageSections.endBeforeStart') }, { status: 400 })
   }
 
   const page = rowPage({ page: d.page })
@@ -84,10 +90,12 @@ export async function POST(request: NextRequest) {
   const refused = homepagePlanRefusal(await getHomepagePlan(), { type, audience })
   if (refused) return NextResponse.json({ error: refused }, { status: 403 })
   if (audience === 'business' && page !== 'home') {
-    return NextResponse.json({ error: 'The business homepage has no listing pages' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepageSections.noListingPages') }, { status: 400 })
   }
   if (!sectionTypesFor('all', page, audience).includes(type)) {
-    return NextResponse.json({ error: `${SECTION_META[type].label} can't go on this page` }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepageSections.notOnPage', { label: SECTION_META[type].label }) }, { status: 400 })
   }
   // Listing sections sit between the products; start them after the first few rows.
   const config: Record<string, unknown> =
@@ -95,7 +103,10 @@ export async function POST(request: NextRequest) {
       ? { ...(d.config ?? {}) }
       : { ...d.config, placement: { after: PLACEMENT_DEFAULT_AFTER } }
   const surface = rowSurface({ surface: d.surface })
-  if (surface === 'app' && !(await storeHasApp())) return NextResponse.json({ error: NO_APP_ERROR }, { status: 403 })
+  if (surface === 'app' && !(await storeHasApp())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.noApp') }, { status: 403 })
+  }
   const draftId = homepageDraftIdFrom(request)
   if (!draftId) return noHomepageDraft()
   const section = await withHomepageDraft(draftId, admin.adminId, draft => {
@@ -133,7 +144,10 @@ export async function PATCH(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const order: string[] = Array.isArray(body?.order) ? body.order : []
-  if (order.length === 0) return NextResponse.json({ error: 'order[] required' }, { status: 400 })
+  if (order.length === 0) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepageSections.orderRequired') }, { status: 400 })
+  }
   // `sides`: { [id]: 'full' | 'left' | 'right' } — a left followed by a right makes a two-column row.
   const sides: Record<string, unknown> = body?.sides && typeof body.sides === 'object' ? body.sides : {}
 

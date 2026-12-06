@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const h = vi.hoisted(() => ({ getWorkflowRow: vi.fn(), getVersion: vi.fn(), verify: vi.fn(), startRun: vi.fn(), upsert: vi.fn(), findIdem: vi.fn(), waitForAnswer: vi.fn() }))
+const h = vi.hoisted(() => ({ getWorkflowRow: vi.fn(), getVersion: vi.fn(), verify: vi.fn(), startRun: vi.fn(), findIdem: vi.fn(), waitForAnswer: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/store', () => {
   class WorkflowError extends Error {
     constructor(message: string, public status = 400) {
@@ -12,7 +12,7 @@ vi.mock('@controller/lib/outreach/workflows/store', () => {
   }
   return { WorkflowError, getWorkflowRow: (...a: unknown[]) => h.getWorkflowRow(...a), getVersion: (...a: unknown[]) => h.getVersion(...a), verifyWebhookToken: (...a: unknown[]) => h.verify(...a) }
 })
-vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a), upsertWorkflowContact: (...a: unknown[]) => h.upsert(...a) }))
+vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: vi.fn() }) }))
 vi.mock('@controller/lib/outreach/workflows/webhooks', async importOriginal => {
   const real = await importOriginal<typeof import('@controller/lib/outreach/workflows/webhooks')>()
@@ -28,10 +28,9 @@ const call = (raw: string, headers: Record<string, string> = {}) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  h.getWorkflowRow.mockResolvedValue({ id: ID, status: 'active', audience: 'lead', current_version_id: 'v1' })
+  h.getWorkflowRow.mockResolvedValue({ id: ID, status: 'active', current_version_id: 'v1' })
   h.getVersion.mockResolvedValue({ graph: graph() })
   h.verify.mockResolvedValue(true)
-  h.upsert.mockResolvedValue({ id: 'c1' })
   h.startRun.mockResolvedValue({ run: { id: 'run-1' } })
   h.findIdem.mockResolvedValue(null)
 })
@@ -46,18 +45,16 @@ describe('webhook: body cap', () => {
 })
 
 describe('webhook: generic body', () => {
-  it('starts a run with no contact when the body has no phone, the whole body being the trigger data', async () => {
+  it('starts a run with no subject when the body has no phone, the whole body being the input', async () => {
     const res = await call(JSON.stringify({ order: { id: 7 }, note: 'hi' }))
     expect(res.status).toBe(200)
-    expect(h.upsert).not.toHaveBeenCalled()
-    expect(h.startRun).toHaveBeenCalledWith({ workflowId: ID, subject: { type: 'none', id: null }, source: 'webhook', triggerData: { order: { id: 7 }, note: 'hi' } })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: ID, subject: { type: 'none' }, source: 'webhook', triggerData: { order: { id: 7 }, note: 'hi' } })
   })
 
   it('maps the phone from the configured path and keeps the whole body as data', async () => {
     h.getVersion.mockResolvedValue({ graph: graph({ phonePath: 'customer.phone' }) })
     await call(JSON.stringify({ customer: { phone: '9876543210' }, plan: 'pro' }))
-    expect(h.upsert).toHaveBeenCalledWith('lead', { phone: '9876543210', name: undefined, businessName: undefined })
-    expect(h.startRun).toHaveBeenCalledWith(expect.objectContaining({ subject: { type: 'contact', id: 'c1' }, triggerData: { customer: { phone: '9876543210' }, plan: 'pro' } }))
+    expect(h.startRun).toHaveBeenCalledWith(expect.objectContaining({ subject: { type: 'phone', phone: '9876543210', display: {} }, triggerData: { customer: { phone: '9876543210' }, plan: 'pro' } }))
     expect((await call(JSON.stringify({ customer: { phone: '12' } }))).status).toBe(400)
   })
 

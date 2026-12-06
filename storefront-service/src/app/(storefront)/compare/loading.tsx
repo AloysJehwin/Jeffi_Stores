@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { studioSkeleton } from '@/components/visitor/skeletons/studio'
 
@@ -10,28 +11,29 @@ export default async function Loading() {
 
 // Which spec rows appear depends on the products; Brand and Category always do.
 function CompareSkeleton() {
+  const t = useTranslations('storefront')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading comparison">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('compare.page.loading')}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm">
-            <span className="text-foreground-muted">Home</span>
+            <span className="text-foreground-muted">{t('product.breadcrumb.home')}</span>
             <span className="text-foreground-muted">/</span>
-            <span className="text-foreground-muted">Products</span>
+            <span className="text-foreground-muted">{t('product.breadcrumb.products')}</span>
             <span className="text-foreground-muted">/</span>
-            <span className="text-foreground font-medium">Compare</span>
+            <span className="text-foreground font-medium">{t('compare.page.crumb')}</span>
           </nav>
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-6 sm:py-8">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="ui-heading text-2xl font-bold text-foreground">Product Comparison</h1>
+          <h1 className="ui-heading text-2xl font-bold text-foreground">{t('compare.page.title')}</h1>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface text-sm font-medium text-foreground-muted">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            Add product
+            {t('compare.addProduct')}
           </span>
         </div>
 
@@ -48,14 +50,14 @@ function CompareSkeleton() {
                       <Sk className="h-4 w-3/4" />
                       <Sk className="h-5 w-24" />
                       <Sk className="h-5 w-20 rounded-full" />
-                      <span className="block text-xs text-accent-500 font-medium">Change</span>
+                      <span className="block text-xs text-accent-500 font-medium">{t('compare.change')}</span>
                     </div>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {['Brand', 'Category', '', '', '', '', ''].map((label, row) => (
+              {[t('product.specs.labels.brand'), t('compare.specs.category'), '', '', '', '', ''].map((label, row) => (
                 <tr
                   key={row}
                   className={`border-b border-border-default last:border-0 ${row % 2 === 0 ? 'bg-surface' : 'bg-surface-elevated'}`}
@@ -73,7 +75,7 @@ function CompareSkeleton() {
         </div>
 
         <div className="mt-6 text-center">
-          <span className="text-sm text-accent-500">← Back to Products</span>
+          <span className="text-sm text-accent-500">{t('compare.page.back')}</span>
         </div>
       </div>
     </div>

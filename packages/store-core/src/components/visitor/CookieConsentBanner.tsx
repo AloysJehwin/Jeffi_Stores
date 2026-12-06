@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/i18n/LocaleLink'
 import Toggle from '@/components/ui/Toggle'
 import { OPEN_COOKIE_SETTINGS_EVENT, readConsent, saveConsent, type ConsentChoice } from '@/lib/client/consent'
 
 export default function CookieConsentBanner() {
+  const t = useTranslations('storefront.consent')
   const [open, setOpen] = useState(false)
   const [customise, setCustomise] = useState(false)
   const [choice, setChoice] = useState<ConsentChoice>({ analytics: false, ads: false })
@@ -44,30 +46,31 @@ export default function CookieConsentBanner() {
     >
       <div className="pointer-events-auto mx-auto max-w-3xl bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">
         <h2 id="cookie-consent-title" className="text-base font-semibold text-foreground">
-          Cookies on this store
+          {t('title')}
         </h2>
         <p className="mt-1 text-sm text-foreground-secondary">
-          We use essential cookies to run the store. With your permission we also use analytics cookies to understand
-          how the store is used and advertising cookies to personalise and measure ads. See our{' '}
-          <Link href="/legal/privacy-policy" className="text-accent-600 hover:underline">
-            privacy policy
-          </Link>
-          .
+          {t.rich('body', {
+            link: chunks => (
+              <Link href="/legal/privacy-policy" className="text-accent-600 hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
 
         {customise && (
           <div className="mt-4 space-y-3 border-t border-border-default pt-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Essential</p>
-                <p className="text-xs text-foreground-muted">Sign-in, cart and checkout. Always on.</p>
+                <p className="text-sm font-medium text-foreground">{t('essential')}</p>
+                <p className="text-xs text-foreground-muted">{t('essentialHint')}</p>
               </div>
               <Toggle checked onChange={() => {}} disabled size="sm" />
             </div>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Analytics</p>
-                <p className="text-xs text-foreground-muted">Visit and page statistics (Google Analytics).</p>
+                <p className="text-sm font-medium text-foreground">{t('analytics')}</p>
+                <p className="text-xs text-foreground-muted">{t('analyticsHint')}</p>
               </div>
               <Toggle
                 checked={choice.analytics}
@@ -78,8 +81,8 @@ export default function CookieConsentBanner() {
             </div>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Advertising</p>
-                <p className="text-xs text-foreground-muted">Personalised ads (Google AdSense), ad measurement and remarketing (Google Ads).</p>
+                <p className="text-sm font-medium text-foreground">{t('advertising')}</p>
+                <p className="text-xs text-foreground-muted">{t('advertisingHint')}</p>
               </div>
               <Toggle
                 checked={choice.ads}
@@ -94,22 +97,22 @@ export default function CookieConsentBanner() {
         <div className="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           {customise ? (
             <button type="button" className={secondary} onClick={() => decide(choice)}>
-              Save choices
+              {t('save')}
             </button>
           ) : (
             <button type="button" className={secondary} onClick={() => setCustomise(true)}>
-              Customise
+              {t('customise')}
             </button>
           )}
           <button type="button" className={secondary} onClick={() => decide({ analytics: false, ads: false })}>
-            Reject non-essential
+            {t('reject')}
           </button>
           <button
             type="button"
             className={`${btn} bg-accent-600 text-white hover:bg-accent-700`}
             onClick={() => decide({ analytics: true, ads: true })}
           >
-            Accept all
+            {t('accept')}
           </button>
         </div>
       </div>
@@ -119,6 +122,7 @@ export default function CookieConsentBanner() {
 
 /** Reopens the consent banner. Renders nothing on stores without a Google tag. */
 export function CookieSettingsLink({ className }: { className?: string }) {
+  const t = useTranslations('storefront.chrome')
   const [enabled, setEnabled] = useState(false)
   useEffect(() => {
     setEnabled(!!(window as unknown as { jeffiConsent?: boolean }).jeffiConsent)
@@ -130,7 +134,7 @@ export function CookieSettingsLink({ className }: { className?: string }) {
       onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT))}
       className={className}
     >
-      Cookie settings
+      {t('footer.cookieSettings')}
     </button>
   )
 }

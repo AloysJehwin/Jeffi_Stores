@@ -1,16 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ArrowLeft, ChevronDown, Paperclip, PanelRight, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/admin/kit/core'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
-import { timeLabel } from '@/components/chat/format'
 import {
-  CHANNEL_LABEL,
   MAX_BODY,
-  STATUS_LABEL,
   SUPPORT_STATUSES,
   type CannedReply,
   type ConversationDetailResponse,
@@ -21,6 +20,7 @@ import {
   type TenantOption,
 } from '@controller/lib/owner-support/types'
 import TenantSearch from './TenantSearch'
+import { channelText, statusText, type Translate } from './text'
 
 const BASE = '/api/admin/ecom/support'
 const POLL_MS = 10_000
@@ -28,9 +28,10 @@ const POLL_MS = 10_000
 export const PLATFORM_MEMBERS: { id: string; name: string }[] = []
 
 const JSON_HDR = { 'content-type': 'application/json' }
-async function errorOf(r: Response) {
+const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true }
+async function errorOf(t: Translate, r: Response) {
   const d = await r.json().catch(() => null)
-  return d?.error || `Request failed (${r.status})`
+  return d?.error || t('support.requestFailed', { status: r.status })
 }
 
 type Mode = 'message' | 'note'
@@ -52,6 +53,9 @@ export default function OwnerConversation({
   infoOpen?: boolean
   onToggleInfo?: () => void
 }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const [conv, setConv] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<OwnerMessage[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -78,7 +82,7 @@ export default function OwnerConversation({
     const r = await fetch(`${BASE}/conversations/${conversationId}`).catch(() => null)
     if (busy.current) return
     if (!r?.ok) {
-      setLoadError(r ? await errorOf(r) : 'Could not load this conversation.')
+      setLoadError(r ? await errorOf(t, r) : t('support.conversation.loadError'))
       return
     }
     const d = (await r.json()) as ConversationDetailResponse
@@ -86,14 +90,14 @@ export default function OwnerConversation({
     setConv(d.conversation)
     setMessages(d.messages)
     onChangeRef.current(d.conversation)
-  }, [conversationId])
+  }, [conversationId, t])
 
   useEffect(() => {
     void load()
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (document.visibilityState !== 'hidden') void load()
     }, POLL_MS)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [load])
 
   useEffect(() => {
@@ -105,7 +109,7 @@ export default function OwnerConversation({
     setMetaError(null)
     const r = await fetch(`${BASE}/conversations/${conversationId}`, { method: 'PATCH', headers: JSON_HDR, body: JSON.stringify(body) }).catch(() => null)
     if (!r?.ok) {
-      setMetaError(r ? await errorOf(r) : 'Could not save the change.')
+      setMetaError(r ? await errorOf(t, r) : t('support.conversation.saveError'))
       return
     }
     const { conversation } = (await r.json()) as { conversation: Conversation }
@@ -156,7 +160,7 @@ export default function OwnerConversation({
       setMessages(prev => prev.filter(m => m.id !== id))
       setText(body)
       setAiDrafted(wasAi)
-      setComposeError(r ? await errorOf(r) : 'Could not send. Check your connection.')
+      setComposeError(r ? await errorOf(t, r) : t('support.conversation.sendError'))
       return
     }
     const d = (await r.json()) as SendMessageResponse
@@ -170,7 +174,7 @@ export default function OwnerConversation({
     setMessages(prev => prev.map(x => (x.id === m.id ? { ...x, status: 'sending', error: null } : x)))
     const r = await fetch(`${BASE}/conversations/${conversationId}/messages/${m.id}/retry`, { method: 'POST' }).catch(() => null)
     if (!r?.ok) {
-      const why = r ? `Retry failed: ${await errorOf(r)}` : 'Retry failed. Check your connection.'
+      const why = r ? t('support.conversation.retryFailed', { reason: await errorOf(t, r) }) : t('support.conversation.retryOffline')
       setMessages(prev => prev.map(x => (x.id === m.id ? m : x)))
       setRetryError(p => ({ ...p, [m.id]: why }))
       return
@@ -187,7 +191,7 @@ export default function OwnerConversation({
     const r = await fetch(`${BASE}/conversations/${conversationId}/draft`, { method: 'POST' }).catch(() => null)
     setDrafting(false)
     if (!r?.ok) {
-      setComposeError(r ? await errorOf(r) : 'Could not draft a reply.')
+      setComposeError(r ? await errorOf(t, r) : t('support.conversation.draftError'))
       return
     }
     const d = (await r.json()) as { text: string }
@@ -210,45 +214,45 @@ export default function OwnerConversation({
     setCannedQ('')
   }
 
-  const linkTenant = (t: TenantOption) => void patch({ tenantId: t.id })
+  const linkTenant = (store: TenantOption) => void patch({ tenantId: store.id })
 
   if (!conv) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col">
         <div className="border-b border-border-default bg-surface-elevated p-2 lg:hidden">
           <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted">
-            <ArrowLeft className="w-4 h-4" /> Inbox
+            <ArrowLeft className="w-4 h-4" /> {t('support.inboxBack')}
           </button>
         </div>
         <p className={`m-auto p-6 text-sm ${loadError ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} role={loadError ? 'alert' : undefined}>
-          {loadError ?? 'Loading...'}
+          {loadError ?? tc('status.loading')}
         </p>
       </div>
     )
   }
 
-  const name = conv.ownerName || conv.contactName || conv.contactPhone || conv.contactEmail || 'Unknown contact'
-  const assignee = conv.assigneeId ? (conv.assigneeId === me ? 'You' : conv.assigneeName ?? 'Teammate') : 'Unassigned'
+  const name = conv.ownerName || conv.contactName || conv.contactPhone || conv.contactEmail || t('support.unknownContact')
+  const assignee = conv.assigneeId ? (conv.assigneeId === me ? t('support.you') : conv.assigneeName ?? t('support.teammate')) : t('support.unassigned')
   const members = PLATFORM_MEMBERS.filter(m => m.id !== me)
   const channelLine =
     conv.channel === 'whatsapp'
       ? conv.waWindowOpen
-        ? 'Replies go out by WhatsApp'
-        : "Outside WhatsApp's 24-hour window: the reply goes out as the approved support template"
+        ? t('support.conversation.waOpen')
+        : t('support.conversation.waClosed')
       : conv.channel === 'email'
-        ? 'Replies go out by email'
-        : 'Replies go out in the Help chat'
-  const contactLine = [conv.tenantId ? conv.tenantName ?? conv.tenantSlug ?? conv.tenantId : null, conv.contactPhone, conv.contactEmail ?? conv.ownerEmail, CHANNEL_LABEL[conv.channel]].filter(Boolean).join(' · ')
+        ? t('support.conversation.emailLine')
+        : t('support.conversation.chatLine')
+  const contactLine = [conv.tenantId ? conv.tenantName ?? conv.tenantSlug ?? conv.tenantId : null, conv.contactPhone, conv.contactEmail ?? conv.ownerEmail, channelText(t, conv.channel)].filter(Boolean).join(' · ')
   const shownCanned = (canned ?? []).filter(c => c.title.toLowerCase().includes(cannedQ.trim().toLowerCase()))
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-surface-secondary">
       <header className="shrink-0 space-y-2 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
         <div className="flex items-center gap-x-2">
-          <button type="button" onClick={onClose} aria-label="Back to inbox" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
+          <button type="button" onClick={onClose} aria-label={t('support.conversation.backToInbox')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label="Store info" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary">
+          <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={t('support.storeInfo')} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary">
             <WaAvatar name={name} colorKey={conv.ownerId ?? conv.id} size="sm" className="!h-9 !w-9" />
             <span className="min-w-0">
               <span title={name} className="block truncate text-sm font-semibold text-foreground">{name}</span>
@@ -262,7 +266,7 @@ export default function OwnerConversation({
               type="button"
               onClick={onToggleInfo}
               aria-pressed={infoOpen}
-              aria-label={infoOpen ? 'Hide store info' : 'Show store info'}
+              aria-label={infoOpen ? t('support.conversation.hideStoreInfo') : t('support.conversation.showStoreInfo')}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary"
             >
               <PanelRight className="h-4 w-4" />
@@ -271,16 +275,16 @@ export default function OwnerConversation({
         </div>
         {!conv.tenantId && (
           <div className="max-w-sm">
-            <p className="mb-1 text-[11px] text-foreground-muted">Not linked to a store. Link one:</p>
-            <TenantSearch onPick={linkTenant} placeholder="Link to a store" />
+            <p className="mb-1 text-[11px] text-foreground-muted">{t('support.conversation.notLinked')}</p>
+            <TenantSearch onPick={linkTenant} placeholder={t('support.conversation.linkPlaceholder')} />
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl<SupportStatus>
-            ariaLabel="Status"
+            ariaLabel={t('support.conversation.status')}
             value={conv.status}
             onChange={s => void patch({ status: s })}
-            options={SUPPORT_STATUSES.map(s => ({ value: s, label: STATUS_LABEL[s] }))}
+            options={SUPPORT_STATUSES.map(s => ({ value: s, label: statusText(t, s) }))}
           />
           <div className="relative">
             <button
@@ -290,14 +294,14 @@ export default function OwnerConversation({
               onClick={() => setAssignOpen(o => !o)}
               className="h-control inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground"
             >
-              Assignee: <span className="font-medium text-foreground">{assignee}</span> <ChevronDown className="w-3 h-3" />
+              {t.rich('support.conversation.assignee', { name: assignee, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })} <ChevronDown className="w-3 h-3" />
             </button>
             {assignOpen && (
               <ul role="menu" className="absolute z-20 left-0 mt-1 min-w-40 rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
                 {me && (
                   <li role="none">
                     <button type="button" role="menuitem" onClick={() => { setAssignOpen(false); void patch({ assigneeId: me }) }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-surface-secondary">
-                      Assign to me
+                      {t('support.conversation.assignToMe')}
                     </button>
                   </li>
                 )}
@@ -310,7 +314,7 @@ export default function OwnerConversation({
                 ))}
                 <li role="none">
                   <button type="button" role="menuitem" onClick={() => { setAssignOpen(false); void patch({ assigneeId: null }) }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-surface-secondary">
-                    Unassigned
+                    {t('support.unassigned')}
                   </button>
                 </li>
               </ul>
@@ -324,8 +328,8 @@ export default function OwnerConversation({
         )}
       </header>
 
-      <div ref={threadRef} aria-label="Messages" className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-3 sm:px-4">
-        {messages.length === 0 && <p className="py-8 text-center text-xs text-foreground-muted">No messages yet.</p>}
+      <div ref={threadRef} aria-label={t('support.conversation.messages')} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-3 sm:px-4">
+        {messages.length === 0 && <p className="py-8 text-center text-xs text-foreground-muted">{t('support.conversation.empty')}</p>}
         {messages.map(m => {
           if (m.sender === 'system') {
             return (
@@ -344,31 +348,31 @@ export default function OwnerConversation({
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-1.5 text-sm ${bubble}`}>
-                {note && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Internal note</p>}
+                {note && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('support.conversation.internalNote')}</p>}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 {m.attachments.length > 0 && (
                   <ul className="mt-1 space-y-0.5">
                     {m.attachments.map((a, i) => (
                       <li key={i} className="flex items-center gap-1 text-xs text-foreground-muted">
-                        <Paperclip className="w-3 h-3" /> {a.name ?? 'Attachment'}
+                        <Paperclip className="w-3 h-3" /> {a.name ?? t('support.conversation.attachment')}
                       </li>
                     ))}
                   </ul>
                 )}
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
-                  {mine && <span>{m.authorId && m.authorId === me ? 'You' : m.authorName ?? 'Team'}</span>}
-                  <span title={m.createdAt}>{timeLabel(m.createdAt)}</span>
-                  {m.aiDrafted && <Badge tone="blue">AI draft</Badge>}
-                  {mine && !note && m.status === 'sending' && <span>Sending...</span>}
-                  {mine && !note && m.status === 'sent' && <span>Sent</span>}
+                  {mine && <span>{m.authorId && m.authorId === me ? t('support.you') : m.authorName ?? t('support.conversation.team')}</span>}
+                  <span title={m.createdAt}>{f.date(m.createdAt, CLOCK)}</span>
+                  {m.aiDrafted && <Badge tone="blue">{t('support.conversation.aiDraft')}</Badge>}
+                  {mine && !note && m.status === 'sending' && <span>{t('support.conversation.sending')}</span>}
+                  {mine && !note && m.status === 'sent' && <span>{t('support.conversation.sent')}</span>}
                 </p>
                 {mine && !note && m.status === 'failed' && (
                   <div role="alert" className="mt-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-2 py-1.5 text-xs text-red-600 dark:text-red-400">
-                    <p className="font-medium">Couldn&apos;t send</p>
+                    <p className="font-medium">{t('support.conversation.couldNotSend')}</p>
                     {m.error && <p>{m.error}</p>}
                     {retryError[m.id] && <p>{retryError[m.id]}</p>}
                     <button type="button" onClick={() => retry(m)} className="mt-1 control-xs border border-red-500/40 hover:bg-red-500/10">
-                      Retry
+                      {t('support.conversation.retry')}
                     </button>
                   </div>
                 )}
@@ -381,15 +385,15 @@ export default function OwnerConversation({
       <footer className="shrink-0 space-y-2 border-t border-border-default bg-surface-elevated p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl<Mode>
-            ariaLabel="Message type"
+            ariaLabel={t('support.conversation.messageType')}
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'message', label: 'Reply' },
-              { value: 'note', label: 'Internal note' },
+              { value: 'message', label: t('support.conversation.reply') },
+              { value: 'note', label: t('support.conversation.internalNote') },
             ]}
           />
-          <p className="text-[11px] text-foreground-muted">{mode === 'note' ? 'Only the team sees notes.' : channelLine}</p>
+          <p className="text-[11px] text-foreground-muted">{mode === 'note' ? t('support.conversation.notesOnly') : channelLine}</p>
         </div>
         <div className="relative">
           {cannedOpen && (
@@ -399,13 +403,13 @@ export default function OwnerConversation({
                 value={cannedQ}
                 onChange={e => setCannedQ(e.target.value)}
                 onKeyDown={e => e.key === 'Escape' && setCannedOpen(false)}
-                aria-label="Filter canned replies"
-                placeholder="Filter canned replies"
+                aria-label={t('support.conversation.filterCanned')}
+                placeholder={t('support.conversation.filterCanned')}
                 className="w-full h-9 px-3 rounded-t-lg border-b border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none"
               />
               <ul className="max-h-56 overflow-y-auto">
-                {canned === null && <li className="px-3 py-2 text-xs text-foreground-muted">Loading...</li>}
-                {canned !== null && shownCanned.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">No canned replies.</li>}
+                {canned === null && <li className="px-3 py-2 text-xs text-foreground-muted">{tc('status.loading')}</li>}
+                {canned !== null && shownCanned.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.conversation.noCanned')}</li>}
                 {shownCanned.map(c => (
                   <li key={c.id}>
                     <button type="button" onClick={() => insert(c)} className="w-full text-left px-3 py-2 text-sm text-foreground hover:bg-surface-secondary">
@@ -417,11 +421,11 @@ export default function OwnerConversation({
             </div>
           )}
           <TextArea
-            aria-label={mode === 'note' ? 'Internal note' : 'Reply'}
+            aria-label={mode === 'note' ? t('support.conversation.internalNote') : t('support.conversation.reply')}
             value={text}
             maxLength={MAX_BODY}
             rows={3}
-            placeholder={mode === 'note' ? 'Write an internal note' : 'Write a reply'}
+            placeholder={mode === 'note' ? t('support.conversation.writeNote') : t('support.conversation.writeReply')}
             onChange={e => edit(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -437,19 +441,19 @@ export default function OwnerConversation({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <FormButton type="button" variant="secondary" className="whitespace-nowrap" pending={drafting} pendingLabel="Drafting..." onClick={draft}>
-            <Sparkles className="w-3.5 h-3.5 mr-1" /> AI draft
+          <FormButton type="button" variant="secondary" className="whitespace-nowrap" pending={drafting} pendingLabel={t('support.conversation.drafting')} onClick={draft}>
+            <Sparkles className="w-3.5 h-3.5 mr-1" /> {t('support.conversation.aiDraft')}
           </FormButton>
           <FormButton type="button" variant="secondary" className="whitespace-nowrap" aria-expanded={cannedOpen} onClick={toggleCanned}>
-            Canned replies
+            {t('support.cannedReplies')}
           </FormButton>
           {text.length > MAX_BODY - 400 && (
             <span className={`text-[11px] tabular-nums ${text.length >= MAX_BODY ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
               {text.length}/{MAX_BODY}
             </span>
           )}
-          <FormButton type="button" className="ml-auto whitespace-nowrap" pending={sending} pendingLabel="Sending..." disabled={!text.trim()} onClick={send}>
-            {mode === 'note' ? 'Add note' : 'Send'}
+          <FormButton type="button" className="ml-auto whitespace-nowrap" pending={sending} pendingLabel={t('support.conversation.sending')} disabled={!text.trim()} onClick={send}>
+            {mode === 'note' ? t('support.conversation.addNote') : t('support.conversation.send')}
           </FormButton>
         </div>
       </footer>

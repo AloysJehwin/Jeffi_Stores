@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import {
   AttentionList,
@@ -149,11 +150,12 @@ export function Bars<T>({
   label: (r: T) => string
   format: (v: number) => string
 }) {
+  const t = useTranslations('admin.commerce')
   const max = Math.max(0, ...rows.map(value))
   if (!rows.length) return null
   return (
     <div>
-      <div className="flex items-end gap-px h-40" role="img" aria-label="Chart">
+      <div className="flex items-end gap-px h-40" role="img" aria-label={t('products.overview.chart')}>
         {rows.map((r, i) => {
           const v = value(r)
           return (

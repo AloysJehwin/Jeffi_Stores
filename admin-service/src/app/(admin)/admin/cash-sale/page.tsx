@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { verifyToken } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
@@ -10,7 +11,8 @@ import { getStoreIdentity } from '@/lib/catalog/site-controls'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
-  return { title: `Cash Sale — ${name} Admin` }
+  const t = await getTranslations('admin.commerce')
+  return { title: t('cashSale.metaTitle', { name }) }
 }
 
 export default async function CashSalePage() {

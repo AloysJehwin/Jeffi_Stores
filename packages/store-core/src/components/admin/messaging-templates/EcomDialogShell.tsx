@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 // Ecom-themed modal shell. Mirrors PlayDialog's chrome (cream panel, terracotta accents,
@@ -76,6 +77,7 @@ export default function EcomDialogShell({
   footer,
   children,
 }: EcomDialogShellProps) {
+  const t = useTranslations('admin.customers')
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useScrollLock(open)
@@ -112,7 +114,7 @@ export default function EcomDialogShell({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('templates.dialog.close')}
             className="org-square -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#c46a46]/40"
           >
             <X className="h-4 w-4" />

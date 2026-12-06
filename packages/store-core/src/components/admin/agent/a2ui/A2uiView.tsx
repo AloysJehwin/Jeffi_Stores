@@ -2,6 +2,7 @@
 
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { A2uiSurface } from '@a2ui/react'
 import { MessageProcessor, STRICT_VALIDATION } from '@a2ui/web_core/processing'
 import { useProductPreview } from '@/components/admin/product-preview/ProductPreview'
@@ -26,15 +27,13 @@ export interface A2uiViewProps {
 
 const PRODUCT = /^\/admin\/products\/([0-9a-f]{8}-[0-9a-f-]{27})(?:\/view)?$/i
 
-const unshown = <p className="text-xs text-foreground-muted">This part of the reply could not be shown.</p>
-
-class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+class Guard extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
   render() {
-    return this.state.failed ? unshown : this.props.children
+    return this.state.failed ? this.props.fallback : this.props.children
   }
 }
 
@@ -47,6 +46,7 @@ interface Drawn {
 
 export default function A2uiView({ messages, decides, onIntent, locked }: A2uiViewProps) {
   const router = useRouter()
+  const t = useTranslations('admin.core')
   const preview = useProductPreview()
   const [view, setView] = useState<{ surface: any; generation: number } | null>(null)
   const [failed, setFailed] = useState(false)
@@ -94,11 +94,12 @@ export default function A2uiView({ messages, decides, onIntent, locked }: A2uiVi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature])
 
+  const unshown = <p className="text-xs text-foreground-muted">{t('agent.a2ui.unshown')}</p>
   if (failed) return unshown
   if (!view?.surface) return null
   return (
     <div className="min-w-0 text-xs" data-a2ui={view.surface.id}>
-      <Guard key={view.generation}>
+      <Guard key={view.generation} fallback={unshown}>
         <Locked.Provider value={!!locked || answered}>
           <A2uiSurface surface={view.surface} />
         </Locked.Provider>

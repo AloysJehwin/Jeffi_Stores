@@ -75,8 +75,8 @@ describe('applyChoices', () => {
 
   it('a template needs a pick or a leave; an agent can be created only when the library has it', () => {
     const cod = getWorkflowTemplate('cod-confirm')!.file
-    expect(applyChoices(cod, {}, maps([]), []).unresolved).toEqual([{ kind: 'whatsapp_template', name: 'order/confirmed' }])
-    expect(applyChoices(cod, { 'whatsapp_template:order/confirmed': { use: 'order_confirmed' } }, maps([]), []).graph.nodes.find(n => n.id === 'ask')!.config.template).toBe('order_confirmed')
+    expect(applyChoices(cod, {}, maps([]), []).unresolved).toEqual([{ kind: 'whatsapp_template', name: 'order/cod_confirm' }])
+    expect(applyChoices(cod, { 'whatsapp_template:order/cod_confirm': { use: 'order_confirmed' } }, maps([]), []).graph.nodes.find(n => n.id === 'ask')!.config.template).toBe('order_confirmed')
     const call = getWorkflowTemplate('showcase-call')!.file
     expect(applyChoices(call, { 'agent:showcase-offer': { create: true } }, maps([]), [], new Set(['showcase-offer'])).unresolved).toEqual([])
     expect(applyChoices(call, { 'agent:showcase-offer': { create: true } }, maps([]), [], new Set()).unresolved).toHaveLength(1)
@@ -103,7 +103,8 @@ describe('createFromTemplate', () => {
     const out = await createFromTemplate({ key: 'lead-qualification-team', name: 'My team' }, actor)
     const [input, who, event] = h.insert.mock.calls[0]
     expect(input.name).toBe('My team')
-    expect(input.audience).toBe('lead')
+    expect(input).not.toHaveProperty('audience')
+    expect(input.graph.nodes.find((n: { type: string }) => n.type === 'trigger.manual').config.inputs.map((i: { name: string }) => i.name)).toEqual(['business_name', 'phone'])
     expect(input.graph.nodes.find((n: { type: string }) => n.type === 'agent.team').config.agents).toEqual(['lead-qualifier', 'callback-booking'])
     expect(who).toBe(actor)
     expect(event).toEqual({ template: 'lead-qualification-team' })
@@ -121,6 +122,17 @@ describe('createFromTemplate', () => {
     expect(arg).toMatchObject({ tenantId: null, program: 'program-lead', actor })
     expect(arg.content).toContain('name: showcase-offer')
     expect(h.insert.mock.calls[0][0].graph.nodes.find((n: { id: string }) => n.id === 'call').config.skillId).toBe('created-1')
+  })
+
+  it('keeps the trigger inputs and the call parameters of the Showcase call, and passes no audience', async () => {
+    installation(['showcase-offer'])
+    await createFromTemplate({ key: 'showcase-call' }, actor)
+    const [input] = h.insert.mock.calls[0]
+    expect(input).not.toHaveProperty('audience')
+    expect(input.name).toBe('Showcase reach on call')
+    const nodes = input.graph.nodes as { id: string; type: string; config: Record<string, any> }[]
+    expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(11)
+    expect(nodes.find(n => n.id === 'call')!.config).toMatchObject({ to: '{{input.phone}}', skillId: 'id-showcase-offer', context: {} })
   })
 
   it('a left requirement still creates the draft, with its step marked', async () => {

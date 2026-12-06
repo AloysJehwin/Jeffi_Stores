@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import {
   getTenantBilling,
@@ -46,6 +47,7 @@ export default async function TenantObjectPage({ params, searchParams }: { param
   const [{ id }, sp] = await Promise.all([params, searchParams])
   const d = await loadTenantDetail(id)
   const { t } = d
+  const tr = await getTranslations('controller.console')
   const tab: TenantTab = isTenantTab(sp.tab) ? sp.tab : 'overview'
 
   // API workspaces (Messaging/Documents only) have no store infrastructure to show or manage.
@@ -57,13 +59,13 @@ export default async function TenantObjectPage({ params, searchParams }: { param
 
   return (
     <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0">
-      <TenantObjectHeader d={d} back={{ href: '/tenants', label: 'Stores' }} section="store" />
+      <TenantObjectHeader d={d} back={{ href: '/tenants', label: tr('tenantDetail.back') }} section="store" />
 
       <TenantTabNav
         tenantId={t.id}
         active={tab}
         hidden={hiddenTabs}
-        badges={{ kyc: kycDot(d.kycPending, d.isStore ? await complianceAttention(id).catch(() => null) : null) }}
+        badges={{ kyc: kycDot(d.kycPending, d.isStore ? await complianceAttention(id).catch(() => null) : null, tr('tenantDetail.licenceNeedsOwner')) }}
       />
 
       <div className="min-w-0">
@@ -159,8 +161,8 @@ async function shipmentData(id: string): Promise<ShipmentRow[]> {
 }
 
 // The KYC tab's dot: red when a licence is rejected or expired, yellow while the KYC, a service or a licence waits on Jeffi.
-function kycDot(kycPending: boolean, licences: 'action' | 'review' | null) {
-  if (licences === 'action') return <span title="A licence needs the owner" className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block align-middle" />
+function kycDot(kycPending: boolean, licences: 'action' | 'review' | null, actionTitle: string) {
+  if (licences === 'action') return <span title={actionTitle} className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block align-middle" />
   if (kycPending || licences === 'review') return <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block align-middle" />
   return null
 }

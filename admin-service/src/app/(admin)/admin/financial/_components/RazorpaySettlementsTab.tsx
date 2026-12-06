@@ -3,6 +3,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { Fragment, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
@@ -14,21 +16,33 @@ import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { badgeCls, useActionToast } from '@/components/admin/kit'
 import type { AwaitingRow, AwaitingSettlement, SettlementDetail, SettlementLine, SettlementOverview, SettlementRow } from '@/lib/payments/rzp-settlement-report'
 import { FinancePeriodBar, useFinancePeriod } from './finance'
-import { tableWrapCls, theadCls, thCls, thRight } from './shared'
+import { tableWrapCls, theadCls, thCls, thRight, type T } from './shared'
 import RazorpayAccountCard from '@/components/admin/RazorpayAccountCard'
 
-const fmtDate = (v: string | null) =>
-  v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '-'
-const fmtTime = (v: string | null) =>
-  v ? new Date(v).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : '-'
+function useDates() {
+  const f = createFormatters(useLocale())
+  return {
+    fmtDate: (v: string | null) => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-'),
+    fmtTime: (v: string | null) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) || '-' : '-'),
+  }
+}
 
-const TYPE_LABEL: Record<string, string> = { payment: 'Payment', refund: 'Refund', transfer: 'Transfer to store', adjustment: 'Adjustment', dispute: 'Dispute', reversal: 'Reversal' }
+const typeLabels = (t: T): Record<string, string> => ({
+  payment: t('financial.col.payment'),
+  refund: t('financial.rzp.type.refund'),
+  transfer: t('financial.rzp.type.transfer'),
+  adjustment: t('financial.rzp.type.adjustment'),
+  dispute: t('financial.rzp.type.dispute'),
+  reversal: t('financial.rzp.type.reversal'),
+})
 
 export function RazorpaySettlementsTab() {
   return <Settlements />
 }
 
 function Settlements() {
+  const t = useTranslations('admin.commerce')
+  const { fmtTime } = useDates()
   const { range } = useFinancePeriod()
   const canWrite = useCanWrite('financial:write')
   const toast = useActionToast()
@@ -41,9 +55,9 @@ function Settlements() {
     const res = await fetch('/api/admin/financial/razorpay-settlements/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
     const j = await res.json().catch(() => ({}))
     setSyncing(false)
-    if (!res.ok) return toast.error(j.error || 'Could not sync settlements.')
-    if (j.status === 'error') toast.error(j.errors?.[0]?.message || 'Razorpay did not answer.')
-    else toast.success(`Synced ${count(j.counts?.settlements ?? 0)} settlement(s), ${count(j.counts?.lines ?? 0)} line(s).`)
+    if (!res.ok) return toast.error(j.error || t('financial.rzp.syncFailed'))
+    if (j.status === 'error') toast.error(j.errors?.[0]?.message || t('financial.rzp.noAnswer'))
+    else toast.success(t('financial.rzp.synced', { settlements: count(j.counts?.settlements ?? 0), lines: count(j.counts?.lines ?? 0) }))
     overview.reload()
     awaiting.reload()
   }
@@ -58,7 +72,7 @@ function Settlements() {
       className="control-md border border-border-default bg-surface-elevated text-foreground font-medium hover:bg-surface-secondary disabled:opacity-50"
     >
       <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
-      {busy ? 'Syncing…' : 'Sync now'}
+      {busy ? t('financial.rzp.syncing') : t('financial.rzp.syncNow')}
     </button>
   ) : null
 
@@ -70,48 +84,49 @@ function Settlements() {
         <div className="flex items-center gap-3">
           {d && (
             <span className="text-xs text-foreground-muted">
-              {d.sync.last_at ? `Last synced ${fmtTime(d.sync.last_at)}` : 'Not synced yet'}
-              {d.sync.last_status === 'error' || d.sync.last_status === 'partial' ? ' · with errors' : ''}
+              {d.sync.last_at ? t('financial.rzp.lastSynced', { time: fmtTime(d.sync.last_at) }) : t('financial.rzp.notSynced')}
+              {d.sync.last_status === 'error' || d.sync.last_status === 'partial' ? ` · ${t('financial.rzp.withErrors')}` : ''}
             </span>
           )}
           {syncBtn}
         </div>
       </div>
       {overview.error && <Banner ok={false}>{overview.error}</Banner>}
-      {d?.sync.last_error && d.sync.last_status !== 'success' && <Banner ok={false}>Last sync: {d.sync.last_error}</Banner>}
+      {d?.sync.last_error && d.sync.last_status !== 'success' && <Banner ok={false}>{t('financial.rzp.lastSync', { error: d.sync.last_error })}</Banner>}
       {overview.loading && !d ? <RazorpaySettlementsTabSkeleton /> : d && <Body d={d} awaiting={awaiting.data} />}
     </div>
   )
 }
 
 function Body({ d, awaiting }: { d: SettlementOverview; awaiting: AwaitingSettlement | null }) {
-  const t = d.totals
+  const t = useTranslations('admin.commerce')
+  const totals = d.totals
   const flagship = d.account === 'platform'
   const othersAwaiting = awaiting?.stores.reduce((a, s) => a + s.amount, 0) ?? 0
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Settled to bank" value={money(t.settled)} sub={`${count(t.count)} settlements`} highlight />
-        <Kpi label="Razorpay fees + GST" value={money(t.fees)} sub={`incl. ${money(t.tax)} GST`} />
-        <Kpi label="Awaiting settlement" value={money(awaiting?.total ?? 0)} sub={`${count(awaiting?.count ?? 0)} payments`} />
-        {flagship && <Kpi label="Transferred to stores" value={money(t.to_stores)} sub="Route transfers in these settlements" />}
+        <Kpi label={t('financial.kpi.settledToBank')} value={money(totals.settled)} sub={t('financial.counts.settlements', { count: count(totals.count) })} highlight />
+        <Kpi label={t('financial.kpi.rzpFees')} value={money(totals.fees)} sub={t('financial.rzp.inclGst', { amount: money(totals.tax) })} />
+        <Kpi label={t('financial.kpi.awaitingSettlement')} value={money(awaiting?.total ?? 0)} sub={t('financial.counts.payments', { count: count(awaiting?.count ?? 0) })} />
+        {flagship && <Kpi label={t('financial.rzp.transferredToStores')} value={money(totals.to_stores)} sub={t('financial.rzp.routeTransfers')} />}
       </KpiGrid>
 
-      <Section title="Settlements">
+      <Section title={t('financial.section.settlements')}>
         {d.settlements.length ? (
           <SettlementsTable rows={d.settlements} />
         ) : (
           <p className="text-sm text-foreground-muted text-center py-8">
-            {d.sync.last_at ? 'No settlements in this period.' : 'Press Sync now to read your settlements from Razorpay.'}
+            {d.sync.last_at ? t('financial.rzp.noSettlements') : t('financial.rzp.pressSync')}
           </p>
         )}
       </Section>
 
-      <Section title="Awaiting settlement">
+      <Section title={t('financial.section.awaitingSettlement')}>
         <AwaitingTable rows={awaiting?.rows ?? []} />
         {flagship && awaiting && awaiting.stores.length > 0 && (
           <div className="mt-4 space-y-2">
-            <p className="text-xs font-semibold text-foreground">Other stores&apos; sales on the platform account · {money(othersAwaiting)}</p>
+            <p className="text-xs font-semibold text-foreground">{t('financial.rzp.otherStores', { amount: money(othersAwaiting) })}</p>
             <div className="flex flex-wrap gap-2">
               {awaiting.stores.map(s => (
                 <span key={s.slug} className="rounded-md border border-border-default px-2.5 py-1 text-xs text-foreground-secondary">
@@ -127,6 +142,8 @@ function Body({ d, awaiting }: { d: SettlementOverview; awaiting: AwaitingSettle
 }
 
 function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
+  const t = useTranslations('admin.commerce')
+  const { fmtDate } = useDates()
   const [open, setOpen] = useState<string | null>(null)
   const paged = usePagedRows(rows)
   const phone = useIsMobile()
@@ -146,9 +163,9 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
                 </span>
                 <span className="block font-mono text-xs [overflow-wrap:anywhere]">{r.id}</span>
                 <span className="block text-xs text-foreground-muted [overflow-wrap:anywhere]">
-                  UTR {r.utr || '-'} · fees + GST {money(r.fees)} · lines {count(r.item_count)}
+                  {t('financial.rzp.mobileLine', { utr: r.utr || '-', fees: money(r.fees), lines: count(r.item_count) })}
                 </span>
-                {r.mismatch && <span className={badgeCls('amber')}>doesn&apos;t add up</span>}
+                {r.mismatch && <span className={badgeCls('amber')}>{t('financial.rzp.mismatch')}</span>}
               </button>
               {open === r.id && (
                 <div className="border-t border-border-default p-3">
@@ -158,7 +175,7 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
             </div>
           ))}
         </div>
-        <Pager control={paged.pager} noun="settlements" />
+        <Pager control={paged.pager} noun={t('financial.nouns.settlements')} />
       </>
     )
   }
@@ -169,12 +186,12 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
         <thead className={theadCls}>
           <tr>
             <th className={thCls} />
-            <th className={thCls}>Settled</th>
-            <th className={thCls}>Settlement</th>
-            <th className={thCls}>UTR</th>
-            <th className={thRight}>To bank</th>
-            <th className={thRight}>Fees + GST</th>
-            <th className={thRight}>Lines</th>
+            <th className={thCls}>{t('financial.col.settled')}</th>
+            <th className={thCls}>{t('financial.col.settlement')}</th>
+            <th className={thCls}>{t('financial.col.utr')}</th>
+            <th className={thRight}>{t('financial.col.toBank')}</th>
+            <th className={thRight}>{t('financial.col.feesGst')}</th>
+            <th className={thRight}>{t('financial.col.lines')}</th>
           </tr>
         </thead>
         <tbody>
@@ -189,7 +206,7 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
                 <td className="px-4 py-2.5 text-right tabular-nums">{money(r.fees)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
                   {count(r.item_count)}
-                  {r.mismatch && <span className={`${badgeCls('amber')} ml-2`} title={`Lines add up to ${money(r.lines_net)}`}>doesn&apos;t add up</span>}
+                  {r.mismatch && <span className={`${badgeCls('amber')} ml-2`} title={t('financial.rzp.linesAddUpTo', { amount: money(r.lines_net) })}>{t('financial.rzp.mismatch')}</span>}
                 </td>
               </tr>
               {open === r.id && (
@@ -204,22 +221,25 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
         </tbody>
       </table>
     </div>
-    <Pager control={paged.pager} noun="settlements" />
+    <Pager control={paged.pager} noun={t('financial.nouns.settlements')} />
     </>
   )
 }
 
 function SettlementLines({ id }: { id: string }) {
+  const t = useTranslations('admin.commerce')
+  const { fmtDate } = useDates()
   const { data, error, loading } = useOverviewData<SettlementDetail>(`/api/admin/financial/razorpay-settlements/${encodeURIComponent(id)}`)
   if (loading) return <SettlementLinesSkeleton />
-  if (error || !data) return <p className="text-xs text-red-600">{error || 'Could not load the lines.'}</p>
-  if (!data.groups.length) return <p className="text-xs text-foreground-muted">Razorpay sent no lines for this settlement yet. Sync again later.</p>
+  if (error || !data) return <p className="text-xs text-red-600">{error || t('financial.rzp.loadFailed')}</p>
+  if (!data.groups.length) return <p className="text-xs text-foreground-muted">{t('financial.rzp.noLines')}</p>
   const s = data.settlement
+  const cols = lineCols(t, fmtDate)
   return (
     <div className="space-y-4">
       {s.mismatch && (
         <Banner ok={false}>
-          The lines add up to {money(s.lines_net)}, but {money(s.amount)} reached the bank. Some lines may not be synced yet.
+          {t('financial.rzp.linesMismatch', { lines: money(s.lines_net), amount: money(s.amount) })}
         </Banner>
       )}
       {data.groups.map(g => (
@@ -227,21 +247,22 @@ function SettlementLines({ id }: { id: string }) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs font-semibold text-foreground">{g.label}</span>
             <span className="text-xs text-foreground-muted tabular-nums">
-              {count(g.lines.length)} lines · net {money(g.net)}
-              {g.fees ? ` · fees ${money(g.fees)}` : ''}
+              {g.fees
+                ? t('financial.rzp.groupLineFees', { count: count(g.lines.length), net: money(g.net), fees: money(g.fees) })
+                : t('financial.rzp.groupLine', { count: count(g.lines.length), net: money(g.net) })}
             </span>
           </div>
-          <Table rows={g.lines} cols={LINE_COLS} rowKey={l => l.entity_id} />
+          <Table rows={g.lines} cols={cols} rowKey={l => l.entity_id} />
         </div>
       ))}
     </div>
   )
 }
 
-const LINE_COLS: Col<SettlementLine>[] = [
+const lineCols = (t: T, fmtDate: (v: string | null) => string): Col<SettlementLine>[] => [
   {
     key: 'what',
-    label: 'For',
+    label: t('financial.rzp.for'),
     render: l =>
       l.order_id ? (
         <Link href={`/admin/orders/${l.order_id}/view`} className="text-accent-500 hover:underline font-mono text-xs">
@@ -253,29 +274,31 @@ const LINE_COLS: Col<SettlementLine>[] = [
         <span className="text-xs text-foreground-muted">{l.description || '-'}</span>
       ),
   },
-  { key: 'type', label: 'Type', render: l => TYPE_LABEL[l.type] ?? l.type },
-  { key: 'id', label: 'Razorpay id', render: l => <span className="font-mono text-xs">{l.entity_id}</span> },
-  { key: 'amount', label: 'Amount', num: true, sort: l => l.amount, render: l => money(l.amount) },
-  { key: 'fee', label: 'Fee + GST', num: true, render: l => (l.fee ? money(l.fee) : '-') },
-  { key: 'net', label: 'Net', num: true, sort: l => l.credit - l.debit, render: l => money(l.credit - l.debit) },
-  { key: 'at', label: 'Paid', render: l => fmtDate(l.entity_created_at) },
+  { key: 'type', label: t('financial.col.type'), render: l => typeLabels(t)[l.type] ?? l.type },
+  { key: 'id', label: t('financial.col.razorpayId'), render: l => <span className="font-mono text-xs">{l.entity_id}</span> },
+  { key: 'amount', label: t('financial.col.amount'), num: true, sort: l => l.amount, render: l => money(l.amount) },
+  { key: 'fee', label: t('financial.col.feeGst'), num: true, render: l => (l.fee ? money(l.fee) : '-') },
+  { key: 'net', label: t('financial.col.net'), num: true, sort: l => l.credit - l.debit, render: l => money(l.credit - l.debit) },
+  { key: 'at', label: t('financial.col.paid'), render: l => fmtDate(l.entity_created_at) },
 ]
 
 function AwaitingTable({ rows }: { rows: AwaitingRow[] }) {
+  const t = useTranslations('admin.commerce')
+  const { fmtDate, fmtTime } = useDates()
   const cols: Col<AwaitingRow>[] = [
     {
       key: 'order',
-      label: 'Order',
+      label: t('financial.col.order'),
       render: r => (
         <Link href={`/admin/orders/${r.order_id}/view`} className="text-accent-500 hover:underline font-mono text-xs">
           #{r.order_number}
         </Link>
       ),
     },
-    { key: 'payment', label: 'Payment', render: r => <span className="font-mono text-xs">{r.payment_id}</span> },
-    { key: 'amount', label: 'Amount', num: true, sort: r => r.amount, render: r => money(r.amount) },
-    { key: 'captured', label: 'Paid', sort: r => r.captured_at, render: r => fmtTime(r.captured_at) },
-    { key: 'expected', label: 'Expected by', sort: r => r.estimated_at, render: r => fmtDate(r.estimated_at) },
+    { key: 'payment', label: t('financial.col.payment'), render: r => <span className="font-mono text-xs">{r.payment_id}</span> },
+    { key: 'amount', label: t('financial.col.amount'), num: true, sort: r => r.amount, render: r => money(r.amount) },
+    { key: 'captured', label: t('financial.col.paid'), sort: r => r.captured_at, render: r => fmtTime(r.captured_at) },
+    { key: 'expected', label: t('financial.col.expectedBy'), sort: r => r.estimated_at, render: r => fmtDate(r.estimated_at) },
   ]
-  return <Table rows={rows} cols={cols} rowKey={r => r.payment_id} empty="Every payment from the last 30 days has settled." />
+  return <Table rows={rows} cols={cols} rowKey={r => r.payment_id} empty={t('financial.rzp.everySettled')} />
 }

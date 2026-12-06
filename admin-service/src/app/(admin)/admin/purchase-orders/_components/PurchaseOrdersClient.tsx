@@ -3,6 +3,7 @@
 import type React from 'react'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { PO_ALIASES, PO_FIELDS } from '@jeffi/list-filters/fields'
@@ -20,13 +21,8 @@ type Tab = 'overview' | 'orders' | 'drafts'
 // The list's own params (from / to is also the Overview period, so it never picks the tab).
 const LIST_KEYS = listParamNames(PO_FIELDS, { aliases: PO_ALIASES }).filter(k => k !== 'from' && k !== 'to')
 
-const TABS: { id: Tab; label: React.ReactNode }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'orders', label: 'Purchase orders' },
-  { id: 'drafts', label: <DraftsTabLabel type="po_new,purchase_order,po_receive" /> },
-]
-
 export default function PurchaseOrdersClient() {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
   const po = sp.get('po') || undefined
@@ -36,14 +32,20 @@ export default function PurchaseOrdersClient() {
     sp.get('tab') === 'drafts' ? 'drafts' : sp.get('tab') === 'orders' || (listy && !sp.get('tab')) ? 'orders' : 'overview'
 
   // Switching tabs keeps the filters (and the period).
-  const go = (t: Tab) =>
-    router.push(ap(tabHref('/admin/purchase-orders', t, sp, PO_FIELDS, { aliases: PO_ALIASES })), { scroll: false })
+  const go = (next: Tab) =>
+    router.push(ap(tabHref('/admin/purchase-orders', next, sp, PO_FIELDS, { aliases: PO_ALIASES })), { scroll: false })
+
+  const tabs: { id: Tab; label: React.ReactNode }[] = [
+    { id: 'overview', label: t('purchaseOrders.tabs.overview') },
+    { id: 'orders', label: t('purchaseOrders.tabs.orders') },
+    { id: 'drafts', label: <DraftsTabLabel type="po_new,purchase_order,po_receive" /> },
+  ]
 
   return (
     <TabActionsHost>
       <div className="space-y-5">
         <Tabs
-          tabs={TABS}
+          tabs={tabs}
           value={tab}
           onChange={go}
           actions={
@@ -51,7 +53,7 @@ export default function PurchaseOrdersClient() {
               <TabAction
                 href={ap('/admin/purchase-orders/new')}
                 icon={<Plus className="w-4 h-4" />}
-                label="New purchase order"
+                label={t('purchaseOrders.newOrder')}
               />
             </RequireWrite>
           }

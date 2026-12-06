@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { verifyToken } from '@/lib/auth/jwt'
 import SupplierDetailClient from '../SupplierDetailClient'
 import { ap } from '@/lib/shared/admin-path'
@@ -16,6 +17,7 @@ export const dynamic = 'force-dynamic'
 export default async function SupplierViewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const host = await getHost()
+  const t = await getTranslations('admin.commerce')
   const cookieStore = await cookies()
   const token = cookieStore.get(await adminCookieName())
   if (!token) redirect(ap('/admin/login', host))
@@ -36,7 +38,7 @@ export default async function SupplierViewPage({ params }: { params: Promise<{ i
       draftCount={drafts.length}
       myDraft={drafts.some(d => d.authorId === me)}
       startDraftAction={start}
-      draftsNotice={drafts.length > 0 && <EntityDrafts drafts={drafts} start={start} back="/admin/suppliers?tab=suppliers&active=true" me={me} noun="supplier" />}
+      draftsNotice={drafts.length > 0 && <EntityDrafts drafts={drafts} start={start} back="/admin/suppliers?tab=suppliers&active=true" me={me} noun={t('suppliers.drafts.entity')} />}
     />
   )
 }

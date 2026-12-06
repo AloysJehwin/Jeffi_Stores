@@ -38,13 +38,15 @@ export function logMessage(params: {
   provider?: string | null
   price?: number | null
   deliveryStatus?: string | null
+  /** The language the message went out in; null when typed by a person or not known. */
+  locale?: string | null
 }): void {
   // OTP messages are logged for the audit trail, but with the code redacted so
   // the secret never lands in the DB.
   const body = params.kind === 'otp' ? redactOtpBody(params.body) : params.body
   query(
-    `INSERT INTO message_logs (channel, direction, to_number, from_number, body, kind, status, error, provider_sid, user_id, entity_type, entity_id, provider, price, delivery_status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+    `INSERT INTO message_logs (channel, direction, to_number, from_number, body, kind, status, error, provider_sid, user_id, entity_type, entity_id, provider, price, delivery_status, locale)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
     [
       params.channel,
       params.direction ?? 'outbound',
@@ -61,6 +63,7 @@ export function logMessage(params: {
       params.provider ?? null,
       params.price ?? null,
       params.deliveryStatus ?? null,
+      params.locale ?? null,
     ]
   ).catch(() => {})
 }

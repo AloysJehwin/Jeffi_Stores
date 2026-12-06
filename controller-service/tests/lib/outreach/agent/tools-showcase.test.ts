@@ -45,7 +45,7 @@ describe('startPreview off a call', () => {
     h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'https://site-x/preview?t=abc' })
     h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
     const r = await startPreview.run(ctx(), { business_name: 'Ravi Stores' })
-    expect(h.send).toHaveBeenCalledWith('k1', { template: 'preview_ready', url: 'https://site-x/preview?t=abc', actor: 'outreach:agent', callId: null })
+    expect(h.send).toHaveBeenCalledWith('k1', { template: 'preview_ready', url: 'https://site-x/preview?t=abc', language: 'en', actor: 'outreach:agent', callId: null })
     expect(r).toMatchObject({ ok: true, say: LINES.en.previewSent, data: { sent: true, kind: 'preview', mode: 'captured' } })
     expect(JSON.stringify(r.data)).not.toContain('t=abc')
     expect(h.transition.mock.calls.map(c => c[1])).toEqual(['preview_sent'])

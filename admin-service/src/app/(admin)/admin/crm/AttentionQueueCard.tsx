@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import CollapsibleSection from '@/components/admin/CollapsibleSection'
 import type { AttentionItem, AttentionSeverity } from '@/lib/shared/crm-insights-shared'
@@ -12,10 +13,11 @@ const DOT: Record<AttentionSeverity, string> = {
 }
 
 export default function AttentionQueueCard({ items }: { items: AttentionItem[] }) {
+  const t = useTranslations('admin.customers')
   return (
-    <CollapsibleSection title="Needs Attention" count={items.length} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+    <CollapsibleSection title={t('crm.attention.title')} count={items.length} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       {items.length === 0 ? (
-        <p className="text-sm text-foreground-muted">Nothing needs attention right now.</p>
+        <p className="text-sm text-foreground-muted">{t('crm.attention.empty')}</p>
       ) : (
         <div className="divide-y divide-border-default">
           {items.map((it, i) => (

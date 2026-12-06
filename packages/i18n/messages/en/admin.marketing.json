@@ -1,0 +1,4142 @@
+{
+  "traffic": {
+    "title": "Traffic",
+    "description": "Visitors, where they come from and what they do",
+    "live": "Live: the last 30 minutes of visits and the last hour of orders.",
+    "noSessionsYet": "No sessions yet",
+    "emptySessionsOrders": "No tracked sessions or online orders in this period yet.",
+    "tabs": {
+      "overview": "Overview",
+      "acquisition": "Acquisition",
+      "behaviour": "Behaviour",
+      "funnel": "Funnel",
+      "products": "Products",
+      "search": "Search",
+      "audience": "Audience",
+      "realtime": "Real-time"
+    },
+    "insights": {
+      "title": "Store traffic",
+      "subject": "Page views and sessions",
+      "unit": "visits",
+      "noun": "page views and sessions",
+      "empty": "No visits in this range.",
+      "allPages": "All pages",
+      "productPages": "Product pages",
+      "byWeekday": "Visits by weekday",
+      "viewsVsSessions": "Page views vs sessions · weekly"
+    },
+    "columns": {
+      "sessions": "Sessions",
+      "views": "Views",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "conversion": "Conversion",
+      "channel": "Channel",
+      "product": "Product",
+      "cart": "Cart",
+      "checkout": "Checkout",
+      "ordered": "Ordered",
+      "paid": "Paid",
+      "device": "Device",
+      "source": "Source",
+      "page": "Page",
+      "entries": "Entries",
+      "exits": "Exits",
+      "exitRate": "Exit rate",
+      "landingPage": "Landing page",
+      "bounce": "Bounce",
+      "revenueTracked": "Revenue (tracked)",
+      "newVisitors": "New visitors",
+      "ordersTracked": "Orders (tracked)",
+      "revenuePerSession": "Rev / session",
+      "sourceMedium": "Source / medium",
+      "campaign": "Campaign",
+      "referrer": "Referrer",
+      "viewers": "Viewers",
+      "cartAdds": "Cart adds",
+      "units": "Units",
+      "viewToCart": "View to cart",
+      "cartToOrder": "Cart to order",
+      "viewToOrder": "View to order",
+      "term": "Term",
+      "searches": "Searches",
+      "searchers": "Searchers",
+      "avgResults": "Avg results",
+      "zeroResult": "Zero-result",
+      "clicked": "Clicked",
+      "lastSearched": "Last searched",
+      "customer": "Customer",
+      "items": "Items",
+      "value": "Value",
+      "lastAdded": "Last added",
+      "browser": "Browser",
+      "operatingSystem": "Operating system",
+      "share": "Share",
+      "currentPage": "Current page",
+      "pages": "Pages",
+      "lastSeen": "Last seen",
+      "order": "Order",
+      "total": "Total",
+      "status": "Status",
+      "placed": "Placed"
+    },
+    "sections": {
+      "byChannel": "By channel",
+      "drillDown": "Drill down",
+      "topPages": "Top pages",
+      "landingPages": "Landing pages",
+      "viewsByPageType": "Views by page type",
+      "sessionDepth": "Session depth (pages per session)",
+      "heatmap": "Page views by weekday and hour (IST)",
+      "funnel": "Funnel",
+      "byDevice": "By device",
+      "abandonedCarts": "Abandoned carts",
+      "opportunities": "Opportunities: viewed, rarely bought",
+      "promote": "Promote: converts well, few views",
+      "wishlisted": "Most wishlisted",
+      "backInStock": "Back-in-stock requests waiting",
+      "allProducts": "All products",
+      "topTerms": "Top search terms",
+      "zeroTerms": "Zero-result terms: catalogue gaps",
+      "noEngagement": "Results shown, nothing clicked or bought",
+      "newReturning": "New vs returning",
+      "loggedIn": "Signed in vs guest",
+      "topStates": "Top states (from orders)",
+      "topCities": "Top cities (from orders)",
+      "pageViewsPerMinute": "Page views per minute",
+      "pagesBeingViewed": "Pages being viewed",
+      "cameFrom": "Where they came from",
+      "activeSessions": "Active sessions",
+      "ordersLastHour": "Orders in the last hour",
+      "topSources": "Top sources",
+      "topLanding": "Top landing pages",
+      "topProducts": "Top products viewed",
+      "sessionsOrdersByDay": "Sessions and orders by day",
+      "sessionsOrdersByWeek": "Sessions and orders by week",
+      "paidOrganicByDay": "Paid vs organic sessions by day",
+      "paidOrganicByWeek": "Paid vs organic sessions by week"
+    },
+    "kpi": {
+      "visitors": "Visitors",
+      "pageviews": "Pageviews",
+      "pagesPerSession": "Pages / session",
+      "bounceRate": "Bounce rate",
+      "revenuePerSession": "Revenue / session",
+      "onlineOrders": "Online orders",
+      "attributedOrders": "Attributed orders",
+      "paidSessions": "Paid sessions",
+      "paidRevenue": "Paid revenue",
+      "channels": "Channels",
+      "paymentsStarted": "Payments started",
+      "abandonedValue": "Abandoned value",
+      "productsViewed": "Products viewed",
+      "productViews": "Product views",
+      "productOrders": "Product orders",
+      "uniqueSearchers": "Unique searchers",
+      "zeroRate": "Zero-result rate",
+      "searchToPurchase": "Search to purchase",
+      "orderValue": "Order value"
+    },
+    "overview": {
+      "empty": "No tracked sessions in this period yet. Visits are recorded as shoppers browse the storefront.",
+      "visitorsSub": "By sign-in, else IP and device",
+      "bounceSub": "Single-page sessions",
+      "onlineOrdersInAll": "{count} online orders in all",
+      "conversionSub": "Sessions that placed an order",
+      "noProductViews": "No product views yet",
+      "note": "Tracked orders are those whose confirmation page the shopper opened in the session. Revenue counts every online order in the period that was not cancelled or left unpaid."
+    },
+    "acquisition": {
+      "paidBadge": "paid",
+      "noChannelData": "No channel data",
+      "attributedSub": "{share} carry a click or UTM tag",
+      "paidSessionsSub": "{share} of sessions",
+      "paidRevenueSub": "{share} of revenue",
+      "organicDirect": "Organic and direct",
+      "paid": "Paid",
+      "utmCampaign": "UTM campaign",
+      "referrerDomain": "Referrer domain",
+      "noCampaigns": "No UTM-tagged visits or orders in this period",
+      "noReferrers": "No visits from other sites in this period",
+      "noData": "No data",
+      "note": "Sessions are grouped by how they landed (click id, UTM tags, else the referring site). Orders and revenue come from each order's own last ad click or UTM-tagged visit within 90 days, as on the Sources report, so an order with no tag counts as Direct. Social posts carry {campaignTag}. Referrer orders are the ones tracked in those sessions."
+    },
+    "behaviour": {
+      "empty": "No tracked page views in this period yet.",
+      "notTracked": "Account pages other than an order are not tracked.",
+      "onePage": "{bucket} page",
+      "manyPages": "{bucket} pages",
+      "note": "Not-found (404) pages are not tracked: the storefront tracker only records known page types, so there is no 404 report yet."
+    },
+    "pageTypes": {
+      "home": "Home",
+      "categories": "All categories",
+      "category": "Category",
+      "product": "Product",
+      "cart": "Cart",
+      "checkout": "Checkout",
+      "order_placed": "Order page",
+      "search": "Search"
+    },
+    "funnel": {
+      "empty": "No tracked sessions in this period yet, so there is no funnel to show.",
+      "sessionsCount": "{count} sessions",
+      "completedOnline": "{count} completed online",
+      "itemsCount": "{count} items",
+      "dropped": "{count} dropped ({share})",
+      "noDrop": "No drop",
+      "stepRate": "step {step} · before {before}",
+      "before": "before {count}",
+      "note": "A step counts sessions that reached it or any later step (Buy now goes straight to checkout). Ordered means the shopper reached the order confirmation page; paid means the order is paid or its COD was collected. \"Before\" is the previous period of the same length.",
+      "noSessions": "No sessions",
+      "noAbandoned": "No abandoned carts in this period",
+      "abandonedNote": "Shoppers with a saved cart who added items in the period (not saved for later), left them for over an hour and have not ordered since."
+    },
+    "steps": {
+      "sessions": "Session",
+      "product": "Viewed a product",
+      "cart": "Reached the cart",
+      "checkout": "Started checkout",
+      "placed": "Placed an order",
+      "paid": "Order paid"
+    },
+    "channels": {
+      "direct": "Direct",
+      "organic_search": "Organic search",
+      "paid_search": "Paid search",
+      "paid_social": "Paid social",
+      "organic_social": "Social",
+      "email": "Email / messaging",
+      "referral": "Referral",
+      "marketplace": "Marketplace"
+    },
+    "products": {
+      "empty": "No product views, cart adds or orders in this period yet.",
+      "ofViews": "{share} of views",
+      "noOpportunities": "No product has 20+ views with under 1% ordering",
+      "viewsOrders": "{views} views · {orders} orders",
+      "noPromote": "No product converts at 5%+ on low traffic yet",
+      "rateOfViews": "{share} of {views} views",
+      "noWishlist": "Nothing on wishlists",
+      "noRestock": "No one is waiting for a restock",
+      "search": "Search products",
+      "noMatch": "No product matches",
+      "noActivity": "No product activity",
+      "note": "Orders, units and revenue count online orders that were not cancelled or left unpaid. Cart adds are items added to carts saved on the server. Wishlists and back-in-stock requests are current totals."
+    },
+    "search": {
+      "empty": "No storefront searches in this period yet.",
+      "searchesSub": "{count} searches",
+      "purchaseSub": "{purchasers} of {searchers} signed-in searchers",
+      "allFound": "Every search found something",
+      "noneUnclicked": "No term with results went unclicked",
+      "note": "Clicks and purchases can only be linked for signed-in searchers: a click is a product view within 30 minutes of the search, a purchase an online order within a day."
+    },
+    "audience": {
+      "noStates": "No online orders with a shipping address in this period",
+      "note": "Device, browser and OS come from each session's user agent; bots are shown under Device and left out of Browser and OS. A visitor is new on their first session with no visit in the 90 days before the period (matched by sign-in, else IP and device). Location comes from order shipping addresses, not IP."
+    },
+    "values": {
+      "mobile": "Mobile",
+      "tablet": "Tablet",
+      "desktop": "Desktop",
+      "bot": "Bot",
+      "new": "New",
+      "returning": "Returning",
+      "signedIn": "Signed in",
+      "guest": "Guest"
+    },
+    "realtime": {
+      "now": "now",
+      "minutesAgo": "{minutes} min ago",
+      "last30": "Last 30 minutes",
+      "lastHour": "Last hour",
+      "noBrowsing": "No one is browsing right now",
+      "noActive": "No active sessions in the last 30 minutes",
+      "noOrders": "No orders in the last hour",
+      "footer": "Refreshes every 30 seconds while this tab is open. Updated {time}."
+    },
+    "shared": {
+      "new": "new",
+      "points": "{value} pts",
+      "week": "wk {date}",
+      "noActivity": "No activity in this period",
+      "noSessions": "No sessions in this period",
+      "noViews": "No page views in this period",
+      "heatCell": "{day} {hour}:00 · {views} views",
+      "swipe": "Swipe for more hours →"
+    }
+  },
+  "insights": {
+    "button": "Insights",
+    "chartView": "Chart view",
+    "mode3d": "3D",
+    "modeGrid": "Grid",
+    "period": "Period",
+    "lastWeeks": "Last {weeks} weeks",
+    "unavailable": "Insights are unavailable right now.",
+    "emptyRange": "Nothing in this range.",
+    "weekdayRhythm": "Weekday rhythm",
+    "weekly": "Weekly",
+    "total": "Total",
+    "weeklyAria": "Weekly {subject}",
+    "stats": {
+      "weekTotal": "{weeks}-week total",
+      "busiestDay": "Busiest day",
+      "longestStreak": "Longest streak",
+      "currentStreak": "Current streak",
+      "days": "days",
+      "weeks": "{count, plural, one {{count} week} other {{count} weeks}}",
+      "shareOfTotal": "{share} of total",
+      "partOfWhole": "{part} of {whole}",
+      "ofLabel": "of {label}"
+    }
+  },
+  "enrichment": {
+    "title": "Fills empty product fields",
+    "faqs": "FAQs ({count}, added only if the product has none)",
+    "fields": {
+      "short_description": "Short description",
+      "usage_instructions": "Usage instructions",
+      "care_instructions": "Care instructions",
+      "safety_warnings": "Safety warnings",
+      "meta_title": "SEO title",
+      "meta_description": "SEO description"
+    }
+  },
+  "googleDocs": {
+    "edit": "Edit in Google Docs",
+    "pull": "Pull from Google Docs",
+    "openDoc": "Open doc",
+    "newDoc": "New doc",
+    "importDoc": "Import a Google Doc",
+    "address": "Google Docs address",
+    "paste": "Paste a Google Docs link",
+    "import": "Import",
+    "opened": "Opened the linked Google Doc",
+    "created": "Created a Google Doc",
+    "replaceTitle": "Replace the text here?",
+    "replaceMessage": "The text of “{title}” replaces what is in the box. Bold and other styling is not kept: this field is plain text. Save the form to keep it.",
+    "replace": "Replace",
+    "broughtIn": "Text brought in. Save the form to keep it."
+  },
+  "googleAds": {
+    "tabs": {
+      "overview": "Overview",
+      "campaigns": "Campaigns",
+      "adgroups": "Ad groups & ads",
+      "keywords": "Keywords & search terms",
+      "products": "Products",
+      "locations": "Locations",
+      "recommendations": "Recommendations",
+      "changes": "Change history",
+      "conversions": "Conversions",
+      "experiments": "Experiments",
+      "audiences": "Audiences",
+      "sync": "Sync status",
+      "drafts": "Drafts"
+    },
+    "columns": {
+      "queued": "Queued",
+      "order": "Order",
+      "kind": "Kind",
+      "value": "Value",
+      "click": "Click",
+      "adsConsent": "Ads consent",
+      "status": "Status",
+      "detail": "Detail",
+      "action": "Action",
+      "type": "Type",
+      "category": "Category",
+      "counting": "Counting",
+      "goal": "Goal",
+      "when": "When",
+      "what": "What",
+      "result": "Result",
+      "by": "By",
+      "campaign": "Campaign",
+      "budget": "Budget",
+      "bidStrategy": "Bid strategy",
+      "cost": "Cost",
+      "impr": "Impr.",
+      "clicks": "Clicks",
+      "ctr": "CTR",
+      "avgCpc": "Avg CPC",
+      "conv": "Conv.",
+      "convValue": "Conv. value",
+      "roas": "ROAS",
+      "adGroup": "Ad group",
+      "maxCpc": "Max CPC",
+      "ad": "Ad",
+      "policy": "Policy",
+      "searchTerm": "Search term",
+      "matchedKeyword": "Matched keyword",
+      "keyword": "Keyword",
+      "match": "Match",
+      "qs": "QS",
+      "item": "Item",
+      "stock": "Stock",
+      "price": "Price",
+      "unitMargin": "Unit margin",
+      "location": "Location",
+      "recommendation": "Recommendation",
+      "extraClicks": "Extra clicks",
+      "extraConv": "Extra conv.",
+      "extraCost": "Extra cost",
+      "profitEffect": "Profit effect (ours)",
+      "fields": "Fields",
+      "list": "List",
+      "on": "On",
+      "inSegment": "In segment",
+      "uploaded": "Uploaded",
+      "googleSize": "Google size (Search / Display)",
+      "matchRate": "Match rate",
+      "lastRefresh": "Last refresh",
+      "started": "Started",
+      "mode": "Mode",
+      "dates": "Dates",
+      "rows": "Rows",
+      "errors": "Errors"
+    },
+    "status": {
+      "success": "Success",
+      "partial": "Partial",
+      "error": "Error",
+      "disabled": "Disabled",
+      "applied": "Applied",
+      "failed": "Failed",
+      "rejected": "Rejected",
+      "pending": "Pending",
+      "uploaded": "Uploaded",
+      "skipped": "Skipped"
+    },
+    "statusInline": {
+      "success": "success",
+      "partial": "partial",
+      "error": "error",
+      "needsTerms": "needs_terms",
+      "nothingEnabled": "nothing_enabled",
+      "disabled": "disabled",
+      "skipped": "skipped"
+    },
+    "page": {
+      "rangeTo": "to",
+      "via": {
+        "oauth": "Google sign-in",
+        "manual": "entered manually",
+        "manager": "managed by the platform",
+        "platform": "platform service account"
+      },
+      "errors": {
+        "notConfigured": "Google Ads sign-in is not configured on this platform.",
+        "badState": "The sign-in link expired or was tampered with. Try again.",
+        "scopeNotGranted": "Google Ads access was not granted. Allow it on the Google consent screen.",
+        "accessDenied": "Sign-in was cancelled.",
+        "missingParams": "Google returned without a code. Try again."
+      },
+      "connectFailedReason": "Could not connect {name}. {reason}",
+      "connectFailedDetail": "Could not connect {name}: {detail}",
+      "signedInPick": "Signed in with Google. Now choose the account in the gear (top right).",
+      "loadFailed": "Failed to load",
+      "testFailed": "Test failed",
+      "syncFailed": "Sync failed",
+      "synced": "Synced the last 30 days from Google Ads.",
+      "syncStatus": "Sync {status}: {errors}",
+      "disconnectFailed": "Could not disconnect",
+      "disconnected": "Google Ads disconnected. Synced reports are kept.",
+      "accountFallback": "Account",
+      "subtitle": "Reporting and campaigns for your Google Ads account",
+      "accountLine": "{name} {id} · {via}",
+      "accountLineManager": "{name} {id} · via manager {manager} · {via}",
+      "managerVia": "Via manager {manager} · {via}",
+      "connectionTitle": "Google Ads connection",
+      "testConnection": "Test connection",
+      "changeAccount": "Change account",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect Google Ads? Syncing stops; reports already synced stay.",
+      "connectedToast": "Google Ads connected. Run Sync now to pull the last 30 days.",
+      "notConnectedNoWrite": "Google Ads is not connected yet. An admin with Google Ads write access can connect it.",
+      "syncNow": "Sync now (last 30 days)",
+      "days": "{days}d",
+      "noData": "No data synced yet. Use Sync now (next to the tabs) to pull the last 30 days."
+    },
+    "sections": {
+      "alerts": "Alerts",
+      "campaigns": "Campaigns",
+      "adGroups": "Ad groups",
+      "ads": "Ads",
+      "searchTerms": "Search terms",
+      "keywords": "Keywords",
+      "shoppingItems": "Shopping items",
+      "bestSellersMissing": "Best sellers Google isn't showing",
+      "locations": "Locations",
+      "recommendations": "Recommendations",
+      "changesHere": "Changes made here",
+      "changeHistory": "Change history (last 14 days)",
+      "serverPurchases": "Server-side purchases",
+      "conversionActions": "Conversion actions in Google Ads",
+      "importSummary": "Google Ads import summary",
+      "uploadLog": "Upload log",
+      "experiments": "Experiments",
+      "newExperiment": "New experiment",
+      "audiences": "Customer Match audiences",
+      "syncHistory": "Sync history",
+      "ordersFromAds": "Our orders from Google Ads",
+      "trend": "Trend",
+      "byNetwork": "By network",
+      "byDevice": "By device",
+      "accountHealth": "Account health"
+    },
+    "kpi": {
+      "outOfStockSpend": "Spend on out-of-stock items",
+      "lossSpend": "Spend on loss-making items",
+      "flaggedItems": "Flagged items",
+      "spend": "Spend",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "ctr": "CTR",
+      "avgCpc": "Avg CPC",
+      "conversions": "Conversions",
+      "convValue": "Conv. value",
+      "roasGoogle": "ROAS (Google)",
+      "costPerConv": "Cost / conv.",
+      "optimizationScore": "Optimization score",
+      "orders": "Orders",
+      "netRevenue": "Net revenue",
+      "trueRoas": "True ROAS",
+      "grossProfit": "Gross profit",
+      "poas": "POAS",
+      "profitAfterAds": "Profit after ads",
+      "disapprovedAds": "Disapproved ads",
+      "adsWithPolicyIssues": "Ads with policy issues",
+      "lastSync": "Last sync"
+    },
+    "drafts": {
+      "heading": "Campaigns in progress",
+      "untitled": "Untitled campaign",
+      "discardMessage": "Nothing has been created in Google Ads."
+    },
+    "manage": {
+      "rejected": "Google Ads rejected the change",
+      "refreshLater": "{summary}. The table refreshes on the next sync.",
+      "requestFailed": "Request failed"
+    },
+    "impact": {
+      "stockConflict": "Stock conflict: {reason}",
+      "basis": "Profit effect = Google's forecast extra conversions x {basis, select, adsOrders {your average Google Ads order} allOrders {your average order} other {order value}} {margin, select, yes {at a {percent}% gross margin (from cost prices)} other {(no margin: cost prices missing)}}, less the extra spend. An estimate, not Google's number."
+    },
+    "reports": {
+      "noData": "No data in this range",
+      "policyAds": "{count} ad(s) with policy issues",
+      "noPolicy": "No policy issues",
+      "noClickTracking": "Click tracking on orders is not available on this store yet, so revenue from your own orders cannot be shown.",
+      "afterRefunds": "after {amount} refunds",
+      "subTrueRoas": "net revenue / spend",
+      "subGrossProfit": "ex tax, less cost price",
+      "subPoas": "gross profit / spend",
+      "ordersNote": "Paid, non-cancelled orders placed in this range that carried a Google click id (gclid, gbraid or wbraid), less completed return refunds. Google's own conversion value above may count differently (attribution window, view-throughs).",
+      "trendAria": "Ad spend, value and clicks over time",
+      "accountBudget": "Account budget",
+      "budgetUsed": "{served} of {limit}",
+      "billing": "Billing",
+      "checkInAds": "Check in Google Ads",
+      "never": "Never",
+      "campaignsCount": "Campaigns ({count})",
+      "disapprovedBanner": "{count} ad(s) are disapproved and not running. They are listed first below.",
+      "adGroupsCount": "Ad groups ({count})",
+      "adsCount": "Ads ({count})",
+      "adMetricsNote": "Ad metrics cover the last 30 days as of the last full sync.",
+      "searchTermsCount": "Search terms ({count})",
+      "onlyMissing": "Only terms we don't sell ({amount})",
+      "notInCatalogue": "Not in catalogue",
+      "catalogueNote": "\"Not in catalogue\" means no product or category name matches the term and shoppers searching it on the store found nothing. Candidates for negative keywords.",
+      "keywordsCount": "Keywords ({count})",
+      "keywordMetricsNote": "Keyword metrics cover the last 30 days as of the last full sync.",
+      "flags": {
+        "outOfStock": "Out of stock",
+        "negativeMargin": "Sells at a loss",
+        "unprofitable": "Ad cost > margin",
+        "unmatched": "No SKU match"
+      },
+      "itemsCount": "Shopping items ({count})",
+      "priceNote": "Price and margin are ex-GST (selling price less cost price).",
+      "allGotImpressions": "Every best seller in this range got impressions.",
+      "sold": "sold",
+      "locationsCount": "Locations ({count})",
+      "locationsNote": "Where people were physically located when they saw or clicked an ad.",
+      "recommendationsCount": "Recommendations ({count})",
+      "noRecommendations": "No open recommendations.",
+      "account": "Account",
+      "recManage": "Apply or dismiss with the buttons on each row.",
+      "recReadOnly": "Read-only. Apply or dismiss them in Google Ads.",
+      "noChanges": "No changes recorded.",
+      "noSyncs": "No syncs yet.",
+      "modeToday": "Today",
+      "modeFull": "Full (30 days)",
+      "dateRange": "{from} to {to}",
+      "perDay": "{amount}/day"
+    },
+    "alerts": {
+      "rules": {
+        "budgetPacing": "Budget pacing",
+        "spendSpike": "Spend spike vs the 7-day average",
+        "cpaRoasTarget": "CPA / ROAS outside your target",
+        "zeroConversions": "No conversions while spending",
+        "trackingStopped": "Tracking stopped (no click-id orders)",
+        "disapprovedAds": "Newly disapproved ads",
+        "merchantDisapproved": "Merchant products disapproved with spend",
+        "outOfStockAds": "Ads on out-of-stock items",
+        "accountProblems": "Account and billing problems"
+      },
+      "params": {
+        "pacePercent": "% of daily budget",
+        "beforeHour": "before hour (0-23)",
+        "percent": "% above average",
+        "minSpend": "minimum spend",
+        "maxCpa": "max cost / conversion (0 = off)",
+        "minRoas": "min ROAS (0 = off)",
+        "days": "days",
+        "minClicks": "minimum clicks",
+        "budgetPercent": "% of account budget used"
+      },
+      "loadFailed": "Could not load alerts",
+      "checkNow": "Check alerts now",
+      "digestNow": "Email me the weekly digest now",
+      "digestSent": "{count, plural, one {Digest sent to {count} address.} other {Digest sent to {count} addresses.}}",
+      "settings": "Alert settings",
+      "noneOpen": "No open alerts. Rules run after every sync.",
+      "noneOpenDismissed": "No open alerts. Rules run after every sync; {count} dismissed alert(s) stay quiet until they clear.",
+      "since": "Since {date}",
+      "dismiss": "Dismiss alert",
+      "emailNew": "Email new alerts to admins who can see Google Ads (they always appear in the bell)",
+      "weeklyDigest": "Weekly digest email (Mondays): spend, conversions, true ROAS / POAS, best and worst campaigns, wasted search terms",
+      "reset": "Reset"
+    },
+    "audiences": {
+      "params": {
+        "minOrders": "Min. paid orders",
+        "noOrderDays": "No order in (days)",
+        "topPercent": "Top % by spend",
+        "orderedWithin": "Ordered within (days)"
+      },
+      "segment": {
+        "repeatBuyers": {
+          "label": "Repeat buyers",
+          "description": "Customers with {minOrders} or more paid orders",
+          "use": "Audience signal for Performance Max; observation on Search to bid up loyal buyers."
+        },
+        "lapsed": {
+          "label": "Lapsed customers",
+          "description": "Bought before, but no paid order in the last {days} days",
+          "use": "Win-back: target or observe on Search, signal for Performance Max."
+        },
+        "highValue": {
+          "label": "High-value customers",
+          "description": "Top {topPercent}% of customers by total spend",
+          "use": "Audience signal for Performance Max (find more people like them)."
+        },
+        "recentBuyers": {
+          "label": "Recent buyers",
+          "description": "Paid order in the last {days} days",
+          "use": "Exclude from prospecting campaigns so you do not pay for clicks from people who just bought."
+        },
+        "b2b": {
+          "label": "Business accounts",
+          "description": "Approved business (B2B) accounts with at least one paid order",
+          "use": "Observation on Search to see and bid on business buyers."
+        }
+      },
+      "segmentName": {
+        "repeatBuyers": "repeat buyers",
+        "lapsed": "lapsed",
+        "highValue": "high value",
+        "recentBuyers": "recent buyers",
+        "b2b": "b2b"
+      },
+      "enableFirst": "Turn on at least one list first.",
+      "refreshResult": "Refresh {status}",
+      "refreshNow": "Refresh lists now",
+      "consentNote": "Lists are rebuilt from your orders every day and only the changes are sent to Google (hashed email and phone, through Google's Data Manager API). Only customers whose most recent order accepted advertising cookies are included: the store has no account-level ad consent, so the latest order's choice is used. Guests and customers who opted out of marketing are never uploaded.",
+      "sizeNote": "Google shows a list only once it has at least {min} active matched members (it used to be 1,000 on Search) and recommends uploading 5,000 or more. Sizes read 0 until then. Customer Match needs a good policy and payment history; targeting a list also needs 90 days of Google Ads history and more than USD 50,000 lifetime spend, otherwise lists work for observation and exclusion only. Memberships expire after {days} days.",
+      "termsPrompt": "Before uploading, confirm the store may share customer data with Google under the Customer Match policy.",
+      "termsAccept": "I accept Google's Customer Match terms and my privacy policy discloses sharing with service providers",
+      "accept": "Accept",
+      "termsNoWrite": "An admin with Google Ads write access can accept them.",
+      "noneOn": "No list is on yet.",
+      "savedRefresh": "Saved. Refresh to upload.",
+      "saved": "Saved.",
+      "noBusiness": "No approved business accounts yet.",
+      "belowMinimum": "Below Google's {min}-member minimum: not serving yet.",
+      "turnOn": "Turn {name} on",
+      "notEligibleSearch": "not eligible on Search",
+      "useInCampaign": "Use in a campaign",
+      "modes": {
+        "observation": {
+          "label": "Observation",
+          "hint": "Ads still show to everyone; you see how this list performs and can bid on it."
+        },
+        "targeting": {
+          "label": "Targeting",
+          "hint": "Ads show only to people on this list. Needs full Customer Match access."
+        },
+        "exclusion": {
+          "label": "Exclusion",
+          "hint": "Never show ads to people on this list (e.g. recent buyers)."
+        },
+        "signal": {
+          "label": "Audience signal",
+          "hint": "Tells Google who converts; Performance Max still finds new customers."
+        }
+      },
+      "loadGroupsFailed": "Could not load asset groups",
+      "useTitle": "Use \"{name}\" in a campaign",
+      "addToCampaign": "Add to campaign",
+      "noCampaigns": "No Search, Shopping or Performance Max campaigns. Sync Google Ads first.",
+      "assetGroup": "Asset group",
+      "checkNote": "Google checks the change first; it is logged under Change history."
+    },
+    "connect": {
+      "notConfiguredTitle": "Google Ads is not configured on this platform",
+      "redirectUriNote": "Redirect URI on the Google OAuth client (the same one Merchant Center uses): <code>{uri}</code>",
+      "orOwn": "Or connect with your own developer token under {tab} below.",
+      "listFailed": "Could not list accounts",
+      "connectFailed": "Could not connect",
+      "clearFailed": "Could not clear the sign-in",
+      "tabs": {
+        "google": "Sign in with Google",
+        "manual": "Enter manually",
+        "own": "Your own API credentials",
+        "manager": "Managed by the platform",
+        "create": "Create a new account",
+        "platform": "Platform service account"
+      },
+      "title": "Connect Google Ads",
+      "intro": "Reporting: spend, clicks and conversions next to the orders and margins in your store. Connecting changes nothing in your Google Ads account; on Pro and up you can also create and edit campaigns from here.",
+      "googleIntro": "Sign in with a Google user that can open your Google Ads account. If an agency or manager account manages it, you can pick it under that manager.",
+      "connectWithGoogle": "Connect with Google",
+      "notSetUp": "Sign-in is not set up on this platform. Redirect URI: <code>{uri}</code>",
+      "signedInChoose": "Signed in. Choose the Google Ads account to report on:",
+      "loadingAccounts": "Loading accounts",
+      "noAccounts": "No usable Google Ads account is reachable with this sign-in. Sign in with the Google user that has access to your Google Ads account (or its manager account).",
+      "unnamed": "Unnamed account",
+      "testAccount": "test account",
+      "viaManager": "via manager {name} {id}",
+      "useThis": "Use this account",
+      "skippedCount": "{count} account(s) could not be read",
+      "differentAccount": "Sign in with a different Google account",
+      "customerId": "Customer id",
+      "managerIdOptional": "Manager id (login customer id, optional)",
+      "managerPlaceholder": "Only if a manager account grants access",
+      "refreshTokenPlatform": "OAuth refresh token (adwords scope, issued to the platform OAuth client)",
+      "verifySave": "Verify and save",
+      "ownIntro": "Use your own Google Ads API access instead of the platform's:",
+      "ownStep1": "In your Google Ads manager account, open Admin, API Center and copy the developer token (apply for Basic access to use live accounts).",
+      "ownStep2": "In Google Cloud, enable the Google Ads API and create an OAuth client (Web application) with {url} as an authorised redirect URI.",
+      "ownStep3": "In the Google OAuth Playground, choose \"Use your own OAuth credentials\", enter that client, authorise the scope {adwords} (add {datamanager} to upload conversions) and exchange the code for a refresh token. If the consent screen is in Testing, the token expires after 7 days; publish it to keep syncing.",
+      "developerToken": "Developer token",
+      "leaveBlank": "Leave blank to use the platform token",
+      "clientId": "OAuth client ID",
+      "clientIdHint": "Ends with {suffix}",
+      "clientSecret": "OAuth client secret",
+      "refreshTokenOwn": "Refresh token (issued to this client)",
+      "secretsNote": "Secrets are stored encrypted and are never shown again.",
+      "managerIntro": "The platform manager account {id} reads your account for you. If it is not linked yet, we send a link request you accept in Google Ads (Admin, Access and security, Managers).",
+      "customerIdPlaceholder": "Your customer id, 123-456-7890",
+      "linkAccount": "Link account",
+      "createProOnly": "Creating a Google Ads account for your store is part of Google Ads campaign management on the Pro plan.",
+      "platformIntro": "The flagship can read its own Google Ads account with the platform Google service account (the one the Merchant Center sync uses), with no sign-in:",
+      "platformStep1": "In Google Ads, open Admin, Access and security, Users, and add <code>{email}</code> with Standard (or Read only) access. Add it on the manager account instead if one manages the store.",
+      "platformServiceAccount": "the platform service account",
+      "platformStep2Set": "The platform operator sets that account's customer id (now {id}), and the manager account id when going through one.",
+      "platformStep2Unset": "The platform operator sets that account's customer id (not set), and the manager account id when going through one.",
+      "platformNote": "A connection made with the other options takes precedence; disconnect it to fall back to this.",
+      "billing": {
+        "approved": "Billing is set up (monthly invoicing).",
+        "approvedHeld": "Billing is approved; the first account budget is waiting for approval.",
+        "pending": "Billing setup is waiting for Google to approve it.",
+        "cancelled": "The billing setup was cancelled.",
+        "none": "No billing found yet. Card payments are not visible to the API, so check Billing in Google Ads if you already added one."
+      },
+      "createFailed": "Could not create the account",
+      "billingFailed": "Could not read billing",
+      "created": "Created {name} {id} (INR, India time), managed by the platform account.",
+      "invited": "An Admin invitation went to {email}. Accept it from that inbox to open the account in Google Ads.",
+      "inviteFailed": "The invitation to {email} failed: {error}",
+      "addPayment": "Add a payment method before ads can run",
+      "payStep1": "Open Google Ads with the invited Google account and switch to {id}.",
+      "payStep2": "Go to Billing, then Settings, and add your card or bank details. Charges go to your payment method, not Jeffi.",
+      "billingLink": "Billing in Google Ads",
+      "checkBilling": "Check billing",
+      "createIntro": "No Google Ads account yet? We create one for your store under the platform manager account {id}, in Indian rupees on India time (both are fixed once created). You then add your own payment method in Google Ads.",
+      "accountName": "Account name",
+      "storeNamePlaceholder": "Your store name",
+      "emailLabel": "Your Google account email (gets Admin access, to add billing)",
+      "createButton": "Create a Google Ads account for this store"
+    },
+    "conversions": {
+      "request": {
+        "processing": "Processing",
+        "accepted": "Accepted",
+        "partlyRejected": "Partly rejected",
+        "rejected": "Rejected",
+        "noStatus": "No status"
+      },
+      "unreachable": "Could not reach Google Ads",
+      "requestsFailed": "Could not load the upload requests",
+      "createdAction": "Created \"{name}\". Google takes uploads to a new action about 6 hours after it is created.",
+      "usingExisting": "Using the existing \"{name}\" action.",
+      "nowUploadTo": "Purchases now upload to \"{name}\".",
+      "stopped": "Uploads stopped. Orders keep queueing and go out once an action is set again.",
+      "chooseFirst": "Nothing uploaded: choose a conversion action first.",
+      "uploadResult": "Uploaded {uploaded}, retrying {retrying}, failed {failed}, skipped {skipped}.",
+      "nowAdsApi": "Conversions now upload through the Google Ads API.",
+      "nowDataManager": "Conversions now upload through the Data Manager API.",
+      "checkWarnings": "{message} Warnings: {warnings}",
+      "retried": "{count, plural, one {{count} failed upload queued again for the next run.} other {{count} failed uploads queued again for the next run.}}",
+      "title": "Server-side conversions",
+      "needsUpdate": "Conversion uploads need a database update on this store. They start after the next release.",
+      "checkSetup": "Check setup",
+      "uploadNow": "Upload now",
+      "stopUploading": "Stop uploading",
+      "uploadingTo": "Uploading to <b>{name}</b> <muted>(id {id}, account {account}, set {date})</muted>",
+      "fallbackAction": "conversion action",
+      "otherAccount": "\"{name}\" was chosen for account {account}, but {connected} is connected now. Choose an action for this account; uploads are paused until then.",
+      "noAction": "No conversion action yet: orders from Google Ads clicks are queued but not uploaded.",
+      "createHint": "Create a <b>{name}</b> import action (category Purchase, every purchase counted, 90-day click window, INR) and upload to it, or pick an existing import action below.",
+      "primaryBidding": "Primary (used for bidding)",
+      "offByDefault": "off by default: the Google tag already sends a purchase conversion",
+      "creating": "Creating...",
+      "createButton": "Create \"{name}\"",
+      "dedupeTitle": "Count each purchase once",
+      "dedupeBody": "The Google tag’s purchase conversion (Site Controls > Google tag & Ads) and this server conversion see the same orders, so only one of them should be primary; make the other secondary. We recommend the server one as primary: it also counts buyers whose browser blocked the tag and COD orders once delivered, and it is corrected when an order is cancelled or refunded. Change it in Google Ads under Goals > Conversions > Summary > the action > Goal and action optimization.",
+      "queueRules": "An order from a Google Ads click is queued when it is paid (COD: when delivered) and uploaded every 30 minutes, at least 6 hours after the click. The value is the order total including tax and shipping, the same value the Google tag reports. Clicks older than 90 days are skipped.",
+      "refundsDataManager": "Partial refunds and returns restate the value once Google has processed the purchase (at most a day later). Cancellations and full refunds set the value to 0: the Data Manager API cannot remove a conversion, so it still counts once.",
+      "refundsAdsApi": "Cancellations and full refunds are retracted, partial refunds and returns restated, from 24 hours after the purchase.",
+      "lastRun": "<muted>Last run {date}: </muted>{uploaded} uploaded, {retrying} retrying, {failed} failed, {skipped} skipped",
+      "purchaseValue": "{value} purchase value",
+      "waitingOverall": "{n} waiting overall",
+      "failedOverall": "{n} failed overall",
+      "skippedSub": "not sent, with a reason",
+      "processingTitle": "Google processing (Data Manager API)",
+      "access": {
+        "manualToken": "Uploads use the refresh token entered by hand, which needs the Data Manager permission (scope {scope}). If uploads report a permission error, reconnect with Google sign-in.",
+        "reconnectTitle": "Reconnect to enable conversion uploads",
+        "notAllowedTitle": "Conversion uploads are not allowed yet",
+        "ownBody": "Conversions go to Google through the Data Manager API, which needs one more permission on the Google sign-in. Reconnect and allow it on Google's consent screen; the connected account stays as it is. Orders keep queueing meanwhile.",
+        "managerBody": "The platform's manager connection does not allow Data Manager uploads yet. The platform team needs to re-issue its Google Ads token with the Data Manager permission. Orders keep queueing meanwhile.",
+        "platformBody": "The platform service account cannot use the Data Manager API yet: enable the API in its Google Cloud project, give it the Service Usage Consumer role there, and add it as a user (Standard or Admin) in this Google Ads account. Orders keep queueing meanwhile.",
+        "reconnect": "Reconnect Google Ads",
+        "adminCanReconnect": "An admin with Google Ads write access can reconnect."
+      },
+      "dataManagerApi": "Data Manager API (recommended)",
+      "uploadThrough": "Upload through",
+      "uploadsThrough": "Uploads through the {api}.",
+      "adsApiWarning": "Since 15 June 2026 Google only accepts Google Ads API click-conversion uploads from developer tokens that uploaded offline conversions before then; others are refused ({code}). Keep this only if the platform’s token is one of them.",
+      "cols": {
+        "sent": "Sent",
+        "events": "Events",
+        "requestId": "Request id"
+      },
+      "requestsIntro": "Google checks each upload after accepting it and reports per upload, not per order, from about 30 minutes later (up to a day). When every event of an upload is rejected, its orders are marked here and in the log; partly rejected uploads show the reasons below.",
+      "noRequests": "Nothing sent through the Data Manager API yet.",
+      "purchases": "Purchases",
+      "adjustments": "Adjustments",
+      "rejectedReasons": "Rejected: {reasons}",
+      "warningReasons": "Warnings: {reasons}",
+      "fieldsIgnored": "Fields ignored: {fields}",
+      "statusCheck": "Status check: {error}",
+      "checkedTimes": "Checked {n}x",
+      "verdict": {
+        "confirmed": "Confirmed by Google",
+        "processing": "Sent {date}; Google is processing it",
+        "partial": "Google rejected {rejected} of {total} events in this upload ({reasons}); which ones is not reported",
+        "noStatus": "Sent {date}; Google gave no status"
+      },
+      "enhancedOn": "Enhanced conversions are on: buyers who accepted advertising cookies are sent with their email and phone hashed (SHA-256); everyone else with the click id only (consent denied, or the account default when no choice was recorded).",
+      "enhancedOff": "Only click ids are sent. To add hashed email and phone for buyers who accepted advertising cookies, turn on enhanced conversions for leads and accept the customer data terms in Google Ads (Goals > Settings).",
+      "managedIn": "Conversion actions for this account are managed in {account}.",
+      "manyPrimary": "{n} purchase actions are primary ({names}), so each sale is counted {n} times for bidding. Make all but one secondary.",
+      "noImportAction": "No enabled import (UPLOAD_CLICKS) action yet; create one above.",
+      "noActions": "No conversion actions in this account.",
+      "uploadingHere": "Uploading here",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "uploadHere": "Upload here",
+      "noDiagnostics": "Google has no upload diagnostics yet. They cover the last full day of imports.",
+      "diagSummary": "{ok} of {total} accepted ({rate}), {pending} pending. Last upload {last}.",
+      "alertShare": "{error}: {percent} of uploads",
+      "dailyLine": "{day}: {ok} ok, {failed} failed, {pending} pending",
+      "kinds": {
+        "purchase": "Purchase",
+        "retraction": "Retraction",
+        "restatement": "Restatement"
+      },
+      "retryAll": "Retry all failed",
+      "all": "All",
+      "noun": "uploads",
+      "noQueue": "Nothing queued yet. Orders from Google Ads clicks appear here once paid (COD: once delivered).",
+      "yes": "Yes",
+      "no": "No",
+      "uploadedAt": "Uploaded {date}",
+      "nextTry": "Next try {date}",
+      "retry": "Retry"
+    },
+    "experiments": {
+      "strategy": {
+        "maximizeConversions": "Maximise conversions",
+        "maximizeConversionValue": "Maximise conversion value",
+        "manualCpc": "Manual CPC",
+        "maximizeClicks": "Maximise clicks"
+      },
+      "metrics": {
+        "clicks": "Clicks",
+        "conversions": "Conversions",
+        "impressions": "Impressions",
+        "cost": "Cost",
+        "value": "Conversion value"
+      },
+      "actions": {
+        "end": "End",
+        "promote": "Promote",
+        "graduate": "Graduate"
+      },
+      "confirm": {
+        "end": "End the experiment? The trial stops serving; the base campaign carries on unchanged.",
+        "promote": "Promote the trial? Google copies its changes into the base campaign and stops the trial.",
+        "graduate": "Graduate the trial? It becomes its own campaign with the daily budget below; the base campaign is not changed."
+      },
+      "readFailed": "Could not read experiments from Google Ads",
+      "titleCount": "Experiments ({count})",
+      "refresh": "Refresh from Google Ads",
+      "empty": "No experiments yet. A trial runs another bid strategy on part of a campaign's traffic and compares the two.",
+      "proOnly": "Creating and running experiments is part of Google Ads campaign management on the Pro plan.",
+      "promotion": "promotion {status}",
+      "campaignId": "campaign {id}",
+      "trialGets": "trial gets {pct}% of traffic",
+      "until": "to {date}",
+      "trialStrategy": "Trial: {strategy}",
+      "targetCpaValue": "target CPA {amount}",
+      "targetRoasValue": "target ROAS {pct}%",
+      "graduateBudget": "Daily budget for the graduated campaign",
+      "cols": {
+        "metric": "Metric",
+        "base": "Base",
+        "trial": "Trial",
+        "difference": "Difference (Google estimate)",
+        "significance": "Significance"
+      },
+      "significant": "Significant (p {p})",
+      "notYet": "Not yet (p {p})",
+      "noResults": "Results show once the trial has traffic. Refresh to read the latest from Google.",
+      "pickCampaign": "Pick a campaign",
+      "nameProblem": "Name the experiment",
+      "shareProblem": "The trial share must be 1 to 99%",
+      "rejected": "Google Ads rejected the experiment",
+      "previewOk": "Google accepted the experiment (nothing created yet).",
+      "created": "Experiment created and scheduled. It starts serving on its start date.",
+      "intro": "The trial is a copy of the campaign with another bid strategy or target, on a share of its traffic and budget. Budgets cannot differ between the arms (they share the campaign’s budget); graduating a trial gives it its own.",
+      "campaignField": "Campaign (Search or Display)",
+      "name": "Experiment name",
+      "namePlaceholder": "e.g. tROAS 400% test",
+      "trialBidStrategy": "Trial bid strategy",
+      "targetCpaOptional": "Target CPA (optional)",
+      "targetRoasOptional": "Target ROAS % (optional)",
+      "shareField": "Trial share of traffic (%)",
+      "startOptional": "Start (optional)",
+      "endOptional": "End (optional)",
+      "now": "Now",
+      "campaignEnd": "Campaign end",
+      "noCampaigns": "No Search or Display campaigns synced yet.",
+      "checkWithGoogle": "Check with Google",
+      "createSchedule": "Create and schedule"
+    },
+    "manageActions": {
+      "pause": {
+        "campaign": "Pause campaign",
+        "adGroup": "Pause ad group",
+        "ad": "Pause ad",
+        "keyword": "Pause keyword"
+      },
+      "enable": {
+        "campaign": "Enable campaign",
+        "adGroup": "Enable ad group",
+        "ad": "Enable ad",
+        "keyword": "Enable keyword"
+      },
+      "remove": {
+        "campaign": "Remove campaign",
+        "adGroup": "Remove ad group",
+        "ad": "Remove ad",
+        "keyword": "Remove keyword",
+        "negativeKeyword": "Remove negative keyword"
+      },
+      "removeMessage": {
+        "campaign": "Remove campaign \"{name}\" in Google Ads? Removed items cannot be enabled again.",
+        "adGroup": "Remove ad group \"{name}\" in Google Ads? Removed items cannot be enabled again.",
+        "ad": "Remove ad \"{name}\" in Google Ads? Removed items cannot be enabled again.",
+        "keyword": "Remove keyword \"{name}\" in Google Ads? Removed items cannot be enabled again.",
+        "negativeKeyword": "Remove negative keyword \"{name}\" in Google Ads? Removed items cannot be enabled again."
+      },
+      "dailyBudget": "Daily budget",
+      "newBudgetFor": "New daily budget for \"{name}\" ({currency})",
+      "changeBudget": "Change budget",
+      "budgetAboveZero": "Enter a budget above zero",
+      "readFailed": "Could not read the campaign",
+      "sharedStrategy": "This campaign uses a shared bid strategy. Change its targets in Google Ads.",
+      "targetRoas": "Target ROAS",
+      "targetCpa": "Target CPA",
+      "targetRoasMessage": "Target ROAS for \"{name}\" in percent (400 = ₹4 of sales per ₹1). Leave empty to remove the target.",
+      "targetCpaMessage": "Target cost per conversion for \"{name}\" ({currency}). Leave empty to remove the target.",
+      "saveTarget": "Save target",
+      "numberAboveZero": "Enter a number above zero",
+      "changeTarget": "Change bid target",
+      "addAssets": "Add assets",
+      "maxCpcMessage": "Default max cost per click for \"{name}\" ({currency}). Used with manual bidding.",
+      "setMaxCpc": "Set max CPC",
+      "bidAboveZero": "Enter a bid above zero",
+      "addExact": "Add as exact keyword",
+      "addKeyword": "Add keyword",
+      "addExactMessage": "Add \"{term}\" as an exact match keyword to the ad group it came from?",
+      "addAsNegative": "Add as negative keyword",
+      "addNegativeKeyword": "Add negative keyword",
+      "negativeMessage": "Stop showing ads for \"{term}\" in this campaign (exact match negative)?",
+      "addNegative": "Add negative",
+      "applyRec": "Apply recommendation",
+      "applyMessage": "Apply \"{type}\" in Google Ads now?",
+      "apply": "Apply",
+      "dismissRec": "Dismiss recommendation",
+      "dismissMessage": "Dismiss \"{type}\"? Google stops suggesting it.",
+      "dismiss": "Dismiss",
+      "addAssetsTo": "Add assets to \"{name}\"",
+      "addCount": "{count, plural, one {Add {count} asset} other {Add {count} assets}}",
+      "noChanges": "No changes made from this console yet.",
+      "noun": "changes"
+    },
+    "wizard": {
+      "fields": {
+        "charCount": "{count} of {max} characters",
+        "listLimits": "({filled}/{maxItems}, at least {min}, up to {max} characters each)",
+        "itemAria": "{label} {number}",
+        "removeItemAria": "Remove {label} {number}",
+        "addItem": "Add {label}",
+        "writeWithAi": "Write with AI",
+        "removeChipAria": "Remove {label}"
+      },
+      "presets": {
+        "title": "Promote ecom",
+        "intro": "Search campaigns for the ecom site, with keywords, negatives and ad copy filled in. Review them, then check with Google and create.",
+        "summary": "₹{budget}/day · {keywords} keywords · India",
+        "items": {
+          "ecomStore": {
+            "label": "Online store for your business",
+            "blurb": "Search ads for people looking to start an online store. Lands on the ecom home page."
+          },
+          "ecomShowcase": {
+            "label": "Free business website (Showcase)",
+            "blurb": "Search ads for small businesses wanting a website. Lands on the pricing page, where Showcase is offered."
+          }
+        }
+      },
+      "aiImage": {
+        "label": "AI image"
+      },
+      "basics": {
+        "types": {
+          "search": {
+            "label": "Search",
+            "hint": "Text ads on Google search for the keywords you choose."
+          },
+          "shopping": {
+            "label": "Standard Shopping",
+            "hint": "Product listings from your Merchant Center feed."
+          },
+          "performanceMax": {
+            "label": "Performance Max",
+            "hint": "Your products across Search, Shopping, YouTube, Display and Gmail."
+          },
+          "demandGen": {
+            "label": "Demand Gen",
+            "hint": "Image ads from your catalogue on YouTube, Discover, Gmail and Display."
+          },
+          "display": {
+            "label": "Display",
+            "hint": "Responsive image ads on websites and apps in the Google Display Network."
+          }
+        },
+        "video": {
+          "title": "Video (YouTube)",
+          "hint": "Google's API cannot create Video campaigns. Create it in Google Ads; it then shows in Campaigns and the reports here.",
+          "link": "Create in Google Ads"
+        },
+        "campaignName": "Campaign name",
+        "campaignNamePlaceholder": "e.g. Power tools - Search",
+        "dailyBudget": "Daily budget (₹)",
+        "budgetHintRevenue": "Last 30 days: {revenue} revenue from {orders} orders ({daily}/day). Suggested: {suggested}/day, about 10% of daily revenue.",
+        "budgetHintNoOrders": "No paid orders in the last 30 days. Suggested starting budget: {suggested}/day.",
+        "budgetHintDemandGen": "Demand Gen needs at least {amount}/day.",
+        "bidStrategy": "Bid strategy",
+        "strategies": {
+          "maximizeConversions": "Maximise conversions",
+          "maximizeConversionValue": "Maximise conversion value",
+          "manualCpc": "Manual CPC",
+          "maximizeClicks": "Maximise clicks"
+        },
+        "targetCpa": "Target CPA (₹, optional)",
+        "targetCpaHint": "Average cost per conversion to aim for. Leave empty to let Google maximise conversions.",
+        "targetRoas": "Target ROAS (%, optional)",
+        "targetRoasHint": "Conversion value per rupee spent, e.g. 400% = ₹4 of sales per ₹1.",
+        "defaultCpc": "Default max CPC (₹)",
+        "defaultCpcHint": "Used for every ad group / product group without its own bid.",
+        "startDate": "Start date (optional)",
+        "startPlaceholder": "Today",
+        "endDate": "End date (optional)",
+        "endPlaceholder": "No end date",
+        "statusLabel": "Status when created",
+        "statusPaused": "Paused (review in Google Ads first)",
+        "statusEnabled": "Enabled (starts serving)"
+      },
+      "targeting": {
+        "statesFailed": "Could not look up the shipping states",
+        "searchFailed": "Location search failed",
+        "locations": "Locations (people in these places)",
+        "allIndia": "All of India",
+        "shipStates": "States we ship to ({count})",
+        "chooseLocation": "Choose at least one location.",
+        "lookingUp": "Looking up the states you ship to...",
+        "notFound": "Not found in Google: {names}",
+        "searchPlaceholder": "Add a state or city, e.g. Kerala, Pune",
+        "searchAria": "Search locations",
+        "searching": "Searching...",
+        "searchLanguageNote": "Google matches Search ads to people by the language of your ad text and landing pages, so there is no language setting.",
+        "languages": "Languages",
+        "languageNames": {
+          "english": "English",
+          "hindi": "Hindi",
+          "bengali": "Bengali",
+          "gujarati": "Gujarati",
+          "kannada": "Kannada",
+          "malayalam": "Malayalam",
+          "marathi": "Marathi",
+          "punjabi": "Punjabi",
+          "tamil": "Tamil",
+          "telugu": "Telugu",
+          "urdu": "Urdu"
+        },
+        "scheduleToggle": "Only show ads at certain times",
+        "days": {
+          "monday": "mon",
+          "tuesday": "tue",
+          "wednesday": "wed",
+          "thursday": "thu",
+          "friday": "fri",
+          "saturday": "sat",
+          "sunday": "sun"
+        },
+        "from": "From",
+        "until": "Until",
+        "networks": "Networks",
+        "searchPartners": "Google search partners",
+        "displayNetwork": "Display Network (show text ads on websites too)",
+        "deviceAdjustments": "Device bid adjustments (%, optional; -100 stops ads on that device)",
+        "devices": {
+          "mobile": "Mobile",
+          "desktop": "Desktop",
+          "tablet": "Tablet"
+        }
+      },
+      "copy": {
+        "aiDropped": "{count} AI line(s) were too long or repeated and were left out.",
+        "aiFailed": "AI could not write this",
+        "landingPage": "Landing page",
+        "headline": "Headline",
+        "longHeadline": "Long headline",
+        "description": "Description",
+        "businessName": "Business name",
+        "logoNote": "Logo: your store logo from Site Controls, fitted to a square.",
+        "filterImages": "Filter by product name"
+      },
+      "ads": {
+        "match": {
+          "exact": "Exact",
+          "phrase": "Phrase",
+          "broad": "Broad"
+        },
+        "suggestFailed": "Could not suggest keywords",
+        "competition": {
+          "low": "low",
+          "medium": "medium",
+          "high": "high"
+        },
+        "keywords": "Keywords ({count})",
+        "keywordsPlaceholder": "One keyword per line\n[exact] or \"phrase\" to override the match type",
+        "keywordsAria": "Keywords to add",
+        "suggest": "Suggest keywords",
+        "ideasFromCatalogue": "From your catalogue. Click to add as {match, select, exact {exact} phrase {phrase} other {broad}} match.",
+        "ideasFromBoth": "From your catalogue and Keyword Planner. Click to add as {match, select, exact {exact} phrase {phrase} other {broad}} match.",
+        "columns": {
+          "idea": "Keyword idea",
+          "searches": "Searches/mo",
+          "competition": "Competition",
+          "topBid": "Top-of-page bid"
+        },
+        "ideasUnavailable": "Keyword Planner ideas are not available: {error}",
+        "aiAdFailed": "AI could not write this ad",
+        "adGroupName": "Ad group name",
+        "adGroupPlaceholder": "e.g. Cordless drills",
+        "category": "Category (sets the landing page and keyword ideas)",
+        "wholeStore": "Whole store",
+        "removeAdGroupAria": "Remove ad group {number}",
+        "maxCpc": "Max CPC (₹)",
+        "maxCpcHint": "Empty uses the default max CPC.",
+        "adGroupNegatives": "Negative keywords for this ad group (one per line)",
+        "displayPath": "Display path {number} (optional)",
+        "addAdGroup": "Add ad group",
+        "campaignNegatives": "Negative keywords for the whole campaign (one per line)",
+        "campaignNegativesHint": "Searches you never want to pay for, e.g. free, second hand, repair."
+      },
+      "merchant": {
+        "readFailed": "Could not read the Merchant Center link",
+        "linkFailed": "Could not link Merchant Center",
+        "checking": "Checking the Merchant Center link...",
+        "connectFirst": "Connect Google Merchant Center for this store first (Integrations), so your products can be advertised.",
+        "linked": "Merchant Center {id} is linked.",
+        "notLinked": "Merchant Center {id} is not linked to this Google Ads account.",
+        "notLinkedPending": "Merchant Center {id} is not linked to this Google Ads account (a link request is waiting).",
+        "link": "Link"
+      },
+      "products": {
+        "label": "Products to advertise",
+        "dimensions": {
+          "all": "All products in the feed",
+          "category": "Categories",
+          "brand": "Brands",
+          "margin": "Margin band (custom label 0)",
+          "velocity": "Best sellers / slow movers (custom label 1)",
+          "stock": "Stock state (custom label 2)"
+        },
+        "onlyTicked": "Only the ticked groups are advertised; everything else is excluded.",
+        "labelsNote": "Labels come from your Merchant feed, so run a Merchant sync first if you have not since this update.",
+        "nothing": "Nothing to choose from."
+      },
+      "assetGroup": {
+        "name": "Asset group name",
+        "finalUrl": "Final URL",
+        "feedOnly": "Product feed only: Google builds the ads from your Merchant Center products",
+        "ownAssets": "Add my own headlines, descriptions and images (reaches YouTube, Display and Gmail too)",
+        "shortDescription": "At least one description must be {max} characters or shorter.",
+        "needsLogo": "Your own assets need a logo. Add a store logo in Site Controls, or use the product feed only.",
+        "images": "Product images ({count}/5): each is fitted to a 1.91:1 and a 1:1 image on white"
+      },
+      "imageAd": {
+        "channels": {
+          "all": "All channels: YouTube, Discover, Gmail and Display (recommended)",
+          "owned": "Google-owned channels only: YouTube, Discover, Gmail, Maps"
+        },
+        "adGroupName": "Ad group name (optional)",
+        "buttonText": "Button text",
+        "automated": "Automated (Google chooses)",
+        "logoRequired": "Demand Gen ads need a logo. Add a store logo in Site Controls.",
+        "logoMissing": "No store logo: the ad runs without one. Add a logo in Site Controls for better placements.",
+        "images": "Product images ({count}/{max}): each is fitted on white to 1.91:1 and 1:1",
+        "imagesPortrait": "Product images ({count}/{max}): each is fitted on white to 1.91:1 and 1:1 and 4:5 portrait",
+        "whereShown": "Where the ads show",
+        "audiences": "Audiences (optional; without one, Google finds people likely to buy)",
+        "loadingAudiences": "Loading audiences...",
+        "audiencesFailed": "Audiences could not be read: {error}",
+        "noAudiences": "No audiences in this Google Ads account yet."
+      },
+      "extensions": {
+        "loadFailed": "Could not load suggestions",
+        "selected": "({count} selected)",
+        "sitelinks": "Sitelinks to top categories",
+        "aiDescriptions": "Write descriptions with AI",
+        "sitelinkTextAria": "Sitelink {number} text",
+        "descriptionLine1": "Description line 1 (optional)",
+        "descriptionLine2": "Description line 2",
+        "noCategories": "No categories to link to.",
+        "callouts": "Callouts from store policies",
+        "aiMore": "Suggest more with AI",
+        "useCalloutAria": "Use callout {number}",
+        "calloutAria": "Callout {number}",
+        "promotions": "Promotions from coupons and bank offers",
+        "offer": {
+          "plain": "{discount} off",
+          "code": "{discount} off with code {code}",
+          "until": "{discount} off until {date}",
+          "codeUntil": "{discount} off with code {code} until {date}"
+        },
+        "promotionAria": "Promotion {number} item",
+        "promotionPlaceholder": "What is on offer",
+        "noPromotions": "Nothing to promote right now.",
+        "prices": "Price list from best sellers",
+        "items": "{count} items",
+        "priceHeaderAria": "Price item {number} header",
+        "priceDescriptionAria": "Price item {number} description",
+        "priceAria": "Price item {number} price",
+        "noPrices": "Not enough recent best sellers for a price list.",
+        "snippets": "Structured snippets",
+        "noSnippets": "Needs at least 3 brands or categories.",
+        "building": "Building suggestions from your store data..."
+      },
+      "newCampaign": "New campaign",
+      "title": "New Google Ads campaign",
+      "titleDraft": "New Google Ads campaign (draft)",
+      "titleDraftNamed": "New Google Ads campaign · {name} (draft)",
+      "loading": "Loading your store data",
+      "draftSaved": "Draft saved: it is on the Drafts tab",
+      "draftDiscarded": "Campaign draft discarded",
+      "assetsUnused": "Sitelinks, callouts, promotions and price lists are used by Search, Shopping and Performance Max; this campaign type does not take them.",
+      "assetsIntro": "Suggested from your store. Untick anything you do not want; edit the text freely.",
+      "errors": {
+        "saveDraft": "Could not save the campaign draft",
+        "loadData": "Could not load store data",
+        "openDraft": "Could not open the campaign draft",
+        "discardDraft": "Could not discard the draft",
+        "readAccount": "Could not read the account",
+        "rejected": "Google Ads rejected the campaign"
+      },
+      "result": {
+        "accepted": "Google accepted the campaign ({total} changes checked, nothing created yet).",
+        "acceptedFollowUps": "Google accepted the campaign ({total} changes checked, nothing created yet). Applied right after creating: {followUps}.",
+        "created": "Created campaign {id}. It shows in the Campaigns tab.",
+        "createdPaused": "Created campaign {id} (paused). It shows in the Campaigns tab."
+      },
+      "steps": {
+        "campaign": "Campaign",
+        "targeting": "Targeting",
+        "ads": "Ads",
+        "assets": "Assets",
+        "review": "Review",
+        "adsKeywords": "Ads & keywords",
+        "products": "Products",
+        "ad": "Ad",
+        "productsAssets": "Products & assets"
+      },
+      "footer": {
+        "discardConfirm": "Discard this draft?",
+        "discard": "Discard draft",
+        "saveAsDraft": "Save as Draft",
+        "check": "Check with Google",
+        "create": "Create campaign",
+        "done": "Done"
+      },
+      "review": {
+        "headline": "<b>{name}</b> · {type} · ₹{budget}/day · {strategy}",
+        "unnamed": "Unnamed campaign",
+        "type": "{type, select, SEARCH {search} SHOPPING {shopping} PERFORMANCE_MAX {performance max} DEMAND_GEN {demand gen} other {display}}",
+        "strategy": "{strategy, select, MAXIMIZE_CONVERSIONS {maximize conversions} MAXIMIZE_CONVERSION_VALUE {maximize conversion value} MANUAL_CPC {manual cpc} other {maximize clicks}}",
+        "targetCpa": "(target CPA ₹{amount})",
+        "targetRoas": "(target ROAS {percent}%)",
+        "locations": "Locations: {names}",
+        "none": "none",
+        "adGroups": "{groups} ad group(s), {keywords} keywords",
+        "productsAll": "Products: all",
+        "productGroups": "Products: {count} {dimension, select, brand {brand} margin {margin} velocity {velocity} stock {stock} other {category}} group(s)",
+        "ad": "Ad: {headlines} headlines, {descriptions} descriptions, {images} product images",
+        "adWithAudiences": "Ad: {headlines} headlines, {descriptions} descriptions, {images} product images, {audiences} audience(s)",
+        "assets": "Assets: {sitelinks} sitelinks, {callouts} callouts, {promotions} promotions, {prices} price lists, {snippets} snippets",
+        "createdPaused": "Created paused: enable it from the Campaigns tab when ready.",
+        "createdEnabled": "Created enabled: it starts serving once Google approves the ads.",
+        "linkFirst": "Link Merchant Center on the Products step first.",
+        "fixFirst": "Fix these first:",
+        "alsoReported": "Google also reported:",
+        "demandGenLogo": "Demand Gen ads need a logo: add a store logo in Site Controls",
+        "assetLogo": "Add a store logo in Site Controls, or use the product feed only"
+      }
+    }
+  },
+  "socialPosts": {
+    "page": {
+      "title": "Social",
+      "description": "Plan, publish and measure posts across Facebook, Instagram, Business Profile, YouTube, Pinterest, LinkedIn and X"
+    },
+    "tabs": {
+      "calendar": "Calendar",
+      "compose": "Compose",
+      "approvals": "Approvals",
+      "inbox": "Inbox",
+      "insights": "Insights",
+      "catalog": "Catalog",
+      "creators": "Creators",
+      "accounts": "Accounts",
+      "library": "Library",
+      "alerts": "Alerts and history"
+    },
+    "weekdays": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "insights": {
+      "posts": "Posts",
+      "impressions": "Impressions",
+      "reach": "Reach",
+      "engagement": "Engagement",
+      "clicks": "Clicks",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "byNetwork": "By network",
+      "network": "Network",
+      "topPosts": "Top posts",
+      "post": "Post",
+      "loadFailed": "Could not load insights",
+      "refreshFailed": "Refresh failed",
+      "refreshedWithProblems": "Refreshed with problems: {errors}",
+      "refreshed": "Metrics and inbox refreshed.",
+      "days": "{count}d",
+      "refreshing": "Refreshing...",
+      "refreshNow": "Refresh now",
+      "engagementSub": "likes, comments, shares, saves",
+      "ordersSub": "{count} orders",
+      "attribution": "Orders and revenue come from your own orders whose UTM campaign is social_ plus the post (or its group of networks), so a post sent to several networks is counted once.",
+      "noContent": "No posted content in this period.",
+      "view": "view"
+    },
+    "signIn": {
+      "theAccount": "the account",
+      "account": "Account",
+      "connected": "{name} connected.",
+      "connectedChoose": "{name} connected. Choose where to post.",
+      "failed": "Could not connect {name}.",
+      "failedReason": "Could not connect {name}. {reason}",
+      "failedDetail": "Could not connect {name}: {error}",
+      "errors": {
+        "not_configured": "Sign-in for this network is not set up on this platform.",
+        "invalid_app_id": "The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app, or contact support.",
+        "bad_state": "The sign-in link expired. Try again."
+      }
+    },
+    "alerts": {
+      "daysBeforeExpiry": "days before expiry",
+      "hours": "hours"
+    },
+    "calendar": {
+      "loadFailed": "Could not load posts",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "today": "Today",
+      "month": "Month",
+      "list": "List",
+      "noPosts": "No posts this month.",
+      "nothingThatDay": "Nothing scheduled that day.",
+      "more": "+{count} more",
+      "newPostOn": "New post on {date}",
+      "captionFromProduct": "Caption from the product"
+    },
+    "status": {
+      "draft": "draft",
+      "pending": "pending",
+      "publishing": "publishing",
+      "posted": "posted",
+      "failed": "failed",
+      "cancelled": "cancelled",
+      "approved": "approved",
+      "rejected": "rejected"
+    },
+    "metrics": {
+      "impressions": "{count} impressions",
+      "reach": "{count} reach",
+      "likes": "{count} likes",
+      "comments": "{count} comments",
+      "shares": "{count} shares",
+      "saves": "{count} saves",
+      "clicks": "{count} clicks",
+      "views": "{count} views"
+    },
+    "post": {
+      "posted": "Posted",
+      "queuedAgain": "Queued again",
+      "scheduled": "Scheduled",
+      "reconnectToDelete": "Reconnect Facebook in Accounts to allow deleting Instagram posts",
+      "deleteFailed": "Could not delete from Instagram",
+      "deletedFromInstagram": "Deleted from Instagram",
+      "viewPost": "View post",
+      "deleteFromInstagram": "Delete from Instagram",
+      "schedule": "Schedule",
+      "postNow": "Post now",
+      "retry": "Retry",
+      "confirmDeleteLabel": "Confirm delete from Instagram",
+      "confirmDeleteBody": "This removes the post from Instagram, along with its likes and comments. It stays in Social Posts as a record. This cannot be undone.",
+      "keepPost": "Keep post",
+      "deleting": "Deleting...",
+      "retryAt": "retry {attempt} at {time}",
+      "saveFailed": "Could not save",
+      "caption": "Caption",
+      "hashtags": "Hashtags",
+      "title": "Title",
+      "link": "Link",
+      "linkPlaceholder": "Product page when blank",
+      "imageUrl": "Image URL",
+      "videoUrl": "Video URL",
+      "scheduledFor": "Scheduled for",
+      "approvalBadge": {
+        "pending": "approval pending",
+        "approved": "approval approved",
+        "rejected": "approval rejected"
+      }
+    },
+    "approvals": {
+      "title": "Waiting for approval",
+      "titleCount": "Waiting for approval ({count})",
+      "empty": "Nothing is waiting for approval.",
+      "note": "Someone with approval rights decides on these.",
+      "noteCanEdit": "Someone with approval rights decides on these. You can still edit them.",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "approving": "Approving...",
+      "rejecting": "Rejecting...",
+      "approve": "Approve",
+      "approveAll": "Approve all {count}",
+      "reject": "Reject"
+    },
+    "inbox": {
+      "stars": "{count} of 5 stars",
+      "loadFailed": "Could not load the inbox",
+      "replyFailed": "Reply failed",
+      "replySent": "Reply sent",
+      "title": "Comments and reviews",
+      "needsReply": "Needs a reply",
+      "all": "All",
+      "allReplied": "Everything has a reply.",
+      "empty": "No comments or reviews collected yet.",
+      "kind": {
+        "comment": "comment",
+        "review": "review"
+      },
+      "someone": "Someone",
+      "onPost": "On: {caption}",
+      "replied": "Replied {time}",
+      "repliedBy": "Replied {time} by {name}",
+      "repliedText": "Replied {time}: {text}",
+      "repliedByText": "Replied {time} by {name}: {text}",
+      "writeReply": "Write a reply",
+      "sending": "Sending...",
+      "sendReply": "Send reply",
+      "reply": "Reply"
+    },
+    "messages": {
+      "title": "Instagram messages",
+      "loadFailed": "Could not load messages",
+      "openFailed": "Could not open the conversation",
+      "sendFailed": "Message failed",
+      "sent": "Message sent",
+      "notConnected": "Connect Instagram in Accounts to see your Direct messages here.",
+      "reconnect": "Reconnect Facebook in Accounts to allow Instagram messages",
+      "empty": "No Instagram conversations yet.",
+      "windowClosed": "Reply window closed",
+      "attachment": "Attachment",
+      "outsideWindow": "This conversation is outside Instagram's 24-hour messaging window. You can reply once the customer writes again.",
+      "write": "Write a message",
+      "send": "Send message"
+    },
+    "library": {
+      "deleteFailed": "Could not delete",
+      "templates": {
+        "title": "Caption templates",
+        "new": "New template",
+        "deleteTitle": "Delete this template?",
+        "deleteMessage": "The caption template \"{name}\" is removed.",
+        "placeholders": "Placeholders: <code>{tokens}</code> are filled from the product.",
+        "empty": "No templates yet.",
+        "noun": "templates",
+        "name": "Name",
+        "captionPlaceholder": "New in: {nameToken}, now {priceToken}. {urlToken}"
+      },
+      "rules": {
+        "title": "Auto-post rules",
+        "new": "New rule",
+        "deleteTitle": "Delete this rule?",
+        "deleteMessage": "The \"{trigger}\" auto-post rule is removed.",
+        "intro": "Posts new products, items back in stock and price drops on their own. The first run after a rule is added only records the current catalogue and posts nothing, so existing products are not flooded out.",
+        "empty": "No rules yet.",
+        "trigger": {
+          "new_product": "New product",
+          "back_in_stock": "Back in stock",
+          "price_drop": "Price drop"
+        },
+        "atLeastOff": "at least {percent}% off",
+        "usesTemplate": "template {name}",
+        "needsApproval": "needs approval",
+        "on": "On",
+        "off": "Off",
+        "onBadge": "on",
+        "offBadge": "off",
+        "when": "When",
+        "template": "Template",
+        "generatedCaption": "Generated caption",
+        "minDrop": "Minimum drop (%)",
+        "networks": "Networks",
+        "waitForApproval": "Wait for approval",
+        "enabled": "Enabled"
+      }
+    },
+    "accounts": {
+      "title": "Connected accounts",
+      "disconnectFailed": "Could not disconnect",
+      "disconnected": "Disconnected",
+      "status": {
+        "connected": "connected",
+        "pending": "pending",
+        "not_connected": "not connected",
+        "expired": "expired",
+        "revoked": "revoked"
+      },
+      "manual": "manual",
+      "manualOwnApp": "manual, own app",
+      "expires": "expires {time}",
+      "features": {
+        "insights": "insights",
+        "inbox": "inbox",
+        "replies": "replies"
+      },
+      "metaNote": "Connect or change with the Facebook and Instagram button at the top of the page.",
+      "chooseWhere": "Choose where to post",
+      "enterCredentials": "Enter credentials",
+      "connect": "Connect",
+      "reconnect": "Reconnect",
+      "disconnect": "Disconnect",
+      "notSetUp": "{name} sign-in is not set up on this platform yet. You can add your own app below.",
+      "redirectUri": "Redirect URI to register with {name}: <code>{uri}</code>",
+      "ownCredentials": "You can still connect by entering credentials from your own {name} app.",
+      "googleClient": "Your own Google OAuth client (Business Profile and YouTube)",
+      "connectedToast": "{name} connected",
+      "enterNetworkCredentials": "Enter {name} credentials",
+      "accessToken": "Access token",
+      "refreshToken": "Refresh token (optional)",
+      "clientId": "Your app Client ID",
+      "clientIdOptional": "Your app Client ID (optional)",
+      "clientSecret": "Your app Client Secret",
+      "clientSecretOptional": "Your app Client Secret (optional)",
+      "clientHintConfigured": "Add the Client ID and Secret of the app the token was issued to if it is not the platform app; refreshes then use your app.",
+      "clientHintRequired": "Without the Client ID and Secret of the app that issued the token, it cannot be refreshed: the access token will expire and need re-entering.",
+      "displayName": "Display name (optional)",
+      "pairBroken": "Enter both the Client ID and the Client Secret, or neither.",
+      "targetId": "Target ID",
+      "loadFailed": "Could not load",
+      "whereToPost": "Where should {name} posts go?",
+      "noTargets": "This sign-in has nothing to post to. Sign in with another account.",
+      "target": "Target",
+      "useThis": "Use this",
+      "enterId": "Enter the ID instead",
+      "enterFieldInstead": "Enter the {field} instead",
+      "useThisId": "Use this ID"
+    },
+    "catalog": {
+      "loadFailed": "Could not load the catalog",
+      "requestFailed": "Request failed",
+      "removeTitle": "Remove this item?",
+      "removeMessage": "\"{name}\" is removed from the catalog.",
+      "removed": "Item removed from the catalog.",
+      "productsFailed": "Could not load products",
+      "loading": "Loading catalog...",
+      "title": "Catalog",
+      "reconnect": "Reconnect Facebook in Accounts to allow catalog access.",
+      "connect": "Connect Facebook in Accounts to manage your Meta catalog.",
+      "metaTitle": "Meta catalog",
+      "selected": "Catalog selected.",
+      "choose": "Choose a catalog",
+      "none": "No catalogs found",
+      "productsInCatalog": "Products in catalog",
+      "pushTitle": "Push products",
+      "activeSent": "Active products sent to the catalog.",
+      "pushAll": "Push all active products",
+      "hideList": "Hide product list",
+      "chooseProducts": "Choose products",
+      "selectedSent": "{count} product(s) sent to the catalog.",
+      "pushSelected": "Push {count} selected",
+      "noActive": "No active products.",
+      "items": "Items",
+      "empty": "No items in this catalog yet",
+      "retailerId": "Retailer ID",
+      "name": "Name",
+      "price": "Price",
+      "availability": "Availability",
+      "removeItem": "Remove {id}"
+    },
+    "creators": {
+      "connect": "Connect {name} in Accounts to use this section.",
+      "reconnect": "Reconnect Facebook in Accounts to allow {scopes}.",
+      "loadFailed": "Could not load creators",
+      "revokeTitle": "Revoke permission?",
+      "revokeMessage": "The partnership-ad permission for {who} is revoked.",
+      "revoke": "Revoke",
+      "removeTitle": "Remove this creator?",
+      "removeMessage": "{who} is removed from your approved creators.",
+      "loading": "Loading creators...",
+      "creator": "Creator",
+      "posted": "Posted",
+      "partnershipAds": "Partnership ads",
+      "status": "Status",
+      "intro": "Creators who tag your brand as a paid partner, and the permissions that let you promote their posts as partnership ads.",
+      "igApproved": "Instagram approved creators",
+      "igUsername": "Instagram username",
+      "addCreator": "Add creator",
+      "noApproved": "No approved creators yet. Add a creator's Instagram username to let them tag your brand in paid partnership posts.",
+      "igPosts": "Instagram partnership posts",
+      "noIgPosts": "No creator posts have tagged your brand yet. Posts appear here once an approved creator publishes a paid partnership post.",
+      "igPermissions": "Instagram partnership-ad permissions",
+      "creatorIgUsername": "Creator's Instagram username",
+      "requestPermission": "Request permission",
+      "noIgPermissions": "No partnership-ad permissions yet. Request permission from a creator to promote their posts as ads.",
+      "fbPosts": "Facebook partnership posts",
+      "noFbPosts": "No creator posts have tagged your Page as a sponsor yet.",
+      "fbPermissions": "Facebook partnership-ad permissions",
+      "creatorFbPageId": "Creator's Facebook Page ID",
+      "noFbPermissions": "No partnership-ad permissions yet. Request permission from a creator's Page to promote their posts as ads."
+    },
+    "productTags": {
+      "checkFailed": "Could not check product tagging",
+      "searchFailed": "Product search failed",
+      "unavailable": "Product tagging is not available for this account.",
+      "searchPlaceholder": "Search the shop by name or SKU...",
+      "searchLabel": "Search shop products",
+      "tagged": "Tagged",
+      "tag": "Tag",
+      "noneFound": "No products found in this catalog.",
+      "placeHint": "Pick a tag below, then click the image to place it.",
+      "remove": "Remove {name}",
+      "loadFailed": "Could not load product tags",
+      "none": "No products tagged."
+    },
+    "composer": {
+      "suggestFailed": "Suggestion failed",
+      "problems": {
+        "noNetwork": "Choose at least one network",
+        "noContent": "Write a caption or pick a product",
+        "needsImage": "{name} needs an image",
+        "needsVideo": "{name} needs a video URL",
+        "noTime": "Pick the date and time",
+        "sentence": "{text}."
+      },
+      "createFailed": "Could not create the post",
+      "result": {
+        "saved": "{count, plural, one {Saved {count} post.} other {Saved {count} posts.}}",
+        "savedWaiting": "{count, plural, one {Saved {count} post; they wait for approval before they publish.} other {Saved {count} posts; they wait for approval before they publish.}}",
+        "queued": "{count, plural, one {Queued {count} post.} other {Queued {count} posts.}}",
+        "queuedWaiting": "{count, plural, one {Queued {count} post; they wait for approval before they publish.} other {Queued {count} posts; they wait for approval before they publish.}}"
+      },
+      "readOnly": "You can view posts but not create them.",
+      "needsApprover": "Posts you create wait for someone with approval rights before they publish.",
+      "networks": "Networks",
+      "content": "Content",
+      "product": "Product (optional)",
+      "productSearch": "Search by name or SKU...",
+      "fillFromTemplate": "Fill caption from a template",
+      "noTemplates": "No templates yet (Library tab)",
+      "price": "Rs {price}",
+      "useAllImages": "Use all {count} images (carousel)",
+      "adCard": {
+        "label": "Post the ad card",
+        "generating": "Generating ad card...",
+        "on": "The 1080x1920 card the product list generates, with price, discount badge and product link burnt in.",
+        "off": "Posting the raw product photos instead."
+      },
+      "titleLabel": "Title (YouTube, Pinterest)",
+      "captionBlank": "Leave blank to generate from the product",
+      "captionWrite": "Write the post",
+      "suggesting": "Suggesting...",
+      "suggest": "Suggest hashtags",
+      "addAll": "Add all",
+      "limit": {
+        "hashtags": "{used}/{max} hashtags",
+        "title": "title {used}/{max}",
+        "shortened": "will be shortened"
+      },
+      "urlOrUpload": "https://... or upload",
+      "videoUrl": "Video URL (Reels, YouTube)",
+      "linkBlank": "The product page when blank",
+      "tagProducts": "Tag products (Instagram)",
+      "when": "When",
+      "asap": "As soon as possible",
+      "atTime": "At a set time",
+      "pickTime": "Select date and time",
+      "askApproval": "Ask for approval before it publishes",
+      "queuing": "Queuing...",
+      "post": "Post",
+      "saveDraft": "Save as draft"
+    }
+  },
+  "messaging": {
+    "title": "Messaging",
+    "newMessage": "New message",
+    "noun": "Messages",
+    "searchPlaceholder": "Search by title or subject...",
+    "description": "Send {channels} messages to your customers",
+    "emailWord": "email",
+    "tabs": {
+      "overview": "Overview",
+      "messages": "Messages",
+      "drafts": "Drafts"
+    },
+    "channels": {
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "push": "App push"
+    },
+    "channelSummary": {
+      "push": "App push: {title}",
+      "item": "{channel}: {template}",
+      "writtenHere": "written here",
+      "none": "No channels"
+    },
+    "template": {
+      "review_form_share": "Review Form Share",
+      "promotion": "Promotion",
+      "event": "Event",
+      "announcement": "Announcement",
+      "custom": "Custom"
+    },
+    "columns": {
+      "title": "Title",
+      "template": "Template",
+      "audience": "Audience",
+      "recipients": "Recipients",
+      "status": "Status",
+      "date": "Date",
+      "actions": "Actions",
+      "channel": "Channel",
+      "channels": "Channels",
+      "total": "Total",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "spend": "Spend",
+      "messages": "Messages",
+      "created": "Created",
+      "recipient": "Recipient",
+      "sentAt": "Sent At",
+      "detail": "Detail"
+    },
+    "migration": {
+      "title": "Database migration required",
+      "body": "The <code>email_campaigns</code> table does not exist yet. It is defined in the schema file below and is created by the schema pipeline:"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed"
+    },
+    "audienceCode": {
+      "all": "all",
+      "order_history": "order history",
+      "segment": "segment",
+      "tag": "tag",
+      "specific_user": "specific user",
+      "app_users": "app users",
+      "app_installs": "app installs",
+      "customer_type": "customer type"
+    },
+    "table": {
+      "scheduledAt": "Scheduled {date}",
+      "empty": "No campaigns yet.",
+      "createFirst": "Create your first one."
+    },
+    "mobile": {
+      "sendError": "Could not send this message",
+      "deleteError": "Could not delete this message",
+      "deleteTitle": "Delete Campaign",
+      "deleteMessage": "Delete campaign \"{title}\"? This action cannot be undone.",
+      "resumeDraft": "Resume draft",
+      "viewCampaign": "View campaign",
+      "dispatchNow": "Dispatch now",
+      "deleteCampaign": "Delete campaign",
+      "open": "Open {title}",
+      "recipients": "{count} recipients"
+    },
+    "insights": {
+      "title": "Messages sent",
+      "subject": "Messages sent",
+      "unit": "messages",
+      "noun": "messages",
+      "empty": "No messages in this range.",
+      "emailBroadcasts": "Email broadcasts",
+      "failureRate": "Failure rate",
+      "byWeekday": "Messages by weekday",
+      "vsFailures": "Messages vs failures · weekly"
+    },
+    "overview": {
+      "filtered": "Filtered: only the matching broadcasts count; automated WhatsApp and SMS are left out.",
+      "broadcasts": "{shown} broadcasts",
+      "smsCount": "SMS {shown}",
+      "ofMessages": "{rate} of messages",
+      "marketingCap": "Marketing cap (63049)",
+      "heldByMeta": "held back by Meta",
+      "pricedSends": "{shown} priced sends",
+      "noPrices": "no provider prices yet",
+      "byChannel": "Messages by channel",
+      "byChannelAria": "Messages by channel over time",
+      "failureReasons": "Failure reasons",
+      "noFailures": "No failed messages in this period.",
+      "byChannelStatus": "By channel and status",
+      "noMessages": "No messages in this period.",
+      "broadcastsSent": "Broadcasts sent",
+      "allMessages": "All messages",
+      "noBroadcasts": "No broadcasts sent in this period.",
+      "capped": "({count} cap)",
+      "templatesUsed": "Templates used (WhatsApp and SMS)",
+      "noTemplates": "No WhatsApp or SMS sent in this period.",
+      "scheduled": "{shown} scheduled",
+      "scheduledNext": "{shown} scheduled (next {when})",
+      "drafts": "{shown} drafts"
+    },
+    "view": {
+      "deliveries": "deliveries",
+      "skipReason": {
+        "frequency_cap": "Daily push limit reached",
+        "quiet_hours": "Waiting for quiet hours to end",
+        "opted_out": "Turned off offers",
+        "push_disabled": "Marketing push is off in Site Controls",
+        "device_disabled": "App uninstalled",
+        "device_removed": "Device removed",
+        "device_signed_out": "Signed out of the app",
+        "device_signed_in": "Signed in since"
+      },
+      "logStatus": {
+        "sent": "sent",
+        "delivered": "delivered",
+        "failed": "failed",
+        "skipped": "skipped",
+        "deferred": "deferred",
+        "queued": "queued",
+        "sending": "sending"
+      },
+      "pushHint": "Sent, failed and skipped count app installs. Opens and orders count signed-in customers (a tap on the push or the inbox, and an order within 24 hours of it); taps on signed-out installs can't be tied to anyone.",
+      "pushNotReady": "App push isn't set up on this server, so every push fails. Add the Firebase service account JSON (project of the app's google-services.json) as FCM_SERVICE_ACCOUNT_JSON in the production secrets, then roll out.",
+      "signedOutInstalls": "{shown} signed-out installs",
+      "skipped": "Skipped",
+      "overLimit": "{shown} over the daily limit",
+      "waiting": "Waiting",
+      "waitingSub": "Quiet hours or queued",
+      "opened": "Opened",
+      "converted": "Converted",
+      "convertedSub": "Order within 24h of opening",
+      "templateData": "Template data",
+      "deliveryLog": "Delivery log",
+      "sentCount": "{count} sent",
+      "failedCount": "{count} failed",
+      "skippedCount": "{count} skipped",
+      "signedOutInstall": "Signed-out install",
+      "quietHoursSends": "Quiet hours — sends {when}"
+    },
+    "new": {
+      "loadingAria": "Loading new message",
+      "stepOf": "Step {step} of 3 · {name}",
+      "stepName": {
+        "channels": "Channels & templates",
+        "content": "Content",
+        "audience": "Audience & schedule"
+      },
+      "stepAria": "Step {step}",
+      "intro": "Pick one or more channels and a template for each from your <link>Templates</link> library — or write the email right here.",
+      "channelNote": {
+        "email": "Customers with an email address",
+        "sms": "Customers with a phone number",
+        "whatsapp": "Meta-approved templates only",
+        "push": "Android app installs that allow offers. Quiet hours (00:00–09:00 on the phone) delay it; at most 2 a day per person."
+      },
+      "pushNextStep": "Write the title, text and link in the next step.",
+      "emailContentAria": "Email content",
+      "useTemplate": "Use a template",
+      "useTemplateHint": "One from your library, with its own layout setting",
+      "writeHere": "Write it here",
+      "writeHereHint": "Design this email now — text or blocks, products, coupon, files",
+      "writeNextStep": "You'll write it in the next step.",
+      "writeNextStepAi": "You'll write it in the next step — or have AI draft it for you.",
+      "ai": {
+        "title": "Draft this email with AI",
+        "placeholder": "e.g. 'Diwali sale 20% off power tools, CTA to /products' — written into the email below for you to edit",
+        "writing": "Writing…",
+        "write": "Write email",
+        "written": "Written into the email below — edit it as you like.",
+        "failed": "Generation failed"
+      },
+      "networkError": "Network error",
+      "internalTitle": "Title (internal)",
+      "internalTitlePlaceholder": "e.g. May review push",
+      "emailSubject": "Email subject",
+      "templateSubject": "Template: {subject}",
+      "subjectPlaceholder": "Subject line customers will see",
+      "previewText": "Preview text (optional)",
+      "previewTextPlaceholder": "The line inboxes show after the subject",
+      "blocks": "Blocks",
+      "richText": "Rich text",
+      "saveAsTemplate": "Save as template",
+      "templateSaveFailed": "Saving the template failed",
+      "templateSaved": "Saved to your email templates.",
+      "nameHint": "Use {nameToken} for the customer's name. Store details fill in automatically.",
+      "nameCouponHint": "Use {nameToken} for the customer's name, {codeToken} and {discountToken} for the coupon. Store details fill in automatically.",
+      "layout": {
+        "label": "Email layout",
+        "templateNone": "Template's own setting (no layout)",
+        "templateStore": "Template's own setting (store layout)",
+        "none": "No layout — just the design",
+        "store": "Store layout · {name}",
+        "noneHelp": "Sent exactly as designed — pick this when the email already has its own header and footer.",
+        "storeHelp": "Your logo header and footer are added around the email."
+      },
+      "layoutName": {
+        "classic": "Classic",
+        "bold": "Bold",
+        "minimal": "Minimal",
+        "promo": "Promo / Sale",
+        "festive": "Festive",
+        "fresh": "Fresh"
+      },
+      "coupon": {
+        "label": "Coupon (optional)",
+        "none": "No coupon",
+        "percentOff": "{code} · {value}% off",
+        "amountOff": "{code} · ₹{value} off",
+        "help": "Every recipient can use it. Place it with {codeToken} / {discountToken} — in SMS too.",
+        "helpBlocks": "Every recipient can use it. Place it with {codeToken} / {discountToken} or the Coupon block — in SMS too."
+      },
+      "reviewForm": {
+        "label": "Review form",
+        "none": "No active forms found",
+        "select": "Select a form…"
+      },
+      "whereValue": "{channel}: “{context}”",
+      "sharedVars": "Shared by email and SMS. The customer's name and your store details fill in automatically.",
+      "waNotApproved": "This WhatsApp template is not approved by Meta yet — it will not be sent.",
+      "waFillSlots": "Fill every WhatsApp slot — otherwise WhatsApp is skipped.",
+      "attachments": {
+        "label": "Attachments",
+        "attach": "Attach files",
+        "remove": "Remove {name}",
+        "help": "PDF, image or office files, 5 MB in total. Large files slow delivery — a link is often better.",
+        "tooBig": "{name} would take the attachments over 5 MB",
+        "failed": "Could not attach {name}"
+      },
+      "replyTo": "Reply-to address (optional)",
+      "replyToPlaceholder": "Where customers' replies go, e.g. sales@yourstore.com",
+      "sendTest": "Send a test to me",
+      "testFailed": "Test send failed",
+      "testSent": "Test sent to {to}",
+      "editEmailTemplate": "Edit email template",
+      "editSmsTemplate": "Edit SMS template",
+      "preview": {
+        "rendering": "Rendering…",
+        "frame": "Email preview",
+        "writeFirst": "Write the email to preview it",
+        "pickFirst": "Pick an email template to preview"
+      },
+      "audience": {
+        "orderedWithin": "Ordered within the last N days",
+        "segment": "Segment",
+        "tags": "CRM tags",
+        "tagsSelected": "CRM tags ({count} selected)",
+        "noTags": "No customer tags defined yet — add them in Customers → settings.",
+        "tagsHint": "Customers carrying any selected tag are included.",
+        "findCustomer": "Find a customer",
+        "change": "Change",
+        "findPlaceholder": "Name, email or phone",
+        "selectedCustomer": "Selected customer"
+      },
+      "audienceOption": {
+        "all": "All customers",
+        "order_history": "By recent order history",
+        "segment": "By customer segment",
+        "tag": "By CRM tag",
+        "specific_user": "A specific customer",
+        "app_users": "All signed-in app users",
+        "app_installs": "All app installs, including signed out"
+      },
+      "segmentOption": {
+        "vip": "VIP (₹50k+ lifetime)",
+        "loyal": "Loyal (5+ paid, ₹25k+)",
+        "repeat": "Repeat buyers (3+ orders)",
+        "one_time": "One-time buyers",
+        "new": "New (joined in last 30 days)",
+        "at_risk": "At risk (90–180 days quiet)",
+        "dormant": "Dormant (180+ days quiet)",
+        "b2b": "B2B / business",
+        "lead": "Leads (no orders yet)"
+      },
+      "schedule": {
+        "label": "Schedule (optional — leave blank to send now or save as draft)",
+        "placeholder": "Leave blank to send now",
+        "sendingAt": "Sending at {date}"
+      },
+      "optOutNote": "Customers who opted out of marketing are never messaged.",
+      "pushNote": "App pushes go to installs that allow offers. A phone in quiet hours (00:00–09:00 its time) gets it when they end, and nobody gets more than 2 offer pushes a day across messages and campaigns.",
+      "rateSeconds": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {seconds} seconds.",
+      "rateMinutes": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {minutes} minutes.",
+      "reach": {
+        "email": "{shown} email",
+        "phone": "{shown} with a phone",
+        "devices": "{shown} app devices",
+        "devicesSignedOut": "{shown} app devices ({signedOut} signed out)",
+        "optedOut": "{shown} opted out (not sent)"
+      },
+      "recipients": {
+        "noMatch": "No customers match this filter",
+        "noContact": "No email or phone",
+        "noPhone": "no phone",
+        "noun": "recipients"
+      },
+      "badge": {
+        "cooldownLabel": "Push cooldown",
+        "cooldownTitle": "Already had today’s offer pushes; the push is skipped, other channels still go",
+        "optedOutLabel": "Opted out",
+        "optedOutTitle": "Opted out of marketing; not messaged on any channel"
+      },
+      "footer": {
+        "unsaved": "You have an unsaved message from before.",
+        "dismiss": "Dismiss",
+        "saving": "Saving…",
+        "saveDraft": "Save as Draft",
+        "schedule": "Schedule",
+        "queuing": "Queuing…",
+        "sendNow": "Send now"
+      },
+      "discard": {
+        "title": "Discard this draft?",
+        "message": "{name} is editing it. It is deleted for everyone.",
+        "anotherAdmin": "Another admin",
+        "confirm": "Discard",
+        "failed": "Failed to discard the draft"
+      },
+      "errors": {
+        "update": "Failed to update message",
+        "create": "Failed to create message",
+        "send": "Failed to send message"
+      },
+      "retry": "Retry"
+    }
+  },
+  "messagingTemplates": {
+    "title": "Templates",
+    "description": "Standard {channels} bodies ship with every store and stay up to date. To change one, make your own copy, or add a template of your own.",
+    "emailWord": "email",
+    "counts": "{yours} yours · {standard} standard",
+    "newTemplate": "New template",
+    "filterPlaceholder": "Filter by name, slug, or category",
+    "noMatch": "No templates match",
+    "tryFilter": "Try a different filter.",
+    "createOne": "Create one with “New template”.",
+    "uncategorised": "uncategorised",
+    "standard": "Standard",
+    "yours": "Yours",
+    "noun": "templates",
+    "selectTitle": "Select a template",
+    "selectHint": "Standard templates are managed by the platform and update automatically. Make your own copy to change one.",
+    "slug": "Slug",
+    "slugPlaceholder": "e.g. order/confirmed",
+    "slugHint": "Stable key the store code sends by. Lowercase, use / to group.",
+    "apiNote": "API sends use the Messaging-API copy of this template (ecom console → Messaging), so edits to the store copy here do not change them.",
+    "standardBanner": "Standard template · managed by the platform. It updates automatically.",
+    "makeCopy": "Make my own copy",
+    "toast": {
+      "published": "Template published.",
+      "draftSaved": "Draft saved.",
+      "standardRefused": "Standard templates are managed by the platform. Make your own copy to change it.",
+      "saveFailed": "Save failed: {reason}"
+    },
+    "page": {
+      "order": "Order page",
+      "customer": "Customer page"
+    },
+    "scenario": {
+      "delay_processing": "Processing delay",
+      "quality_check": "Quality-check hold",
+      "out_of_stock": "Item unavailable",
+      "address_confirm": "Confirm the address",
+      "payment_reminder": "Payment reminder",
+      "delay_shipping": "Shipping delay",
+      "delivery_attempt_failed": "Delivery attempt failed",
+      "delivered_checkin": "Delivered check-in",
+      "refund_update": "Refund update"
+    }
+  },
+  "marketplace": {
+    "logistics": {
+      "marketplace": "Marketplace courier",
+      "self": "Self-ship",
+      "fba": "Fulfilled by Amazon"
+    },
+    "marketStatus": {
+      "created": "New",
+      "accepted": "Accepted",
+      "packed": "Packed",
+      "ready_to_dispatch": "Ready to dispatch",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "rejected": "Rejected",
+      "returned": "Returned"
+    },
+    "returnStatus": {
+      "initiated": "Initiated",
+      "in_transit": "In transit",
+      "received": "Received",
+      "qc_passed": "QC passed",
+      "qc_failed": "QC failed",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "countdown": {
+      "minutes": "{minutes}m",
+      "hours": "{hours}h {minutes}m",
+      "days": "{days}d {hours}h",
+      "overdue": "Overdue {time}",
+      "left": "{time} left"
+    },
+    "common": {
+      "requestFailed": "Request failed",
+      "noneYet": "none yet",
+      "chooseFile": "Choose file",
+      "fileRows": "{file} · {rows} rows",
+      "working": "Working…",
+      "readReportFailed": "Could not read the report",
+      "importFailed": "Could not import",
+      "checking": "Checking…",
+      "checkMapping": "Check mapping",
+      "couldNotSave": "Could not save",
+      "refresh": "Refresh",
+      "saving": "Saving…",
+      "loadFailed": "Could not load",
+      "mode": "Mode",
+      "pushUrl": "Push URL",
+      "copyPushUrl": "Copy push URL"
+    },
+    "channelOrders": {
+      "createTestOrder": "Create test order",
+      "created": "Test {channel} order created.",
+      "createdWithId": "Test {channel} order created: {id}.",
+      "createFailed": "Could not create the test order"
+    },
+    "mapper": {
+      "notInFile": "Not in this file",
+      "required": "Required",
+      "alsoMapped": "Also mapped to another field",
+      "example": "e.g. {value}"
+    },
+    "columns": {
+      "order": "Order",
+      "status": "Status"
+    },
+    "overview": {
+      "loadFailed": "Could not load the overview",
+      "received": "Received",
+      "event": "Event",
+      "ordersToday": "Orders today",
+      "orders7d": "Orders, 7 days",
+      "salesSub": "{amount} sales",
+      "awaitingAccept": "Awaiting accept",
+      "breachingSla": "Breaching SLA",
+      "breachingSlaSub": "Past accept-by or dispatch-by",
+      "rtdPending": "RTD pending",
+      "rtdPendingSub": "Accepted, not yet ready to dispatch",
+      "returnsOpen": "Returns open",
+      "stockIssues": "{count, plural, one {{count} order could not move stock (short or SKU not matched).} other {{count} orders could not move stock (short or SKU not matched).}}",
+      "failedEvents": "{count, plural, one {{count} pushed event failed to process. See Alerts.} other {{count} pushed events failed to process. See Alerts.}}",
+      "recentImports": "Recent imports",
+      "recentPushes": "Recent pushes",
+      "lastImport": "Last import: {time}",
+      "lastPush": "Last push from {channel}: {time}",
+      "waiting": "{count} waiting to be processed",
+      "noEvents": "No events from {channel} yet."
+    },
+    "eventStatus": {
+      "done": "done",
+      "pending": "pending",
+      "failed": "failed",
+      "ignored": "ignored"
+    },
+    "eventSource": {
+      "mock": "mock",
+      "poll": "poll",
+      "manual": "manual"
+    },
+    "stockFile": {
+      "title": "Update stock on AJIO",
+      "intro": "AJIO has no stock API. Download the inventory file from AJIO Seller Central, choose it here, then upload the filled copy there. Only rows whose SKU is a mapped listing change.",
+      "needsAccess": "Filling the file needs AJIO write access.",
+      "inputLabel": "AJIO inventory file",
+      "readFailed": "Could not read the file",
+      "fillFailed": "Could not fill the file",
+      "filled": "Filled {count} row(s)",
+      "unchanged": "{count} left unchanged (no mapped listing)",
+      "noDiscount": "{count} without a discount (no MRP or price)",
+      "done": "{summary}. Upload the downloaded copy on AJIO Seller Central.",
+      "download": "Download filled file"
+    },
+    "fields": {
+      "ajioStock": {
+        "sku": {
+          "label": "SKU column",
+          "hint": "Holds the SKU you mapped on the Listings tab"
+        },
+        "quantity": {
+          "label": "Inventory column",
+          "hint": "Gets your stock less open orders and the buffer"
+        },
+        "discount": {
+          "label": "Discount % column",
+          "hint": "Optional. Gets the percent off MRP that makes your price"
+        },
+        "mrp": {
+          "label": "MRP column",
+          "hint": "Needed for the discount"
+        }
+      },
+      "ajioReports": {
+        "order_id": {
+          "label": "Order number"
+        },
+        "line_id": {
+          "label": "Order line id"
+        },
+        "sku": {
+          "label": "Seller SKU"
+        },
+        "quantity": {
+          "label": "Quantity"
+        },
+        "price": {
+          "label": "Selling price per unit"
+        },
+        "status": {
+          "label": "Status"
+        },
+        "order_date": {
+          "label": "Order date"
+        },
+        "dispatch_by": {
+          "label": "Dispatch by"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "size": {
+          "label": "Size"
+        },
+        "colour": {
+          "label": "Colour"
+        },
+        "title": {
+          "label": "Product name"
+        },
+        "city": {
+          "label": "Ship-to city"
+        },
+        "state": {
+          "label": "Ship-to state"
+        },
+        "pincode": {
+          "label": "Ship-to PIN"
+        },
+        "shipment_id": {
+          "label": "Shipment id"
+        },
+        "awb": {
+          "label": "AWB number"
+        },
+        "courier": {
+          "label": "Courier"
+        },
+        "ship_date": {
+          "label": "Shipment date"
+        },
+        "return_id": {
+          "label": "Return id"
+        },
+        "return_type": {
+          "label": "Return type"
+        },
+        "return_status": {
+          "label": "Return status"
+        },
+        "reason": {
+          "label": "Return reason"
+        },
+        "return_date": {
+          "label": "Return date"
+        },
+        "po_number": {
+          "label": "PO number"
+        },
+        "po_date": {
+          "label": "PO date"
+        },
+        "po_amount": {
+          "label": "PO value"
+        },
+        "invoice_no": {
+          "label": "AJIO's B2B invoice number"
+        },
+        "invoice_date": {
+          "label": "AJIO's B2B invoice date"
+        }
+      },
+      "connect": {
+        "myntra": {
+          "merchant_id": {
+            "label": "Merchant ID",
+            "placeholder": "Issued by Myntra for API access"
+          },
+          "secret_key": {
+            "label": "Secret Key"
+          },
+          "warehouse_ids": {
+            "label": "Store (warehouse) codes",
+            "placeholder": "Comma-separated; the first carries stock"
+          },
+          "fulfilment_model": {
+            "label": "Integration model",
+            "options": {
+              "ppmp": "PPMP: orders arrive ready to pack",
+              "omni": "Omni: accept or reject each order"
+            }
+          },
+          "processing_days": {
+            "label": "Days to dispatch",
+            "placeholder": "Sent with stock; 1 if blank"
+          },
+          "partner_email": {
+            "label": "Partner email",
+            "placeholder": "Your Myntra partner login email; needed to upload listing sheets"
+          }
+        },
+        "ajio": {
+          "pob_id": {
+            "label": "POB ID",
+            "placeholder": "DV… (the ID AJIO gave your dropship account)"
+          }
+        },
+        "flipkart": {
+          "app_id": {
+            "label": "Application ID",
+            "placeholder": "Seller Hub › Manage Profile › Developer Access"
+          },
+          "app_secret": {
+            "label": "Application Secret"
+          },
+          "location_id": {
+            "label": "Location ID",
+            "placeholder": "LOC…"
+          }
+        }
+      },
+      "template": {
+        "marketplace_sku": {
+          "label": "SKU (mapped, or yours)"
+        },
+        "our_sku": {
+          "label": "Your SKU"
+        },
+        "style_id": {
+          "label": "Style ID"
+        },
+        "name": {
+          "label": "Product name"
+        },
+        "brand": {
+          "label": "Brand"
+        },
+        "category": {
+          "label": "Category"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "short_description": {
+          "label": "Short description"
+        },
+        "size": {
+          "label": "Size"
+        },
+        "colour": {
+          "label": "Colour"
+        },
+        "variant_name": {
+          "label": "Variant name"
+        },
+        "sub_variant_name": {
+          "label": "Sub-variant name"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "price": {
+          "label": "Selling price"
+        },
+        "hsn": {
+          "label": "HSN code"
+        },
+        "gst_rate": {
+          "label": "GST %"
+        },
+        "gtin": {
+          "label": "EAN / GTIN"
+        },
+        "material": {
+          "label": "Material"
+        },
+        "quantity": {
+          "label": "Stock"
+        },
+        "weight_grams": {
+          "label": "Weight (g)"
+        },
+        "length_cm": {
+          "label": "Length (cm)"
+        },
+        "breadth_cm": {
+          "label": "Breadth (cm)"
+        },
+        "height_cm": {
+          "label": "Height (cm)"
+        },
+        "country_of_origin": {
+          "label": "Country of origin"
+        },
+        "manufacturer_details": {
+          "label": "Manufacturer name & address"
+        },
+        "packer_details": {
+          "label": "Packer name & address"
+        },
+        "importer_details": {
+          "label": "Importer name & address"
+        },
+        "consumer_care": {
+          "label": "Customer care"
+        },
+        "net_quantity": {
+          "label": "Net quantity"
+        },
+        "model_number": {
+          "label": "Model number"
+        },
+        "mpn": {
+          "label": "Part number (MPN)"
+        },
+        "pack_size": {
+          "label": "Pack size"
+        },
+        "in_the_box": {
+          "label": "Sales package (in the box)"
+        },
+        "warranty": {
+          "label": "Warranty summary"
+        },
+        "care_instructions": {
+          "label": "Care / wash care"
+        },
+        "safety_warnings": {
+          "label": "Safety warnings"
+        },
+        "gender": {
+          "label": "Gender"
+        },
+        "return_window_days": {
+          "label": "Return window (days)"
+        }
+      },
+      "settlement": {
+        "settlement_ref": {
+          "label": "Settlement / UTR reference",
+          "hint": "Rows are grouped by settlement date when there is none"
+        },
+        "order_id": {
+          "label": "Order ID"
+        },
+        "line_id": {
+          "label": "Order line ID"
+        },
+        "settled_on": {
+          "label": "Settlement date"
+        },
+        "line_type": {
+          "label": "Transaction type"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "gross": {
+          "label": "Sale amount"
+        },
+        "commission": {
+          "label": "Commission"
+        },
+        "fees": {
+          "label": "Fees (logistics, fixed, gateway)"
+        },
+        "tax_withheld": {
+          "label": "TCS / TDS"
+        },
+        "net": {
+          "label": "Net settled",
+          "hint": "Worked out as sale minus commission, fees and tax when blank"
+        }
+      },
+      "ads": {
+        "date": {
+          "label": "Date",
+          "hint": "Leave out for a report without a date column; you then pick its period."
+        },
+        "campaign_name": {
+          "label": "Campaign name"
+        },
+        "campaign_id": {
+          "label": "Campaign ID"
+        },
+        "ad_group": {
+          "label": "Ad group"
+        },
+        "sku": {
+          "label": "Seller SKU",
+          "hint": "Map a SKU or style ID for a product report."
+        },
+        "style_id": {
+          "label": "Style ID / product code"
+        },
+        "product_name": {
+          "label": "Product name"
+        },
+        "impressions": {
+          "label": "Impressions"
+        },
+        "clicks": {
+          "label": "Clicks"
+        },
+        "spend": {
+          "label": "Spend"
+        },
+        "orders": {
+          "label": "Orders"
+        },
+        "units": {
+          "label": "Units sold"
+        },
+        "sales": {
+          "label": "Ad sales / revenue"
+        }
+      }
+    },
+    "ajioReports": {
+      "title": "Import AJIO reports",
+      "intro": "Download a report from AJIO Seller Central and upload it here. Import the order report first: shipment and return reports only update orders already imported. Importing an order that has already shipped takes its units from stock. If the order report has AJIO's B2B invoice number, map it: your GST report uses it.",
+      "needsAccess": "Importing needs AJIO write access.",
+      "report": "Report",
+      "fileLabel": "AJIO report file",
+      "kinds": {
+        "orders": {
+          "label": "Order report",
+          "hint": "New orders and their status"
+        },
+        "shipments": {
+          "label": "Shipment report",
+          "hint": "AWB, courier and shipment date of imported orders"
+        },
+        "returns": {
+          "label": "Returns (RTV) report",
+          "hint": "Returns and RTOs of imported orders"
+        }
+      },
+      "summary": {
+        "sentence": "{parts}.",
+        "imported": "Imported {count}",
+        "unchanged": "{count} unchanged",
+        "pending": "{count} still processing",
+        "failed": "{count} failed",
+        "skipped": "{count} row(s) skipped"
+      },
+      "willSkip": "{count} row(s) will be skipped.",
+      "importRecords": "Import {count} record(s)"
+    },
+    "inventory": {
+      "cols": {
+        "listing": "Listing",
+        "ourStock": "Our stock",
+        "reserved": "Reserved",
+        "pushed": "Pushed / to push",
+        "lastPush": "Last push",
+        "price": "Price",
+        "toUpload": "To upload"
+      },
+      "failed": "Failed",
+      "never": "Never",
+      "priceDrift": "Listed at {listed}, your price is {ours}. Change it on the portal.",
+      "loadFailed": "Could not load stock",
+      "pushFailed": "Could not push stock",
+      "pushedDone": "Pushed {changed} change(s).",
+      "pushedPartial": "Pushed {changed} change(s); {failed} failed.",
+      "bufferRange": "The buffer is a whole number from 0 to 1000.",
+      "bufferSetFile": "{channel} buffer set to {buffer}. It applies from the next file.",
+      "bufferSetPush": "{channel} buffer set to {buffer}. It applies from the next push.",
+      "kpi": {
+        "withStock": "Listings with stock",
+        "mapped": "Mapped listings",
+        "warehouse": "Warehouse {warehouse}",
+        "noWarehouse": "No warehouse set",
+        "waiting": "Waiting to push",
+        "lastPushed": "Last pushed {time}",
+        "notPushed": "Not pushed yet",
+        "pushErrors": "Push errors",
+        "priceDiffers": "Price differs",
+        "priceDiffersSub": "Listed price is not your price"
+      },
+      "title": "Stock on the marketplace",
+      "pushNow": "Push stock now",
+      "howFile": "Each mapped listing gets its stock less units in orders not yet taken from stock and the buffer. Out-of-stock or hidden products go as 0.",
+      "howPush": "Every 10 minutes, and right after an order is accepted or cancelled, {channel} gets each mapped listing's stock less units in orders not yet taken from stock and the buffer. Only listings whose number changed are sent. Out-of-stock or hidden products go as 0.",
+      "addWarehouse": "Add your {channel} warehouse ID in the connection settings (gear, top right); stock cannot be pushed without it.",
+      "empty": "No mapped listings yet. Map your products to {channel} SKUs on the Listings tab.",
+      "bufferTitle": "Safety buffer",
+      "unitsHeld": "Units held back",
+      "saveBuffer": "Save buffer",
+      "bufferHint": "Held back from every listing so a sale on your store or another marketplace does not oversell here.",
+      "lastRun": "Last run {time}: {status}",
+      "runStatus": {
+        "running": "running",
+        "success": "success",
+        "partial": "partial",
+        "error": "error"
+      },
+      "runCount": {
+        "changed": "changed {count}",
+        "deferred": "deferred {count}",
+        "pushed": "pushed {count}",
+        "failed": "failed {count}"
+      }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "import": "Import reports",
+      "orders": "Orders",
+      "returns": "Returns",
+      "listings": "Listings",
+      "brands": "Brands",
+      "inventory": "Inventory",
+      "settlements": "Settlements",
+      "alerts": "Alerts",
+      "changes": "Changes",
+      "runs": "Runs"
+    },
+    "info": {
+      "myntra": {
+        "description": "Orders, returns, packing, stock, payouts and listing sheets through the Seller API",
+        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements"
+      },
+      "ajio": {
+        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements"
+      },
+      "flipkart": {
+        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+      }
+    },
+    "console": {
+      "connected": "{channel} connected.",
+      "signIn": {
+        "locationRequired": "Enter the Location ID first.",
+        "notConfigured": "Sign-in is not set up: save a partner app or ask your platform to.",
+        "badState": "That sign-in link expired. Try again.",
+        "missingParams": "Sign-in was not completed. Try again."
+      },
+      "connectionTitle": "{channel} connection",
+      "connect": "Connect {channel}",
+      "connectFirst": "Connect {channel} first",
+      "enterDetails": "Enter your {channel} seller details in the gear (top right).",
+      "connectButton": "Connect",
+      "connection": "Connection",
+      "lastEvent": "Last event",
+      "noEventYet": "None yet",
+      "howArrive": "How orders arrive",
+      "ajioArrival": "AJIO has no seller API. Import the reports you download from AJIO Seller Central, and accept, pack and dispatch there.",
+      "noOrders": "No orders have arrived yet. Open the gear for the push token and the steps to register it with {channel}."
+    },
+    "mode": {
+      "mock": "Mock",
+      "sandbox": "Sandbox",
+      "live": "Live"
+    },
+    "modeHint": {
+      "mock": "Simulated orders for trying the flow; nothing is sent",
+      "sandbox": "The marketplace test environment",
+      "live": "Real orders, stock and listings"
+    },
+    "fileModeHint": {
+      "mock": "Simulated orders for trying the flow",
+      "live": "Real orders from AJIO reports; stock goes out as a file"
+    },
+    "connect": {
+      "myntraSandbox": "Myntra publishes no test environment; only if it gave you a test address",
+      "accepted": "{channel} accepted these details.",
+      "rejected": "{channel} did not accept these details.",
+      "updated": "{channel} connection updated.",
+      "tokenGenerated": "New push token generated. Send it to your account manager; the old one works for 24 hours.",
+      "testOrderNumber": "Test order {number} received.",
+      "testOrderReceived": "Test order received.",
+      "disconnected": "{channel} disconnected. Imported orders and listings are kept.",
+      "savedSecret": "Saved. Leave blank to keep it.",
+      "lastEventAt": "Last event: {time}",
+      "refreshStatus": "Refresh status",
+      "sending": "Sending...",
+      "sendTestOrder": "Send test order",
+      "myntraIssues": "Myntra issues these after it enables API access for your seller account: ask your account manager, or register on <link>Myntra's integration portal</link>. Your Partner Portal password does not work here.",
+      "signInAgain": "Sign in again",
+      "signInFlipkart": "Sign in with Flipkart",
+      "signedIn": "Signed in with Flipkart.",
+      "signInHint": "Enter your Location ID, then approve access on Flipkart.",
+      "selfAccess": "Use a self-access app instead",
+      "selfAccessNote": "Flipkart allows self-access keys only for a seller's own software, and may deactivate accounts that share them with another service.",
+      "testing": "Testing...",
+      "test": "Test",
+      "saveAndConnect": "Save and connect",
+      "disconnect": "Disconnect",
+      "ajio": {
+        "title": "How AJIO connects",
+        "intro": "AJIO gives sellers no API, so nothing is sent to or fetched from AJIO. You work with the files in AJIO Seller Central.",
+        "reports": "Download the order, shipment and return reports from Seller Central and import them under Import reports.",
+        "dispatch": "Pack and dispatch on Seller Central, and record each step here so stock and order status stay right.",
+        "inventory": "Under Inventory, fill AJIO's inventory file with your stock and upload it on Seller Central.",
+        "settlements": "Under Settlements, import the payment report."
+      },
+      "notifications": "Order notifications (optional)",
+      "orderPush": "Order push",
+      "myntraBaseUrl": "Base URL Myntra calls",
+      "pushToken": "Push token",
+      "copyPushToken": "Copy push token",
+      "copyOnce": "Copy it now. It is not shown again.",
+      "tokenSetOn": "Set on {time}. Rotate to see a new one.",
+      "tokenSet": "Set. Rotate to see a new one.",
+      "tokenNotSet": "Not set yet.",
+      "previousToken": "The previous token keeps working until {time}.",
+      "rotating": "Rotating...",
+      "rotate": "Rotate token",
+      "generate": "Generate token",
+      "flipkartPolling": "Shipments and returns are fetched every 10 minutes. For instant updates, raise a Seller Hub ticket to enrol for order notifications (Flipkart asks for VAPT and NDA certificates) and give them the URL above. Flipkart signs each notification with the app's secret.",
+      "steps": {
+        "copy": "Copy the push URL and the push token.",
+        "myntra": "Ask Myntra to register the URL as your system's base URL, with the token as the <code>access_token</code> header it sends. Orders, cancellations, shipping updates and returns then arrive here.",
+        "send": "Send both to your {channel} account manager and ask them to register them for order push.",
+        "live": "Once registered, new {channel} orders arrive here on their own.",
+        "tryTest": "Send a test order to try the flow; the last event time below updates when it arrives.",
+        "switchLive": "Switch the mode to Live after a successful test."
+      }
+    },
+    "queue": {
+      "anyChannel": "marketplace",
+      "loadFailed": "Could not load orders",
+      "unknownError": "unknown error",
+      "buckets": {
+        "new": "New",
+        "to_pack": "To pack",
+        "rtd": "Ready to dispatch",
+        "shipped": "Shipped",
+        "closed": "Cancelled / returned"
+      },
+      "reasons": {
+        "outOfStock": "Out of stock",
+        "priceError": "Price or listing error",
+        "damaged": "Item damaged",
+        "cannotDispatch": "Cannot dispatch in time",
+        "other": "Other"
+      },
+      "done": {
+        "accept": {
+          "order": "Accepted order {id}.",
+          "orders": "Accepted {count} orders.",
+          "partial": "Accepted {done}; {failed} failed: {error}"
+        },
+        "reject": {
+          "order": "Rejected order {id}.",
+          "orders": "Rejected {count} orders.",
+          "partial": "Rejected {done}; {failed} failed: {error}"
+        },
+        "pack": {
+          "order": "Packed order {id}.",
+          "orders": "Packed {count} orders.",
+          "partial": "Packed {done}; {failed} failed: {error}"
+        },
+        "ready_to_dispatch": {
+          "order": "Marked ready to dispatch order {id}.",
+          "orders": "Marked ready to dispatch {count} orders.",
+          "partial": "Marked ready to dispatch {done}; {failed} failed: {error}"
+        },
+        "ship": {
+          "order": "Marked shipped order {id}.",
+          "orders": "Marked shipped {count} orders.",
+          "partial": "Marked shipped {done}; {failed} failed: {error}"
+        },
+        "mark_delivered": {
+          "order": "Marked delivered order {id}.",
+          "orders": "Marked delivered {count} orders.",
+          "partial": "Marked delivered {done}; {failed} failed: {error}"
+        }
+      },
+      "manifestMax": "A manifest takes at most {max} packets; {selected} are selected.",
+      "manifestCreated": "Manifest {id} created for {count, plural, one {{count} packet} other {{count} packets}}.",
+      "manifestFailed": "Could not create the manifest",
+      "docFailed": {
+        "label": "Could not get the label",
+        "invoice": "Could not get the invoice",
+        "manifest": "Could not get the manifest"
+      },
+      "actions": {
+        "accept": "Accept",
+        "pack": "Mark packed",
+        "readyToDispatch": "Ready to dispatch",
+        "deliver": "Mark delivered",
+        "openToPack": "Open order to pack",
+        "openToPickup": "Open order to book pickup",
+        "openToShip": "Open order to ship with tracking",
+        "reject": "Reject",
+        "label": "Download label",
+        "invoice": "Download invoice",
+        "manifest": "Download manifest",
+        "createManifest": "Create manifest (max {max})"
+      },
+      "units": "{count, plural, one {{count} unit} other {{count} units}}",
+      "shortStock": "Short on stock",
+      "unmatched": "SKU not matched",
+      "packet": "Packet {id}",
+      "manifest": "Manifest {id}",
+      "cols": {
+        "acceptBy": "Accept by",
+        "dispatchBy": "Dispatch by",
+        "channel": "Channel",
+        "items": "Items",
+        "amount": "Amount",
+        "packet": "Packet / tracking"
+      },
+      "stages": "{channel} order stages",
+      "ajioByFile": "AJIO has no seller API: do each step on AJIO Seller Central, then record it here.",
+      "flipkartManifest": "The Flipkart manifest covers every shipment waiting for handover at your location. Hand the packets and the manifest to Flipkart's courier.",
+      "flipkartPack": "Pack first: Flipkart then makes the label and invoice, which can take up to 30 minutes. Download both, then mark ready to dispatch.",
+      "noun": "orders",
+      "searchPlaceholder": "Order, packet or tracking",
+      "searchLabel": "Search orders",
+      "emptyNew": "No new {channel} orders",
+      "emptyOther": "Nothing here",
+      "emptyAll": "Orders from every connected marketplace appear here.",
+      "emptyFile": "Import AJIO’s order report under Import reports; new orders appear here.",
+      "emptyPush": "Orders {channel} pushes appear here to accept.",
+      "reject": {
+        "titleOne": "Reject {channel} order {id}",
+        "titleMany": "Reject {count} {channel} orders",
+        "byFile": "{count, plural, one {Cancel on AJIO Seller Central too: this only records it. The order is cancelled here and stock held for it comes back.} other {Cancel on AJIO Seller Central too: this only records it. The orders are cancelled here and stock held for them comes back.}}",
+        "pushed": "{count, plural, one {{channel} cancels the order and stock held for it comes back.} other {{channel} cancels the orders and stock held for them comes back.}}",
+        "rejecting": "Rejecting...",
+        "reason": "Reason",
+        "reasonRequired": "Reason (required)",
+        "details": "Details (optional)"
+      }
+    },
+    "listings": {
+      "allUnits": "All units",
+      "status": {
+        "unmapped": "Not mapped",
+        "mapped": "Mapped",
+        "submitted": "Submitted",
+        "live": "Live",
+        "rejected": "Rejected",
+        "inactive": "Inactive"
+      },
+      "taskStatus": {
+        "pending": "pending",
+        "processing": "processing",
+        "done": "done",
+        "partial": "partial",
+        "failed": "failed"
+      },
+      "change": {
+        "new": "new",
+        "update": "update",
+        "same": "same"
+      },
+      "loadFailed": "Could not load listings",
+      "saved": "Saved {count} mapping(s).",
+      "title": "Listings ({count})",
+      "uploadReport": "Upload SKU report",
+      "fillTemplate": "Fill a listing template",
+      "buildPack": "Build image pack",
+      "submitTo": "Submit to {channel}",
+      "saveChanges": "Save changes",
+      "counts": "{live} live · {mapped} mapped · {submitted} submitted · {rejected} rejected · {unmapped} not mapped.",
+      "howTo": "Map each unit to its {channel} SKU by hand, or upload the SKU report from the portal. Select units to fill a template, build an image pack.",
+      "howToSubmit": "Map each unit to its {channel} SKU by hand, or upload the SKU report from the portal. Select units to fill a template, build an image pack or submit them.",
+      "search": "Search name or SKU",
+      "noMatch": "No units match.",
+      "noProducts": "No sellable products yet.",
+      "selectAll": "Select all {count}",
+      "selected": "· {count} selected",
+      "showMore": "Show more ({count} left)",
+      "submissions": "Submissions",
+      "tasks": {
+        "batch": "Batch",
+        "units": "Units"
+      },
+      "sheet": {
+        "send": "Send filled sheet to {channel}",
+        "title": "Send sheet to {channel}",
+        "confirm": "Send sheet",
+        "body": "{file} goes to {channel} as it is, for review. Send a filled category template: one category per file, up to 5,000 rows and 5 MB.",
+        "failed": "Could not upload the sheet",
+        "sent": "Sheet sent to {channel}; {count} unit(s) are waiting for review."
+      },
+      "pack": {
+        "title": "{channel} image pack",
+        "confirm": "Build pack",
+        "failed": "Could not build the pack",
+        "ready": "{count} photo(s) ready.",
+        "readyPartial": "{count} photo(s) ready; {failed} could not be read.",
+        "body": "Photos of the {count} selected unit(s), one folder per style (sizes share photos), up to {max} each and {perPack} per pack.",
+        "noteMyntra": "Each photo is padded onto a white 3:4 canvas of at least 1080x1440 and saved as a JPEG between 500 KB and 1 MB.",
+        "note": "Each photo is scaled so its short edge is at least 1000 px and uploaded; image-urls.csv in the zip lists the public links for the listing sheet."
+      },
+      "submit": {
+        "failed": "Could not submit",
+        "done": "Submitted {count} listing(s) in {batches} batch(es).",
+        "donePartial": "Submitted {count} listing(s) in {batches} batch(es); {skipped} skipped.",
+        "body": "Sends the {count} selected unit(s) to {channel}. Results arrive within minutes and show on each row; units without a mapping are submitted under your SKU."
+      },
+      "row": {
+        "select": "Select {name}",
+        "photos": "{count, plural, one {{count} photo} other {{count} photos}}",
+        "noPhotos": "no photos",
+        "sku": "{channel} SKU",
+        "skuFor": "{channel} SKU for {product}",
+        "styleId": "Style ID",
+        "styleIdFor": "Style ID for {product}",
+        "priceDrift": "Listed at {listed}, your price is {ours}",
+        "price": "Price"
+      },
+      "reportFields": {
+        "seller_sku": "Your SKU (seller SKU)",
+        "marketplace_sku": "Marketplace SKU",
+        "style_id": "Style ID",
+        "listed_price": "Selling price",
+        "listed_mrp": "MRP"
+      },
+      "report": {
+        "title": "{channel} SKU report",
+        "map": "Map {count} unit(s)",
+        "mapped": "Mapped {count} unit(s) from the report.",
+        "summary": "{added} new · {updated} changed · {same} unchanged · {unmatched} not in your catalogue",
+        "style": "(style {id})",
+        "notMatched": "Not matched: {list}"
+      },
+      "template": {
+        "chooseFirst": "Choose the blank template first.",
+        "readFailed": "Could not read the template",
+        "fillFailed": "Could not fill the template",
+        "filled": "Filled {count} row(s).",
+        "blanks": "Some cells were blank in: {columns}.",
+        "imageUrl": "Image {n} URL",
+        "leaveBlank": "Leave blank",
+        "catalogue": "Catalogue",
+        "attributes": "Attributes",
+        "fixed": "Fixed value…",
+        "other": "Other",
+        "title": "Fill a {channel} listing template",
+        "description": "{count} unit(s) selected, one row each. Upload the blank category template exactly as the portal gave it.",
+        "download": "Download filled template",
+        "reading": "Reading…",
+        "read": "Read columns",
+        "category": "{channel} category",
+        "categoryExample": "e.g. Tshirts",
+        "categoryHint": "The column mapping is saved under this name.",
+        "blankFile": "Blank template (.xlsx)",
+        "sheet": "Sheet",
+        "headerRow": "Header row",
+        "row": "Row {row}",
+        "firstDataRow": "First data row",
+        "usingSaved": "Using the mapping saved for {category} on {date}.",
+        "value": "Value"
+      }
+    },
+    "settlements": {
+      "cols": {
+        "settled": "Settled",
+        "reference": "Reference",
+        "sales": "Sales",
+        "charges": "Commission + fees",
+        "tax": "TCS / TDS",
+        "refunds": "Refunds",
+        "matched": "Matched",
+        "marketplaceOrder": "Marketplace order",
+        "value": "Value",
+        "delivered": "Delivered",
+        "row": "Row",
+        "type": "Type",
+        "sale": "Sale",
+        "lineCharges": "Charges",
+        "net": "Net"
+      },
+      "lineType": {
+        "sale": "sale",
+        "refund": "refund",
+        "fee": "fee",
+        "commission": "commission",
+        "tax": "tax",
+        "adjustment": "adjustment",
+        "other": "other"
+      },
+      "matchedTitle": "{matched} of {lines} line(s) matched to orders",
+      "days": "{count} days",
+      "loadFailed": "Could not load settlements",
+      "pullFlipkart": "Pull from Flipkart",
+      "importReport": "Import a settlement report",
+      "kpi": {
+        "toBank": "Settled to bank",
+        "payouts": "{count} payout(s) in this period",
+        "ofSales": "{percent}% of sales",
+        "claim": "Claim against your GST and income tax",
+        "receivable": "Receivable",
+        "overdue": "{count} order(s) unsettled {days}+ days",
+        "unsettled": "{count} delivered order(s) not yet settled"
+      },
+      "payouts": "Payouts",
+      "noPayouts": "No {channel} payouts in this period. Import the settlement report from the {channel} seller portal.",
+      "note": "Download the payment / settlement report from the {channel} seller portal and import it here. Re-importing the same payout replaces it, so overlapping reports are safe.",
+      "noteMyntra": "Import both the forward (sales) and reverse (returns) settled reports.",
+      "noteFlipkart": "Or pull them through Flipkart's Reports API, once Flipkart has enabled it for your account.",
+      "noteMapping": "The column mapping from your last import is reused.",
+      "unsettledTitle": "Delivered, not settled ({count})",
+      "allSettled": "Every delivered order has a settlement line.",
+      "oldest": "Oldest unsettled delivery: {date}.",
+      "importTitle": "Import a {channel} settlement report",
+      "imported": "Imported {lines} line(s) in {payouts} payout(s); {matched} matched to orders.",
+      "importCount": "Import {count} payout(s)",
+      "matchHint": "Match the report's columns to ours. Amounts may come from several columns; add the rest under the first one.",
+      "removeColumn": "Remove {column}",
+      "addColumn": "Add a column",
+      "checkToSee": "Check the mapping to see the payouts it produces.",
+      "total": "{count} payout(s), {amount} settled",
+      "payoutLine": "{lines} line(s) · {sales} sales · {charges} charges · <b>{net}</b>",
+      "skipped": "{count} row(s) skipped: {errors}",
+      "rowError": "row {row}: {message}",
+      "unsettled": "Delivered, not settled"
+    },
+    "returns": {
+      "actions": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "pickup": "Mark picked up",
+        "pass": "Received / QC ok",
+        "fail": "QC failed"
+      },
+      "prompts": {
+        "approve": {
+          "title": "Approve return",
+          "message": "The marketplace is told you accept it. A comment is required."
+        },
+        "reject": {
+          "title": "Reject return",
+          "message": "The buyer keeps the item and the order shows delivered again. Today is sent as the technician's visit date. Say why (required)."
+        },
+        "pickup": {
+          "message": "The marketplace is told you collected the item today. Add a note (optional)."
+        },
+        "qcPass": {
+          "title": "Received and QC ok",
+          "message": "The item is back and sellable; its stock is restored. Add a note (optional).",
+          "confirm": "Mark QC ok"
+        },
+        "qcFail": {
+          "message": "Stock is not restored. Say what was wrong (optional).",
+          "confirm": "Mark QC failed"
+        }
+      },
+      "claims": {
+        "amazon": "This is recorded here only; raise any claim in Seller Central.",
+        "myntra": "This is recorded here only; raise any claim on the Myntra Partner Portal."
+      },
+      "note": "Note",
+      "loadFailed": "Could not load returns",
+      "badges": {
+        "approved": "Approved",
+        "restocked": "Restocked",
+        "notRestocked": "Not restocked",
+        "customer": "Customer"
+      },
+      "cols": {
+        "return": "Return",
+        "type": "Type",
+        "reason": "Reason",
+        "refund": "Refund",
+        "stock": "Stock",
+        "updated": "Updated"
+      },
+      "noun": "returns",
+      "open": "Open",
+      "all": "All",
+      "noOpen": "No open returns",
+      "noneYet": "No returns yet",
+      "emptyBody": "{channel} returns and RTOs appear here when {channel} reports them."
+    },
+    "adsConsole": {
+      "cols": {
+        "spend": "Spend",
+        "adSales": "Ad sales",
+        "sales": "Sales",
+        "clicks": "Clicks",
+        "orders": "Orders",
+        "units": "Units",
+        "campaign": "Campaign",
+        "adGroups": "Ad groups",
+        "product": "Product",
+        "stock": "Stock",
+        "profit": "Profit after ads",
+        "row": "Row",
+        "date": "Date",
+        "impr": "Impr.",
+        "rows": "Rows"
+      },
+      "myntraPortal": "Myntra Ads console",
+      "openPortal": "<open>Open</open> {portal}",
+      "description": "Spend, sales, campaigns and products from the reports you import",
+      "tabs": {
+        "overview": "Overview",
+        "campaigns": "Campaigns",
+        "products": "Products",
+        "import": "Import",
+        "alerts": "Alerts"
+      },
+      "alertParams": {
+        "maxAcos": "max ACoS %",
+        "minSpend": "minimum spend",
+        "days": "days"
+      },
+      "emptyTitle": "Import a report from the {portal}",
+      "emptyBody": "There is no ads API, so the numbers come from the advertising reports you download there (CSV or Excel). Importing the same report again replaces it.",
+      "importReport": "Import a report",
+      "acosSub": "spend / ad sales",
+      "clicksOf": "{clicks} clicks of {impressions}",
+      "unitsSub": "{count} units",
+      "byDay": "By day",
+      "chartLabel": "{channel} spend and sales by day",
+      "noRows": "No report rows in this period.",
+      "coverage": "Reports cover {from} to {to}.",
+      "lastImport": "Last import {time}: {file} ({from} to {to}).",
+      "reportFallback": "report",
+      "noCampaignRows": "No campaign rows in this period. Import a campaign report.",
+      "advertised": "Advertised products",
+      "noProductRows": "No product rows in this period. Import a product report (with SKU or style ID).",
+      "notMatched": "not matched to the catalogue",
+      "noCost": "no cost price",
+      "profitNote": "Profit after ads: ad sales without GST, less the catalogue cost price per unit sold, less spend.",
+      "importFailed": "The import failed",
+      "imported": "Imported {rows} rows ({from} to {to}).",
+      "importedReplacing": "Imported {rows} rows ({from} to {to}), replacing {replaced} earlier rows.",
+      "startOver": "Start over",
+      "howTo": "Download a campaign or product (SKU / style) report from the {portal} as CSV or Excel, then upload it here. You match its columns once; the mapping is remembered for the next file. Importing a period again replaces it, so nothing is counted twice.",
+      "ajioNote": "AJIO documents no report format, so check the column match before importing.",
+      "chooseFile": "Choose a file",
+      "productReport": "Product report",
+      "campaignReport": "Campaign report",
+      "reading": "Reading...",
+      "sheetInfo": "Sheet {sheet}, headers on row {row}.",
+      "mappedSaved": "Columns matched from your last import.",
+      "mappedSuggested": "Columns matched automatically; check them below.",
+      "periodReplace": "Period to replace (widen it to clear days the report leaves out)",
+      "periodPick": "This report has no date column. Pick the period it covers:",
+      "from": "From",
+      "to": "To",
+      "toWord": "to",
+      "totalSkipped": "{count} total rows skipped",
+      "replaces": "Replaces",
+      "range": "{from} to {to}",
+      "rowsThere": "{count} rows there now",
+      "noneThere": "nothing imported there yet",
+      "noRowsToImport": "No rows to import.",
+      "showingFirst": "Showing the first {shown} of {total} rows.",
+      "rowProblems": "{count, plural, one {{shown} row has problems} other {{shown} rows have problems}}",
+      "rowError": "Row {line}: {message}",
+      "leaveOut": "Import the other rows and leave these out",
+      "importing": "Importing...",
+      "importRows": "{count, plural, one {Import {shown} row} other {Import {shown} rows}}",
+      "needsAccess": "You can see the import history; importing needs {channel} write access.",
+      "historyTitle": "Import history",
+      "nothingImported": "Nothing imported yet.",
+      "history": {
+        "imported": "Imported",
+        "file": "File",
+        "kind": "Kind",
+        "period": "Period",
+        "rows": "Rows",
+        "replaced": "Replaced",
+        "spend": "Spend",
+        "by": "By"
+      }
+    },
+    "brandCols": {
+      "brand": "Brand",
+      "products": "Products",
+      "set": "Set"
+    }
+  },
+  "amazon": {
+    "tabs": {
+      "overview": "Overview",
+      "sales": "Sales & payouts",
+      "orders": "Orders & stock",
+      "returns": "Returns",
+      "listings": "Listings & push",
+      "suppressed": "Suppressed",
+      "buybox": "Buy Box & pricing",
+      "fees": "Fees & margin",
+      "repricer": "Repricer",
+      "alerts": "Alerts",
+      "changes": "Change history",
+      "runs": "Job runs"
+    },
+    "cols": {
+      "sku": "SKU",
+      "title": "Title",
+      "product": "Product",
+      "asin": "ASIN",
+      "amazonState": "Amazon state",
+      "issues": "Issues",
+      "buybox": "Buy Box",
+      "yourPrice": "Your price",
+      "buyboxPrice": "Buy Box price",
+      "lowest": "Lowest",
+      "offers": "Offers",
+      "marginNowAtBuybox": "Margin now / at Buy Box",
+      "price": "Price",
+      "referral": "Referral",
+      "closing": "Closing",
+      "shippingFba": "Shipping / FBA",
+      "fees": "Fees",
+      "gstOnFees": "GST on fees",
+      "cost": "Cost",
+      "margin": "Margin",
+      "now": "Now",
+      "suggested": "Suggested",
+      "floor": "Floor",
+      "why": "Why",
+      "auto": "Auto",
+      "strategy": "Strategy",
+      "min": "Min",
+      "max": "Max",
+      "minMargin": "Min margin",
+      "applies": "Applies",
+      "placed": "Placed",
+      "amazonOrder": "Amazon order",
+      "ourOrder": "Our order",
+      "amazonStatus": "Amazon status",
+      "fulfilledBy": "Fulfilled by",
+      "total": "Total",
+      "items": "Items",
+      "stock": "Stock",
+      "yourStock": "Your stock",
+      "heldForAmazon": "Held for Amazon",
+      "sentToAmazon": "Sent to Amazon",
+      "amazonShows": "Amazon shows",
+      "sent": "Sent",
+      "sales": "Sales",
+      "units": "Units",
+      "sessions": "Sessions",
+      "unitSessionPct": "Unit session %",
+      "buyboxPct": "Buy Box %",
+      "period": "Period",
+      "paid": "Paid",
+      "refunds": "Refunds",
+      "tcsTds": "TCS / TDS",
+      "payout": "Payout",
+      "status": "Status",
+      "topIssue": "Top issue",
+      "started": "Started",
+      "closed": "Closed",
+      "state": "State",
+      "transfer": "Transfer",
+      "broughtForward": "Brought forward",
+      "amount": "Amount",
+      "posted": "Posted",
+      "other": "Other",
+      "net": "Net",
+      "fulfillable": "Fulfillable",
+      "inboundWorking": "Inbound: working",
+      "shipped": "Shipped",
+      "receiving": "Receiving",
+      "reserved": "Reserved",
+      "unfulfillable": "Unfulfillable"
+    },
+    "overview": {
+      "listings": "Listings",
+      "suppressed": "Suppressed",
+      "buyboxWon": "Buy Box won",
+      "buyboxLost": "Buy Box lost",
+      "avgMargin": "Avg margin / unit",
+      "sellingAtLoss": "Selling at a loss",
+      "lastPushTitle": "Last listing push",
+      "buyboxDataTitle": "Buy Box data",
+      "buyable": "{count} buyable",
+      "pricedSkus": "{won} of {priced} priced SKUs",
+      "skusWithCost": "{count} SKUs with a cost price",
+      "pushedAt": "{count} pushed, {time}",
+      "noPush": "No push yet",
+      "refreshedNote": "Refreshed {time}. It refreshes every hour; the repricer runs right after."
+    },
+    "orders": {
+      "kpiOrders": "Amazon orders, 30 days",
+      "kpiSales": "Amazon sales, 30 days",
+      "kpiAttention": "Need attention",
+      "settingsTitle": "Settings",
+      "ordersTitle": "Amazon orders",
+      "stockTitle": "Stock on Amazon",
+      "loadFailed": "Could not load",
+      "done": "Done ({status}).",
+      "saved": "Saved.",
+      "attentionSub": "short on stock or SKU not matched",
+      "importHelp": "Import Amazon orders into Orders every 15 minutes. Orders you ship yourself take stock when Amazon confirms them and give it back if they are cancelled; orders fulfilled by Amazon (FBA) never touch your stock.",
+      "stockHelp": "Keep Amazon's stock in step with yours (for products that track stock), every 15 minutes, only when it changes.",
+      "buffer": "Safety buffer",
+      "bufferHelp": "units held back from Amazon per SKU",
+      "pushDisabled": "Pushing to Amazon is turned off in this environment, so stock is calculated but not sent.",
+      "saveSettings": "Save settings",
+      "importNow": "Import orders now",
+      "pushNow": "Push stock now",
+      "fulfilTitle": "Fulfil Amazon orders",
+      "ordersEmpty": "No Amazon orders imported yet.",
+      "you": "You",
+      "noMatch": "(no match)",
+      "stockEmpty": "Nothing tracked yet. Turn on stock push; only products that track stock and that you ship yourself are included."
+    },
+    "sales": {
+      "orderedSales": "Ordered sales",
+      "conversion": "Conversion",
+      "estProfit": "Est. profit, 30 days",
+      "linesWithoutCost": "Lines without cost",
+      "byDayTitle": "Sales and traffic by day",
+      "byProductTitle": "By product (child ASIN)",
+      "settlementsTitle": "Settlements (payouts)",
+      "last45": "last 45 days, Amazon's report",
+      "unitsPerSession": "units per session",
+      "profitSub": "sales ex GST {revenue} − cost {cost} − fees {fees}",
+      "linesSub": "of {total} order lines; add cost prices for a true profit",
+      "chartLabel": "Amazon sales and sessions by day",
+      "noReport": "No report yet. Amazon builds it in a few minutes after it is requested; reports refresh every 6 hours.",
+      "noBreakdown": "No product breakdown yet.",
+      "noSettlements": "No settlements yet. Amazon creates one per payout.",
+      "periodRange": "{start} to {end}"
+    },
+    "suppressed": {
+      "title": "Suppressed listings",
+      "note": "Listings Amazon is not showing in search, or that have an error. Fix the issue in your catalogue, then push again from Listings.",
+      "empty": "No suppressed listings.",
+      "none": "none"
+    },
+    "buybox": {
+      "title": "Buy Box and competing offers",
+      "empty": "No offer data yet. Refresh the Buy Box (top right); it needs listings with an ASIN.",
+      "yours": "Yours",
+      "lost": "Lost",
+      "match": "Match Buy Box",
+      "changePrice": "Change price"
+    },
+    "fees": {
+      "title": "Fees and margin per unit",
+      "note": "Amazon's fee estimate at the current price. Margin = price without GST − Amazon fees − your cost price. GST on Amazon fees (18%) is shown separately; GST-registered sellers claim it back as input credit.",
+      "empty": "No fee estimates yet. Refresh fees (top right).",
+      "noCost": "no cost price"
+    },
+    "repricer": {
+      "suggestedTitle": "Suggested price changes",
+      "rulesTitle": "Rules",
+      "removeTitle": "Remove this rule?",
+      "removeSku": "The pricing rule for {sku} is removed.",
+      "removeDefault": "The default rule for all SKUs is removed.",
+      "saveFailed": "Could not save the rule",
+      "suggestedNote": "From your rules and the latest Buy Box. A price never goes below the floor: your minimum price, and the lowest price that keeps your minimum margin after Amazon fees and cost.",
+      "suggestedEmpty": "Nothing to change: you hold the Buy Box, or there is no rule, or no Buy Box data yet.",
+      "autoBadge": "auto",
+      "apply": "Apply",
+      "rulesEmpty": "No rules yet. Add a default rule (leave SKU empty) to cover every listing.",
+      "allSkus": "All SKUs",
+      "beatBuyboxBy": "Beat the Buy Box by {amount}",
+      "appliesAuto": "Automatically, hourly",
+      "appliesManual": "When you click Apply",
+      "removeRule": "Remove rule",
+      "formSku": "SKU (empty = all)",
+      "formBeatBy": "Beat by ₹",
+      "formMinPrice": "Min price",
+      "formMaxPrice": "Max price",
+      "formMinMargin": "Min margin %",
+      "formAutoApply": "Apply automatically",
+      "saveRule": "Save rule"
+    },
+    "page": {
+      "description": "Listing health, Buy Box, fees and margin, and repricing for your Amazon.in listings"
+    },
+    "console": {
+      "loadFailed": "Failed to load",
+      "refreshFailed": "Refresh failed",
+      "refreshedWithProblems": "Refreshed with problems: {problems}",
+      "refreshed": {
+        "status": "Listing status refreshed.",
+        "offers": "Buy Box and offers refreshed.",
+        "fees": "Fee estimates refreshed.",
+        "reports": "Reports collected; newly requested ones arrive on the next run."
+      },
+      "notConnected": "Amazon is not connected. Use the gear icon (top right) to connect your Amazon Seller account, then come back here.",
+      "refreshStatus": "Refresh listing status",
+      "refreshOffers": "Refresh Buy Box and offers",
+      "refreshFees": "Refresh fee estimates",
+      "collectReports": "Collect reports, settlements and returns"
+    },
+    "alertParams": {
+      "minOffers": "minimum offers",
+      "minMarginPct": "margin %",
+      "hours": "hours",
+      "units": "units"
+    },
+    "runs": {
+      "pricing": "Buy Box and repricer",
+      "fees": "Fee estimates",
+      "orders": "Order import",
+      "stock": "Stock push",
+      "reports": "Reports and finances"
+    },
+    "runStatus": {
+      "success": "success",
+      "partial": "partial",
+      "error": "error",
+      "running": "running"
+    },
+    "strategy": {
+      "matchBuybox": "Match the Buy Box",
+      "beatBuybox": "Beat the Buy Box",
+      "hold": "Hold my price"
+    },
+    "stockState": {
+      "deducted": "deducted",
+      "restored": "restored",
+      "short": "short",
+      "unmatched": "unmatched",
+      "none": "none"
+    },
+    "listings": {
+      "lastPushErrors": "Last push had {errors} error(s) across {reasons} reason(s).",
+      "status": {
+        "approved": "approved",
+        "disapproved": "disapproved",
+        "pending": "pending",
+        "unknown": "Unknown"
+      },
+      "filters": {
+        "section": "Listing",
+        "status": "Status",
+        "issues": "Has issues",
+        "asin": "Has ASIN",
+        "parent": "Variation of a parent",
+        "price": "Price",
+        "synced": "Synced on",
+        "options": {
+          "approved": "Approved",
+          "pending": "Pending",
+          "disapproved": "Blocked",
+          "unknown": "Unknown",
+          "true": "Yes",
+          "false": "No"
+        }
+      },
+      "searchPlaceholder": "Search SKU or title…",
+      "noun": "Listings",
+      "refreshFailed": "Refresh failed",
+      "refreshFailedDot": "Refresh failed.",
+      "refreshed": "Refreshed from Amazon.",
+      "alreadyRunning": "A sync is already running.",
+      "syncFailed": "Sync failed.",
+      "syncFinishedErrors": "Sync finished with {count} error(s).",
+      "pushedItems": "Pushed {count} items to Amazon.",
+      "syncedAt": "Synced {date}",
+      "notRefreshed": "Not refreshed yet",
+      "pushing": "Pushing…",
+      "syncNow": "Sync now (push to Amazon)",
+      "refreshing": "Refreshing…",
+      "refreshFromAmazon": "Refresh from Amazon",
+      "running": "A sync is running. This updates when it finishes.",
+      "totalListings": "Total listings",
+      "approved": "Approved",
+      "pending": "Pending",
+      "blocked": "Blocked",
+      "noMatch": "No items match.",
+      "noData": "No data yet. Click \"Refresh from Amazon\"."
+    },
+    "finance": {
+      "title": "Open balance and transfers",
+      "openBalance": "Open balance",
+      "openPeriods": "{count, plural, one {{count} open payout period} other {{count} open payout periods}}",
+      "noOpenPeriod": "no open payout period",
+      "lastTransfer": "Last transfer",
+      "statusUnknown": "status unknown",
+      "noneYet": "none yet",
+      "noPeriods": "No payout periods yet. Collect reports (top right).",
+      "feesTitle": "Fees per order",
+      "feesNote": "What Amazon has posted for recent orders; it can take 48 hours to appear. Charges are negative. Deferred amounts are not yet released to you.",
+      "noTransactions": "No transactions yet. Collect reports (top right).",
+      "released": "Released",
+      "partlyDeferred": "Partly deferred",
+      "deferred": "Deferred"
+    },
+    "fba": {
+      "title": "FBA inventory",
+      "loadFailed": "Could not load FBA inventory",
+      "note": "Units in Amazon's warehouses, for information only: they never change your stock. Updated {time}.",
+      "empty": "No FBA stock found. This is read every 6 hours, or when you collect reports (top right)."
+    }
+  },
+  "amazonAds": {
+    "page": {
+      "description": "Sponsored Products: spend, ACoS and TACoS, campaigns, keywords, search terms and products",
+      "loadFailed": "Could not load",
+      "failedToLoad": "Failed to load",
+      "syncFailed": "Sync failed",
+      "synced": "Synced campaigns. Reports are requested now and arrive with the next sync (Amazon builds them in a few minutes).",
+      "syncedWithProblems": "Synced with problems: {problems}",
+      "syncNow": "Sync now"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "campaigns": "Campaigns",
+      "keywords": "Keywords",
+      "searchterms": "Search terms",
+      "products": "Products",
+      "alerts": "Alerts",
+      "changes": "Change history",
+      "runs": "Job runs"
+    },
+    "cols": {
+      "spend": "Spend",
+      "sales": "Sales",
+      "acos": "ACoS",
+      "tacos": "TACoS",
+      "roas": "ROAS",
+      "clicks": "Clicks",
+      "cpc": "CPC",
+      "orders": "Orders",
+      "campaign": "Campaign",
+      "state": "State",
+      "targeting": "Targeting",
+      "dailyBudget": "Daily budget",
+      "keyword": "Keyword",
+      "match": "Match",
+      "campaignAdGroup": "Campaign / ad group",
+      "bid": "Bid",
+      "searchTerm": "Search term",
+      "product": "Product",
+      "stock": "Stock",
+      "units": "Units",
+      "profitAfterAds": "Profit after ads"
+    },
+    "alertParams": {
+      "maxAcos": "max ACoS %",
+      "minSpend": "minimum spend",
+      "days": "days",
+      "minClicks": "minimum clicks",
+      "hours": "hours"
+    },
+    "errors": {
+      "notConfigured": "Amazon Ads sign-in is not set up. Add your own app, or contact support.",
+      "badState": "The sign-in link expired. Try again.",
+      "missingParams": "Amazon returned without a code. Try again.",
+      "failed": "Could not connect {name}.",
+      "failedReason": "Could not connect {name}. {reason}",
+      "failedDetail": "Could not connect {name}: {error}"
+    },
+    "connect": {
+      "signedIn": "Signed in with Amazon. Choose the advertising profile in the gear (top right).",
+      "gearTitle": "Amazon Ads connection",
+      "viaManual": "entered manually",
+      "viaSignIn": "Amazon sign-in",
+      "connectFailed": "Could not connect",
+      "disconnected": "Amazon Ads disconnected. Synced data is kept.",
+      "profileOwnApp": "Profile {id} · {via} · own app {clientId}",
+      "profilePlatformApp": "Profile {id} · {via} · platform app",
+      "disconnect": "Disconnect",
+      "chooseProfile": "Choose the advertising profile for this store:",
+      "noProfiles": "This Amazon sign-in has no advertising profiles. Sign in with the account that runs your Sponsored Products.",
+      "connected": "Amazon Ads connected. Use Sync now to pull campaigns.",
+      "startOver": "Start over",
+      "signInDifferent": "Sign in with a different Amazon account",
+      "withAmazon": "Connect with Amazon",
+      "notSetUp": "Sign-in is not set up on this platform. Enter your own app below; its redirect URI is <code>{uri}</code>.",
+      "byHandOwnApp": "Or enter by hand (your own Amazon Ads API app)",
+      "byHand": "Or enter by hand",
+      "clientId": "App Client ID",
+      "clientIdOptional": "App Client ID (optional, your own app)",
+      "clientSecret": "App Client Secret",
+      "clientSecretOptional": "App Client Secret (optional)",
+      "refreshToken": "Refresh token (issued to that app)",
+      "profileId": "Profile id (optional, or load the profiles)",
+      "connect": "Connect",
+      "loadProfiles": "Load profiles",
+      "readOnly": "Amazon Ads is not connected yet. An admin with Amazon Ads write access can connect it."
+    },
+    "overview": {
+      "adSales": "Ad sales",
+      "byDay": "By day",
+      "acosSub": "spend / ad sales",
+      "tacosNeedsReport": "needs the Amazon sales report",
+      "tacosOf": "of {total} total Amazon sales",
+      "ordersSub": "{clicks} clicks, CPC {cpc}",
+      "chartLabel": "Amazon Ads spend and sales by day",
+      "noReport": "No report data yet. Reports arrive with the sync after they are requested."
+    },
+    "campaigns": {
+      "empty": "No campaigns. Sync first."
+    },
+    "actions": {
+      "pause": "Pause",
+      "enable": "Enable"
+    },
+    "keywords": {
+      "empty": "No keywords. Sync first.",
+      "negative": "negative"
+    },
+    "searchTerms": {
+      "note": "What shoppers typed. Terms with {harvest}+ orders that are not yet an exact keyword can be added as one; terms with {waste}+ clicks and no orders can be added as negatives.",
+      "empty": "No search terms in this range.",
+      "exact": "exact keyword",
+      "addExact": "Add as exact",
+      "addNegative": "Add negative"
+    },
+    "products": {
+      "title": "Advertised products",
+      "empty": "No product data in this range.",
+      "noCost": "no cost price"
+    },
+    "edit": {
+      "changeBudget": "Change budget",
+      "changeBid": "Change bid",
+      "budget": "budget",
+      "bid": "bid",
+      "preview": "Preview"
+    }
+  },
+  "metaAds": {
+    "page": {
+      "description": "Facebook and Instagram ads: spend, purchases, true ROAS from your orders, and the Conversions API",
+      "loadFailed": "Could not load",
+      "failedToLoad": "Failed to load",
+      "sentPurchases": "Sent {count} purchases to Meta.",
+      "synced": "Synced the last 30 days from Meta.",
+      "problems": "Finished with problems: {problems}",
+      "newAd": "New ad",
+      "syncNow": "Sync now",
+      "sendPurchases": "Send purchases to Meta now",
+      "adCreated": "Ad created (paused). Activate it from the Ads tab when ready."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "campaigns": "Campaigns",
+      "adsets": "Ad sets",
+      "ads": "Ads",
+      "breakdowns": "Audience & placement",
+      "capi": "Conversions API",
+      "brands": "Catalogue brands",
+      "alerts": "Alerts",
+      "changes": "Change history",
+      "runs": "Job runs"
+    },
+    "alertParams": {
+      "minRoas": "min ROAS",
+      "minSpend": "minimum spend",
+      "days": "days"
+    },
+    "errors": {
+      "notConfigured": "Facebook sign-in is not set up. Add your own Meta app in the gear, or contact support.",
+      "badState": "The sign-in link expired. Try again.",
+      "invalidAppId": "The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app in the gear, or contact support.",
+      "failed": "Could not connect {name}.",
+      "failedReason": "Could not connect {name}. {reason}",
+      "failedDetail": "Could not connect {name}: {error}"
+    },
+    "connect": {
+      "signedIn": "Signed in with Facebook. Choose the ad account in the gear (top right).",
+      "gearTitle": "Meta Ads connection",
+      "systemToken": "system user token",
+      "viaSignIn": "Facebook sign-in",
+      "signInValidUntil": "sign-in valid until {date}",
+      "connectFailed": "Could not connect",
+      "disconnected": "Meta Ads disconnected. Synced data is kept.",
+      "systemTokenByHand": "System user token, entered by hand",
+      "validUntil": "valid until {date}",
+      "pixel": "pixel {pixel}",
+      "pixelNotSet": "pixel not set",
+      "disconnect": "Disconnect",
+      "chooseAccount": "Choose the ad account for this store:",
+      "noAccounts": "This Facebook user has no ad accounts.",
+      "connected": "Meta Ads connected. Use Sync now to pull the last 30 days.",
+      "startOver": "Start over",
+      "signInDifferent": "Sign in with a different Facebook user",
+      "withFacebook": "Connect with Facebook",
+      "notSetUp": "Sign-in is not set up on this platform. Use your own Meta app (below), with redirect URI <code>{uri}</code>. A system user token works without it.",
+      "tokenLabel": "Or a system user access token (Business Settings, does not expire)",
+      "accountId": "Ad account id",
+      "connect": "Connect",
+      "readOnly": "Meta Ads is not connected yet. An admin with Meta Ads write access can connect it."
+    },
+    "cols": {
+      "spend": "Spend",
+      "purchases": "Purchases",
+      "value": "Value",
+      "roas": "ROAS",
+      "costPerPurchase": "Cost / purchase",
+      "linkClicks": "Link clicks",
+      "ctr": "CTR",
+      "name": "Name",
+      "status": "Status",
+      "dailyBudget": "Daily budget",
+      "brand": "Brand",
+      "products": "Products",
+      "set": "Set",
+      "when": "When",
+      "order": "Order",
+      "matchedOn": "Matched on"
+    },
+    "overview": {
+      "purchasesMeta": "Purchases (Meta)",
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "True ROAS",
+      "reach": "Reach",
+      "byDay": "By day",
+      "purchaseValue": "Purchase value",
+      "trueRoasSub": "{orders} orders, {revenue} in your store from Meta",
+      "impressionsSub": "{impressions} impressions",
+      "cpcSub": "CPC {cpc}",
+      "chartLabel": "Meta spend and purchase value by day",
+      "noData": "No data yet. Sync now (top right).",
+      "trueRoasNote": "True ROAS counts your own orders that came from Meta (a Meta click id or a facebook/instagram UTM source), so it does not depend on Meta's attribution."
+    },
+    "list": {
+      "empty": "Nothing synced yet."
+    },
+    "actions": {
+      "pause": "Pause",
+      "activate": "Activate",
+      "changeImage": "Change image"
+    },
+    "breakdowns": {
+      "title": "{breakdown} (last 30 days)",
+      "ageGender": "Age and gender",
+      "placement": "Placement",
+      "region": "Region",
+      "empty": "No data yet."
+    },
+    "brands": {
+      "title": "Brand approvals"
+    },
+    "runs": {
+      "sync": "Account sync",
+      "capi": "Conversions API"
+    },
+    "capi": {
+      "sent30": "Sent, 30 days",
+      "failed": "Failed",
+      "notSent": "Not sent",
+      "notSentSub": "buyer refused ad cookies, or nothing to match on",
+      "withContact": "With email or phone",
+      "betterMatching": "better matching in Meta",
+      "withClickId": "With a Meta click id",
+      "lastSent": "Last sent",
+      "setup": "Setup",
+      "setupNote": "Each paid order (cash on delivery once delivered) is sent to Meta as a Purchase within 15 minutes, with the order id as the event id. Email and phone are hashed and only sent when the buyer accepted advertising cookies.",
+      "pixelId": "Pixel (dataset) id",
+      "tokenSet": "Conversions API token (set; leave blank to keep)",
+      "tokenOptional": "Conversions API token (optional)",
+      "saved": "Saved.",
+      "saveFailed": "Could not save",
+      "pixelValue": "Pixel: {pixel}",
+      "notSet": "not set",
+      "recent": "Recent events",
+      "empty": "Nothing sent yet.",
+      "status": {
+        "sent": "sent",
+        "failed": "failed",
+        "skipped": "skipped"
+      }
+    },
+    "budget": {
+      "change": "Change daily budget",
+      "new": "New daily budget",
+      "preview": "Preview"
+    },
+    "dialog": {
+      "mayBeCutOff": "(max {max}; may be cut off)",
+      "searchPlaceholder": "Search the catalogue by name or SKU",
+      "product": "Product",
+      "productPhotos": "Product photos",
+      "upload": "Upload",
+      "gallery": "Gallery",
+      "chosenImage": "Chosen image",
+      "loadAdSetsFailed": "Could not load ad sets",
+      "connectPage": "Connect a Facebook Page under Social first; Meta ads run from a Page.",
+      "runsFrom": "Runs from the Page {page}. The ad is created paused.",
+      "runsFromInstagram": "Runs from the Page {page} and its Instagram account. The ad is created paused.",
+      "adSet": "Ad set",
+      "noAdSets": "No ad sets synced yet",
+      "chooseAdSet": "Choose an ad set",
+      "productFills": "Product (fills the link, headline and text)",
+      "adName": "Ad name",
+      "linkWithUtm": "Link (UTM tags are added)",
+      "link": "Link",
+      "primaryText": "Primary text",
+      "headline": "Headline",
+      "descriptionOptional": "Description (optional)",
+      "description": "Description",
+      "button": "Button",
+      "imageHint": "Image (square 1:1 or landscape 1.91:1)",
+      "createAd": "Create ad",
+      "changeImageTitle": "Change the image of \"{name}\"",
+      "changeImageNote": "The text, link and button stay as they are; Meta reviews the ad again.",
+      "productPhotosOptional": "Product photos (optional)"
+    },
+    "cta": {
+      "shopNow": "Shop now",
+      "learnMore": "Learn more",
+      "buyNow": "Buy now",
+      "orderNow": "Order now",
+      "getOffer": "Get offer",
+      "signUp": "Sign up",
+      "subscribe": "Subscribe",
+      "contactUs": "Contact us"
+    }
+  },
+  "merchant": {
+    "page": {
+      "account": "Account {id}",
+      "description": "Free listings, Shopping ads, prices and account health for your products on Google"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "products": "Products & sync",
+      "issues": "Issues",
+      "performance": "Performance",
+      "competitiveness": "Price competitiveness",
+      "insights": "Price insights",
+      "bestsellers": "Best sellers",
+      "promotions": "Promotions",
+      "shipping": "Shipping & returns",
+      "account": "Account",
+      "alerts": "Alerts",
+      "changes": "Change history",
+      "runs": "Job runs"
+    },
+    "console": {
+      "failedToLoad": "Failed to load",
+      "refreshFailed": "Refresh failed",
+      "statusRefreshed": "Refreshed the status of {total} products from Google.",
+      "refreshed": "Refreshed reports and account settings from Google.",
+      "problems": "Refreshed with problems: {problems}",
+      "notConnected": "Google Merchant Center is not connected. Use the gear icon (top right) to connect with Google or enter a service account, then come back here.",
+      "refreshStatus": "Refresh product status from Google",
+      "refreshReports": "Refresh reports and account from Google"
+    },
+    "alertParams": {
+      "percent": "% threshold",
+      "minProducts": "minimum products",
+      "minClicks": "minimum clicks",
+      "days": "days"
+    },
+    "runs": {
+      "reports": "Reports and account"
+    },
+    "cols": {
+      "product": "Product",
+      "freeClicks": "Free clicks",
+      "adClicks": "Ad clicks",
+      "impr": "Impr.",
+      "ctr": "CTR",
+      "conv": "Conv.",
+      "value": "Value",
+      "yourPrice": "Your price",
+      "benchmark": "Benchmark",
+      "gap": "Gap",
+      "clicks30d": "Clicks 30d",
+      "price": "Price",
+      "suggested": "Suggested",
+      "clicks": "Clicks",
+      "conversions": "Conversions",
+      "marginUnit": "Margin / unit",
+      "confidence": "Confidence",
+      "prev": "Prev",
+      "brand": "Brand",
+      "category": "Category",
+      "demand": "Demand",
+      "you": "You",
+      "promotion": "Promotion",
+      "offer": "Offer",
+      "code": "Code",
+      "starts": "Starts",
+      "ends": "Ends",
+      "status": "Status",
+      "policy": "Policy",
+      "window": "Window",
+      "returnShipping": "Return shipping",
+      "page": "Page",
+      "program": "Program",
+      "state": "State",
+      "stillNeeded": "Still needed",
+      "offerId": "Offer ID",
+      "title": "Title",
+      "topIssue": "Top issue"
+    },
+    "overview": {
+      "clicks": "Clicks",
+      "impressions": "Impressions",
+      "ctr": "CTR",
+      "freeListingClicks": "Free listing clicks",
+      "shoppingAdClicks": "Shopping ad clicks",
+      "fromShoppingAds": "{count} from Shopping ads",
+      "conversions": "Conversions",
+      "productsApproved": "Products approved",
+      "disapprovedPending": "{disapproved} disapproved, {pending} pending",
+      "refreshStatus": "Refresh the status",
+      "clicksByDay": "Clicks by day",
+      "chartLabel": "Merchant clicks by day",
+      "noPerformance": "No performance data yet. Refresh reports (top right).",
+      "accountIssues": "{count} account issue(s)",
+      "noAccountIssues": "No account issues",
+      "statusRefreshed": "Status refreshed {date}",
+      "lastPush": "Last product push",
+      "pushed": "{count} pushed, {date}",
+      "noPush": "No push yet",
+      "inStock": "{count} you sell and have in stock",
+      "notListed": "{count} you carry but Google does not show",
+      "outOfStock": "{count} you list but are out of stock",
+      "notCarried": "{count} you do not carry"
+    },
+    "pushStatus": {
+      "success": "success",
+      "running": "running",
+      "error": "error"
+    },
+    "performance": {
+      "title": "Products on Google",
+      "empty": "No clicks or impressions in this range."
+    },
+    "issues": {
+      "title": "Product issues by type",
+      "empty": "No product issues in the last status refresh.",
+      "issue": "issue",
+      "products": "{count} product(s)",
+      "googleHelp": "Google help",
+      "clickProduct": "Click a product for Google's explanation and fix links:",
+      "loadFailed": "Could not load",
+      "noIssuesNow": "{offerId}: no issues now"
+    },
+    "competitiveness": {
+      "title": "Your price vs the market (benchmark)",
+      "empty": "Google has no price benchmarks for your products yet (it needs other sellers of the same product). Refresh reports to check again."
+    },
+    "insights": {
+      "note": "Google's suggested price and the change it predicts if you used it. Margin uses your cost price and the product's GST; applying a price changes it on your store and re-sends the product.",
+      "empty": "No price insights yet. Google shows them once your products have enough traffic.",
+      "useSuggested": "Use suggested",
+      "changePrice": "Change price"
+    },
+    "bestSellers": {
+      "title": "Best sellers in India",
+      "titleWeek": "Best sellers in India (week of {date})",
+      "filter": "Filter best sellers",
+      "all": "All",
+      "empty": "No best-seller data. Google shares it with accounts enrolled in Market insights; refresh reports to check again.",
+      "new": "new",
+      "status": {
+        "inStock": "Selling",
+        "outOfStock": "Out of stock",
+        "notListed": "Carried, not showing",
+        "notCarried": "Not carried"
+      }
+    },
+    "account": {
+      "title": "Account issues",
+      "empty": "No account issues reported by Google.",
+      "howToFix": "How to fix",
+      "programs": "Programs",
+      "loadPrograms": "Refresh reports to load your programs.",
+      "help": "Help",
+      "refreshed": "Refreshed {date}"
+    },
+    "promotions": {
+      "new": "New promotion",
+      "programState": "Promotions are {state} on this account; Google will not show them until the program is enabled in Merchant Center.",
+      "empty": "No promotions yet.",
+      "percentOff": "{percent}% off",
+      "amountOff": "{amount} off",
+      "endNow": "End now"
+    },
+    "promotionForm": {
+      "title": "Title shown on Google (max 60)",
+      "titlePlaceholder": "10% off all power tools",
+      "discount": "Discount",
+      "percentOff": "Percent off",
+      "amountOff": "Amount off (₹)",
+      "value": "Value",
+      "code": "Code (blank for no code)",
+      "minimumOrder": "Minimum order (₹, optional)",
+      "runsFor": "Runs for (days)",
+      "preview": "Preview"
+    },
+    "shipping": {
+      "title": "Shipping services",
+      "complexRates": "Some services use rate tables set in Merchant Center. Saving here keeps those tables and only changes delivery times and on/off.",
+      "empty": "No shipping services on Google. Add one below or set them in Merchant Center.",
+      "service": "Service",
+      "flatRate": "Flat rate ₹",
+      "days": {
+        "minHandlingDays": "min handling days",
+        "maxHandlingDays": "max handling days",
+        "minTransitDays": "min transit days",
+        "maxTransitDays": "max transit days"
+      },
+      "on": "On",
+      "addService": "Add service",
+      "previewChanges": "Preview changes",
+      "returnPolicies": "Return policies",
+      "noPolicy": "No return policy on Google. Shoppers see return details when you add one.",
+      "daysWindow": "{days} days",
+      "free": "Free",
+      "open": "Open",
+      "deletePolicy": "Delete policy",
+      "label": "Label",
+      "daysToReturn": "Days to return",
+      "returnsUrl": "Returns page URL",
+      "freeReturns": "Free returns",
+      "previewPolicy": "Preview policy"
+    },
+    "products": {
+      "status": {
+        "approved": "approved",
+        "disapproved": "disapproved",
+        "pending": "pending",
+        "unknown": "Unknown"
+      },
+      "all": "all",
+      "lastPushErrors": "Last push had {errors} error(s) across {reasons} reason(s).",
+      "syncedAt": "Synced {date}",
+      "notRefreshed": "Not refreshed yet",
+      "syncing": "Syncing…",
+      "syncNow": "Sync now (push to Google)",
+      "refreshing": "Refreshing…",
+      "refreshFromGoogle": "Refresh from Google",
+      "running": "A sync is running. This updates when it finishes.",
+      "totalInFeed": "Total in feed",
+      "approved": "Approved",
+      "disapproved": "Disapproved",
+      "searchPlaceholder": "Search SKU or title…",
+      "noMatch": "No items match.",
+      "noData": "No data yet. Click \"Refresh from Google\".",
+      "refreshed": "Refreshed from Google Merchant Center.",
+      "refreshFailed": "Refresh failed.",
+      "alreadyRunning": "A sync is already running.",
+      "syncFailed": "Sync failed.",
+      "syncFinishedErrors": "Sync finished with {count} error(s).",
+      "pushedItems": "Pushed {count} items to Google."
+    }
+  }
+}

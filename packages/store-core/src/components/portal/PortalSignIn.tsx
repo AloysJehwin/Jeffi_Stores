@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useIsMobile } from '@/contexts/PortalDeviceContext'
 import type { PortalSurfaceConfig } from '@/lib/tenancy/portal-config'
 import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
@@ -10,6 +11,8 @@ import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 // mints its cookie) and a one-time email code (start -> verify). Copy and endpoints come from the
 // surface config; sizing follows the server-detected device.
 export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }) {
+  const t = useTranslations('ui.portal.signIn')
+  const tc = useTranslations('common.actions')
   const router = useRouter()
   const isMobile = useIsMobile()
   const [step, setStep] = useState<'choose' | 'code'>('choose')
@@ -39,7 +42,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
   async function google(returned?: GoogleOAuthResult) {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
-      setError('Google sign-in is not configured in this environment.')
+      setError(t('googleNotConfigured'))
       return
     }
     setBusy('google')
@@ -58,12 +61,12 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || 'Sign-in failed')
+        setError(data.error || t('failed'))
         return
       }
       finish()
     } catch {
-      setError('Network error')
+      setError(t('networkError'))
     } finally {
       setBusy(null)
     }
@@ -71,11 +74,11 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
 
   function startCooldown(seconds: number) {
     setCooldown(seconds)
-    const t = setInterval(
+    const timer = setInterval(
       () =>
         setCooldown(c => {
           if (c <= 1) {
-            clearInterval(t)
+            clearInterval(timer)
             return 0
           }
           return c - 1
@@ -95,7 +98,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || 'Could not send code')
+        setError(data.error || t('codeNotSent'))
         if (data.retryAfter) startCooldown(data.retryAfter)
         return
       }
@@ -117,7 +120,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || 'Invalid code')
+        setError(data.error || t('invalidCode'))
         return
       }
       finish()
@@ -149,11 +152,11 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z"
               />
             </svg>
-            {busy === 'google' ? 'Signing in…' : 'Continue with Google'}
+            {busy === 'google' ? t('signingIn') : t('google')}
           </button>
           <div className="flex items-center gap-3 text-xs text-foreground-muted">
             <span className="h-px flex-1 bg-border-default" />
-            or
+            {t('or')}
             <span className="h-px flex-1 bg-border-default" />
           </div>
           <form
@@ -174,7 +177,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
               className={input}
             />
             <button type="submit" disabled={busy !== null || !email.trim()} className={primary}>
-              {busy === 'otp' ? 'Sending…' : 'Email me a code'}
+              {busy === 'otp' ? t('sending') : t('emailCode')}
             </button>
           </form>
         </div>
@@ -187,7 +190,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
           }}
         >
           <p className="text-sm text-foreground-secondary">
-            We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>.
+            {t.rich('codeSent', { email, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}
           </p>
           <input
             type="text"
@@ -203,7 +206,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
             autoFocus
           />
           <button type="submit" disabled={busy !== null || code.length !== 6} className={primary}>
-            {busy === 'otp' ? 'Verifying…' : 'Sign in'}
+            {busy === 'otp' ? t('verifying') : t('submit')}
           </button>
           <div className="flex items-center justify-between text-xs text-foreground-muted">
             <button
@@ -215,7 +218,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
               }}
               className="hover:underline"
             >
-              Back
+              {tc('back')}
             </button>
             <button
               type="button"
@@ -223,7 +226,7 @@ export default function PortalSignIn({ config }: { config: PortalSurfaceConfig }
               onClick={sendCode}
               className="hover:underline disabled:opacity-50"
             >
-              {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+              {cooldown > 0 ? t('resendIn', { seconds: cooldown }) : t('resend')}
             </button>
           </div>
         </form>

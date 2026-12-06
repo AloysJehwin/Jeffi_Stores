@@ -7,6 +7,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { CampaignEditLoading } from './CampaignLoading'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -86,6 +87,7 @@ interface CouponOption {
 }
 
 export default function CampaignDetailClient({ kind }: { kind: string }) {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -197,10 +199,10 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
         credentials: 'include',
         body: JSON.stringify(f),
       })
-      await assertDraftResponse(res, 'Failed to save draft')
+      await assertDraftResponse(res, t('campaigns.editor.saveDraftFailed'))
       setHasDraft(true)
     },
-    [kind, draftCampaignId]
+    [kind, draftCampaignId, t]
   )
 
   // Opening the editor starts a draft (from the live values if there is none); every change autosaves it.
@@ -213,7 +215,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       return
     }
     if (cur === baseline) return
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setAutoSaveStatus('saving')
       try {
         await writeDraft(form)
@@ -228,11 +230,11 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           return
         }
         setAutoSaveStatus('error')
-        showToast(e.message || 'Auto-save failed', 'error')
+        showToast(e.message || t('campaigns.editor.autoSaveFailed'), 'error')
       }
     }, 700)
-    return () => clearTimeout(t)
-  }, [form, baseline, campaign, hasDraft, writeDraft, showToast, lock, autoSaveStatus])
+    return () => clearTimeout(timer)
+  }, [form, baseline, campaign, hasDraft, writeDraft, showToast, lock, autoSaveStatus, t])
 
   async function save() {
     if (!form) return
@@ -242,11 +244,11 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       // Session stays OPEN on Save as Draft; resnapshot so a later Cancel reverts to this
       // just-saved A2 state, not the pre-session A1 snapshot.
       await resnapshotCampaignSession(kind)
-      showToast('Draft saved', 'success')
+      showToast(t('campaigns.editor.draftSaved'), 'success')
       router.push(ap('/admin/campaigns'))
     } catch (e: any) {
       if (isDraftLockedError(e)) lock.markLocked(form)
-      showToast(e.message || 'Failed to save draft', 'error')
+      showToast(e.message || t('campaigns.editor.saveDraftFailed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -267,15 +269,15 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       if (res.ok) {
         setHasDraft(false)
         if (edit.sessionId) await edit.save()
-        showToast('Campaign published', 'success')
+        showToast(t('campaigns.editor.published'), 'success')
         router.push(ap(`/admin/campaigns/${kind}/view`))
       } else {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to publish', 'error')
+        showToast(data.error || t('campaigns.publishFailed'), 'error')
       }
     } catch (e: any) {
       if (isDraftLockedError(e)) lock.markLocked(form)
-      showToast(e.message || 'Failed to publish', 'error')
+      showToast(e.message || t('campaigns.publishFailed'), 'error')
     } finally {
       setPublishing(false)
     }
@@ -283,21 +285,21 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
   async function discardDraft() {
     const ok = await confirm({
-      title: 'Discard draft?',
-      message: 'All unpublished changes to this campaign are removed. The live campaign stays as-is.',
-      confirmLabel: 'Discard',
+      title: t('campaigns.editor.discardDraftTitle'),
+      message: t('campaigns.editor.discardDraftMessage'),
+      confirmLabel: t('campaigns.actions.discard'),
       variant: 'danger',
     })
     if (!ok) return
     const res = await fetch(`/api/admin/campaigns/${kind}/draft`, { method: 'DELETE', credentials: 'include' })
     if (res.status === 423) {
-      showToast((await res.json().catch(() => ({}))).error || 'Someone else is editing this draft', 'error')
+      showToast((await res.json().catch(() => ({}))).error || t('campaigns.editor.someoneElse'), 'error')
       lock.markLocked()
       return
     }
     if (res.ok) {
       if (edit.sessionId) await edit.save()
-      showToast('Draft discarded', 'success')
+      showToast(t('campaigns.editor.draftDiscarded'), 'success')
       router.push(ap('/admin/campaigns'))
     }
   }
@@ -314,7 +316,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       })
       const data = await res.json()
       showToast(
-        res.ok ? `Test email sent to ${testEmail}` : data.error || 'Failed to send',
+        res.ok ? t('campaigns.editor.testSent', { email: testEmail }) : data.error || t('campaigns.editor.sendFailed'),
         res.ok ? 'success' : 'error'
       )
     } finally {
@@ -346,12 +348,12 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       const data = await res.json()
       if (res.ok) {
         setForm(f => (f ? { ...f, subject_template: data.subject_template, body_template: data.body_template } : f))
-        showToast('Template updated', 'success')
+        showToast(t('campaigns.editor.templateUpdated'), 'success')
       } else {
-        setAiError(data.error || 'Generation failed')
+        setAiError(data.error || t('campaigns.editor.generationFailed'))
       }
     } catch {
-      setAiError('Generation failed — please try again')
+      setAiError(t('campaigns.editor.generationRetry'))
     } finally {
       setAiGenerating(false)
     }
@@ -359,20 +361,23 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
   // Skeleton only on first load; refetches after save keep the page rendered.
   if (!campaign || !form)
-    return loading ? <CampaignEditLoading /> : <p className="text-sm text-foreground-muted">Campaign not found.</p>
+    return loading ? <CampaignEditLoading /> : <p className="text-sm text-foreground-muted">{t('campaigns.editor.notFound')}</p>
 
   const couponOptions: SelectOption[] = [
-    { value: '', label: 'None — use discount % to auto-generate' },
-    ...coupons.map(c => ({
-      value: c.id,
-      label: `${c.code} — ${c.discount_type === 'percentage' ? `${c.discount_value}% off` : `₹${c.discount_value} off`}${c.description ? ` (${c.description})` : ''}`,
-    })),
+    { value: '', label: t('campaigns.editor.noCoupon') },
+    ...coupons.map(c => {
+      const off =
+        c.discount_type === 'percentage'
+          ? t('campaigns.percentOff', { percent: String(c.discount_value) })
+          : t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+      return { value: c.id, label: `${c.code} — ${off}${c.description ? ` (${c.description})` : ''}` }
+    }),
   ]
 
   const isSeededCampaign = scenarios.some(s => s.kind === campaign.kind)
   const currentScenario = scenarios.find(s => s.kind === form.scenario_kind)
   const scenarioOptions: SelectOption[] = [
-    { value: '', label: 'None — manual / no automated trigger' },
+    { value: '', label: t('campaigns.editor.noScenario') },
     ...scenarios.map(s => ({ value: s.kind, label: `${s.name} — ${s.description}` })),
   ]
 
@@ -405,7 +410,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
     sample: v.sample,
     group: 'order' as const,
     builtIn: true,
-    section: 'Campaign',
+    section: t('campaigns.editor.variablesSection'),
   }))
   const linkedBlocks =
     linked?.blocks_format === 'email-blocks' ? ((linked.blocks as any)?.blocks as EmailBlock[] | undefined) : undefined
@@ -425,7 +430,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   const pushSent = scenarioPushCopy(varsKind, form.parameters)
   const pushProblem = pushOn ? pushCopyProblem({ ...pushSent, link: pushSent.link || undefined }) : null
   const pushLinkDefault =
-    varsKind === 'review_request' ? 'the order page' : pushDefault.link || 'the product page'
+    varsKind === 'review_request' ? t('campaigns.editor.orderPage') : pushDefault.link || t('campaigns.editor.productPage')
   const pushVars = {
     ...previewVars,
     items: 'Sample Product and 1 more',
@@ -453,11 +458,11 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
     const hasItems = /\{itemsHtml\}/.test(b) || /\{cartItems\}/.test(b)
     const usesProductTokens = /\{(productName|productImageUrl|oldPrice|newPrice|itemCount)\}/i.test(b)
     if (SINGLE_PRODUCT_KINDS.has(refKind) && !hasCard)
-      return 'This is a single-product scenario — body MUST include {productCard} so an image renders.'
+      return t('campaigns.editor.warnSingle', { token: '{productCard}' })
     if (MULTI_PRODUCT_KINDS.has(refKind) && !hasItems)
-      return 'This is a multi-product scenario — body MUST include {itemsHtml} so the gallery renders.'
+      return t('campaigns.editor.warnMulti', { token: '{itemsHtml}' })
     if (usesProductTokens && !hasCard && !hasItems)
-      return 'Body uses product tokens but has no {productCard} or {itemsHtml} — the email will render without an image.'
+      return t('campaigns.editor.warnTokens', { card: '{productCard}', items: '{itemsHtml}' })
     return null
   })()
 
@@ -469,7 +474,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           <RequireAi scope="mailer:write">
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
               <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
-                Regenerate template with AI
+                {t('campaigns.form.regenerateAi')}
               </p>
               <div className="flex gap-2">
                 <input
@@ -477,7 +482,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   value={aiPrompt}
                   onChange={e => setAiPrompt(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && generateWithAI()}
-                  placeholder="Describe changes you want to the email…"
+                  placeholder={t('campaigns.editor.aiPlaceholder')}
                   className="field-normal min-w-0 flex-1 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
                 <button
@@ -486,12 +491,12 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   disabled={aiGenerating || !aiPrompt.trim()}
                   className="px-4 h-control-sm whitespace-nowrap bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 shrink-0"
                 >
-                  {aiGenerating ? 'Generating…' : 'Generate'}
+                  {aiGenerating ? t('campaigns.editor.generating') : t('campaigns.editor.generate')}
                 </button>
               </div>
               {aiError && <p className="text-xs text-red-600 dark:text-red-400">{aiError}</p>}
               <p className="text-[10px] text-foreground-muted">
-                AI will rewrite the subject and body. Your other settings are untouched.
+                {t('campaigns.editor.aiHint')}
               </p>
             </div>
           </RequireAi>
@@ -509,14 +514,14 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
               <Toggle
                 checked={form.enabled}
                 onChange={v => setForm({ ...form, enabled: v })}
-                label={form.enabled ? 'Active' : 'Paused'}
+                label={form.enabled ? t('campaigns.status.active') : t('campaigns.status.paused')}
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
               <div>
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                  Delay (hours)
+                  {t('campaigns.form.delayHours')}
                 </label>
                 <input
                   type="number"
@@ -526,11 +531,11 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   onChange={e => setForm({ ...form, delay_hours: parseInt(e.target.value || '0', 10) })}
                   className="field-normal w-full border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
-                <p className="text-[10px] text-foreground-muted mt-1">Hours after the trigger before sending</p>
+                <p className="text-[10px] text-foreground-muted mt-1">{t('campaigns.editor.delayHint')}</p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                  Discount %
+                  {t('campaigns.form.discountPercent')}
                 </label>
                 <input
                   type="number"
@@ -541,14 +546,14 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   className="field-normal w-full border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  Auto-generates a unique per-user coupon if no coupon is assigned below
+                  {t('campaigns.editor.discountHint')}
                 </p>
               </div>
             </div>
 
             <div className="mt-4">
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Assign coupon
+                {t('campaigns.form.assignCoupon')}
               </label>
               <AdminSelect
                 value={form.coupon_id || ''}
@@ -557,14 +562,14 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
               />
               {selectedCoupon && (
                 <p className="text-[10px] text-accent-500 mt-1">
-                  This coupon will be injected as {'{couponCode}'} in the template for all recipients.
+                  {t('campaigns.form.couponInjected', { token: '{couponCode}' })}
                 </p>
               )}
             </div>
 
             <div className="mt-4">
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Email template
+                {t('campaigns.form.emailTemplate')}
               </label>
               <LibraryTemplatePicker
                 channel="email"
@@ -574,7 +579,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   setLinkedEmail(null)
                   setForm(f => (f ? { ...f, email_template_slug: slug } : f))
                 }}
-                noneLabel="Inline email (written only for this campaign)"
+                noneLabel={t('campaigns.editor.inlineEmail')}
                 supplied={campaignCanFill}
               />
             </div>
@@ -593,7 +598,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 </div>
                 <div className="mt-4">
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                    Theme
+                    {t('campaigns.editor.theme')}
                   </label>
                   <AdminSelect
                     value={linkedOwnDesign ? 'none' : form.template_layout}
@@ -603,8 +608,10 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   />
                   <p className="text-[10px] text-foreground-muted mt-1">
                     {linkedOwnDesign
-                      ? 'This template is set to send without a layout — it goes out exactly as designed. Change that in the template.'
-                      : `${EMAIL_LAYOUT_OPTIONS.find(l => l.key === form.template_layout)?.description ?? ''} The theme wraps the template; the wording lives in the template.`}
+                      ? t('campaigns.editor.noLayout')
+                      : t('campaigns.editor.themeHint', {
+                          description: EMAIL_LAYOUT_OPTIONS.find(l => l.key === form.template_layout)?.description ?? '',
+                        })}
                   </p>
                 </div>
               </>
@@ -612,7 +619,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
               <>
                 <div className="mt-4">
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                    Subject line
+                    {t('campaigns.form.subjectLine')}
                   </label>
                   <AIEnrichButton
                     fieldLabel="Subject line"
@@ -632,7 +639,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
                 <div className="mt-4">
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                    Email template
+                    {t('campaigns.form.emailTemplate')}
                   </label>
                   <AdminSelect
                     value={form.template_layout}
@@ -649,10 +656,9 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                       const loadStarter =
                         !current ||
                         (await confirm({
-                          title: 'Load template content?',
-                          message:
-                            "Replace the current email body with this template's starter content? Your current body will be lost.",
-                          confirmLabel: 'Load template',
+                          title: t('campaigns.editor.loadTitle'),
+                          message: t('campaigns.editor.loadMessage'),
+                          confirmLabel: t('campaigns.editor.loadConfirm'),
                         }))
                       setForm(f =>
                         f
@@ -671,7 +677,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-                    Email body
+                    {t('campaigns.form.emailBody')}
                   </label>
                   <div className="inline-flex h-control items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
                     {(['richtext', 'blocks'] as const).map(m => (
@@ -685,7 +691,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                             : 'text-foreground-muted hover:text-foreground'
                         }`}
                       >
-                        {m === 'richtext' ? 'Rich text' : 'Block builder'}
+                        {m === 'richtext' ? t('campaigns.form.richText') : t('campaigns.form.blockBuilder')}
                       </button>
                     ))}
                   </div>
@@ -746,14 +752,14 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             {msg.sms && campaignSupportsWhatsApp(kind) && !!form.parameters?.smsEnabled && (
               <div className="mt-4">
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                  SMS message
+                  {t('campaigns.editor.smsMessage')}
                 </label>
                 <LibraryTemplatePicker
                   channel="sms"
                   kind={form.scenario_kind || kind}
                   value={form.sms_template_slug}
                   onChange={slug => setForm(f => (f ? { ...f, sms_template_slug: slug } : f))}
-                  noneLabel="Inline SMS (written only for this campaign)"
+                  noneLabel={t('campaigns.editor.inlineSms')}
                   supplied={campaignCanFill}
                 />
                 <div className="mt-2">
@@ -785,20 +791,23 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                           onChange={e => setForm(f => (f ? { ...f, sms_template: e.target.value } : f))}
                           rows={3}
                           maxLength={480}
-                          placeholder="Short text sent alongside WhatsApp when a phone is on file. Leave blank to use the built-in line. Variables like {firstName} and {couponCode} are filled per recipient."
+                          placeholder={t('campaigns.editor.smsPlaceholder', { name: '{firstName}', code: '{couponCode}' })}
                           className="field-normal w-full pr-8 border border-border-secondary bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </AIEnrichButton>
                       <p className="text-[10px] text-foreground-muted mt-1">
-                        {form.sms_template.length} chars ·{' '}
-                        {form.sms_template.length === 0 ? 0 : Math.ceil(form.sms_template.length / 160)} segment
-                        {Math.ceil((form.sms_template.length || 0) / 160) === 1 ? '' : 's'} · plain text only, no images.
+                        {t('campaigns.editor.smsCount', {
+                          chars: form.sms_template.length,
+                          charsText: String(form.sms_template.length),
+                          segments: Math.ceil(form.sms_template.length / 160),
+                          segmentsText: String(Math.ceil(form.sms_template.length / 160)),
+                        })}
                       </p>
                     </>
                   )}
                 </div>
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  Sent to customers with a phone on file — independently of WhatsApp.
+                  {t('campaigns.editor.smsHint')}
                 </p>
               </div>
             )}
@@ -806,7 +815,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             {msg.whatsapp && campaignSupportsWhatsApp(kind) && !!form.parameters?.whatsappEnabled && (
               <div className="mt-4">
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">
-                  WhatsApp message
+                  {t('campaigns.editor.waMessage')}
                 </label>
                 <WhatsAppTemplateEditor
                   kind={form.scenario_kind || kind}
@@ -856,28 +865,27 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 />
                 {pushProblem && <p className="mt-1 text-xs text-red-600">{pushProblem}</p>}
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  Empty fields use the default copy. The product photo is attached when there is one. Pushes wait out quiet
-                  hours on the customer&apos;s phone and count toward the 2-a-day push limit.
+                  {t('campaigns.editor.pushHint')}
                 </p>
               </div>
             )}
           </div>
 
           <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
-            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Preview</h3>
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.preview')}</h3>
             {tplWarning && (
               <div className="mb-3 p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
-                <span className="font-semibold">Warning:</span>
+                <span className="font-semibold">{t('campaigns.editor.warning')}</span>
                 <span>{tplWarning}</span>
               </div>
             )}
             <div className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
-                <span className="text-foreground-muted">Subject:</span>{' '}
+                <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>
               </div>
               <iframe
-                title="Email preview"
+                title={t('campaigns.form.emailPreview')}
                 srcDoc={previewDoc}
                 className="w-full rounded-b-lg border-0 bg-white h-[380px] md:h-[520px]"
                 sandbox=""
@@ -886,7 +894,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
             {msg.whatsapp && campaignSupportsWhatsApp(kind) && !!form.parameters?.whatsappEnabled && form.wa_template_slug && (
               <div className="mt-5">
-                <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">WhatsApp preview</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">{t('campaigns.editor.waPreview')}</p>
                 <WhatsAppPreview
                   value={{ slug: form.wa_template_slug, variables: form.wa_variables }}
                   vars={previewVars}
@@ -896,7 +904,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
             {pushOn && (
               <div className="mt-5">
-                <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">App push preview</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">{t('campaigns.editor.pushPreview')}</p>
                 <PushPreview
                   title={pushSent.title}
                   body={pushSent.body}
@@ -911,20 +919,20 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
         <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">
-              Scenario &amp; parameters
+              {t('campaigns.form.scenarioParams')}
             </h3>
           </div>
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Scenario (trigger)
+              {t('campaigns.form.scenarioTrigger')}
             </label>
             {isSeededCampaign ? (
               <div className="px-3 py-2 text-sm bg-surface-secondary rounded-lg border border-border-default text-foreground-secondary">
                 {currentScenario
                   ? `${currentScenario.name} — ${currentScenario.description}`
-                  : form.scenario_kind || 'Built-in'}
+                  : form.scenario_kind || t('campaigns.editor.builtIn')}
                 <span className="ml-2 inline-block rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] font-medium text-foreground align-middle">
-                  Locked
+                  {t('campaigns.editor.locked')}
                 </span>
               </div>
             ) : (
@@ -936,8 +944,8 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             )}
             <p className="text-[10px] text-foreground-muted mt-1">
               {isSeededCampaign
-                ? 'Built-in campaigns keep their original scenario. Create a new campaign to use this scenario with a different template.'
-                : 'Picks which behavioral trigger feeds this campaign. Defaults from the scenario apply unless overridden.'}
+                ? t('campaigns.editor.seededHint')
+                : t('campaigns.form.scenarioHint')}
             </p>
           </div>
 
@@ -950,10 +958,10 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             return (
               <div className="mt-5 pt-5 border-t border-border-default">
                 <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                  Scenario parameters
+                  {t('campaigns.editor.params')}
                 </p>
                 <p className="text-[10px] text-foreground-muted mb-3">
-                  Leave blank to use the scenario default. Only set values that should differ from the default.
+                  {t('campaigns.editor.paramsHint')}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {Object.entries(schema).map(([key, def]) => {
@@ -966,7 +974,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                           {def.label}
                           {isOverridden && (
                             <span className="ml-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
-                              OVERRIDDEN
+                              {t('campaigns.editor.overridden')}
                             </span>
                           )}
                         </label>
@@ -981,7 +989,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                                 next[key] = v
                                 setForm({ ...form, parameters: next })
                               }}
-                              label={(isOverridden ? overrideVal === true : defaultVal === true) ? 'On' : 'Off'}
+                              label={(isOverridden ? overrideVal === true : defaultVal === true) ? t('campaigns.editor.on') : t('campaigns.off')}
                             />
                           </div>
                         ) : def.type === 'duration' ? (
@@ -1003,7 +1011,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                           <input
                             type="number"
                             value={isOverridden ? String(overrideVal) : ''}
-                            placeholder={`Default: ${String(defaultVal)}`}
+                            placeholder={t('campaigns.editor.defaultValue', { value: String(defaultVal) })}
                             min={def.min}
                             max={def.max}
                             onChange={e => {
@@ -1025,7 +1033,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                         {def.description && <p className="text-[10px] text-foreground-muted mt-1">{def.description}</p>}
                         {def.type !== 'duration' && (def.min !== undefined || def.max !== undefined) && (
                           <p className="text-[10px] text-foreground-muted mt-0.5">
-                            Range: {def.min ?? '-∞'} to {def.max ?? '∞'}
+                            {t('campaigns.editor.range', { min: String(def.min ?? '-∞'), max: String(def.max ?? '∞') })}
                           </p>
                         )}
                       </div>
@@ -1043,13 +1051,13 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           the current (saved) template without touching the draft. */}
       <RequireWrite scope="campaigns:write">
         <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Send test</h3>
+          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.sendTest')}</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <input
               type="email"
               value={testEmail}
               onChange={e => setTestEmail(e.target.value)}
-              placeholder="your@email.com for test send"
+              placeholder={t('campaigns.editor.testPlaceholder')}
               className="h-control w-full sm:w-auto flex-1 sm:min-w-[180px] max-w-xs px-3 rounded-lg border border-border-secondary bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             <button
@@ -1058,7 +1066,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
               disabled={testBusy || !testEmail.trim()}
               className="h-control whitespace-nowrap inline-flex items-center justify-center px-4 bg-surface-secondary hover:bg-border-default text-foreground rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50"
             >
-              {testBusy ? 'Sending…' : 'Send test'}
+              {testBusy ? t('campaigns.editor.sending') : t('campaigns.form.sendTest')}
             </button>
           </div>
         </div>
@@ -1072,14 +1080,13 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           lock={lock}
           cancelHref={ap(`/admin/campaigns/${kind}/view`)}
           autosave={autoSaveStatus}
-          draftBadge={hasDraft ? <Badge tone="amber">Draft pending</Badge> : null}
+          draftBadge={hasDraft ? <Badge tone="amber">{t('campaigns.draftPending')}</Badge> : null}
           discard={hasDraft ? discardDraft : undefined}
           cancel={async () => {
             const ok = await confirm({
-              title: 'Discard changes?',
-              message:
-                'Any edits made since you opened this campaign will be rolled back. The live campaign stays as-is.',
-              confirmLabel: 'Discard',
+              title: t('campaigns.editor.discardChangesTitle'),
+              message: t('campaigns.editor.discardChangesMessage'),
+              confirmLabel: t('campaigns.actions.discard'),
               variant: 'danger',
             })
             if (!ok) return
@@ -1088,10 +1095,10 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           }}
         >
           <FormButton type="button" variant="secondary" icon={FilePen} onClick={save} disabled={saving || publishing}>
-            {saving ? 'Saving…' : 'Save as Draft'}
+            {saving ? t('campaigns.form.saving') : t('campaigns.form.saveDraft')}
           </FormButton>
           <FormButton type="button" icon={Rocket} onClick={publish} disabled={saving || publishing}>
-            {publishing ? 'Publishing…' : 'Update & Publish'}
+            {publishing ? t('campaigns.editor.publishing') : t('campaigns.editor.updatePublish')}
           </FormButton>
         </FormFooter>
       </RequireWrite>

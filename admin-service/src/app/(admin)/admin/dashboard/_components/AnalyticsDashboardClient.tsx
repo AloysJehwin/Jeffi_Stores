@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
@@ -16,14 +17,6 @@ import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 
-const RANGES: { key: AnalyticsRange; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: '7d', label: '7d' },
-  { key: '30d', label: '30d' },
-  { key: '90d', label: '90d' },
-  { key: 'month', label: 'Month' },
-  { key: 'year', label: 'Year' },
-]
 
 interface DashboardMetrics {
   funnel: {
@@ -38,12 +31,9 @@ interface DashboardMetrics {
   recentOrders: any[]
 }
 
-const WEEK_CHANNELS = [
-  { value: 'all', label: 'All' },
-  { value: 'online', label: 'Online' },
-  { value: 'cod', label: 'COD' },
-  { value: 'business', label: 'Business' },
-]
+const WEEK_CHANNELS = ['all', 'online', 'cod', 'business']
+
+const RANGE_NAMES: Record<AnalyticsRange, string> = { today: 'today', '7d': 'week', '30d': 'month', '90d': 'quarter', month: 'thisMonth', year: 'year' }
 
 const localDay = () => {
   const d = new Date()
@@ -61,7 +51,8 @@ async function fetchActivity(weeks: number, channel: ActivityChannel): Promise<D
   }
 }
 
-function KpiCard({ label, value, pct, spark, prevLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; prevLabel: string; href?: string }) {
+function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
+  const t = useTranslations('admin.core')
   const body = (
     <div className="flex items-end justify-between gap-2">
       <div className="min-w-0">
@@ -69,10 +60,10 @@ function KpiCard({ label, value, pct, spark, prevLabel, href }: { label: string;
         <p className="mt-1 text-[22px] font-semibold leading-8 tracking-tight tabular-nums text-foreground sm:text-[28px] [overflow-wrap:anywhere]">{value}</p>
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
           {pct !== undefined && <DeltaChip value={pct} />}
-          <span>vs {prevLabel}</span>
+          <span>{vsLabel}</span>
         </p>
       </div>
-      {spark && spark.length > 1 && <Sparkline values={spark} width={96} height={32} ariaLabel={`${label} trend`} className="hidden shrink-0 sm:block" />}
+      {spark && spark.length > 1 && <Sparkline values={spark} width={96} height={32} ariaLabel={t('dashboard.trend', { label })} className="hidden shrink-0 sm:block" />}
     </div>
   )
   return href ? (
@@ -124,6 +115,8 @@ export default function AnalyticsDashboardClient({
   ops?: ReactNode
   footer?: ReactNode
 }) {
+  const t = useTranslations('admin.core')
+  const locale = useLocale()
   const canFinancial = useHasScope('financial:read')
   const canInventory = useHasScope('inventory:read')
   const canReturns = useHasScope('returns:read')
@@ -176,11 +169,24 @@ export default function AnalyticsDashboardClient({
   const activeBuyers = data.customerSplit.newCustomers + data.customerSplit.returningCustomers
   const repeatRate = activeBuyers > 0 ? (data.customerSplit.returningCustomers / activeBuyers) * 100 : null
 
-  const prevLabel = data.range === 'today' ? 'yesterday' : 'previous period'
+  const vsLabel = data.range === 'today' ? t('dashboard.vs.yesterday') : t('dashboard.vs.period')
+  const rangeOptions: { value: AnalyticsRange; label: string }[] = [
+    { value: 'today', label: t('dashboard.ranges.today') },
+    { value: '7d', label: t('dashboard.ranges.days', { count: 7 }) },
+    { value: '30d', label: t('dashboard.ranges.days', { count: 30 }) },
+    { value: '90d', label: t('dashboard.ranges.days', { count: 90 }) },
+    { value: 'month', label: t('dashboard.ranges.month') },
+    { value: 'year', label: t('dashboard.ranges.year') },
+  ]
+  // i18n-keys: admin.core.dashboard.rangeNames.*
+  const rangeName = RANGE_NAMES[data.range] ? t(`dashboard.rangeNames.${RANGE_NAMES[data.range]}`) : data.rangeLabel
+  // i18n-keys: admin.core.dashboard.channels.*
+  const weekChannels = WEEK_CHANNELS.map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
+  const bucketWords = { locale, weekOf: (day: string) => t('dashboard.weekOf', { day }) }
   const rangeBar = (
     <div className="flex max-w-full items-center gap-2">
       <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <SegmentedPills ariaLabel="Date range" options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={changeRange} />
+        <SegmentedPills ariaLabel={t('dashboard.dateRange')} options={rangeOptions} value={range} onChange={changeRange} />
       </div>
       <ExportButton exportKey="dashboard.analytics" query={`range=${data.range}`} />
     </div>
@@ -195,9 +201,9 @@ export default function AnalyticsDashboardClient({
         <div className="flex min-w-0 items-center gap-3">
           <CurrentPageIcon />
           <div className="min-w-0">
-            <p className="text-xs text-foreground-muted">Welcome back, {username}</p>
-            <h1 className="mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground">Store analytics</h1>
-            <p className="mt-1 text-sm text-foreground-muted">Revenue, orders and fulfilment · {data.rangeLabel.toLowerCase()}</p>
+            <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
+            <h1 className="mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground">{t('dashboard.title')}</h1>
+            <p className="mt-1 text-sm text-foreground-muted">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>
         {rangeBar}
@@ -208,46 +214,46 @@ export default function AnalyticsDashboardClient({
       <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <KpiCard label="Orders" value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} prevLabel={prevLabel} href={ap('/admin/orders', host)} />
-            <KpiCard label="Avg order value" value={rs(k.aov)} pct={k.aovPct} spark={data.spark.aov} prevLabel={prevLabel} href={canFinancial ? ap('/admin/financial', host) : undefined} />
-            <KpiCard label="Customers" value={numStr(k.customers)} pct={k.customersPct} spark={data.spark.customers} prevLabel={prevLabel} href={ap('/admin/customers', host)} />
-            <KpiCard label="Conversion" value={pctStr(conversion.rate, 2)} pct={conversion.ratePct} spark={data.spark.conversion} prevLabel={prevLabel} href={canTraffic ? ap('/admin/traffic', host) : undefined} />
+            <KpiCard label={t('dashboard.kpi.orders')} value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} vsLabel={vsLabel} href={ap('/admin/orders', host)} />
+            <KpiCard label={t('dashboard.kpi.aov')} value={rs(k.aov)} pct={k.aovPct} spark={data.spark.aov} vsLabel={vsLabel} href={canFinancial ? ap('/admin/financial', host) : undefined} />
+            <KpiCard label={t('dashboard.kpi.customers')} value={numStr(k.customers)} pct={k.customersPct} spark={data.spark.customers} vsLabel={vsLabel} href={ap('/admin/customers', host)} />
+            <KpiCard label={t('dashboard.kpi.conversion')} value={pctStr(conversion.rate, 2)} pct={conversion.ratePct} spark={data.spark.conversion} vsLabel={vsLabel} href={canTraffic ? ap('/admin/traffic', host) : undefined} />
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1">
             {canFinancial ? (
               <QuietStat
-                label="Gross margin"
+                label={t('dashboard.quiet.grossMargin')}
                 value={rsCompact(money.gross)}
-                sub={money.marginPct != null ? `${pctStr(money.marginPct)} of revenue` : 'No paid revenue yet'}
+                sub={money.marginPct != null ? t('dashboard.quiet.ofRevenue', { percent: pctStr(money.marginPct) }) : t('dashboard.quiet.noRevenue')}
                 href={ap('/admin/financial', host)}
               />
             ) : (
-              <QuietStat label="Paid orders" value={numStr(conversion.paidOrders)} sub={`Prev: ${numStr(conversion.paidOrdersPrev)}`} href={ap('/admin/orders', host)} />
+              <QuietStat label={t('dashboard.quiet.paidOrders')} value={numStr(conversion.paidOrders)} sub={t('dashboard.quiet.prev', { value: numStr(conversion.paidOrdersPrev) })} href={ap('/admin/orders', host)} />
             )}
-            <QuietStat label="Units sold" value={numStr(Math.round(money.units))} sub={`Prev: ${numStr(Math.round(money.unitsPrev))}`} href={ap('/admin/products', host)} />
-            <QuietStat label="Repeat rate" value={pctStr(repeatRate, 0)} sub={`${numStr(data.customerSplit.returningCustomers)} returning of ${numStr(activeBuyers)} buyers`} href={ap('/admin/customers', host)} />
+            <QuietStat label={t('dashboard.quiet.unitsSold')} value={numStr(Math.round(money.units))} sub={t('dashboard.quiet.prev', { value: numStr(Math.round(money.unitsPrev)) })} href={ap('/admin/products', host)} />
+            <QuietStat label={t('dashboard.quiet.repeatRate')} value={pctStr(repeatRate, 0)} sub={t('dashboard.quiet.returning', { returning: numStr(data.customerSplit.returningCustomers), buyers: numStr(activeBuyers) })} href={ap('/admin/customers', host)} />
           </div>
         </div>
 
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">
-            Revenue <span className="text-[11px] font-normal text-foreground-muted">· compared with {prevLabel}</span>
+            {t('dashboard.revenue.title')} <span className="text-[11px] font-normal text-foreground-muted">{data.range === 'today' ? t('dashboard.revenue.comparedYesterday') : t('dashboard.revenue.comparedPeriod')}</span>
           </h2>
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-            <DashCard className="xl:col-span-2" title="Revenue" action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label="Ledger" />}>
+            <DashCard className="xl:col-span-2" title={t('dashboard.revenue.title')} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={t('dashboard.links.ledger')} />}>
               <p className="text-[32px] font-semibold leading-10 tracking-tight tabular-nums text-foreground sm:text-[40px] sm:leading-[48px]">{rs(k.revenue)}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-foreground-muted">
                 <DeltaChip value={k.revenuePct} />
-                <span>vs {rs(k.revenuePrev)} previous</span>
+                <span>{t('dashboard.vs.amount', { amount: rs(k.revenuePrev) })}</span>
               </p>
               <div className="mt-3">
                 <CompareArea
-                  points={data.trend.map((t, i) => ({ label: formatBucket(t.label, data.trendBucket, false), detail: formatBucket(t.label, data.trendBucket, true), current: t.revenue, previous: data.trendPrev[i]?.revenue ?? 0 }))}
+                  points={data.trend.map((point, i) => ({ label: formatBucket(point.label, data.trendBucket, false, bucketWords), detail: formatBucket(point.label, data.trendBucket, true, bucketWords), current: point.revenue, previous: data.trendPrev[i]?.revenue ?? 0 }))}
                   format={rs}
                 />
               </div>
             </DashCard>
-            <DashCard title="Order flow" hint="placed to delivered" action={<SectionLink href={ap('/admin/orders', host)} label="All orders" />}>
+            <DashCard title={t('dashboard.flow.title')} hint={t('dashboard.flow.hint')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
               <FlowStream flow={data.flow} />
             </DashCard>
           </div>
@@ -255,37 +261,37 @@ export default function AnalyticsDashboardClient({
 
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">
-            Fulfilment <span className="text-[11px] font-normal text-foreground-muted">· {numStr(metrics.funnel.pending + metrics.funnel.processing)} open orders</span>
+            {t('dashboard.fulfilment.title')} <span className="text-[11px] font-normal text-foreground-muted">{t('dashboard.fulfilment.openOrders', { count: numStr(metrics.funnel.pending + metrics.funnel.processing) })}</span>
           </h2>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <DashCard title="Orders this week" hint="placed per day">
+            <DashCard title={t('dashboard.fulfilment.week')} hint={t('dashboard.fulfilment.weekHint')}>
               {wd ? (
                 <WeekdayBars
                   days={wd.thisWeek}
                   avg={wd.placedAvg8w}
                   today={today}
-                  channels={WEEK_CHANNELS}
+                  channels={weekChannels}
                   channel={weekChannel}
                   onChannelChange={v => changeWeekChannel(v as ActivityChannel)}
                 />
               ) : (
-                <p className="py-8 text-center text-xs text-foreground-muted">Weekly activity is unavailable right now.</p>
+                <p className="py-8 text-center text-xs text-foreground-muted">{t('dashboard.fulfilment.weekUnavailable')}</p>
               )}
             </DashCard>
             <div ref={shippedCard} className="min-w-0">
               <DashCard
-                title="Orders shipped"
-                hint={cal ? 'last 26 weeks' : undefined}
+                title={t('dashboard.fulfilment.shipped')}
+                hint={cal ? t('dashboard.fulfilment.shippedHint') : undefined}
                 onClick={initialActivity ? () => setDrawerOpen(true) : undefined}
-                ariaLabel="Orders shipped, open details"
+                ariaLabel={t('dashboard.fulfilment.shippedOpen')}
                 className="h-full"
               >
                 {cal ? (
                   <>
                     <p className="text-[28px] font-semibold leading-9 tabular-nums text-foreground">{numStr(cal.totals.shipped)}</p>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-foreground-muted">
-                      <span>Busiest day {cal.totals.busiestDay ? numStr(cal.totals.busiestDay.count) : '–'}</span>
-                      <span>Streak {cal.totals.currentStreak}d</span>
+                      <span>{t('dashboard.fulfilment.busiestDay', { value: cal.totals.busiestDay ? numStr(cal.totals.busiestDay.count) : '–' })}</span>
+                      <span>{t('dashboard.fulfilment.streak', { days: cal.totals.currentStreak })}</span>
                     </div>
                     <div className="mt-3 overflow-hidden">
                       <DotCalendar days={cal.days} />
@@ -295,17 +301,17 @@ export default function AnalyticsDashboardClient({
                     </div>
                   </>
                 ) : (
-                  <p className="py-8 text-center text-xs text-foreground-muted">Shipped orders are unavailable right now.</p>
+                  <p className="py-8 text-center text-xs text-foreground-muted">{t('dashboard.fulfilment.shippedUnavailable')}</p>
                 )}
               </DashCard>
             </div>
-            <DashCard title="Fulfilment health" action={<SectionLink href={ap('/admin/orders?status=processing', host)} label="Processing" />}>
+            <DashCard title={t('dashboard.fulfilment.health')} action={<SectionLink href={ap('/admin/orders?status=processing', host)} label={t('dashboard.links.processing')} />}>
               <MetricList
                 metrics={[
-                  { label: 'Avg time to ship', value: hoursStr(f.avgHoursToShip), delta: delta(f.avgHoursToShip, f.avgHoursToShipPrev), invertDelta: true },
-                  { label: 'On-time delivery', value: pctStr(f.onTimePct, 0) },
-                  { label: 'RTO orders', value: numStr(data.returns.rtoInTransit + data.returns.rtoDelivered), hint: `${numStr(data.returns.rtoInTransit)} in transit` },
-                  { label: 'Return rate', value: pctStr(f.returnRate) },
+                  { label: t('dashboard.fulfilment.timeToShip'), value: hoursStr(f.avgHoursToShip), delta: delta(f.avgHoursToShip, f.avgHoursToShipPrev), invertDelta: true },
+                  { label: t('dashboard.fulfilment.onTime'), value: pctStr(f.onTimePct, 0) },
+                  { label: t('dashboard.fulfilment.rtoOrders'), value: numStr(data.returns.rtoInTransit + data.returns.rtoDelivered), hint: t('dashboard.fulfilment.inTransit', { count: numStr(data.returns.rtoInTransit) }) },
+                  { label: t('dashboard.fulfilment.returnRate'), value: pctStr(f.returnRate) },
                 ]}
               />
             </DashCard>
@@ -314,7 +320,7 @@ export default function AnalyticsDashboardClient({
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
           <div className="xl:col-span-2 [&>section]:h-full">
-          <DashCard title="Order funnel" action={<SectionLink href={ap('/admin/orders', host)} label="All orders" />}>
+          <DashCard title={t('dashboard.funnel')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
           <FunnelBar
             counts={{
               pending: metrics.funnel.pending,
@@ -328,27 +334,27 @@ export default function AnalyticsDashboardClient({
           />
         </DashCard>
           </div>
-          <DashCard title="Payment split" action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label="Ledger" />}>
+          <DashCard title={t('dashboard.payment.title')} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={t('dashboard.links.ledger')} />}>
             <DonutSplit
               size={130}
               centerValue={rs(totalPay)}
-              centerLabel="collected"
+              centerLabel={t('dashboard.payment.collected')}
               segments={[
-                { label: 'Online', value: data.payment.online, color: 'rgb(59 130 246)' },
-                { label: 'COD', value: data.payment.cod, color: 'rgb(245 158 11)' },
-                ...(data.payment.other > 0 ? [{ label: 'Other', value: data.payment.other, color: 'rgb(148 163 184)' }] : []),
+                { label: t('dashboard.payment.online'), value: data.payment.online, color: 'rgb(59 130 246)' },
+                { label: t('dashboard.payment.cod'), value: data.payment.cod, color: 'rgb(245 158 11)' },
+                ...(data.payment.other > 0 ? [{ label: t('dashboard.payment.other'), value: data.payment.other, color: 'rgb(148 163 184)' }] : []),
               ]}
             />
             <LinkedLegend
               items={[
-                { label: 'Online', value: rs(data.payment.online), color: 'rgb(59 130 246)', href: ap('/admin/orders', host) },
-                { label: 'COD', value: rs(data.payment.cod), color: 'rgb(245 158 11)', href: ap('/admin/orders', host) },
+                { label: t('dashboard.payment.online'), value: rs(data.payment.online), color: 'rgb(59 130 246)', href: ap('/admin/orders', host) },
+                { label: t('dashboard.payment.cod'), value: rs(data.payment.cod), color: 'rgb(245 158 11)', href: ap('/admin/orders', host) },
               ]}
             />
             {data.payment.codOutstanding > 0 && (
               <div className="mt-3 pt-3 border-t border-border-default">
                 <MiniStat
-                  label={`COD outstanding (${data.payment.codOutstandingCount})`}
+                  label={t('dashboard.payment.codOutstanding', { count: data.payment.codOutstandingCount })}
                   value={rs(data.payment.codOutstanding)}
                   tone="text-amber-600 dark:text-amber-400"
                   href={canFinancial ? ap('/admin/financial', host) : undefined}
@@ -358,49 +364,49 @@ export default function AnalyticsDashboardClient({
           </DashCard>
         </div>
 
-        <GroupLabel title="Fulfilment & service" hint="how fast and how cleanly orders move" />
+        <GroupLabel title={t('dashboard.groups.service.title')} hint={t('dashboard.groups.service.hint')} />
         <OpsInsights data={data} host={host} />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          <DashCard title="Top categories" action={<SectionLink href={ap('/admin/categories', host)} label="Categories" />}>
+          <DashCard title={t('dashboard.top.categories')} action={<SectionLink href={ap('/admin/categories', host)} label={t('dashboard.links.categories')} />}>
             <RankedBars items={data.topCategories.map(c => ({ name: c.name, value: c.revenue, sub: rs(c.revenue) }))} />
           </DashCard>
-          <DashCard title="Top brands" action={<SectionLink href={ap('/admin/brands', host)} label="Brands" />}>
+          <DashCard title={t('dashboard.top.brands')} action={<SectionLink href={ap('/admin/brands', host)} label={t('dashboard.links.brands')} />}>
             <RankedBars items={data.topBrands.map(b => ({ name: b.name, value: b.revenue, sub: rs(b.revenue) }))} barClass="bg-violet-500" />
           </DashCard>
-          <DashCard title="Buyer mix" action={<SectionLink href={ap('/admin/business/customers', host)} label="Business" />}>
+          <DashCard title={t('dashboard.buyerMix.title')} action={<SectionLink href={ap('/admin/business/customers', host)} label={t('dashboard.links.business')} />}>
             <DonutSplit
               size={130}
               centerValue={rs(data.buyerSplit.businessRevenue + data.buyerSplit.consumerRevenue)}
-              centerLabel="revenue"
+              centerLabel={t('dashboard.buyerMix.revenue')}
               segments={[
-                { label: `Business (${data.buyerSplit.business})`, value: data.buyerSplit.businessRevenue, color: '#7cb900' },
-                { label: `Consumer (${data.buyerSplit.consumer})`, value: data.buyerSplit.consumerRevenue, color: 'rgb(59 130 246)' },
+                { label: t('dashboard.buyerMix.business', { count: data.buyerSplit.business }), value: data.buyerSplit.businessRevenue, color: '#7cb900' },
+                { label: t('dashboard.buyerMix.consumer', { count: data.buyerSplit.consumer }), value: data.buyerSplit.consumerRevenue, color: 'rgb(59 130 246)' },
               ]}
             />
           </DashCard>
         </div>
 
-        <GroupLabel title="Product intelligence" hint="what sells, what sits, what customers want" />
+        <GroupLabel title={t('dashboard.groups.product.title')} hint={t('dashboard.groups.product.hint')} />
         <ProductInsights data={data} host={host} />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <DashCard title="Top products" action={<SectionLink href={ap('/admin/products', host)} label="All products" />}>
+          <DashCard title={t('dashboard.top.products')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.allProducts')} />}>
             <ListRows
               rows={metrics.topProducts.map((p, i) => ({
                 key: p.id,
                 primary: `${i + 1}. ${p.name}`,
-                value: `${p.qty} sold, ${rs(p.revenue)}`,
+                value: t('dashboard.top.sold', { qty: p.qty, amount: rs(p.revenue) }),
                 href: ap(`/admin/products/${p.id}/edit`, host),
               }))}
             />
           </DashCard>
-          <DashCard title="Recent orders" action={<SectionLink href={ap('/admin/orders', host)} label="All orders" />}>
+          <DashCard title={t('dashboard.top.recentOrders')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
             <ListRows
               rows={metrics.recentOrders.map((o: any) => ({
                 key: o.id,
                 primary: `#${o.order_number || o.id.slice(0, 8)}`,
-                secondary: o.users?.first_name ? `${o.users.first_name} ${o.users.last_name || ''}`.trim() : o.customer_name || 'Guest',
+                secondary: o.users?.first_name ? `${o.users.first_name} ${o.users.last_name || ''}`.trim() : o.customer_name || t('dashboard.top.guest'),
                 value: rs(Number(o.total_amount)),
                 badge: <StatusBadge status={o.status} map={ORDER_STATUS} />,
                 href: ap(`/admin/orders/${o.id}/view`, host),
@@ -409,37 +415,37 @@ export default function AnalyticsDashboardClient({
           </DashCard>
         </div>
 
-        <GroupLabel title="Growth, customers & cash" hint="where demand comes from and where money sits" />
+        <GroupLabel title={t('dashboard.groups.growth.title')} hint={t('dashboard.groups.growth.hint')} />
         <GrowthInsights data={data} host={host} />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {canInventory && (
-            <DashCard title="Stock status" action={<SectionLink href={ap('/admin/inventory', host)} label="Inventory" />}>
+            <DashCard title={t('dashboard.stock.title')} action={<SectionLink href={ap('/admin/inventory', host)} label={t('dashboard.links.inventory')} />}>
               <div className="space-y-0.5">
-                <MiniStat label="In stock" value={String(data.inventory.inStock)} tone="text-green-600 dark:text-green-400" href={ap('/admin/inventory', host)} />
-                <MiniStat label="Low stock" value={String(data.inventory.lowStock)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/inventory', host)} />
-                <MiniStat label="Out of stock" value={String(data.inventory.outOfStock)} tone="text-red-500" href={ap('/admin/inventory', host)} />
-                <MiniStat label="Inventory value" value={rs(data.inventory.stockValue)} href={canFinancial ? ap('/admin/financial', host) : undefined} />
+                <MiniStat label={t('dashboard.stock.inStock')} value={String(data.inventory.inStock)} tone="text-green-600 dark:text-green-400" href={ap('/admin/inventory', host)} />
+                <MiniStat label={t('dashboard.stock.lowStock')} value={String(data.inventory.lowStock)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/inventory', host)} />
+                <MiniStat label={t('dashboard.stock.outOfStock')} value={String(data.inventory.outOfStock)} tone="text-red-500" href={ap('/admin/inventory', host)} />
+                <MiniStat label={t('dashboard.stock.value')} value={rs(data.inventory.stockValue)} href={canFinancial ? ap('/admin/financial', host) : undefined} />
               </div>
             </DashCard>
           )}
-          <DashCard title="Customer split" action={<SectionLink href={ap('/admin/customers', host)} label="Customers" />}>
+          <DashCard title={t('dashboard.customerSplit.title')} action={<SectionLink href={ap('/admin/customers', host)} label={t('dashboard.links.customers')} />}>
             <DonutSplit
               size={130}
               centerValue={numStr(activeBuyers)}
-              centerLabel="active"
+              centerLabel={t('dashboard.customerSplit.active')}
               segments={[
-                { label: 'New', value: data.customerSplit.newCustomers, color: 'rgb(16 185 129)' },
-                { label: 'Returning', value: data.customerSplit.returningCustomers, color: 'rgb(59 130 246)' },
+                { label: t('dashboard.customerSplit.new'), value: data.customerSplit.newCustomers, color: 'rgb(16 185 129)' },
+                { label: t('dashboard.customerSplit.returning'), value: data.customerSplit.returningCustomers, color: 'rgb(59 130 246)' },
               ]}
             />
           </DashCard>
           {canReturns && (
-            <DashCard title="Returns & RTO" action={<SectionLink href={ap('/admin/returns', host)} label="Returns" />}>
+            <DashCard title={t('dashboard.returns.title')} action={<SectionLink href={ap('/admin/returns', host)} label={t('dashboard.links.returns')} />}>
               <div className="space-y-0.5">
-                <MiniStat label="Return requests" value={String(data.returns.total)} href={ap('/admin/returns', host)} />
-                <MiniStat label="RTO in transit" value={String(data.returns.rtoInTransit)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/returns', host)} />
-                <MiniStat label="RTO delivered back" value={String(data.returns.rtoDelivered)} tone="text-red-500" href={ap('/admin/returns', host)} />
+                <MiniStat label={t('dashboard.returns.requests')} value={String(data.returns.total)} href={ap('/admin/returns', host)} />
+                <MiniStat label={t('dashboard.returns.inTransit')} value={String(data.returns.rtoInTransit)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/returns', host)} />
+                <MiniStat label={t('dashboard.returns.deliveredBack')} value={String(data.returns.rtoDelivered)} tone="text-red-500" href={ap('/admin/returns', host)} />
               </div>
             </DashCard>
           )}

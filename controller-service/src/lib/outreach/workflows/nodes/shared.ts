@@ -3,12 +3,17 @@ import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
 import { effectiveLimits } from '../../agent/limits'
 import { outreachPool } from '../../db'
 import { asLanguage } from '../../prompt'
+import { LANGUAGES } from '../../types'
+import { normalizePhone } from '../../phone'
+import { maskCallText } from '../call-log'
 import { resolveRefs } from '../../agent/store/refs'
 import { currentRunLog } from '../run-log'
-import type { AgentChannel, InputSpec, JobRow, ToolContext } from '../../agent/types'
+import type { AgentChannel, InputSpec, JobContext, JobRow, ToolContext } from '../../agent/types'
 import { EVENT_INPUTS, REF_KEYS } from '../trigger-inputs'
 import type { NodeResult } from '../types'
 import type { NodeContext } from './types'
+
+export type { JobContext }
 
 export const NIL_UUID = '00000000-0000-0000-0000-000000000000'
 export const MINUTE = 60_000
@@ -25,12 +30,11 @@ export const errText = (e: unknown): string => ((e as Error)?.message || 'error'
 export const actorOf = (ctx: Pick<NodeContext, 'workflow'>): string => `workflow:${ctx.workflow.id}`
 
 /**
- * A shopper's store tools read the order, checkout, product and customer from the job's references. A workflow has no
- * job, so a store-event run gets a stand-in whose references are resolved from the trigger's data (checked against the
- * contact's phone like a real job's). A lead's run has none, like the Showcase lead run it replaces.
+ * A store tool reads the order, checkout, product and customer from the job's references. A workflow has no job, so a
+ * run gets a stand-in whose references are resolved from the trigger's data (checked against the recipient's phone
+ * like a real job's).
  */
 async function standInJob(ctx: NodeContext): Promise<JobRow | null> {
-  if (ctx.workflow.audience !== 'shopper') return null
   const data = ctx.run.context.trigger.data ?? {}
   const inputs: Record<string, unknown> = { ...data }
   const spec: Record<string, InputSpec> = {}
@@ -44,6 +48,7 @@ async function standInJob(ctx: NodeContext): Promise<JobRow | null> {
     contact_id: ctx.contact.id,
     inputs,
     refs,
+    context: {},
     source: 'event',
     source_ref: ctx.run.source_ref,
     status: 'active',
@@ -117,19 +122,54 @@ export async function attributeMessage(ctx: NodeContext, since: Date): Promise<v
     .catch(() => {})
 }
 
-/** The values an agent's declared inputs take: by role from the contact, then the node's own, then trigger data and vars. */
+/** The values an agent's declared inputs take: by role from the node and the trigger's data, then the node's own and vars. */
 export function agentInputs(spec: Record<string, InputSpec>, ctx: NodeContext): Record<string, unknown> {
   const given = (ctx.config.inputs && typeof ctx.config.inputs === 'object' ? ctx.config.inputs : {}) as Record<string, unknown>
   const trigger = ctx.run.context.trigger.data ?? {}
-  const c = ctx.contact as unknown as Record<string, unknown>
   const out: Record<string, unknown> = {}
   for (const [name, s] of Object.entries(spec)) {
     let v: unknown
     if (s.role === 'contact') v = ctx.contact.phone
-    else if (s.role === 'name') v = given[name] || ctx.contact.owner_name || ctx.contact.business_name
-    else if (s.role === 'language') v = given[name] || ctx.contact.language
-    else v = given[name] ?? trigger[name] ?? ctx.run.context.vars[name] ?? c[name]
+    else if (s.role === 'name') v = given[name] || trigger.owner_name || trigger.name
+    else if (s.role === 'language') v = given[name] || ctx.config.language || ctx.contact.language
+    else v = given[name] ?? trigger[name] ?? ctx.run.context.vars[name]
     if (v !== undefined && v !== null && v !== '') out[name] = v
   }
   return out
+}
+
+const FACT_CAP = 300
+const FACT_KEYS = 40
+const INSTRUCTION_CAP = 1000
+
+const isFilled = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o as object).length > 0
+
+/** Everything the agent is told about this call: the node's context (else the whole input), instruction and language. */
+export function callContext(ctx: NodeContext): JobContext {
+  const own = normalizePhone(ctx.contact.phone)
+  const source: Record<string, unknown> = isFilled(ctx.config.context) ? (ctx.config.context as Record<string, unknown>) : { ...(ctx.run.context.trigger.data ?? {}) }
+  const facts: JobContext['facts'] = {}
+  for (const [rawKey, raw] of Object.entries(source)) {
+    if (Object.keys(facts).length >= FACT_KEYS) break
+    const key = rawKey.trim()
+    if (!key || raw === undefined || raw === null) continue
+    let v: string | number | boolean
+    if (typeof raw === 'boolean') v = raw
+    else if (typeof raw === 'number') {
+      if (!Number.isFinite(raw)) continue
+      const p = normalizePhone(raw)
+      v = p && p !== own ? maskCallText(String(raw)) : raw
+    } else {
+      let t = typeof raw === 'string' ? raw : JSON.stringify(raw)
+      t = (t ?? '').trim().slice(0, FACT_CAP)
+      if (!t) continue
+      const p = normalizePhone(t)
+      v = p && p === own ? t : maskCallText(t)
+    }
+    if (v === '') continue
+    facts[key] = v
+  }
+  const instruction = String(ctx.config.instruction ?? '').trim().slice(0, INSTRUCTION_CAP)
+  const language = (LANGUAGES as readonly string[]).includes(ctx.config.language) ? (ctx.config.language as string) : undefined
+  return { facts, ...(instruction ? { instruction } : {}), ...(language ? { language } : {}) }
 }

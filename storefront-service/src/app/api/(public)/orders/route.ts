@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
+import { getTranslations } from 'next-intl/server'
 
 const PAGE_SIZE = 10
 
 export async function GET(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const auth = await authenticateUser(request)
-    if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
     const userId = auth.userId
     const isBusiness = auth.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
 
@@ -97,6 +99,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ orders, total, page, pageSize: PAGE_SIZE })
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.orders.internal') }, { status: 500 })
   }
 }

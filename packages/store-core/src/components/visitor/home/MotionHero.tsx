@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight } from 'lucide-react'
 import { motion, useMotionValue, useMotionValueEvent, type MotionValue } from 'motion/react'
 import StoreImage from '@/components/visitor/StoreImage'
@@ -48,6 +49,7 @@ interface MotionHeroProps {
 }
 
 export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain' }: MotionHeroProps) {
+  const t = useTranslations('storefront.home.hero')
   const count = slides.length
   const [active, setActive] = useState(0)
 
@@ -85,12 +87,12 @@ export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain'
         sides={aspect ? sides : 'plain'}
         image={slides[active].bgImage}
         aspect={aspect}
-        prev={count > 1 ? { image: slides[(active - 1 + count) % count].bgImage, label: 'Previous slide', onSelect: () => go(active - 1) } : undefined}
-        next={count > 1 ? { image: slides[(active + 1) % count].bgImage, label: 'Next slide', onSelect: () => go(active + 1) } : undefined}
+        prev={count > 1 ? { image: slides[(active - 1 + count) % count].bgImage, label: t('previous'), onSelect: () => go(active - 1) } : undefined}
+        next={count > 1 ? { image: slides[(active + 1) % count].bgImage, label: t('next'), onSelect: () => go(active + 1) } : undefined}
       >
         <section
-          aria-roledescription="carousel"
-          aria-label="Featured"
+          aria-roledescription={t('carousel')}
+          aria-label={t('label')}
           className={
             aspect
               ? `${STAGE} shape-box`
@@ -128,7 +130,7 @@ export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain'
                 index={active}
                 progress={progress}
                 onSelect={go}
-                label={i => `Go to slide ${i + 1}: ${slides[i].headline}`}
+                label={i => t('goTo', { number: i + 1, title: slides[i].headline })}
                 className="absolute inset-x-0 bottom-0 z-30 flex gap-1.5 px-5 pb-5 sm:px-8 md:px-12 lg:px-16"
               />
             </>
@@ -151,6 +153,7 @@ interface SlideProps {
 }
 
 function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: SlideProps) {
+  const t = useTranslations('storefront.home')
   // Follows the clock while active and freezes otherwise, so the outgoing image keeps its frame through the crossfade.
   const scale = useMotionValue(1)
   // No Ken Burns under a clip, so the frame doesn't jump when it starts.
@@ -163,8 +166,8 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
   return (
     <motion.div
       role="group"
-      aria-roledescription="slide"
-      aria-label={`${index + 1} of ${count}`}
+      aria-roledescription={t('hero.slide')}
+      aria-label={t('hero.position', { number: index + 1, total: count })}
       aria-hidden={!active}
       className={`absolute inset-0 ${active ? 'z-10' : 'z-0'}`}
       initial={false}
@@ -246,7 +249,7 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
               tabIndex={active ? 0 : -1}
               className="shape-short-cta inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
-              {slide.ctaLabel ?? 'Shop now'}
+              {slide.ctaLabel ?? t('shopNow')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </motion.div>

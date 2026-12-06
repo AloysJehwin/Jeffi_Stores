@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { credentialOwnerId } from '@/lib/integrations/owner'
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { provider } = await params
   if (provider !== 'facebook' && provider !== 'instagram') {
-    return NextResponse.json({ error: 'Unknown provider' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.unknownProvider') }, { status: 400 })
   }
   const cfg = await findMetaConfig(tenantId)
   const base = await adminReturnBase(request)

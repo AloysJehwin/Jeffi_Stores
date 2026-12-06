@@ -1,5 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { AlertTriangle, Tag } from 'lucide-react'
 import {
   Badge,
@@ -16,7 +19,7 @@ import {
   type StatusMap,
   type Tone,
 } from '@/components/admin/kit'
-import { businessLabel, businessTone } from '../../_components/status-maps'
+import { businessTone, partnerLabel } from '../../_components/status-maps'
 import { ChangeLog } from '@/components/admin/change-log'
 import { headers } from 'next/headers'
 import { getCustomerById } from '@/lib/queries'
@@ -43,37 +46,20 @@ import CustomerReferralsCard from '@admin/app/(admin)/admin/customers/[id]/_comp
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-function formatOrderStatus(status: string) {
-  const map: Record<string, string> = {
-    pending: 'Pending',
-    confirmed: 'Confirmed',
-    processing: 'Processing',
-    dispatched: 'Dispatched',
-    shipped: 'Shipped',
-    out_for_delivery: 'Out for Delivery',
-    delivered: 'Delivered',
-    granted: 'Access granted',
-    cancelled: 'Cancelled',
-    return_requested: 'Return Requested',
-    return_approved: 'Return Approved',
-    return_rejected: 'Return Rejected',
-    return_picked_up: 'Picked Up',
-    refunded: 'Refunded',
-    replaced: 'Replaced',
-  }
-  return map[status] || status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+// i18n-keys: admin.customers.customers.orderStatus.*
+// i18n-keys: admin.customers.customers.paymentStatus.*
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+const titleCase = (status: string) => status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+
+function formatOrderStatus(status: string, t: T) {
+  const key = `customers.orderStatus.${status}`
+  return t.has(key) ? t(key) : titleCase(status)
 }
 
-function formatPaymentStatus(status: string) {
-  const map: Record<string, string> = {
-    paid: 'Paid',
-    pending: 'Pending',
-    failed: 'Failed',
-    refunded: 'Refunded',
-    partial_refund: 'Part Refunded',
-    cod: 'COD',
-  }
-  return map[status] || status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+function formatPaymentStatus(status: string, t: T) {
+  const key = `customers.paymentStatus.${status}`
+  return t.has(key) ? t(key) : titleCase(status)
 }
 
 function orderTone(status: string): Tone {
@@ -91,31 +77,29 @@ function paymentTone(status: string): Tone {
   return 'amber'
 }
 
-const SEGMENTS: StatusMap = {
-  vip: { label: 'VIP', tone: 'amber' },
-  loyal: { label: 'Loyal', tone: 'green' },
-  repeat: { label: 'Repeat Buyer', tone: 'blue' },
-  one_time: { label: 'One-time', tone: 'muted' },
-  new: { label: 'New', tone: 'blue' },
-  at_risk: { label: 'At Risk', tone: 'amber' },
-  dormant: { label: 'Dormant', tone: 'red' },
+const segmentMap = (t: T): StatusMap => ({
+  vip: { label: t('customers.segment.vip'), tone: 'amber' },
+  loyal: { label: t('customers.segment.loyal'), tone: 'green' },
+  repeat: { label: t('customers.segment.repeat'), tone: 'blue' },
+  one_time: { label: t('customers.segment.oneTime'), tone: 'muted' },
+  new: { label: t('customers.segment.new'), tone: 'blue' },
+  at_risk: { label: t('customers.segment.atRisk'), tone: 'amber' },
+  dormant: { label: t('customers.segment.dormant'), tone: 'red' },
   b2b: { label: 'B2B', tone: 'blue' },
-  lead: { label: 'Lead', tone: 'muted' },
-}
+  lead: { label: t('customers.segment.lead'), tone: 'muted' },
+})
 
-const CUSTOMER_STATUS: StatusMap = {
-  active: { label: 'Active', tone: 'green' },
-  inactive: { label: 'Inactive', tone: 'muted' },
-  flagged: { label: 'Flagged', tone: 'red' },
-}
+const customerStatusMap = (t: T): StatusMap => ({
+  active: { label: t('customers.status.active'), tone: 'green' },
+  inactive: { label: t('customers.status.inactive'), tone: 'muted' },
+  flagged: { label: t('customers.status.flagged'), tone: 'red' },
+})
 
-const BP_STATUS: StatusMap = {
-  approved: { label: 'Approved', tone: 'blue' },
-  rejected: { label: 'Rejected', tone: 'red' },
-  pending: { label: 'Pending', tone: 'amber' },
-}
-
-const day = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+const partnerStatusMap = (t: T): StatusMap => ({
+  approved: { label: t('customers.biz.approved'), tone: 'blue' },
+  rejected: { label: t('customers.biz.rejected'), tone: 'red' },
+  pending: { label: t('customers.biz.pending'), tone: 'amber' },
+})
 
 export default async function CustomerDetailPage({
   params,
@@ -126,6 +110,10 @@ export default async function CustomerDetailPage({
 }) {
   const { id } = await params
   const resolvedSearchParams = await searchParams
+  const t = await getTranslations('admin.customers')
+  const locale = await getLocale()
+  const day = (d: string) => formatDate(d, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  const money2 = (v: unknown) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const host = await getHost()
   const back = resolvedSearchParams?.back
   const backUrl = back && back.startsWith('/admin/customers') ? back : '/admin/customers'
@@ -143,7 +131,8 @@ export default async function CustomerDetailPage({
   const hasCrm = hasScope(role, scopes, 'crm:read')
   const canMail = hasScope(role, scopes, 'mailer:write')
 
-  const fullName = [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Unknown'
+  const name = [customer.first_name, customer.last_name].filter(Boolean).join(' ')
+  const fullName = name || t('customers.unknown')
   const initials = [customer.first_name?.[0], customer.last_name?.[0]].filter(Boolean).join('').toUpperCase() || '?'
   const currentStatus: 'active' | 'inactive' | 'flagged' = customer.is_flagged
     ? 'flagged'
@@ -169,7 +158,7 @@ export default async function CustomerDetailPage({
         </div>
       )}
 
-      <Card title="Account actions">
+      <Card title={t('customers.detail.accountActions')}>
         {canWrite ? (
           <>
             <CustomerActionButton
@@ -181,7 +170,7 @@ export default async function CustomerDetailPage({
             <EraseCustomerButton customerId={customer.id} customerName={fullName} />
           </>
         ) : (
-          <p className="text-xs text-foreground-muted">Read-only access — cannot modify account.</p>
+          <p className="text-xs text-foreground-muted">{t('customers.detail.readOnly')}</p>
         )}
       </Card>
 
@@ -202,14 +191,14 @@ export default async function CustomerDetailPage({
       <CustomerReferralsCard customerId={customer.id} email={customer.email} host={host} />
 
       {(customer.company_name || customer.gst_number || customer.credit_limit) && (
-        <Card title="Business details">
+        <Card title={t('customers.detail.businessDetails')}>
           <Fields cols={1}>
-            {customer.company_name && <Field label="Company" value={customer.company_name} />}
+            {customer.company_name && <Field label={t('customers.field.company')} value={customer.company_name} />}
             {customer.gst_number && (
-              <Field label="GST Number" value={customer.gst_number} mono copy={customer.gst_number} />
+              <Field label={t('customers.detail.gstNumber')} value={customer.gst_number} mono copy={customer.gst_number} />
             )}
             {customer.credit_limit && (
-              <Field label="Credit Limit" value={`₹${Number(customer.credit_limit).toLocaleString('en-IN')}`} />
+              <Field label={t('customers.detail.creditLimit')} value={`₹${formatNumber(Number(customer.credit_limit))}`} />
             )}
           </Fields>
         </Card>
@@ -217,23 +206,23 @@ export default async function CustomerDetailPage({
 
       {customer.user_type === 'business' && customer.bp_company_name && (
         <Card
-          title="Business partner"
-          action={<StatusBadge status={customer.bp_approval_status || 'pending'} map={BP_STATUS} />}
+          title={t('customers.detail.businessPartner')}
+          action={<StatusBadge status={customer.bp_approval_status || 'pending'} map={partnerStatusMap(t)} />}
         >
           <Fields cols={1}>
-            <Field label="Company" value={customer.bp_company_name} />
+            <Field label={t('customers.field.company')} value={customer.bp_company_name} />
             {customer.bp_gst_number && (
-              <Field label="GST Number" value={customer.bp_gst_number} mono copy={customer.bp_gst_number} />
+              <Field label={t('customers.detail.gstNumber')} value={customer.bp_gst_number} mono copy={customer.bp_gst_number} />
             )}
-            {customer.bp_industry && <Field label="Industry" value={customer.bp_industry} />}
-            {customer.bp_business_address && <Field label="Business Address" value={customer.bp_business_address} />}
-            {customer.bp_created_at && <Field label="Applied" value={day(customer.bp_created_at)} />}
+            {customer.bp_industry && <Field label={t('customers.detail.industry')} value={customer.bp_industry} />}
+            {customer.bp_business_address && <Field label={t('customers.detail.businessAddress')} value={customer.bp_business_address} />}
+            {customer.bp_created_at && <Field label={t('customers.detail.applied')} value={day(customer.bp_created_at)} />}
             {customer.bp_approved_at && customer.bp_approval_status === 'approved' && (
-              <Field label="Approved On" value={day(customer.bp_approved_at)} />
+              <Field label={t('customers.detail.approvedOn')} value={day(customer.bp_approved_at)} />
             )}
             {customer.bp_rejection_note && customer.bp_approval_status === 'rejected' && (
               <Field
-                label="Rejection Note"
+                label={t('customers.detail.rejectionNote')}
                 value={<span className="text-red-600 dark:text-red-400">{customer.bp_rejection_note}</span>}
               />
             )}
@@ -243,13 +232,13 @@ export default async function CustomerDetailPage({
               href={ap(`/admin/business/customers/${customer.id}`, host)}
               className="text-xs font-medium text-accent-500 hover:text-accent-600"
             >
-              Manage in Business Customers →
+              {t('customers.detail.manageBusiness')}
             </Link>
           </div>
         </Card>
       )}
 
-      <ChangeLog kind="customer" id={customer.id} variant="compact" title="Profile changes" version={customer.updated_at ? String(customer.updated_at) : undefined} />
+      <ChangeLog kind="customer" id={customer.id} variant="compact" title={t('customers.detail.profileChanges')} version={customer.updated_at ? String(customer.updated_at) : undefined} />
     </>
   )
 
@@ -272,7 +261,7 @@ export default async function CustomerDetailPage({
       </div>
 
       <Card
-        title="Orders"
+        title={t('customers.field.orders')}
         flush
         action={
           totalOrders > 10 && (
@@ -280,7 +269,7 @@ export default async function CustomerDetailPage({
               href={ap(`/admin/orders?customer=${customer.id}`, host)}
               className="text-xs font-medium text-accent-500 hover:text-accent-600"
             >
-              View all {totalOrders} →
+              {t('customers.detail.viewAllOrders', { n: String(totalOrders) })}
             </Link>
           )
         }
@@ -304,20 +293,17 @@ export default async function CustomerDetailPage({
                     </div>
                     <p className="font-semibold tabular-nums text-foreground whitespace-nowrap">
                       ₹
-                      {Number(order.total_amount).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {money2(order.total_amount)}
                     </p>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={badgeCls(paymentTone(order.payment_status))}>
-                        {formatPaymentStatus(order.payment_status)}
+                        {formatPaymentStatus(order.payment_status, t)}
                       </span>
-                      <span className={badgeCls(orderTone(order.status))}>{formatOrderStatus(order.status)}</span>
+                      <span className={badgeCls(orderTone(order.status))}>{formatOrderStatus(order.status, t)}</span>
                     </div>
-                    <span className="text-xs font-medium text-accent-500">View →</span>
+                    <span className="text-xs font-medium text-accent-500">{t('customers.detail.viewArrow')}</span>
                   </div>
                 </Link>
               ))}
@@ -327,11 +313,11 @@ export default async function CustomerDetailPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    <th className="px-5 py-2.5 text-left font-medium">Order #</th>
-                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">Date</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Total</th>
-                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">Payment</th>
-                    <th className="px-3 py-2.5 text-left font-medium">Status</th>
+                    <th className="px-5 py-2.5 text-left font-medium">{t('customers.detail.orderNo')}</th>
+                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">{t('customers.detail.date')}</th>
+                    <th className="px-3 py-2.5 text-right font-medium">{t('customers.detail.total')}</th>
+                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">{t('customers.detail.payment')}</th>
+                    <th className="px-3 py-2.5 text-left font-medium">{t('customers.field.status')}</th>
                     <th className="px-5 py-2.5 text-right font-medium" />
                   </tr>
                 </thead>
@@ -348,25 +334,22 @@ export default async function CustomerDetailPage({
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-foreground-secondary xl:table-cell">{day(order.created_at)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">
                         ₹
-                        {Number(order.total_amount).toLocaleString('en-IN', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {money2(order.total_amount)}
                       </td>
                       <td className="hidden px-3 py-2.5 xl:table-cell">
                         <span className={badgeCls(paymentTone(order.payment_status))}>
-                          {formatPaymentStatus(order.payment_status)}
+                          {formatPaymentStatus(order.payment_status, t)}
                         </span>
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className={badgeCls(orderTone(order.status))}>{formatOrderStatus(order.status)}</span>
+                        <span className={badgeCls(orderTone(order.status))}>{formatOrderStatus(order.status, t)}</span>
                         <span className={`mt-1 block w-fit xl:hidden ${badgeCls(paymentTone(order.payment_status))}`}>
-                          {formatPaymentStatus(order.payment_status)}
+                          {formatPaymentStatus(order.payment_status, t)}
                         </span>
                       </td>
                       <td className="w-px px-5 py-1.5 text-right">
                         <RowActions
-                          actions={[{ key: 'view', kind: 'view', label: 'View', href: ap(`/admin/orders/${order.id}`, host) }]}
+                          actions={[{ key: 'view', kind: 'view', label: t('customers.detail.view'), href: ap(`/admin/orders/${order.id}`, host) }]}
                         />
                       </td>
                     </tr>
@@ -376,16 +359,18 @@ export default async function CustomerDetailPage({
             </div>
           </>
         ) : (
-          <EmptyState bare title="No orders yet." />
+          <EmptyState bare title={t('customers.detail.noOrders')} />
         )}
       </Card>
 
       {canMail && (
         <div id="mailer">
-          <Card title="Send message">
+          <Card title={t('customers.mailer.title')}>
             <CustomerMailerPanel
               customerId={customer.id}
-              customerName={fullName}
+              // The name goes into the mail itself, so its fallback stays English.
+              customerName={name || 'Unknown'}
+              displayName={fullName}
               customerEmail={customer.email}
               segments={customer.segments}
               healthScore={customer.health?.score ?? null}
@@ -405,7 +390,7 @@ export default async function CustomerDetailPage({
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap(backUrl, host), label: 'Customers' }}
+          back={{ href: ap(backUrl, host), label: t('customers.title') }}
           media={
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border-default bg-surface-secondary text-lg font-bold text-foreground">
               {initials}
@@ -414,10 +399,10 @@ export default async function CustomerDetailPage({
           title={fullName}
           status={
             <>
-              <StatusBadge status={currentStatus} map={CUSTOMER_STATUS} />
+              <StatusBadge status={currentStatus} map={customerStatusMap(t)} />
               {customer.user_type === 'business' && (
                 <span className={badgeCls(businessTone(customer.bp_approval_status))}>
-                  {businessLabel(customer.bp_approval_status).replace('Business', 'Business Partner')}
+                  {partnerLabel(customer.bp_approval_status, t)}
                 </span>
               )}
               {customer.customer_type && customer.customer_type !== 'retail' && (
@@ -426,12 +411,12 @@ export default async function CustomerDetailPage({
                 </Badge>
               )}
               {customer.segments?.map((seg: string) => (
-                <StatusBadge key={seg} status={seg} map={SEGMENTS} />
+                <StatusBadge key={seg} status={seg} map={segmentMap(t)} />
               ))}
             </>
           }
           subtitle={customer.email}
-          identifiers={customer.phone ? [{ label: 'Phone', value: `+91 ${customer.phone}`, copy: true }] : undefined}
+          identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: `+91 ${customer.phone}`, copy: true }] : undefined}
         />
       }
       notices={
@@ -440,7 +425,7 @@ export default async function CustomerDetailPage({
             <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/5 px-4 py-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-red-600 dark:text-red-400">Account Flagged</p>
+                <p className="text-sm font-semibold text-red-600 dark:text-red-400">{t('customers.detail.accountFlagged')}</p>
                 <p className="mt-0.5 text-sm text-foreground break-words">{customer.flag_reason}</p>
               </div>
             </div>
@@ -450,8 +435,10 @@ export default async function CustomerDetailPage({
               <div className="mb-2 flex items-center gap-2">
                 <Tag className="h-4 w-4 shrink-0 text-amber-500" />
                 <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                  {customer.assigned_coupons.length} Personal Coupon{customer.assigned_coupons.length > 1 ? 's' : ''}{' '}
-                  Assigned
+                  {t('customers.detail.couponsAssigned', {
+                    count: customer.assigned_coupons.length,
+                    n: String(customer.assigned_coupons.length),
+                  })}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -470,13 +457,14 @@ export default async function CustomerDetailPage({
                     >
                       <span className="font-mono font-bold text-foreground">{c.code}</span>
                       <span className="text-foreground-muted">
-                        {c.discount_type === 'percentage' ? `${c.discount_value}% off` : `₹${c.discount_value} off`}
+                        {c.discount_type === 'percentage'
+                          ? t('customers.detail.percentOff', { value: String(c.discount_value) })
+                          : t('customers.detail.amountOff', { value: String(c.discount_value) })}
                       </span>
-                      {c.times_used > 0 && <span className={badgeCls('green')}>Used</span>}
+                      {c.times_used > 0 && <span className={badgeCls('green')}>{t('customers.detail.used')}</span>}
                       {c.valid_until && (
                         <span className="text-foreground-muted">
-                          until{' '}
-                          {new Date(c.valid_until).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                          {t('customers.detail.until', { date: formatDate(c.valid_until, locale, { day: '2-digit', month: 'short' }) })}
                         </span>
                       )}
                     </div>
@@ -489,13 +477,13 @@ export default async function CustomerDetailPage({
       }
       kpis={
         <KpiGrid>
-          <Kpi label="Total orders" value={totalOrders.toLocaleString('en-IN')} highlight />
-          <Kpi label="Lifetime spend" value={`₹${lifetime.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`} />
+          <Kpi label={t('customers.detail.totalOrders')} value={formatNumber(totalOrders)} highlight />
+          <Kpi label={t('customers.detail.lifetimeSpend')} value={`₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}`} />
           <Kpi
-            label="Avg. order"
-            value={totalOrders > 0 ? `₹${Math.round(lifetime / totalOrders).toLocaleString('en-IN')}` : '-'}
+            label={t('customers.detail.avgOrder')}
+            value={totalOrders > 0 ? `₹${formatNumber(Math.round(lifetime / totalOrders))}` : '-'}
           />
-          <Kpi label="Member since" value={day(customer.created_at)} />
+          <Kpi label={t('customers.detail.memberSince')} value={day(customer.created_at)} />
         </KpiGrid>
       }
       main={main}

@@ -1,4 +1,7 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -35,15 +38,16 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
   const host = await getHost()
   const href = (t: string) => ap(tabHref('/admin/coupons', t, sp, COUPON_FIELDS, { aliases: COUPON_ALIASES }), host)
   const q = normalizeQuery(COUPONS_ENTITY, sp)
+  const t = await getTranslations('admin.commerce')
   return (
     <PageBody>
-      <PageHeader title="Coupons" description="Manage discount coupons" />
+      <PageHeader title={t('coupons.title')} description={t('coupons.description')} />
 
       <OverviewTabs
         basePath={ap('/admin/coupons', host)}
         active={tab}
         sp={sp}
-        listLabel="Coupons"
+        listLabel={t('coupons.title')}
         hrefs={{ overview: href('overview'), list: href('list'), drafts: href('drafts') }}
         draftsLabel={<DraftsTabLabel type="coupon" />}
         actions={
@@ -65,7 +69,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
         </PageDrafts>
       ) : (
         <>
-          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={['Total', 'Active', 'Expired', 'From campaigns']} />}>
+          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('coupons.page.total'), t('coupons.page.active'), t('coupons.page.expired'), t('coupons.page.fromCampaigns')]} />}>
             <CouponsStats q={q} />
           </Suspense>
 
@@ -74,7 +78,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
             fields={COUPON_FIELDS}
             aliases={COUPON_ALIASES}
             search={COUPON_SEARCH}
-            noun="Coupons"
+            noun={t('coupons.title')}
             tab="list"
             exportable
           />
@@ -94,7 +98,8 @@ async function AddCouponButton() {
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   const canWrite = hasScope(role, scopes, 'coupons:write')
   if (!canWrite) return null
-  return <TabAction href={ap('/admin/coupons/add', host)} icon={<Plus className="w-4 h-4" />} label="Add New Coupon" />
+  const t = await getTranslations('admin.commerce')
+  return <TabAction href={ap('/admin/coupons/add', host)} icon={<Plus className="w-4 h-4" />} label={t('coupons.page.addNew')} />
 }
 
 /** KPIs over every coupon the filters match (not just the page shown). */
@@ -102,14 +107,16 @@ async function CouponsStats({ q }: { q: FilterQuery }) {
   const summary = await getCouponsSummary(q)
 
   const { total: totalCoupons, active: activeCoupons, expired: expiredCoupons, campaign: campaignCoupons } = summary
+  const t = await getTranslations('admin.commerce')
+  const f = createFormatters(await getLocale())
 
   return (
     <div className="animate-fade-in space-y-4">
       <KpiGrid>
-        <Kpi label="Total" value={totalCoupons.toLocaleString('en-IN')} highlight />
-        <Kpi label="Active" value={activeCoupons.toLocaleString('en-IN')} />
-        <Kpi label="Expired" value={expiredCoupons.toLocaleString('en-IN')} />
-        <Kpi label="From campaigns" value={campaignCoupons.toLocaleString('en-IN')} />
+        <Kpi label={t('coupons.page.total')} value={f.number(totalCoupons)} highlight />
+        <Kpi label={t('coupons.page.active')} value={f.number(activeCoupons)} />
+        <Kpi label={t('coupons.page.expired')} value={f.number(expiredCoupons)} />
+        <Kpi label={t('coupons.page.fromCampaigns')} value={f.number(campaignCoupons)} />
       </KpiGrid>
 
     </div>
@@ -148,6 +155,7 @@ async function CouponPendingDrafts() {
   const pendingDraftsCount = editDrafts.length + createDrafts.length
   if (!pendingDraftsCount) return null
   const locks = await draftLockChips('coupon', [...createDrafts.map(d => d.id), ...editDrafts.map(d => d.id)])
+  const t = await getTranslations('admin.commerce')
 
   return (
         <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
@@ -161,9 +169,9 @@ async function CouponPendingDrafts() {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
-              Ready to publish ({pendingDraftsCount})
+              {t('coupons.page.readyToPublish', { count: pendingDraftsCount })}
             </span>
-            <span className="text-xs text-foreground-muted">Not yet published to the live list</span>
+            <span className="text-xs text-foreground-muted">{t('coupons.page.notYetPublished')}</span>
           </summary>
           <div className="border-t border-amber-500/30 overflow-hidden">
             <div className="divide-y divide-amber-500/20">
@@ -174,17 +182,17 @@ async function CouponPendingDrafts() {
                     key={`new-${d.id}`}
                     entityId={d.id}
                     name={d.code}
-                    subtitle="New coupon — not yet published"
+                    subtitle={t('coupons.page.newUnpublished')}
                     updatedAt={d.created_at}
                     editHref={ap(`/admin/coupons/${d.id}/edit`, host)}
                     publishPath={`/api/admin/coupons/${d.id}`}
                     publishMethod="PATCH"
                     publishBody={{ is_draft: false, is_active: true }}
-                    publishConfirm={`Publish "${d.code}" to the live coupon list?`}
+                    publishConfirm={t('coupons.page.publishConfirm', { code: d.code })}
                     discardPath={`/api/admin/coupons/${d.id}`}
-                    discardConfirm={`Delete the draft coupon "${d.code}"? This cannot be undone.`}
+                    discardConfirm={t('coupons.page.discardConfirm', { code: d.code })}
                     writeScope="coupons:write"
-                    entityLabel="coupon"
+                    entityLabel={t('coupons.noun')}
                     lock={locks[d.id]}
                   />
                 ) : (
@@ -192,7 +200,7 @@ async function CouponPendingDrafts() {
                     <p className="min-w-0 text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate" title={d.code}>
                       {d.code}
                     </p>
-                    <span className="text-xs text-amber-600 dark:text-amber-400">new</span>
+                    <span className="text-xs text-amber-600 dark:text-amber-400">{t('coupons.page.newBadge')}</span>
                     <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
                   </div>
                 )
@@ -203,14 +211,14 @@ async function CouponPendingDrafts() {
                     key={d.id}
                     entityId={d.coupon_id}
                     name={d.title ? `${d.code} · ${d.title}` : d.code}
-                    subtitle={[d.is_new ? 'New coupon — not yet published' : null, d.author ? `Draft by ${d.author}` : null].filter(Boolean).join(' · ') || null}
+                    subtitle={[d.is_new ? t('coupons.page.newUnpublished') : null, d.author ? t('coupons.page.draftBy', { author: d.author }) : null].filter(Boolean).join(' · ') || null}
                     updatedAt={d.updated_at}
                     editHref={ap(`/admin/coupons/${d.coupon_id}/edit?draft=${d.id}`, host)}
                     publishPath={`/api/admin/coupons/${d.coupon_id}/publish?draft=${d.id}`}
-                    publishConfirm={d.is_new ? `Publish "${d.code}" to the live coupon list?` : undefined}
+                    publishConfirm={d.is_new ? t('coupons.page.publishConfirm', { code: d.code }) : undefined}
                     discardPath={`/api/admin/coupons/${d.coupon_id}/draft?draft=${d.id}`}
                     writeScope="coupons:write"
-                    entityLabel="coupon"
+                    entityLabel={t('coupons.noun')}
                     lock={locks[d.id]}
                   />
                 ) : (
@@ -229,9 +237,13 @@ async function CouponPendingDrafts() {
 }
 
 function CouponsListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
+  const t = useTranslations('admin.commerce')
   const key = listKey(resolvedSearchParams)
+  const value = t('coupons.columns.value')
+  const minPurchase = t('coupons.columns.minPurchase')
+  const usage = t('coupons.columns.usage')
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Code', 'Type', 'Value', 'Min Purchase', 'Usage', 'Valid Until', 'Status']} numeric={['Value', 'Min Purchase', 'Usage']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={[t('coupons.columns.code'), t('coupons.columns.type'), value, minPurchase, usage, t('coupons.columns.validUntil'), t('coupons.columns.status')]} numeric={[value, minPurchase, usage]} />}>
       <CouponsListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

@@ -1,4 +1,8 @@
+import type { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import type { Tone } from '@/components/admin/channels/ui'
+
+type T = ReturnType<typeof useTranslations>
 
 export const PLATFORMS = ['fb', 'ig', 'ig_reel', 'gbp', 'youtube', 'pinterest', 'linkedin', 'x'] as const
 export type Platform = (typeof PLATFORMS)[number]
@@ -113,6 +117,10 @@ export const STATUS_TONE: Record<string, Tone> = {
 
 export const APPROVAL_TONE: Record<string, Tone> = { pending: 'amber', approved: 'green', rejected: 'red' }
 
+/** A post or approval status in the reader's language, else the raw code. */
+// i18n-keys: admin.marketing.socialPosts.status.*
+export const statusLabel = (t: T, s: string) => (t.has(`socialPosts.status.${s}`) ? t(`socialPosts.status.${s}`) : s)
+
 export const EDITABLE = new Set(['draft', 'pending', 'failed', 'cancelled'])
 
 /** Local calendar day of a date, for grouping posts. */
@@ -153,7 +161,7 @@ export function fillTemplate(tpl: string, p: { name: string; price: number | nul
     .replace(/\{url\}/g, p.url)
 }
 
-export function metricsLine(p: Post): string {
+export function metricsLine(p: Post, t: T): string {
   const parts: [string, number | null | undefined][] = [
     ['impressions', p.impressions],
     ['reach', p.reach],
@@ -164,8 +172,9 @@ export function metricsLine(p: Post): string {
     ['clicks', p.clicks],
     ['views', p.video_views],
   ]
+  // i18n-keys: admin.marketing.socialPosts.metrics.*
   return parts
     .filter(([, v]) => v != null)
-    .map(([k, v]) => `${Number(v).toLocaleString('en-IN')} ${k}`)
+    .map(([k, v]) => t(`socialPosts.metrics.${k}`, { count: formatNumber(Number(v)) }))
     .join(' / ')
 }

@@ -6,6 +6,8 @@
 import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { numStr, rsCompact } from './format'
 
 export type OutflowSegment = { label: string; value: number; color: string }
@@ -13,12 +15,23 @@ export type RankedItem = { name: string; value: number; sub?: string }
 export type Granularity = 'day' | 'week' | 'month'
 export type TrendPoint = { label: string } & Record<string, number | string>
 
-function bucketLabel(iso: string, g: Granularity, full = false): string {
+// timeZone undefined: these dates stay in the viewer's zone, as toLocaleDateString had them.
+const localDate = (d: Date, locale: string, options: Intl.DateTimeFormatOptions) => formatDate(d, locale, { ...options, timeZone: undefined })
+
+/** The viewer's language and its "Week of {day}" line; English when absent. */
+export interface BucketWords {
+  locale?: string
+  weekOf?: (day: string) => string
+}
+
+const englishWeekOf = (day: string) => `Week of ${day}`
+
+function bucketLabel(iso: string, g: Granularity, full = false, { locale = 'en', weekOf = englishWeekOf }: BucketWords = {}): string {
   const d = new Date(`${iso.slice(0, 10)}T00:00:00`)
   if (isNaN(d.getTime())) return iso
-  if (g === 'month') return d.toLocaleDateString('en-IN', { month: 'short', year: full ? 'numeric' : '2-digit' })
-  const day = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: full ? 'numeric' : undefined })
-  return g === 'week' && full ? `Week of ${day}` : day
+  if (g === 'month') return localDate(d, locale, { month: 'short', year: full ? 'numeric' : '2-digit' })
+  const day = localDate(d, locale, { day: 'numeric', month: 'short', year: full ? 'numeric' : undefined })
+  return g === 'week' && full ? weekOf(day) : day
 }
 
 export function ChartCard({ title, hint, children, action }: { title: string; hint?: string; children: ReactNode; action?: ReactNode }) {
@@ -54,11 +67,13 @@ export function TrendLines({
   ariaLabel: string
   granularity: Granularity
 }) {
+  const tk = useTranslations('admin.kit')
+  const words: BucketWords = { locale: useLocale(), weekOf: day => tk('charts.weekOf', { day }) }
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
   const active = lines.filter(l => l.points.some(p => p !== 0))
   if (!months.length || !active.length) {
-    return <p className="text-xs text-foreground-muted py-8 text-center">No data in this range.</p>
+    return <p className="text-xs text-foreground-muted py-8 text-center">{tk('charts.noData')}</p>
   }
 
   const flat = active.flatMap(l => l.points)
@@ -117,7 +132,7 @@ export function TrendLines({
                     className="fill-foreground-muted"
                     fontSize={9}
                   >
-                    {bucketLabel(m, granularity)}
+                    {bucketLabel(m, granularity, false, words)}
                   </text>
                 )
             )}
@@ -168,7 +183,7 @@ export function TrendLines({
               className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
               style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}
             >
-              <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{bucketLabel(months[hover], granularity, true)}</div>
+              <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{bucketLabel(months[hover], granularity, true, words)}</div>
               {active.map(l => (
                 <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
                   <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
@@ -211,12 +226,13 @@ export function MixDonutCard({
   total: string
   totalLabel: string
 }) {
+  const tk = useTranslations('admin.kit')
   return (
     <ChartCard title={title} hint={hint}>
       {segments.length ? (
         <DonutSplit segments={segments} centerValue={total} centerLabel={totalLabel} />
       ) : (
-        <p className="text-xs text-foreground-muted py-8 text-center">No data in this range.</p>
+        <p className="text-xs text-foreground-muted py-8 text-center">{tk('charts.noData')}</p>
       )}
     </ChartCard>
   )
@@ -240,24 +256,27 @@ export function KeyedTrendCard({
   labels?: Record<string, string>
   granularity: Granularity
 }) {
+  const tk = useTranslations('admin.kit')
   const lines: Line[] = keys.map((k, i) => ({
     key: k,
     label: labels?.[k] ?? k,
     color: SERIES_PALETTE[i % SERIES_PALETTE.length],
     points: data.map(d => num(d, k)),
   }))
+  // i18n-keys: admin.kit.charts.granHint.*
   return (
-    <ChartCard title={title} hint={hint ?? GRAN_HINT[granularity]}>
-      <TrendLines months={data.map(d => d.label)} lines={lines} granularity={granularity} ariaLabel={`${title} over the period.`} />
+    <ChartCard title={title} hint={hint ?? tk(`charts.granHint.${granularity}`)}>
+      <TrendLines months={data.map(d => d.label)} lines={lines} granularity={granularity} ariaLabel={tk('charts.overPeriod', { title })} />
     </ChartCard>
   )
 }
 
 /** Ranked horizontal bars in a card (top suppliers, products, channels). */
 export function RankedBarsCard({ title, hint, items, barClass }: { title: string; hint?: string; items: RankedItem[]; barClass?: string }) {
+  const tk = useTranslations('admin.kit')
   return (
     <ChartCard title={title} hint={hint}>
-      {items.length ? <RankedBars items={items} barClass={barClass} /> : <p className="text-xs text-foreground-muted py-8 text-center">No data in this range.</p>}
+      {items.length ? <RankedBars items={items} barClass={barClass} /> : <p className="text-xs text-foreground-muted py-8 text-center">{tk('charts.noData')}</p>}
     </ChartCard>
   )
 }
@@ -332,17 +351,17 @@ function inferBucket(points: { label: string }[]): TrendBucket {
   return 'month'
 }
 
-export function formatBucket(iso: string, bucket: TrendBucket, full: boolean): string {
+export function formatBucket(iso: string, bucket: TrendBucket, full: boolean, { locale = 'en', weekOf = englishWeekOf }: BucketWords = {}): string {
   const d = new Date(iso)
   if (isNaN(d.getTime())) return iso
-  const day = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  const day = localDate(d, locale, { day: 'numeric', month: 'short' })
   if (bucket === 'hour') {
-    const start = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })
+    const start = localDate(d, locale, { hour: '2-digit', minute: '2-digit', hour12: false })
     return full ? `${day}, ${start}` : start
   }
-  if (bucket === 'month') return d.toLocaleDateString('en-IN', { month: 'short', year: full ? 'numeric' : '2-digit' })
-  if (bucket === 'week') return full ? `Week of ${day}` : day
-  return full ? d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : day
+  if (bucket === 'month') return localDate(d, locale, { month: 'short', year: full ? 'numeric' : '2-digit' })
+  if (bucket === 'week') return full ? weekOf(day) : day
+  return full ? localDate(d, locale, { weekday: 'short', day: 'numeric', month: 'short' }) : day
 }
 
 /**
@@ -358,7 +377,7 @@ export function TrendChart({
   height = 240,
   bucket,
   series,
-  ariaLabel = 'Revenue and orders over time',
+  ariaLabel,
 }: {
   points: OrderTrendPoint[] | ChartPoint[]
   height?: number
@@ -367,7 +386,10 @@ export function TrendChart({
   series?: SeriesDef[]
   ariaLabel?: string
 }) {
-  const SERIES_DEFS = series ?? SERIES
+  const tk = useTranslations('admin.kit')
+  const words: BucketWords = { locale: useLocale(), weekOf: day => tk('charts.weekOf', { day }) }
+  // i18n-keys: admin.kit.charts.series.*
+  const SERIES_DEFS = series ?? SERIES.map(s => ({ ...s, label: tk(`charts.series.${s.key}`) }))
   const [active, setActive] = useState<Record<SeriesKey, boolean>>(() =>
     Object.fromEntries(SERIES_DEFS.map((s, i) => [s.key, s.on ?? i < 2]))
   )
@@ -377,7 +399,7 @@ export function TrendChart({
   if (!points.length) {
     return (
       <div className="flex items-center justify-center text-xs text-foreground-muted" style={{ height }}>
-        No data in this range
+        {tk('charts.noDataShort')}
       </div>
     )
   }
@@ -414,8 +436,8 @@ export function TrendChart({
   const barW = Math.min(2.5, Math.max(0.5, slot * 0.45))
 
   const gran = bucket ?? inferBucket(points)
-  const fmtTick = (iso: string) => formatBucket(iso, gran, false)
-  const fmtFull = (iso: string) => formatBucket(iso, gran, true)
+  const fmtTick = (iso: string) => formatBucket(iso, gran, false, words)
+  const fmtFull = (iso: string) => formatBucket(iso, gran, true, words)
   const fmtVal = (v: number, axis: Axis) =>
     axis === 'money' ? `Rs ${Math.round(v).toLocaleString('en-IN')}` : Math.round(v).toLocaleString('en-IN')
 
@@ -504,7 +526,7 @@ export function TrendChart({
           className="absolute top-0 outline-none rounded focus-visible:ring-2 focus-visible:ring-accent-500/50 touch-pan-y"
           style={{ ...canvasStyle, bottom: 20 }}
           role="img"
-          aria-label={`${ariaLabel}. Use the arrow keys to read each point.`}
+          aria-label={tk('charts.keyboardHint', { label: ariaLabel ?? tk('charts.revenueOrders') })}
           tabIndex={0}
           onPointerMove={onPointer}
           onPointerDown={onPointer}
@@ -645,7 +667,7 @@ export function TrendChart({
             >
               <p className="font-semibold text-foreground mb-1.5 whitespace-nowrap">{fmtFull(hp.label)}</p>
               {activeSeries.length === 0 ? (
-                <p className="text-foreground-muted whitespace-nowrap">Turn on a series above</p>
+                <p className="text-foreground-muted whitespace-nowrap">{tk('charts.turnOnSeries')}</p>
               ) : (
                 <ul className="space-y-1">
                   {activeSeries.map(s => (
@@ -813,14 +835,16 @@ export function DonutSplit({
  */
 export function RankedBars({
   items,
-  unit = 'units',
+  unit,
   barClass = 'bg-accent-500',
 }: {
   items: { name: string; value: number; sub?: string }[]
   unit?: string
   barClass?: string
 }) {
-  if (!items.length) return <p className="text-xs text-foreground-muted">No data in this range.</p>
+  const tk = useTranslations('admin.kit')
+  if (!items.length) return <p className="text-xs text-foreground-muted">{tk('charts.noData')}</p>
+  const unitWord = unit ?? tk('charts.units')
   const max = Math.max(1, ...items.map(i => i.value))
   return (
     <div className="space-y-3">
@@ -838,7 +862,7 @@ export function RankedBars({
           </div>
           <div className="text-right shrink-0">
             <p className="text-xs font-semibold text-foreground tabular-nums">
-              {it.sub || `${it.value.toLocaleString('en-IN')} ${unit}`}
+              {it.sub || tk('charts.valueUnit', { value: it.value.toLocaleString('en-IN'), unit: unitWord })}
             </p>
           </div>
         </div>
@@ -848,7 +872,9 @@ export function RankedBars({
 }
 
 /** 24 thin bars, one per hour of the day, busiest hour highlighted. */
-export function HourBars({ counts, tone = 'accent', unit = 'orders' }: { counts: number[]; tone?: 'accent' | 'sky'; unit?: string }) {
+export function HourBars({ counts, tone = 'accent', unit }: { counts: number[]; tone?: 'accent' | 'sky'; unit?: string }) {
+  const tk = useTranslations('admin.kit')
+  const unitWord = unit ?? tk('charts.orders')
   const max = Math.max(1, ...counts)
   const peak = counts.indexOf(max)
   const total = counts.reduce((s, n) => s + n, 0)
@@ -858,7 +884,7 @@ export function HourBars({ counts, tone = 'accent', unit = 'orders' }: { counts:
     <div>
       <div className="flex items-end gap-[3px] h-16">
         {counts.map((n, h) => (
-          <div key={h} className="flex-1 flex flex-col justify-end h-full" title={`${String(h).padStart(2, '0')}:00  ${n} ${unit}`}>
+          <div key={h} className="flex-1 flex flex-col justify-end h-full" title={tk('charts.hourTitle', { hour: String(h).padStart(2, '0'), value: n, unit: unitWord })}>
             <div
               className={`w-full rounded-sm ${total > 0 && h === peak ? barPeak : barRest}`}
               style={{ height: `${Math.max(n > 0 ? 6 : 2, Math.round((n / max) * 100))}%` }}
@@ -875,8 +901,8 @@ export function HourBars({ counts, tone = 'accent', unit = 'orders' }: { counts:
       </div>
       <p className="text-xs text-foreground-secondary mt-2">
         {total > 0
-          ? `Busiest hour ${String(peak).padStart(2, '0')}:00 to ${String(peak + 1).padStart(2, '0')}:00 with ${numStr(max)} ${unit} (IST)`
-          : `No ${unit} in this range.`}
+          ? tk('charts.busiestHour', { from: String(peak).padStart(2, '0'), to: String(peak + 1).padStart(2, '0'), max: numStr(max), unit: unitWord })
+          : tk('charts.noUnit', { unit: unitWord })}
       </p>
     </div>
   )
@@ -893,6 +919,9 @@ export const FUNNEL_STAGES = [
 
 /** Order status funnel: a segmented bar plus one linked count per stage. */
 export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>; hrefFor: (key: string) => string }) {
+  const tk = useTranslations('admin.kit')
+  // i18n-keys: admin.kit.charts.funnel.*
+  const stageLabel = (key: string) => tk(`charts.funnel.${key}`)
   const total = FUNNEL_STAGES.reduce((s, st) => s + (counts[st.key] || 0), 0)
   return (
     <div className="space-y-3">
@@ -905,7 +934,7 @@ export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>;
               href={hrefFor(st.key)}
               className={`${st.dot} rounded-full hover:opacity-80 transition-opacity`}
               style={{ flexGrow: v || 0.15 }}
-              title={`${st.label}: ${v}${total ? ` (${Math.round((v / total) * 100)}%)` : ''}`}
+              title={`${stageLabel(st.key)}: ${v}${total ? ` (${Math.round((v / total) * 100)}%)` : ''}`}
             />
           )
         })}
@@ -915,7 +944,7 @@ export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>;
           <Link key={st.key} href={hrefFor(st.key)} className="group min-w-0 rounded-lg px-2 py-1.5 hover:bg-surface-secondary transition-colors">
             <div className="flex items-center gap-1.5">
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${st.dot}`} />
-              <span title={st.label} className="text-xs text-foreground-muted truncate group-hover:text-foreground transition-colors">{st.label}</span>
+              <span title={stageLabel(st.key)} className="text-xs text-foreground-muted truncate group-hover:text-foreground transition-colors">{stageLabel(st.key)}</span>
             </div>
             <p className="text-base font-bold tabular-nums mt-0.5 text-foreground">{counts[st.key] || 0}</p>
           </Link>

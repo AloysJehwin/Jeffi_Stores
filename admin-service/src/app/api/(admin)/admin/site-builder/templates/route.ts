@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PAGE_KEYS, SITE_AUDIENCES, SITE_SURFACES } from '@jeffi/site-blocks'
 import { requireAdminScope } from '@/lib/auth/jwt'
@@ -30,7 +31,10 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Name the template (2–120 characters) and include at least one page' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.templateRequirements') }, { status: 400 })
+  }
   const noApp = await noAppDenial(...parsed.data.pages.map(p => p.surface))
   if (noApp) return noApp
   return NextResponse.json({ id: await saveTemplate(parsed.data as never, admin.adminId) })
@@ -40,6 +44,11 @@ export async function DELETE(request: NextRequest) {
   const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const id = request.nextUrl.searchParams.get('id') ?? ''
-  if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: 'Built-in templates cannot be deleted' }, { status: 400 })
-  return (await deleteTemplate(id)) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'Template not found' }, { status: 404 })
+  if (!/^[0-9a-f-]{36}$/.test(id)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.builtInUndeletable') }, { status: 400 })
+  }
+  if (await deleteTemplate(id)) return NextResponse.json({ ok: true })
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.siteBuilder.templateNotFound') }, { status: 404 })
 }

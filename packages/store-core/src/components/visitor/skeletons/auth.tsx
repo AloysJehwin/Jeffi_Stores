@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
-import { AUTH_POINTS, AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 
 // Sign-in / sign-up loading screens. The store name and the OTP channels (store settings) shimmer;
 // the Google button shows only when the page shows it.
@@ -49,58 +51,61 @@ function Submit({ children }: { children: string }) {
 /** /login and /signup on the store: the centred card. */
 export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
   const login = kind === 'login'
+  const t = useTranslations('storefront.skeleton.auth')
+  const tc = useTranslations('common')
+  const store = () => <Sk className="inline-block h-4 w-20" />
+  const link = (chunks: ReactNode) => <span className="text-accent-600 dark:text-accent-400 font-medium">{chunks}</span>
   return (
     <div
       className="min-h-screen bg-surface flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
       role="status"
       aria-busy="true"
-      aria-label={login ? 'Loading login' : 'Loading sign up'}
+      aria-label={login ? t('loadingLogin') : t('loadingSignup')}
     >
       <div className="max-w-md w-full">
         <div className="ui-card bg-surface-elevated rounded-lg shadow-lg p-4 sm:p-6 lg:p-8">
           <div className="text-center mb-8">
-            <h2 className="ui-heading text-3xl font-bold text-foreground">{login ? 'Welcome Back' : 'Create Account'}</h2>
+            <h2 className="ui-heading text-3xl font-bold text-foreground">{login ? t('welcome') : t('create')}</h2>
             <p className="mt-2 text-sm text-foreground-secondary flex items-center justify-center gap-1">
-              {login ? 'Login to your' : 'Join'} <Sk className="inline-block h-4 w-20" />{' '}
-              {login ? 'account' : 'for exclusive deals'}
+              {login ? t.rich('loginSubtitle', { store }) : t.rich('joinSubtitle', { store })}
             </p>
           </div>
           {google && (
             <>
-              <GoogleButton label={login ? 'Continue with Google' : 'Sign up with Google'} />
-              <Divider text={login ? 'or continue with email or mobile' : 'or sign up with email'} />
+              <GoogleButton label={login ? t('googleLogin') : t('googleSignup')} />
+              <Divider text={login ? t('loginDivider') : t('signupDivider')} />
             </>
           )}
           {login ? (
             <div className="space-y-5">
               <div>
-                <Label>Email or Mobile Number</Label>
-                <div className={INPUT}>your@email.com or 10-digit number</div>
+                <Label>{t('identifierLabel')}</Label>
+                <div className={INPUT}>{t('identifierPlaceholder')}</div>
               </div>
               <div>
-                <Label>Send OTP via</Label>
+                <Label>{t('sendVia')}</Label>
                 <Channels />
               </div>
-              <Submit>Continue</Submit>
+              <Submit>{tc('actions.continue')}</Submit>
             </div>
           ) : (
             <div className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label>First Name *</Label>
-                  <div className={INPUT}>John</div>
+                  <Label>{t('firstName')}</Label>
+                  <div className={INPUT}>{t('firstNameExample')}</div>
                 </div>
                 <div>
-                  <Label>Last Name</Label>
-                  <div className={INPUT}>Doe</div>
+                  <Label>{t('lastName')}</Label>
+                  <div className={INPUT}>{t('lastNameExample')}</div>
                 </div>
               </div>
               <div>
-                <Label>Email Address *</Label>
+                <Label>{t('email')}</Label>
                 <div className={INPUT}>your@email.com</div>
               </div>
               <div>
-                <Label>Mobile Number *</Label>
+                <Label>{t('mobile')}</Label>
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
@@ -109,47 +114,23 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
                 </div>
               </div>
               <div>
-                <Label>Date of Birth *</Label>
-                <div className={INPUT}>dd/mm/yyyy</div>
+                <Label>{t('dob')}</Label>
+                <div className={INPUT}>{t('dobPlaceholder')}</div>
               </div>
               <div>
-                <Label>How would you like to receive your OTP?</Label>
+                <Label>{t('channelQuestion')}</Label>
                 <Channels />
               </div>
-              <Submit>Send Verification Code</Submit>
+              <Submit>{t('sendCode')}</Submit>
             </div>
           )}
           <div className="mt-6 text-center text-sm text-foreground-secondary">
-            {login ? "Don't have an account? " : 'Already have an account? '}
-            <span className="text-accent-600 dark:text-accent-400 font-medium">{login ? 'Create one' : 'Login here'}</span>
+            {login ? t.rich('noAccount', { link }) : t.rich('haveAccount', { link })}
           </div>
         </div>
       </div>
     </div>
   )
-}
-
-const BUSINESS_AUTH = {
-  signin: {
-    headline: 'Your exclusive B2B partner portal',
-    sub: 'Access custom pricing, request quotes on bulk orders, and manage your business purchases, all in one place.',
-    footnote: 'Business accounts are reviewed before trade pricing is unlocked.',
-    corner: ['New business partner?', 'Sign up'],
-    title: 'Business Sign In',
-    google: 'Continue with Google',
-    submit: 'Continue',
-    footer: ['New business partner? ', 'Apply for access'],
-  },
-  signup: {
-    headline: 'Become a business partner',
-    sub: "Apply once for trade pricing, bulk quotes and GST invoicing in your company's name.",
-    footnote: 'Applications are reviewed within 24–48 hours.',
-    corner: ['Already have an account?', 'Sign in'],
-    title: 'Business Sign Up',
-    google: 'Continue with Google',
-    submit: 'Send Verification Code',
-    footer: ['Already have an account? ', 'Sign in'],
-  },
 }
 
 function Check({ cls }: { cls: string }) {
@@ -168,11 +149,32 @@ function Check({ cls }: { cls: string }) {
 
 /** /business/signin and /business/signup: AuthSplitShell's split with its real copy; the brand shimmers. */
 export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
-  const c = BUSINESS_AUTH[kind]
+  const t = useTranslations('storefront.skeleton')
+  const tb = useTranslations('storefront.skeleton.businessAuth')
+  const tc = useTranslations('common')
+  const signin = kind === 'signin'
+  const c = signin
+    ? {
+        headline: tb('signin.headline'),
+        sub: tb('signin.sub'),
+        footnote: tb('signin.footnote'),
+        corner: [tb('signin.cornerPrompt'), tb('signin.cornerAction')],
+        title: tb('signin.title'),
+        submit: tc('actions.continue'),
+      }
+    : {
+        headline: tb('signup.headline'),
+        sub: tb('signup.sub'),
+        footnote: tb('signup.footnote'),
+        corner: [tb('signup.cornerPrompt'), tb('signup.cornerAction')],
+        title: tb('signup.title'),
+        submit: tb('signup.sendCode'),
+      }
+  const link = (chunks: ReactNode) => <span className="text-accent-600 dark:text-accent-400 font-medium">{chunks}</span>
   const theme = AUTH_THEMES.business
-  const points = AUTH_POINTS.business
+  const points = (['rates', 'rfq', 'support', 'history'] as const).map(k => tb(`points.${k}`))
   return (
-    <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={`Loading ${c.title}`}>
+    <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={t('loadingNamed', { title: c.title })}>
       <div className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-6 sm:top-6">
         <span className="hidden sm:inline-flex items-center text-sm text-foreground-secondary bg-surface/90 px-3 py-2 rounded-lg border border-border-default">
           {c.corner[0]}
@@ -209,38 +211,37 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
         </div>
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8">
-            <p className="text-sm text-foreground-muted mb-6">← Back to store</p>
+            <p className="text-sm text-foreground-muted mb-6">{tb('backToStore')}</p>
             <h1 className="ui-heading text-3xl font-bold text-foreground">{c.title}</h1>
-            {kind === 'signin' ? (
+            {signin ? (
               <p className="text-sm text-foreground-secondary mt-2 flex flex-wrap items-center gap-1">
-                Access your <Sk className="inline-block h-4 w-20" /> business partner account
+                {tb.rich('signin.intro', { store: () => <Sk className="inline-block h-4 w-20" /> })}
               </p>
             ) : (
-              <p className="text-sm text-foreground-secondary mt-2">Create a business partner account to access exclusive pricing.</p>
+              <p className="text-sm text-foreground-secondary mt-2">{tb('signup.intro')}</p>
             )}
           </div>
           {google && (
             <>
-              <GoogleButton label={c.google} mb="mb-5" />
-              <Divider text="or continue with email" bg="bg-surface" mb="mb-5" />
+              <GoogleButton label={tb('google')} mb="mb-5" />
+              <Divider text={tb('orEmail')} bg="bg-surface" mb="mb-5" />
             </>
           )}
           <div className="space-y-5">
             <div>
-              <p className="block text-sm font-medium text-foreground-secondary mb-1.5">Business Email</p>
+              <p className="block text-sm font-medium text-foreground-secondary mb-1.5">{tb('emailLabel')}</p>
               <div className={INPUT}>you@company.com</div>
             </div>
-            {kind === 'signin' && (
+            {signin && (
               <div>
-                <p className="text-sm font-medium text-foreground-secondary mb-1.5">Send OTP via</p>
+                <p className="text-sm font-medium text-foreground-secondary mb-1.5">{tb('sendVia')}</p>
                 <Channels />
               </div>
             )}
             <Submit>{c.submit}</Submit>
           </div>
           <p className="mt-6 text-sm text-center text-foreground-secondary">
-            {c.footer[0]}
-            <span className="text-accent-600 dark:text-accent-400 font-medium">{c.footer[1]}</span>
+            {signin ? tb.rich('signin.footer', { link }) : tb.rich('signup.footer', { link })}
           </p>
         </div>
         <div className="ui-card mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">

@@ -1,5 +1,6 @@
 // Shared helpers for the dashboard visualisation kit (colours, dates, motion hooks).
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { DEFAULT_LOCALE, formatDate, intlTag } from '@jeffi/i18n'
 
 /** Tenant accent shade as an SVG/CSS colour (the theme exposes `--c-accent-<shade>` as "R G B" channels). */
 export const acc = (shade: number, alpha?: number) => (alpha == null ? `rgb(var(--c-accent-${shade}))` : `rgb(var(--c-accent-${shade}) / ${alpha})`)
@@ -19,24 +20,24 @@ export const dotFill = (n: number, max: number) => {
 export const CARD_SHADOW = 'shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_2px_rgba(0,0,0,.05),0_4px_12px_rgba(0,0,0,.03)] dark:shadow-[0_0_0_1px_rgba(255,255,255,.08)]'
 export const TIP_CLASS = 'pointer-events-none absolute z-10 min-w-[8rem] animate-fade-in rounded-xl bg-foreground px-3 py-2 text-[11px] leading-tight text-surface shadow-lg'
 
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-export const WEEKDAYS_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+/** 0 = Mon … 6 = Sun, in the reader's language (5 Jan 2026 is a Monday). */
+export const weekdayName = (i: number, locale: string, weekday: 'long' | 'short' | 'narrow' = 'short') => formatDate(Date.UTC(2026, 0, 5 + i, 12), locale, { weekday })
 
 export const nf = (n: number) => n.toLocaleString('en-IN')
 export const dec1 = (n: number) => (Math.round(n * 10) / 10).toString()
 
 const parse = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`)
-export const fmtShort = (iso: string) => {
+export const fmtShort = (iso: string, locale: string = DEFAULT_LOCALE) => {
   const d = parse(iso)
-  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short' })
 }
-export const fmtLong = (iso: string) => {
+export const fmtLong = (iso: string, locale: string = DEFAULT_LOCALE) => {
   const d = parse(iso)
-  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString(intlTag(locale), { weekday: 'short', day: 'numeric', month: 'short' })
 }
-export const fmtMonth = (iso: string) => {
+export const fmtMonth = (iso: string, locale: string = DEFAULT_LOCALE) => {
   const d = parse(iso)
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { month: 'short' })
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlTag(locale), { month: 'short' })
 }
 
 export function usePrefersReducedMotion(): boolean {

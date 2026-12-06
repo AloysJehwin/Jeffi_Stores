@@ -10,7 +10,7 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.op }) }))
 
-import { OWNER_PROGRAM, OWNER_REFUSAL_TEXT, listStoreOwners, ownerRefOf, resolveOwnerContact, resolveTenantRef, upsertOwnerContact } from '@controller/lib/outreach/owners/contacts'
+import { OWNER_PROGRAM, OWNER_REFUSAL_TEXT, ownerRefOf, resolveOwnerContact, resolveTenantRef, upsertOwnerContact } from '@controller/lib/outreach/owners/contacts'
 
 const TENANT = '11111111-1111-4111-8111-111111111111'
 const OWNER = '22222222-2222-4222-8222-222222222222'
@@ -149,26 +149,5 @@ describe('resolveTenantRef', () => {
   it('has readable refusal texts for the name-based reasons', () => {
     expect(OWNER_REFUSAL_TEXT.tenant_not_found).toBe('No store matches that name, slug or id')
     expect(OWNER_REFUSAL_TEXT.tenant_ambiguous).toBe('More than one store has that name; pick it from the list or give its id')
-  })
-})
-
-describe('listStoreOwners', () => {
-  it('returns owners in SQL order with only the last 4 digits of the phone', async () => {
-    h.cp.mockImplementation(async () => ({
-      rows: [
-        { id: 'o1', name: 'Asha', email: 'a@x.in', phone: '+919876543210', phone_verified_at: VERIFIED },
-        { id: 'o2', name: null, email: 'b@x.in', phone: '98765 43211', phone_verified_at: null },
-        { id: 'o3', name: 'C', email: 'c@x.in', phone: null, phone_verified_at: VERIFIED },
-      ],
-    }))
-    const r = await listStoreOwners(TENANT)
-    expect(String(h.cp.mock.calls[0][0])).toContain('ORDER BY ot.created_at')
-    expect(h.cp.mock.calls[0][1]).toEqual([TENANT])
-    expect(r).toEqual([
-      { id: 'o1', name: 'Asha', email: 'a@x.in', phoneLast4: '3210', phoneVerified: true },
-      { id: 'o2', name: null, email: 'b@x.in', phoneLast4: '3211', phoneVerified: false },
-      { id: 'o3', name: 'C', email: 'c@x.in', phoneLast4: null, phoneVerified: false },
-    ])
-    expect(JSON.stringify(r)).not.toContain('9876543')
   })
 })

@@ -2,6 +2,7 @@
 
 import { createContext, Fragment, useContext, useId, useState, type CSSProperties, type FC, type MouseEvent, type ReactNode } from 'react'
 import { createComponentImplementation } from '@a2ui/react'
+import { useTranslations } from 'next-intl'
 import { Catalog, createFunctionImplementation } from '@a2ui/web_core/catalog'
 import {
   AudioPlayerApi, BASIC_FUNCTIONS, ButtonApi, CardApi, CheckBoxApi, ChoicePickerApi, ColumnApi, DateTimeInputApi, DividerApi,
@@ -157,9 +158,10 @@ const FIT: Record<string, CSSProperties['objectFit']> = {
 }
 
 // Media loads by itself, so only our own hosts are fetched (useTrustedMedia).
-const notShown = <span className="text-xs text-foreground-muted">Media not shown</span>
+const notShown = (text: string) => <span className="text-xs text-foreground-muted">{text}</span>
 
 function ImageView({ props }: ViewProps) {
+  const t = useTranslations('admin.core')
   const url = useTrustedMedia()(props.url)
   const size = IMAGE_SIZE[props.variant] ?? IMAGE_SIZE.mediumFeature
   if (!props.url) return null
@@ -167,7 +169,7 @@ function ImageView({ props }: ViewProps) {
     return (
       <span
         role="img"
-        aria-label={String(props.description || 'Image not shown')}
+        aria-label={String(props.description || t('agent.imageNotShown'))}
         className={`flex items-center justify-center bg-surface-secondary text-foreground-muted ${size}`}
         style={flexOf(props.weight)}
       >
@@ -189,21 +191,23 @@ function ImageView({ props }: ViewProps) {
 }
 
 function VideoView({ props }: ViewProps) {
+  const t = useTranslations('admin.core')
   const trusted = useTrustedMedia()
   const url = trusted(props.url)
-  if (!url) return props.url ? notShown : null
+  if (!url) return props.url ? notShown(t('agent.a2ui.mediaNotShown')) : null
   return (
     <video controls preload="metadata" src={url} poster={trusted(props.posterUrl) ?? undefined} className="w-full max-w-md rounded-lg" style={flexOf(props.weight)} />
   )
 }
 
 function AudioView({ props }: ViewProps) {
+  const t = useTranslations('admin.core')
   const url = useTrustedMedia()(props.url)
-  if (!url) return props.url ? notShown : null
+  if (!url) return props.url ? notShown(t('agent.a2ui.mediaNotShown')) : null
   return (
     <div className="flex min-w-0 max-w-md flex-col gap-1" style={flexOf(props.weight)}>
       {props.description && <span className={LABEL}>{String(props.description)}</span>}
-      <audio controls preload="none" src={url} aria-label={String(props.description || 'Audio')} className="w-full" />
+      <audio controls preload="none" src={url} aria-label={String(props.description || t('agent.a2ui.audio'))} className="w-full" />
     </div>
   )
 }
@@ -309,13 +313,14 @@ function TabsView({ props, buildChild }: ViewProps) {
 }
 
 function ModalView({ props, buildChild }: ViewProps) {
+  const t = useTranslations('admin.core')
   const [open, setOpen] = useState(false)
   return (
     <>
       <span className="contents" onClickCapture={() => setOpen(true)}>
         {props.trigger ? buildChild(props.trigger) : null}
       </span>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Details" size="lg">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('agent.a2ui.details')} size="lg">
         <div className="min-w-0 text-xs">{open && props.content ? buildChild(props.content) : null}</div>
       </Dialog>
     </>
@@ -414,6 +419,7 @@ function CheckBoxView({ props, accessibilityRef }: ViewProps) {
 }
 
 function ChoicePickerView({ props }: ViewProps) {
+  const t = useTranslations('admin.core')
   const name = useId()
   const [filter, setFilter] = useState('')
   const [touched, setTouched] = useState(false)
@@ -429,7 +435,7 @@ function ChoicePickerView({ props }: ViewProps) {
     <fieldset className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
       {props.label && <legend className={`${LABEL} mb-1`}>{String(props.label)}</legend>}
       {props.filterable && (
-        <input type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Filter" aria-label="Filter options" className={FIELD} />
+        <input type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder={t('agent.a2ui.filter')} aria-label={t('agent.a2ui.filterOptions')} className={FIELD} />
       )}
       {props.displayStyle === 'chips' ? (
         <div className="flex flex-wrap gap-1">
@@ -498,6 +504,7 @@ function SliderView({ props, accessibilityRef }: ViewProps) {
 }
 
 function DateTimeInputView({ props }: ViewProps) {
+  const t = useTranslations('admin.core')
   const label = String(props.label ?? '')
   const value = String(props.value ?? '')
   const set = (next: string) => props.setValue(next)
@@ -505,11 +512,11 @@ function DateTimeInputView({ props }: ViewProps) {
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
       {label && <span className={LABEL}>{label}</span>}
       {props.enableTime && !props.enableDate ? (
-        <input type="time" value={value} onChange={e => set(e.target.value)} aria-label={label || 'Time'} className={FIELD} />
+        <input type="time" value={value} onChange={e => set(e.target.value)} aria-label={label || t('agent.a2ui.time')} className={FIELD} />
       ) : props.enableTime ? (
         <DateTimePicker value={value} onChange={set} />
       ) : (
-        <DatePicker value={value} onChange={set} size="sm" min={props.min} max={props.max} aria-label={label || 'Date'} />
+        <DatePicker value={value} onChange={set} size="sm" min={props.min} max={props.max} aria-label={label || t('agent.a2ui.date')} />
       )}
       <Errors list={props.validationErrors} />
     </div>

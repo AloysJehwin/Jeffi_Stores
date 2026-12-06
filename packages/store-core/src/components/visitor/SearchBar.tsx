@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 
 interface Product {
   id: string
@@ -62,7 +64,9 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
   const abortRef = useRef<AbortController | null>(null)
   const typedQueryRef = useRef('')
   const skipFetchRef = useRef(false)
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront.search')
+  const tc = useTranslations('common')
 
   // Keyboard order: categories, then brands, then products.
   const leadCount = categories.length + brands.length
@@ -244,7 +248,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
           onOpen()
         }}
         className={`p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors ${isOpen ? 'invisible pointer-events-none' : ''}`}
-        aria-label="Search"
+        aria-label={tc('actions.search')}
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -296,11 +300,11 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               ref={inputRef}
               type="search"
               enterKeyHint="search"
-              aria-label="Search products"
+              aria-label={t('inputLabel')}
               value={query}
               onChange={e => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Search products, brands, categories..."
+              placeholder={t('placeholderAll')}
               autoComplete="off"
               tabIndex={isOpen ? 0 : -1}
               className="w-full pl-11 pr-28 sm:pr-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
@@ -317,8 +321,8 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                     inputRef.current?.focus()
                   }}
                   className="p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
-                  aria-label="Clear text"
-                  title="Clear"
+                  aria-label={t('clearText')}
+                  title={tc('actions.clear')}
                 >
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                     <path
@@ -333,7 +337,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                 type="button"
                 onClick={close}
                 className="p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
-                aria-label="Close search"
+                aria-label={t('close')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -346,13 +350,13 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
         {showHistoryPanel && (
           <div className="mt-3 w-full bg-surface-elevated rounded-2xl shadow-xl border border-border-default overflow-hidden">
             <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Recent Searches</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t('recent')}</p>
               <button
                 type="button"
                 onClick={clearHistory}
                 className="text-xs text-foreground-muted hover:text-foreground transition-colors"
               >
-                Clear
+                {tc('actions.clear')}
               </button>
             </div>
             <div className="py-1">
@@ -394,14 +398,14 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               {isLoading ? (
                 <div className="flex items-center justify-center gap-3 py-8 text-foreground-muted text-sm">
                   <div className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
-                  Searching...
+                  {t('searching')}
                 </div>
               ) : hasResults ? (
                 <div className="py-1">
                   {categories.length > 0 && (
                     <>
                       <p className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                        Categories
+                        {t('categories')}
                       </p>
                       {categories.map((cat, idx) => (
                         <Link
@@ -439,7 +443,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                   {brands.length > 0 && (
                     <>
                       <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                        Brands
+                        {t('brands')}
                       </p>
                       {brands.map((brand, idx) => {
                         const itemIdx = categories.length + idx
@@ -472,7 +476,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                   {products.length > 0 && (
                     <>
                       <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                        Products
+                        {t('products')}
                       </p>
                       {products.map((product, idx) => {
                         const itemIdx = leadCount + idx
@@ -523,11 +527,9 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                                 <Highlight text={product.name} query={query} />
                               </p>
                               <p className="text-xs text-accent-600 dark:text-accent-400 font-semibold mt-0.5">
-                                {product.has_variants ? 'From ' : ''}&#x20B9;
-                                {Number(displayPrice).toLocaleString('en-IN', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
+                                {product.has_variants
+                                  ? t('fromPrice', { price: formatMoney(Number(displayPrice)) })
+                                  : formatMoney(Number(displayPrice))}
                               </p>
                             </div>
                             <svg
@@ -561,7 +563,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                           d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                         />
                       </svg>
-                      See all results for &quot;{query}&quot;
+                      {t('seeAll', { query })}
                     </Link>
                   </div>
                 </div>
@@ -580,8 +582,8 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                       d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                     />
                   </svg>
-                  <p className="text-sm font-medium">No results for &quot;{query}&quot;</p>
-                  <p className="text-xs mt-1 opacity-70">Try a different term</p>
+                  <p className="text-sm font-medium">{t('noResults', { query })}</p>
+                  <p className="text-xs mt-1 opacity-70">{t('tryDifferent')}</p>
                 </div>
               ) : null}
             </div>

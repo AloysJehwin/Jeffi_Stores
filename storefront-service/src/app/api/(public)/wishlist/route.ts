@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -76,11 +77,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ items: wishlistItems || [] })
   } catch (error) {
     console.error('[wishlist] GET failed:', error)
-    return NextResponse.json({ error: 'Failed to fetch wishlist' }, { status: 500 })
+    const t = await getTranslations('account')
+    return NextResponse.json({ error: t('errors.wishlist.fetchFailed') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const body = await request.json()
     const parsedWishlist = parseBody(AddWishlistSchema, body)
@@ -94,7 +97,7 @@ export async function POST(request: NextRequest) {
       productId,
     ])
     if ((existing as any).rows?.length > 0) {
-      return NextResponse.json({ message: 'Item already in wishlist' })
+      return NextResponse.json({ message: t('errors.wishlist.alreadyAdded') })
     }
 
     const inserted = await query(
@@ -103,7 +106,7 @@ export async function POST(request: NextRequest) {
        FROM products p WHERE p.id = $2`,
       [userId, productId]
     )
-    if (!inserted.rowCount) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    if (!inserted.rowCount) return NextResponse.json({ error: t('errors.wishlist.productNotFound') }, { status: 404 })
 
     const auth = await authenticateUser(request)
     if (auth?.userId) {
@@ -117,20 +120,21 @@ export async function POST(request: NextRequest) {
       }).catch(() => {})
     }
 
-    return NextResponse.json({ message: 'Item added to wishlist' })
+    return NextResponse.json({ message: t('errors.wishlist.added') })
   } catch (error) {
     console.error('[wishlist] POST failed:', error)
-    return NextResponse.json({ error: 'Failed to add to wishlist' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.wishlist.addFailed') }, { status: 500 })
   }
 }
 
 export async function DELETE(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const { searchParams } = new URL(request.url)
     const productId = searchParams.get('productId') || searchParams.get('product_id')
 
     const userId = await existingCartOwner((await authenticateUser(request))?.userId)
-    if (!userId) return NextResponse.json({ message: 'Item removed from wishlist' })
+    if (!userId) return NextResponse.json({ message: t('errors.wishlist.removed') })
 
     await query('DELETE FROM wishlist_items WHERE product_id = $1 AND user_id = $2', [productId, userId])
 
@@ -146,9 +150,9 @@ export async function DELETE(request: NextRequest) {
       }).catch(() => {})
     }
 
-    return NextResponse.json({ message: 'Item removed from wishlist' })
+    return NextResponse.json({ message: t('errors.wishlist.removed') })
   } catch (error) {
     console.error('[wishlist] DELETE failed:', error)
-    return NextResponse.json({ error: 'Failed to remove from wishlist' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.wishlist.removeFailed') }, { status: 500 })
   }
 }

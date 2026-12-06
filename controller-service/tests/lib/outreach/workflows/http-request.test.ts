@@ -88,23 +88,30 @@ describe('vetUrl', () => {
 })
 
 describe('requestBody', () => {
-  it('sends the run and the contact without the phone number or credentials', () => {
+  it('sends the input, the run and the masked recipient: no contact row, no full number, no credentials', () => {
     const body = requestBody(
       {
-        workflow: { id: 'w1', slug: 'cod', audience: 'shopper' },
+        workflow: { id: 'w1', slug: 'cod' },
         node: { id: 'n1', type: 'http.request', config: {}, position: { x: 0, y: 0 } },
-        run: { id: 'r1', context: { trigger: { kind: 'trigger.event', data: { order: 'JS-1' } }, vars: { a: 1 }, nodes: { reply: { text: 'yes' } } } },
-        contact: { id: 'c1', phone: '+919876543210', business_name: null, owner_name: 'Asha', category: null, city: 'Pune', address: null, language: 'en', status: 'queued', kind: 'shopper', extra: { x: 1 }, claim_token_hash: 'secret', consent_evidence: { q: 1 } },
+        run: { id: 'r1', context: { trigger: { kind: 'trigger.manual', data: { order: 'JS-1' } }, vars: { a: 1 }, nodes: { reply: { text: 'yes' } } } },
+        contact: { id: 'c1', phone: '+919876543210', owner_name: 'Asha', kind: 'shopper', extra: { x: 1 }, claim_token_hash: 'secret', consent_evidence: { q: 1 } },
       } as any,
       { note: 'hello' }
     )
     expect(body).toEqual({
       note: 'hello',
       workflow: { id: 'w1', slug: 'cod' },
-      run: { id: 'r1', node: 'n1', trigger: { kind: 'trigger.event', data: { order: 'JS-1' } }, vars: { a: 1 }, nodes: { reply: { text: 'yes' } } },
-      contact: { id: 'c1', kind: 'shopper', business_name: null, owner_name: 'Asha', category: null, city: 'Pune', address: null, language: 'en', status: 'queued', extra: { x: 1 } },
+      input: { order: 'JS-1' },
+      run: { id: 'r1', workflowId: 'w1', node: 'n1', trigger: { kind: 'trigger.manual', data: { order: 'JS-1' } }, vars: { a: 1 }, nodes: { reply: { text: 'yes' } } },
+      recipient: { phone: '••••3210' },
     })
-    expect(JSON.stringify(body)).not.toMatch(/9876543210|secret/)
+    expect(JSON.stringify(body)).not.toMatch(/9876543210|secret|Asha/)
+  })
+
+  it('has an empty recipient on a run with no subject', () => {
+    const body = requestBody({ workflow: { id: 'w1', slug: 's' }, node: { id: 'n' }, run: { id: 'r1', context: { trigger: { kind: 'trigger.manual', data: {} }, vars: {}, nodes: {} } }, contact: { id: '', phone: '' } } as any, {})
+    expect(body.recipient).toEqual({ phone: '' })
+    expect(body.input).toEqual({})
   })
 })
 
@@ -112,7 +119,7 @@ describe('httpRequest headers', () => {
   const ctx = (config: Record<string, unknown>) =>
     ({
       config: { url: 'https://93.184.216.34/hook', ...config },
-      workflow: { id: 'w1', slug: 'cod', audience: 'shopper' },
+      workflow: { id: 'w1', slug: 'cod' },
       node: { id: 'n1', type: 'http.request', config: {}, position: { x: 0, y: 0 } },
       run: { id: 'r1', context: { trigger: { kind: 'trigger.event', data: {} }, vars: {}, nodes: {} } },
       contact: { id: 'c1', phone: '+919876543210', extra: {} },

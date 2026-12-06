@@ -127,7 +127,9 @@ describe('small views', () => {
   it('shows a step input and output read-only', () => {
     const steps = [{ id: 's1', run_id: 'r1', node_id: 'a', node_type: 'x', status: 'ok', port: 'out', input: { to: 'x' }, output: { sent: true }, error: null, started_at: '', finished_at: null, seq: 1, attempt: 1 }] as any
     render(<StepData steps={steps} labelOf={id => `Step ${id}`} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Step' }))
     expect(screen.getByRole('option', { name: '1. Step a' })).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(screen.getByText('sent')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Input' }))
     expect(screen.getByText('to')).toBeTruthy()

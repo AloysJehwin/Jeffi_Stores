@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl'
 import { ProductsListingSkeleton } from '@/components/visitor/skeletons/listing'
 
 export default function Loading() {
-  return <ProductsListingSkeleton search subtitle="Browse our complete range of products" />
+  const t = useTranslations('business.products')
+  return <ProductsListingSkeleton search subtitle={t('subtitle')} />
 }

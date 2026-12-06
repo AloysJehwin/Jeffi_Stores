@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import GalleryPicker, { type GalleryImage } from '@/components/admin/GalleryPicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
@@ -48,6 +49,8 @@ export default function ImageUpload({
   onImagesChange,
   ai,
 }: Omit<ImageUploadProps, 'productId'> & { productId?: string }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [images, setImages] = useState<LocalImage[]>([])
   const [error, setError] = useState<string | null>(null)
   const [showGallery, setShowGallery] = useState(false)
@@ -113,12 +116,12 @@ export default function ImageUpload({
     const files = Array.from(e.target.files || [])
     if (files.length === 0) return
     if (images.length + files.length > maxImages) {
-      setError(`You can only upload up to ${maxImages} images`)
+      setError(t('images.upload.limit', { count: maxImages }))
       return
     }
     const oversized = files.filter(f => f.size > MAX_FILE_BYTES)
     if (oversized.length > 0) {
-      setError(`${oversized[0].name} is too large (max 5MB per image)`)
+      setError(t('images.upload.tooLarge', { name: oversized[0].name }))
       return
     }
     setError(null)
@@ -193,7 +196,7 @@ export default function ImageUpload({
     setShowGallery(false)
     const slotsLeft = maxImages - images.length
     if (slotsLeft <= 0) {
-      setError(`You can only upload up to ${maxImages} images`)
+      setError(t('images.upload.limit', { count: maxImages }))
       return
     }
     const existingIds = new Set(images.filter(i => i.id).map(i => i.id!))
@@ -210,7 +213,7 @@ export default function ImageUpload({
     setImages(updated)
     notifyChange(updated)
     if (picked.length > slotsLeft) {
-      setError(`Only ${slotsLeft} slot(s) remaining. Added first ${slotsLeft} image(s).`)
+      setError(t('images.upload.slotsLeft', { count: slotsLeft }))
     } else {
       setError(null)
     }
@@ -222,9 +225,9 @@ export default function ImageUpload({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
         <div>
-          <h3 className="text-sm font-medium text-foreground-secondary">Product Images</h3>
+          <h3 className="text-sm font-medium text-foreground-secondary">{t('images.upload.title')}</h3>
           <p className="text-xs text-foreground-muted mt-1">
-            Select up to {maxImages} images. They will be uploaded when you create the product.
+            {t('images.upload.description', { count: maxImages })}
           </p>
         </div>
         {canUploadMore && (
@@ -248,7 +251,7 @@ export default function ImageUpload({
               onClick={openGallery}
               className="px-4 h-control whitespace-nowrap bg-surface-secondary hover:bg-surface-elevated border border-border-default text-foreground-secondary rounded-lg text-sm font-semibold transition-colors"
             >
-              Choose from Gallery
+              {t('images.chooseFromGallery')}
             </button>
             <label className="cursor-pointer">
               <input
@@ -259,7 +262,7 @@ export default function ImageUpload({
                 className="hidden"
               />
               <span className="inline-flex h-control items-center whitespace-nowrap px-4 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors">
-                Select Images
+                {t('images.upload.select')}
               </span>
             </label>
           </div>
@@ -275,8 +278,10 @@ export default function ImageUpload({
       {images.length > 0 && (
         <div>
           <p className="text-xs text-foreground-muted mb-2">
-            <span className="hidden sm:inline">Drag</span>
-            <span className="sm:hidden">Use ◀ ▶</span> to reorder · First image is shown first on the product page
+            {t.rich('images.upload.reorderHint', {
+              wide: c => <span className="hidden sm:inline">{c}</span>,
+              narrow: c => <span className="sm:hidden">{c}</span>,
+            })}
           </p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {images.map((image, index) => (
@@ -298,7 +303,7 @@ export default function ImageUpload({
                 </div>
                 {image.isPrimary && (
                   <div className="absolute top-2 left-2 bg-accent-500 text-white text-xs px-2 py-1 rounded">
-                    Primary
+                    {t('images.upload.primary')}
                   </div>
                 )}
                 <div className="absolute top-2 right-2 bg-black/50 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
@@ -311,8 +316,8 @@ export default function ImageUpload({
                       onClick={() => moveImage(index, index - 1)}
                       disabled={index === 0}
                       className="w-7 h-7 flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
-                      title="Move left"
-                      aria-label="Move image left"
+                      title={t('images.moveLeft')}
+                      aria-label={t('images.moveImageLeft')}
                     >
                       ◀
                     </button>
@@ -321,8 +326,8 @@ export default function ImageUpload({
                       onClick={() => moveImage(index, index + 1)}
                       disabled={index === images.length - 1}
                       className="w-7 h-7 flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
-                      title="Move right"
-                      aria-label="Move image right"
+                      title={t('images.moveRight')}
+                      aria-label={t('images.moveImageRight')}
                     >
                       ▶
                     </button>
@@ -335,7 +340,7 @@ export default function ImageUpload({
                       onClick={() => handleSetPrimary(index)}
                       className="px-3 h-control-sm bg-white text-gray-800 rounded text-xs font-semibold hover:bg-gray-100 transition-all sm:opacity-0 sm:group-hover:opacity-100"
                     >
-                      Set Primary
+                      {t('images.upload.setPrimary')}
                     </button>
                   )}
                   <button
@@ -343,7 +348,7 @@ export default function ImageUpload({
                     onClick={() => handleRemoveImage(index)}
                     className="px-3 h-control-sm bg-red-600 text-white rounded text-xs font-semibold hover:bg-red-700 transition-all sm:opacity-0 sm:group-hover:opacity-100"
                   >
-                    Remove
+                    {tc('actions.remove')}
                   </button>
                 </div>
                 <p className="text-xs text-foreground-secondary mt-1 truncate" title={image.fileName}>{image.fileName}</p>
@@ -368,7 +373,7 @@ export default function ImageUpload({
               d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
-          <p className="mt-2 text-sm text-foreground-secondary">No images selected yet</p>
+          <p className="mt-2 text-sm text-foreground-secondary">{t('images.upload.empty')}</p>
         </div>
       )}
 

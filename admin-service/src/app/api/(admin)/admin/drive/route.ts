@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { driveActor, driveFailure } from '@/lib/drive/http'
 import { folderPath, getFolder, listFolders } from '@/lib/drive/folders'
@@ -29,7 +30,10 @@ export async function GET(request: NextRequest) {
 
     if (sp.get('trash') === '1') return NextResponse.json({ folders: [], ...(await searchFiles(actor, { ...opts, trash: true })), path: [] })
     if (isDocFolder(folder)) {
-      if (!hasScope(actor.role, actor.scopes, DOC_FOLDERS[folder].scope)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+      if (!hasScope(actor.role, actor.scopes, DOC_FOLDERS[folder].scope)) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+      }
       const d = kind && kind !== 'pdf' ? { files: [], total: 0 } : await listDocuments(folder, opts)
       return NextResponse.json({ folder: docFolder(folder), folders: [], ...d, path: [{ id: folder, name: DOC_FOLDERS[folder].name }] })
     }
@@ -56,7 +60,10 @@ export async function GET(request: NextRequest) {
       })
     }
     const f = await getFolder(actor, folder)
-    if (!f) return NextResponse.json({ error: 'Folder not found' }, { status: 404 })
+    if (!f) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.folderNotFound') }, { status: 404 })
+    }
     const [folders, files, path] = await Promise.all([listFolders(actor, folder), listFolderFiles(actor, folder, opts), folderPath(folder)])
     return NextResponse.json({ folder: f, folders, files: files?.files ?? [], total: files?.total ?? 0, path })
   } catch (err) {

@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { appIcons } from '@/lib/shared/app-icons'
 import ControllerLoginClient from './ControllerLoginClient'
 
-export const metadata: Metadata = { title: 'Sign in · Jeffi Controller', robots: { index: false, follow: false }, icons: appIcons('controller') }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('controller.console')
+  return { title: t('login.metaTitle'), robots: { index: false, follow: false }, icons: appIcons('controller') }
+}
 export const dynamic = 'force-dynamic'
 
 // Same-site paths only; anything else would make the sign-in page an open redirect. Parsed against a fixed origin so

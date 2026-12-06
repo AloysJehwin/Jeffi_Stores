@@ -2,15 +2,17 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Check, Loader2, PackageX } from 'lucide-react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 
-const CHANNELS: Record<string, string> = { email: 'email', whatsapp: 'WhatsApp' }
-
 /** Ask the customer, by email and WhatsApp, what to do about one unavailable item; their reply (refund, alternative, wait) comes back to the order. */
 export default function AskItemUnavailableButton({ orderId, itemId, itemName, askedAt = null }: { orderId: string; itemId: string; itemName: string; askedAt?: string | null }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
   const router = useRouter()
   const confirm = useConfirm()
   const toast = useActionToast()
@@ -19,9 +21,9 @@ export default function AskItemUnavailableButton({ orderId, itemId, itemName, as
 
   async function ask() {
     const ok = await confirm({
-      title: asked ? 'Ask the customer again?' : 'Item unavailable',
-      message: `${asked ? 'You already asked about this item. ' : ''}Tell the customer by email and WhatsApp that ${itemName} is out of stock, and ask whether they want a refund, an alternative or to wait? Their reply will show under Customer replies.`,
-      confirmLabel: 'Send',
+      title: asked ? t('orders.unavailable.askAgainTitle') : t('orders.unavailable.itemTitle'),
+      message: asked ? t('orders.unavailable.askMessageAgain', { item: itemName }) : t('orders.unavailable.askMessage', { item: itemName }),
+      confirmLabel: t('orders.unavailable.send'),
     })
     if (!ok) return
     setState('sending')
@@ -29,17 +31,18 @@ export default function AskItemUnavailableButton({ orderId, itemId, itemName, as
     const data = await res?.json().catch(() => ({}))
     if (res?.ok) {
       setState('sent')
-      const by = (data?.channels as string[] | undefined)?.map(c => CHANNELS[c] ?? c).join(' and ')
-      toast.success(by ? `Asked the customer by ${by}.` : 'Asked the customer.')
+      const channels: Record<string, string> = { email: t('orders.unavailable.channelEmail'), whatsapp: 'WhatsApp' }
+      const by = f.list((data?.channels as string[] | undefined)?.map(c => channels[c] ?? c) ?? [])
+      toast.success(by ? t('orders.unavailable.askedBy', { channels: by }) : t('orders.unavailable.asked'))
       // Reloads the server data, so "Asked …" shows and survives a reload.
       router.refresh()
     } else {
       setState('idle')
-      toast.error(data?.error || 'Could not ask the customer.')
+      toast.error(data?.error || t('orders.unavailable.failed'))
     }
   }
 
-  const label = state === 'sent' ? 'Customer asked' : asked ? 'Ask again' : 'Unavailable: ask the customer'
+  const label = state === 'sent' ? t('orders.unavailable.customerAsked') : asked ? t('orders.unavailable.askAgain') : t('orders.unavailable.askLabel')
   const icon = state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : state === 'sent' ? <Check className="h-4 w-4 text-green-600" /> : <PackageX className="h-4 w-4" />
   return (
     <RequireWrite scope="orders:write">

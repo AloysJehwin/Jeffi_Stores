@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Package, X } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import type { PickerProduct } from '@/lib/catalog/homepage-sections'
@@ -46,6 +47,7 @@ export default function ProductPickerField({
   disabled,
   onCommit,
 }: ProductPickerFieldProps) {
+  const t = useTranslations('admin.core')
   const [selected, setSelected] = useState<PickerProduct[]>([])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<PickerProduct[]>([])
@@ -115,7 +117,7 @@ export default function ProductPickerField({
                 type="button"
                 disabled={disabled}
                 onClick={() => onCommit(ids.filter(id => id !== p.id))}
-                aria-label={`Remove ${p.name}`}
+                aria-label={t('homepage.picker.remove', { name: p.name })}
                 className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-red-600 disabled:opacity-40"
               >
                 <X className="w-3.5 h-3.5" />
@@ -132,7 +134,7 @@ export default function ProductPickerField({
             value={query}
             disabled={disabled}
             placeholder={
-              multiple || selected.length === 0 ? 'Search products by name or SKU' : 'Search to replace this product'
+              multiple || selected.length === 0 ? t('homepage.picker.search') : t('homepage.picker.replace')
             }
             onChange={e => setQuery(e.target.value)}
             className={INPUT_CLASS}
@@ -149,7 +151,7 @@ export default function ProductPickerField({
                   >
                     <Thumb product={p} />
                     <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={p.name}>{p.name}</span>
-                    {p.is_bundle && <span className="text-[10px] uppercase tracking-wide text-accent-600">Bundle</span>}
+                    {p.is_bundle && <span className="text-[10px] uppercase tracking-wide text-accent-600">{t('homepage.picker.bundle')}</span>}
                   </button>
                 </li>
               ))}

@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ImageIcon } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Button, Card, Checkbox, Text } from '../../ui'
 import { canAddDirectly, purchasableNow, sumPrices } from './pdp'
 import { addPdpToCart, getAffinity } from '../../api/pdp'
@@ -50,6 +51,7 @@ export default function FrequentlyBoughtTogether({
   onChooseOptions: () => void
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.product')
   const qc = useQueryClient()
   const user = useAuthStore(s => s.user)
   const { data: others = [] } = useQuery({ queryKey: ['pdp-affinity', 'bought', current.id], queryFn: () => getAffinity('bought', current.id, 3) })
@@ -84,13 +86,13 @@ export default function FrequentlyBoughtTogether({
         await addPdpToCart({ productId: p.id, quantity: 1 })
         added++
       } catch (err) {
-        failure ??= `${p.name}: ${err instanceof Error && err.message ? err.message : 'could not be added'}`
+        failure ??= err instanceof Error && err.message ? `${p.name}: ${err.message}` : tr('bought.notAdded', { name: p.name })
       }
     }
     setAdding(false)
     qc.invalidateQueries({ queryKey: ['cart'] })
-    if (!failure) showToast(added === 1 ? 'Item added to cart!' : `${added} items added to cart!`, 'success')
-    else showToast(added > 0 ? `Added ${added} of ${picked.length} items. ${failure}` : failure, 'error')
+    if (!failure) showToast(tr('bought.added', { count: added }), 'success')
+    else showToast(added > 0 ? tr('bought.partial', { added, total: picked.length, failure }) : failure, 'error')
   }
 
   const open = (slug: string) => router.push(`/product/${slug}`)
@@ -98,7 +100,7 @@ export default function FrequentlyBoughtTogether({
   return (
     <Card className="mb-6 p-5" padded={false}>
       <Text accessibilityRole="header" className="mb-4 font-display text-xl font-extrabold text-foreground">
-        Frequently bought together
+        {tr('bought.title')}
       </Text>
       <View className="gap-5">
         <View className="min-w-0">
@@ -125,8 +127,10 @@ export default function FrequentlyBoughtTogether({
                 <View className="min-w-0 flex-1">
                   {isCurrent ? (
                     <Text className="text-sm leading-snug text-foreground">
-                      <Text className="font-semibold">This item: </Text>
-                      {p.name}
+                      {tr.rich('bought.thisItem', {
+                        strong: chunks => <Text className="font-semibold">{chunks}</Text>,
+                        name: p.name,
+                      })}
                     </Text>
                   ) : (
                     <Text accessibilityRole="link" onPress={() => open(p.slug)} className="text-sm leading-snug text-foreground">
@@ -135,19 +139,19 @@ export default function FrequentlyBoughtTogether({
                   )}
                   <View className="mt-0.5 flex-row flex-wrap items-baseline gap-x-2">
                     <Text className="text-sm font-semibold text-foreground">
-                      {p.hasVariants ? 'From ' : ''}₹{inr(p.displayPrice)}
+                      {p.hasVariants ? tr('price.from', { price: inr(p.displayPrice) }) : `₹${inr(p.displayPrice)}`}
                     </Text>
                     {p.mrp != null && p.mrp > p.displayPrice ? (
                       <Text className="text-xs text-foreground-muted line-through">₹{inr(p.mrp)}</Text>
                     ) : null}
                     {p.hasVariants ? (
                       <Text accessibilityRole="button" onPress={() => (isCurrent ? onChooseOptions() : open(p.slug))} className="text-xs font-semibold text-accent-600 dark:text-accent-400">
-                        {isCurrent ? 'Choose options above' : 'Choose options'}
+                        {isCurrent ? tr('variant.chooseAbove') : tr('variant.chooseOptions')}
                       </Text>
                     ) : Number(p.effectiveStock) <= 0 ? (
-                      <Text className="text-xs font-medium text-red-600 dark:text-red-400">Out of stock</Text>
+                      <Text className="text-xs font-medium text-red-600 dark:text-red-400">{tr('stock.outShort')}</Text>
                     ) : !addable ? (
-                      <Text className="text-xs font-medium text-foreground-muted">Currently unavailable</Text>
+                      <Text className="text-xs font-medium text-foreground-muted">{tr('stock.unavailable')}</Text>
                     ) : null}
                   </View>
                 </View>
@@ -168,15 +172,13 @@ export default function FrequentlyBoughtTogether({
 
         {showBuyBox ? (
           <View className="rounded-field border border-border-default bg-surface p-4">
-            <Text className="text-sm text-foreground-secondary">
-              Total for {picked.length} {picked.length === 1 ? 'item' : 'items'}
-            </Text>
+            <Text className="text-sm text-foreground-secondary">{tr('bought.totalFor', { count: picked.length })}</Text>
             <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">₹{inr(total)}</Text>
-            {gstEnabled ? <Text className="text-[11px] text-foreground-muted">Inclusive of all taxes</Text> : null}
+            {gstEnabled ? <Text className="text-[11px] text-foreground-muted">{tr('price.inclTaxes')}</Text> : null}
             <Button
-              label="Add selected to cart"
+              label={tr('bought.addSelected')}
               loading={adding}
-              loadingLabel="Adding..."
+              loadingLabel={tr('cart.adding')}
               disabled={picked.length === 0}
               size="md"
               onPress={addSelected}

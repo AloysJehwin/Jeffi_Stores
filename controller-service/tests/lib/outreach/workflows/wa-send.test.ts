@@ -150,3 +150,33 @@ describe('an owner contact', () => {
     expect(h.sender).not.toHaveBeenCalled()
   })
 })
+
+describe('a sender override (the node’s "Send from")', () => {
+  const OWNER = { ...CONTACT, kind: 'owner', program: 'owners' } as any
+
+  it('platform sends a lead’s media on the ecom number, store sends an owner’s on the customer number', async () => {
+    await sendWaMedia(CONTACT, media, 'a', NOW, 'ecom')
+    expect(h.direct).toHaveBeenLastCalledWith(expect.objectContaining({ audience: 'ecom' }))
+    await sendWaMedia(OWNER, media, 'a', NOW, 'customer')
+    expect(h.direct).toHaveBeenLastCalledWith(expect.objectContaining({ audience: 'customer' }))
+  })
+
+  it('platform sends a lead’s buttons as numbered text on the ecom number, never through the store sender', async () => {
+    h.sender.mockResolvedValue({ provider: 'meta', config: { access_token: 't', phone_number_id: 'p' } })
+    expect(await sendWaButtons(CONTACT, 'Happy?', ['Yes', 'No'], 'a', NOW, 'ecom')).toMatchObject({ ok: true, via: 'text' })
+    expect(h.direct).toHaveBeenCalledWith(expect.objectContaining({ audience: 'ecom', text: numbered('Happy?', ['Yes', 'No']) }))
+    expect(h.cloud).not.toHaveBeenCalled()
+    expect(h.sender).not.toHaveBeenCalled()
+  })
+
+  it('store sends an owner’s buttons through the store’s Meta number', async () => {
+    h.sender.mockResolvedValue({ provider: 'meta', config: { access_token: 't', phone_number_id: 'p' } })
+    expect(await sendWaButtons(OWNER, 'Happy?', ['Yes'], 'a', NOW, 'customer')).toMatchObject({ ok: true, via: 'meta' })
+    expect(h.cloud).toHaveBeenCalled()
+  })
+
+  it('keeps every gate whatever the sender', async () => {
+    expect(await sendWaMedia({ ...CONTACT, consent_whatsapp_at: null }, media, 'a', NOW, 'ecom')).toEqual({ ok: false, error: 'no_consent' })
+    expect(h.direct).not.toHaveBeenCalled()
+  })
+})

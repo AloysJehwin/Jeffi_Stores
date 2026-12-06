@@ -517,6 +517,32 @@ describe('startWorker', () => {
     expect(db.calls.length).toBe(before)
   })
 
+  it('stop() resolves only once the running items have finished', async () => {
+    const db = fakePool([
+      [/UPDATE bulk_job_items i SET status='running'/, [item({ id: 'i1' })]],
+      [/SELECT \* FROM bulk_jobs WHERE id=/, [job({ id: 'jid', status: 'running' })]],
+    ])
+    let release!: () => void
+    const stop = worker(db, () => new Promise<ItemOutcome>(resolve => { release = () => resolve({}) }), { concurrency: 1 })
+    await vi.advanceTimersByTimeAsync(600)
+    await flush()
+    const finished = vi.fn()
+    void stop().then(finished)
+    await flush()
+    expect(finished).not.toHaveBeenCalled()
+    release()
+    await flush()
+    expect(finished).toHaveBeenCalled()
+    expect(db.calls.some((c: any) => /SET status='done'/.test(c.sql))).toBe(true)
+  })
+
+  it('stop() resolves at once when nothing runs', async () => {
+    const finished = vi.fn()
+    void worker(fakePool(), async () => ({}))().then(finished)
+    await flush()
+    expect(finished).toHaveBeenCalled()
+  })
+
   it('on claim, flips queued jobs to running with deduped job ids', async () => {
     const rows = [item({ id: 'i1', job_id: 'jA' }), item({ id: 'i2', job_id: 'jA' }), item({ id: 'i3', job_id: 'jB' })]
     const db = fakePool([

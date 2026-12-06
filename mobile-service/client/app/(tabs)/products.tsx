@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, View, type ListRenderItem } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { LayoutGrid, Rows3, Shapes } from 'lucide-react-native'
 import { getListing, type ListingCard, type ListingFacets } from '../../src/api/products'
 import { listBrands } from '../../src/api/brands'
@@ -31,7 +32,7 @@ import type { HomeSection } from '../../src/types/home'
 type Item =
   | { type: 'pair'; key: string; rows: ListingCard[] }
   | { type: 'feed'; key: string; entry: ListingFeedEntry }
-  | { type: 'group'; key: string; name: string; slug: string; count: number; gap: boolean }
+  | { type: 'group'; key: string; name: string | null; slug: string; count: number; gap: boolean }
   | { type: 'table'; key: string }
 
 const EMPTY_FACETS: ListingFacets = {
@@ -61,7 +62,7 @@ const RECENT: HomeSection = {
   config: { limit: 6, minItems: 2 },
   display_order: 0,
   layout: 'grid',
-  copy: { title: 'Recently viewed' },
+  copy: {},
   items: null,
 }
 
@@ -86,6 +87,8 @@ const keyOf = (it: Item) => it.key
 export default function ProductsScreen() {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.catalog')
+  const recent = useMemo<HomeSection>(() => ({ ...RECENT, copy: { title: tr('recentlyViewed') } }), [tr])
   const raw = useLocalSearchParams()
   const key = listingKey(readListingParams(raw))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,7 +126,7 @@ export default function ProductsScreen() {
     total,
     hasMore: !!query.hasNextPage,
     loadingMore: query.isFetchingNextPage,
-    error: query.isError ? (query.error as Error)?.message || 'Failed to load' : null,
+    error: query.isError ? (query.error as Error)?.message || tr('loadFailed') : null,
     loadMore: () => {
       if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage()
     },
@@ -139,15 +142,15 @@ export default function ProductsScreen() {
     if (loading || rows.length === 0) return []
     if (view === 'table') return [{ type: 'table', key: 'table' }]
     if (grouped) {
-      const groups = new Map<string, { slug: string; rows: ListingCard[] }>()
+      const groups = new Map<string, { name: string | null; slug: string; rows: ListingCard[] }>()
       for (const r of rows) {
-        const name = r.categoryName ?? 'Other'
-        if (!groups.has(name)) groups.set(name, { slug: r.categorySlug ?? '', rows: [] })
-        groups.get(name)!.rows.push(r)
+        const id = r.categoryName ?? 'Other'
+        if (!groups.has(id)) groups.set(id, { name: r.categoryName ?? null, slug: r.categorySlug ?? '', rows: [] })
+        groups.get(id)!.rows.push(r)
       }
-      return [...groups.entries()].flatMap(([name, g], gi) => [
-        { type: 'group' as const, key: `g:${name}`, name, slug: g.slug, count: g.rows.length, gap: gi > 0 },
-        ...pairs(g.rows, `g:${name}:`),
+      return [...groups.entries()].flatMap(([id, g], gi) => [
+        { type: 'group' as const, key: `g:${id}`, name: g.name, slug: g.slug, count: g.rows.length, gap: gi > 0 },
+        ...pairs(g.rows, `g:${id}:`),
       ])
     }
     const feed = listingFeed(layout, rows.length, total, 2)
@@ -181,30 +184,30 @@ export default function ProductsScreen() {
         return (
           <View className={`mb-4 flex-row items-center gap-3 px-4 ${item.gap ? 'mt-5' : ''}`}>
             <Pressable accessibilityRole="link" onPress={() => (item.slug ? router.push(`/category/${item.slug}`) : apply({}))} hitSlop={8}>
-              <Text className="font-display text-base font-extrabold text-foreground">{item.name}</Text>
+              <Text className="font-display text-base font-extrabold text-foreground">{item.name ?? tr('otherGroup')}</Text>
             </Pressable>
             <View className="h-px flex-1 bg-border-default" />
-            <Text className="text-xs text-foreground-muted">{item.count} products</Text>
+            <Text className="text-xs text-foreground-muted">{tr('groupCount', { count: item.count })}</Text>
           </View>
         )
       }
       return <Pair rows={item.rows} width={cardW} />
     },
-    [rows, router, apply, cardW, layout, params]
+    [rows, router, apply, cardW, layout, params, tr]
   )
 
   const header = (
     <View className="px-4 pt-6">
-      <Title className="mb-4">All Products</Title>
+      <Title className="mb-4">{tr('allProducts')}</Title>
       <CompareStrip />
       {!loading && rows.length > 0 ? (
         <View className="mb-6 flex-row flex-wrap items-center gap-2">
           <FiltersButton params={params} onPress={() => setSheetOpen(true)} />
-          <Chip label="Group by Category" icon={Shapes} selected={grouped} onPress={toggleGrouped} />
+          <Chip label={tr('groupByCategory')} icon={Shapes} selected={grouped} onPress={toggleGrouped} />
           <View className="flex-row rounded-full bg-surface-secondary p-0.5">
             <IconButton
               icon={LayoutGrid}
-              label="Grid view"
+              label={tr('gridView')}
               size="sm"
               variant={view === 'grid' ? 'solid' : 'plain'}
               color={view === 'grid' ? undefined : t.foregroundMuted}
@@ -213,7 +216,7 @@ export default function ProductsScreen() {
             />
             <IconButton
               icon={Rows3}
-              label="Table view"
+              label={tr('tableView')}
               size="sm"
               variant={view === 'table' ? 'solid' : 'plain'}
               color={view === 'table' ? undefined : t.foregroundMuted}
@@ -242,9 +245,9 @@ export default function ProductsScreen() {
   ) : (
     <View className="px-4">
       <EmptyCard
-        title="No Products Found"
-        body="We couldn't find any products matching your filters. Try adjusting your search criteria."
-        cta="View All Products"
+        title={tr('empty.title')}
+        body={tr('empty.body')}
+        cta={tr('viewAllProducts')}
         onPress={() => apply({})}
       />
     </View>
@@ -257,7 +260,7 @@ export default function ProductsScreen() {
           <InfiniteFooter shown={rows.length} control={control} />
         </View>
       ) : null}
-      <RecentlyViewed section={RECENT} data={undefined as never} />
+      <RecentlyViewed section={recent} data={undefined as never} />
       <View style={{ height: bottomInset }} />
     </View>
   )

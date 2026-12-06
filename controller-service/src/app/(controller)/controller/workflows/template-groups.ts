@@ -1,3 +1,5 @@
+import { plainDuration, type DurationWords } from './shared'
+
 // Where each built-in template sits on the Agents screen: its audience group and its use. One place; a slug that is
 // not listed falls back to its trigger event, then to Sales.
 export const USES = ['showcase', 'sales', 'support', 'payments', 'retention', 'onboarding', 'compliance', 'billing'] as const
@@ -35,8 +37,8 @@ export const templateUse = (t: { slug: string; trigger?: { event: string } | nul
   USE_OF_SLUG[t.slug] ?? (t.trigger ? USE_OF_EVENT[t.trigger.event] : undefined) ?? 'sales'
 
 /** "2h", "30m", "1d": the delay as the front matter writes it. */
-export function delayText(min: number): string {
-  if (min >= 1440 && min % 1440 === 0) return `${min / 1440}d`
-  if (min >= 60 && min % 60 === 0) return `${min / 60}h`
-  return `${min}m`
+export function delayText(min: number, words: DurationWords = plainDuration): string {
+  if (min >= 1440 && min % 1440 === 0) return words('d', min / 1440)
+  if (min >= 60 && min % 60 === 0) return words('h', min / 60)
+  return words('m', min)
 }

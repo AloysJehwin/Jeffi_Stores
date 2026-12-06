@@ -1,11 +1,13 @@
 import type pg from 'pg'
 import type { ServiceScope } from '@jeffi/tenancy'
+import { trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { db } from './db.js'
 import { poolsForTenant } from './pools.js'
 import * as tpl from './templates-v2.js'
 import * as twContent from './providers/twilio-content.js'
 import * as aws from './providers/aws.js'
 import { messagingProvider } from './providers/policy.js'
+import { onlyLeader } from './leader.js'
 import { MEDIA_CDN_URL } from '@jeffi/tenancy'
 import type { TemplateSummary } from '@aws-sdk/client-socialmessaging'
 import {
@@ -293,7 +295,7 @@ export async function syncTenant(pool: pg.Pool, tenantId: string, awsIndex = aws
 }
 
 /** Platform + every active tenant. Tenant DBs without the template tables are skipped. */
-export async function syncAll(log: (m: string) => void = () => {}, scope: ServiceScope = { tenantId: null, skipStoreTenants: false }) {
+export async function syncAll(log: (m: string) => void = () => {}, scope: ServiceScope = { tenantId: null, skipStoreTenants: false }, stopped = () => false) {
   const tenants = scope.tenantId
     ? [{ id: scope.tenantId }]
     : [{ id: tpl.PLATFORM_TENANT_ID }, ...(await db.query<{ id: string }>(
@@ -302,6 +304,7 @@ export async function syncAll(log: (m: string) => void = () => {}, scope: Servic
   let checked = 0, changed = 0
   const awsIndex = awsTemplateIndex()
   for (const { id } of tenants) {
+    if (stopped()) break
     try {
       const { pool } = await poolsForTenant(id)
       const r = await syncTenant(pool, id, awsIndex)
@@ -311,10 +314,14 @@ export async function syncAll(log: (m: string) => void = () => {}, scope: Servic
   return { checked, changed }
 }
 
+/** Returns its stop (undefined when off): no further passes, and a running one ends after the current store. */
 export function startApprovalSync(log: (m: string) => void, scope: ServiceScope) {
   const every = Number(process.env.WA_APPROVAL_SYNC_MS || 10 * 60_000)
   if (!every || (!process.env.TWILIO_ACCOUNT_SID && !aws.awsTemplatesConfigured())) return
-  const run = () => syncAll(log, scope).then(r => r.checked && log(`wa approval sync: checked=${r.checked} changed=${r.changed}`)).catch(e => log(`wa approval sync failed: ${e?.message}`))
-  setTimeout(run, 15_000)
-  setInterval(run, every).unref()
+  let stopped = false
+  const run = trackWork(onlyLeader(() => syncAll(log, scope, () => stopped).then(r => r.checked && log(`wa approval sync: checked=${r.checked} changed=${r.changed}`)).catch(e => log(`wa approval sync failed: ${e?.message}`))))
+  const first = setTimeout(run, 15_000)
+  const timer = setInterval(run, every)
+  timer.unref()
+  return () => { stopped = true; clearTimeout(first); clearInterval(timer) }
 }

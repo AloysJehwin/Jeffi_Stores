@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
@@ -167,16 +168,17 @@ export default async function EditCouponPage({
 
   const initialLock = await initialDraftLock('coupon', lockId)
   const editHref = `/admin/coupons/${id}/edit?draft=${lockId}`
+  const t = await getTranslations('admin.commerce')
 
   return (
     <MobileEditBlock>
       <FormPage
         header={
           <PageHeader
-            back={{ href: ap(backUrl, host), label: 'Coupons' }}
-            title={isDraft ? (draftRow!.title ? `Edit Draft · ${draftRow!.title}` : 'Edit Draft') : 'Edit Coupon'}
+            back={{ href: ap(backUrl, host), label: t('coupons.title') }}
+            title={isDraft ? (draftRow!.title ? t('coupons.edit.draftNamed', { title: draftRow!.title }) : t('coupons.edit.draft')) : t('coupons.edit.title')}
             description={<span className="font-mono">{coupon.code}</span>}
-            badges={isDraft && <Badge tone="amber">Draft pending</Badge>}
+            badges={isDraft && <Badge tone="amber">{t('coupons.form.draftPending')}</Badge>}
           />
         }
       >
@@ -187,13 +189,13 @@ export default async function EditCouponPage({
             closeHref={ap(editHref, host)}
           />
         )}
-        <DraftBehindBanner info={behind} siblings={siblings} noun="coupon" />
+        <DraftBehindBanner info={behind} siblings={siblings} noun={t('coupons.noun')} />
         <CouponForm
           initialLock={initialLock}
           lockId={lockId}
           action={updateCoupon.bind(null, id, lockId)}
           couponId={id}
-          submitLabel={isDraft ? undefined : 'Save Changes'}
+          submitLabel={isDraft ? undefined : t('coupons.form.saveChanges')}
           isDraft={isDraft}
           backUrl={backUrl}
           discardAction={isDraft ? updateCoupon.bind(null, id, lockId) : undefined}
@@ -213,20 +215,20 @@ export default async function EditCouponPage({
         />
 
         <Card
-          title="Eligible Users"
+          title={t('coupons.eligible.title')}
           hint={
             isPersonal
-              ? 'This coupon is personal — only the user below can redeem it'
+              ? t('coupons.edit.personalHint')
               : isCampaign
-                ? `${usersTotal} user${usersTotal === 1 ? '' : 's'} received this campaign — only they have this code`
+                ? t('coupons.edit.campaignHint', { count: usersTotal })
                 : hasMailerEligible
-                  ? `${usersTotal} user${usersTotal === 1 ? '' : 's'} were granted this coupon via mailer — only they can redeem it`
-                  : `${usersTotal} active app users can redeem this coupon`
+                  ? t('coupons.edit.mailerHint', { count: usersTotal })
+                  : t('coupons.edit.openHint', { count: usersTotal })
           }
           action={
             <div className="flex flex-wrap gap-1.5">
-              {!coupon.auto_generated && !hasMailerEligible && <Badge tone="blue">All Users</Badge>}
-              {hasMailerEligible && !coupon.auto_generated && <Badge tone="amber">Mailer-assigned</Badge>}
+              {!coupon.auto_generated && !hasMailerEligible && <Badge tone="blue">{t('coupons.userPicker.allUsers')}</Badge>}
+              {hasMailerEligible && !coupon.auto_generated && <Badge tone="amber">{t('coupons.edit.mailerAssigned')}</Badge>}
               {coupon.generated_for_campaign && <Badge tone="blue">{coupon.generated_for_campaign}</Badge>}
             </div>
           }

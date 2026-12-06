@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -34,11 +36,18 @@ interface LineState {
 
 const inr = (n: number) => `₹${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const inputCls = 'w-full px-2.5 h-control-sm rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
-const STATUS: Record<string, string> = {
-  pending_customer: 'Waiting for customer', awaiting_payment: 'Awaiting payment', applied: 'Applied', rejected: 'Declined', cancelled: 'Cancelled',
-}
 
 export default function ProductAdjustments({ orderId, items }: { orderId: string; items: AdjustableItem[] }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const statusLabels: Record<string, string> = {
+    pending_customer: t('orders.adjust.status.pendingCustomer'),
+    awaiting_payment: t('orders.adjust.status.awaitingPayment'),
+    applied: t('orders.adjust.status.applied'),
+    rejected: t('orders.adjust.status.rejected'),
+    cancelled: t('orders.adjust.status.cancelled'),
+  }
   const { showToast } = useToast()
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState<Record<string, LineState>>({})
@@ -79,16 +88,16 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
   // Live preview from the server (same pricing as checkout).
   useEffect(() => {
     if (!open || !payload.length) { setPreview(null); setPreviewError(null); return }
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const r = await fetch(`/api/admin/orders/${orderId}/adjustments`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
         body: JSON.stringify({ lines: payload, settlePayment: settle, dryRun: true }),
       })
       const d = await r.json().catch(() => ({}))
-      if (r.ok) { setPreview(d.preview); setPreviewError(null) } else { setPreview(null); setPreviewError(d.error || 'Could not price this change') }
+      if (r.ok) { setPreview(d.preview); setPreviewError(null) } else { setPreview(null); setPreviewError(d.error || t('orders.adjust.priceFailed')) }
     }, 400)
-    return () => clearTimeout(t)
-  }, [open, payload, settle, orderId])
+    return () => clearTimeout(timer)
+  }, [open, payload, settle, orderId, t])
 
   async function pickTarget(itemId: string, s: { id: string; label: string }) {
     const p = s.id.split('|')
@@ -108,8 +117,8 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
         body: JSON.stringify({ lines: payload, settlePayment: settle, adminNotes: notes || null }),
       })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) { showToast(d.error || 'Could not send the change', 'error'); return }
-      showToast('Sent to the customer for approval', 'success')
+      if (!r.ok) { showToast(d.error || t('orders.adjust.sendFailed'), 'error'); return }
+      showToast(t('orders.adjust.sent'), 'success')
       setLines({}); setNotes(''); setPreview(null); setOpen(false)
       await loadHistory()
     } finally {
@@ -120,8 +129,8 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
   async function cancel(id: string) {
     const r = await fetch(`/api/admin/orders/${orderId}/adjustments/${id}/cancel`, { method: 'POST', credentials: 'include' })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) showToast(d.error || 'Could not cancel', 'error')
-    else { showToast('Change cancelled', 'success'); loadHistory() }
+    if (!r.ok) showToast(d.error || t('orders.adjust.cancelFailed'), 'error')
+    else { showToast(t('orders.adjust.cancelled'), 'success'); loadHistory() }
   }
 
   const net = preview?.netDiff ?? 0
@@ -129,13 +138,13 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Product adjustments</h3>
-          <p className="text-xs text-foreground-muted">Switch, re-quantify or remove items before shipping. The customer approves first.</p>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.adjust.title')}</h3>
+          <p className="text-xs text-foreground-muted">{t('orders.adjust.hint')}</p>
         </div>
         <RequireWrite scope="orders:write">
           {!open && !pending && (
             <button type="button" onClick={() => setOpen(true)} className="h-control-sm shrink-0 whitespace-nowrap px-3 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white">
-              Adjust items
+              {t('orders.adjust.open')}
             </button>
           )}
         </RequireWrite>
@@ -159,7 +168,7 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
                       .map(a => (
                         <button key={a} type="button" onClick={() => setLine(it.id, { action: a, quantity: l.quantity || String(it.quantity) })}
                           className={`h-control-sm px-2.5 rounded-md text-xs font-semibold border ${l.action === a ? 'bg-accent-500 border-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}>
-                          {a === 'keep' ? 'Keep' : a === 'switch' ? 'Switch' : a === 'quantity' ? 'Change qty' : 'Remove'}
+                          {a === 'keep' ? t('orders.adjust.keep') : a === 'switch' ? t('orders.adjust.switch') : a === 'quantity' ? t('orders.adjust.changeQty') : tc('actions.remove')}
                         </button>
                       ))}
                   </div>
@@ -168,26 +177,29 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
                 {l.action === 'switch' && (
                   <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_140px_100px] gap-2">
                     <AdminTypeahead type="line_items" value={names[it.id] ?? ''} onChange={v => setNames(n => ({ ...n, [it.id]: v }))}
-                      onSelect={s => pickTarget(it.id, s)} inputClassName={inputCls} placeholder="Search the product, variant or sub-variant…" />
+                      onSelect={s => pickTarget(it.id, s)} inputClassName={inputCls} placeholder={t('orders.adjust.search')} />
                     {l.units.length > 1 ? (
                       <AdminSelect sm value={l.unit} onChange={v => setLine(it.id, { unit: v })}
-                        options={l.units.map(u => ({ value: u.unit, label: `${u.display_label || u.unit}${u.factor !== 1 ? ` (${u.factor} pcs)` : ''}${u.is_base ? ' · default' : ''}` }))} />
+                        options={l.units.map(u => ({
+                          value: u.unit,
+                          label: `${u.display_label || u.unit}${u.factor !== 1 ? ` ${t('orders.adjust.unitPieces', { count: u.factor })}` : ''}${u.is_base ? ` · ${t('orders.adjust.defaultUnit')}` : ''}`,
+                        }))} />
                     ) : (
-                      <div className="h-control-sm px-2.5 flex items-center text-xs text-foreground-muted border border-border-default rounded-lg">{l.units[0]?.display_label || l.units[0]?.unit || 'Unit'}</div>
+                      <div className="h-control-sm px-2.5 flex items-center text-xs text-foreground-muted border border-border-default rounded-lg">{l.units[0]?.display_label || l.units[0]?.unit || t('orders.adjust.unit')}</div>
                     )}
-                    <input type="number" min="1" step="any" value={l.quantity} onChange={e => setLine(it.id, { quantity: e.target.value })} className={inputCls} aria-label="Quantity" />
+                    <input type="number" min="1" step="any" value={l.quantity} onChange={e => setLine(it.id, { quantity: e.target.value })} className={inputCls} aria-label={t('orders.adjust.quantity')} />
                   </div>
                 )}
                 {l.action === 'quantity' && (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-foreground-muted">New quantity</span>
+                    <span className="text-xs text-foreground-muted">{t('orders.adjust.newQuantity')}</span>
                     <input type="number" min="1" step="any" value={l.quantity} onChange={e => setLine(it.id, { quantity: e.target.value })} className={`${inputCls} max-w-[120px]`} />
                   </div>
                 )}
                 {pv && (
                   <p className="text-xs text-foreground-secondary">
-                    {pv.new ? `${pv.new.productName} · ${pv.new.quantity}${pv.new.unit ? ` ${pv.new.unit}` : ''} × ${inr(pv.new.unitPrice)} = ${inr(pv.new.total)} · ` : 'Removed · '}
-                    <span className={pv.diff < 0 ? 'text-green-600' : pv.diff > 0 ? 'text-amber-600' : ''}>{pv.diff === 0 ? 'no change' : `${pv.diff < 0 ? '−' : '+'}${inr(pv.diff)}`}</span>
+                    {pv.new ? `${pv.new.productName} · ${pv.new.quantity}${pv.new.unit ? ` ${pv.new.unit}` : ''} × ${inr(pv.new.unitPrice)} = ${inr(pv.new.total)} · ` : `${t('orders.adjust.removed')} · `}
+                    <span className={pv.diff < 0 ? 'text-green-600' : pv.diff > 0 ? 'text-amber-600' : ''}>{pv.diff === 0 ? t('orders.adjust.noChange') : `${pv.diff < 0 ? '−' : '+'}${inr(pv.diff)}`}</span>
                   </p>
                 )}
               </div>
@@ -196,22 +208,22 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
 
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input type="checkbox" checked={settle} onChange={e => setSettle(e.target.checked)} className="h-4 w-4 accent-accent-500" />
-            Settle payment — refund or collect the difference
+            {t('orders.adjust.settle')}
           </label>
-          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Note for the record (optional)" className={`${inputCls} h-auto py-2 resize-none`} />
+          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder={t('orders.adjust.notePlaceholder')} className={`${inputCls} h-auto py-2 resize-none`} />
 
           {previewError && <p className="text-xs text-red-600">{previewError}</p>}
           {preview && (
             <div className="rounded-lg bg-surface-secondary p-3 text-sm space-y-1 tabular-nums">
-              <div className="flex justify-between"><span className="text-foreground-muted">Items</span><span>{inr(preview.oldSubtotal)} → {inr(preview.newSubtotal)}</span></div>
+              <div className="flex justify-between"><span className="text-foreground-muted">{t('orders.adjust.items')}</span><span>{inr(preview.oldSubtotal)} → {inr(preview.newSubtotal)}</span></div>
               {(preview.oldDiscount > 0 || preview.newDiscount > 0) && (
-                <div className="flex justify-between"><span className="text-foreground-muted">Discount</span><span>{inr(preview.oldDiscount)} → {inr(preview.newDiscount)}</span></div>
+                <div className="flex justify-between"><span className="text-foreground-muted">{t('orders.adjust.discount')}</span><span>{inr(preview.oldDiscount)} → {inr(preview.newDiscount)}</span></div>
               )}
-              <div className="flex justify-between"><span className="text-foreground-muted">Order total</span><span>{inr(preview.oldTotal)} → {inr(preview.newTotal)}</span></div>
+              <div className="flex justify-between"><span className="text-foreground-muted">{t('orders.adjust.orderTotal')}</span><span>{inr(preview.oldTotal)} → {inr(preview.newTotal)}</span></div>
               <div className="flex justify-between font-semibold pt-1 border-t border-border-default">
                 <span>
-                  {preview.settlementType === 'refund' ? 'Refund to customer' : preview.settlementType === 'collect' ? 'Customer pays extra'
-                    : preview.settlementType === 'cod_adjust' ? 'Collected on delivery' : net !== 0 ? 'Difference waived' : 'No difference'}
+                  {preview.settlementType === 'refund' ? t('orders.adjust.refundToCustomer') : preview.settlementType === 'collect' ? t('orders.adjust.paysExtra')
+                    : preview.settlementType === 'cod_adjust' ? t('orders.adjust.onDelivery') : net !== 0 ? t('orders.adjust.waived') : t('orders.adjust.noDifference')}
                 </span>
                 <span>{net !== 0 ? inr(net) : '—'}</span>
               </div>
@@ -219,9 +231,9 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
           )}
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { setOpen(false); setLines({}); setPreview(null) }} className="h-control px-4 rounded-lg text-sm font-semibold border border-border-default text-foreground hover:bg-surface-secondary">Cancel</button>
+            <button type="button" onClick={() => { setOpen(false); setLines({}); setPreview(null) }} className="h-control px-4 rounded-lg text-sm font-semibold border border-border-default text-foreground hover:bg-surface-secondary">{tc('actions.cancel')}</button>
             <button type="button" onClick={submit} disabled={busy || !preview} className="h-control whitespace-nowrap px-4 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50">
-              {busy ? 'Sending…' : 'Send to customer'}
+              {busy ? t('orders.adjust.sending') : t('orders.adjust.send')}
             </button>
           </div>
         </div>
@@ -233,22 +245,27 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
             <div key={h.id} className="rounded-lg border border-border-default px-3 py-2 text-xs space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">
-                  {STATUS[h.status] ?? h.status}{h.legacy ? ' · variant change' : ''}
-                  {h.refund_status === 'pending' && <span className="ml-1.5 text-amber-600">· refund pending — use “Refund for approved changes”</span>}
-                  {h.refund_status === 'refunded' && <span className="ml-1.5 text-green-600">· refunded</span>}
+                  {statusLabels[h.status] ?? h.status}{h.legacy ? ` · ${t('orders.adjust.variantChange')}` : ''}
+                  {h.refund_status === 'pending' && <span className="ml-1.5 text-amber-600">· {t('orders.adjust.refundPending', { heading: t('orders.adjust.refundHeading') })}</span>}
+                  {h.refund_status === 'refunded' && <span className="ml-1.5 text-green-600">· {t('orders.adjust.refunded')}</span>}
                 </span>
                 <span className="text-foreground-muted">
-                  {Number(h.net_diff) === 0 ? 'no difference' : `${Number(h.net_diff) < 0 ? 'refund' : 'extra'} ${inr(Number(h.net_diff))}`} · {new Date(h.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                  {Number(h.net_diff) === 0
+                    ? t('orders.adjust.historyNoDifference')
+                    : Number(h.net_diff) < 0
+                      ? t('orders.adjust.historyRefund', { amount: inr(Number(h.net_diff)) })
+                      : t('orders.adjust.historyExtra', { amount: inr(Number(h.net_diff)) })}{' '}
+                  · {f.date(h.created_at, { dateStyle: 'medium', timeStyle: 'short' })}
                 </span>
               </div>
               {(h.lines || []).map((l: any, i: number) => (
                 <p key={i} className="text-foreground-secondary">
-                  {l.action === 'remove' ? `Removed ${l.old?.name}` : `${l.old?.name} → ${l.new?.productName ?? ''}${l.new?.quantity ? ` × ${l.new.quantity}` : ''}`}
+                  {l.action === 'remove' ? t('orders.adjust.removedItem', { name: String(l.old?.name) }) : `${l.old?.name} → ${l.new?.productName ?? ''}${l.new?.quantity ? ` × ${l.new.quantity}` : ''}`}
                 </p>
               ))}
               {!h.legacy && (h.status === 'pending_customer' || h.status === 'awaiting_payment') && (
                 <RequireWrite scope="orders:write">
-                  <button type="button" onClick={() => cancel(h.id)} className="text-red-600 hover:underline">Cancel request</button>
+                  <button type="button" onClick={() => cancel(h.id)} className="text-red-600 hover:underline">{t('orders.adjust.cancelRequest')}</button>
                 </RequireWrite>
               )}
             </div>

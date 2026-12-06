@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, Mail } from 'lucide-react'
 import OrderMailForm from '../../_components/OrderMailForm'
 
@@ -13,6 +14,7 @@ interface Props {
 
 /** The order page's "Customer Mail" section: the shared order email form, for this order's customer. */
 export default function CustomerMailPanel({ orderId, orderNumber, customerName, customerEmail }: Props) {
+  const t = useTranslations('admin.commerce')
   const [open, setOpen] = useState(false)
   // Mounted on first open and kept, so closing the section does not lose a draft.
   const [opened, setOpened] = useState(false)
@@ -29,7 +31,7 @@ export default function CustomerMailPanel({ orderId, orderNumber, customerName, 
       >
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Customer Mail</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.customerMail.title')}</h2>
         </div>
         <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>

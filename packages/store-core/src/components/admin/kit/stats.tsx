@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Small stat rows and tiles used inside cards (dashboard insight cards, CRM). Server-safe.
 
@@ -89,7 +90,8 @@ export function CompactStat({
 
 /** Linked rows with a primary line, optional secondary line, badge and value. */
 export function ListRows({ rows }: { rows: { key: string; primary: string; secondary?: string; value?: string; badge?: ReactNode; href: string }[] }) {
-  if (!rows.length) return <p className="text-xs text-foreground-muted py-4 text-center">No data yet.</p>
+  const t = useTranslations('admin.kit')
+  if (!rows.length) return <p className="text-xs text-foreground-muted py-4 text-center">{t('stats.noData')}</p>
   return (
     <div className="divide-y divide-border-default">
       {rows.map(r => (

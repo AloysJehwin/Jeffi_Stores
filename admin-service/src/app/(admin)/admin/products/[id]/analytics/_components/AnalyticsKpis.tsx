@@ -1,14 +1,17 @@
+import { useTranslations } from 'next-intl'
 import { Kpi, KpiGrid, numStr } from '@/components/admin/kit'
 import { rupees, type AnalyticsData } from './analytics'
 
 export function AnalyticsKpis({ totals }: { totals: AnalyticsData['totals'] }) {
+  const t = useTranslations('admin.commerce')
+  const sold = { count: totals.quantitySold, shown: numStr(totals.quantitySold) }
   return (
     <KpiGrid>
-      <Kpi label="Views" value={numStr(totals.views)} sub={`${numStr(totals.uniqueViewers)} unique`} />
-      <Kpi label="Cart Adds" value={numStr(totals.cartAdds)} sub={totals.activeCarts > 0 ? `${totals.activeCarts} active now` : undefined} />
-      <Kpi label="Orders" value={numStr(totals.orders)} sub={`${numStr(totals.quantitySold)} units sold`} />
-      <Kpi label="Revenue" value={rupees(totals.revenue)} sub={`₹${totals.revenuePerView}/view`} />
-      <Kpi label="Conversion" value={`${totals.conversionRate}%`} sub={`${totals.cartConversionRate}% cart→order`} highlight={totals.conversionRate >= 5} />
+      <Kpi label={t('products.analytics.views')} value={numStr(totals.views)} sub={t('products.analytics.unique', { count: numStr(totals.uniqueViewers) })} />
+      <Kpi label={t('products.analytics.cartAdds')} value={numStr(totals.cartAdds)} sub={totals.activeCarts > 0 ? t('products.analytics.activeNow', { count: totals.activeCarts }) : undefined} />
+      <Kpi label={t('products.analytics.orders')} value={numStr(totals.orders)} sub={t('products.analytics.unitsSold', sold)} />
+      <Kpi label={t('products.analytics.revenue')} value={rupees(totals.revenue)} sub={t('products.analytics.perView', { amount: totals.revenuePerView })} />
+      <Kpi label={t('products.analytics.conversion')} value={`${totals.conversionRate}%`} sub={t('products.analytics.cartToOrder', { rate: totals.cartConversionRate })} highlight={totals.conversionRate >= 5} />
     </KpiGrid>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import type { LucideIcon } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import IconButton from '@/components/ui/IconButton'
@@ -65,13 +66,15 @@ export default function RowActions({ actions, size = 'sm', className = '' }: Row
 function ActionItem({ action, size }: { action: RowAction; size: 'sm' | 'md' }) {
   const confirm = useConfirm()
   const canWrite = useCanWrite(action.scope ?? '')
+  const t = useTranslations('admin.kit')
   const def = action.kind ? ACTION_ICONS[action.kind] : undefined
 
   if (action.hidden) return null
   if (action.scope && !canWrite) return null
 
   const icon = action.icon ?? def?.icon
-  const label = action.label ?? def?.label
+  // i18n-keys: admin.kit.actions.kind.*
+  const label = action.label ?? (def ? t(`actions.kind.${action.kind}`) : undefined)
   if (!icon || !label) return null // misconfigured action; skip rather than crash
 
   const danger = action.danger ?? def?.danger ?? false
@@ -102,7 +105,7 @@ function ActionItem({ action, size }: { action: RowAction; size: 'sm' | 'md' }) 
           ? { message: action.confirm }
           : action.confirm
         : danger
-          ? { title: label, message: `${label}?`, confirmLabel: label, variant: 'danger' }
+          ? { title: label, message: t('actions.confirmNamed', { label }), confirmLabel: label, variant: 'danger' }
           : undefined
     if (spec) {
       const ok = await confirm(spec)

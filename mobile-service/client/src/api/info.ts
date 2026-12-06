@@ -1,3 +1,4 @@
+import { getTranslations } from '../i18n'
 import { APP_USER_AGENT, BASE_URL, api, authHeaders } from './client'
 import type { SupportMessage, SupportSession, SupportUpload } from '../types/support'
 
@@ -108,9 +109,12 @@ export async function uploadSupportAttachment(
         /* not json */
       }
       if (xhr.status >= 200 && xhr.status < 300 && d.attachment) resolve(d.attachment)
-      else reject(new Error(d.error || (xhr.status === 413 ? 'Files can be up to 25 MB' : 'Upload failed')))
+      else {
+        const tr = getTranslations('mobile.chat')
+        reject(new Error(d.error || (xhr.status === 413 ? tr('errors.tooBig') : tr('errors.upload'))))
+      }
     }
-    xhr.onerror = () => reject(new Error('Upload failed'))
+    xhr.onerror = () => reject(new Error(getTranslations('mobile.chat')('errors.upload')))
     const fd = new FormData()
     fd.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob)
     xhr.send(fd)
@@ -137,6 +141,6 @@ export async function resolveSupportFile(url: string): Promise<string> {
   if (!url.startsWith('/')) return url
   const src = supportFileUrl(url)
   const res = await fetch(src, { method: 'HEAD', headers: await supportFileHeaders() })
-  if (res.status === 401 || res.status === 404 || !res.url || res.url === src) throw new Error('Could not open the file')
+  if (res.status === 401 || res.status === 404 || !res.url || res.url === src) throw new Error(getTranslations('mobile.chat')('errors.openFile'))
   return res.url
 }

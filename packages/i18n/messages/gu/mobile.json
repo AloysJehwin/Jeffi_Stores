@@ -1,0 +1,2742 @@
+{
+  "language": {
+    "subtitle": "આખી ઍપમાં અને અમે મોકલતા સંદેશાઓમાં આ ભાષા વપરાશે."
+  },
+  "time": {
+    "justNow": "હમણાં જ",
+    "minutes": "{count} મિ",
+    "hours": "{count} ક",
+    "yesterday": "ગઈકાલે",
+    "days": "{count} દિવસ"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "ઑર્ડર અપડેટ્સ",
+        "description": "કન્ફર્મ, શિપ, ડિલિવરી માટે રવાના, ડિલિવર"
+      },
+      "account": {
+        "name": "એકાઉન્ટ",
+        "description": "ચુકવણી, રિફંડ અને એકાઉન્ટ ચેતવણીઓ"
+      },
+      "offers": {
+        "name": "ઑફર્સ",
+        "description": "ડીલ્સ અને કૂપન"
+      },
+      "price_alerts": {
+        "name": "કિંમત ચેતવણીઓ",
+        "description": "કિંમત ઘટાડો અને ફરી સ્ટોકમાં"
+      }
+    }
+  },
+  "home": {
+    "fromPrice": "{price} થી શરૂ",
+    "mrpPrice": "MRP {price}",
+    "percentOff": "{percent}% છૂટ",
+    "readMore": "વધુ વાંચો",
+    "seeAll": "બધું જુઓ",
+    "seeAllIn": "{name} માં બધું જુઓ",
+    "viewAllIn": "{name} માં બધું જુઓ",
+    "products": "પ્રોડક્ટ",
+    "browseProducts": "પ્રોડક્ટ જુઓ",
+    "learnMore": "વધુ જાણો",
+    "shopTitle": "{title} ખરીદો",
+    "about": {
+      "eyebrow": "અમારા વિશે",
+      "title": "તમારો ભરોસાપાત્ર હાર્ડવેર ભાગીદાર",
+      "body": "અમે પ્રોડક્ટની વિશાળ શ્રેણી સાથે નિષ્ણાત સેવા આપીએ છીએ, જેથી તમારું કામ અવિરત અને કાર્યક્ષમ ચાલતું રહે.",
+      "teamImage": "{store} ટીમ"
+    },
+    "benefits": {
+      "gst": {
+        "title": "GST સાથે 18% સુધી બચાવો",
+        "sub": "માન્ય GSTIN ઇન્વૉઇસ સાથે દરેક ખરીદી પર ઇનપુટ ટૅક્સ ક્રેડિટ મેળવો"
+      },
+      "bulk": {
+        "title": "બલ્ક ઑર્ડર પર છૂટ",
+        "sub": "મોટા જથ્થામાં ઑર્ડર કરતા બિઝનેસ માટે ખાસ ભાવ — ક્વોટ માટે અમારો સંપર્ક કરો"
+      },
+      "manager": {
+        "title": "સમર્પિત એકાઉન્ટ મેનેજર",
+        "sub": "નોંધાયેલા બિઝનેસને પ્રાથમિકતા સાથે સહાય અને અંગત એકાઉન્ટ મેનેજર મળે છે"
+      }
+    },
+    "blog": {
+      "eyebrow": "ગાઇડ",
+      "title": "ટિપ્સ અને રીતો"
+    },
+    "brands": {
+      "items": "{count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}",
+      "itemLabel": "{name}, {count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}"
+    },
+    "businessCta": {
+      "eyebrow": "બિઝનેસ માટે",
+      "title": "બિઝનેસ માટે ખરીદો છો?",
+      "subtitle": "બલ્ક છૂટ, GSTIN ઇન્વૉઇસિંગ અને સમર્પિત એકાઉન્ટ મેનેજર. ભારતભરના 500+ બિઝનેસનો ભરોસો.",
+      "cta": "હમણાં નોંધણી કરો",
+      "tieredPricing": "જથ્થા પ્રમાણે બલ્ક ભાવ",
+      "gstInvoices": "GST મુજબનાં ઇન્વૉઇસ",
+      "rfqTurnaround": "24 કલાકમાં ક્વોટ"
+    },
+    "composed": {
+      "days": "દિવસ",
+      "hours": "કલાક",
+      "mins": "મિનિટ",
+      "secs": "સેકંડ",
+      "reviewBy": "{author}, {product} વિશે"
+    },
+    "deal": {
+      "eyebrow": "મર્યાદિત સમય",
+      "title": "આજની ડીલ",
+      "countdownEyebrow": "મર્યાદિત સમય",
+      "countdownTitle": "ડીલ જલ્દી પૂરી થશે",
+      "countdownCta": "ડીલ મેળવો",
+      "endsIn": "ઑફર પૂરી થવામાં",
+      "endsInDays": "ઑફર {days, plural, one {{days} દિવસ} other {{days} દિવસ}} {hours, plural, one {{hours} કલાક} other {{hours} કલાક}} {minutes, plural, one {{minutes} મિનિટ} other {{minutes} મિનિટ}} પછી પૂરી થશે",
+      "endsInHours": "ઑફર {hours, plural, one {{hours} કલાક} other {{hours} કલાક}} {minutes, plural, one {{minutes} મિનિટ} other {{minutes} મિનિટ}} પછી પૂરી થશે",
+      "days": "દિવસ",
+      "hrs": "કલાક",
+      "min": "મિનિટ",
+      "sec": "સેકંડ"
+    },
+    "featured": {
+      "eyebrow": "તમારા માટે પસંદ કરેલું",
+      "title": "તમારા માટે ખાસ"
+    },
+    "hero": {
+      "shopNow": "હમણાં ખરીદો",
+      "slideOf": "સ્લાઇડ {index}/{count}",
+      "nextSlide": "આગલી સ્લાઇડ",
+      "previousSlide": "પાછલી સ્લાઇડ",
+      "badges": {
+        "newArrivals": "નવું આવ્યું",
+        "topPicks": "ટોચની પસંદગી",
+        "bestSellers": "બેસ્ટ સેલર",
+        "trustedQuality": "ભરોસાપાત્ર ગુણવત્તા",
+        "inStock": "સ્ટૉકમાં",
+        "precisionParts": "ચોકસાઈવાળા પાર્ટ્સ",
+        "heavyDuty": "હેવી ડ્યુટી",
+        "staySafe": "સુરક્ષિત રહો"
+      },
+      "subtitles": {
+        "fasteners": "બોલ્ટ, નટ, સ્ક્રૂ અને ઘણું બધું — ઔદ્યોગિક વપરાશ માટે ચોકસાઈથી બનાવેલાં",
+        "powerTransmission": "V-બેલ્ટ, ટાઇમિંગ બેલ્ટ, બેરિંગ અને ટ્રાન્સમિશન પાર્ટ્સ",
+        "toolsEquipment": "દરેક કામ માટે ડ્રિલ બિટ, કટિંગ ટૂલ અને એક્સેસરીઝ",
+        "weldingSupplies": "દરેક જરૂરિયાત માટે વેલ્ડિંગ રૉડ, ઇલેક્ટ્રોડ અને એક્સેસરીઝ",
+        "electricalCables": "ઔદ્યોગિક કેબલ, વાયર અને ઇલેક્ટ્રિકલ એક્સેસરીઝ",
+        "industrialComponents": "ગિયર, ફ્લેન્જ, બેરિંગ અને મશીન કરેલા પાર્ટ્સ",
+        "materialHandling": "ચેઇન, હૂક, પુલી અને ઊંચકવાનાં સાધનો",
+        "abrasives": "ગ્રાઇન્ડિંગ વ્હીલ, કટિંગ ડિસ્ક અને એબ્રેસિવ પ્રોડક્ટ",
+        "lubricantsChemicals": "ઔદ્યોગિક લ્યુબ્રિકન્ટ, ગ્રીસ અને ખાસ કેમિકલ",
+        "safetyEquipment": "PPE, હેલ્મેટ, ગ્લવ્ઝ અને કાર્યસ્થળની સુરક્ષાનો સામાન"
+      }
+    },
+    "offers": {
+      "goTo": "ઑફર {index} પર જાઓ"
+    },
+    "spotlight": {
+      "eyebrow": "સ્પૉટલાઇટ",
+      "cta": "હમણાં ખરીદો",
+      "chooseOptions": "{name} માટે વિકલ્પો પસંદ કરો",
+      "quickAdd": "{name} ઝડપથી કાર્ટમાં ઉમેરો"
+    },
+    "slides": {
+      "chooseOptions": "વિકલ્પો પસંદ કરો",
+      "quickAdd": "ઝડપથી કાર્ટમાં ઉમેરો"
+    },
+    "recent": {
+      "title": "તાજેતરમાં જોયેલું",
+      "viewDetails": "પૂરી વિગતો જુઓ",
+      "longPressHint": "ઝડપી ઝલક માટે દબાવી રાખો",
+      "inclTaxes": "બધા ટૅક્સ સહિત"
+    },
+    "social": {
+      "eyebrow": "અમારી સાથે રહો",
+      "title": "સોશિયલ મીડિયા પર અમને જુઓ",
+      "follow": "અમને ફૉલો કરો",
+      "openPost": "પોસ્ટ ખોલો"
+    },
+    "testimonials": {
+      "eyebrow": "ગ્રાહકોના રિવ્યૂ",
+      "title": "અમારા ગ્રાહકો શું કહે છે",
+      "rating": "5 માંથી {rating} રેટિંગ",
+      "verified": "વેરિફાઇડ ખરીદી"
+    },
+    "trust": {
+      "freeDelivery": "{amount} થી વધુ પર ફ્રી ડિલિવરી",
+      "gstInvoice": "દરેક ઑર્ડર પર GST ઇન્વૉઇસ",
+      "inStock": "10,000+ પ્રોડક્ટ સ્ટૉકમાં",
+      "cod": "કૅશ ઑન ડિલિવરી ઉપલબ્ધ"
+    },
+    "valueStats": {
+      "eyebrow": "આંકડામાં",
+      "title": "અમારા ગ્રાહકોનો ભરોસો"
+    },
+    "whyUs": {
+      "eyebrow": "અમે જ શા માટે",
+      "title": "ઉદ્યોગ માટે બનેલું",
+      "delivery": {
+        "title": "ઝડપી ડિલિવરી",
+        "desc": "ભારતભરમાં તમારા ઘરઆંગણે ઝડપી રવાનગી અને ભરોસાપાત્ર ડિલિવરી."
+      },
+      "range": {
+        "title": "વિશાળ શ્રેણી",
+        "desc": "ફાસ્ટનર, પાવર ટૂલ, ઇલેક્ટ્રિકલ, વેલ્ડિંગ અને સેંકડો ઔદ્યોગિક શ્રેણીઓ."
+      },
+      "support": {
+        "title": "24/7 સહાય",
+        "desc": "યોગ્ય પ્રોડક્ટ ઝડપથી શોધવામાં મદદ માટે નિષ્ણાત ટીમ હંમેશાં હાજર."
+      }
+    }
+  },
+  "nav": {
+    "homeLink": "{name}, હોમ",
+    "logo": "{name} લોગો",
+    "assistant": "આસિસ્ટન્ટને પૂછો",
+    "tabs": {
+      "home": "હોમ",
+      "products": "બધી પ્રોડક્ટ",
+      "cart": "કાર્ટ",
+      "wishlist": "વિશલિસ્ટ",
+      "account": "એકાઉન્ટ"
+    },
+    "search": {
+      "placeholder": "પ્રોડક્ટ, બ્રાન્ડ, શ્રેણીઓ શોધો...",
+      "searching": "શોધી રહ્યાં છીએ",
+      "close": "શોધ બંધ કરો",
+      "clearText": "લખાણ સાફ કરો",
+      "recent": "તાજેતરની શોધ",
+      "clearRecent": "તાજેતરની શોધ સાફ કરો",
+      "searchFor": "{query} શોધો",
+      "categories": "શ્રેણીઓ",
+      "brands": "બ્રાન્ડ",
+      "products": "પ્રોડક્ટ",
+      "categoryLabel": "શ્રેણી, {name}",
+      "brandLabel": "બ્રાન્ડ, {name}",
+      "productFromLabel": "{name}, {price} થી શરૂ",
+      "seeAll": "\"{query}\" માટેનાં બધાં પરિણામો જુઓ",
+      "noResults": "\"{query}\" માટે કોઈ પરિણામ નથી",
+      "tryDifferent": "બીજો કોઈ શબ્દ અજમાવો"
+    }
+  },
+  "menu": {
+    "open": "મેનૂ ખોલો",
+    "openWithCounts": "મેનૂ ખોલો, કાર્ટમાં {cart}, ન વાંચેલાં {unread}",
+    "close": "મેનૂ બંધ કરો",
+    "theme": {
+      "system": "સિસ્ટમ",
+      "light": "લાઇટ",
+      "dark": "ડાર્ક",
+      "systemLabel": "સિસ્ટમ થીમ",
+      "lightLabel": "લાઇટ થીમ",
+      "darkLabel": "ડાર્ક થીમ"
+    },
+    "myAccount": "મારું એકાઉન્ટ",
+    "myOrders": "મારા ઑર્ડર",
+    "notifications": "નોટિફિકેશન",
+    "notificationSettings": "નોટિફિકેશન સેટિંગ",
+    "signIn": "સાઇન ઇન",
+    "createAccount": "એકાઉન્ટ બનાવો",
+    "businessSignIn": "બિઝનેસ સાઇન ઇન",
+    "business": "બિઝનેસ",
+    "myQuotes": "મારા ક્વોટ",
+    "newQuote": "નવો ક્વોટ",
+    "company": "કંપની",
+    "devices": "સાઇન ઇન કરેલાં ડિવાઇસ",
+    "shop": "ખરીદી",
+    "home": "હોમ",
+    "products": "પ્રોડક્ટ",
+    "categories": "શ્રેણીઓ",
+    "brands": "બ્રાન્ડ",
+    "compare": "સરખાવો",
+    "cartAndWishlist": "કાર્ટ અને વિશલિસ્ટ",
+    "cart": "કાર્ટ",
+    "wishlist": "વિશલિસ્ટ",
+    "help": "મદદ અને માહિતી",
+    "about": "અમારા વિશે",
+    "contact": "સંપર્ક કરો",
+    "support": "સહાય",
+    "returnPolicy": "રિટર્ન પૉલિસી",
+    "legal": "કાનૂની માહિતી",
+    "signOut": "સાઇન આઉટ"
+  },
+  "inbox": {
+    "title": "નોટિફિકેશન",
+    "unreadLabel": "ન વાંચેલું. {text}",
+    "markAllRead": "બધું વાંચેલું કરો",
+    "markFailed": "વાંચેલું તરીકે માર્ક કરી શકાયું નહીં",
+    "signInTitle": "તમારાં નોટિફિકેશન જોવા સાઇન ઇન કરો",
+    "signInMessage": "ઑર્ડર અપડેટ, એકાઉન્ટ અલર્ટ અને ઑફર અહીં દેખાય છે.",
+    "signIn": "સાઇન ઇન",
+    "emptyTitle": "હજી કોઈ નોટિફિકેશન નથી",
+    "emptyMessage": "ઑર્ડર અપડેટ, એકાઉન્ટ અલર્ટ અને ઑફર અહીં દેખાશે."
+  },
+  "pushPrompt": {
+    "reasons": {
+      "welcome": {
+        "title": "માહિતગાર રહો",
+        "subtitle": "ઑર્ડર અપડેટ, ઑફર અને ભાવ ઘટાડો તરત મેળવો. શું મેળવવું તે તમે નક્કી કરો."
+      },
+      "order": {
+        "title": "ડિલિવરી અપડેટ મેળવો",
+        "subtitle": "તમારો ઑર્ડર રવાના થાય, ડિલિવરી માટે નીકળે અને પહોંચે ત્યારે અમે જણાવીશું."
+      },
+      "settings": {
+        "title": "નોટિફિકેશન ચાલુ કરો",
+        "subtitle": "ઑર્ડર અને એકાઉન્ટ અપડેટ તરત મેળવો. બીજું શું મેળવવું તે તમે નક્કી કરો."
+      },
+      "reminder": {
+        "title": "નોટિફિકેશન બંધ છે",
+        "subtitle": "ઑર્ડર, ડિલિવરી અને પેમેન્ટ અપડેટ ચૂકી ન જાઓ તે માટે તેને ચાલુ કરો."
+      }
+    },
+    "points": {
+      "delivery": "શિપિંગ અને ડિલિવરી અપડેટ",
+      "alerts": "પેમેન્ટ, રિફંડ અને એકાઉન્ટ અલર્ટ",
+      "choose": "શું મેળવવું તે નોટિફિકેશન સેટિંગમાં પસંદ કરો"
+    },
+    "on": "નોટિફિકેશન ચાલુ છે",
+    "failed": "નોટિફિકેશન ચાલુ કરી શકાયાં નહીં",
+    "blocked": "આ ઍપનાં નોટિફિકેશન બંધ છે. તેને Android સેટિંગમાં ચાલુ કરો.",
+    "openSettings": "સેટિંગ ખોલો",
+    "turnOn": "ચાલુ કરો",
+    "notNow": "હમણાં નહીં",
+    "categories": {
+      "orders": "કન્ફર્મેશન, રવાનગી, ડિલિવરી માટે નીકળવું, ડિલિવરી, રિફંડ અને રિટર્ન.",
+      "account": "પેમેન્ટ, સબ્સ્ક્રિપ્શન, ક્વોટ અને એકાઉન્ટ અલર્ટ.",
+      "offers": "ડીલ્સ, કૂપન અને નવું આવેલું.",
+      "price_alerts": "તમારી વિશલિસ્ટમાં ભાવ ઘટાડો અને ફરી સ્ટૉકમાં આવવાની જાણ."
+    }
+  },
+  "accountHome": {
+    "title": "એકાઉન્ટ",
+    "status": {
+      "pending": "બાકી",
+      "confirmed": "કન્ફર્મ થયો",
+      "processing": "પ્રક્રિયા ચાલુ છે",
+      "shipped": "રવાના થયો",
+      "out_for_delivery": "ડિલિવરી માટે નીકળ્યો",
+      "delivered": "ડિલિવર થયો",
+      "granted": "ઍક્સેસ મળ્યો",
+      "cancelled": "રદ થયો",
+      "cancel_requested": "રદ કરવાની વિનંતી",
+      "return_requested": "રિટર્નની વિનંતી",
+      "return_approved": "રિટર્ન મંજૂર",
+      "return_received": "રિટર્ન મળ્યું",
+      "return_rejected": "રિટર્ન નામંજૂર",
+      "returned": "પરત થયો"
+    },
+    "rows": {
+      "orders": "ટ્રૅક કરો, પરત કરો અથવા રિવ્યૂ આપો",
+      "transactions": "પેમેન્ટ અને રિફંડ",
+      "rewards": "પોઇન્ટ, ટિયર અને કૂપન",
+      "referrals": "મિત્રોને બોલાવો, પોઇન્ટ કમાઓ",
+      "quotes": "ક્વોટ માગો અને ટ્રૅક કરો",
+      "sessions": "તમારું બિઝનેસ એકાઉન્ટ ક્યાં સાઇન ઇન છે"
+    },
+    "company": {
+      "industry": "ઉદ્યોગ",
+      "address": "સરનામું",
+      "fallbackName": "તમારી કંપની",
+      "account": "બિઝનેસ એકાઉન્ટ",
+      "approved": "મંજૂર",
+      "change": "તમારી કંપનીની વિગતો બદલવા <link>સહાયનો સંપર્ક કરો</link>."
+    },
+    "signedOut": {
+      "title": "ફરી સ્વાગત છે",
+      "body": "તમારા {store} એકાઉન્ટમાં લૉગ ઇન કરો",
+      "signIn": "સાઇન ઇન",
+      "noAccount": "એકાઉન્ટ નથી? <link>નવું બનાવો</link>"
+    },
+    "version": "વર્ઝન {version}",
+    "profileHint": "નામ, ફોન અને જન્મ તારીખ",
+    "noAddress": "કોઈ ડિફૉલ્ટ સરનામું સાચવેલું નથી",
+    "signOut": "સાઇન આઉટ",
+    "totalOrders": "કુલ ઑર્ડર",
+    "totalSpent": "કુલ ખર્ચ",
+    "shopping": "ખરીદી",
+    "yourAccount": "તમારું એકાઉન્ટ",
+    "notifications": "નોટિફિકેશન",
+    "notificationsSubtitle": "ઑર્ડર અપડેટ, ઑફર અને અલર્ટ",
+    "recentOrders": "તાજેતરના ઑર્ડર",
+    "noOrders": "હજી કોઈ ઑર્ડર નથી",
+    "startShopping": "ખરીદી શરૂ કરો",
+    "moreItems": "{name} +{count} વધુ",
+    "recentSearches": "તાજેતરની શોધ",
+    "clearAll": "બધું સાફ કરો",
+    "signOutRow": "સાઇન આઉટ",
+    "deleteAccount": "એકાઉન્ટ કાઢી નાખો"
+  },
+  "stories": {
+    "eyebrow": "આજે તાજું",
+    "title": "સ્ટોરીઝ",
+    "ring": "{title} સ્ટોરી",
+    "ringNew": "{title} સ્ટોરી, નવી",
+    "position": "{title}, સ્ટોરી {index}/{count}",
+    "next": "આગલી સ્ટોરી",
+    "previous": "પાછલી સ્ટોરી",
+    "shop": "ખરીદો"
+  },
+  "storeSwitch": {
+    "label": "અહીં ખરીદી કરો",
+    "store": "સ્ટોર",
+    "business": "બિઝનેસ",
+    "regularStore": "સામાન્ય સ્ટોર",
+    "businessStore": "બિઝનેસ સ્ટોર"
+  },
+  "brands": {
+    "title": "બધી બ્રાન્ડ",
+    "subtitle": "બ્રાન્ડ પ્રમાણે પ્રોડક્ટ જુઓ",
+    "emptyTitle": "હજુ કોઈ બ્રાન્ડ નથી",
+    "emptyBody": "જલ્દી ફરી જુઓ!",
+    "notFoundTitle": "બ્રાન્ડ મળી નથી",
+    "notFoundBody": "આ બ્રાન્ડ અસ્તિત્વમાં નથી અથવા હવે ઉપલબ્ધ નથી.",
+    "noProductsBody": "અમે આ બ્રાન્ડની પ્રોડક્ટ ઉમેરી રહ્યા છીએ. જલ્દી ફરી જુઓ!",
+    "about": "{name} વિશે",
+    "warrantyService": "વૉરંટી અને સર્વિસ",
+    "founded": "સ્થાપના",
+    "headquarters": "મુખ્ય મથક",
+    "origin": "મૂળ દેશ",
+    "standardWarranty": "સ્ટાન્ડર્ડ વૉરંટી",
+    "servicePhone": "સર્વિસ ફોન",
+    "serviceEmail": "સર્વિસ ઇમેઇલ",
+    "support": "સહાય",
+    "openSupport": "સહાય પેજ ખોલો",
+    "catalogue": "કૅટલૉગ",
+    "downloadPdf": "PDF ડાઉનલોડ કરો",
+    "years": "{count, plural, one {{count} વર્ષ} other {{count} વર્ષ}}",
+    "months": "{count, plural, one {{count} મહિનો} other {{count} મહિના}}"
+  },
+  "catalog": {
+    "loadFailed": "લોડ થઈ શક્યું નહીં",
+    "retry": "ફરી પ્રયાસ",
+    "loadingMore": "વધુ લોડ થઈ રહ્યું છે...",
+    "loadMore": "વધુ લોડ કરો",
+    "footer": {
+      "products": "<b>{shown}</b> પ્રોડક્ટ બતાવી રહ્યા છીએ",
+      "productsOf": "<b>{total}</b>માંથી <b>{shown}</b> પ્રોડક્ટ બતાવી રહ્યા છીએ",
+      "noun": "<b>{shown}</b> {noun} બતાવી રહ્યા છીએ",
+      "nounOf": "<b>{total}</b>માંથી <b>{shown}</b> {noun} બતાવી રહ્યા છીએ"
+    },
+    "browseAll": "બધી પ્રોડક્ટ જુઓ",
+    "browseProducts": "પ્રોડક્ટ જુઓ",
+    "viewAllProducts": "બધી પ્રોડક્ટ જુઓ",
+    "allProducts": "બધી પ્રોડક્ટ",
+    "recentlyViewed": "તાજેતરમાં જોયેલી",
+    "otherGroup": "અન્ય",
+    "groupCount": "{count, plural, one {{count} પ્રોડક્ટ} other {{count} પ્રોડક્ટ}}",
+    "groupByCategory": "કેટેગરી પ્રમાણે",
+    "gridView": "ગ્રિડ વ્યૂ",
+    "tableView": "ટેબલ વ્યૂ",
+    "empty": {
+      "title": "કોઈ પ્રોડક્ટ મળી નથી",
+      "body": "તમારા ફિલ્ટર સાથે મેળ ખાતી કોઈ પ્રોડક્ટ મળી નથી. તમારી શોધ બદલી જુઓ."
+    },
+    "noProductsYet": "હજુ કોઈ પ્રોડક્ટ નથી",
+    "productCount": "{count, plural, one {{count} પ્રોડક્ટ} other {{count} પ્રોડક્ટ}}",
+    "nameAndCount": "{name}, {count, plural, one {{count} પ્રોડક્ટ} other {{count} પ્રોડક્ટ}}",
+    "productsHeading": "પ્રોડક્ટ ({count})",
+    "moreCount": "+{count} વધુ"
+  },
+  "categories": {
+    "title": "બધી કેટેગરી",
+    "subtitle": "અમારી બધી પ્રોડક્ટ કેટેગરી જુઓ",
+    "subcategoriesLabel": "પેટા-કેટેગરી:",
+    "subcategories": "પેટા-કેટેગરી",
+    "notFoundTitle": "કેટેગરી મળી નથી",
+    "notFoundBody": "આ કેટેગરી અસ્તિત્વમાં નથી અથવા હવે ઉપલબ્ધ નથી.",
+    "noProductsBody": "અમે આ કેટેગરીમાં પ્રોડક્ટ ઉમેરી રહ્યા છીએ. જલ્દી ફરી જુઓ!"
+  },
+  "compare": {
+    "title": "પ્રોડક્ટ સરખામણી",
+    "empty": "સરખામણી માટે કોઈ પ્રોડક્ટ નથી.",
+    "backToProducts": "← પ્રોડક્ટ પર પાછા",
+    "specs": {
+      "brand": "બ્રાન્ડ",
+      "category": "કેટેગરી",
+      "material": "મટીરિયલ",
+      "finish": "ફિનિશ",
+      "variantType": "વેરિઅન્ટ પ્રકાર",
+      "subVariant": "પેટા-વેરિઅન્ટ",
+      "condition": "સ્થિતિ",
+      "color": "રંગ",
+      "weight": "વજન",
+      "netWeight": "ચોખ્ખું વજન",
+      "volume": "કદમાપ",
+      "packageDims": "પેકેજ માપ",
+      "packageType": "પેકેજ પ્રકાર",
+      "origin": "મૂળ દેશ",
+      "warranty": "વૉરંટી",
+      "compliance": "અનુપાલન",
+      "safetyRating": "સલામતી રેટિંગ",
+      "certifications": "પ્રમાણપત્રો",
+      "hazards": "જોખમો",
+      "hsnCode": "HSN કોડ",
+      "barcode": "બારકોડ"
+    },
+    "hazards": {
+      "fragile": "નાજુક",
+      "hazardous": "જોખમી",
+      "flammable": "જ્વલનશીલ"
+    },
+    "months": "{count, plural, one {{count} મહિનો} other {{count} મહિના}}",
+    "monthsWithType": "{count, plural, one {{count} મહિનો ({type})} other {{count} મહિના ({type})}}",
+    "removeFromCompare": "{name} સરખામણીમાંથી દૂર કરો",
+    "compareNow": "હમણાં સરખાવો",
+    "compare": "સરખાવો",
+    "compareCount": "સરખાવો ({count})",
+    "findProduct": "પ્રોડક્ટ શોધો",
+    "sameCategory": "એ જ કેટેગરી",
+    "searching": "શોધ ચાલુ છે",
+    "noResults": "કોઈ પ્રોડક્ટ મળી નથી.",
+    "typeMore": "શોધવા માટે ઓછામાં ઓછા 2 અક્ષર લખો.",
+    "addProduct": "પ્રોડક્ટ ઉમેરો",
+    "searchToAdd": "ઉમેરવા માટે પ્રોડક્ટ શોધો…",
+    "change": "બદલો",
+    "searchProduct": "પ્રોડક્ટ શોધો…"
+  },
+  "filters": {
+    "title": "ફિલ્ટર",
+    "titleCount": "ફિલ્ટર ({count})",
+    "sort": "ક્રમ",
+    "sortBy": "આ ક્રમમાં",
+    "sortByColumn": "{column} પ્રમાણે ગોઠવો",
+    "apply": "લાગુ કરો",
+    "applyFilters": "ફિલ્ટર લાગુ કરો",
+    "clearAll": "બધું હટાવો",
+    "showLess": "ઓછું બતાવો",
+    "more": "+{count} વધુ",
+    "priceRange": "કિંમત શ્રેણી",
+    "priceUnder": "{price}થી ઓછી",
+    "min": "ન્યૂનતમ",
+    "max": "મહત્તમ",
+    "minPrice": "ન્યૂનતમ કિંમત",
+    "maxPrice": "મહત્તમ કિંમત",
+    "availability": "ઉપલબ્ધતા",
+    "inStockOnly": "ફક્ત સ્ટોકમાં ({count})",
+    "onSale": "સેલમાં ({count})",
+    "offers": "ઑફર",
+    "rating": "રેટિંગ",
+    "starsAndAbove": "{stars} અને વધુ",
+    "color": "રંગ",
+    "grade": "ગ્રેડ",
+    "material": "મટીરિયલ",
+    "finish": "ફિનિશ",
+    "compliance": "અનુપાલન ધોરણ",
+    "origin": "મૂળ દેશ",
+    "variantType": "વેરિઅન્ટ પ્રકાર",
+    "specifications": "સ્પેસિફિકેશન",
+    "categories": "કેટેગરી",
+    "allCategories": "બધી કેટેગરી",
+    "showSubcategories": "{name}ની પેટા-કેટેગરી બતાવો",
+    "hideSubcategories": "{name}ની પેટા-કેટેગરી છુપાવો",
+    "brands": "બ્રાન્ડ",
+    "allBrands": "બધી બ્રાન્ડ",
+    "sorts": {
+      "featured": "ફીચર્ડ",
+      "newest": "નવી પહેલા",
+      "priceAsc": "કિંમત: ઓછીથી વધુ",
+      "priceDesc": "કિંમત: વધુથી ઓછી",
+      "nameAsc": "નામ: A થી Z"
+    },
+    "columns": {
+      "name": "પ્રોડક્ટ",
+      "price": "કિંમત",
+      "discount": "છૂટ",
+      "stock": "સ્ટોક"
+    }
+  },
+  "productCard": {
+    "inStock": "સ્ટોકમાં",
+    "outOfStock": "સ્ટોકમાં નથી",
+    "lowStock": "ઓછો સ્ટોક",
+    "spokenInStock": "સ્ટોકમાં",
+    "spokenOutOfStock": "સ્ટોકમાં નથી",
+    "fromPrice": "{price}થી શરૂ",
+    "percentOff": "{percent}% છૂટ",
+    "inclTaxes": "બધા ટેક્સ સહિત",
+    "addToWishlist": "વિશલિસ્ટમાં ઉમેરો",
+    "removeFromWishlist": "વિશલિસ્ટમાંથી દૂર કરો",
+    "digitalStock": "ડિજિટલ, તરત ઍક્સેસ",
+    "instantAccess": "તરત ઍક્સેસ",
+    "onSale": "સેલમાં",
+    "deliverByText": "{date} સુધીમાં ડિલિવરી",
+    "deliverBy": "<b>{date}</b> સુધીમાં ડિલિવરી",
+    "chooseOptions": "વિકલ્પો પસંદ કરો",
+    "quickAddToCart": "ઝડપથી કાર્ટમાં ઉમેરો",
+    "businessOffer": "બિઝનેસ ઑફર",
+    "sale": "સેલ",
+    "digital": "ડિજિટલ",
+    "brand": "બ્રાન્ડ: {name}",
+    "category": "કેટેગરી: {name}",
+    "viewDetails": "વિગતો જુઓ →"
+  },
+  "quickAdd": {
+    "chooseOptionsFor": "{name} માટે વિકલ્પો પસંદ કરો",
+    "quickAddName": "{name} ઝડપથી કાર્ટમાં ઉમેરો",
+    "viewProduct": "પ્રોડક્ટ જુઓ",
+    "loadError": "હમણાં વિકલ્પો લોડ થઈ શક્યા નહીં.",
+    "shareMessage": "{name} જુઓ\n{url}",
+    "viewName": "{name} જુઓ",
+    "share": "શેર કરો",
+    "notifyMe": "પાછું આવે ત્યારે જણાવો",
+    "inVault": "પહેલેથી તમારા વૉલ્ટમાં છે",
+    "buyNow": "હમણાં ખરીદો · {price}",
+    "pleaseWait": "કૃપા કરી રાહ જુઓ…",
+    "maxInCart": "કાર્ટમાં મહત્તમ જથ્થો છે",
+    "addItem": "આઇટમ ઉમેરો · {price}",
+    "adding": "ઉમેરાઈ રહ્યું છે…",
+    "buyBy": "ખરીદીની રીત",
+    "select": "{option} પસંદ કરો",
+    "subVariant": "પેટા-વેરિઅન્ટ",
+    "quantity": "જથ્થો",
+    "fullDetails": "સંપૂર્ણ વિગતો જુઓ"
+  },
+  "ui": {
+    "loading": "લોડ થઈ રહ્યું છે",
+    "seeAll": "બધું જુઓ",
+    "ok": "ઓકે",
+    "verificationCode": "ચકાસણી કોડ",
+    "mobilePlaceholder": "10 અંકનો મોબાઇલ નંબર",
+    "select": {
+      "placeholder": "પસંદ કરો",
+      "notSet": "{label}: સેટ કરેલ નથી"
+    },
+    "errorState": {
+      "title": "આ લોડ કરી શકાયું નહીં",
+      "message": "તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
+    },
+    "pager": {
+      "next": "આગલી સ્લાઇડ",
+      "previous": "પાછલી સ્લાઇડ",
+      "position": "{count}માંથી સ્લાઇડ {number}",
+      "goTo": "સ્લાઇડ {number} પર જાઓ"
+    },
+    "stepper": {
+      "quantity": "જથ્થો",
+      "quantityFor": "{name}નો જથ્થો",
+      "decrease": "જથ્થો ઘટાડો",
+      "decreaseFor": "{name}નો જથ્થો ઘટાડો",
+      "increase": "જથ્થો વધારો",
+      "increaseFor": "{name}નો જથ્થો વધારો",
+      "edit": "જથ્થો બદલો"
+    },
+    "datePicker": {
+      "fieldNotSet": "{title}, સેટ કરેલ નથી",
+      "opensCalendar": "કેલેન્ડર ખૂલે છે",
+      "pickYear": "વર્ષ પસંદ કરો",
+      "pickMonth": "મહિનો પસંદ કરો",
+      "pickDay": "દિવસ પસંદ કરો",
+      "previousMonth": "પાછલો મહિનો",
+      "nextMonth": "આગલો મહિનો",
+      "weekdays": {
+        "su": "રવિ",
+        "mo": "સોમ",
+        "tu": "મંગળ",
+        "we": "બુધ",
+        "th": "ગુરુ",
+        "fr": "શુક્ર",
+        "sa": "શનિ"
+      }
+    },
+    "updatePrompt": {
+      "store": {
+        "title": "નવું વર્ઝન ઉપલબ્ધ છે",
+        "body": "નવા સુધારા અને ફીચર્સ માટે અપડેટ કરો."
+      },
+      "required": {
+        "title": "કૃપા કરીને ઍપ અપડેટ કરો",
+        "body": "આ વર્ઝન હવે સપોર્ટેડ નથી. ખરીદી ચાલુ રાખવા અપડેટ કરો."
+      },
+      "ota": {
+        "title": "અપડેટ તૈયાર છે",
+        "body": "અપડેટ પૂરું કરવા ઍપ રીસ્ટાર્ટ કરો. બસ એક ક્ષણ લાગશે."
+      },
+      "update": "અપડેટ",
+      "restart": "રીસ્ટાર્ટ",
+      "notNow": "હમણાં નહીં"
+    }
+  },
+  "wishlist": {
+    "title": "વિશલિસ્ટ",
+    "all": "બધું",
+    "backInStock": "ફરી સ્ટોકમાં",
+    "priceDropped": "કિંમત {percent}% ઘટી",
+    "removeItem": "{name} વિશલિસ્ટમાંથી દૂર કરો",
+    "was": "પહેલા <s>{price}</s>",
+    "buyNow": "હમણાં ખરીદો",
+    "addToCart": "કાર્ટમાં ઉમેરો",
+    "processing": "પ્રક્રિયા ચાલુ છે...",
+    "adding": "ઉમેરાઈ રહ્યું છે...",
+    "confirmTitle": "વિશલિસ્ટમાંથી દૂર કરવું છે?",
+    "confirmMessage": "શું તમે ખરેખર આ આઇટમ તમારી વિશલિસ્ટમાંથી દૂર કરવા માંગો છો?",
+    "removed": "આઇટમ વિશલિસ્ટમાંથી દૂર કરી",
+    "removeFailed": "આઇટમ દૂર કરી શકાઈ નહીં",
+    "checkoutFailed": "ચેકઆઉટ શરૂ થઈ શક્યું નહીં",
+    "movedToCart": "કાર્ટમાં ખસેડ્યું",
+    "addedToCart": "આઇટમ કાર્ટમાં ઉમેરાઈ!",
+    "addFailed": "કાર્ટમાં ઉમેરી શકાયું નહીં",
+    "signInTitle": "તમારી વિશલિસ્ટ જોવા સાઇન ઇન કરો",
+    "hint": "કોઈ પણ પ્રોડક્ટના હાર્ટ પર ટૅપ કરીને તેને અહીં સાચવો.",
+    "signIn": "સાઇન ઇન",
+    "emptyTitle": "હજુ કોઈ સાચવેલી આઇટમ નથી",
+    "browse": "પ્રોડક્ટ જુઓ",
+    "toggleRemoved": "વિશલિસ્ટમાંથી દૂર કર્યું",
+    "toggleAdded": "વિશલિસ્ટમાં ઉમેર્યું",
+    "updateFailed": "વિશલિસ્ટ અપડેટ થઈ શકી નહીં"
+  },
+  "product": {
+    "notFound": "પ્રોડક્ટ મળી નથી",
+    "browse": "પ્રોડક્ટ્સ જુઓ",
+    "shareMessage": "{name} જુઓ\n{url}",
+    "share": "પ્રોડક્ટ શેર કરો",
+    "wishlist": {
+      "add": "વિશલિસ્ટમાં ઉમેરો",
+      "remove": "વિશલિસ્ટમાંથી કાઢો"
+    },
+    "lowStock": "થોડા જ બાકી છે — જલ્દી ઓર્ડર કરો",
+    "notify": {
+      "submitted": "સ્ટોક પાછો આવશે ત્યારે અમે તમને ઇમેઇલ કરીશું.",
+      "placeholder": "તમારો ઇમેઇલ લખો",
+      "emailLabel": "સ્ટોક પાછો આવવાની જાણ માટે ઇમેઇલ",
+      "button": "મને જણાવો",
+      "failed": "સેવ થઈ શક્યું નહીં. ફરી પ્રયાસ કરો."
+    },
+    "description": "પ્રોડક્ટનું વર્ણન",
+    "related": "સંબંધિત પ્રોડક્ટ્સ",
+    "checkout": {
+      "failed": "ચેકઆઉટ શરૂ થઈ શક્યું નહીં",
+      "unreachable": "સર્વર સુધી પહોંચી શકાયું નહીં. કૃપા કરી ફરી પ્રયાસ કરો."
+    },
+    "cart": {
+      "add": "કાર્ટમાં ઉમેરો",
+      "adding": "ઉમેરી રહ્યા છીએ...",
+      "view": "કાર્ટ જુઓ",
+      "added": "આઇટમ કાર્ટમાં ઉમેરાઈ!",
+      "addFailed": "કાર્ટમાં ઉમેરી શકાયું નહીં",
+      "maxInCart": "મહત્તમ જથ્થો પહેલેથી કાર્ટમાં છે",
+      "maxInCartLimit": "મહત્તમ જથ્થો પહેલેથી કાર્ટમાં છે (મહત્તમ {max})",
+      "addUpTo": "તમે હજી {left} ઉમેરી શકો છો — {inCart} પહેલેથી તમારા કાર્ટમાં છે (મહત્તમ {max})",
+      "alreadyInCart": "{quantity} પહેલેથી કાર્ટમાં છે",
+      "alreadyInCartUnit": "{quantity} {unit} પહેલેથી કાર્ટમાં છે"
+    },
+    "buyNow": "હમણાં ખરીદો",
+    "processing": "પ્રક્રિયા ચાલુ છે...",
+    "requestQuote": "ક્વોટ માંગો",
+    "openVault": "વૉલ્ટમાં ખોલો",
+    "comingSoon": "ટૂંક સમયમાં — {date} થી ઉપલબ્ધ",
+    "discontinued": "આ પ્રોડક્ટ બંધ કરવામાં આવી છે",
+    "variant": {
+      "fallback": "વેરિઅન્ટ",
+      "buyBy": "ખરીદીની રીત",
+      "select": "{type} પસંદ કરો",
+      "selectDefault": "વેરિઅન્ટ પસંદ કરો",
+      "selectSub": "સબ-વેરિઅન્ટ પસંદ કરો",
+      "selectWeight": "વજન પસંદ કરો",
+      "selectLength": "લંબાઈ પસંદ કરો",
+      "pleaseSelect": "કૃપા કરી {type} પસંદ કરો",
+      "pleaseSelectSub": "કૃપા કરી સબ-વેરિઅન્ટ પસંદ કરો",
+      "showFewer": "ઓછા બતાવો",
+      "showAll": "બધા {count} વિકલ્પો બતાવો",
+      "chooseOptions": "વિકલ્પો પસંદ કરો",
+      "chooseAbove": "ઉપર વિકલ્પો પસંદ કરો"
+    },
+    "mode": {
+      "unit": "નંગ દીઠ",
+      "weight": "વજન",
+      "length": "લંબાઈ"
+    },
+    "price": {
+      "total": "કુલ ({quantity} {unit}):",
+      "businessOff": "બિઝનેસ {percent}% વધારાની છૂટ",
+      "off": "{percent}% છૂટ",
+      "youSave": "તમારી બચત ₹{amount}",
+      "inclTaxes": "બધા કર સહિત",
+      "inclTaxesGst": "બધા કર સહિત ({rate}% GST)",
+      "inclTaxesShort": "બધા કર સહિત",
+      "from": "₹{price} થી શરૂ"
+    },
+    "quantity": {
+      "label": "જથ્થો",
+      "labelUnit": "જથ્થો ({unit})",
+      "min": "ન્યૂનતમ: {value}",
+      "max": "મહત્તમ: {value}",
+      "step": "ગાળો: {value}",
+      "short": "જથ્થો {quantity}"
+    },
+    "stock": {
+      "in": "સ્ટોકમાં છે",
+      "out": "સ્ટોકમાં નથી",
+      "outShort": "સ્ટોકમાં નથી",
+      "unavailable": "હાલ ઉપલબ્ધ નથી"
+    },
+    "sticky": {
+      "quickBuy": "ઝડપી ખરીદી",
+      "quickAdd": "ઝડપથી કાર્ટમાં ઉમેરો"
+    },
+    "gallery": {
+      "slide": "{name}, {total} માંથી ઇમેજ {number}",
+      "show": "{total} માંથી ઇમેજ {number} બતાવો",
+      "opens": "ફુલ સ્ક્રીન ખોલે છે",
+      "closes": "ફુલ સ્ક્રીન વ્યૂ બંધ કરે છે",
+      "previous": "પાછલી ઇમેજ",
+      "next": "આગલી ઇમેજ",
+      "sale": "સેલ"
+    },
+    "offers": {
+      "title": "Razorpay દ્વારા બેંક ઑફર્સ",
+      "terms": "{title}. બેંક ઑફરની શરતો",
+      "next": "આગલી ઑફર",
+      "number": "ઑફર {number}"
+    },
+    "warning": {
+      "flammable": "જ્વલનશીલ",
+      "hazardous": "જોખમી",
+      "fragile": "નાજુક"
+    },
+    "compare": {
+      "title": "સમાન પ્રોડક્ટ્સની સરખામણી",
+      "full": "પૂરી સરખામણી",
+      "viewFull": "પૂરી સરખામણી જુઓ",
+      "now": "સરખામણી કરો",
+      "remove": "{name} કાઢો",
+      "viewing": "જોઈ રહ્યા છો",
+      "change": "બદલો",
+      "changeName": "{name} બદલો",
+      "with": "આની સાથે સરખાવો",
+      "row": {
+        "brand": "બ્રાન્ડ",
+        "material": "મટિરિયલ",
+        "finish": "ફિનિશ",
+        "variant": "વેરિઅન્ટ",
+        "condition": "સ્થિતિ",
+        "color": "રંગ",
+        "weight": "વજન",
+        "netWeight": "ચોખ્ખું વજન",
+        "volume": "કદ",
+        "origin": "મૂળ દેશ",
+        "warranty": "વૉરંટી",
+        "compliance": "અનુપાલન",
+        "safetyRating": "સલામતી રેટિંગ",
+        "certifications": "પ્રમાણપત્રો",
+        "hazards": "જોખમો",
+        "hsnCode": "HSN કોડ",
+        "gst": "GST"
+      },
+      "condition": {
+        "new": "નવું",
+        "refurbished": "રિફર્બિશ્ડ",
+        "used": "વપરાયેલું",
+        "open_box": "ઓપન બૉક્સ"
+      },
+      "warrantyType": {
+        "manufacturer": "ઉત્પાદક",
+        "seller": "વિક્રેતા"
+      }
+    },
+    "bought": {
+      "title": "ઘણીવાર સાથે ખરીદાય છે",
+      "thisItem": "<strong>આ આઇટમ: </strong>{name}",
+      "notAdded": "{name}: ઉમેરી શકાયું નહીં",
+      "added": "{count, plural, one {આઇટમ કાર્ટમાં ઉમેરાઈ!} other {{count} આઇટમ કાર્ટમાં ઉમેરાઈ!}}",
+      "partial": "{total} માંથી {added} આઇટમ ઉમેરાઈ. {failure}",
+      "totalFor": "{count, plural, one {{count} આઇટમનો કુલ સરવાળો} other {{count} આઇટમનો કુલ સરવાળો}}",
+      "addSelected": "પસંદ કરેલી કાર્ટમાં ઉમેરો"
+    },
+    "alsoViewed": "ગ્રાહકોએ આ પણ જોયું",
+    "featured": {
+      "eyebrow": "તમારા માટે પસંદ કરેલ",
+      "title": "તમારા માટે ખાસ"
+    },
+    "recent": {
+      "title": "તાજેતરમાં જોયેલ",
+      "hint": "ઝડપી ઝલક માટે લાંબો સમય દબાવો",
+      "viewDetails": "પૂરી વિગત જુઓ"
+    },
+    "features": {
+      "title": "ખાસિયતો અને ઉપયોગ",
+      "key": "મુખ્ય ખાસિયતો",
+      "useCases": "ઉપયોગના દાખલા",
+      "whoUses": "કોણ વાપરે છે",
+      "application": "એપ્લિકેશન"
+    },
+    "info": {
+      "inTheBox": "બૉક્સમાં શું છે",
+      "legal": "કાનૂની માહિતી",
+      "howToUse": "કેવી રીતે વાપરવું",
+      "care": "સંભાળ",
+      "safety": "સલામતી ચેતવણી",
+      "manufacturer": "ઉત્પાદક",
+      "packer": "પેકર",
+      "importer": "આયાતકાર",
+      "netQuantity": "ચોખ્ખો જથ્થો",
+      "mfgDate": "ઉત્પાદનનો મહિનો અને વર્ષ",
+      "bestBefore": "બેસ્ટ બિફોર",
+      "origin": "મૂળ દેશ",
+      "consumerCare": "ગ્રાહક સેવા"
+    },
+    "media": {
+      "model": "3D મૉડલ",
+      "spin": "360° વ્યૂ",
+      "audio": "ઑડિયો",
+      "video": "વીડિયો",
+      "more": "વીડિયો, 3D અને વધુ",
+      "showMore": "વધુ બતાવો",
+      "documents": "દસ્તાવેજો અને ડાઉનલોડ",
+      "document": "દસ્તાવેજ",
+      "faqs": "વારંવાર પૂછાતા પ્રશ્નો"
+    }
+  },
+  "reviews": {
+    "eyebrow": "ખરીદદારો શું કહે છે",
+    "title": "ગ્રાહક રિવ્યૂ",
+    "sort": {
+      "title": "રિવ્યૂ ક્રમમાં ગોઠવો",
+      "recent": "સૌથી નવા",
+      "highest": "સૌથી વધુ રેટિંગ",
+      "lowest": "સૌથી ઓછું રેટિંગ"
+    },
+    "rated": "5 માંથી {rating} રેટિંગ",
+    "summaryLabel": "{count, plural, one {{count} રિવ્યૂ} other {{count} રિવ્યૂ}} પરથી 5 માંથી {rating} રેટિંગ. રિવ્યૂ પર જાઓ",
+    "count": "{count, plural, one {{count} રિવ્યૂ} other {{count} રિવ્યૂ}}",
+    "barLabel": "{star} સ્ટાર, {count, plural, one {{count} રિવ્યૂ} other {{count} રિવ્યૂ}}",
+    "write": "રિવ્યૂ લખો",
+    "loginToWrite": "રિવ્યૂ લખવા કૃપા કરી લોગિન કરો",
+    "empty": {
+      "title": "હજી કોઈ રિવ્યૂ નથી",
+      "message": "આ પ્રોડક્ટનો તમારો અનુભવ સૌથી પહેલાં જણાવો."
+    },
+    "noRatings": {
+      "title": "હજી કોઈ રેટિંગ નથી",
+      "message": "સૌથી પહેલાં રેટિંગ આપો"
+    },
+    "clearFilter": "ફિલ્ટર હટાવો",
+    "showing": "{stars, plural, one {{stars} સ્ટાર} other {{stars} સ્ટાર}} વાળા {count, plural, one {{count} રિવ્યૂ બતાવાય છે} other {{count} રિવ્યૂ બતાવાય છે}}",
+    "noneWithStars": "{stars}-સ્ટાર વાળો કોઈ રિવ્યૂ નથી",
+    "showMore": "વધુ રિવ્યૂ બતાવો ({count} બાકી)",
+    "verified": "ચકાસાયેલ",
+    "editYours": "તમારો રિવ્યૂ બદલો",
+    "readMore": "વધુ વાંચો",
+    "photoNumber": "રિવ્યૂ ફોટો {number}",
+    "photo": "રિવ્યૂ ફોટો",
+    "closePhoto": "ફોટો બંધ કરે છે",
+    "untitled": "રિવ્યૂ"
+  },
+  "delivery": {
+    "deliverBy": "<strong>{date}</strong> સુધીમાં ડિલિવરી",
+    "change": "બદલો",
+    "deliverTo": "ડિલિવરીનું સરનામું",
+    "free": {
+      "label": "મફત ડિલિવરી",
+      "sub": "₹{amount} થી ઉપરના ઓર્ડર પર",
+      "detail": "₹{amount} થી ઉપરના બધા ઓર્ડર પર મફત ડિલિવરી. તેથી ઓછી રકમ પર સામાન્ય શિપિંગ ચાર્જ લાગે છે.",
+      "days": "3–7 કામકાજના દિવસોમાં ડિલિવરી",
+      "sameDay": "બપોરે 2 પહેલાંના ઓર્ડર તે જ દિવસે મોકલાય છે",
+      "tracking": "મોકલ્યા પછી {channels} દ્વારા ટ્રેકિંગ લિંક મળે છે",
+      "coverage": "દૂરના વિસ્તારો સહિત આખા ભારતમાં ડિલિવરી",
+      "link": "શિપિંગ પોલિસી વાંચો"
+    },
+    "returns": {
+      "label": "સરળ રિટર્ન",
+      "sub": "{days} દિવસની રિટર્ન પોલિસી",
+      "detail": "ડિલિવરીના {days} દિવસમાં ઝંઝટ વગર રિટર્ન.",
+      "raise": "ડિલિવરીના {days} દિવસમાં રિટર્નની વિનંતી કરો",
+      "unused": "વસ્તુ વપરાયા વગરની અને મૂળ પેકિંગમાં હોવી જોઈએ",
+      "refund": "પિકઅપ પછી 5–7 કામકાજના દિવસોમાં રિફંડ",
+      "pickup": "તમારા ઘરઆંગણેથી મફત પિકઅપ",
+      "link": "રિટર્ન અને રિફંડ પોલિસી વાંચો"
+    },
+    "noReturns": {
+      "label": "રિટર્ન નહીં",
+      "sub": "આ પ્રોડક્ટ પરત કરી શકાતી નથી",
+      "detail": "તેના પ્રકારને કારણે આ પ્રોડક્ટ પરત કરી શકાતી નથી.",
+      "review": "ઓર્ડર પહેલાં પ્રોડક્ટની વિગત ધ્યાનથી વાંચો",
+      "damaged": "તૂટેલી કે ખામીવાળી વસ્તુ — 48 કલાકમાં સપોર્ટનો સંપર્ક કરો",
+      "wrong": "ખોટી વસ્તુ મળી? અમે બદલી આપીશું",
+      "team": "અમારી ટીમ સોમ–શનિ, સવારે 9 થી સાંજે 6 સુધી ઉપલબ્ધ છે"
+    },
+    "replacement": {
+      "label": "મફત રિપ્લેસમેન્ટ",
+      "sub": "{days} દિવસની ગેરંટી",
+      "detail": "ખામીવાળી કે તૂટેલી પ્રોડક્ટ માટે {days} દિવસમાં મફત રિપ્લેસમેન્ટ.",
+      "request": "ડિલિવરીના {days} દિવસમાં રિપ્લેસમેન્ટ માંગો",
+      "applicable": "ઉત્પાદન ખામી અને ડિલિવરીમાં થયેલા નુકસાન પર લાગુ",
+      "photos": "વિનંતી કરતી વખતે ખામીના ફોટા અપલોડ કરો",
+      "dispatched": "મંજૂરીના 2–3 કામકાજના દિવસોમાં રિપ્લેસમેન્ટ મોકલાય છે"
+    },
+    "noReplacement": {
+      "label": "રિપ્લેસમેન્ટ નહીં",
+      "sub": "આ પ્રોડક્ટ બદલી શકાતી નથી",
+      "detail": "અમારી સામાન્ય પોલિસી હેઠળ આ પ્રોડક્ટ પર રિપ્લેસમેન્ટ નથી.",
+      "damaged": "ડિલિવરીમાં નુકસાન? 48 કલાકમાં ફોટા સાથે સપોર્ટનો સંપર્ક કરો",
+      "incorrect": "ખોટી મળેલી વસ્તુ કોઈ ખર્ચ વગર બદલાશે",
+      "warranty": "ઉત્પાદન ખામીઓ બ્રાન્ડ વૉરંટીમાં આવે છે",
+      "contact": "મદદ માટે {email} પર સંપર્ક કરો"
+    },
+    "genuine": {
+      "label": "100% અસલી",
+      "sub": "ચકાસાયેલ અસલી પ્રોડક્ટ્સ",
+      "detail": "દરેક પ્રોડક્ટ સીધી અધિકૃત વિતરકો કે ઉત્પાદકો પાસેથી લેવાય છે.",
+      "sourced": "સીધી અધિકૃત વિતરકો પાસેથી લીધેલ",
+      "noFakes": "નકલી કે ગ્રે-માર્કેટ માલ બિલકુલ નહીં",
+      "inspection": "દરેક વખતે મોકલતાં પહેલાં ગુણવત્તા તપાસ",
+      "warranty": "બધી અસલી પ્રોડક્ટ્સ પર બ્રાન્ડ વૉરંટી માન્ય",
+      "link": "વૉરંટી પોલિસી વાંચો"
+    },
+    "payment": {
+      "label": "સુરક્ષિત ચુકવણી",
+      "short": "સુરક્ષિત ચુકવણી",
+      "sub": "એન્ક્રિપ્ટેડ અને સુરક્ષિત ચેકઆઉટ",
+      "detail": "બધી ચુકવણી એન્ક્રિપ્ટેડ, PCI-DSS ધોરણવાળા ગેટવે પર થાય છે. તમારા કાર્ડ અને બેંકની વિગતો અમારા સર્વર પર ક્યારેય સંગ્રહાતી નથી.",
+      "ssl": "256-bit SSL એન્ક્રિપ્ટેડ ચેકઆઉટ",
+      "accepted": "UPI, કાર્ડ, નેટ બેંકિંગ અને વૉલેટ સ્વીકાર્ય",
+      "codAvailable": "પાત્ર ઓર્ડર પર કેશ ઑન ડિલિવરી ઉપલબ્ધ",
+      "prepaidOnly": "આ પ્રોડક્ટ માટે માત્ર પ્રીપેઇડ ઓર્ડર",
+      "confirmation": "તરત ચુકવણી પુષ્ટિ અને રસીદ",
+      "link": "ચુકવણીની શરતો વાંચો",
+      "cards": "કાર્ડ",
+      "netBanking": "નેટ બેંકિંગ",
+      "wallets": "વૉલેટ",
+      "cod": "કેશ ઑન ડિલિવરી"
+    },
+    "pincode": {
+      "title": "ડિલિવરી તપાસો",
+      "placeholder": "પિનકોડ લખો",
+      "label": "પિનકોડ",
+      "check": "તપાસો",
+      "checking": "તપાસી રહ્યા છીએ…",
+      "invalid": "6 અંકનો માન્ય પિનકોડ લખો",
+      "failed": "ડિલિવરી તપાસી શકાઈ નહીં. ફરી પ્રયાસ કરો."
+    }
+  },
+  "specs": {
+    "title": "સ્પેસિફિકેશન",
+    "handling": "હેન્ડલિંગ",
+    "flag": {
+      "fragile": "નાજુક",
+      "hazardous": "જોખમી",
+      "flammable": "જ્વલનશીલ",
+      "perishable": "નાશવંત"
+    },
+    "group": {
+      "keyDetails": "મુખ્ય વિગતો",
+      "technical": "ટેકનિકલ વિગતો",
+      "standards": "ધોરણો અને સલામતી",
+      "warranty": "વૉરંટી અને મૂળ દેશ",
+      "ordering": "ઓર્ડર અને રિટર્ન",
+      "codes": "પ્રોડક્ટ કોડ"
+    },
+    "label": {
+      "brand": "બ્રાન્ડ",
+      "modelNumber": "મૉડલ નંબર",
+      "series": "સિરીઝ",
+      "partNumber": "પાર્ટ નંબર",
+      "material": "મટિરિયલ",
+      "grade": "ગ્રેડ",
+      "finish": "ફિનિશ",
+      "color": "રંગ",
+      "size": "સાઇઝ",
+      "dimensions": "પરિમાણ",
+      "netWeight": "ચોખ્ખું વજન",
+      "volume": "કદ",
+      "license": "લાઇસન્સ",
+      "fileFormat": "ફાઇલ ફોર્મેટ",
+      "worksWith": "આની સાથે ચાલે છે",
+      "compliance": "અનુપાલન",
+      "certifications": "પ્રમાણપત્રો",
+      "safetyRating": "સલામતી રેટિંગ",
+      "warranty": "વૉરંટી",
+      "origin": "મૂળ દેશ",
+      "shelfLife": "શેલ્ફ લાઇફ",
+      "condition": "સ્થિતિ",
+      "suitableFor": "કોના માટે યોગ્ય",
+      "packSize": "પેક સાઇઝ",
+      "minimumOrder": "ન્યૂનતમ ઓર્ડર",
+      "leadTime": "તૈયારીનો સમય",
+      "returnWindow": "રિટર્ન અવધિ",
+      "replacementPolicy": "રિપ્લેસમેન્ટ પોલિસી",
+      "hsnCode": "HSN કોડ",
+      "gstRate": "GST દર"
+    },
+    "years": "{count, plural, one {{count} વર્ષ} other {{count} વર્ષ}}",
+    "months": "{count, plural, one {{count} મહિનો} other {{count} મહિના}}",
+    "days": "{count, plural, one {{count} દિવસ} other {{count} દિવસ}}",
+    "ageRange": "{min} થી {max} વર્ષ",
+    "ageFrom": "{min}+ વર્ષ",
+    "ageUpTo": "{max} વર્ષ સુધી",
+    "units": "{count} નંગ",
+    "condition": {
+      "refurbished": "રિફર્બિશ્ડ",
+      "used": "વપરાયેલું",
+      "open_box": "ઓપન બૉક્સ"
+    },
+    "gender": {
+      "male": "પુરુષ",
+      "female": "મહિલા"
+    },
+    "warrantyType": {
+      "manufacturer": "ઉત્પાદક",
+      "seller": "વિક્રેતા"
+    }
+  },
+  "cart": {
+    "line": {
+      "min": "ન્યૂનતમ: {value}",
+      "max": "મહત્તમ: {value}",
+      "step": "સ્ટેપ: {value}",
+      "unavailable": "ઉપલબ્ધ નથી",
+      "perPiece": "{price}/નંગ",
+      "businessPrice": "બિઝનેસ ભાવ",
+      "percentOff": "{percent}% છૂટ",
+      "digitalQty": "જથ્થો 1 · ડિજિટલ",
+      "saveForLater": "પછી માટે રાખો",
+      "saveForLaterA11y": "{name} પછી માટે રાખો",
+      "removeA11y": "{name} કાર્ટમાંથી દૂર કરો",
+      "moveToCart": "કાર્ટમાં ખસેડો",
+      "moveToCartA11y": "{name} કાર્ટમાં ખસેડો",
+      "subtotal": "<label>પેટા સરવાળો: </label><value>{amount}</value>"
+    },
+    "warnings": {
+      "flammable": "જ્વલનશીલ",
+      "hazardous": "જોખમી",
+      "fragile": "નાજુક"
+    },
+    "ai": {
+      "glance": "તમારો ઑર્ડર એક નજરે",
+      "summary": "AI સારાંશ",
+      "tag": "AI"
+    },
+    "upsell": {
+      "eyebrow": "ગ્રાહકોએ આ પણ ખરીદ્યું",
+      "title": "તમારા કાર્ટ સાથે વારંવાર ખરીદાતી વસ્તુઓ"
+    },
+    "featured": {
+      "eyebrow": "તમારા માટે પસંદ કરેલું",
+      "title": "તમારા માટે ખાસ"
+    },
+    "shipping": {
+      "unlocked": "તમને મફત ડિલિવરી મળી ગઈ છે",
+      "addMore": "મફત ડિલિવરી માટે વધુ <strong>{amount}</strong> ઉમેરો",
+      "rule": "{weight} kg થી ઓછા વજનના પાર્સલ માટે, {amount} કે તેથી વધુના ઑર્ડર પર મફત ડિલિવરી."
+    },
+    "title": "શોપિંગ કાર્ટ",
+    "signIn": "સાઇન ઇન કરો",
+    "empty": {
+      "title": "તમારું કાર્ટ ખાલી છે",
+      "message": "કાર્ટમાં વસ્તુઓ ઉમેરવા ખરીદી શરૂ કરો",
+      "action": "પ્રોડક્ટ જુઓ",
+      "moveOrBrowse": "નીચેથી કોઈ વસ્તુ ખસેડો અથવા <link>પ્રોડક્ટ જુઓ</link>."
+    },
+    "savedHeader": "પછી માટે રાખેલી <muted>({count})</muted>",
+    "removeConfirm": {
+      "title": "કાર્ટમાંથી દૂર કરવું છે?",
+      "message": "શું તમે ખરેખર આ વસ્તુ કાર્ટમાંથી દૂર કરવા માંગો છો?"
+    },
+    "toast": {
+      "quantityFailed": "જથ્થો અપડેટ ન થઈ શક્યો",
+      "removed": "વસ્તુ કાર્ટમાંથી દૂર કરી",
+      "removeFailed": "વસ્તુ દૂર ન થઈ શકી",
+      "saved": "પછી માટે રાખ્યું",
+      "saveFailed": "સાચવી શકાયું નહીં",
+      "moved": "કાર્ટમાં ખસેડ્યું",
+      "moveFailed": "ખસેડી શકાયું નહીં"
+    },
+    "summary": {
+      "title": "ઑર્ડર સારાંશ",
+      "subtotalCount": "{count, plural, one {પેટા સરવાળો ({count} વસ્તુ)} other {પેટા સરવાળો ({count} વસ્તુઓ)}}",
+      "inclGst": "GST સહિત",
+      "total": "કુલ",
+      "youSave": "આ કૂપનથી તમે {amount} બચાવો છો",
+      "taxInclusive": "કિંમતમાં તમામ કર સામેલ છે"
+    },
+    "removeUnavailable": "ચેકઆઉટ માટે અનુપલબ્ધ વસ્તુઓ દૂર કરો",
+    "proceed": "ચેકઆઉટ પર આગળ વધો",
+    "starting": "શરૂ થઈ રહ્યું છે…",
+    "loginToCheckout": "ચેકઆઉટ માટે લૉગ ઇન કરો",
+    "newCustomer": "નવા ગ્રાહક છો? <link>ખાતું બનાવો</link>",
+    "requestQuote": "આ કાર્ટ માટે ક્વોટ માંગો",
+    "continueShopping": "ખરીદી ચાલુ રાખો"
+  },
+  "checkout": {
+    "items": {
+      "percentOff": "{percent}% છૂટ",
+      "inclGst": "{amount} GST સહિત @ {rate}%",
+      "single": "વસ્તુ",
+      "title": "{count, plural, one {ઑર્ડરની વસ્તુઓ ({count} વસ્તુ)} other {ઑર્ડરની વસ્તુઓ ({count} વસ્તુઓ)}}",
+      "modifyCart": "કાર્ટ બદલો"
+    },
+    "recommended": "તમને આ પણ ગમી શકે",
+    "startFailed": "ચેકઆઉટ શરૂ ન થઈ શક્યું",
+    "unreachable": "સર્વર સુધી પહોંચી શકાયું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "unpaidOrder": "તમારો એક ઑર્ડર ચુકવણી બાકી છે.",
+    "paymentStartFailed": "ચુકવણી શરૂ ન થઈ શકી",
+    "title": "ઑર્ડર સમીક્ષા",
+    "signInTitle": "તમારો ઑર્ડર તપાસવા સાઇન ઇન કરો",
+    "signIn": "સાઇન ઇન કરો",
+    "address": {
+      "title": "ડિલિવરી સરનામું",
+      "addNew": "+ નવું સરનામું ઉમેરો",
+      "none": "કોઈ સાચવેલું સરનામું મળ્યું નથી",
+      "add": "ડિલિવરી સરનામું ઉમેરો",
+      "default": "ડિફૉલ્ટ",
+      "type": {
+        "shipping": "શિપિંગ",
+        "billing": "બિલિંગ",
+        "both": "બંને"
+      },
+      "landmark": "લૅન્ડમાર્ક: {landmark}",
+      "phone": "ફોન: {phone}"
+    },
+    "delivery": {
+      "label": "ડિલિવરી",
+      "vault": "તમારા વૉલ્ટમાં પહોંચશે",
+      "vaultHint": "ચુકવણી પૂરી થતાં જ ખોલી શકાશે",
+      "selectAddress": "અંદાજિત ડિલિવરી તારીખ જોવા ડિલિવરી સરનામું પસંદ કરો",
+      "expected": "અંદાજિત ડિલિવરી",
+      "unavailable": "આ પિનકોડ માટે ડિલિવરી તારીખ ઉપલબ્ધ નથી",
+      "notServiceable": "આ પિનકોડ પર ડિલિવરી ઉપલબ્ધ નથી. કૃપા કરીને બીજું ડિલિવરી સરનામું વાપરો."
+    },
+    "promise": {
+      "title": "અમારું ડિલિવરી વચન",
+      "sameDay": "સાંજે 5 વાગ્યા પહેલાંના ઑર્ડર એ જ દિવસે મોકલાય છે",
+      "tracked": "{channels} અપડેટ સાથે ટ્રૅક થઈ શકે તેવું શિપમેન્ટ",
+      "packaging": "સુરક્ષિત ડિલિવરી માટે મજબૂત પૅકેજિંગ"
+    },
+    "summary": {
+      "subtotal": "પેટા સરવાળો",
+      "businessDiscount": "બિઝનેસ ડિસ્કાઉન્ટ",
+      "deliveryCharges": "ડિલિવરી ચાર્જ",
+      "unavailable": "ઉપલબ્ધ નથી",
+      "free": "મફત",
+      "selectAddress": "સરનામું પસંદ કરો",
+      "freeAbove": "₹{amount} થી વધુના ઑર્ડર પર મફત ડિલિવરી",
+      "freeAlways": "દરેક ઑર્ડર પર મફત ડિલિવરી",
+      "codFee": "COD હૅન્ડલિંગ ફી"
+    },
+    "coupon": {
+      "have": "કૂપન છે?",
+      "placeholder": "કોડ દાખલ કરો"
+    },
+    "minimum": {
+      "toast": "ઓછામાં ઓછું ઑર્ડર મૂલ્ય ₹{minimum} છે. આગળ વધવા વધુ {amount} ઉમેરો.",
+      "inline": "ન્યૂનતમ ઑર્ડર ₹{minimum} — આગળ વધવા વધુ {amount} ઉમેરો."
+    },
+    "notes": {
+      "label": "ઑર્ડર નોંધ (વૈકલ્પિક)",
+      "placeholder": "કોઈ ખાસ સૂચના..."
+    },
+    "manualNotice": "તમારો ઑર્ડર ચુકવણી વગર મૂકાય છે. અમારી ટીમ ચુકવણીની વિગતો સાથે તમારો સંપર્ક કરશે; તમે પછીથી ઑર્ડર પેજ પરથી ઑનલાઇન પણ ચૂકવી શકો છો.",
+    "noMethod": "આ ઑર્ડર માટે ચુકવણીની કોઈ રીત ઉપલબ્ધ નથી.",
+    "selectAddressFirst": "કૃપા કરીને ડિલિવરી સરનામું પસંદ કરો",
+    "previousCancelled": "પહેલાંનો ઑર્ડર રદ થયો. હવે તમે નવો ઑર્ડર મૂકી શકો છો.",
+    "cancelFailed": "ઑર્ડર રદ ન થઈ શક્યો",
+    "goToOrder": "ઑર્ડર {number} પર જાઓ",
+    "cancelPrevious": "પહેલાંનો ઑર્ડર રદ કરો",
+    "cancelling": "રદ થઈ રહ્યું છે...",
+    "cannotAccept": "ટેક્નિકલ સમસ્યાને કારણે અમે હાલ ઑર્ડર સ્વીકારી શકતા નથી. કૃપા કરીને પછીથી પ્રયાસ કરો અથવા સપોર્ટનો સંપર્ક કરો.",
+    "pay": "{amount} ચૂકવો",
+    "placeCod": "ઑર્ડર મૂકો — ડિલિવરી વખતે ચુકવણી",
+    "place": "ઑર્ડર મૂકો",
+    "calculating": "ડિલિવરીની ગણતરી થઈ રહી છે…",
+    "goBack": "પાછા જાઓ",
+    "backToCart": "કાર્ટ પર પાછા જાઓ",
+    "secure": "સુરક્ષિત ચેકઆઉટ"
+  },
+  "confirmation": {
+    "celebration": {
+      "title": "ઑર્ડર કન્ફર્મ થયો!",
+      "thanks": "ખરીદી બદલ આભાર. તમારો ઑર્ડર સફળતાપૂર્વક મૂકાયો છે.",
+      "number": "ઑર્ડર નંબર"
+    },
+    "title": "ઑર્ડર પુષ્ટિ",
+    "notFound": "ઑર્ડર મળ્યો નથી",
+    "loadFailed": "ઑર્ડરની વિગતો લોડ ન થઈ શકી",
+    "viewAll": "બધા ઑર્ડર જુઓ",
+    "summary": "ઑર્ડર સારાંશ",
+    "quantity": "જથ્થો: {qty}",
+    "total": "કુલ",
+    "address": "શિપિંગ સરનામું",
+    "phone": "ફોન: {phone}",
+    "status": "ઑર્ડરની સ્થિતિ",
+    "placedOn": "ઑર્ડર કર્યાની તારીખ: {date}",
+    "emailSent": "તમારા ઑર્ડરની વિગતો સાથેનો પુષ્ટિ ઇમેઇલ તમારા ઇમેઇલ સરનામે મોકલ્યો છે.",
+    "continueShopping": "ખરીદી ચાલુ રાખો",
+    "shopMore": "વધુ પ્રોડક્ટ ખરીદો"
+  },
+  "payment": {
+    "methods": {
+      "online": "ઑનલાઇન ચૂકવો",
+      "onlineWithUpi": "કાર્ડ, નેટ બૅન્કિંગ, વૉલેટ",
+      "onlineNoUpi": "UPI, કાર્ડ, નેટ બૅન્કિંગ",
+      "cod": "કૅશ ઑન ડિલિવરી",
+      "codHint": "ઑર્ડર પહોંચે ત્યારે ચૂકવો",
+      "manual": "મેન્યુઅલ ચુકવણી",
+      "manualHint": "બૅન્ક ટ્રાન્સફર અથવા ઇન્વૉઇસ — અમારી ટીમ તમારો સંપર્ક કરશે",
+      "heading": "ચુકવણીની રીત",
+      "upi": "UPI થી ચૂકવો",
+      "upiHint": "PhonePe, GPay, Paytm, BHIM — કોઈપણ UPI ઍપ",
+      "other": "ચુકવણીની અન્ય રીતો"
+    },
+    "title": "ચુકવણી",
+    "failed": "ચુકવણી નિષ્ફળ ગઈ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "confirmed": "ચુકવણી કન્ફર્મ થઈ!",
+    "success": "ચુકવણી સફળ થઈ!",
+    "verifyFailed": "ચુકવણી મળી ગઈ, પરંતુ પુષ્ટિ ન થઈ શકી. મારા ઑર્ડર તપાસો — 2 મિનિટમાં ઑર્ડર ન દેખાય, તો આ પેમેન્ટ ID સાથે સપોર્ટનો સંપર્ક કરો: {paymentId}",
+    "notInBuild": "ઍપના આ વર્ઝનમાં ઑનલાઇન ચુકવણી ઉપલબ્ધ નથી. કૃપા કરીને ઍપ અપડેટ કરો અથવા બીજી રીત પસંદ કરો.",
+    "cancelledToast": "ચુકવણી રદ થઈ — તમારું કાર્ટ હજી અહીં જ છે.",
+    "orderFailed": "ઑર્ડર બનાવી શકાયો નહીં",
+    "confirming": "તમારી ચુકવણી કન્ફર્મ થઈ રહી છે…",
+    "confirmingHint": "તમારી ચુકવણી મળી ગઈ છે. અમે તમારો ઑર્ડર કન્ફર્મ કરી રહ્યા છીએ — કૃપા કરીને આ પેજ બંધ ન કરો.",
+    "retryConfirm": "ફરી કન્ફર્મ કરો",
+    "retrying": "ફરી પ્રયાસ થઈ રહ્યો છે…",
+    "myOrders": "મારા ઑર્ડર પર જાઓ",
+    "processing": "પ્રક્રિયા ચાલુ છે...",
+    "placing": "ઑર્ડર મૂકાઈ રહ્યો છે..."
+  },
+  "coupons": {
+    "terms": {
+      "percent": "{percent}% છૂટ",
+      "percentUpTo": "{percent}% છૂટ ({max} સુધી)",
+      "amount": "{amount} છૂટ",
+      "percentMin": "{min} કે તેથી વધુના ઑર્ડર પર {percent}% છૂટ",
+      "percentUpToMin": "{min} કે તેથી વધુના ઑર્ડર પર {percent}% છૂટ ({max} સુધી)",
+      "amountMin": "{min} કે તેથી વધુના ઑર્ડર પર {amount} છૂટ",
+      "validTill": "{terms} · {date} સુધી માન્ય"
+    },
+    "apply": "લાગુ કરો",
+    "applying": "લાગુ થઈ રહ્યું છે...",
+    "applyA11y": "કૂપન {code} લાગુ કરો",
+    "logInToApply": "લાગુ કરવા લૉગ ઇન કરો",
+    "nudge": {
+      "unlock": "<mono>{code}</mono> અનલૉક કરવા વધુ <strong>{amount}</strong> ઉમેરો અને {saving} બચાવો",
+      "use": "<strong>{saving}</strong> બચાવવા <mono>{code}</mono> વાપરો"
+    },
+    "yours": {
+      "title": "તમારાં કૂપન",
+      "seeAll": "બધાં જુઓ",
+      "addMore": "તે વાપરવા વધુ <strong>{amount}</strong> ઉમેરો"
+    },
+    "hint": {
+      "earned": "તમને એક કૂપન મળ્યું છે — <mono>{code}</mono> ({discount}).",
+      "apply": "લાગુ કરો →",
+      "dismiss": "કૂપન સૂચના બંધ કરો"
+    },
+    "invalid": "અમાન્ય કૂપન",
+    "code": "કૂપન કોડ",
+    "applied": "{code} લાગુ થયું",
+    "appliedToast": "કૂપન \"{code}\" લાગુ થયું — {amount} ની બચત",
+    "removeA11y": "કૂપન {code} દૂર કરો",
+    "row": "કૂપન ({code})",
+    "link": {
+      "savedCode": "કૂપન {code} તમારા ખાતામાં સાચવ્યું છે. કાર્ટમાં કંઈક ઉમેરો એટલે તે અહીં લાગુ થશે.",
+      "savedYours": "તમારું કૂપન તમારા ખાતામાં સાચવ્યું છે. કાર્ટમાં કંઈક ઉમેરો એટલે તે અહીં લાગુ થશે.",
+      "signInCode": "કૂપન {code} વાપરવા સાઇન ઇન કરો. તે તમારા ખાતામાં સાચવેલું છે.",
+      "signInYours": "તમારું કૂપન વાપરવા સાઇન ઇન કરો. તે તમારા ખાતામાં સાચવેલું છે."
+    }
+  },
+  "upi": {
+    "title": "UPI ચુકવણી",
+    "success": "ચુકવણી સફળ થઈ!",
+    "notedShortly": "ચુકવણી નોંધાઈ — સ્ટોર થોડી વારમાં કન્ફર્મ કરશે.",
+    "rejected": "સ્ટોર આ ચુકવણી મેળવી શક્યો નથી. તમારા ખાતામાંથી પૈસા કપાયા હોય, તો તમારા UTR સાથે સ્ટોરનો સંપર્ક કરો.",
+    "notThrough": "ચુકવણી પૂરી થઈ નથી. કોઈ પૈસા કપાયા નથી — તમે ફરી પ્રયાસ કરી શકો છો.",
+    "expired": "ચુકવણી થાય તે પહેલાં આ વિનંતીની મુદત પૂરી થઈ ગઈ. નવી મેળવવા ફરીથી શરૂ કરો.",
+    "pageOpenFailed": "પેમેન્ટ પેજ ખોલી શકાયું નહીં.",
+    "pageNotOpened": "પેમેન્ટ પેજ ખૂલી શક્યું નહીં.",
+    "startFailed": "UPI ચુકવણી શરૂ ન થઈ શકી. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "cancelConfirm": {
+      "title": "આ ચુકવણી રદ કરવી છે?",
+      "message": "તમે UPI ઍપમાં ચૂકવી દીધું હોય, તો પાછા જઈને \"ચુકવણી થઈ ગઈ\" પર ટૅપ કરો.",
+      "confirm": "ચુકવણી રદ કરો",
+      "keep": "રાહ જુઓ"
+    },
+    "checkFailed": "ચુકવણી તપાસી શકાઈ નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "appNotOpened": "{app} ખોલી શકાઈ નહીં. તેના બદલે QR સ્કૅન કરો અથવા UPI ID પર ચૂકવો.",
+    "anyAppNotOpened": "UPI ઍપ ખોલી શકાઈ નહીં. તેના બદલે QR સ્કૅન કરો અથવા UPI ID પર ચૂકવો.",
+    "utrInvalid": "તમારી UPI ઍપમાં દેખાતો UTR / ટ્રાન્ઝેક્શન ID દાખલ કરો (સામાન્ય રીતે 12 અંક).",
+    "recordFailed": "ચુકવણી નોંધી શકાઈ નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "idCopied": "UPI ID કૉપિ થયું",
+    "starting": "UPI ચુકવણી શરૂ થઈ રહી છે…",
+    "noting": "તમારી ચુકવણી નોંધાઈ રહી છે…",
+    "checking": "તપાસ થઈ રહી છે…",
+    "phonepe": {
+      "title": "તમારી UPI ઍપમાં ચુકવણી પૂરી કરો",
+      "body": "પેમેન્ટ પેજ પર તમારી UPI ઍપ પસંદ કરો અને {amount} મંજૂર કરો. ચુકવણી થતાં જ આ સ્ક્રીન આપમેળે અપડેટ થશે.",
+      "waiting": "ચુકવણીની રાહ જોવાઈ રહી છે…",
+      "openAgain": "પેમેન્ટ પેજ ફરી ખોલો",
+      "paidCheck": "મેં ચૂકવી દીધું — હવે તપાસો"
+    },
+    "queue": {
+      "position": "કતારમાં તમારો નંબર {position} છે",
+      "inLine": "તમે કતારમાં છો",
+      "body": "સ્ટોર એક સમયે એક જ UPI ચુકવણી લે છે. {amount} ચૂકવવાનો તમારો વારો આપમેળે આવશે — આ સ્ક્રીન ખુલ્લી રાખો.",
+      "waiting": "તમારા વારાની રાહ જોવાઈ રહી છે…"
+    },
+    "active": {
+      "title": "UPI થી {amount} ચૂકવો",
+      "body": "બરાબર એટલી જ રકમ ચૂકવો, પછી પાછા આવીને \"ચુકવણી થઈ ગઈ\" પર ટૅપ કરો.",
+      "timeLeft": "બાકી સમય {time}",
+      "payTo": "આમને ચૂકવો",
+      "copyId": "UPI ID કૉપિ કરો",
+      "payWith": "{app} થી ચૂકવો",
+      "otherApp": "બીજી UPI ઍપ",
+      "scan": "અથવા બીજા ફોનથી સ્કૅન કરો",
+      "qr": "UPI પેમેન્ટ QR કોડ",
+      "done": "ચુકવણી થઈ ગઈ — મારી ચુકવણી તપાસો"
+    },
+    "processing": {
+      "title": "તમારી બૅન્ક સાથે તપાસ થઈ રહી છે…",
+      "body": "તમારી {amount} ની ચુકવણી શોધાઈ રહી છે. અડધી મિનિટ સુધી લાગી શકે — કૃપા કરીને ઍપ બંધ ન કરો.",
+      "timeLeft": "{time} બાકી"
+    },
+    "lapsed": {
+      "title": "તમારી ચુકવણી હજી દેખાઈ નથી",
+      "bodyExpired": "ચુકવણીનો સમય પૂરો થયો. તમે {amount} ચૂકવ્યા હોય, તો તમારી UPI ઍપમાંથી UTR દાખલ કરો, સ્ટોર તે મેળવશે. ન ચૂકવ્યા હોય, તો ફરી પ્રયાસ કરો.",
+      "bodyFailed": "બૅન્ક તરફથી હજી માહિતી મળી નથી. તમે {amount} ચૂકવ્યા હોય, તો તમારી UPI ઍપમાંથી UTR દાખલ કરો, સ્ટોર તે મેળવશે. ન ચૂકવ્યા હોય, તો ફરી પ્રયાસ કરો.",
+      "utrLabel": "UTR / ટ્રાન્ઝેક્શન ID",
+      "utrPlaceholder": "દા.ત. 4152XXXXXXXX",
+      "utrHelper": "ચુકવણી પૂરી થયા પછી દેખાતો 12 અંકનો UPI રેફરન્સ.",
+      "submit": "UTR સબમિટ કરો"
+    },
+    "otherMethod": "ચુકવણીની બીજી રીત પસંદ કરો",
+    "cancelled": {
+      "title": "ચુકવણી રદ થઈ",
+      "body": "આ UPI ચુકવણી રદ થઈ. કોઈ પૈસા કપાયા નથી."
+    },
+    "loading": "તમારી ચુકવણી લોડ થઈ રહી છે…",
+    "awaiting": {
+      "title": "ચુકવણી નોંધાઈ",
+      "body": "તમારી {amount} ની ચુકવણી સ્ટોરના ખાતામાં દેખાશે એટલે સ્ટોર કન્ફર્મ કરશે. ત્યારે તમારો ઑર્ડર અપડેટ થશે — આ સ્ક્રીન ખુલ્લી રાખવાની જરૂર નથી."
+    },
+    "checkAgain": "ફરી તપાસો",
+    "myOrders": "મારા ઑર્ડર પર જાઓ",
+    "timeout": {
+      "title": "હજી ચુકવણીની રાહ છે",
+      "body": "હજી જવાબ મળ્યો નથી. તમે ચુકવણી પૂરી કરી હોય, તો થોડી વારમાં ફરી તપાસો — નહીંતર નવી વિનંતી સાથે ફરી શરૂ કરો.",
+      "startOver": "ફરીથી શરૂ કરો"
+    },
+    "failedTitle": "UPI ચુકવણી નિષ્ફળ ગઈ"
+  },
+  "chat": {
+    "screen": {
+      "support": "સપોર્ટ",
+      "assistant": "સહાયક",
+      "storeSupport": "{store} સપોર્ટ",
+      "storeAssistant": "{store} સહાયક",
+      "ended": "ચેટ પૂરી થઈ",
+      "typing": "ટાઇપ કરી રહ્યા છે…",
+      "online": "ઓનલાઇન",
+      "joining": "સપોર્ટ નિષ્ણાત ટૂંક સમયમાં જોડાશે",
+      "replies": "તરત જવાબ · કોઈ પણ સમયે વ્યક્તિ જોડાઈ શકે",
+      "assistantTyping": "સહાયક ટાઇપ કરી રહ્યો છે",
+      "agentTyping": "{name} ટાઇપ કરી રહ્યા છે",
+      "agent": "એજન્ટ",
+      "startFailed": "ચેટ શરૂ કરી શકાઈ નહીં",
+      "actionFailed": "તે કરી શકાયું નહીં",
+      "endTitle": "આ ચેટ પૂરી કરવી છે?",
+      "endMessage": "તમે ગમે ત્યારે નવી ચેટ શરૂ કરી શકો છો. આ વાતચીત તમારા ઇતિહાસમાં રહેશે.",
+      "end": "ચેટ પૂરી કરો",
+      "keep": "ચેટ ચાલુ રાખો",
+      "loading": "લોડ થઈ રહ્યું છે…",
+      "welcomeTitle": "નમસ્તે! અમે કેવી રીતે મદદ કરીએ?",
+      "welcomeBody": "અમારો સહાયક તરત જ ઑર્ડર ટ્રૅક, રદ કે રિટર્ન કરી શકે છે, ડિલિવરી સરનામું બદલી શકે છે અને પ્રશ્નોના જવાબ આપી શકે છે. ગમે ત્યારે વ્યક્તિ સાથે વાત કરવા કહો.",
+      "endedNote": "આ ચેટ પૂરી થઈ છે. નવી શરૂ કરવા નીચે લખો.",
+      "startNew": "નવી ચેટ શરૂ કરો…",
+      "placeholder": "તમારો સંદેશ લખો"
+    },
+    "starters": {
+      "whereOrder": "મારો ઑર્ડર ક્યાં છે?",
+      "cancel": "ઑર્ડર રદ કરો",
+      "returnRefund": "રિટર્ન કે રિફંડ",
+      "changeAddress": "ડિલિવરી સરનામું બદલો",
+      "payment": "ચુકવણીની સમસ્યા",
+      "person": "વ્યક્તિ સાથે વાત કરો"
+    },
+    "composer": {
+      "placeholder": "સંદેશ લખો",
+      "message": "સંદેશ",
+      "attach": "જોડો",
+      "send": "મોકલો",
+      "tooBig": "{name} 25 MB થી મોટી છે",
+      "cameraAccess": "ફોટો લેવા માટે સેટિંગ્સમાં કૅમેરાની પરવાનગી આપો",
+      "openFailed": "તે ખોલી શકાયું નહીં",
+      "remove": "{name} દૂર કરો",
+      "photoVideo": "ફોટો કે વીડિયો",
+      "fromGallery": "તમારી ગૅલરીમાંથી",
+      "camera": "કૅમેરા",
+      "takePhoto": "ફોટો લો",
+      "document": "દસ્તાવેજ",
+      "documentHint": "PDF, Word, Excel અને વધુ, 25 MB સુધી"
+    },
+    "attachment": {
+      "video": "વીડિયો",
+      "audio": "ઑડિયો",
+      "file": "ફાઇલ",
+      "open": "{name} ખોલો",
+      "openFailed": "ફાઇલ ખોલી શકાઈ નહીં"
+    },
+    "language": {
+      "button": "ચેટ ભાષા, {language}",
+      "title": "ચેટ ભાષા",
+      "subtitle": "સંદેશાનો બંને તરફ અનુવાદ થાય છે."
+    },
+    "message": {
+      "showTranslation": "અનુવાદ બતાવો",
+      "translatedFrom": "{language} માંથી અનુવાદિત · મૂળ બતાવો",
+      "notSentRetry": "મોકલાયું નથી. ફરી પ્રયાસ કરવા ટૅપ કરો",
+      "notSent": "મોકલાયું નથી",
+      "retry": "ફરી પ્રયાસ",
+      "newMessages": "{count, plural, one {{count} નવો સંદેશ} other {{count} નવા સંદેશ}}",
+      "typing": "ટાઇપ કરી રહ્યા છે"
+    },
+    "receipt": {
+      "sending": "મોકલાઈ રહ્યું છે",
+      "sent": "મોકલાયું",
+      "delivered": "પહોંચ્યું",
+      "read": "જોવાયું",
+      "failed": "મોકલાયું નથી"
+    },
+    "card": {
+      "done": "થઈ ગયું",
+      "confirmed": "કન્ફર્મ થયું, કામ ચાલુ છે…",
+      "declined": "નકાર્યું",
+      "failed": "પૂરું કરી શકાયું નહીં",
+      "expired": "મુદત પૂરી",
+      "keep": "ના, રહેવા દો",
+      "waiting": "તમારા કન્ફર્મેશનની રાહ છે",
+      "orderA11y": "ઑર્ડર {number}, {status}, {amount}"
+    },
+    "orderStatus": {
+      "pending": "બાકી",
+      "confirmed": "કન્ફર્મ",
+      "processing": "પ્રક્રિયામાં",
+      "shipped": "મોકલાયો",
+      "out_for_delivery": "ડિલિવરી માટે નીકળ્યો",
+      "delivered": "ડિલિવર થયો",
+      "cancelled": "રદ",
+      "cancel_requested": "રદ કરવાની વિનંતી",
+      "cancel_rejected": "રદ વિનંતી નામંજૂર",
+      "return_requested": "રિટર્નની વિનંતી",
+      "return_approved": "રિટર્ન મંજૂર",
+      "return_received": "રિટર્ન મળ્યું",
+      "return_rejected": "રિટર્ન નામંજૂર",
+      "returned": "પરત થયો",
+      "granted": "મંજૂર",
+      "refunded": "રિફંડ થયું",
+      "failed": "નિષ્ફળ"
+    },
+    "day": {
+      "today": "આજે",
+      "yesterday": "ગઈકાલે"
+    },
+    "errors": {
+      "tooBig": "ફાઇલ 25 MB સુધીની હોઈ શકે",
+      "upload": "અપલોડ નિષ્ફળ",
+      "openFile": "ફાઇલ ખોલી શકાઈ નહીં",
+      "gone": "આ ચેટ હવે ઉપલબ્ધ નથી",
+      "load": "ચેટ લોડ કરી શકાઈ નહીં",
+      "noChat": "કોઈ ચેટ નથી"
+    }
+  },
+  "info": {
+    "about": {
+      "title": "{name} વિશે",
+      "subtitle": "ગુણવત્તાવાળી પ્રોડક્ટ અને સેવાઓ માટે તમારો વિશ્વાસુ સાથી",
+      "who": "અમે કોણ છીએ",
+      "p1": "{name} તમારો વિશ્વાસુ સાથી છે, જે ગુણવત્તાવાળી પ્રોડક્ટની વિશાળ પસંદગી આપે છે. તમારી બધી જરૂરિયાતો માટે ગુણવત્તાવાળા પાર્ટ્સની ભરપૂર ઉપલબ્ધતાની અમે ખાતરી આપીએ છીએ.",
+      "p2": "વર્ષોના અનુભવથી અમે ભરોસો, ગુણવત્તા અને ઉત્તમ ગ્રાહક સેવાની ઓળખ બનાવી છે. યોગ્ય સાધનો અને પ્રોડક્ટથી તમારું કામ સરળતાથી ચાલતું રાખવું એ અમારું લક્ષ્ય છે.",
+      "p3": "અમે ગુણવત્તાવાળી પ્રોડક્ટ અને પાર્ટ્સની ભરપૂર ઉપલબ્ધતા સુનિશ્ચિત કરીએ છીએ. તમારું કામ અવિરત ચાલે તે માટે ભરોસાપાત્ર પ્રોડક્ટ અને નિષ્ણાત સેવા માટે અમારા પર વિશ્વાસ રાખો!",
+      "why": "અમને શા માટે પસંદ કરવા",
+      "features": {
+        "quality": {
+          "title": "ગુણવત્તાવાળી પ્રોડક્ટ",
+          "body": "અમે TVS, UNBRAKO, Taparia જેવી વિશ્વાસુ બ્રાન્ડની ફક્ત અસલી, ઉચ્ચ ગુણવત્તાવાળી પ્રોડક્ટ રાખીએ છીએ."
+        },
+        "support": {
+          "title": "24/7 સપોર્ટ",
+          "body": "અમારા 24/7 સપોર્ટથી ચોવીસે કલાક મદદ મેળવો — જરૂર પડે ત્યારે અમે હાજર છીએ!"
+        },
+        "range": {
+          "title": "વિશાળ શ્રેણી",
+          "body": "નટ-બોલ્ટથી લઈને પાવર ટૂલ અને બેલ્ટ સુધી, જોઈતું બધું એક જ જગ્યાએ."
+        },
+        "team": {
+          "title": "નિષ્ણાત ટીમ",
+          "body": "તમને જોઈતી વસ્તુ બરાબર શોધવામાં મદદ કરવા અમારો જાણકાર સ્ટાફ તૈયાર છે."
+        }
+      },
+      "offer": "અમે શું આપીએ છીએ",
+      "categories": "{count, plural, one {{count} કેટેગરી} other {{count} કેટેગરી}}",
+      "offerSubtitle": "તમારી વિશ્વાસુ બ્રાન્ડની પ્રીમિયમ પ્રોડક્ટ",
+      "viewAll": "બધી કેટેગરી જુઓ",
+      "ready": "શરૂ કરવા તૈયાર છો?",
+      "readyBody": "પ્રોડક્ટ અને સેવાની બધી જરૂરિયાતો માટે આજે જ અમારો સંપર્ક કરો.",
+      "contact": "અમારો સંપર્ક કરો",
+      "browse": "પ્રોડક્ટ જુઓ"
+    },
+    "categories": {
+      "subcategories": "{count, plural, one {{count} પેટા-કેટેગરી} other {{count} પેટા-કેટેગરી}}",
+      "collapse": "{name} બંધ કરો",
+      "expand": "{name} ખોલો"
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "ગોપનીયતા નીતિ",
+      "terms": "નિયમો અને શરતો",
+      "returns": "રિટર્ન અને રિફંડ નીતિ",
+      "shipping": "શિપિંગ નીતિ",
+      "cancellation": "રદ કરવાની નીતિ",
+      "warranty": "વૉરંટી નીતિ",
+      "faq": "વારંવાર પુછાતા પ્રશ્નો",
+      "grievance": "ફરિયાદ નિવારણ"
+    },
+    "title": "નીતિઓ અને કાનૂની માહિતી",
+    "section": "કાનૂની માહિતી અને નીતિઓ",
+    "intro": "અમે કેવી રીતે કામ કરીએ છીએ, તમારા અધિકારો અને તમારા પ્રત્યેની અમારી પ્રતિબદ્ધતા વિશે જાણવા જેવું બધું.",
+    "loadFailed": "નીતિઓ લોડ કરી શકાઈ નહીં",
+    "tryAgain": "કૃપા કરી ફરી પ્રયાસ કરો.",
+    "updated": "અપડેટ: {date}",
+    "download": "{title} PDF તરીકે ડાઉનલોડ કરો",
+    "subscriptions": {
+      "title": "સબ્સ્ક્રિપ્શન અને ઑટો-ડેબિટ",
+      "renew": "તમે રદ ન કરો ત્યાં સુધી સબ્સ્ક્રિપ્શન દરેક સાયકલમાં Razorpay પેમેન્ટ મેન્ડેટ (UPI Autopay, કાર્ડ અથવા ઇ-મેન્ડેટ) દ્વારા આપમેળે રિન્યૂ થાય છે; દરેક સાયકલે ₹15,000 સુધી.",
+      "manage": "મારા સબ્સ્ક્રિપ્શનમાંથી ગમે ત્યારે થોભાવો, ફરી શરૂ કરો અથવા રદ કરો. રદ કરવું ચાલુ સાયકલના અંતે લાગુ થાય છે; તમારી પાસેથી ફરી ચાર્જ લેવાતો નથી.",
+      "digital": "ડિજિટલ સબ્સ્ક્રિપ્શનની ચાર્જ થયેલી સાયકલ, ઍક્સેસ અપાયા પછી રિફંડ થતી નથી.",
+      "physical": "ફિઝિકલ સબ્સ્ક્રિપ્શનની દરેક ડિલિવર થયેલી સાયકલ પર રિટર્ન અને રિફંડ નીતિ લાગુ પડે છે.",
+      "mandate": "મેન્ડેટ પર પેમેન્ટ લેનારનું નામ દેખાય છે: સ્ટોર Jeffi Commerce પ્લેટફૉર્મ દ્વારા પેમેન્ટ લે ત્યાં \"Jeffi\", નહીંતર સ્ટોરનું પોતાનું નામ.",
+      "fullTerms": "સંપૂર્ણ શરતો: <terms>નિયમો અને શરતો</terms> · <returns>રિટર્ન અને રિફંડ નીતિ</returns>"
+    },
+    "cantFind": "તમે જે શોધો છો તે નથી મળતું? અમારી સપોર્ટ ટીમ મદદ કરી શકે છે.",
+    "contactSupport": "સપોર્ટનો સંપર્ક કરો",
+    "policy": {
+      "questions": "અમારી નીતિઓ વિશે પ્રશ્નો છે?",
+      "notFound": "નીતિ મળી નહીં",
+      "lastUpdated": "છેલ્લું અપડેટ: {date}",
+      "downloadPdf": "PDF ડાઉનલોડ"
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "મારા ઑર્ડર",
+      "noun": "ઑર્ડર",
+      "emptyTitle": "હજી કોઈ ઑર્ડર નથી",
+      "emptyMessage": "તમે હજી સુધી કોઈ ઑર્ડર આપ્યો નથી.",
+      "browse": "પ્રોડક્ટ જુઓ",
+      "qty": "જથ્થો: {qty}",
+      "moreItems": "+{count, plural, one {વધુ {count} આઇટમ} other {વધુ {count} આઇટમ}}",
+      "viewDetails": "વિગતો જુઓ"
+    },
+    "cancel": {
+      "request": "રદ કરવાની વિનંતી કરો",
+      "submitting": "સબમિટ થઈ રહ્યું છે…",
+      "confirmTitle": "રદ કરવાની વિનંતી કરવી છે?",
+      "confirmMessage": "આ ઑર્ડર રદ કરવાની વિનંતી કરવી છે? આ ક્રિયા પાછી ફેરવી શકાશે નહીં.",
+      "keep": "ઑર્ડર રાખો",
+      "order": "ઑર્ડર રદ કરો",
+      "askNow": "આ ઑર્ડર રદ કરવો છે?",
+      "askRequest": "આ ઑર્ડર રદ કરવાની વિનંતી કરવી છે?",
+      "bodyNow": "આ ઑર્ડર તરત રદ થશે અને સ્ટૉક પાછો ઉમેરાશે. આ ક્રિયા પાછી ફેરવી શકાશે નહીં.",
+      "bodyRequest": "તમારી રદ કરવાની વિનંતી તપાસ માટે અમારી ટીમને મોકલાશે. તે મંજૂર કે નામંજૂર થશે ત્યારે તમને જાણ કરાશે.",
+      "yesNow": "હા, ઑર્ડર રદ કરો",
+      "yesRequest": "હા, રદ કરવાની વિનંતી કરો",
+      "cancelling": "રદ થઈ રહ્યું છે...",
+      "sending": "સબમિટ થઈ રહ્યું છે...",
+      "pendingNotice": "તમારી રદ કરવાની વિનંતી અમારી ટીમની તપાસમાં છે. તે મંજૂર કે નામંજૂર થશે ત્યારે તમને ઈમેઇલ મળશે."
+    },
+    "eta": {
+      "delivered": "ડિલિવર થયો",
+      "deliveredOn": "ડિલિવર થયો · {date}",
+      "arrivingToday": "આજે પહોંચશે",
+      "arrivingTomorrow": "કાલે પહોંચશે",
+      "delayed": "વિલંબ · {date}",
+      "est": "અંદાજે {date}",
+      "outForDelivery": "ડિલિવરી માટે નીકળ્યો",
+      "expectedBy": "{date} સુધીમાં અપેક્ષિત",
+      "deliveryDelayed": "ડિલિવરીમાં વિલંબ",
+      "courierEstimate": "કુરિયરનો અંદાજ",
+      "estimated": "અંદાજિત ડિલિવરી"
+    },
+    "detail": {
+      "title": "ઑર્ડરની વિગતો",
+      "notFound": "ઑર્ડર મળ્યો નથી",
+      "loadFailed": "ઑર્ડરની વિગતો લોડ કરી શકાઈ નહીં",
+      "viewAll": "બધા ઑર્ડર જુઓ",
+      "continueShopping": "ખરીદી ચાલુ રાખો"
+    },
+    "errors": {
+      "cancel": "ઑર્ડર રદ કરી શકાયો નહીં",
+      "paymentFailedReasonRetry": "ચુકવણી નિષ્ફળ: {reason}. કૃપા કરી ફરી પ્રયાસ કરો.",
+      "paymentFailedRetry": "ચુકવણી નિષ્ફળ થઈ. કૃપા કરી ફરી પ્રયાસ કરો.",
+      "paymentFailedReason": "ચુકવણી નિષ્ફળ: {reason}",
+      "unconfirmed": "ચુકવણી મળી પણ પુષ્ટિ નિષ્ફળ ગઈ. સપોર્ટનો સંપર્ક કરો — તમારા પૈસા સુરક્ષિત છે.",
+      "confirmChange": "ફેરફારની પુષ્ટિ કરી શકાઈ નહીં",
+      "declineChanges": "ફેરફારો નકારી શકાયા નહીં",
+      "declineChange": "ફેરફાર નકારી શકાયો નહીં"
+    },
+    "header": {
+      "orderNumber": "ઑર્ડર #{number}",
+      "replacementFor": "<link>#{number}</link> નું રિપ્લેસમેન્ટ",
+      "placedOn": "{date} ના રોજ {time} વાગ્યે ઑર્ડર કર્યો",
+      "payment": "ચુકવણી: {status}",
+      "viewInvoice": "ઇન્વૉઇસ જુઓ",
+      "vault": "મારું વૉલ્ટ ખોલો"
+    },
+    "paymentStatus": {
+      "unpaid": "બાકી",
+      "paid": "ચૂકવેલ",
+      "failed": "નિષ્ફળ",
+      "refunded": "રિફંડ થયું",
+      "pending": "બાકી",
+      "partial": "આંશિક",
+      "cancelled": "રદ",
+      "cod_pending": "COD બાકી",
+      "cod_collected": "COD મળ્યું"
+    },
+    "changes": {
+      "processing": "પ્રક્રિયા ચાલુ છે…",
+      "decline": "નકારો",
+      "remove": "<s>{name}</s> દૂર કરો ({qty})",
+      "awaitingTitle": "ફેરફારો લાગુ કરવા ચુકવણી પૂરી કરો",
+      "approvalTitle": "તમારા ઑર્ડરના ફેરફારો માટે તમારી મંજૂરી જોઈએ",
+      "refund": "તમારી મૂળ ચુકવણી પદ્ધતિમાં <b>{amount} રિફંડ</b> કરીશું.",
+      "collect": "વધારાના <b>{amount}</b> ચૂકવવાના છે — પુષ્ટિ કરતી વખતે સુરક્ષિત રીતે ચૂકવશો.",
+      "codTotal": "તમારી નવી કુલ રકમ <b>{amount}</b> છે, ડિલિવરી વખતે ચૂકવવાની.",
+      "noPayChange": "તમારે ચૂકવવાની રકમમાં કોઈ ફેરફાર નથી.",
+      "confirmPay": "પુષ્ટિ કરો અને {amount} ચૂકવો",
+      "confirmAll": "ફેરફારોની પુષ્ટિ કરો",
+      "variantTitle": "વેરિઅન્ટ બદલવા માટે તમારી મંજૂરી જોઈએ",
+      "variantProposal": "<b>{product}</b> માટે અમારો સૂચિત ફેરફાર: <s>{from}</s> → <b>{to}</b>.",
+      "variantCod": "તમારી કુલ રકમ બદલાશે; ડિલિવરી વખતે નવી રકમ ચૂકવો.",
+      "noTotalChange": "તમારી કુલ રકમમાં કોઈ ફેરફાર નથી.",
+      "confirmDifference": "પુષ્ટિ કરો અને તફાવત ચૂકવો",
+      "confirmOne": "ફેરફારની પુષ્ટિ કરો"
+    },
+    "items": {
+      "title": "ઑર્ડરની આઇટમ ({count, plural, one {{count} આઇટમ} other {{count} આઇટમ}})",
+      "accessGranted": "ઍક્સેસ મળ્યો",
+      "openVault": "વૉલ્ટમાં ખોલો",
+      "accessRevoked": "ઍક્સેસ પાછો લેવાયો",
+      "digital": "ડિજિટલ આઇટમ · ચુકવણી પછી ઍક્સેસ",
+      "quantity": "જથ્થો: {qty}",
+      "subtotal": "પેટા કુલ",
+      "inclGst": "GST સહિત",
+      "discount": "ડિસ્કાઉન્ટ",
+      "businessDiscount": "બિઝનેસ ડિસ્કાઉન્ટ",
+      "delivery": "ડિલિવરી",
+      "codFee": "COD હેન્ડલિંગ ફી",
+      "total": "કુલ",
+      "taxInclusive": "કિંમતમાં બધા કર સામેલ છે"
+    },
+    "payment": {
+      "received": "ચુકવણી મળી. ખરીદી બદલ આભાર!",
+      "expired": "સમય પૂરો થયો. ઑર્ડર રદ કરીને આઇટમ તમારા કાર્ટમાં પાછી મૂકાઈ રહી છે...",
+      "scanQr": "₹{amount} ચૂકવવા કોઈપણ UPI ઍપથી આ QR સ્કૅન કરો. ચુકવણી આવતાં જ આ પેજ અપડેટ થશે.",
+      "qrA11y": "UPI ચુકવણી QR કોડ",
+      "manualOnline": "આ ઑર્ડરની ચુકવણી વિગતો માટે અમારી ટીમ તમારો સંપર્ક કરશે. તમે હમણાં ઑનલાઇન પણ ચૂકવી શકો છો.",
+      "pendingOnline": "આ ઑર્ડરની ચુકવણી બાકી છે. ઑર્ડર તરત કન્ફર્મ કરવા ઑનલાઇન ચૂકવો.",
+      "timeLeft": "ચુકવણી માટે બાકી સમય: {countdown}",
+      "pay": "₹{amount} ચૂકવો",
+      "processing": "પ્રક્રિયા ચાલુ છે...",
+      "contact": "તમારો ઑર્ડર કન્ફર્મ કરવા અને ચુકવણી વિગતો આપવા અમારી ટીમ સંપર્ક કરશે.",
+      "contactBoth": "તમારો ઑર્ડર કન્ફર્મ કરવા અને ચુકવણી વિગતો આપવા અમારી ટીમ સંપર્ક કરશે. પ્રશ્નો માટે {phone} પર કૉલ કરો અથવા {email} પર ઈમેઇલ કરો.",
+      "contactPhone": "તમારો ઑર્ડર કન્ફર્મ કરવા અને ચુકવણી વિગતો આપવા અમારી ટીમ સંપર્ક કરશે. પ્રશ્નો માટે {phone} પર કૉલ કરો.",
+      "contactEmail": "તમારો ઑર્ડર કન્ફર્મ કરવા અને ચુકવણી વિગતો આપવા અમારી ટીમ સંપર્ક કરશે. પ્રશ્નો માટે {email} પર ઈમેઇલ કરો.",
+      "failed": "આ ઑર્ડરની ચુકવણી નિષ્ફળ થઈ. ખરીદી પૂરી કરવા ફરી પ્રયાસ કરો.",
+      "retry": "ફરી ચુકવણી કરો"
+    },
+    "reviews": {
+      "title": "તમારા ઑર્ડરને રેટિંગ આપો",
+      "allDone": "તમે આ ઑર્ડરની બધી આઇટમના રિવ્યૂ આપી દીધા છે.",
+      "prompt": "મળેલી પ્રોડક્ટ વિશે તમારો અનુભવ જણાવો.",
+      "edit": "રિવ્યૂ બદલો",
+      "write": "રિવ્યૂ લખો",
+      "starsA11y": "5 માંથી {rating} સ્ટાર"
+    },
+    "notes": {
+      "storeTitle": "સ્ટોર તરફથી નોંધ",
+      "storeSubtitle": "આ ઑર્ડર માટે અમારી ટીમે મોકલેલા સ્કેચ, માપ અને સંદેશા.",
+      "openImage": "છબી ખોલો",
+      "playVoice": "વૉઇસ નોટ ચલાવો",
+      "orderTitle": "ઑર્ડર નોંધ"
+    },
+    "address": {
+      "billing": "બિલિંગ સરનામું",
+      "shipping": "શિપિંગ સરનામું",
+      "landmark": "લૅન્ડમાર્ક: {landmark}",
+      "phone": "ફોન: {phone}",
+      "requestedTitle": "સરનામું બદલવાની વિનંતી કરી",
+      "waiting": "સ્ટોરની મંજૂરીની રાહ છે. મંજૂરી પછી જ ઑર્ડર નવા સરનામે મોકલાશે.",
+      "withdraw": "વિનંતી પાછી ખેંચો",
+      "withdrawing": "પાછી ખેંચાઈ રહી છે...",
+      "declined": "તમારી સરનામું બદલવાની વિનંતી નકારવામાં આવી.",
+      "declinedNote": "તમારી સરનામું બદલવાની વિનંતી નકારવામાં આવી: {notes}",
+      "change": "ડિલિવરી સરનામું બદલો",
+      "sheetTitle": "ડિલિવરી સરનામું બદલો",
+      "sheetSubtitle": "સેવ કરેલા સરનામાંમાંથી એક પસંદ કરો. સ્ટોર વિનંતી તપાસશે અને મંજૂરી પછી જ સરનામું બદલાશે.",
+      "request": "ફેરફારની વિનંતી કરો",
+      "submitting": "સબમિટ થઈ રહ્યું છે...",
+      "none": "કોઈ સેવ કરેલું સરનામું મળ્યું નથી.",
+      "current": "હાલનું ડિલિવરી સરનામું",
+      "defaultBadge": "ડિફૉલ્ટ",
+      "types": {
+        "shipping": "શિપિંગ",
+        "billing": "બિલિંગ",
+        "both": "બંને"
+      },
+      "addNew": "+ નવું સરનામું ઉમેરો",
+      "loadFailed": "સેવ કરેલાં સરનામાં લોડ કરી શકાયાં નહીં",
+      "submitFailed": "તમારી વિનંતી સબમિટ કરી શકાઈ નહીં",
+      "withdrawFailed": "તમારી વિનંતી પાછી ખેંચી શકાઈ નહીં"
+    }
+  },
+  "returns": {
+    "title": {
+      "both": "રિટર્ન / રિપ્લેસમેન્ટની વિનંતી કરો",
+      "refund": "રિટર્નની વિનંતી કરો",
+      "replacement": "રિપ્લેસમેન્ટની વિનંતી કરો"
+    },
+    "reasons": {
+      "defective": "ખામીયુક્ત પ્રોડક્ટ",
+      "wrongItem": "ખોટી આઇટમ મોકલાઈ",
+      "notAsDescribed": "વર્ણન મુજબ નથી",
+      "damaged": "રસ્તામાં નુકસાન થયું",
+      "other": "અન્ય"
+    },
+    "itemsReplacement": "રિપ્લેસમેન્ટ માટે માંગેલી આઇટમ",
+    "itemsReturned": "પરત થઈ રહેલી આઇટમ",
+    "totalRefund": "₹{amount} રિફંડ",
+    "totalValue": "₹{amount} મૂલ્ય",
+    "line": "જથ્થો {qty} × ₹{price}",
+    "form": {
+      "whatLike": "તમને શું જોઈએ?",
+      "refund": "રિફંડ",
+      "replacement": "રિપ્લેસમેન્ટ",
+      "selectItems": "પરત કરવાની આઇટમ પસંદ કરો",
+      "itemMeta": "જથ્થો: {qty} · ₹{price}",
+      "reason": "કારણ",
+      "reasonPlaceholder": "કારણ પસંદ કરો…",
+      "description": "વર્ણન (વૈકલ્પિક)",
+      "descriptionPlaceholder": "કૃપા કરી સમસ્યા વિગતે જણાવો...",
+      "submit": "વિનંતી સબમિટ કરો",
+      "submitting": "સબમિટ થઈ રહ્યું છે..."
+    },
+    "errors": {
+      "reason": "કૃપા કરી કારણ પસંદ કરો.",
+      "items": "પરત કરવા ઓછામાં ઓછી એક આઇટમ પસંદ કરો.",
+      "submit": "રિટર્ન વિનંતી સબમિટ કરી શકાઈ નહીં"
+    },
+    "submitted": "તમારી રિટર્ન વિનંતી સબમિટ થઈ છે. અમારી ટીમ ટૂંક સમયમાં તપાસશે.",
+    "badges": {
+      "windowClosed": "રિટર્નની મુદત પૂરી",
+      "limitReached": "માસિક રિટર્ન મર્યાદા પૂરી"
+    },
+    "status": {
+      "requested": "રિટર્ન વિનંતી સબમિટ થઈ — ઍડમિનની તપાસની રાહ છે.",
+      "approvedTitle": "રિટર્ન મંજૂર",
+      "approvedBody": "કૃપા કરી આઇટમ પાછી મોકલો. પાછી મોકલવાની સૂચનાઓ માટે અમારી ટીમના સભ્ય સંપર્ક કરશે.",
+      "receivedReplacement": "આઇટમ મળી — તમારા રિપ્લેસમેન્ટ ઑર્ડરની પ્રક્રિયા ચાલુ છે.",
+      "receivedRefund": "આઇટમ મળી — તમારા રિફંડની પ્રક્રિયા ચાલુ છે.",
+      "rejectedTitle": "રિટર્ન વિનંતી નામંજૂર",
+      "resolvedTitle": "ઉકેલાઈ ગયું",
+      "replacementCreated": "તમારો રિપ્લેસમેન્ટ ઑર્ડર <link>#{number}</link> બની ગયો છે અને કન્ફર્મ થયો છે.",
+      "chargeOnly": "તમારું રિટર્ન સ્વીકારાયું છે. પરત કરવાપાત્ર ₹{gross} રકમ પર ₹{charge} રિટર્ન હેન્ડલિંગ ચાર્જ લાગ્યો, તેથી આ રિટર્ન માટે કોઈ રકમ રિફંડ થઈ નથી.",
+      "refundedLess": "તમારું ₹{net} રિફંડ પ્રોસેસ થયું છે (₹{gross} માંથી ₹{charge} રિટર્ન હેન્ડલિંગ ચાર્જ બાદ કરીને). તમારા ખાતામાં દેખાવામાં 5–7 કામકાજના દિવસ લાગી શકે.",
+      "refunded": "તમારું રિફંડ પ્રોસેસ થયું છે. તમારા ખાતામાં દેખાવામાં 5–7 કામકાજના દિવસ લાગી શકે."
+    }
+  },
+  "support": {
+    "title": "મદદ અને સપોર્ટ",
+    "heading": "અમે કેવી રીતે મદદ કરીએ?",
+    "intro": "અમારા સહાયક સાથે ચેટ કરો અથવા સીધો સંપર્ક કરો.",
+    "chatTitle": "અમારી સાથે ચેટ કરો",
+    "chatBody": "અમારો સહાયક તરત જ ઑર્ડર ટ્રૅક, રદ કે રિટર્ન કરી શકે છે, ડિલિવરી સરનામું બદલી શકે છે અને પ્રશ્નોના જવાબ આપી શકે છે. ગમે ત્યારે વ્યક્તિ સાથે વાત કરવા કહો.",
+    "openChat": "સપોર્ટ ચેટ ખોલો",
+    "signInToChat": "ચેટ કરવા સાઇન ઇન કરો",
+    "contact": "અમારો સંપર્ક કરો",
+    "phone": "ફોન",
+    "email": "ઇમેઇલ",
+    "address": "સરનામું",
+    "hoursTitle": "કામકાજનો સમય",
+    "hours": {
+      "weekdays": "સોમ – શુક્ર",
+      "saturday": "શનિવાર",
+      "sunday": "રવિવાર",
+      "weekdayTime": "સવારે 9 – સાંજે 7",
+      "saturdayTime": "સવારે 9 – સાંજે 6",
+      "closed": "બંધ"
+    },
+    "quickLinks": "ઝડપી લિંક",
+    "links": {
+      "orders": "મારા ઑર્ડર",
+      "account": "મારું એકાઉન્ટ",
+      "wishlist": "વિશલિસ્ટ",
+      "products": "પ્રોડક્ટ જુઓ",
+      "categories": "બધી કેટેગરી",
+      "about": "અમારા વિશે"
+    },
+    "legalTitle": "કાનૂની માહિતી અને નીતિઓ",
+    "chat": {
+      "title": "સપોર્ટ ચેટ",
+      "signInTitle": "અમારી સાથે ચેટ કરવા સાઇન ઇન કરો",
+      "signInMessage": "અમારા સહાયક સાથે ચેટ કરીને તમારા ઑર્ડર અને એકાઉન્ટ અંગે મદદ મેળવવા લોગ ઇન કરો.",
+      "signIn": "સાઇન ઇન"
+    }
+  },
+  "tracking": {
+    "title": "શિપમેન્ટ ટ્રૅકિંગ",
+    "returnTitle": "રિટર્ન શિપમેન્ટ ટ્રૅકિંગ",
+    "status": {
+      "created": "શિપમેન્ટ બન્યું",
+      "pickedUp": "પિકઅપ થયું",
+      "inTransit": "રસ્તામાં",
+      "outForDelivery": "ડિલિવરી માટે નીકળ્યું",
+      "delivered": "ડિલિવર થયું",
+      "attempted": "ડિલિવરીનો પ્રયાસ થયો",
+      "returnInitiated": "રિટર્ન શરૂ થયું",
+      "returningToOrigin": "મૂળ સ્થળે પાછું જાય છે",
+      "outForReturn": "પરત આપવા નીકળ્યું",
+      "returnedToOrigin": "મૂળ સ્થળે પરત પહોંચ્યું",
+      "onHold": "રોકી રખાયું",
+      "misrouted": "ખોટા રસ્તે",
+      "lost": "ખોવાયું",
+      "inProgress": "ચાલુ છે",
+      "pickupScheduled": "પિકઅપ નક્કી થયું",
+      "received": "મળ્યું"
+    },
+    "history": "શિપમેન્ટ ઇતિહાસ",
+    "loadFailed": "ટ્રૅકિંગ લોડ કરી શકાયું નહીં",
+    "notYet": "ટ્રૅકિંગ માહિતી હજી ઉપલબ્ધ નથી.",
+    "facts": {
+      "origin": "ક્યાંથી",
+      "destination": "ગંતવ્ય",
+      "expected": "અપેક્ષિત ડિલિવરી"
+    },
+    "lastUpdate": "છેલ્લું અપડેટ: {time}",
+    "viewHistory": "ઇતિહાસ જુઓ ({count})"
+  },
+  "auth": {
+    "mobileNumber": "મોબાઇલ નંબર",
+    "mobileOptional": "મોબાઇલ નંબર (વૈકલ્પિક)",
+    "emailAddress": "ઇમેઇલ સરનામું",
+    "firstName": "પહેલું નામ",
+    "lastName": "અટક",
+    "dateOfBirth": "જન્મ તારીખ",
+    "selectDob": "તમારી જન્મ તારીખ પસંદ કરો",
+    "getCodeOn": "કોડ અહીં મેળવો",
+    "sendingCode": "કોડ મોકલી રહ્યાં છીએ…",
+    "continueGoogle": "Google વડે ચાલુ રાખો",
+    "signUpGoogle": "Google વડે સાઇન અપ કરો",
+    "or": "અથવા",
+    "terms": "ચાલુ રાખીને, તમે અમારા <terms>નિયમો અને શરતો</terms> તથા <privacy>પ્રાઇવસી પૉલિસી</privacy> સાથે સંમત થાઓ છો.",
+    "almostThere": "બસ થોડું જ બાકી",
+    "enterCode": "કોડ દાખલ કરો",
+    "codeSent": "અમે {destination} પર 6 અંકનો કોડ મોકલ્યો છે.",
+    "codeSentPhone": "અમે +91 ••••• {last4} પર {channel} દ્વારા 6 અંકનો કોડ મોકલ્યો છે.",
+    "resend": "કોડ ફરી મોકલો",
+    "resendIn": "{seconds} સે.માં કોડ ફરી મોકલો",
+    "changeEmail": "ઇમેઇલ બદલો",
+    "changeNumber": "નંબર બદલો",
+    "verify": "ચકાસો",
+    "verifying": "ચકાસી રહ્યાં છીએ…",
+    "newCodeSent": "નવો કોડ મોકલ્યો",
+    "login": {
+      "title": "લૉગિન અથવા સાઇન અપ કરો",
+      "subtitlePhone": "તમારો મોબાઇલ નંબર દાખલ કરો, અમે તમને કોડ મોકલીશું.",
+      "subtitleEmail": "તમારો ઇમેઇલ દાખલ કરો, અમે તમને કોડ મોકલીશું.",
+      "codeOn": "અમે કોડ {channel} પર મોકલીશું.",
+      "useEmail": "તેના બદલે ઇમેઇલ વાપરો",
+      "useMobile": "તેના બદલે મોબાઇલ નંબર વાપરો",
+      "business": "બિઝનેસ માટે ખરીદી રહ્યા છો? <link>બિઝનેસ સાઇન ઇન</link>"
+    },
+    "otp": {
+      "newHere": "અહીં નવા છો? <link>એકાઉન્ટ બનાવો</link>",
+      "newHereBusiness": "અહીં નવા છો? <link>બિઝનેસ એકાઉન્ટ માટે અરજી કરો</link>"
+    },
+    "signup": {
+      "title": "તમારું એકાઉન્ટ બનાવો",
+      "join": "ઝડપી ચેકઆઉટ, ઑર્ડર ટ્રૅકિંગ અને મેમ્બર ડીલ્સ માટે {store} સાથે જોડાઓ.",
+      "googleSubtitle": "સાઇન અપ પૂરું કરવા મોબાઇલ નંબર અને જન્મ તારીખ ઉમેરો.",
+      "invited": "{name} એ તમને {store} પર આમંત્રણ આપ્યું છે.",
+      "noAccountConfirm": "<b>{email}</b> માટે કોઈ એકાઉન્ટ મળ્યું નથી. ચાલુ રાખવા તમારી વિગતોની પુષ્ટિ કરો.",
+      "noAccountCreate": "<b>{identifier}</b> માટે કોઈ એકાઉન્ટ મળ્યું નથી. ચાલુ રાખવા નવું બનાવો.",
+      "firstPlaceholder": "પહેલું",
+      "lastPlaceholder": "છેલ્લું",
+      "email": "ઇમેઇલ",
+      "sendCodeOn": "મારો કોડ અહીં મોકલો",
+      "sendCode": "કોડ મોકલો",
+      "creating": "એકાઉન્ટ બની રહ્યું છે…",
+      "changeDetails": "વિગતો બદલો",
+      "createAccount": "એકાઉન્ટ બનાવો",
+      "haveAccount": "પહેલેથી એકાઉન્ટ છે? <link>લૉગિન કરો</link>",
+      "verifyMobile": "તમારો મોબાઇલ નંબર ચકાસો"
+    },
+    "business": {
+      "signInTitle": "બિઝનેસ સાઇન ઇન",
+      "signInSubtitle": "ટ્રેડ ભાવ, ક્વોટ અને GST ઇન્વૉઇસ માટે તમારા બિઝનેસ એકાઉન્ટમાં સાઇન ઇન કરો.",
+      "alreadyRegistered": "આ ઇમેઇલ પર પહેલેથી બિઝનેસ એકાઉન્ટ છે. ચાલુ રાખવા સાઇન ઇન કરો.",
+      "email": "બિઝનેસ ઇમેઇલ",
+      "registeredMobile": "રજિસ્ટર્ડ મોબાઇલ નંબર",
+      "newBusiness": "નવો બિઝનેસ? <link>એકાઉન્ટ માટે અરજી કરો</link>",
+      "shopping": "પોતાના માટે ખરીદી કરો છો? <link>ગ્રાહક સાઇન ઇન</link>",
+      "detailsTitle": "બિઝનેસની વિગતો",
+      "applyTitle": "બિઝનેસ એકાઉન્ટ માટે અરજી કરો",
+      "detailsSubtitle": "તમારા બિઝનેસ વિશે જણાવો. અમે 24–48 કલાકમાં અરજીઓ તપાસીએ છીએ.",
+      "applySubtitle": "{store} પર ટ્રેડ ભાવ, જથ્થાબંધ ક્વોટ અને તમારી કંપનીના નામે GST ઇન્વૉઇસ માટે એક જ વાર અરજી કરો.",
+      "alreadyApplied": "પહેલેથી અરજી કરી છે? <link>બિઝનેસ સાઇન ઇન</link>",
+      "noBusinessAccount": "<b>{email}</b> માટે કોઈ બિઝનેસ એકાઉન્ટ નથી. અરજી કરવા તમારી કંપનીની વિગતો ઉમેરો.",
+      "companyName": "કંપનીનું નામ",
+      "gstNumber": "GST નંબર",
+      "gstInvalid": "આ માન્ય GST નંબર લાગતો નથી",
+      "industry": "ઉદ્યોગ",
+      "selectIndustry": "ઉદ્યોગ પસંદ કરો…",
+      "address": "સરનામું",
+      "addressPlaceholder": "બિલ્ડિંગ, શેરી, વિસ્તાર",
+      "pinCode": "પિન કોડ",
+      "lookingUp": "શોધી રહ્યાં છીએ…",
+      "pinNotFound": "પિન મળ્યો નથી. શહેર અને રાજ્ય દાખલ કરો.",
+      "landmark": "લૅન્ડમાર્ક",
+      "locality": "વિસ્તાર",
+      "city": "શહેર",
+      "state": "રાજ્ય",
+      "submit": "અરજી સબમિટ કરો",
+      "submitting": "સબમિટ થઈ રહ્યું છે…",
+      "errors": {
+        "companyRequired": "કંપનીનું નામ જરૂરી છે",
+        "gstRequired": "માન્ય 15 અક્ષરનો GST નંબર દાખલ કરો",
+        "industryRequired": "કૃપા કરીને ઉદ્યોગ પસંદ કરો",
+        "addressRequired": "બિઝનેસનું સરનામું દાખલ કરો",
+        "pinInvalid": "માન્ય 6 અંકનો પિન કોડ દાખલ કરો",
+        "cityState": "શહેર અને રાજ્ય દાખલ કરો"
+      }
+    },
+    "industries": {
+      "manufacturing": "ઉત્પાદન",
+      "construction": "બાંધકામ",
+      "solar": "સોલર અને નવીનીકરણીય ઊર્જા",
+      "electronics": "ઇલેક્ટ્રોનિક્સ અને ઇલેક્ટ્રિકલ",
+      "retail": "રિટેલ અને વિતરણ",
+      "engineering": "એન્જિનિયરિંગ અને ફેબ્રિકેશન",
+      "agriculture": "ખેતી",
+      "education": "શિક્ષણ",
+      "government": "સરકારી",
+      "healthcare": "આરોગ્ય સેવા",
+      "it": "IT અને ટેક્નોલોજી",
+      "other": "અન્ય"
+    },
+    "errors": {
+      "googleFailed": "Google સાઇન-ઇન નિષ્ફળ",
+      "googleUnavailable": "Google સાઇન-ઇન હમણાં ઉપલબ્ધ નથી — તેના બદલે તમારો મોબાઇલ નંબર અથવા ઇમેઇલ વાપરો.",
+      "googleExpired": "Google સાઇન-અપ સેશન સમાપ્ત થયું. કૃપા કરીને ફરી પ્રયાસ કરો.",
+      "loginFailed": "લૉગિન નિષ્ફળ",
+      "generic": "ભૂલ આવી",
+      "invalidCode": "અમાન્ય કોડ",
+      "invalidCodeRetry": "અમાન્ય કોડ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+      "sendCodeFailed": "કોડ મોકલી શકાયો નહીં",
+      "resendFailed": "કોડ ફરી મોકલી શકાયો નહીં",
+      "signUpFailed": "સાઇન-અપ નિષ્ફળ",
+      "businessRejected": "તમારી બિઝનેસ એકાઉન્ટ અરજી મંજૂર થઈ નથી. કૃપા કરીને સપોર્ટનો સંપર્ક કરો."
+    }
+  },
+  "profile": {
+    "title": "પ્રોફાઇલ",
+    "myAccountHeading": "મારું એકાઉન્ટ",
+    "myAccountA11y": "મારું એકાઉન્ટ",
+    "firstName": "પહેલું નામ",
+    "lastName": "અટક",
+    "phone": "ફોન",
+    "dateOfBirth": "જન્મ તારીખ",
+    "memberSince": "સભ્ય બન્યા",
+    "updated": "પ્રોફાઇલ અપડેટ થઈ ગઈ!",
+    "updateFailed": "પ્રોફાઇલ અપડેટ કરી શકાઈ નહીં",
+    "verifyMobile": "મોબાઇલ નંબર ચકાસો",
+    "notVerified": "મોબાઇલ નંબર ચકાસાયો નથી. તમારું નામ સાચવ્યું છે.",
+    "dobNudge": "અમે તમને બર્થડે ટ્રીટ મોકલી શકીએ તે માટે તમારી જન્મ તારીખ ઉમેરો.",
+    "dismiss": "બંધ કરો"
+  },
+  "addresses": {
+    "title": "મારાં સરનામાં",
+    "emptyTitle": "હજી કોઈ સરનામું નથી",
+    "emptyMessage": "ઝડપી ચેકઆઉટ માટે સરનામું ઉમેરો.",
+    "addNew": "નવું સરનામું ઉમેરો",
+    "editTitle": "સરનામું બદલો",
+    "update": "સરનામું અપડેટ કરો",
+    "save": "સરનામું સાચવો",
+    "deleteTitle": "સરનામું કાઢી નાખો",
+    "deleteMessage": "શું તમે ખરેખર આ સરનામું કાઢી નાખવા માંગો છો? આ ક્રિયા પાછી ફેરવી શકાશે નહીં.",
+    "deleted": "સરનામું કાઢી નાખ્યું",
+    "deleteFailed": "સરનામું કાઢી શકાયું નહીં",
+    "saveFailed": "સરનામું સાચવી શકાયું નહીં",
+    "saved": "સરનામું સાચવ્યું",
+    "fillRequired": "કૃપા કરીને બધી જરૂરી વિગતો ભરો",
+    "defaultBadge": "ડિફૉલ્ટ",
+    "near": "નજીક: {landmark}",
+    "phone": "ફોન: {phone}",
+    "editA11y": "{name} નું સરનામું બદલો",
+    "deleteA11y": "{name} નું સરનામું કાઢી નાખો",
+    "types": {
+      "all": "બધાં",
+      "shipping": "શિપિંગ",
+      "billing": "બિલિંગ",
+      "both": "બંને"
+    },
+    "form": {
+      "type": "સરનામાનો પ્રકાર",
+      "fullName": "પૂરું નામ",
+      "phoneNumber": "ફોન નંબર",
+      "line1": "સરનામું લાઇન 1",
+      "line1Placeholder": "ઘર/ફ્લૅટ નં., શેરી, વિસ્તાર",
+      "pinCode": "પિન કોડ",
+      "pinPlaceholder": "6 અંકનો પિન કોડ",
+      "pinNotFound": "પિન કોડ મળ્યો નથી. કૃપા કરીને તપાસીને ફરી પ્રયાસ કરો.",
+      "city": "શહેર / જિલ્લો",
+      "autoFilled": "પિન પરથી આપમેળે ભરાશે",
+      "state": "રાજ્ય",
+      "locality": "વિસ્તાર / ગામ",
+      "selectLocality": "વિસ્તાર પસંદ કરો",
+      "localityPlaceholder": "વિસ્તાર, કૉલોની, ગામ",
+      "landmark": "લૅન્ડમાર્ક (વૈકલ્પિક)",
+      "landmarkPlaceholder": "નજીકનું લૅન્ડમાર્ક",
+      "setDefault": "ડિફૉલ્ટ સરનામું બનાવો"
+    }
+  },
+  "security": {
+    "title": "સાઇન ઇન કરેલાં ડિવાઇસ",
+    "intro": "તમારું બિઝનેસ એકાઉન્ટ જ્યાં સાઇન ઇન છે. ન ઓળખાતા ડિવાઇસને સાઇન આઉટ કરો.",
+    "empty": "કોઈ સક્રિય સેશન નથી",
+    "unknownDevice": "અજાણ્યું ડિવાઇસ",
+    "appOn": "{os} પર ઍપ",
+    "browserOn": "{os} પર {browser}",
+    "confirmCurrentTitle": "આ ડિવાઇસમાંથી સાઇન આઉટ કરવું છે?",
+    "confirmOtherTitle": "આ ડિવાઇસને સાઇન આઉટ કરવું છે?",
+    "confirmCurrentMessage": "તમારે અહીં ફરી સાઇન ઇન કરવું પડશે.",
+    "confirmOtherMessage": "તે ડિવાઇસે ફરી સાઇન ઇન કરવું પડશે.",
+    "signOut": "સાઇન આઉટ",
+    "signedOut": "ડિવાઇસ સાઇન આઉટ થયું",
+    "signOutDeviceFailed": "તે ડિવાઇસને સાઇન આઉટ કરી શકાયું નહીં",
+    "allTitle": "બધી જગ્યાએથી સાઇન આઉટ કરવું છે?",
+    "allMessage": "આ સહિત દરેક ડિવાઇસે ફરી સાઇન ઇન કરવું પડશે.",
+    "all": "બધેથી સાઇન આઉટ",
+    "signOutFailed": "સાઇન આઉટ કરી શકાયું નહીં",
+    "lastActive": "છેલ્લે સક્રિય {time}",
+    "lastActiveIp": "છેલ્લે સક્રિય {time} · {ip}",
+    "signedIn": "સાઇન ઇન {time}",
+    "thisDevice": "આ ડિવાઇસ"
+  },
+  "deleteAccount": {
+    "title": "એકાઉન્ટ કાઢી નાખો",
+    "intro": "આનાથી નીચેનું કાયમ માટે કાઢી નાખવામાં આવશે:",
+    "items": {
+      "profile": "પ્રોફાઇલ, ફોન અને જન્મ તારીખ",
+      "addresses": "સાચવેલાં સરનામાં",
+      "cart": "કાર્ટ અને વિશલિસ્ટ",
+      "reviews": "રિવ્યૂ અને તેના ફોટા",
+      "loyalty": "લૉયલ્ટી પૉઇન્ટ અને રેફરલ",
+      "history": "સર્ચ હિસ્ટ્રી અને સાઇન-ઇન સેશન"
+    },
+    "retained": "{count, plural, one {કર કાયદા મુજબ તમારો {count} ઑર્ડર અને ઇન્વૉઇસ, તમારા ઇમેઇલ કે ફોન વિના, રેકોર્ડમાં રહેશે.} other {કર કાયદા મુજબ તમારા {count} ઑર્ડર અને ઇન્વૉઇસ, તમારા ઇમેઇલ કે ફોન વિના, રેકોર્ડમાં રહેશે.}}",
+    "policy": "પૂરી પૉલિસી વાંચો",
+    "typeLabel": "પુષ્ટિ કરવા DELETE ટાઇપ કરો",
+    "button": "મારું એકાઉન્ટ કાઢી નાખો",
+    "confirmTitle": "તમારું એકાઉન્ટ કાઢી નાખવું છે?",
+    "confirmMessage": "આ પાછું ફેરવી શકાશે નહીં.",
+    "failedTitle": "તમારું એકાઉન્ટ કાઢી શકાયું નહીં",
+    "tryAgain": "કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "deletedTitle": "એકાઉન્ટ કાઢી નાખ્યું",
+    "deletedMessage": "તમારું એકાઉન્ટ અને વ્યક્તિગત ડેટા કાઢી નાખ્યા છે.",
+    "networkTitle": "નેટવર્ક ભૂલ",
+    "networkMessage": "કૃપા કરીને તમારું કનેક્શન તપાસીને ફરી પ્રયાસ કરો."
+  },
+  "notificationSettings": {
+    "title": "નોટિફિકેશન સેટિંગ",
+    "channels": {
+      "push": "પુશ",
+      "email": "ઇમેઇલ"
+    },
+    "switchLabel": "{channel} દ્વારા {category}",
+    "permissionOn": "આ ડિવાઇસ પર પુશ નોટિફિકેશન ચાલુ છે.",
+    "manage": "Android સેટિંગમાં મેનેજ કરો",
+    "blocked": "Android સેટિંગમાં આ ઍપનાં નોટિફિકેશન બંધ છે. દરેક અપડેટ તમારા ઇનબૉક્સમાં આવતું રહેશે.",
+    "off": "આ ડિવાઇસ પર પુશ નોટિફિકેશન બંધ છે. દરેક અપડેટ તમારા ઇનબૉક્સમાં આવતું રહેશે.",
+    "openSettings": "સેટિંગ ખોલો",
+    "turnOn": "ચાલુ કરો",
+    "saveFailed": "સાચવી શકાયું નહીં. ફરી પ્રયાસ કરો.",
+    "thisDevice": "આ ડિવાઇસ",
+    "offersTitle": "આ ડિવાઇસ પર ઑફર",
+    "offersSubtitle": "તમે સાઇન આઉટ હો ત્યારે પણ ડીલ્સ અને ભાવ ઘટાડો",
+    "signInNotice": "ઑર્ડર અપડેટ અને એકાઉન્ટ અલર્ટ કેવી રીતે મેળવવા તે પસંદ કરવા સાઇન ઇન કરો.",
+    "signIn": "સાઇન ઇન",
+    "unsubscribed": "તમે માર્કેટિંગ સંદેશા અનસબ્સ્ક્રાઇબ કર્યા છે, તેથી ઑફર અને ભાવ અલર્ટ બંધ છે. ફરી મેળવવા કોઈ એક ચાલુ કરો."
+  },
+  "businessPending": {
+    "title": "બિઝનેસ એકાઉન્ટ",
+    "rejectedHeading": "અરજી મંજૂર થઈ નથી",
+    "pendingHeading": "અરજી સમીક્ષા હેઠળ છે",
+    "rejectedBody": "{store} બિઝનેસ પાર્ટનર પ્રોગ્રામ માટેની તમારી અરજી મંજૂર થઈ નથી. જો તમને લાગે કે આ ભૂલ છે, તો સપોર્ટનો સંપર્ક કરો.",
+    "pendingBody": "{store} બિઝનેસ પાર્ટનર પ્રોગ્રામમાં અરજી કરવા બદલ આભાર. અમારી ટીમ તમારી અરજી તપાસી રહી છે અને 24–48 કલાકમાં તમને જણાવશે.",
+    "next": "આગળ શું થશે",
+    "steps": {
+      "review": "અમારી ટીમ તમારી બિઝનેસ વિગતો અને GST નંબર તપાસે છે.",
+      "email": "મંજૂરી મળતાં જ તમને ઇમેઇલથી જાણ થશે.",
+      "signIn": "ખાસ બિઝનેસ ભાવ અને ક્વોટ ટૂલ માટે ફરી સાઇન ઇન કરો."
+    },
+    "browse": "પ્રોડક્ટ જુઓ",
+    "support": "સપોર્ટનો સંપર્ક કરો",
+    "signInAgain": "ફરી સાઇન ઇન કરો"
+  },
+  "phoneVerify": {
+    "verifyTitle": "મોબાઇલ નંબર ચકાસો",
+    "addTitle": "મોબાઇલ નંબર ઉમેરો",
+    "subtitleEmail": "+91 {phone} ચકાસવા અમે ઇમેઇલ કરેલો 6 અંકનો કોડ દાખલ કરો.",
+    "subtitleWhatsapp": "+91 {phone} પર WhatsApp પર મોકલેલો 6 અંકનો કોડ દાખલ કરો.",
+    "subtitleSms": "+91 {phone} પર SMS દ્વારા મોકલેલો 6 અંકનો કોડ દાખલ કરો.",
+    "subtitleAdd": "તમારા ઑર્ડરના અપડેટ આપવા માટે તમારો મોબાઇલ નંબર ઉમેરો.",
+    "subtitleAddPolicy": "તમારા ઑર્ડરના અપડેટ આપવા માટે તમારો મોબાઇલ નંબર ઉમેરો અને અમારી પૉલિસી સ્વીકારો.",
+    "mobileNumber": "મોબાઇલ નંબર",
+    "dateOfBirth": "જન્મ તારીખ",
+    "sendOtp": "OTP મોકલો",
+    "sending": "મોકલી રહ્યાં છીએ...",
+    "enterOtp": "OTP દાખલ કરો",
+    "verify": "ચકાસીને આગળ વધો",
+    "verifying": "ચકાસી રહ્યાં છીએ...",
+    "resend": "OTP ફરી મોકલો",
+    "resendIn": "{seconds} સે.માં OTP ફરી મોકલો",
+    "changeNumber": "નંબર બદલો",
+    "cancel": "રદ કરીને સાઇન આઉટ કરો",
+    "errors": {
+      "otpLength": "6 અંકનો OTP દાખલ કરો",
+      "verifyFailed": "OTP ચકાસી શકાયો નહીં",
+      "dobFailed": "જન્મ તારીખ સાચવી શકાઈ નહીં"
+    }
+  },
+  "reviewForm": {
+    "editTitle": "તમારા રિવ્યૂ બદલો",
+    "rateTitle": "તમારા ઑર્ડરને રેટ કરો",
+    "update": "રિવ્યૂ અપડેટ કરો",
+    "submit": "રિવ્યૂ સબમિટ કરો",
+    "submitting": "સબમિટ થઈ રહ્યું છે…",
+    "rating": "રેટિંગ",
+    "stars": "{count, plural, one {{count} સ્ટાર} other {{count} સ્ટાર}}",
+    "liked": "તમને શું ગમ્યું?",
+    "tags": {
+      "greatQuality": "ઉત્તમ ગુણવત્તા",
+      "fastDelivery": "ઝડપી ડિલિવરી",
+      "worthPrice": "પૈસા વસૂલ",
+      "asDescribed": "વર્ણન મુજબ જ",
+      "wellPacked": "સારું પૅકિંગ",
+      "buyAgain": "ફરી ખરીદીશ",
+      "recommend": "ચોક્કસ ભલામણ કરું છું"
+    },
+    "generate": "AI વડે લખાવો",
+    "generating": "લખાઈ રહ્યું છે…",
+    "titleLabel": "શીર્ષક (વૈકલ્પિક)",
+    "titlePlaceholder": "તમારો અનુભવ ટૂંકમાં જણાવો",
+    "reviewLabel": "તમારો રિવ્યૂ",
+    "reviewPlaceholder": "બીજાને તમારો અનુભવ જણાવો…",
+    "photos": "ફોટા (વધુમાં વધુ 3)",
+    "removePhoto": "ફોટો દૂર કરો",
+    "errors": {
+      "rating": "કૃપા કરીને સ્ટાર રેટિંગ પસંદ કરો",
+      "comment": "કૃપા કરીને ટિપ્પણી લખો",
+      "submitFailed": "{product} નો રિવ્યૂ સબમિટ કરી શકાયો નહીં"
+    }
+  },
+  "accountShared": {
+    "nav": {
+      "profile": "પ્રોફાઇલ",
+      "orders": "મારા ઑર્ડર",
+      "transactions": "વ્યવહારો",
+      "addresses": "મારાં સરનામાં",
+      "wishlist": "વિશલિસ્ટ",
+      "subscriptions": "સબ્સ્ક્રિપ્શન",
+      "rewards": "રિવૉર્ડ",
+      "referrals": "રેફર કરો અને કમાઓ",
+      "quotes": "મારા ક્વોટ",
+      "sessions": "સાઇન ઇન કરેલાં ડિવાઇસ"
+    },
+    "updateChannels": {
+      "email": "ઇમેઇલ",
+      "two": "{first} અને {last}",
+      "three": "{first}, {second} અને {last}"
+    },
+    "couldNotLoad": "લોડ કરી શકાયું નહીં",
+    "email": "ઇમેઇલ",
+    "errors": {
+      "invalidMobile": "માન્ય 10 અંકનો મોબાઇલ નંબર દાખલ કરો",
+      "invalidDob": "માન્ય જન્મ તારીખ દાખલ કરો",
+      "firstNameRequired": "પહેલું નામ જરૂરી છે",
+      "acceptPolicies": "કૃપા કરીને પ્રાઇવસી પૉલિસી તથા નિયમો અને શરતો સ્વીકારો",
+      "sendOtpFailed": "OTP મોકલી શકાયો નહીં"
+    },
+    "dob": {
+      "title": "જન્મ તારીખ",
+      "select": "તારીખ પસંદ કરો"
+    },
+    "consent": "હું <privacy>પ્રાઇવસી પૉલિસી</privacy> અને <terms>નિયમો અને શરતો</terms> સાથે સંમત છું.",
+    "list": {
+      "retry": "ફરી પ્રયાસ કરો",
+      "loadingMore": "વધુ લોડ થઈ રહ્યું છે…",
+      "loadMore": "વધુ બતાવો",
+      "showing": "<b>{shown}</b> {noun} બતાવી રહ્યાં છીએ",
+      "showingOf": "<b>{total}</b> માંથી <b>{shown}</b> {noun} બતાવી રહ્યાં છીએ"
+    },
+    "orderStatus": {
+      "pending": "બાકી",
+      "confirmed": "કન્ફર્મ થયો",
+      "processing": "પ્રક્રિયા ચાલુ છે",
+      "shipped": "રવાના થયો",
+      "out_for_delivery": "ડિલિવરી માટે નીકળ્યો",
+      "delivered": "ડિલિવર થયો",
+      "cancelled": "રદ થયો",
+      "cancel_requested": "રદ કરવાની વિનંતી",
+      "cancel_rejected": "રદ કરવાની વિનંતી નામંજૂર",
+      "return_requested": "રિટર્નની વિનંતી",
+      "return_approved": "રિટર્ન મંજૂર",
+      "return_received": "રિટર્ન મળ્યું",
+      "return_rejected": "રિટર્ન નામંજૂર",
+      "returned": "પરત થયો",
+      "granted": "ઍક્સેસ મળ્યો",
+      "refunded": "રિફંડ થયું",
+      "failed": "નિષ્ફળ"
+    },
+    "buyAgain": "ફરી ખરીદો",
+    "pastOrders": "અગાઉના ઑર્ડર",
+    "alsoLike": "તમને આ પણ ગમશે",
+    "percentOff": "{percent}% છૂટ"
+  },
+  "quotes": {
+    "percentOff": "{percent}% છૂટ",
+    "yourTarget": "તમારો ટાર્ગેટ",
+    "optional": "વૈકલ્પિક",
+    "maxDiscountError": "મહત્તમ છૂટ {percent}% છે — લઘુત્તમ ટાર્ગેટ ભાવ ₹{price} છે",
+    "item": "આઇટમ",
+    "quantity": "જથ્થો",
+    "unit": "એકમ",
+    "unitFallback": "એકમ",
+    "submitting": "સબમિટ થઈ રહ્યું છે…",
+    "submittedToast": "ક્વોટ વિનંતી {number} સબમિટ થઈ! અમારી ટીમ તમારો સંપર્ક કરશે.",
+    "newRequest": "નવી ક્વોટ વિનંતી",
+    "viewQuotation": "ક્વોટેશન જુઓ",
+    "viewQuotationNumber": "ક્વોટેશન જુઓ ({number})",
+    "viewInvoice": "ઇન્વૉઇસ જુઓ",
+    "viewInvoiceNumber": "ઇન્વૉઇસ જુઓ ({number})",
+    "status": {
+      "pending": "સમીક્ષા બાકી",
+      "reviewed": "સમીક્ષા ચાલુ",
+      "negotiating": "ભાવતાલ ચાલુ",
+      "offer_accepted": "ઑફર સ્વીકારાઈ",
+      "converted": "ક્વોટેશન તૈયાર",
+      "rejected": "નકારાયું"
+    },
+    "statusShort": {
+      "pending": "બાકી",
+      "reviewed": "તપાસ્યું",
+      "negotiating": "ભાવતાલ",
+      "offer_accepted": "ઑફર સ્વીકારાઈ",
+      "converted": "રૂપાંતરિત",
+      "rejected": "નકારાયું"
+    },
+    "payment": {
+      "paid": "ચૂકવાયું",
+      "partial": "આંશિક ચૂકવણી",
+      "unpaid": "ચૂકવણી બાકી"
+    },
+    "units": {
+      "pair": "જોડી",
+      "set": "સેટ",
+      "box": "બૉક્સ",
+      "pack": "પૅક",
+      "roll": "રોલ",
+      "sheet": "શીટ",
+      "bundle": "બંડલ",
+      "case": "કેસ",
+      "kit": "કિટ",
+      "dozen": "ડઝન",
+      "mt": "mt (ટન)"
+    },
+    "list": {
+      "title": "મારા ક્વોટ",
+      "statusMessage": {
+        "pending": "અમારી ટીમની સમીક્ષાની રાહ",
+        "reviewed": "સમીક્ષા ચાલુ — ક્વોટેશન તૈયાર થઈ રહ્યું છે",
+        "negotiating": "ભાવતાલ ચાલુ — અપડેટ માટે સંદેશા જુઓ",
+        "offer_accepted": "ઑફર સ્વીકારાઈ — ક્વોટેશન તૈયાર થઈ રહ્યું છે",
+        "converted": "ક્વોટેશન જારી થયું",
+        "rejected": "સ્વીકારાયું નથી — વિગતો માટે સપોર્ટનો સંપર્ક કરો"
+      },
+      "invoiceTotal": "ઇન્વૉઇસ કુલ",
+      "quotedValue": "ક્વોટ મૂલ્ય",
+      "requestedValue": "વિનંતી મૂલ્ય",
+      "pendingReview": "સમીક્ષા બાકી",
+      "inProgress": "પ્રગતિમાં",
+      "notAccepted": "સ્વીકારાયું નથી",
+      "quoteA11y": "ક્વોટ {number}",
+      "itemsDate": "{count, plural, one {{count} આઇટમ} other {{count} આઇટમ}} · {date}",
+      "all": "બધા",
+      "emptyTitle": "હજી કોઈ ક્વોટ વિનંતી નથી",
+      "emptyMessage": "શરૂ કરવા કોઈપણ પ્રોડક્ટ પેજ અથવા કાર્ટ પરનું “ક્વોટ માંગો” બટન વાપરો.",
+      "browse": "પ્રોડક્ટ જુઓ",
+      "noneWithStatus": "આ સ્થિતિવાળા કોઈ ક્વોટ નથી.",
+      "noneWithStatusMore": "આ સ્થિતિવાળા ક્વોટ હજી નથી — જૂના ક્વોટ જોવા વધુ લોડ કરો.",
+      "noun": "ક્વોટ"
+    },
+    "detail": {
+      "title": "ક્વોટની વિગતો",
+      "offerReceived": "ઑફર મળી",
+      "ourPrice": "અમારો ભાવ",
+      "percentDiscount": "{percent}% છૂટ",
+      "quotedPrice": "ક્વોટ ભાવ",
+      "offered": "ઑફર કરેલ",
+      "lineTotal": "લાઇન કુલ",
+      "targetAmount": "ટાર્ગેટ: ₹{amount}",
+      "quantityUnit": "જથ્થો ({unit})",
+      "targetPrice": "ટાર્ગેટ ભાવ (₹)",
+      "maxDiscountHelper": "લિસ્ટ ભાવ પર મહત્તમ {percent}% છૂટ",
+      "itemNotes": "આઇટમ નોંધ",
+      "me": "હું",
+      "offeredPrices": "ઑફર કરેલા ભાવ",
+      "pendingOffer": "તમારી એક ઑફર બાકી છે",
+      "acceptOffer": "ઑફર સ્વીકારો",
+      "negotiate": "ભાવતાલ કરો",
+      "counterPrices": "તમારા કાઉન્ટર ભાવ",
+      "adminOffered": "એડમિનની ઑફર ₹{price}",
+      "counterPlaceholder": "તમારી કાઉન્ટર ઑફર સમજાવો અથવા પ્રશ્ન પૂછો…",
+      "sendCounter": "કાઉન્ટર ઑફર મોકલો",
+      "invoiceOrder": "ઇન્વૉઇસ / ઑર્ડર",
+      "payment": "ચૂકવણી",
+      "awaitingPayment": "ચૂકવણીની રાહ",
+      "total": "કુલ",
+      "paymentReceived": "ચૂકવણી મળી ગઈ. આભાર!",
+      "payNow": "હમણાં ચૂકવો",
+      "viewOrder": "ઑર્ડર જુઓ",
+      "statusHeading": "સ્થિતિ",
+      "stepCurrent": "{status}, હાલનું",
+      "stepDone": "{status}, પૂર્ણ",
+      "notFound": "ક્વોટ મળ્યો નથી.",
+      "backToQuotes": "મારા ક્વોટ પર પાછા જાઓ",
+      "changesSaved": "ફેરફારો સાચવાઈ ગયા.",
+      "saveFailed": "સાચવી શકાયું નહીં",
+      "sendFailed": "મોકલી શકાયું નહીં",
+      "acceptTitle": "આ ઑફર સ્વીકારવી છે?",
+      "acceptMessage": "ઑફર કરેલા ભાવે અમારી ટીમ તમારું ક્વોટેશન તૈયાર કરશે.",
+      "respondFailed": "જવાબ આપી શકાયો નહીં",
+      "resubmitFailed": "ફરી સબમિટ કરી શકાયું નહીં",
+      "overLimit": "ટાર્ગેટ ભાવ {percent}% છૂટની મર્યાદા વટાવે છે — સાચવતા પહેલાં સુધારો.",
+      "reviewChanges": "સાચવતા પહેલાં તમારા ફેરફારો તપાસો",
+      "saveChanges": "ફેરફારો સાચવો",
+      "saving": "સાચવાઈ રહ્યું છે…",
+      "submittedOn": "સબમિટ તારીખ: {date}",
+      "rejectionReason": "નકારવાનું કારણ:",
+      "teamNote": "અમારી ટીમની નોંધ:",
+      "reviseTitle": "સુધારીને ફરી પ્રયાસ કરવો છે?",
+      "reviseBody": "તમે આ જ આઇટમ સાથે નવી ક્વોટ વિનંતી મોકલી શકો છો. અમારી ટીમ તેને નવી ટિકિટ તરીકે તપાસશે.",
+      "resubmitPlaceholder": "વૈકલ્પિક: નવી માહિતી અથવા ફરી મોકલવાનું કારણ...",
+      "requestNewQuote": "નવો ક્વોટ માંગો",
+      "requestedItems": "વિનંતી કરેલી આઇટમ",
+      "editRequest": "વિનંતી બદલો",
+      "totalTarget": "કુલ ટાર્ગેટ મૂલ્ય",
+      "overallNotes": "સામાન્ય નોંધ",
+      "notesPlaceholder": "કોઈ વધારાની નોંધ…",
+      "messages": "સંદેશા",
+      "noMessages": "હજી કોઈ સંદેશ નથી.",
+      "offerAcceptedTitle": "ઑફર સ્વીકારાઈ",
+      "offerAcceptedBody": "અમારી ટીમ તમારું ક્વોટેશન તૈયાર કરી રહી છે. તૈયાર થતાં તમને જાણ કરાશે.",
+      "awaitingResponse": "અમારી ટીમના જવાબની રાહ છે.",
+      "messagePlaceholder": "અમારી ટીમને સંદેશ લખો…",
+      "sendMessage": "સંદેશ મોકલો",
+      "yourNotes": "તમારી નોંધ"
+    },
+    "new": {
+      "title": "ક્વોટ વિનંતી મોકલો",
+      "itemNumber": "આઇટમ {number}",
+      "itemName": "આઇટમ {number}",
+      "description": "વર્ણન",
+      "descriptionPlaceholder": "પ્રોડક્ટનું નામ અથવા વર્ણન",
+      "targetPrice": "ટાર્ગેટ ભાવ (₹, વૈકલ્પિક)",
+      "targetPlaceholder": "એકમ દીઠ તમારો ટાર્ગેટ ભાવ",
+      "maxDiscount": "મહત્તમ છૂટ: લિસ્ટ ભાવ પર {percent}%",
+      "notes": "નોંધ (વૈકલ્પિક)",
+      "notesPlaceholder": "સ્પેસિફિકેશન, ગ્રેડ, પસંદગીની બ્રાન્ડ…",
+      "noItems": "વર્ણન સાથે ઓછામાં ઓછી એક આઇટમ ઉમેરો.",
+      "failed": "RFQ મોકલી શકાયો નહીં",
+      "submit": "RFQ મોકલો",
+      "items": "આઇટમ",
+      "addItem": "આઇટમ ઉમેરો",
+      "overallNotes": "સામાન્ય નોંધ (વૈકલ્પિક)",
+      "overallPlaceholder": "ડિલિવરીની જરૂરિયાત, પ્રોજેક્ટની માહિતી, તાકીદ…"
+    },
+    "sheet": {
+      "title": "ક્વોટ માંગો",
+      "current": "હાલનો",
+      "discount": "છૂટ",
+      "saving": "મંજૂરી મળે તો {unit} દીઠ ₹{amount} બચત થઈ શકે",
+      "atOrAbove": "ટાર્ગેટ ભાવ હાલના ભાવ જેટલો અથવા વધુ છે",
+      "failed": "ક્વોટ વિનંતી મોકલી શકાઈ નહીં",
+      "viewQuote": "ક્વોટ જુઓ",
+      "done": "થઈ ગયું",
+      "submittedTitle": "ક્વોટ વિનંતી મોકલાઈ",
+      "submittedBody": "<b>{number}</b> અમારી ટીમ પાસે છે. અમે ક્વોટેશન સાથે તમારો સંપર્ક કરીશું.",
+      "overLimit": "ટાર્ગેટ ભાવ {percent}% છૂટની મર્યાદા વટાવે છે — મોકલતા પહેલાં સુધારો.",
+      "submit": "ક્વોટ મોકલો",
+      "currentPrice": "હાલનો ભાવ",
+      "targetPrice": "ટાર્ગેટ ભાવ <muted>— વૈકલ્પિક, કોઈ એક ભરો</muted>",
+      "perUnit": "₹ પ્રતિ {unit}",
+      "example": "દા.ત. {value}",
+      "percentDiscount": "% છૂટ",
+      "itemNotes": "આઇટમ નોંધ — ગ્રેડ, બ્રાન્ડ, સ્પેસિફિકેશન વગેરે",
+      "itemNotesPlaceholder": "દા.ત. ગ્રેડ 10.9, સ્ટેનલેસ, ચોક્કસ ટૉલરન્સ…",
+      "additionalNotes": "વધારાની નોંધ — ડિલિવરી, તાકીદ, પ્રોજેક્ટની માહિતી",
+      "additionalPlaceholder": "આ ક્વોટ માટે અન્ય જરૂરિયાત કે માહિતી…"
+    }
+  },
+  "referrals": {
+    "title": "રેફર કરો અને કમાઓ",
+    "loadFailed": "તમારા રેફરલ લોડ થઈ શક્યા નહીં",
+    "unavailable": "આ એકાઉન્ટ માટે રેફરલ ઉપલબ્ધ નથી",
+    "backToAccount": "મારા એકાઉન્ટ પર પાછા જાઓ",
+    "status": {
+      "rewarded": "ઇનામ +{points}",
+      "returned": "ઑર્ડર પરત થયો",
+      "capped": "વાર્ષિક મર્યાદા પૂરી",
+      "notEligible": "પાત્ર નથી",
+      "ordered": "ઑર્ડર કર્યો",
+      "joined": "જોડાયા"
+    },
+    "share": {
+      "inviteTitle": "મિત્રોને આમંત્રિત કરો, દરેક માટે {points} પૉઇન્ટ મેળવો",
+      "inviteBody": "મિત્ર તમારી લિંકથી સાઇન અપ કરે અને તેનો પહેલો ઑર્ડર ડિલિવર થાય ત્યારે પૉઇન્ટ તમારા.",
+      "message": "હું {store} પરથી ખરીદી કરું છું. મારી લિંકથી તમારું એકાઉન્ટ બનાવો: {link}",
+      "copy": "કૉપિ કરો",
+      "copyLink": "લિંક કૉપિ કરો",
+      "share": "શેર કરો",
+      "code": "અથવા તમારો કોડ શેર કરો",
+      "copyFailed": "લિંક કૉપિ થઈ શકી નહીં"
+    },
+    "stats": {
+      "joined": "જોડાયેલા મિત્રો",
+      "rewarded": "ઇનામ મળેલ",
+      "earned": "મેળવેલા પૉઇન્ટ",
+      "left": "આ વર્ષે બાકી"
+    },
+    "how": {
+      "title": "આ કેવી રીતે કામ કરે છે",
+      "step1": "જેણે પહેલાં અમારી પાસેથી ખરીદી ન કરી હોય તેવા મિત્રને તમારી લિંક મોકલો.",
+      "step2": "તે તમારી લિંકથી એકાઉન્ટ બનાવે છે.",
+      "step3": "તેનો પહેલો ઑનલાઇન ઑર્ડર ડિલિવર થાય ત્યારે (સાઇન અપના {days} દિવસમાં), તમને {points} પૉઇન્ટ મળે છે.",
+      "cap": "તમે વર્ષમાં વધુમાં વધુ {count} રેફરલ ઇનામ મેળવી શકો છો.",
+      "returned": "તમારો મિત્ર તે ઑર્ડર પરત કરે કે રદ કરે તો પૉઇન્ટ પાછા લેવાય છે.",
+      "tier": "રેફરલ પૉઇન્ટ બીજા પૉઇન્ટની જેમ વાપરી શકાય, પણ તમારા ટિયરમાં ગણાતા નથી.",
+      "self": "તમારી પોતાની લિંક, ફોન નંબર કે ડિવાઇસથી પોતે સાઇન અપ કરવું ગણાતું નથી.",
+      "seePoints": "તમારા પૉઇન્ટ જુઓ"
+    },
+    "friends": {
+      "title": "તમારા મિત્રો",
+      "empty": "હજી કોઈ તમારી લિંકથી જોડાયું નથી. શરૂ કરવા ઉપરથી શેર કરો.",
+      "joinedOn": "જોડાયા: {date}",
+      "noun": "મિત્રો"
+    }
+  },
+  "rewards": {
+    "title": "રિવૉર્ડ",
+    "loadFailed": "તમારા રિવૉર્ડ લોડ થઈ શક્યા નહીં",
+    "unavailable": "આ એકાઉન્ટ માટે રિવૉર્ડ ઉપલબ્ધ નથી",
+    "backToAccount": "મારા એકાઉન્ટ પર પાછા જાઓ",
+    "tier": {
+      "name": "{name} ટિયર",
+      "multiplier": "{multiplier}x પૉઇન્ટ",
+      "available": "પૉઇન્ટ ઉપલબ્ધ, મૂલ્ય {amount}",
+      "toNext": "{tier} સુધી પહોંચવા વધુ {points} પૉઇન્ટ",
+      "highest": "તમે સૌથી ઊંચા ટિયર પર છો",
+      "pending": "{points} પૉઇન્ટ આવી રહ્યા છે.",
+      "pendingNext": "{points} પૉઇન્ટ આવી રહ્યા છે, આગલા {date} થી."
+    },
+    "redeem": {
+      "title": "પૉઇન્ટ રિડીમ કરો",
+      "intro": "પૉઇન્ટને કૂપનમાં બદલો. દરેક પૉઇન્ટનું મૂલ્ય {value}, ઓછામાં ઓછા {points} પૉઇન્ટ.",
+      "label": "રિડીમ કરવાના પૉઇન્ટ",
+      "tooMany": "તમારી પાસે એટલા પૉઇન્ટ નથી",
+      "atLeast": "ઓછામાં ઓછા {points} પૉઇન્ટ દાખલ કરો",
+      "getAmount": "{amount} કૂપન મેળવો",
+      "get": "કૂપન મેળવો",
+      "creating": "કૂપન બની રહી છે",
+      "need": "રિડીમ કરવા વધુ {points} પૉઇન્ટ જોઈએ.",
+      "failed": "પૉઇન્ટ રિડીમ થઈ શક્યા નહીં",
+      "ready": "કૂપન {code} તૈયાર છે"
+    },
+    "coupons": {
+      "title": "તમારી કૂપન",
+      "intro": "કાર્ટમાં લાગુ કરો, અથવા ચેકઆઉટ પર કૂપન બૉક્સમાં કોડ દાખલ કરો.",
+      "status": {
+        "usable": "વાપરવા તૈયાર",
+        "used": "વપરાઈ ગઈ",
+        "expired": "મુદત પૂરી"
+      },
+      "source": {
+        "game": "રિવૉર્ડ ગેમમાં જીતેલ",
+        "loyalty": "રિડીમ કરેલા પૉઇન્ટ",
+        "store": "સ્ટોર તરફથી"
+      },
+      "validTill": "{source} · {date} સુધી માન્ય",
+      "expiredOn": "{source} · મુદત પૂરી {date}",
+      "copy": "કૉપિ કરો",
+      "copyA11y": "કૂપન {code} કૉપિ કરો",
+      "apply": "કાર્ટમાં લાગુ કરો",
+      "applyA11y": "કૂપન {code} તમારા કાર્ટમાં લાગુ કરો",
+      "copyFailed": "કોડ કૉપિ થઈ શક્યો નહીં"
+    },
+    "history": {
+      "title": "પૉઇન્ટ ઇતિહાસ",
+      "empty": "હજી કોઈ પૉઇન્ટ નથી. પહેલો ઑર્ડર ડિલિવર થયા પછી અહીં દેખાશે.",
+      "noun": "નોંધ",
+      "earn": "ઑર્ડર {number} ના પૉઇન્ટ",
+      "earnUnknown": "એક ઑર્ડરના પૉઇન્ટ",
+      "reversal": "ઑર્ડર {number} ના પૉઇન્ટ પાછા લેવાયા",
+      "reversalUnknown": "એક ઑર્ડરના પૉઇન્ટ પાછા લેવાયા",
+      "redeemCode": "કૂપન {code} માટે રિડીમ કર્યા",
+      "redeem": "કૂપન માટે રિડીમ કર્યા",
+      "refundCode": "કૂપન {code} ના પૉઇન્ટ પરત અપાયા",
+      "refund": "પૉઇન્ટ પરત અપાયા",
+      "referral": "મિત્રને રેફર કરવાનું ઇનામ",
+      "referralReversal": "રેફરલ ઇનામ પાછું લેવાયું (તમારા મિત્રનો ઑર્ડર પરત થયો)",
+      "adjustment": "સ્ટોર દ્વારા ફેરફાર"
+    },
+    "how": {
+      "title": "આ કેવી રીતે કામ કરે છે",
+      "earn": "ઑનલાઇન ઑર્ડર પર ખર્ચેલા દરેક {amount} માટે 1 પૉઇન્ટ મેળવો.",
+      "delay": "ઑર્ડર ડિલિવર થયાના {days} દિવસ પછી પૉઇન્ટ ઉમેરાય છે.",
+      "onDelivery": "ઑર્ડર ડિલિવર થતાં જ પૉઇન્ટ ઉમેરાય છે.",
+      "returns": "પરત કે રદ થયેલા ઑર્ડર પર પૉઇન્ટ મળતા નથી.",
+      "tier": "તમારું ટિયર તમે મેળવેલા બધા પૉઇન્ટ પર આધારિત છે, રિડીમ કરવાથી તે ક્યારેય ઘટતું નથી.",
+      "columnTier": "ટિયર",
+      "columnPoints": "જરૂરી પૉઇન્ટ",
+      "columnRate": "કમાણી દર"
+    }
+  },
+  "subscriptions": {
+    "title": "સબ્સ્ક્રિપ્શન",
+    "updated": "સબ્સ્ક્રિપ્શન અપડેટ થયું",
+    "updateFailed": "સબ્સ્ક્રિપ્શન અપડેટ થઈ શક્યું નહીં",
+    "cancel": {
+      "title": "સબ્સ્ક્રિપ્શન રદ કરવું છે?",
+      "messageAccess": "હવે રિન્યૂ નહીં થાય. {date} સુધી તમારું એક્સેસ રહેશે.",
+      "messageDeliveries": "હવે રિન્યૂ નહીં થાય. {date} સુધી ડિલિવરી મળતી રહેશે.",
+      "confirm": "સબ્સ્ક્રિપ્શન રદ કરો",
+      "a11y": "{name} નું સબ્સ્ક્રિપ્શન રદ કરો"
+    },
+    "pause": {
+      "title": "સબ્સ્ક્રિપ્શન થોભાવવું છે?",
+      "message": "ફરી શરૂ ન કરો ત્યાં સુધી કોઈ ચાર્જ નહીં લાગે.",
+      "action": "થોભાવો",
+      "a11y": "{name} નું સબ્સ્ક્રિપ્શન થોભાવો"
+    },
+    "resume": {
+      "title": "સબ્સ્ક્રિપ્શન ફરી શરૂ કરવું છે?",
+      "message": "આગલા સાયકલથી ચાર્જ ફરી શરૂ થશે.",
+      "action": "ફરી શરૂ કરો",
+      "a11y": "{name} નું સબ્સ્ક્રિપ્શન ફરી શરૂ કરો"
+    },
+    "address": {
+      "confirmTitle": "ડિલિવરી સરનામું બદલવું છે?",
+      "confirmMessage": "આગળના સાયકલ પસંદ કરેલા સરનામે મોકલાશે.",
+      "change": "સરનામું બદલો",
+      "a11y": "{name} માટે ડિલિવરી સરનામું બદલો",
+      "heading": "આગળના સાયકલ અહીં મોકલો",
+      "none": "કોઈ સેવ કરેલું સરનામું નથી. <link>એક ઉમેરો</link>"
+    },
+    "ends": "{date} ના રોજ પૂરું થશે",
+    "qty": "જથ્થો {quantity}",
+    "cycleOf": "સાયકલ {paid}/{total}",
+    "nextCharge": "આગલો ચાર્જ {date}",
+    "accessUntil": "{date} સુધી એક્સેસ",
+    "locked": "ઓછામાં ઓછા {min} ચાર્જ: ચાર્જ {min} પછી તમે રદ કરી કે થોભાવી શકો (અત્યાર સુધી {paid} ચૂકવ્યા).",
+    "cycleOrders": "સાયકલ ઑર્ડર ({count})",
+    "cycleOrder": "સાયકલ {cycle} · {order}",
+    "emptyTitle": "હજી કોઈ સબ્સ્ક્રિપ્શન નથી",
+    "emptyMessage": "તમે વારંવાર ખરીદો છો તે પ્રોડક્ટ સબ્સ્ક્રાઇબ કરો, તે સમયપત્રક મુજબ પહોંચશે.",
+    "browse": "પ્રોડક્ટ જુઓ"
+  },
+  "transactions": {
+    "title": "વ્યવહારો",
+    "all": "બધા",
+    "allMethods": "બધી પદ્ધતિઓ",
+    "paymentMethod": "ચુકવણી પદ્ધતિ",
+    "status": {
+      "completed": "પૂર્ણ",
+      "pending": "બાકી",
+      "failed": "નિષ્ફળ",
+      "refunded": "રિફંડ થયું"
+    },
+    "method": {
+      "cod": "કૅશ ઑન ડિલિવરી",
+      "bankTransfer": "બૅંક ટ્રાન્સફર",
+      "na": "લાગુ નથી"
+    },
+    "order": "ઑર્ડર {number}",
+    "emptyTitle": "હજી કોઈ વ્યવહાર નથી",
+    "emptyMessage": "તમે ઑર્ડર કરો પછી તમારા ચુકવણી વ્યવહારો અહીં દેખાશે.",
+    "browse": "પ્રોડક્ટ જુઓ",
+    "noun": "વ્યવહારો"
+  },
+  "rewardsGame": {
+    "eyebrow": "તમારું ઇનામ",
+    "title": "ફેરવો અને જીતો",
+    "cta": "હમણાં રમો",
+    "limit": {
+      "once": "એક વાર રમો",
+      "daily": "દિવસમાં એક વાર રમો",
+      "weekly": "અઠવાડિયામાં એક વાર રમો"
+    },
+    "played": "તમે આ રમી ચૂક્યા છો",
+    "comeBackAfter": "{date} પછી ફરી આવો",
+    "comeBackTomorrow": "કાલે ફરી આવો",
+    "comeBackNextWeek": "આવતા અઠવાડિયે ફરી આવો",
+    "playFailed": "અત્યારે રમી શકાયું નહીં",
+    "signIn": "રમવા માટે સાઇન ઇન કરો",
+    "reveal": "ઇનામ જુઓ",
+    "scratchHint": "ઇનામ જોવા કાર્ડ પર આડું સ્ક્રૅચ કરો",
+    "loadFailed": "તમારું ઇનામ લોડ થઈ શક્યું નહીં",
+    "shareFailed": "કોડ શેર થઈ શક્યો નહીં",
+    "won": "તમે જીત્યા",
+    "thisTime": "આ વખતે",
+    "shareCode": "કોડ શેર કરો",
+    "used": "તમે આ કૂપન વાપરી ચૂક્યા છો.",
+    "expired": "આ કૂપનની મુદત પૂરી થઈ ગઈ છે.",
+    "saved": "તમારા એકાઉન્ટમાં સેવ થયું. કાર્ટમાં કંઈક ઉમેરો અને ત્યાં લાગુ કરો.",
+    "applyInCart": "કાર્ટમાં લાગુ કરો",
+    "shopNow": "હમણાં ખરીદો",
+    "yourCoupons": "તમારી કૂપન",
+    "wheelA11y": "ઇનામ ચક્ર",
+    "scratchA11y": "સ્ક્રૅચ કાર્ડ",
+    "scratchHere": "અહીં સ્ક્રૅચ કરો"
+  },
+  "businessHome": {
+    "account": {
+      "eyebrow": "તમારું એકાઉન્ટ",
+      "title": "એકાઉન્ટ એક નજરે",
+      "paymentsDue": "બાકી ચુકવણી",
+      "orders": "{count, plural, one {{count} ઑર્ડર} other {{count} ઑર્ડર}}",
+      "openQuotes": "ખુલ્લા ક્વોટ",
+      "recentOrders": "તાજેતરના ઑર્ડર",
+      "salesContact": "તમારો સેલ્સ સંપર્ક",
+      "call": "કૉલ કરો",
+      "email": "ઇમેઇલ"
+    },
+    "offers": {
+      "eyebrow": "બિઝનેસ ભાવ",
+      "title": "તમારી બિઝનેસ ઑફર"
+    },
+    "reorder": {
+      "eyebrow": "ફરી ખરીદો",
+      "title": "તમારી નિયમિત વસ્તુઓ ફરી ઑર્ડર કરો"
+    },
+    "quotes": {
+      "eyebrow": "ક્વોટ",
+      "title": "જથ્થાબંધ ખરીદો છો?",
+      "subtitle": "તમારી યાદી મોકલો અને બિઝનેસ શરતો પર ક્વોટ મેળવો.",
+      "cta": "ક્વોટ માંગો",
+      "open": "ખુલ્લા ક્વોટ",
+      "openCount": "ખુલ્લા ક્વોટ · {count}",
+      "itemsDate": "{count, plural, one {{count} આઇટમ} other {{count} આઇટમ}} · {date}"
+    }
+  }
+}

@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { AlertTriangle, CheckCircle2, Circle, Clock, Loader2, MinusCircle, XCircle } from 'lucide-react'
 import { Badge, Section } from '@/components/admin/kit/core'
 import { Field, Fields } from '@/components/admin/kit/layout'
-import { humanize } from '@/components/admin/kit/status'
 import type { Tone } from '@/components/admin/kit/tones'
-import { CHANNEL_LABEL, STATUS_LABEL, type Tenant360, type Tenant360Step } from '@controller/lib/owner-support/types'
+import type { Tenant360, Tenant360Step } from '@controller/lib/owner-support/types'
 import { ExtendTrial, ResendEmail, RetryProvisioning } from './Tenant360Actions'
+import { channelText, serverText, statusText, valueText, type Translate } from './text'
 
 const GOOD = ['active', 'live', 'success', 'approved', 'sent', 'delivered', 'running', 'ready', 'paid', 'completed']
 const BAD = ['failed', 'rejected', 'suspended', 'error', 'cancelled', 'expired', 'halted', 'terminated']
@@ -22,26 +24,32 @@ const convoTone = (s: string): Tone => (s === 'open' ? 'amber' : s === 'resolved
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const paise = (p: number) => rupees(p / 100)
 
-const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
-const dateTimeFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
-const day = (iso: string | null | undefined) => (iso ? dateFmt.format(new Date(iso)) : null)
-const dayTime = (iso: string | null | undefined) => (iso ? dateTimeFmt.format(new Date(iso)) : null)
+const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+const DAY_TIME: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }
 
-function ago(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
-  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`
-  return day(iso) ?? ''
+function useDates() {
+  const f = createFormatters(useLocale())
+  return {
+    day: (iso: string | null | undefined) => (iso ? f.date(iso, DAY) : null),
+    dayTime: (iso: string | null | undefined) => (iso ? f.date(iso, DAY_TIME) : null),
+  }
 }
 
-function duration(ms: number | null): string | null {
+/** "just now", "5m ago"; null from a month on, where the date is shown instead. */
+function ago(t: Translate, iso: string): string | null {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 60) return t('support.ago.justNow')
+  if (s < 3600) return t('support.ago.minutes', { count: Math.floor(s / 60) })
+  if (s < 86400) return t('support.ago.hours', { count: Math.floor(s / 3600) })
+  if (s < 86400 * 30) return t('support.ago.days', { count: Math.floor(s / 86400) })
+  return null
+}
+
+function duration(t: Translate, ms: number | null): string | null {
   if (ms == null) return null
-  if (ms < 1000) return `${ms} ms`
+  if (ms < 1000) return t('support.duration.ms', { value: ms })
   const s = ms / 1000
-  return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`
+  return s < 60 ? t('support.duration.seconds', { value: s.toFixed(1) }) : t('support.duration.minutes', { minutes: Math.floor(s / 60), seconds: Math.round(s % 60) })
 }
 
 const ICON = 'h-4 w-4 shrink-0'
@@ -74,7 +82,8 @@ const tableWrap = 'overflow-x-auto'
 const rowCls = 'border-b border-border-default last:border-0'
 
 function Steps({ steps }: { steps: Tenant360Step[] }) {
-  if (!steps.length) return <Muted>No steps recorded yet.</Muted>
+  const t = useTranslations('controller.console')
+  if (!steps.length) return <Muted>{t('support.tenant360.noSteps')}</Muted>
   return (
     <ol className="space-y-0">
       {steps.map((s, i) => (
@@ -86,9 +95,9 @@ function Steps({ steps }: { steps: Tenant360Step[] }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-sm font-medium text-foreground">{s.label}</span>
-              <span className="text-xs text-foreground-muted">{humanize(s.status)}</span>
-              {duration(s.durationMs) && <span className="text-xs text-foreground-muted">{duration(s.durationMs)}</span>}
-              {s.attempts > 1 && <span className="text-xs text-foreground-muted">{s.attempts} attempts</span>}
+              <span className="text-xs text-foreground-muted">{valueText(t, s.status)}</span>
+              {duration(t, s.durationMs) && <span className="text-xs text-foreground-muted">{duration(t, s.durationMs)}</span>}
+              {s.attempts > 1 && <span className="text-xs text-foreground-muted">{t('support.tenant360.stepAttempts', { count: s.attempts })}</span>}
             </div>
             {s.detail && <p className="mt-0.5 break-words text-xs text-foreground-muted">{s.detail}</p>}
           </div>
@@ -99,6 +108,8 @@ function Steps({ steps }: { steps: Tenant360Step[] }) {
 }
 
 export default function Tenant360View({ data, compact = false }: { data: Tenant360; compact?: boolean }) {
+  const t = useTranslations('controller.console')
+  const { day, dayTime } = useDates()
   const { tenant, owners, health, provisioning: prov, billing, wallet, kyc, numbers, conversations, recentMessages, emails } = data
   const sub = billing.subscription
   const job = prov.job
@@ -106,38 +117,38 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
 
   return (
     <div className={`grid grid-cols-1 gap-5 ${compact ? '' : 'xl:grid-cols-2'}`}>
-      <Section title="Health" action={<Badge tone={tone(health.status)}>{humanize(health.status)}</Badge>}>
+      <Section title={t('support.tenant360.sections.health')} action={<Badge tone={tone(health.status)}>{valueText(t, health.status)}</Badge>}>
         <Fields>
-          <Field label="Status" value={humanize(tenant.status)} />
+          <Field label={t('support.tenant360.status')} value={valueText(t, tenant.status)} />
           <Field
-            label="Servers running"
-            value={health.serversRunning == null ? "Unknown: the fleet couldn't be read" : String(health.serversRunning)}
+            label={t('support.tenant360.serversRunning')}
+            value={health.serversRunning == null ? t('support.tenant360.serversUnknown') : String(health.serversRunning)}
           />
-          <Field label="Pods ready" value={health.podsReady == null || health.podsTotal == null ? null : `${health.podsReady} of ${health.podsTotal}`} />
-          <Field label="Region" value={tenant.region} />
-          {health.note && <Field label="Note" value={health.note} span={2} />}
+          <Field label={t('support.tenant360.podsReady')} value={health.podsReady == null || health.podsTotal == null ? null : t('support.tenant360.podsOf', { ready: health.podsReady, total: health.podsTotal })} />
+          <Field label={t('support.tenant360.region')} value={tenant.region} />
+          {health.note && <Field label={t('support.tenant360.note')} value={serverText(t, health.note)} span={2} />}
         </Fields>
       </Section>
 
-      <Section title="Provisioning" action={prov.runStatus ? <Badge tone={tone(prov.runStatus)}>{humanize(prov.runStatus)}</Badge> : undefined}>
+      <Section title={t('support.tenant360.sections.provisioning')} action={prov.runStatus ? <Badge tone={tone(prov.runStatus)}>{valueText(t, prov.runStatus)}</Badge> : undefined}>
         <div className="space-y-4">
           {job ? (
             <Fields>
-              <Field label="Job" value={humanize(job.status)} />
-              <Field label="Current step" value={job.step} mono />
-              <Field label="Attempts" value={String(job.attempts)} />
-              <Field label="Next retry" value={dayTime(job.nextAttemptAt)} />
-              {job.lastError && <Field label="Last error" value={<span className="text-red-600 dark:text-red-400">{job.lastError}</span>} span={2} />}
+              <Field label={t('support.tenant360.job')} value={valueText(t, job.status)} />
+              <Field label={t('support.tenant360.currentStep')} value={job.step} mono />
+              <Field label={t('support.tenant360.attempts')} value={String(job.attempts)} />
+              <Field label={t('support.tenant360.nextRetry')} value={dayTime(job.nextAttemptAt)} />
+              {job.lastError && <Field label={t('support.tenant360.lastError')} value={<span className="text-red-600 dark:text-red-400">{job.lastError}</span>} span={2} />}
             </Fields>
           ) : (
-            <Muted>No provisioning job on record.</Muted>
+            <Muted>{t('support.tenant360.noJob')}</Muted>
           )}
           {prov.progress && (
             <div>
               <div className="mb-1 flex justify-between text-xs text-foreground-muted">
-                <span>Progress</span>
+                <span>{t('support.tenant360.progress')}</span>
                 <span className="tabular-nums">
-                  {prov.progress.done} of {prov.progress.total} steps
+                  {t('support.tenant360.stepsDone', { done: prov.progress.done, total: prov.progress.total })}
                 </span>
               </div>
               <div
@@ -156,21 +167,21 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </div>
       </Section>
 
-      <Section title="Plan and billing" action={tenant.plan ? <Badge tone="blue">{tenant.plan}</Badge> : undefined}>
+      <Section title={t('support.tenant360.sections.planBilling')} action={tenant.plan ? <Badge tone="blue">{tenant.plan}</Badge> : undefined}>
         <div className="space-y-4">
           {sub ? (
             <Fields>
-              <Field label="Subscription" value={<Badge tone={tone(sub.status)}>{humanize(sub.status)}</Badge>} />
-              <Field label="Interval" value={humanize(sub.interval)} />
-              <Field label="Amount" value={paise(sub.amountPaise)} />
-              <Field label="Renews or ends" value={day(sub.currentEnd)} />
-              <Field label="Payment method" value={sub.paymentMethod} />
-              <Field label="Monthly total" value={paise(billing.monthlyPaise)} />
+              <Field label={t('support.tenant360.subscription')} value={<Badge tone={tone(sub.status)}>{valueText(t, sub.status)}</Badge>} />
+              <Field label={t('support.tenant360.interval')} value={valueText(t, sub.interval)} />
+              <Field label={t('support.tenant360.amount')} value={paise(sub.amountPaise)} />
+              <Field label={t('support.tenant360.renewsOrEnds')} value={day(sub.currentEnd)} />
+              <Field label={t('support.tenant360.paymentMethod')} value={sub.paymentMethod} />
+              <Field label={t('support.tenant360.monthlyTotal')} value={paise(billing.monthlyPaise)} />
             </Fields>
           ) : (
             <Fields>
-              <Field label="Subscription" value="None" />
-              <Field label="Monthly total" value={paise(billing.monthlyPaise)} />
+              <Field label={t('support.tenant360.subscription')} value={t('support.tenant360.none')} />
+              <Field label={t('support.tenant360.monthlyTotal')} value={paise(billing.monthlyPaise)} />
             </Fields>
           )}
           {billing.lines.length > 0 ? (
@@ -178,10 +189,10 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border-default">
-                    <th className={th}>Item</th>
-                    <th className={th}>Status</th>
-                    <th className={`${th} text-right`}>Amount</th>
-                    <th className={th}>Trial ends</th>
+                    <th className={th}>{t('support.tenant360.item')}</th>
+                    <th className={th}>{t('support.tenant360.status')}</th>
+                    <th className={`${th} text-right`}>{t('support.tenant360.amount')}</th>
+                    <th className={th}>{t('support.tenant360.trialEnds')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -189,7 +200,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                     <tr key={l.id} className={rowCls}>
                       <td className={td}>{l.label}</td>
                       <td className={td}>
-                        <Badge tone={tone(l.status)}>{humanize(l.status)}</Badge>
+                        <Badge tone={tone(l.status)}>{valueText(t, l.status)}</Badge>
                       </td>
                       <td className={`${td} text-right tabular-nums`}>{paise(l.amountPaise)}</td>
                       <td className={td}>{day(l.trialEndsAt) ?? '-'}</td>
@@ -199,23 +210,23 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
               </table>
             </div>
           ) : (
-            <Muted>No billing lines.</Muted>
+            <Muted>{t('support.tenant360.noBillingLines')}</Muted>
           )}
           <div>
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">Trials</h3>
+            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('support.tenant360.trials')}</h3>
             {billing.trials.length === 0 ? (
-              <Muted>No trials running.</Muted>
+              <Muted>{t('support.tenant360.noTrials')}</Muted>
             ) : (
               <ul className="space-y-3">
-                {billing.trials.map(t => (
-                  <li key={t.id} className="space-y-2 rounded-lg border border-border-default p-3">
+                {billing.trials.map(trial => (
+                  <li key={trial.id} className="space-y-2 rounded-lg border border-border-default p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{t.label}</p>
-                        <p className="text-xs text-foreground-muted">Ends {day(t.trialEndsAt) ?? 'on an unknown date'}</p>
+                        <p className="text-sm font-medium text-foreground">{trial.label}</p>
+                        <p className="text-xs text-foreground-muted">{trial.trialEndsAt ? t('support.tenant360.endsOn', { date: day(trial.trialEndsAt)! }) : t('support.tenant360.endsUnknown')}</p>
                       </div>
                     </div>
-                    <ExtendTrial tenantId={tenant.id} line={t} />
+                    <ExtendTrial tenantId={tenant.id} line={trial} />
                   </li>
                 ))}
               </ul>
@@ -224,36 +235,36 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </div>
       </Section>
 
-      <Section title="Wallet">
+      <Section title={t('support.tenant360.sections.wallet')}>
         {wallet ? (
           <div className="space-y-4">
             <Fields>
               <Field
-                label="Balance"
+                label={t('support.tenant360.balance')}
                 value={<span className={`font-semibold tabular-nums ${walletLow ? 'text-red-600 dark:text-red-400' : ''}`}>{rupees(wallet.balance)}</span>}
-                hint={walletLow ? `Below the ${rupees(wallet.minBalance)} minimum` : undefined}
+                hint={walletLow ? t('support.tenant360.belowMinimum', { amount: rupees(wallet.minBalance) }) : undefined}
               />
-              <Field label="Minimum balance" value={rupees(wallet.minBalance)} />
+              <Field label={t('support.tenant360.minimumBalance')} value={rupees(wallet.minBalance)} />
             </Fields>
             {wallet.recent.length === 0 ? (
-              <Muted>No wallet activity yet.</Muted>
+              <Muted>{t('support.tenant360.noWalletActivity')}</Muted>
             ) : (
               <div className={tableWrap}>
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-border-default">
-                      <th className={th}>Type</th>
-                      <th className={th}>Category</th>
-                      <th className={`${th} text-right`}>Amount</th>
-                      <th className={th}>Note</th>
-                      <th className={th}>Date</th>
+                      <th className={th}>{t('support.tenant360.type')}</th>
+                      <th className={th}>{t('support.tenant360.category')}</th>
+                      <th className={`${th} text-right`}>{t('support.tenant360.amount')}</th>
+                      <th className={th}>{t('support.tenant360.note')}</th>
+                      <th className={th}>{t('support.tenant360.date')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {wallet.recent.map((r, i) => (
                       <tr key={`${r.at}-${i}`} className={rowCls}>
-                        <td className={td}>{humanize(r.type)}</td>
-                        <td className={td}>{humanize(r.category)}</td>
+                        <td className={td}>{valueText(t, r.type)}</td>
+                        <td className={td}>{valueText(t, r.category)}</td>
                         <td className={`${td} text-right tabular-nums`}>{rupees(r.amount)}</td>
                         <td className={`${td} min-w-0 break-words`}>{r.note ?? '-'}</td>
                         <td className={`${td} whitespace-nowrap`}>{dayTime(r.at)}</td>
@@ -265,26 +276,26 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
             )}
           </div>
         ) : (
-          <Muted>This store has no wallet.</Muted>
+          <Muted>{t('support.tenant360.noWallet')}</Muted>
         )}
       </Section>
 
-      <Section title="KYC" action={kyc.status ? <Badge tone={tone(kyc.status)}>{humanize(kyc.status)}</Badge> : undefined}>
+      <Section title={t('support.tenant360.sections.kyc')} action={kyc.status ? <Badge tone={tone(kyc.status)}>{valueText(t, kyc.status)}</Badge> : undefined}>
         <div className="space-y-4">
           <Fields>
-            <Field label="Business name" value={kyc.businessName} />
-            <Field label="Reviewed" value={day(kyc.reviewedAt)} />
-            <Field label="Reviewer note" value={kyc.reviewerNote} span={2} />
+            <Field label={t('support.tenant360.businessName')} value={kyc.businessName} />
+            <Field label={t('support.tenant360.reviewed')} value={day(kyc.reviewedAt)} />
+            <Field label={t('support.tenant360.reviewerNote')} value={kyc.reviewerNote} span={2} />
           </Fields>
           <div>
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">Service approvals</h3>
+            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('support.tenant360.serviceApprovals')}</h3>
             {kyc.approvals.length === 0 ? (
-              <Muted>No service approvals.</Muted>
+              <Muted>{t('support.tenant360.noApprovals')}</Muted>
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {kyc.approvals.map(a => (
                   <li key={a.service} className="flex items-center gap-1.5 text-sm text-foreground">
-                    {humanize(a.service)} <Badge tone={tone(a.status)}>{humanize(a.status)}</Badge>
+                    {valueText(t, a.service)} <Badge tone={tone(a.status)}>{valueText(t, a.status)}</Badge>
                   </li>
                 ))}
               </ul>
@@ -293,28 +304,28 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         </div>
       </Section>
 
-      <Section title="Numbers">
+      <Section title={t('support.tenant360.sections.numbers')}>
         {numbers.length === 0 ? (
-          <Muted>No messaging numbers assigned.</Muted>
+          <Muted>{t('support.tenant360.noNumbers')}</Muted>
         ) : (
           <div className={tableWrap}>
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className={th}>Channel</th>
-                  <th className={th}>Audience</th>
-                  <th className={th}>Sender</th>
-                  <th className={th}>Status</th>
+                  <th className={th}>{t('support.tenant360.channel')}</th>
+                  <th className={th}>{t('support.tenant360.audience')}</th>
+                  <th className={th}>{t('support.tenant360.sender')}</th>
+                  <th className={th}>{t('support.tenant360.status')}</th>
                 </tr>
               </thead>
               <tbody>
                 {numbers.map((n, i) => (
                   <tr key={`${n.channel}-${n.sender}-${i}`} className={rowCls}>
-                    <td className={td}>{humanize(n.channel)}</td>
-                    <td className={td}>{humanize(n.audience)}</td>
+                    <td className={td}>{valueText(t, n.channel)}</td>
+                    <td className={td}>{valueText(t, n.audience)}</td>
                     <td className={`${td} font-mono text-xs`}>{n.sender}</td>
                     <td className={td}>
-                      <Badge tone={tone(n.status)}>{humanize(n.status)}</Badge>
+                      <Badge tone={tone(n.status)}>{valueText(t, n.status)}</Badge>
                     </td>
                   </tr>
                 ))}
@@ -324,9 +335,9 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title="Owners">
+      <Section title={t('support.tenant360.sections.owners')}>
         {owners.length === 0 ? (
-          <Muted>No owners on record.</Muted>
+          <Muted>{t('support.tenant360.noOwners')}</Muted>
         ) : (
           <ul className="divide-y divide-border-default">
             {owners.map(o => (
@@ -334,7 +345,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                 <p className="text-sm font-medium text-foreground">{o.name ?? o.email}</p>
                 <p className="break-all text-xs text-foreground-muted">
                   {o.name ? `${o.email} · ` : ''}
-                  {o.phone ?? 'No phone'}
+                  {o.phone ?? t('support.tenant360.noPhone')}
                 </p>
               </li>
             ))}
@@ -342,21 +353,21 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title="Conversations">
+      <Section title={t('support.tenant360.sections.conversations')}>
         {conversations.length === 0 ? (
-          <Muted>No support conversations with this store.</Muted>
+          <Muted>{t('support.tenant360.noConversations')}</Muted>
         ) : (
           <ul className="divide-y divide-border-default">
             {conversations.map(c => (
               <li key={c.id}>
                 <Link href={`/support?c=${c.id}`} className="flex flex-col gap-0.5 rounded-lg py-2 hover:bg-surface-secondary">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span title={c.ownerName ?? c.contactName ?? c.ownerEmail ?? undefined} className="min-w-0 truncate text-sm font-medium text-foreground">{c.ownerName ?? c.contactName ?? c.ownerEmail ?? 'Unknown contact'}</span>
-                    <span className="text-xs text-foreground-muted">{ago(c.lastMessageAt ?? c.createdAt)}</span>
+                    <span title={c.ownerName ?? c.contactName ?? c.ownerEmail ?? undefined} className="min-w-0 truncate text-sm font-medium text-foreground">{c.ownerName ?? c.contactName ?? c.ownerEmail ?? t('support.unknownContact')}</span>
+                    <span className="text-xs text-foreground-muted">{ago(t, c.lastMessageAt ?? c.createdAt) ?? day(c.lastMessageAt ?? c.createdAt)}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge>{CHANNEL_LABEL[c.channel]}</Badge>
-                    <Badge tone={convoTone(c.status)}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
+                    <Badge>{channelText(t, c.channel)}</Badge>
+                    <Badge tone={convoTone(c.status)}>{statusText(t, c.status)}</Badge>
                   </div>
                   {c.lastMessage && <p title={c.lastMessage.text} className="line-clamp-2 break-words text-xs text-foreground-muted">{c.lastMessage.text}</p>}
                 </Link>
@@ -366,32 +377,32 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title="Recent messages">
+      <Section title={t('support.tenant360.sections.recentMessages')}>
         {recentMessages == null ? (
-          <Muted>Couldn&apos;t reach the store&apos;s database.</Muted>
+          <Muted>{t('support.tenant360.storeDbUnreachable')}</Muted>
         ) : recentMessages.length === 0 ? (
-          <Muted>The store hasn&apos;t sent any messages yet.</Muted>
+          <Muted>{t('support.tenant360.noMessages')}</Muted>
         ) : (
           <div className={tableWrap}>
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className={th}>Channel</th>
-                  <th className={th}>Direction</th>
-                  <th className={th}>To</th>
-                  <th className={th}>Kind</th>
-                  <th className={th}>Status</th>
-                  <th className={th}>When</th>
+                  <th className={th}>{t('support.tenant360.channel')}</th>
+                  <th className={th}>{t('support.tenant360.direction')}</th>
+                  <th className={th}>{t('support.tenant360.to')}</th>
+                  <th className={th}>{t('support.tenant360.kind')}</th>
+                  <th className={th}>{t('support.tenant360.status')}</th>
+                  <th className={th}>{t('support.tenant360.when')}</th>
                 </tr>
               </thead>
               <tbody>
                 {recentMessages.map((m, i) => (
                   <tr key={`${m.at}-${i}`} className={rowCls}>
-                    <td className={td}>{humanize(m.channel)}</td>
-                    <td className={td}>{humanize(m.direction)}</td>
+                    <td className={td}>{valueText(t, m.channel)}</td>
+                    <td className={td}>{valueText(t, m.direction)}</td>
                     <td className={`${td} break-all`}>{m.to ?? '-'}</td>
-                    <td className={td}>{m.kind ? humanize(m.kind) : '-'}</td>
-                    <td className={td}>{m.status ? <Badge tone={tone(m.status)}>{humanize(m.status)}</Badge> : '-'}</td>
+                    <td className={td}>{m.kind ? valueText(t, m.kind) : '-'}</td>
+                    <td className={td}>{m.status ? <Badge tone={tone(m.status)}>{valueText(t, m.status)}</Badge> : '-'}</td>
                     <td className={`${td} whitespace-nowrap`}>{dayTime(m.at)}</td>
                   </tr>
                 ))}
@@ -401,9 +412,9 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
         )}
       </Section>
 
-      <Section title="Emails">
+      <Section title={t('support.tenant360.sections.emails')}>
         {emails.length === 0 ? (
-          <Muted>No emails can be resent for this store.</Muted>
+          <Muted>{t('support.tenant360.noEmails')}</Muted>
         ) : (
           <ul className="divide-y divide-border-default">
             {emails.map(e => (

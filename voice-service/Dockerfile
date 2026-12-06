@@ -27,6 +27,8 @@ COPY voice-service/requirements.txt ./
 RUN pip install -r requirements.txt && pip freeze
 
 COPY voice-service/src ./src
+# The fixed lines (phrases.py reads them at import, so the check below fails without them).
+COPY packages/i18n/messages ./packages/i18n/messages
 USER 10001
 # Imports the app and loads both ONNX models once: a broken install fails the build here, never on a live call.
 RUN python -c "import voice_service.app, voice_service.pipeline; \

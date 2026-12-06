@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { fileFor } from '@/lib/drive/listing'
@@ -17,7 +18,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (actor instanceof NextResponse) return actor
   const admin = await authenticateAdmin(request)
   if (!admin || !['products:write', 'settings:write', 'coupons:write', 'social:write'].some(s => hasScope(admin.role, admin.scopes, s))) {
-    return NextResponse.json({ error: 'You cannot add to the gallery' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.cannotAddToGallery') }, { status: 403 })
   }
   const f = await fileFor(actor, id)
   if (!f) return denied()

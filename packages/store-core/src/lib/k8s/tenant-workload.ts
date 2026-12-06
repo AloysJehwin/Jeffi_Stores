@@ -2,11 +2,15 @@ import { dedicatedNodeName, tenantNamespace } from '@/lib/provisioning/tiers'
 import { legacySpecFor } from '@/lib/compute/legacy'
 import { NODE_DB_MAX_CONNECTIONS, POD_RESOURCES, REDIS_RESOURCES, redisSize } from '@/lib/compute/presets'
 import { activeServices, type ComputeSpec, type ServiceName, type ServiceSpec, type StoreLayout } from '@/lib/compute/spec'
-import { nodeTier, surges } from '@/lib/compute/validate'
+import { nodeTier } from '@/lib/compute/validate'
 import { STORE_ROLES, type ServiceRole } from '@/lib/service-routing'
+import {
+  appFiles, DB_CONTAINER_SECURITY, DB_POD_SECURITY, podSecurity, REDIS_SECURITY, redisFiles, rollout, scaling,
+  TELEMETRY_ENV_FROM, TENANT_PRIORITY_CLASS,
+} from './baseline'
 import type { K8sObject } from './client'
 import { DB_READY_LABEL } from './node-user-data'
-import { EDGE_NS, hostMatch, PRIORITY_BAND, trafficRoutes, type HostGroup } from './traefik-routes'
+import { balanced, classMiddleware, EDGE_NS, hostMatch, PRIORITY_BAND, trafficRoutes, type HostGroup, type RouteClass } from './traefik-routes'
 import { customHostApp } from '@/lib/tenancy/admin-host'
 
 // Renders one tenant's namespace: its storefront, admin and business services (or, in the old layout, one
@@ -50,6 +54,8 @@ export interface TenantWorkloadInput {
   storeSecret?: string // Secrets Manager id for the store's app pods (default: the platform's)
   dbPassword?: string // node-mode Postgres password (tenant-db-secret.ts); without it the Secret is rendered with none
   platform?: PlatformLink // how the pods reach the platform; default: today's (AWS)
+  nodeDbBaseline?: boolean // node-mode stores: priority classes and database hardening; restarts the database
+  readOnlyRootFs?: boolean // store services, messaging, documents and redis (not the old all-in-one app)
 }
 
 /**
@@ -176,12 +182,15 @@ const spread = (slug: string, app: string, nodes: number) =>
     : {}
 
 
-const podBase = (place: ReturnType<typeof placement>, grace: number) => ({
+type Priority = { priorityClassName?: string }
+
+const podBase = (place: ReturnType<typeof placement>, grace: number, priority: Priority) => ({
   ...place,
+  ...priority,
   automountServiceAccountToken: false,
   imagePullSecrets: [{ name: 'regcred' }],
   terminationGracePeriodSeconds: grace,
-  securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 },
+  securityContext: podSecurity(1001),
 })
 const volumeMounts = [
   { name: 'certs', mountPath: '/app/certs', readOnly: true },
@@ -193,12 +202,14 @@ const volumes = [
   { name: 'tmp', emptyDir: { sizeLimit: '256Mi' } },
 ]
 
-function serviceDeployment(slug: string, ns: string, service: BackingService, spec: ServiceSpec, image: string, place: ReturnType<typeof placement>, nodes: number, poolEnv: { name: string; value: string }[], dbEnv: EnvVar[], link: PlatformLink): K8sObject {
+function serviceDeployment(slug: string, ns: string, service: BackingService, spec: ServiceSpec, image: string, place: ReturnType<typeof placement>, nodes: number, poolEnv: { name: string; value: string }[], dbEnv: EnvVar[], link: PlatformLink, priority: Priority, readOnly?: boolean): K8sObject {
   const s = SERVICES[service]
+  const files = appFiles(readOnly)
   const res = POD_RESOURCES[service][spec.size]
   const lbl = labels(slug, s.app, service)
   const sec = secretEnv(link, s.secret)
   const env = [
+    ...files.env,
     ...sec.env,
     ...poolEnv,
     ...dbEnv,
@@ -210,7 +221,7 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
       ? [{ name: 'MESSAGING_URL', value: `http://${tenantServiceName(slug, 'messaging')}:${SERVICES.messaging.port}` }]
       : []),
   ]
-  const probe = { httpGet: { path: '/healthz', port: 'http' } }
+  const probe = (path: string) => ({ httpGet: { path, port: 'http' } })
   return {
     apiVersion: 'apps/v1',
     kind: 'Deployment',
@@ -223,7 +234,7 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
       template: {
         metadata: { labels: lbl },
         spec: {
-          ...podBase(place, 30),
+          ...podBase(place, 30, priority),
           ...spread(slug, s.app, nodes),
           containers: [
             {
@@ -231,12 +242,13 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
               image,
               ports: [{ name: 'http', containerPort: s.port }],
               env,
-              ...(sec.envFrom && { envFrom: sec.envFrom }),
+              envFrom: [TELEMETRY_ENV_FROM, ...(sec.envFrom ?? [])],
               resources: res,
-              startupProbe: { ...probe, periodSeconds: 5, failureThreshold: 24 },
-              readinessProbe: { ...probe, periodSeconds: 10, timeoutSeconds: 5 },
-              livenessProbe: { ...probe, periodSeconds: 20, timeoutSeconds: 5 },
+              startupProbe: { ...probe('/healthz'), periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 },
+              readinessProbe: { ...probe('/readyz'), periodSeconds: 10, timeoutSeconds: 5 },
+              livenessProbe: { ...probe('/healthz'), periodSeconds: 20, timeoutSeconds: 5 },
               lifecycle: { preStop: { exec: { command: ['sleep', '5'] } } },
+              securityContext: files.securityContext,
               volumeMounts,
             },
           ],
@@ -245,40 +257,6 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
       },
     },
   }
-}
-
-// The storefront, and services with spare copies, surge a pod on a rollout; a single-copy back-office
-// service restarts in place (validate.ts counts the same), so small servers need no room for it.
-const rollout = (k: ServiceName, s: ServiceSpec) =>
-  surges(k, s)
-    ? { type: 'RollingUpdate', rollingUpdate: { maxUnavailable: s.replicas > 1 ? 1 : 0, maxSurge: 1 } }
-    : { type: 'RollingUpdate', rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
-
-// A PDB once a service runs two copies, and an HPA (on CPU) when it may grow past its copies.
-function scaling(ns: string, name: string, match: Record<string, string>, svc: ServiceSpec): K8sObject[] {
-  const out: K8sObject[] = []
-  if (svc.replicas > 1) {
-    out.push({
-      apiVersion: 'policy/v1',
-      kind: 'PodDisruptionBudget',
-      metadata: { name, namespace: ns },
-      spec: { minAvailable: 1, selector: { matchLabels: match } },
-    })
-  }
-  if (svc.maxReplicas > svc.replicas) {
-    out.push({
-      apiVersion: 'autoscaling/v2',
-      kind: 'HorizontalPodAutoscaler',
-      metadata: { name, namespace: ns },
-      spec: {
-        scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name },
-        minReplicas: svc.replicas,
-        maxReplicas: svc.maxReplicas,
-        metrics: [{ type: 'Resource', resource: { name: 'cpu', target: { type: 'Utilization', averageUtilization: 70 } } }],
-      },
-    })
-  }
-  return out
 }
 
 const ROOT_DOMAIN = process.env.PLATFORM_ROOT_DOMAIN || 'jeffistores.in'
@@ -298,11 +276,15 @@ function appDeployment(a: {
   dbEnv: EnvVar[]
   secret: string
   link: PlatformLink
+  priority: Priority
+  readOnly?: boolean
 }): K8sObject {
   const res = POD_RESOURCES[a.sizeOf][a.svc.size]
   const sec = secretEnv(a.link, a.secret, a.secret !== 'jeffi/production' ? 'jeffi/production' : undefined)
   const app = appLabel(a.role)
   const lbl = labels(a.slug, app, a.role ?? 'controller')
+  // The old all-in-one app keeps whatever image it runs, so what that writes is not known.
+  const files = appFiles(a.readOnly && !!a.role, app)
   // Probes use localhost: the app 404s a tenant host until the tenant is active, which happens only
   // after these pods are Ready. verify_serving checks readiness separately.
   const probe = (path: string) => ({ httpGet: { path, port: 'http', httpHeaders: [{ name: 'Host', value: 'localhost' }] } })
@@ -318,7 +300,7 @@ function appDeployment(a: {
       template: {
         metadata: { labels: lbl },
         spec: {
-          ...podBase(a.place, 60),
+          ...podBase(a.place, 60, a.priority),
           ...spread(a.slug, app, a.nodes),
           containers: [
             {
@@ -326,6 +308,7 @@ function appDeployment(a: {
               image: a.image,
               ports: [{ name: 'http', containerPort: 3000 }],
               env: [
+                ...files.env,
                 ...sec.env,
                 // The image is the role; this pins the pod to its store.
                 ...(a.role ? [{ name: 'SERVICE_TENANT_SLUG', value: a.slug }] : []),
@@ -344,16 +327,17 @@ function appDeployment(a: {
                 { name: 'REDIS_PASSWORD', valueFrom: { secretKeyRef: { name: 'redis', key: 'password' } } },
                 { name: 'REDIS_URL', value: 'redis://:$(REDIS_PASSWORD)@redis:6379' },
               ],
-              ...(sec.envFrom && { envFrom: sec.envFrom }),
+              envFrom: [TELEMETRY_ENV_FROM, ...(sec.envFrom ?? [])],
               resources: res,
-              startupProbe: { ...probe('/api/health'), periodSeconds: 5, failureThreshold: 36 },
+              startupProbe: { ...probe('/api/health'), periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 36 },
               readinessProbe: { ...probe('/api/ready'), periodSeconds: 10, timeoutSeconds: 5 },
               livenessProbe: { ...probe('/api/health'), periodSeconds: 20, timeoutSeconds: 5 },
               lifecycle: { preStop: { exec: { command: ['sleep', '10'] } } },
-              volumeMounts,
+              securityContext: files.securityContext,
+              volumeMounts: [...volumeMounts, ...files.mounts],
             },
           ],
-          volumes,
+          volumes: [...volumes, ...files.volumes],
         },
       },
     },
@@ -382,7 +366,10 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   const poolEnv = input.dbPoolMax ? [{ name: 'DB_POOL_MAX', value: String(input.dbPoolMax) }] : []
   const nodeDb = spec.db.mode === 'node'
   const dbEnv = nodeDb ? nodeDbEnv(slug) : []
+  // Priority ranks who is evicted first: a node-mode store's apps take a class only when its database does too.
+  const priority: Priority = !nodeDb || input.nodeDbBaseline ? { priorityClassName: TENANT_PRIORITY_CLASS } : {}
   const image = (s: TenantService) => input.images?.[s] || DEFAULT_IMAGES[s]
+  const redisDisk = redisFiles(input.readOnlyRootFs)
   const link = input.platform ?? DEFAULT_PLATFORM_LINK
   // The store apps' narrower secret; the old all-in-one app keeps the platform's.
   const secret = input.storeSecret || 'jeffi/store'
@@ -458,6 +445,9 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
           metadata: { labels: { app: 'redis', 'jeffi.io/tenant': slug } },
           spec: {
             ...place,
+            ...priority,
+            automountServiceAccountToken: false,
+            securityContext: REDIS_SECURITY,
             containers: [
               {
                 name: 'redis',
@@ -478,8 +468,10 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
                 resources: { requests: REDIS_RESOURCES.requests, limits: { memory: `${redis.limitMib}Mi` } },
                 readinessProbe: { ...redisPing, periodSeconds: 10 },
                 livenessProbe: { ...redisPing, periodSeconds: 20, failureThreshold: 3 },
+                ...redisDisk.container,
               },
             ],
+            ...redisDisk.pod,
           },
         },
       },
@@ -493,46 +485,25 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   ]
 
   for (const a of apps) {
-    objs.push(appDeployment({ slug, ns, ...a, place, nodes, poolEnv, dbEnv, secret: a.role ? secret : 'jeffi/production', link }), appService(ns, slug, a.name, a.role))
-    objs.push(...scaling(ns, a.name, selector(slug, appLabel(a.role)), a.svc))
+    objs.push(appDeployment({ slug, ns, ...a, place, nodes, poolEnv, dbEnv, secret: a.role ? secret : 'jeffi/production', link, priority, readOnly: input.readOnlyRootFs }), appService(ns, slug, a.name, a.role))
+    objs.push(...scaling(ns, a.name, selector(slug, appLabel(a.role)), a.svc, mem(POD_RESOURCES[a.sizeOf][a.svc.size].limits.memory)))
   }
 
   for (const { k: service, svc: s } of backing) {
     const b = SERVICES[service]
-    objs.push(serviceDeployment(slug, ns, service, s, image(service), place, nodes, poolEnv, dbEnv, link), {
+    objs.push(serviceDeployment(slug, ns, service, s, image(service), place, nodes, poolEnv, dbEnv, link, priority, input.readOnlyRootFs), {
       apiVersion: 'v1',
       kind: 'Service',
       metadata: { name: tenantServiceName(slug, service), namespace: ns },
       spec: { selector: selector(slug, b.app), ports: [{ name: 'http', port: b.port, targetPort: 'http' }] },
     })
-    objs.push(...scaling(ns, tenantServiceName(slug, service), selector(slug, b.app), s))
+    objs.push(...scaling(ns, tenantServiceName(slug, service), selector(slug, b.app), s, mem(POD_RESOURCES[service][s.size].limits.memory)))
   }
 
   // Node mode: the store's Postgres on its own server, on the database disk.
-  if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword))
+  if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword, input.nodeDbBaseline))
 
-  objs.push({
-    apiVersion: 'networking.k8s.io/v1',
-    kind: 'NetworkPolicy',
-    metadata: { name: 'isolate', namespace: ns },
-    spec: {
-      podSelector: {},
-      policyTypes: ['Ingress'],
-      ingress: [
-        {
-          from: [
-            { podSelector: {} },
-            { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'kube-system' } } },
-            { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'observability' } } },
-            // The platform's cron fan-out calls the store's admin service.
-            { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'jeffi' } } },
-            { ipBlock: { cidr: '172.31.0.0/16' } },
-            ...(link.nodeCidrs ?? []).map(cidr => ({ ipBlock: { cidr } })),
-          ],
-        },
-      ],
-    },
-  })
+  objs.push(...networkPolicies(slug, ns, nodeDb, link.nodeCidrs ?? []))
 
   const strip = { name: 'strip-client-cert', namespace: EDGE_NS }
   const ingress = (name: string, routes: unknown[], tls: Record<string, unknown> = {}, labels?: Record<string, string>): K8sObject => ({
@@ -547,14 +518,16 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
 
   if (routeTo === 'controller') {
     // The all-in-one app takes every host whole.
-    const app = [{ name: tenantAppName(slug), port: 3000 }]
-    const whole = (hosts: string[], middlewares = [strip]) => [{ match: hostMatch(hosts), kind: 'Rule', middlewares, services: app }]
+    const app = [balanced({ name: tenantAppName(slug), port: 3000 })]
+    const whole = (hosts: string[], middlewares = [strip], cls: RouteClass = 'api') => [
+      { match: hostMatch(hosts), kind: 'Rule', middlewares: [...middlewares, classMiddleware(cls)], services: app },
+    ]
     objs.push(ingress('controller', whole(publicHosts)))
-    if (adminHosts.length) objs.push(ingress('admin', whole(adminHosts, adminMiddlewares), adminTls))
+    if (adminHosts.length) objs.push(ingress('admin', whole(adminHosts, adminMiddlewares, 'admin'), adminTls))
     for (const domain of [...customDomains, ...customBusinessDomains])
       objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), whole([domain]), { secretName: customDomainSecret(domain) }, CUSTOM_DOMAIN_LABEL))
     for (const domain of customAdminDomains)
-      objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), whole([domain], adminMiddlewares), { secretName: customDomainSecret(domain), ...adminTls }, CUSTOM_DOMAIN_LABEL))
+      objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), whole([domain], adminMiddlewares, 'admin'), { secretName: customDomainSecret(domain), ...adminTls }, CUSTOM_DOMAIN_LABEL))
   } else {
     // Each path goes to the service service-routing.ts names for it. A store without the B2B portal
     // sends its business paths to its storefront, which answers them 404.
@@ -576,8 +549,8 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
           match: `Host(\`${ROOT_DOMAIN}\`) && (Path(\`/api/webhooks/razorpay/${slug}\`) || Path(\`/api/webhooks/upi/${slug}\`))`,
           kind: 'Rule',
           priority: PRIORITY_BAND.override,
-          middlewares: [strip],
-          services: [backends.storefront],
+          middlewares: [strip, classMiddleware('webhook')],
+          services: [balanced(backends.storefront)],
         },
       ])
     )
@@ -593,11 +566,37 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
         ingress(customDomainName(domain), routes([{ classes: ['admin'], match: hostMatch([domain]) }], adminMiddlewares), { secretName: customDomainSecret(domain), ...adminTls }, CUSTOM_DOMAIN_LABEL)
       )
   }
-  const docRoute = (hosts: string[]) => [{ match: hostMatch(hosts), kind: 'Rule', middlewares: [strip], services: [{ name: tenantServiceName(slug, 'documents'), port: SERVICES.documents.port }] }]
+  const documents = balanced({ name: tenantServiceName(slug, 'documents'), port: SERVICES.documents.port })
+  const docRoute = (hosts: string[]) => [{ match: hostMatch(hosts), kind: 'Rule', middlewares: [strip, classMiddleware('service')], services: [documents] }]
   if (docHosts.length) objs.push(ingress('documents', docRoute(docHosts)))
   for (const domain of customDocDomains)
     objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), docRoute([domain]), { secretName: customDomainSecret(domain) }, CUSTOM_DOMAIN_LABEL))
   return objs
+}
+
+// Ingress is denied unless a policy here allows it. Traefik (kube-system, with cert-manager's HTTP-01 solver
+// pods) and the platform (jeffi: cron, public API, messaging) reach the app ports only; the platform also the
+// store's own Postgres. Redis takes the store's own pods only. The allows come first: tenant-compute applies in
+// order, so `isolate` narrows only once they are in place.
+function networkPolicies(slug: string, ns: string, nodeDb: boolean, nodeCidrs: string[]): K8sObject[] {
+  const from = (name: string) => ({ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': name } } })
+  const apps = { matchExpressions: [{ key: 'app', operator: 'NotIn', values: ['redis', postgresName(slug)] }] }
+  const ports = (...list: number[]) => list.map(port => ({ protocol: 'TCP', port }))
+  const appPorts = [3000, SERVICES.messaging.port, SERVICES.documents.port]
+  const policy = (name: string, podSelector: Record<string, unknown>, ingress: unknown[]): K8sObject => ({
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'NetworkPolicy',
+    metadata: { name, namespace: ns },
+    spec: { podSelector, policyTypes: ['Ingress'], ingress },
+  })
+  return [
+    policy('allow-traefik', apps, [{ from: [from('kube-system')], ports: ports(...appPorts, 8089) }]),
+    policy('allow-platform', apps, [{ from: [from('jeffi')], ports: ports(...appPorts) }]),
+    ...(nodeDb ? [policy('allow-platform-db', { matchLabels: { app: postgresName(slug) } }, [{ from: [from('jeffi')], ports: ports(5432) }])] : []),
+    policy('isolate', {}, [
+      { from: [{ podSelector: {} }, from('observability'), { ipBlock: { cidr: '172.31.0.0/16' } }, ...nodeCidrs.map(cidr => ({ ipBlock: { cidr } }))] },
+    ]),
+  ]
 }
 
 // The store's Postgres (pgvector image, uid 999): one pod on the server holding its database disk
@@ -607,7 +606,7 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
 // Postgres reads it once, when it initialises an empty data directory.
 const PG_UID = 999
 
-function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof placement>, dbPassword?: string): K8sObject[] {
+function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof placement>, dbPassword?: string, harden?: boolean): K8sObject[] {
   const name = postgresName(slug)
   const lbl = { app: name, 'jeffi.io/tenant': slug, 'jeffi.io/service': 'postgres' }
   const dataMount = { name: 'data', mountPath: '/var/lib/postgresql/data' }
@@ -646,6 +645,7 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
             tolerations: place.tolerations,
             automountServiceAccountToken: false,
             terminationGracePeriodSeconds: 60,
+            ...(harden && { priorityClassName: TENANT_PRIORITY_CLASS, securityContext: DB_POD_SECURITY }),
             initContainers: [
               {
                 name: 'tls-init',
@@ -660,6 +660,7 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
               {
                 name: 'postgres',
                 image: 'pgvector/pgvector:pg16',
+                ...(harden && { securityContext: DB_CONTAINER_SECURITY }),
                 args: [
                   '-c', 'ssl=on',
                   '-c', 'ssl_cert_file=/var/lib/postgresql/data/server.crt',

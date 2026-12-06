@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Business · Jeffi Stores architecture</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav">
+<a href="../index.html">Overview</a>
+<a href="../platform/infrastructure.html">Infrastructure</a>
+<a href="../platform/request-flows.html">Request flows</a>
+<a href="../services/storefront.html">Storefront</a>
+<a href="../services/admin.html">Admin</a>
+<a href="../services/business.html" aria-current="page">Business</a>
+<a href="../services/showcase.html">Showcase</a>
+<a href="../services/store-core.html">Store core</a>
+<a href="../services/mobile.html">Mobile</a>
+<a href="../services/controller.html">Controller</a>
+<a href="../services/messaging.html">Messaging</a>
+<a href="../services/document.html">Documents</a>
+<a href="../services/public-api.html">Public API</a>
+<a href="../services/voice.html">Voice</a>
+<a href="../services/ai-platform.html">AI platform</a>
+<a href="../services/packages.html">Shared packages</a>
+</nav>
+</header>
+<main class="page">
+<h1>Business service</h1>
+<p class="lede">The B2B portal: business buyers sign up, wait for approval, ask for quotes and order in bulk at their own prices. It is the smallest of the store apps: pages only, with its data and API living in the storefront.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<p><code>business-service</code> is a Next.js app built on <a href="store-core.html">store core</a>. Its users are a store's business customers: companies that buy in quantity. The store's team approves them and answers their requests in the <a href="admin.html">admin</a>.</p>
+<p><span class="tag">Next.js 15</span> <span class="tag">React</span> <span class="tag">TypeScript</span> <span class="tag">Pro and Enterprise plans</span></p>
+<div class="grid">
+<div class="card"><h3>Sign up and approval</h3><p>A buyer signs up with an email code and company details. The account starts as <code>pending</code> and the store gets an admin notification. Until the team approves it, the buyer sees the pending page.</p></div>
+<div class="card"><h3>Requests for quotes</h3><p>An approved buyer writes an RFQ as lines: description, quantity, unit, target price and notes. The team replies in a message thread, and can turn the RFQ into a quotation.</p></div>
+<div class="card"><h3>Ordering</h3><p>Catalogue, cart and checkout with the buyer's business discounts, paid by Razorpay or UPI. Orders, addresses, transactions and subscriptions sit under the account pages.</p></div>
+</div>
+<p>Hosts it serves:</p>
+<table>
+<thead><tr><th>Host</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>{slug}.business.jeffistores.in</code></td><td>The store's portal on the platform domain</td></tr>
+<tr><td><code>business.</code> on the store's own domain</td><td>When the owner adds one</td></tr>
+<tr><td><code>/business/*</code> on any store host</td><td>The same pages under the store's site</td></tr>
+</tbody>
+</table>
+<p>The portal is sold from the Pro plan up. On other plans no business pod runs, and the store's ingress sends business paths to its storefront, which answers them with 404 (<code>hasBusinessPortal</code> in <code>packages/store-core/src/lib/compute/spec.ts</code>).</p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<table>
+<thead><tr><th></th><th>Platform (the flagship store)</th><th>Each store tenant on Pro or Enterprise</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td><code>jeffi-stores-business-service</code></td><td><code>{slug}-business-service</code></td></tr>
+<tr><td>Namespace</td><td><code>jeffi</code></td><td><code>tenant-{slug}</code></td></tr>
+<tr><td>Port</td><td>3000</td><td>3000</td></tr>
+<tr><td>Copies</td><td>HorizontalPodAutoscaler fixed at 2 (min 2, max 2), targets 700m CPU and 650Mi; PodDisruptionBudget keeps 1</td><td>From the store's compute spec (a stored spec from before the split gets 1 copy, size S)</td></tr>
+<tr><td>Resources</td><td>Requests 25m CPU and 256Mi; limits 1500m and 768Mi</td><td>Sized per store by the compute spec</td></tr>
+<tr><td>Probes</td><td colspan="2"><code>/api/health</code> (startup and liveness) and <code>/api/ready</code> (readiness), sent with <code>Host: localhost</code></td></tr>
+</tbody>
+</table>
+<p>The image is built from <code>deploy/next-app.Dockerfile</code> with <code>APP=business-service</code>. Its build output is served under <code>/_business</code>. Locally: <code>npm run dev:app:business</code> on port 3012, behind the dev router on 3000. Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<h3>Pages</h3>
+<p>The app is 29 pages under <code>src/app/(business)/business</code>, plus <code>layout.tsx</code>, the <code>i18n</code> request config and a thin <code>middleware.ts</code> that calls store core's shared middleware.</p>
+<table>
+<thead><tr><th>Area</th><th>Pages</th></tr></thead>
+<tbody>
+<tr><td>Home and info</td><td><code>(home)</code>, <code>about</code>, <code>support</code></td></tr>
+<tr><td>Account entry</td><td><code>signin</code>, <code>signup</code>, <code>pending</code></td></tr>
+<tr><td>Catalogue</td><td><code>catalog</code>, <code>categories</code>, <code>categories/[slug]</code>, <code>products</code>, <code>products/[slug]</code></td></tr>
+<tr><td>Quotes</td><td><code>quotes</code>, <code>quotes/new</code>, <code>quotes/[id]</code></td></tr>
+<tr><td>Buying</td><td><code>cart</code>, <code>checkout</code>, <code>checkout/review</code>, <code>checkout/payment-callback</code>, <code>pay/upi/[intentId]</code> and its <code>return</code>, <code>orders</code></td></tr>
+<tr><td>Subscriptions</td><td><code>subscribe</code>, <code>subscribe/return</code></td></tr>
+<tr><td>My account</td><td><code>account</code>, <code>account/addresses</code>, <code>account/orders</code>, <code>account/orders/[id]</code>, <code>account/subscriptions</code>, <code>account/transactions</code></td></tr>
+</tbody>
+</table>
+<h3>API routes</h3>
+<p>The business service has only two routes of its own: <code>/api/health</code> and <code>/api/ready</code>. Every <code>/api/*</code> path on any host is routed to the <a href="storefront.html">storefront</a>, so the portal's pages call the storefront's <code>/api/business/*</code> on their own host:</p>
+<ul>
+<li>Sign-in and sessions: <code>login</code> (email and code), <code>google</code> and <code>google/complete</code>, <code>signup</code>, <code>logout</code>, <code>me</code>, <code>sessions</code>, <code>sessions/[id]/revoke</code>, <code>sessions/revoke-all</code>.</li>
+<li>RFQs: <code>rfqs</code>, <code>rfqs/[id]</code>, <code>rfqs/[id]/messages</code>, <code>rfqs/[id]/respond</code>, <code>rfqs/[id]/resubmit</code>.</li>
+<li>Prices: <code>discount-preview</code> and <code>home</code>.</li>
+<li><code>token/generate</code>: a short-lived Bearer token (1 hour by default, at most 24 hours) for calling <code>/api/business/*</code> from scripts.</li>
+</ul>
+<p>Cart, checkout and payment calls use the same store routes as the shopper site.</p>
+<h3>Sessions</h3>
+<p>A business buyer's session cookie is <code>business_sid</code>, separate from the shopper's <code>user_sid</code>. A request that says <code>X-Auth-Portal: business</code> is checked against the business session only. Sessions live in <code>auth_sessions</code> in the store's own database.</p>
+<h3>Background work</h3>
+<p>None of its own. It runs no crons (<code>IN_PROCESS_CRON=false</code>). Like every store-core app it starts the outbox relay at boot, which does work only when <code>EVENT_OUTBOX=1</code>.</p>
+<h3>Admin side</h3>
+<p>The store's team works with business buyers in the admin, under <code>/api/admin/business/*</code>:</p>
+<table>
+<thead><tr><th>Admin routes</th><th>Scope</th></tr></thead>
+<tbody>
+<tr><td><code>customers</code>, <code>customers/[id]</code>, <code>customers/[id]/approve</code>, insights and overview</td><td><code>business_customers:read</code> / <code>:write</code></td></tr>
+<tr><td><code>discounts</code></td><td><code>business_customers:read</code> / <code>:write</code></td></tr>
+<tr><td><code>rfqs</code>, <code>rfqs/[id]</code>, <code>messages</code>, <code>reply-draft</code>, <code>convert-to-quotation</code>, insights and overview</td><td><code>business_rfqs:read</code> / <code>:write</code></td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p><code>business-service/database/</code> holds 3 tables, all in the <strong>tenant set</strong>: each store's own database has them. There is no <code>platform-only/</code> folder.</p>
+<table>
+<thead><tr><th>File</th><th>Tables</th><th>Set</th></tr></thead>
+<tbody>
+<tr><td><code>tables/quotations.sql</code></td><td><code>business_rfqs</code> (one request, with its number, status and notes), <code>business_rfq_items</code> (the lines), <code>rfq_messages</code> (the thread between buyer and team)</td><td>tenant</td></tr>
+</tbody>
+</table>
+<p><code>triggers.sql</code> adds an audit trigger on <code>business_rfqs</code> that records status, notes and conversion changes. The buyer's company details and approval (<code>business_profiles</code>), business prices (<code>business_discounts</code>), quotations, orders and sessions are owned by the admin service and shared through the same store database.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  B["Business buyer"] --> T["Traefik: slug.business host"]
+  T -->|"pages"| BS["{slug}-business-service"]
+  T -->|"/api/*"| SF["{slug}-storefront-service"]
+  BS --> DB[("The store's own DB")]
+  SF --> DB
+  SF -->|"admin notification"| DB
+  ADM["Store team in the admin"] -->|"/api/admin/business/*"| A["{slug}-admin-service"]
+  A --> DB
+  SF --> PAY["Razorpay and UPI"]
+  SF --> SES["Amazon SES (sign-in codes by email)"]
+</pre>
+<figcaption>The portal's pages come from the business pod; its API calls go to the storefront on the same host.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Peer</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Storefront</td><td>Answers all of the portal's <code>/api</code> calls, chosen by the routing table, not by the pages.</td></tr>
+<tr><td>Admin</td><td>Approves buyers, sets business discounts, answers RFQs and converts them into quotations.</td></tr>
+<tr><td>Store database</td><td>Server components read through store core's tenant pool, like the other store apps.</td></tr>
+<tr><td>messaging-service and document-service</td><td>The pod has <code>MESSAGING_URL</code> and <code>DOCUMENTS_URL</code> like the other store apps.</td></tr>
+<tr><td>Payments</td><td>Through the storefront's Razorpay and UPI routes.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="sequence">
+<h2>One request end to end: a buyer sends an RFQ</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant U as Buyer's browser
+  participant T as Traefik
+  participant BS as Business pod
+  participant SF as Storefront pod
+  participant DB as Store DB
+  U->>T: GET /quotes/new on slug.business host
+  T->>BS: page route
+  BS->>DB: middleware resolves the business_sid session
+  BS-->>U: the RFQ form (a client page)
+  U->>T: POST /api/business/rfqs with items
+  T->>SF: /api/* goes to the storefront
+  SF->>DB: resolve the business session
+  SF->>DB: next RFQ number, INSERT business_rfqs and business_rfq_items
+  SF->>DB: admin notification, visible to team members with business_rfqs:read
+  SF-->>U: 201 with the RFQ
+</pre>
+<figcaption>A business buyer asks for a quote.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. The business pod reads the store core base settings described on the <a href="storefront.html#config">storefront</a> page, from the secret store and the deployment. The ones that matter most here:</p>
+<dl class="kv">
+<dt>Secrets</dt><dd><code>SM_SECRET_ID</code>, <code>SM_SECRET_FALLBACK_ID</code></dd>
+<dt>Crons</dt><dd><code>IN_PROCESS_CRON</code> (false)</dd>
+<dt>Sign-in</dt><dd><code>CLIENT_CERT_PROXY</code>, <code>JWT_SECRET</code></dd>
+<dt>Peers</dt><dd><code>MESSAGING_URL</code>, <code>DOCUMENTS_URL</code></dd>
+<dt>Cache</dt><dd><code>REDIS_URL</code>, <code>REDIS_PASSWORD</code></dd>
+<dt>Google</dt><dd><code>GOOGLE_SERVICE_ACCOUNT_JSON</code> (optional)</dd>
+<dt>Runtime</dt><dd><code>WEB_CONCURRENCY</code>, <code>NODE_OPTIONS</code>, <code>OTEL_*</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Small and stateless.</strong> The pod serves pages and keeps nothing between requests apart from its Next.js image and fetch cache (an <code>emptyDir</code> of up to 1Gi).</li>
+<li><strong>If the business pod is down</strong>, the portal's pages fail but its API keeps working, because the storefront answers <code>/api</code>. The shopper site is not affected.</li>
+<li><strong>If the storefront is down</strong>, pages may render but sign-in, RFQs and checkout fail.</li>
+<li><strong>Plan changes.</strong> When a store leaves Pro, the rollout removes its business pod and its business paths go to the storefront, which answers 404.</li>
+<li><strong>Store isolation</strong> is the same as in the other store apps: a store's pod answers only its own hosts, and business sessions are minted for one store.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/business-service/src/app">business-service/src/app</a>: the portal's pages</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/business-service/database">business-service/database</a>: RFQ tables and trigger</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/src/app/api/(public)/business">storefront-service/src/app/api/(public)/business</a>: the portal's API</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/admin-service/src/app/api/(admin)/admin/business">admin-service/src/app/api/(admin)/admin/business</a>: approvals, discounts and RFQ replies</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/compute/spec.ts">packages/store-core/src/lib/compute/spec.ts</a>: which plans run the portal</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">packages/store-core/src/lib/service-routing.ts</a>: host and path routing</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-store-services.yaml">deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
+</ul>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>

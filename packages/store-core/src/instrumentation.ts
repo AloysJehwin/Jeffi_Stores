@@ -3,15 +3,57 @@
 // in the edge runtime and cause a module evaluation crash if imported at the
 // top level of instrumentation.ts (which Turbopack evaluates in both runtimes).
 
+import { onClose, onStop, trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { CRON_JOBS, inProcessCronEnabled } from '@/lib/shared/cron-jobs'
-import { installTraceLogPrefix, otelEnabled, otelOptions } from '@/lib/shared/otel'
+
+type Warn = (msg: string, fields: Record<string, unknown>) => void
+let warn: Warn = () => {}
+
+export async function onRequestError(
+  error: unknown,
+  request: { path: string; method: string },
+  context: { routePath?: string; routeType?: string }
+) {
+  // A positive check, so the edge build drops the Node-only import.
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { logRequestError } = await import('@jeffi/telemetry/next')
+    logRequestError(error, request, context)
+  }
+}
+
+// The pools the app caches on globalThis, and Redis. deploy/next-cluster-server.js runs this once requests have finished.
+async function closeConnections() {
+  type Pool = { end: () => Promise<unknown> }
+  const g = globalThis as unknown as { __appPool?: Pool | null; __cpPool?: Pool; __tenantPools?: Map<string, Pool> }
+  const pools = [g.__appPool, g.__cpPool, ...Array.from(g.__tenantPools?.values() ?? [])]
+  const { getRedisClient } = await import('@/lib/shared/redis')
+  await Promise.allSettled([...pools.map(p => p?.end()), getRedisClient().quit?.()])
+}
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
-  if (otelEnabled()) {
-    const { registerOTel } = await import('@vercel/otel')
-    registerOTel(otelOptions())
-    installTraceLogPrefix()
+  onClose(closeConnections)
+  // `next start` has no cluster-server.js around it. A block on NEXT_RUNTIME, so the edge build drops the import.
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+    const { drainNextStart } = await import('@jeffi/tenancy/src/node-shutdown')
+    drainNextStart()
+  }
+  // Tracing, metrics and JSON logs (docs/plans/infra/OBSERVABILITY.md); a no-op without an OTLP endpoint.
+  // The imports sit in a positive block because only that lets the edge build drop them.
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    try {
+      const { startNextTelemetry } = await import('@jeffi/telemetry/next')
+      const { slugFromHost } = await import('@jeffi/tenancy/src/hosts')
+      const { log, shutdownTelemetry } = await import('@jeffi/telemetry')
+      warn = (msg, fields) => log.warn(msg, fields)
+      await startNextTelemetry({ app: process.env.JEFFI_APP, tenantFromHost: host => slugFromHost(host).slug })
+      onClose(shutdownTelemetry)
+    } catch (err) {
+      console.error('[telemetry] not started:', err)
+    }
+    // Outbox relay until a drain; tracked so the drain waits for a running tick.
+    const { startOutboxRelay } = await import('@/lib/reliability/relay')
+    onStop(startOutboxRelay(trackWork))
   }
   // Only the controller runs the schedule; every other app would fire each job again.
   const app = process.env.JEFFI_APP
@@ -63,8 +105,10 @@ export async function register() {
       } catch {
         body = undefined
       }
+      if (!res.ok) warn('cron job failed', { job: jobId, status: res.status })
       await recordRun(jobId, res.ok, res.ok ? undefined : `HTTP ${res.status}`, body)
     } catch (err: any) {
+      warn('cron job failed', { job: jobId, err })
       await recordRun(jobId, false, err?.message || 'fetch failed')
     }
   }
@@ -73,9 +117,12 @@ export async function register() {
   // single source for ids/paths/intervals so the recorder and status page always agree.
   for (const job of CRON_JOBS) {
     if (job.k8sOnly) continue
-    setTimeout(() => {
+    const first = setTimeout(() => {
       callCron(job.id, job.path, job.method, job.lockTtlMs)
-      setInterval(() => callCron(job.id, job.path, job.method, job.lockTtlMs), job.intervalMs)
+      const every = setInterval(() => callCron(job.id, job.path, job.method, job.lockTtlMs), job.intervalMs)
+      onStop(() => clearInterval(every))
     }, job.startDelayMs)
+    // A draining pod starts no more jobs.
+    onStop(() => clearTimeout(first))
   }
 }

@@ -9,8 +9,10 @@ import type { OutreachContact } from '../../types'
 
 export type WaSend = { ok: true; mode: 'sent' | 'captured'; messageId: string; via?: string } | { ok: false; error: string }
 
-/** A store owner is reached on the platform's ecom number (the same rule as whatsapp.ts waAudience). */
-const audienceOf = (c: Pick<OutreachContact, 'kind'>): 'ecom' | 'customer' => (c.kind === 'owner' ? 'ecom' : 'customer')
+export type Sender = 'ecom' | 'customer'
+
+/** A store owner is reached on the platform's ecom number (the same rule as whatsapp.ts waAudience); a node's "Send from" overrides it. */
+const audienceOf = (c: Pick<OutreachContact, 'kind'>, sender?: Sender): Sender => sender ?? (c.kind === 'owner' ? 'ecom' : 'customer')
 
 async function refusal(c: OutreachContact, now: Date): Promise<string | null> {
   if (c.opted_out_at || c.status === 'opted_out') return 'opted_out'
@@ -43,14 +45,14 @@ export const mimeFor = (kind: 'image' | 'document', url: string, filename?: stri
   return MIME[ext] ?? (kind === 'image' ? 'image/jpeg' : 'application/pdf')
 }
 
-export async function sendWaMedia(c: OutreachContact, m: { kind: 'image' | 'document'; url: string; caption?: string; filename?: string }, actor: string, now: Date): Promise<WaSend> {
+export async function sendWaMedia(c: OutreachContact, m: { kind: 'image' | 'document'; url: string; caption?: string; filename?: string }, actor: string, now: Date, sender?: Sender): Promise<WaSend> {
   const why = await refusal(c, now)
   if (why) return { ok: false, error: why }
   const body = m.caption || `[${m.filename || m.kind}]`
   const base = { kind: m.kind, url: m.url }
   if ((await import('../../whatsapp')).captureMode()) return record(c, actor, base, body, null, 'captured')
   const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
-  const sid = await sendWhatsAppDirect({ phone: c.phone, media: { kind: m.kind, mime: mimeFor(m.kind, m.url, m.filename), url: m.url, ...(m.caption ? { caption: m.caption } : {}), ...(m.filename ? { filename: m.filename } : {}) }, kind: 'outreach', audience: audienceOf(c) })
+  const sid = await sendWhatsAppDirect({ phone: c.phone, media: { kind: m.kind, mime: mimeFor(m.kind, m.url, m.filename), url: m.url, ...(m.caption ? { caption: m.caption } : {}), ...(m.filename ? { filename: m.filename } : {}) }, kind: 'outreach', audience: audienceOf(c, sender) })
   return record(c, actor, base, body, sid, 'sent')
 }
 
@@ -61,7 +63,7 @@ export const numbered = (body: string, buttons: string[]): string => `${body}\n\
  * Up to three reply buttons (ids b1..b3, which the inbound handler hands back). Only a Meta Cloud number can show
  * buttons; any other provider gets the same question as numbered lines, and the tap handler accepts the number or the label.
  */
-export async function sendWaButtons(c: OutreachContact, body: string, buttons: string[], actor: string, now: Date): Promise<WaSend> {
+export async function sendWaButtons(c: OutreachContact, body: string, buttons: string[], actor: string, now: Date, sender?: Sender): Promise<WaSend> {
   const why = await refusal(c, now)
   if (why) return { ok: false, error: why }
   const base = { kind: 'buttons', buttons }
@@ -76,12 +78,13 @@ export async function sendWaButtons(c: OutreachContact, body: string, buttons: s
   if (!(await getFeatureFlags().then(f => f.whatsappEnabled, () => process.env.WHATSAPP_DISABLED !== 'true'))) return { ok: false, error: 'whatsapp_off' }
   if (!(await messagingGateAllows('whatsapp', false))) return { ok: false, error: 'wallet_blocked' }
   const tid = await billingTenantId()
-  // An owner is reached on the platform's ecom number, which has no interactive path here: numbered text.
-  const own = c.kind === 'owner' ? null : await getTenantSender(tid, 'whatsapp', 'customer')
-  const meta = c.kind === 'owner' ? null : own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
+  // The platform's ecom number has no interactive path here: numbered text.
+  const ecom = audienceOf(c, sender) === 'ecom'
+  const own = ecom ? null : await getTenantSender(tid, 'whatsapp', 'customer')
+  const meta = ecom ? null : own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
   if (!meta?.token || !meta.phoneId) {
     const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
-    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, buttons), kind: 'outreach', audience: audienceOf(c) })
+    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, buttons), kind: 'outreach', audience: audienceOf(c, sender) })
     return { ...(await record(c, actor, { ...base, fallback: 'numbered' }, numbered(body, buttons), sid, 'sent')), via: 'text' } as WaSend
   }
   let sid: string

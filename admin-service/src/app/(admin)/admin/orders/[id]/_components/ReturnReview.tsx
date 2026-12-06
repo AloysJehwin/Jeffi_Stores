@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -44,6 +46,7 @@ interface ReturnReviewProps {
   replacementOrderNumber?: string | null
 }
 
+// English: goes into the AI prompt. The screen shows the translated labels.
 const REASON_LABELS: Record<string, string> = {
   defective: 'Defective product',
   wrong_item: 'Wrong item sent',
@@ -53,6 +56,32 @@ const REASON_LABELS: Record<string, string> = {
 }
 
 export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber }: ReturnReviewProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const reasonLabels: Record<string, string> = {
+    defective: t('orders.returnReview.reasons.defective'),
+    wrong_item: t('orders.returnReview.reasons.wrongItem'),
+    not_as_described: t('orders.returnReview.reasons.notAsDescribed'),
+    damaged: t('orders.returnReview.reasons.damaged'),
+    other: t('orders.returnReview.reasons.other'),
+  }
+  const typeLabels: Record<string, string> = {
+    refund: t('orders.returnReview.types.refund'),
+    replacement: t('orders.returnReview.types.replacement'),
+  }
+  const statusLabels: Record<string, string> = {
+    pending_approval: t('orders.returnReview.statuses.pendingApproval'),
+    approved: t('orders.returnReview.statuses.approved'),
+    received: t('orders.returnReview.statuses.received'),
+    completed: t('orders.returnReview.statuses.completed'),
+    rejected: t('orders.returnReview.statuses.rejected'),
+  }
+  const conditionLabels: Record<string, string> = {
+    good: t('orders.returnReview.conditions.good'),
+    defective: t('orders.returnReview.conditions.defective'),
+    damaged: t('orders.returnReview.conditions.damaged'),
+  }
   const canWrite = useCanWrite('returns:write')
   const [adminNotes, setAdminNotes] = useState('')
   const [returnTrackingNumber, setReturnTrackingNumber] = useState('')
@@ -81,7 +110,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
   async function handleSaveRvpCharge() {
     const amount = Number(rvpCharge)
     if (!(amount >= 0) || !Number.isFinite(amount)) {
-      setRvpChargeError('Enter a valid amount.')
+      setRvpChargeError(t('orders.returnReview.invalidAmount'))
       return
     }
     setRvpChargeSaving(true)
@@ -93,9 +122,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         body: JSON.stringify({ charge: amount }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Failed to save charge')
-      if (data.walletWarning) toast.warning(`Saved. ${data.walletWarning}`)
-      else toast.success('Charge saved.')
+      if (!res.ok) throw new Error(data.error || t('orders.returnReview.chargeFailed'))
+      if (data.walletWarning) toast.warning(t('orders.returnReview.savedWarning', { warning: String(data.walletWarning) }))
+      else toast.success(t('orders.returnReview.chargeSaved'))
       router.refresh()
     } catch (e: any) {
       toast.error(e.message)
@@ -127,8 +156,8 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         body: JSON.stringify(pickupLocation ? { pickupLocation } : {}),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed')
-      toast.success(`RVP shipment created. AWB: ${data.awb}`)
+      if (!res.ok) throw new Error(data.error || t('orders.returnReview.failed'))
+      toast.success(t('orders.returnReview.rvpCreated', { awb: data.awb }))
       router.refresh()
     } catch (err: any) {
       toast.error(err.message)
@@ -142,7 +171,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
     replacementVariants?: Record<string, { variant_id: string | null; sub_variant_id: string | null }>
   ) {
     if (action === 'reject' && !adminNotes.trim()) {
-      setError('Please provide a reason for rejection.')
+      setError(t('orders.returnReview.rejectReasonRequired'))
       return
     }
 
@@ -167,10 +196,10 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         // Replacement item(s) need a variant pick — surface the inline picker.
         if (response.status === 409 && data.error === 'variant_pick_required' && Array.isArray(data.needsVariantPick)) {
           setVariantPick(data.needsVariantPick)
-          setError('The original variant for one or more items no longer exists. Choose a replacement variant below.')
+          setError(t('orders.returnReview.variantGone'))
           return
         }
-        throw new Error(data.error || 'Failed')
+        throw new Error(data.error || t('orders.returnReview.failed'))
       }
 
       // Success — clear any picker state.
@@ -178,34 +207,34 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
       setPickSelections({})
 
       if (action === 'process' && Array.isArray(data.stockWarnings) && data.stockWarnings.length > 0) {
-        toast.warning(
-          `Stock was NOT restored for ${data.stockWarnings.length} item(s) — the variant/sub-variant no longer exists or is inactive. The return was still processed.`
-        )
+        toast.warning(t('orders.returnReview.stockNotRestored', { count: data.stockWarnings.length }))
       }
 
       if (action === 'process' && data.refundFailed) {
-        toast.warning(
-          'Return marked as resolved. Note: Razorpay refund could not be initiated automatically — please issue it manually.'
-        )
+        toast.warning(t('orders.returnReview.refundManual'))
       } else if (action === 'approve') {
-        toast.success('Return request approved. Customer notified.')
+        toast.success(t('orders.returnReview.approved'))
       } else if (action === 'reject') {
-        toast.success('Return request rejected. Customer notified.')
+        toast.success(t('orders.returnReview.rejected'))
       } else if (action === 'mark_received') {
-        toast.success('Item marked as received. Customer notified.')
+        toast.success(t('orders.returnReview.received'))
       } else if (action === 'process') {
         if (data.replacementOrderNumber) {
-          toast.success(`Replacement order #${data.replacementOrderNumber} created. Customer notified.`)
+          toast.success(t('orders.returnReview.replacementCreated', { number: String(data.replacementOrderNumber) }))
         } else if (typeof data.netRefund === 'number' && data.netRefund <= 0 && Number(data.charge) > 0) {
           toast.success(
-            `No refund issued — the ₹${Number(data.charge).toFixed(0)} return charge covers the ₹${Number(data.grossRefund).toFixed(0)} returnable amount. The item was accepted and restocked.`
+            t('orders.returnReview.chargeCovers', { charge: `₹${Number(data.charge).toFixed(0)}`, amount: `₹${Number(data.grossRefund).toFixed(0)}` })
           )
         } else if (typeof data.netRefund === 'number' && Number(data.charge) > 0) {
           toast.success(
-            `Refund of ₹${Number(data.netRefund).toFixed(0)} processed (₹${Number(data.grossRefund).toFixed(0)} less ₹${Number(data.charge).toFixed(0)} return charge). Customer notified.`
+            t('orders.returnReview.netRefund', {
+              net: `₹${Number(data.netRefund).toFixed(0)}`,
+              gross: `₹${Number(data.grossRefund).toFixed(0)}`,
+              charge: `₹${Number(data.charge).toFixed(0)}`,
+            })
           )
         } else {
-          toast.success('Refund processed. Customer notified.')
+          toast.success(t('orders.returnReview.refunded'))
         }
       }
 
@@ -226,7 +255,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
     for (const it of variantPick) {
       const sel = pickSelections[it.order_item_id]
       if (!sel) {
-        setError('Please choose a replacement variant for every item.')
+        setError(t('orders.returnReview.pickEvery'))
         return
       }
       // Encoded value: "variantId|subVariantId" (subVariantId may be empty).
@@ -241,18 +270,19 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {variantPick && variantPick.length > 0 && canWrite && (
         <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
-          <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">Choose replacement variant(s)</p>
+          <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">{t('orders.returnReview.chooseVariants')}</p>
           {variantPick.map((it: any) => (
             <div key={it.order_item_id} className="space-y-1">
               <p className="text-xs text-foreground-muted">
-                {it.product_name}
-                {it.variant_name ? ` — original: ${it.variant_name}` : ''} (no longer available)
+                {it.variant_name
+                  ? t('orders.returnReview.goneWithOriginal', { product: String(it.product_name ?? ''), variant: String(it.variant_name) })
+                  : t('orders.returnReview.gone', { product: String(it.product_name ?? '') })}
               </p>
               <AdminSelect
                 sm
                 value={pickSelections[it.order_item_id] || ''}
                 onChange={v => setPickSelections(s => ({ ...s, [it.order_item_id]: v }))}
-                placeholder="Select a variant to ship…"
+                placeholder={t('orders.returnReview.selectVariant')}
                 className="w-full"
                 options={(it.options || []).map((o: any) => ({
                   value: `${o.variant_id}|${o.sub_variant_id || ''}`,
@@ -267,24 +297,27 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
             disabled={isSubmitting}
             className="control-md h-auto py-1.5 bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50 sm:h-control sm:py-0"
           >
-            Confirm replacement with selected variant(s)
+            {t('orders.returnReview.confirmVariants')}
           </button>
         </div>
       )}
 
       <Fields>
-        <Field label="Type" value={<span className="font-medium capitalize">{type}</span>} />
-        <Field label="Reason" value={<span className="font-medium">{REASON_LABELS[reason] || reason}</span>} />
-        <Field label="Requested" value={<span className="font-medium">{new Date(returnRequest.created_at).toLocaleDateString('en-IN')}</span>} />
-        <Field label="Status" value={<span className="font-medium capitalize">{status.replace(/_/g, ' ')}</span>} />
+        <Field label={t('orders.returnReview.type')} value={<span className="font-medium capitalize">{typeLabels[type] ?? type}</span>} />
+        <Field label={t('orders.returnReview.reason')} value={<span className="font-medium">{reasonLabels[reason] || reason}</span>} />
+        <Field
+          label={t('orders.returnReview.requested')}
+          value={<span className="font-medium">{f.date(returnRequest.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}</span>}
+        />
+        <Field label={t('orders.returnReview.status')} value={<span className="font-medium capitalize">{statusLabels[status] ?? status.replace(/_/g, ' ')}</span>} />
       </Fields>
 
       {returnRequest.items && returnRequest.items.length > 0 && (
         <div>
           <p className="text-sm text-foreground-secondary mb-2">
-            Items being returned ·{' '}
+            {t('orders.returnReview.itemsReturned')} ·{' '}
             <span className="font-medium text-foreground">
-              ₹{returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)} refund
+              {t('orders.returnReview.refundTotal', { amount: `₹${returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}` })}
             </span>
           </p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -296,7 +329,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 </div>
                 <div className="text-right tabular-nums flex-shrink-0 ml-4">
                   <p className="text-xs text-foreground-secondary">
-                    Qty {fmtQty(item.quantity)} × ₹{parseFloat(String(item.unit_price)).toFixed(0)}
+                    {t('orders.returnReview.qtyPrice', { qty: String(fmtQty(item.quantity)), price: `₹${parseFloat(String(item.unit_price)).toFixed(0)}` })}
                   </p>
                   <p className="font-medium text-foreground">₹{parseFloat(String(item.refund_amount)).toFixed(0)}</p>
                 </div>
@@ -308,7 +341,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
 
       {description && (
         <div>
-          <p className="text-sm text-foreground-secondary mb-1">Customer description</p>
+          <p className="text-sm text-foreground-secondary mb-1">{t('orders.returnReview.description')}</p>
           <p className="text-sm text-foreground bg-surface rounded-lg border border-border-default px-3 py-2 break-words">
             {description}
           </p>
@@ -317,7 +350,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
 
       {admin_notes && (
         <div>
-          <p className="text-sm text-foreground-secondary mb-1">Admin notes</p>
+          <p className="text-sm text-foreground-secondary mb-1">{t('orders.returnReview.adminNotes')}</p>
           <p className="text-sm text-foreground bg-surface rounded-lg border border-border-default px-3 py-2 break-words">
             {admin_notes}
           </p>
@@ -326,14 +359,14 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
 
       {return_tracking_number && (
         <div>
-          <p className="text-sm text-foreground-secondary mb-1">Return tracking number</p>
+          <p className="text-sm text-foreground-secondary mb-1">{t('orders.returnReview.trackingNumber')}</p>
           <p className="text-sm font-mono text-foreground">{return_tracking_number}</p>
         </div>
       )}
 
       {returnRequest.replacement_order_id && replacementOrderNumber && (
         <div>
-          <p className="text-sm text-foreground-secondary mb-1">Replacement order</p>
+          <p className="text-sm text-foreground-secondary mb-1">{t('orders.returnReview.replacementOrder')}</p>
           <Link
             href={ap(`/admin/orders/${returnRequest.replacement_order_id}/view`)}
             className="text-sm font-medium text-accent-500 hover:text-accent-600 underline"
@@ -347,7 +380,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         <div className="space-y-3 pt-2 border-t border-border-default">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-              Admin notes (required for rejection, optional for approval)
+              {t('orders.returnReview.adminNotesHint')}
             </label>
             <AIEnrichButton
               fieldLabel="Note to the customer on their return"
@@ -357,7 +390,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               multiline
               context={`Shown to the customer on their ${returnRequest.type} request (reason: ${REASON_LABELS[returnRequest.reason] ?? returnRequest.reason}). Polite, brief, factual.`}
             >
-              <TextArea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} rows={3} placeholder="Notes visible to customer..." className="resize-none pr-8" />
+              <TextArea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} rows={3} placeholder={t('orders.returnReview.notesPlaceholder')} className="resize-none pr-8" />
             </AIEnrichButton>
           </div>
           <div className="flex gap-3">
@@ -367,7 +400,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               disabled={isSubmitting}
               className="control-md flex-1 justify-center bg-green-600 hover:bg-green-700 font-semibold text-white disabled:opacity-50"
             >
-              {isSubmitting ? 'Processing...' : 'Approve Return'}
+              {isSubmitting ? t('orders.returnReview.processing') : t('orders.returnReview.approve')}
             </button>
             <button
               type="button"
@@ -375,7 +408,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               disabled={isSubmitting}
               className="control-md flex-1 justify-center bg-red-600 hover:bg-red-700 font-semibold text-white disabled:opacity-50"
             >
-              {isSubmitting ? 'Processing...' : 'Reject Return'}
+              {isSubmitting ? t('orders.returnReview.processing') : t('orders.returnReview.reject')}
             </button>
           </div>
         </div>
@@ -387,27 +420,28 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
             {returnRequest.rvp_awb_number ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm">
+                  {/* i18n-ignore */}
                   <span className="text-foreground-secondary">RVP AWB:</span>
                   <span className="font-mono font-medium text-foreground">{returnRequest.rvp_awb_number}</span>
                 </div>
                 {canWrite && (
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      Reverse delivery charge (Rs)
+                      {t('orders.returnReview.reverseCharge')}
                     </label>
                     <div className="flex items-stretch gap-2">
-                      <NumberInput min="0" step="0.01" value={rvpCharge} onChange={e => setRvpCharge(e.target.value)} placeholder="e.g. 80" className="flex-1" />
+                      <NumberInput min="0" step="0.01" value={rvpCharge} onChange={e => setRvpCharge(e.target.value)} placeholder={t('orders.returnReview.chargeExample')} className="flex-1" />
                       <button
                         type="button"
                         onClick={handleSaveRvpCharge}
                         disabled={rvpChargeSaving}
                         className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
                       >
-                        {rvpChargeSaving ? 'Saving...' : 'Save charge'}
+                        {rvpChargeSaving ? tc('status.saving') : t('orders.returnReview.saveCharge')}
                       </button>
                     </div>
                     <p className="mt-1 text-xs text-foreground-muted">
-                      Charged to the tenant wallet for the reverse pickup. Re-saving updates the amount.
+                      {t('orders.returnReview.walletNote')}
                     </p>
                     {rvpChargeError && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{rvpChargeError}</p>}
                   </div>
@@ -421,10 +455,10 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                   disabled={isSubmitting}
                   className="control-md flex-1 basis-full justify-center sm:basis-0 bg-accent-500 hover:bg-accent-600 font-semibold text-white disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Creating...' : 'Create RVP Pickup (Delhivery QC)'}
+                  {isSubmitting ? t('orders.returnReview.creating') : t('orders.returnReview.createRvp')}
                 </button>
                 {warehouses.length > 0 && (
-                  <div className="w-full shrink-0 sm:w-44" title="Warehouse the return is picked up to">
+                  <div className="w-full shrink-0 sm:w-44" title={t('orders.returnReview.warehouseTitle')}>
                     <AdminSelect value={pickupLocation} onChange={setPickupLocation} options={warehouses} />
                   </div>
                 )}
@@ -435,9 +469,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
             <>
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                  Return tracking number (optional)
+                  {t('orders.returnReview.trackingOptional')}
                 </label>
-                <TextInput value={returnTrackingNumber} onChange={e => setReturnTrackingNumber(e.target.value)} placeholder="e.g. 123456789012" />
+                <TextInput value={returnTrackingNumber} onChange={e => setReturnTrackingNumber(e.target.value)} placeholder={t('orders.returnReview.trackingExample')} />
               </div>
               <button
                 type="button"
@@ -445,7 +479,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 disabled={isSubmitting}
                 className="control-md w-full justify-center bg-accent-500 hover:bg-accent-600 font-semibold text-white disabled:opacity-50"
               >
-                {isSubmitting ? 'Processing...' : 'Mark Item as Received'}
+                {isSubmitting ? t('orders.returnReview.processing') : t('orders.returnReview.markReceived')}
               </button>
             </>
           )}
@@ -458,10 +492,11 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
             <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
               <div>
-                <p className="text-sm font-medium text-foreground">Valuation pending</p>
+                <p className="text-sm font-medium text-foreground">{t('orders.returnReview.valuationPending')}</p>
                 <p className="mt-0.5 text-xs text-foreground-muted">
-                  Complete the item valuation in the <strong>Returns page</strong> before processing the{' '}
-                  {type === 'refund' ? 'refund' : 'replacement'}.
+                  {t.rich(type === 'refund' ? 'orders.returnReview.valuationRefund' : 'orders.returnReview.valuationReplacement', {
+                    strong: chunks => <strong>{chunks}</strong>,
+                  })}
                 </p>
               </div>
             </div>
@@ -470,18 +505,16 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               <div className="flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/5 px-3 py-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-600" />
                 <span className="text-foreground">
-                  Valuation complete — condition:{' '}
-                  <strong className="capitalize">{returnRequest.valuation_condition}</strong>
+                  {t('orders.returnReview.valuationComplete')}{' '}
+                  <strong className="capitalize">{conditionLabels[returnRequest.valuation_condition ?? ''] ?? returnRequest.valuation_condition}</strong>
                   {returnRequest.valuation_condition !== 'good' && (
-                    <span className="text-red-600 dark:text-red-400 ml-1">(no restock)</span>
+                    <span className="text-red-600 dark:text-red-400 ml-1">{t('orders.returnReview.noRestock')}</span>
                   )}
                 </span>
               </div>
               <div>
                 <p className="text-sm text-foreground-secondary mb-3">
-                  {type === 'refund'
-                    ? 'Issue a full refund via Razorpay.'
-                    : 'Create a replacement order (confirmed, paid).'}
+                  {type === 'refund' ? t('orders.returnReview.issueRefund') : t('orders.returnReview.issueReplacement')}
                 </p>
                 {canWrite && (
                   <button
@@ -490,7 +523,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                     disabled={isSubmitting}
                     className="control-md w-full justify-center bg-accent-500 hover:bg-accent-600 font-semibold text-white disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Processing...' : type === 'refund' ? 'Process Refund' : 'Create Replacement Order'}
+                    {isSubmitting ? t('orders.returnReview.processing') : type === 'refund' ? t('orders.returnReview.processRefund') : t('orders.returnReview.createReplacement')}
                   </button>
                 )}
               </div>

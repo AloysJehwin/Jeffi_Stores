@@ -6,7 +6,7 @@ import { agentRefs, resolveAgent, type PickedAgent } from './agent-pick'
 import { ask, asData, clip, DATA_RULE, gatewayChat, metered, parseJsonObject } from './ai-util'
 import { buildInputs, childContract } from './callable'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText, type Memory } from './memory'
-import { actorOf, agentInputs, at, errText, minutesOf } from './shared'
+import { actorOf, agentInputs, at, callContext, errText, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
 /**
@@ -84,6 +84,9 @@ export const agentTeam: NodeExecutor = {
       try {
         created = await createJob({
           skillId: agent.id,
+          phone: ctx.contact.phone,
+          contactId: ctx.contact.id,
+          context: callContext(ctx),
           inputs: agentInputs(agent.inputs, ctx),
           source: jobSource(ctx),
           sourceRef: `workflow:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}:${agent.id}`,

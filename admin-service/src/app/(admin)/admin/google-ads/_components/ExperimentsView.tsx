@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { FlaskConical, Loader2, RefreshCw } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -32,18 +34,23 @@ interface Data {
   campaigns: CampaignOption[]
 }
 
-const STRATEGY_LABEL: Record<BidStrategy, string> = {
-  MAXIMIZE_CONVERSIONS: 'Maximise conversions',
-  MAXIMIZE_CONVERSION_VALUE: 'Maximise conversion value',
-  MANUAL_CPC: 'Manual CPC',
-  MAXIMIZE_CLICKS: 'Maximise clicks',
+// i18n-keys: admin.marketing.googleAds.experiments.strategy.*
+// i18n-keys: admin.marketing.googleAds.experiments.metrics.*
+// i18n-keys: admin.marketing.googleAds.experiments.actions.*
+// i18n-keys: admin.marketing.googleAds.experiments.confirm.*
+const STRATEGY_KEY: Record<BidStrategy, string> = {
+  MAXIMIZE_CONVERSIONS: 'maximizeConversions',
+  MAXIMIZE_CONVERSION_VALUE: 'maximizeConversionValue',
+  MANUAL_CPC: 'manualCpc',
+  MAXIMIZE_CLICKS: 'maximizeClicks',
 }
 
 const humanize = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase()) : '-')
 const fmt = (v: number | null, m: MetricResult, currency: string) =>
-  v == null ? '-' : m.money ? money(v, currency) : v.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+  v == null ? '-' : m.money ? money(v, currency) : formatNumber(v, { maximumFractionDigits: 2 })
 
 export default function ExperimentsView({ d, currency }: { d: Data; currency: string }) {
+  const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('google_ads_campaigns')
   const [data, setData] = useState<Data>({ experiments: d?.experiments ?? [], campaigns: d?.campaigns ?? [] })
   const [busy, setBusy] = useState<string | null>(null)
@@ -55,7 +62,7 @@ export default function ExperimentsView({ d, currency }: { d: Data; currency: st
     const r = await fetch('/api/admin/google-ads/manage/experiments', { credentials: 'include' })
     const body = await r.json().catch(() => ({}))
     setBusy(null)
-    if (!r.ok) return setNotice({ ok: false, text: body.error || 'Could not read experiments from Google Ads' })
+    if (!r.ok) return setNotice({ ok: false, text: body.error || t('googleAds.experiments.readFailed') })
     setData(body)
   }
 
@@ -64,18 +71,18 @@ export default function ExperimentsView({ d, currency }: { d: Data; currency: st
     setNotice(null)
     const { ok, data: res } = await postJson(`/api/admin/google-ads/manage/experiments/${e.experimentId}`, { action, dailyBudget })
     setBusy(null)
-    setNotice({ ok, text: ok ? res.summary : errorText(res) })
+    setNotice({ ok, text: ok ? res.summary : errorText(res, t('googleAds.manage.rejected')) })
     if (ok) await refresh()
   }
 
   return (
     <div className="space-y-5">
       <Section
-        title={`Experiments (${data.experiments.length})`}
-        action={<IconButton icon={RefreshCw} label="Refresh from Google Ads" busy={busy === 'refresh'} onClick={refresh} />}
+        title={t('googleAds.experiments.titleCount', { count: data.experiments.length })}
+        action={<IconButton icon={RefreshCw} label={t('googleAds.experiments.refresh')} busy={busy === 'refresh'} onClick={refresh} />}
       >
         {!data.experiments.length ? (
-          <Empty msg="No experiments yet. A trial runs another bid strategy on part of a campaign's traffic and compares the two." />
+          <Empty msg={t('googleAds.experiments.empty')} />
         ) : (
           <div className="space-y-4">
             {data.experiments.map(e => (
@@ -87,7 +94,7 @@ export default function ExperimentsView({ d, currency }: { d: Data; currency: st
       {canManage ? (
         <NewExperiment campaigns={data.campaigns} onCreated={refresh} />
       ) : (
-        <p className="text-sm text-foreground-muted">Creating and running experiments is part of Google Ads campaign management on the Pro plan.</p>
+        <p className="text-sm text-foreground-muted">{t('googleAds.experiments.proOnly')}</p>
       )}
     </div>
   )
@@ -106,15 +113,13 @@ function ExperimentCard({
   busy: string | null
   onAction: (e: ExperimentView, a: ExperimentAction, budget?: number) => void
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const [confirm, setConfirm] = useState<ExperimentAction | null>(null)
   const [budget, setBudget] = useState('')
   const live = e.status === 'ENABLED' || e.status === 'INITIATED'
   const done = e.status === 'PROMOTED' || e.status === 'GRADUATED' || e.status === 'HALTED'
-  const CONFIRM: Record<ExperimentAction, string> = {
-    end: 'End the experiment? The trial stops serving; the base campaign carries on unchanged.',
-    promote: "Promote the trial? Google copies its changes into the base campaign and stops the trial.",
-    graduate: 'Graduate the trial? It becomes its own campaign with the daily budget below; the base campaign is not changed.',
-  }
+  const metricLabel = (m: MetricResult) => (t.has(`googleAds.experiments.metrics.${m.key}`) ? t(`googleAds.experiments.metrics.${m.key}`) : m.label)
   return (
     <div className="rounded-xl border border-border-default p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -124,16 +129,21 @@ function ExperimentCard({
           </p>
           <p className="text-xs text-foreground-muted mt-0.5">
             {humanize(e.status)}
-            {e.promoteStatus && e.promoteStatus !== 'UNSPECIFIED' ? ` · promotion ${humanize(e.promoteStatus).toLowerCase()}` : ''} · {e.baseCampaignName || `campaign ${e.baseCampaignId ?? '-'}`}
-            {e.trafficSplit != null ? ` · trial gets ${e.trafficSplit}% of traffic` : ''}
-            {e.startDate ? ` · ${e.startDate}` : ''}
-            {e.endDate ? ` to ${e.endDate}` : ''}
+            {e.promoteStatus && e.promoteStatus !== 'UNSPECIFIED' ? ` · ${t('googleAds.experiments.promotion', { status: humanize(e.promoteStatus).toLowerCase() })}` : ''} · {e.baseCampaignName || t('googleAds.experiments.campaignId', { id: e.baseCampaignId ?? '-' })}
+            {e.trafficSplit != null ? ` · ${t('googleAds.experiments.trialGets', { pct: e.trafficSplit })}` : ''}
+            {e.startDate && e.endDate
+              ? ` · ${t('googleAds.reports.dateRange', { from: e.startDate, to: e.endDate })}`
+              : e.startDate
+                ? ` · ${e.startDate}`
+                : e.endDate
+                  ? ` ${t('googleAds.experiments.until', { date: e.endDate })}`
+                  : ''}
           </p>
           {e.change && (
             <p className="text-xs text-foreground-secondary mt-0.5">
-              Trial: {STRATEGY_LABEL[e.change.strategy] ?? e.change.strategy}
-              {e.change.targetCpa ? `, target CPA ${money(e.change.targetCpa, currency)}` : ''}
-              {e.change.targetRoas ? `, target ROAS ${Math.round(e.change.targetRoas * 100)}%` : ''}
+              {t('googleAds.experiments.trialStrategy', { strategy: STRATEGY_KEY[e.change.strategy] ? t(`googleAds.experiments.strategy.${STRATEGY_KEY[e.change.strategy]}`) : e.change.strategy })}
+              {e.change.targetCpa ? `, ${t('googleAds.experiments.targetCpaValue', { amount: money(e.change.targetCpa, currency) })}` : ''}
+              {e.change.targetRoas ? `, ${t('googleAds.experiments.targetRoasValue', { pct: Math.round(e.change.targetRoas * 100) })}` : ''}
             </p>
           )}
         </div>
@@ -141,7 +151,7 @@ function ExperimentCard({
           <div className="flex flex-wrap gap-2">
             {(['promote', 'graduate', 'end'] as const).map(a => (
               <button key={a} type="button" className={btnGhost} disabled={!!busy} onClick={() => setConfirm(a)}>
-                {humanize(a)}
+                {t(`googleAds.experiments.actions.${a}`)}
               </button>
             ))}
           </div>
@@ -149,9 +159,9 @@ function ExperimentCard({
       </div>
       {confirm && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm space-y-2">
-          <p>{CONFIRM[confirm]}</p>
+          <p>{t(`googleAds.experiments.confirm.${confirm}`)}</p>
           {confirm === 'graduate' && (
-            <Field label="Daily budget for the graduated campaign">
+            <Field label={t('googleAds.experiments.graduateBudget')}>
               <input className={`${inputCls} max-w-xs`} inputMode="decimal" value={budget} onChange={ev => setBudget(ev.target.value)} />
             </Field>
           )}
@@ -165,10 +175,10 @@ function ExperimentCard({
                 setConfirm(null)
               }}
             >
-              {busy?.startsWith(e.experimentId) && <Loader2 className="w-4 h-4 animate-spin" />} {humanize(confirm)}
+              {busy?.startsWith(e.experimentId) && <Loader2 className="w-4 h-4 animate-spin" />} {t(`googleAds.experiments.actions.${confirm}`)}
             </button>
             <button type="button" className={btnGhost} onClick={() => setConfirm(null)}>
-              Cancel
+              {tc('actions.cancel')}
             </button>
           </div>
         </div>
@@ -185,24 +195,24 @@ function ExperimentCard({
           <table className="table-stack w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted">
-                <th className="py-1 pr-3">Metric</th>
-                <th className="py-1 pr-3 text-right">Base</th>
-                <th className="py-1 pr-3 text-right">Trial</th>
-                <th className="py-1 pr-3 text-right">Difference (Google estimate)</th>
-                <th className="py-1 text-right">Significance</th>
+                <th className="py-1 pr-3">{t('googleAds.experiments.cols.metric')}</th>
+                <th className="py-1 pr-3 text-right">{t('googleAds.experiments.cols.base')}</th>
+                <th className="py-1 pr-3 text-right">{t('googleAds.experiments.cols.trial')}</th>
+                <th className="py-1 pr-3 text-right">{t('googleAds.experiments.cols.difference')}</th>
+                <th className="py-1 text-right">{t('googleAds.experiments.cols.significance')}</th>
               </tr>
             </thead>
             <tbody>
               {e.results.map(m => (
                 <tr key={m.key} className="border-t border-border-default/60">
-                  <td className="py-1 pr-3">{m.label}</td>
-                  <td data-label="Base" className="py-1 pr-3 text-right tabular-nums">{fmt(m.control, m, currency)}</td>
-                  <td data-label="Trial" className="py-1 pr-3 text-right tabular-nums">{fmt(m.treatment, m, currency)}</td>
-                  <td data-label="Difference (Google estimate)" className="py-1 pr-3 text-right tabular-nums">
+                  <td className="py-1 pr-3">{metricLabel(m)}</td>
+                  <td data-label={t('googleAds.experiments.cols.base')} className="py-1 pr-3 text-right tabular-nums">{fmt(m.control, m, currency)}</td>
+                  <td data-label={t('googleAds.experiments.cols.trial')} className="py-1 pr-3 text-right tabular-nums">{fmt(m.treatment, m, currency)}</td>
+                  <td data-label={t('googleAds.experiments.cols.difference')} className="py-1 pr-3 text-right tabular-nums">
                     {m.estimate == null ? '-' : `${m.estimate > 0 ? '+' : ''}${fmt(m.estimate, m, currency)}${m.margin != null ? ` ± ${fmt(m.margin, m, currency)}` : ''}`}
                   </td>
-                  <td data-label="Significance" className="py-1 text-right text-xs">
-                    {m.pValue == null ? '-' : isSignificant(m) ? <span className="text-green-700 dark:text-green-400 font-medium">Significant (p {m.pValue.toFixed(3)})</span> : `Not yet (p ${m.pValue.toFixed(3)})`}
+                  <td data-label={t('googleAds.experiments.cols.significance')} className="py-1 text-right text-xs">
+                    {m.pValue == null ? '-' : isSignificant(m) ? <span className="text-green-700 dark:text-green-400 font-medium">{t('googleAds.experiments.significant', { p: m.pValue.toFixed(3) })}</span> : t('googleAds.experiments.notYet', { p: m.pValue.toFixed(3) })}
                   </td>
                 </tr>
               ))}
@@ -210,13 +220,14 @@ function ExperimentCard({
           </table>
         </div>
       ) : (
-        !done && <p className="text-xs text-foreground-muted">Results show once the trial has traffic. Refresh to read the latest from Google.</p>
+        !done && <p className="text-xs text-foreground-muted">{t('googleAds.experiments.noResults')}</p>
       )}
     </div>
   )
 }
 
 function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; onCreated: () => void }) {
+  const t = useTranslations('admin.marketing')
   const [campaignId, setCampaignId] = useState('')
   const [name, setName] = useState('')
   const [split, setSplit] = useState('50')
@@ -232,7 +243,7 @@ function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; 
   const strategies = base ? STRATEGIES_FOR[(base.channelType ?? 'SEARCH') as CampaignType] ?? [] : []
 
   const spec: ExperimentSpec = useMemo(() => {
-    const t = Number(target)
+    const n = Number(target)
     return {
       campaignId,
       name: name.trim(),
@@ -241,41 +252,38 @@ function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; 
       endDate: endDate || null,
       change: {
         strategy,
-        targetCpa: strategy === 'MAXIMIZE_CONVERSIONS' && t > 0 ? t : null,
-        targetRoas: strategy === 'MAXIMIZE_CONVERSION_VALUE' && t > 0 ? t / 100 : null,
+        targetCpa: strategy === 'MAXIMIZE_CONVERSIONS' && n > 0 ? n : null,
+        targetRoas: strategy === 'MAXIMIZE_CONVERSION_VALUE' && n > 0 ? n / 100 : null,
       },
     }
   }, [campaignId, name, split, startDate, endDate, strategy, target])
   const problems = useMemo(() => {
-    if (!campaignId) return ['Pick a campaign']
+    if (!campaignId) return [t('googleAds.experiments.pickCampaign')]
     const out = experimentProblems(spec, base ? { channelType: base.channelType, biddingStrategyType: base.biddingStrategy, targetCpa: null, targetRoas: null } : null)
-    if (!spec.name) out.push('Name the experiment')
-    if (spec.trafficSplit < 1 || spec.trafficSplit > 99) out.push('The trial share must be 1 to 99%')
+    if (!spec.name) out.push(t('googleAds.experiments.nameProblem'))
+    if (spec.trafficSplit < 1 || spec.trafficSplit > 99) out.push(t('googleAds.experiments.shareProblem'))
     return out
-  }, [spec, base, campaignId])
+  }, [spec, base, campaignId, t])
 
   async function send(preview: boolean) {
     setBusy(preview ? 'preview' : 'create')
     setResult(null)
     const { ok, data } = await postJson('/api/admin/google-ads/manage/experiments', { spec, preview })
     setBusy(null)
-    if (!ok) return setResult({ ok: false, text: errorText(data, 'Google Ads rejected the experiment') })
-    setResult({ ok: true, text: preview ? 'Google accepted the experiment (nothing created yet).' : 'Experiment created and scheduled. It starts serving on its start date.' })
+    if (!ok) return setResult({ ok: false, text: errorText(data, t('googleAds.experiments.rejected')) })
+    setResult({ ok: true, text: preview ? t('googleAds.experiments.previewOk') : t('googleAds.experiments.created') })
     if (!preview) onCreated()
   }
 
   return (
-    <Section title="New experiment">
+    <Section title={t('googleAds.sections.newExperiment')}>
       <div className="space-y-3">
-        <p className="text-xs text-foreground-muted">
-          The trial is a copy of the campaign with another bid strategy or target, on a share of its traffic and budget. Budgets
-          cannot differ between the arms (they share the campaign&apos;s budget); graduating a trial gives it its own.
-        </p>
+        <p className="text-xs text-foreground-muted">{t('googleAds.experiments.intro')}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AdminSelect
-            label="Campaign (Search or Display)"
+            label={t('googleAds.experiments.campaignField')}
             value={campaignId}
-            placeholder="Pick a campaign"
+            placeholder={t('googleAds.experiments.pickCampaign')}
             options={campaigns.map(c => ({ value: c.campaignId, label: `${c.name} (${humanize(c.channelType)}, ${humanize(c.biddingStrategy)})` }))}
             onChange={v => {
               setCampaignId(v)
@@ -284,33 +292,33 @@ function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; 
               if (!list.includes(strategy)) setStrategy(list[0] ?? 'MAXIMIZE_CONVERSIONS')
             }}
           />
-          <Field label="Experiment name">
-            <input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. tROAS 400% test" />
+          <Field label={t('googleAds.experiments.name')}>
+            <input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder={t('googleAds.experiments.namePlaceholder')} />
           </Field>
           <AdminSelect
-            label="Trial bid strategy"
+            label={t('googleAds.experiments.trialBidStrategy')}
             value={strategy}
-            options={(strategies.length ? strategies : (['MAXIMIZE_CONVERSIONS'] as BidStrategy[])).map(s => ({ value: s, label: STRATEGY_LABEL[s] }))}
+            options={(strategies.length ? strategies : (['MAXIMIZE_CONVERSIONS'] as BidStrategy[])).map(s => ({ value: s, label: t(`googleAds.experiments.strategy.${STRATEGY_KEY[s]}`) }))}
             onChange={v => setStrategy(v as BidStrategy)}
           />
           {(strategy === 'MAXIMIZE_CONVERSIONS' || strategy === 'MAXIMIZE_CONVERSION_VALUE') && (
-            <Field label={strategy === 'MAXIMIZE_CONVERSIONS' ? 'Target CPA (optional)' : 'Target ROAS % (optional)'}>
+            <Field label={strategy === 'MAXIMIZE_CONVERSIONS' ? t('googleAds.experiments.targetCpaOptional') : t('googleAds.experiments.targetRoasOptional')}>
               <input className={inputCls} inputMode="decimal" value={target} onChange={e => setTarget(e.target.value)} />
             </Field>
           )}
-          <Field label="Trial share of traffic (%)">
+          <Field label={t('googleAds.experiments.shareField')}>
             <input className={inputCls} inputMode="numeric" value={split} onChange={e => setSplit(e.target.value)} />
           </Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <Field label="Start (optional)">
-              <DatePicker value={startDate} min={today} clearable onChange={v => setStartDate(v)} placeholder="Now" />
+            <Field label={t('googleAds.experiments.startOptional')}>
+              <DatePicker value={startDate} min={today} clearable onChange={v => setStartDate(v)} placeholder={t('googleAds.experiments.now')} />
             </Field>
-            <Field label="End (optional)">
-              <DatePicker value={endDate} min={startDate || today} clearable onChange={v => setEndDate(v)} placeholder="Campaign end" />
+            <Field label={t('googleAds.experiments.endOptional')}>
+              <DatePicker value={endDate} min={startDate || today} clearable onChange={v => setEndDate(v)} placeholder={t('googleAds.experiments.campaignEnd')} />
             </Field>
           </div>
         </div>
-        {!campaigns.length && <p className="text-xs text-foreground-muted">No Search or Display campaigns synced yet.</p>}
+        {!campaigns.length && <p className="text-xs text-foreground-muted">{t('googleAds.experiments.noCampaigns')}</p>}
         {campaignId && problems.length > 0 && (
           <ul className="text-xs text-red-600 dark:text-red-400 list-disc pl-5">
             {problems.map(p => (
@@ -320,10 +328,10 @@ function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; 
         )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btnGhost} disabled={!!busy || problems.length > 0} onClick={() => send(true)}>
-            {busy === 'preview' && <Loader2 className="w-4 h-4 animate-spin" />} Check with Google
+            {busy === 'preview' && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.experiments.checkWithGoogle')}
           </button>
           <button type="button" className={btnPrimary} disabled={!!busy || problems.length > 0} onClick={() => send(false)}>
-            {busy === 'create' && <Loader2 className="w-4 h-4 animate-spin" />} Create and schedule
+            {busy === 'create' && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.experiments.createSchedule')}
           </button>
         </div>
       </div>

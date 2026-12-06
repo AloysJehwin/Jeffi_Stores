@@ -28,6 +28,9 @@ import { ConfirmHost, HeaderMenuContext } from '../src/ui'
 import { MenuButton } from '../src/components/layout/MenuButton'
 import { MenuSheetHost } from '../src/components/layout/MenuSheet'
 import { useTokens } from '../src/theme'
+import { I18nProvider, useLocaleStore } from '../src/i18n'
+import { syncAccountLocale } from '../src/i18n/account'
+import { renamePushChannels } from '../src/lib/push'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -120,6 +123,23 @@ function CartRehydrator() {
   return null
 }
 
+// The saved language on this phone, kept in step with the signed-in account's.
+function LocaleSync() {
+  const userId = useAuthStore(s => s.user?.id ?? null)
+  const hydrated = useLocaleStore(s => s.hydrated)
+  const locale = useLocaleStore(s => s.locale)
+  useEffect(() => {
+    useLocaleStore.getState().hydrate()
+  }, [])
+  useEffect(() => {
+    if (hydrated && userId) void syncAccountLocale(userId)
+  }, [hydrated, userId])
+  useEffect(() => {
+    void renamePushChannels().catch(() => {})
+  }, [locale])
+  return null
+}
+
 function ThemeRehydrator() {
   useEffect(() => {
     useThemeStore.getState().hydrate()
@@ -158,6 +178,7 @@ export default function RootLayout() {
   const t = useTokens()
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <I18nProvider>
       {/* Edge-to-edge Android no longer resizes the window for the keyboard; this tracks it on both platforms. */}
       <KeyboardProvider>
       <SafeAreaProvider>
@@ -167,6 +188,7 @@ export default function RootLayout() {
           <ScreenTracker />
           <CartRehydrator />
           <ThemeRehydrator />
+          <LocaleSync />
           <UpiResume />
           <PushBootstrap />
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
@@ -201,6 +223,7 @@ export default function RootLayout() {
         </QueryClientProvider>
       </SafeAreaProvider>
       </KeyboardProvider>
+      </I18nProvider>
     </GestureHandlerRootView>
   )
 }

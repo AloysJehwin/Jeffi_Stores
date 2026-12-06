@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import GalleryPicker from '@/components/admin/GalleryPicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
@@ -10,7 +11,6 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import {
   ALL_DIMENSIONS,
-  DIMENSION_LABEL,
   UNITS,
   type Dimension,
   computeAreaFactor,
@@ -106,151 +106,37 @@ type OpKey =
   | 'set_selling_unit'
   | 'set_images'
 
+// Words come from admin.core.controls: ops.<key>, groups.<group>, options.<key>.<value>.
 interface OpDef {
   key: OpKey
-  label: string
-  group: string
+  group: 'pricing' | 'attributes' | 'logistics' | 'tax' | 'visibility' | 'media'
   inputType: 'number' | 'text' | 'select' | 'custom' | 'images'
+  /** Shown as "e.g. <example>". */
+  example?: string
   placeholder?: string
-  options?: { value: string; label: string }[]
-  unit?: string
+  options?: string[]
+  unit?: '%' | '₹' | 'days' | 'months'
   danger?: boolean
 }
 
 const OPERATIONS: OpDef[] = [
-  {
-    key: 'inflate_price',
-    label: 'Inflate Price',
-    group: 'Pricing',
-    inputType: 'number',
-    placeholder: 'e.g. 10',
-    unit: '%',
-  },
-  {
-    key: 'set_discount',
-    label: 'Set Discount %',
-    group: 'Pricing',
-    inputType: 'number',
-    placeholder: '0–100',
-    unit: '%',
-  },
-  {
-    key: 'set_mrp_ex_gst',
-    label: 'Set MRP (Ex-GST)',
-    group: 'Pricing',
-    inputType: 'number',
-    placeholder: 'e.g. 250.00',
-    unit: '₹',
-  },
-  {
-    key: 'set_tax_class',
-    label: 'Set Tax Class',
-    group: 'Attributes',
-    inputType: 'select',
-    options: [
-      { value: 'standard', label: 'Standard' },
-      { value: 'reduced', label: 'Reduced' },
-      { value: 'zero', label: 'Zero' },
-      { value: 'exempt', label: 'Exempt' },
-    ],
-  },
-  {
-    key: 'set_condition',
-    label: 'Set Condition',
-    group: 'Attributes',
-    inputType: 'select',
-    options: [
-      { value: 'new', label: 'New' },
-      { value: 'used', label: 'Used' },
-      { value: 'refurbished', label: 'Refurbished' },
-    ],
-  },
-  {
-    key: 'set_shipping_class',
-    label: 'Set Shipping Class',
-    group: 'Attributes',
-    inputType: 'select',
-    options: [
-      { value: 'standard', label: 'Standard' },
-      { value: 'express', label: 'Express' },
-      { value: 'freight', label: 'Freight' },
-    ],
-  },
-  {
-    key: 'set_handling_days',
-    label: 'Set Handling Days',
-    group: 'Logistics',
-    inputType: 'number',
-    placeholder: 'e.g. 0',
-    unit: 'days',
-  },
-  {
-    key: 'set_warranty_months',
-    label: 'Set Warranty Months',
-    group: 'Logistics',
-    inputType: 'number',
-    placeholder: 'e.g. 12',
-    unit: 'months',
-  },
-  {
-    key: 'set_target_gender',
-    label: 'Set Target Gender',
-    group: 'Attributes',
-    inputType: 'select',
-    options: [
-      { value: 'unisex', label: 'Unisex' },
-      { value: 'male', label: 'Male' },
-      { value: 'female', label: 'Female' },
-    ],
-  },
-  {
-    key: 'set_grade',
-    label: 'Set Grade',
-    group: 'Attributes',
-    inputType: 'text',
-    placeholder: 'e.g. 8.8, 304, M2 HSS',
-  },
-  { key: 'set_hsn_code', label: 'Set HSN Code', group: 'Tax', inputType: 'text', placeholder: 'e.g. 73181500' },
-  {
-    key: 'set_country_of_origin',
-    label: 'Set Country of Origin',
-    group: 'Tax',
-    inputType: 'text',
-    placeholder: 'e.g. IN',
-  },
-  {
-    key: 'set_featured',
-    label: 'Set Featured',
-    group: 'Visibility',
-    inputType: 'select',
-    options: [
-      { value: 'true', label: 'Yes — Featured' },
-      { value: 'false', label: 'No — Not Featured' },
-    ],
-  },
-  {
-    key: 'set_searchable',
-    label: 'Set Searchable',
-    group: 'Visibility',
-    inputType: 'select',
-    options: [
-      { value: 'true', label: 'Yes — Searchable' },
-      { value: 'false', label: 'No — Hidden from search' },
-    ],
-  },
-  {
-    key: 'set_active',
-    label: 'Set Active/Inactive',
-    group: 'Visibility',
-    inputType: 'select',
-    danger: true,
-    options: [
-      { value: 'true', label: 'Active' },
-      { value: 'false', label: 'Inactive (delisted)' },
-    ],
-  },
-  { key: 'set_selling_unit', label: 'Set Selling Unit', group: 'Attributes', inputType: 'custom' },
-  { key: 'set_images', label: 'Replace Images', group: 'Media', inputType: 'images', danger: true },
+  { key: 'inflate_price', group: 'pricing', inputType: 'number', example: '10', unit: '%' },
+  { key: 'set_discount', group: 'pricing', inputType: 'number', placeholder: '0–100', unit: '%' },
+  { key: 'set_mrp_ex_gst', group: 'pricing', inputType: 'number', example: '250.00', unit: '₹' },
+  { key: 'set_tax_class', group: 'attributes', inputType: 'select', options: ['standard', 'reduced', 'zero', 'exempt'] },
+  { key: 'set_condition', group: 'attributes', inputType: 'select', options: ['new', 'used', 'refurbished'] },
+  { key: 'set_shipping_class', group: 'attributes', inputType: 'select', options: ['standard', 'express', 'freight'] },
+  { key: 'set_handling_days', group: 'logistics', inputType: 'number', example: '0', unit: 'days' },
+  { key: 'set_warranty_months', group: 'logistics', inputType: 'number', example: '12', unit: 'months' },
+  { key: 'set_target_gender', group: 'attributes', inputType: 'select', options: ['unisex', 'male', 'female'] },
+  { key: 'set_grade', group: 'attributes', inputType: 'text', example: '8.8, 304, M2 HSS' },
+  { key: 'set_hsn_code', group: 'tax', inputType: 'text', example: '73181500' },
+  { key: 'set_country_of_origin', group: 'tax', inputType: 'text', example: 'IN' },
+  { key: 'set_featured', group: 'visibility', inputType: 'select', options: ['true', 'false'] },
+  { key: 'set_searchable', group: 'visibility', inputType: 'select', options: ['true', 'false'] },
+  { key: 'set_active', group: 'visibility', inputType: 'select', danger: true, options: ['true', 'false'] },
+  { key: 'set_selling_unit', group: 'attributes', inputType: 'custom' },
+  { key: 'set_images', group: 'media', inputType: 'images', danger: true },
 ]
 
 const inputCls = fieldInputCls
@@ -266,6 +152,8 @@ export default function ControlsClient({
 }) {
   const confirm = useConfirm()
   const canWrite = useCanWrite('controls:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
 
   // ── filters ───────────────────────────────────────────────────────────────
   const router = useRouter()
@@ -360,8 +248,11 @@ export default function ControlsClient({
         setImageJob(prev => (prev && prev.id === job.id ? { ...prev, done: job.done, skipped: job.skipped } : prev))
         if (job.status === 'completed') {
           clearInterval(timer)
-          const skippedNote = job.skipped ? ` (${job.skipped} skipped — no image in that slot)` : ''
-          setApplySuccess(`${imageJob.label} applied to ${job.done} product${job.done !== 1 ? 's' : ''}${skippedNote}.`)
+          setApplySuccess(
+            job.skipped
+              ? t('controls.result.appliedSkipped', { label: imageJob.label, count: job.done, skipped: job.skipped })
+              : t('controls.result.applied', { label: imageJob.label, count: job.done })
+          )
           if (job.log_id) {
             setLastLogId(job.log_id)
             setLastLogLabel(imageJob.label)
@@ -374,7 +265,7 @@ export default function ControlsClient({
           loadLogs()
         } else if (job.status === 'failed') {
           clearInterval(timer)
-          setApplyError(job.error || 'Image update failed')
+          setApplyError(job.error || t('controls.errors.imageUpdate'))
           setImageJob(null)
         }
       } catch {
@@ -482,6 +373,8 @@ export default function ControlsClient({
   const suCustomPreview = suIsCustom && suDimension !== 'count' ? computeSuCustomFactor() : null
 
   const opDef = OPERATIONS.find(o => o.key === opKey) ?? null
+  // i18n-keys: admin.core.controls.opUnits.*
+  const opUnit = opDef?.unit === 'days' || opDef?.unit === 'months' ? t(`controls.opUnits.${opDef.unit}`) : opDef?.unit
 
   // ── category / brand select options ──────────────────────────────────────
   const topCats = categories.filter(c => !c.parent_category_id)
@@ -509,7 +402,7 @@ export default function ControlsClient({
       const params = new URLSearchParams(filters)
       const res = await fetch(`/api/admin/controls?${params}`)
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to load')
+      if (!res.ok) throw new Error(data.error || t('controls.errors.load'))
       const list: Product[] = data.products || []
       setProducts(list)
       setSelectedIds(new Set(list.map(p => p.id)))
@@ -519,7 +412,7 @@ export default function ControlsClient({
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     loadProducts(activeFilters)
@@ -544,15 +437,16 @@ export default function ControlsClient({
   async function handleApply() {
     if (!canApply) return
 
-    const label = opDef.label
+    // i18n-keys: admin.core.controls.ops.*
+    const label = t(`controls.ops.${opDef.key}`)
     const ok = await confirm({
-      title: `Apply: ${label}?`,
+      title: t('controls.confirm.applyTitle', { label }),
       message:
         opKey === 'set_images'
-          ? `This will replace image #${imageSlot} on the selected products with the uploaded image (products without that image slot are skipped). Undoable from History. Continue?`
-          : `This will update ${selectedIds.size} product${selectedIds.size !== 1 ? 's' : ''}. Are you sure?`,
-      confirmLabel: 'Yes, apply',
-      cancelLabel: 'Cancel',
+          ? t('controls.confirm.imageMessage', { slot: imageSlot })
+          : t('controls.confirm.updateMessage', { count: selectedIds.size }),
+      confirmLabel: t('controls.confirm.yesApply'),
+      cancelLabel: tc('actions.cancel'),
       variant: opDef.danger ? 'danger' : 'default',
     })
     if (!ok) return
@@ -603,15 +497,18 @@ export default function ControlsClient({
         })
       }
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed')
+      if (!res.ok) throw new Error(data.error || tc('status.failed'))
       if (opKey === 'set_images') {
         // Async: the server queued a job. Show progress and poll for completion;
         // don't clear the picker until the job finishes (so a retry is easy on failure).
         setImageJob({ id: data.job_id, total: data.total ?? 0, done: 0, skipped: data.skipped ?? 0, label })
         setRollbackError(null)
       } else {
-        const skippedNote = data.skipped ? ` (${data.skipped} skipped — no image in that slot)` : ''
-        setApplySuccess(`${label} applied to ${data.updated} product${data.updated !== 1 ? 's' : ''}${skippedNote}.`)
+        setApplySuccess(
+          data.skipped
+            ? t('controls.result.appliedSkipped', { label, count: data.updated, skipped: data.skipped })
+            : t('controls.result.applied', { label, count: data.updated })
+        )
         if (data.log_id) {
           setLastLogId(data.log_id)
           setLastLogLabel(label)
@@ -631,10 +528,10 @@ export default function ControlsClient({
 
   async function handleRollback(logId: string, label: string) {
     const ok = await confirm({
-      title: 'Undo operation?',
-      message: `This will restore the before-values for "${label}" across all affected products.`,
-      confirmLabel: 'Yes, undo',
-      cancelLabel: 'Cancel',
+      title: t('controls.confirm.undoTitle'),
+      message: t('controls.confirm.undoMessage', { label }),
+      confirmLabel: t('controls.confirm.yesUndo'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
@@ -647,8 +544,8 @@ export default function ControlsClient({
         body: JSON.stringify({ log_id: logId }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Rollback failed')
-      setApplySuccess(`Rolled back "${label}" — ${data.restored} product${data.restored !== 1 ? 's' : ''} restored.`)
+      if (!res.ok) throw new Error(data.error || t('controls.errors.rollback'))
+      setApplySuccess(t('controls.result.rolledBack', { label, count: data.restored }))
       setLastLogId(null)
       setLastLogLabel(null)
       loadLogs()
@@ -701,11 +598,11 @@ export default function ControlsClient({
     const f = list[0]
     setImageError(null)
     if (!IMG_TYPES.includes(f.type)) {
-      setImageError(`"${f.name}" — only JPEG, PNG, WebP allowed.`)
+      setImageError(t('controls.images.badType', { name: f.name }))
       return
     }
     if (f.size > MAX_IMG) {
-      setImageError(`"${f.name}" exceeds the 5MB limit.`)
+      setImageError(t('controls.images.tooBig', { name: f.name }))
       return
     }
     setImageFile(f)
@@ -721,15 +618,16 @@ export default function ControlsClient({
     return g
   }, [])
 
+  // i18n-keys: admin.core.controls.groups.*
   const opOptions: SelectOption[] = Object.entries(opGroups).flatMap(([group, ops]) =>
-    ops.map(op => ({ value: op.key, label: op.label, group }))
+    ops.map(op => ({ value: op.key, label: t(`controls.ops.${op.key}`), group: t(`controls.groups.${group}`) }))
   )
 
   return (
     <PageBody>
       <PageHeader
-        title="Product Controls"
-        description="Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes derive from MRP (Ex-GST); GST, selling price and discount recalculate automatically."
+        title={t('controls.title')}
+        description={t('controls.description')}
       />
 
       {/* ── Step 1 · Filter ──────────────────────────────────────────── */}
@@ -738,14 +636,14 @@ export default function ControlsClient({
           <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent-500 text-white text-xs font-bold shrink-0">
             1
           </span>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">Filter products</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">{t('controls.filter.title')}</h2>
           {Object.keys(activeFilters).length > 0 && (
             <button
               type="button"
               onClick={() => router.push(pathname)}
               className="text-xs text-foreground-muted hover:text-red-500 transition-colors"
             >
-              Clear all
+              {t('controls.filter.clearAll')}
             </button>
           )}
         </div>
@@ -754,25 +652,25 @@ export default function ControlsClient({
             fields={[...ADMIN_PRODUCT_FILTER_FIELDS, ...specFields]}
             valuesEndpoint="/api/admin/controls/attribute-values"
             toolbar={{
-              search: { placeholder: 'Search by name or SKU...', param: 'search' },
+              search: { placeholder: t('controls.filter.search'), param: 'search' },
               filters: [
-                { name: 'category_id', label: 'Category', options: categoryOptions },
-                { name: 'brand_id', label: 'Brand', options: brandOptions },
+                { name: 'category_id', label: t('controls.filter.category'), options: categoryOptions },
+                { name: 'brand_id', label: t('controls.filter.brand'), options: brandOptions },
                 {
                   name: 'is_active',
-                  label: 'Status',
-                  allLabel: 'Active',
+                  label: t('controls.filter.status'),
+                  allLabel: tc('status.active'),
                   options: [
-                    { value: 'false', label: 'Inactive' },
-                    { value: 'any', label: 'Active and inactive' },
+                    { value: 'false', label: tc('status.inactive') },
+                    { value: 'any', label: t('controls.filter.activeAndInactive') },
                   ],
                 },
                 {
                   name: 'stock',
-                  label: 'Stock',
+                  label: t('controls.filter.stock'),
                   options: [
-                    { value: 'low', label: 'Low Stock' },
-                    { value: 'out', label: 'Out of Stock' },
+                    { value: 'low', label: t('controls.filter.lowStock') },
+                    { value: 'out', label: t('controls.filter.outOfStock') },
                   ],
                 },
               ],
@@ -791,10 +689,10 @@ export default function ControlsClient({
               2
             </span>
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">
-              Select products
+              {t('controls.select.title')}
               {!loading && (
                 <span className="ml-2 font-normal text-foreground-muted">
-                  {selectedIds.size} of {products.length} selected
+                  {t('controls.select.selected', { selected: selectedIds.size, total: products.length })}
                 </span>
               )}
             </h2>
@@ -807,7 +705,7 @@ export default function ControlsClient({
                   onClick={toggleAll}
                   className="text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors"
                 >
-                  {products.every(p => selectedIds.has(p.id)) ? 'Deselect All' : 'Select All'}
+                  {products.every(p => selectedIds.has(p.id)) ? t('controls.select.deselectAll') : t('controls.select.selectAll')}
                 </button>
               )
             )}
@@ -830,7 +728,7 @@ export default function ControlsClient({
                   />
                   <div className="flex-1 min-w-0">
                     <span className="text-sm text-foreground">{p.name}</span>
-                    {p.grade && <span className="ml-2 text-xs text-foreground-muted">Grade: {p.grade}</span>}
+                    {p.grade && <span className="ml-2 text-xs text-foreground-muted">{t('controls.select.grade', { grade: p.grade })}</span>}
                   </div>
                   <div className="w-full sm:w-auto text-right shrink-0 space-y-0.5">
                     <p className="text-xs text-foreground-muted">
@@ -838,11 +736,11 @@ export default function ControlsClient({
                     </p>
                     <p className="text-xs text-foreground">
                       {p.mrp_ex_gst
-                        ? `${fmt(p.mrp_ex_gst)} ex-GST · ${p.discount_pct}% off`
+                        ? t('controls.select.priceOff', { price: fmt(p.mrp_ex_gst), discount: p.discount_pct })
                         : p.variant_mrp_min
                           ? p.variant_mrp_min === p.variant_mrp_max
-                            ? `${fmt(p.variant_mrp_min)} ex-GST (variant)`
-                            : `${fmt(p.variant_mrp_min)}–${fmt(p.variant_mrp_max)} ex-GST (variants)`
+                            ? t('controls.select.priceVariant', { price: fmt(p.variant_mrp_min) })
+                            : t('controls.select.priceVariants', { min: fmt(p.variant_mrp_min), max: fmt(p.variant_mrp_max) })
                           : '—'}
                     </p>
                   </div>
@@ -862,8 +760,8 @@ export default function ControlsClient({
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent-500 text-white text-xs font-bold shrink-0">
               3
             </span>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">Choose operation</h2>
-            {selectedIds.size === 0 && <span className="text-xs text-foreground-muted">Select products first</span>}
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">{t('controls.operation.title')}</h2>
+            {selectedIds.size === 0 && <span className="text-xs text-foreground-muted">{t('controls.operation.selectFirst')}</span>}
           </div>
           <div className="p-4 space-y-4">
             <div
@@ -874,10 +772,10 @@ export default function ControlsClient({
               }`}
             >
               <div>
-                <label className="block text-xs font-medium text-foreground-secondary mb-1.5">Operation</label>
+                <label className="block text-xs font-medium text-foreground-secondary mb-1.5">{t('controls.operation.label')}</label>
                 <AdminSelect
                   value={opKey}
-                  placeholder="Choose operation…"
+                  placeholder={t('controls.operation.choose')}
                   options={opOptions}
                   onChange={v => {
                     setOpKey(v as OpKey)
@@ -891,13 +789,14 @@ export default function ControlsClient({
               {opDef && opDef.inputType !== 'custom' && opDef.inputType !== 'images' && (
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                    Value {opDef.unit ? <span className="text-foreground-muted">({opDef.unit})</span> : null}
+                    {t('controls.operation.value')} {opUnit ? <span className="text-foreground-muted">({opUnit})</span> : null}
                   </label>
                   {opDef.inputType === 'select' && opDef.options ? (
                     <AdminSelect
                       value={opValue}
-                      placeholder="Select…"
-                      options={opDef.options.map(o => ({ value: o.value, label: o.label }))}
+                      placeholder={t('controls.operation.select')}
+                      // i18n-keys: admin.core.controls.options.*
+                      options={opDef.options.map(o => ({ value: o, label: t(`controls.options.${opDef.key}.${o}`) }))}
                       onChange={setOpValue}
                     />
                   ) : (
@@ -905,7 +804,7 @@ export default function ControlsClient({
                       type={opDef.inputType}
                       value={opValue}
                       onChange={e => setOpValue(e.target.value)}
-                      placeholder={opDef.placeholder}
+                      placeholder={opDef.example ? t('controls.eg', { value: opDef.example }) : opDef.placeholder}
                       className={inputCls}
                     />
                   )}
@@ -923,18 +822,19 @@ export default function ControlsClient({
                 } ${!canWrite ? 'hidden' : ''}`}
               >
                 {imageJob
-                  ? 'Replacing images…'
+                  ? t('controls.operation.replacing')
                   : applying
-                    ? 'Applying…'
-                    : `Apply to ${selectedIds.size} product${selectedIds.size !== 1 ? 's' : ''}`}
+                    ? t('controls.operation.applying')
+                    : t('controls.operation.applyTo', { count: selectedIds.size })}
               </button>
 
               {imageJob && (
                 <div className="col-span-full mt-2 rounded-lg border border-border-default bg-surface p-3">
                   <div className="flex items-center justify-between text-xs text-foreground-secondary mb-1.5">
                     <span>
-                      Replacing image #{imageSlot}… {imageJob.done} of {imageJob.total}
-                      {imageJob.skipped ? ` · ${imageJob.skipped} skipped` : ''}
+                      {imageJob.skipped
+                        ? t('controls.operation.progressSkipped', { slot: imageSlot, done: imageJob.done, total: imageJob.total, skipped: imageJob.skipped })
+                        : t('controls.operation.progress', { slot: imageSlot, done: imageJob.done, total: imageJob.total })}
                     </span>
                     <span>{imageJob.total ? Math.round((imageJob.done / imageJob.total) * 100) : 0}%</span>
                   </div>
@@ -957,23 +857,24 @@ export default function ControlsClient({
                     {/* Row 1: Dimension / Unit / Factor / Label */}
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                       <div>
-                        <label className="block text-[10px] text-foreground-muted mb-0.5">Dimension</label>
+                        <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.dimension')}</label>
                         <AdminSelect
                           value={suDimension}
-                          options={ALL_DIMENSIONS.map(d => ({ value: d, label: DIMENSION_LABEL[d] }))}
+                          // i18n-keys: admin.core.controls.dimensions.*
+                          options={ALL_DIMENSIONS.map(d => ({ value: d, label: t(`controls.dimensions.${d}`) }))}
                           onChange={v => handleSuDimensionChange(v as Dimension)}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] text-foreground-muted mb-0.5">Unit name *</label>
+                        <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.name')}</label>
                         {suIsCustom ? (
                           <div className="flex gap-1">
                             <input
                               autoFocus
                               value={suUnit}
                               onChange={e => setSuUnit(e.target.value)}
-                              placeholder="e.g. carton"
+                              placeholder={t('controls.unit.namePlaceholder')}
                               className={`${inputCls} flex-1`}
                             />
                             <button
@@ -984,7 +885,7 @@ export default function ControlsClient({
                                 setSuFactor('')
                               }}
                               className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded-lg shrink-0"
-                              title="Pick from list"
+                              title={t('controls.unit.pickFromList')}
                             >
                               &#x25C4;
                             </button>
@@ -992,10 +893,10 @@ export default function ControlsClient({
                         ) : (
                           <AdminSelect
                             value={suUnit}
-                            placeholder="— pick —"
+                            placeholder={t('controls.unit.pick')}
                             options={[
                               ...suDimUnits.map(u => ({ value: u.key, label: u.label })),
-                              { value: '__custom', label: 'Custom…' },
+                              { value: '__custom', label: t('controls.unit.custom') },
                             ]}
                             onChange={handleSuUnitChange}
                           />
@@ -1005,12 +906,12 @@ export default function ControlsClient({
                       {suShowFactor ? (
                         <div>
                           <label className="block text-[10px] text-foreground-muted mb-0.5">
-                            {suIsPredefined ? 'Pcs per unit (locked)' : 'Pcs per unit *'}
+                            {suIsPredefined ? t('controls.unit.perUnitLocked') : t('controls.unit.perUnit')}
                           </label>
                           {suIsPredefined ? (
-                            <div className={lockedCls} title="Predefined — value is fixed">
+                            <div className={lockedCls} title={t('controls.unit.predefined')}>
                               <span className="font-mono text-foreground">{suFactor}</span>
-                              <span className="ml-2 text-[10px] text-foreground-muted">(fixed)</span>
+                              <span className="ml-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
                             </div>
                           ) : (
                             <input
@@ -1020,7 +921,7 @@ export default function ControlsClient({
                               value={suFactor}
                               onChange={e => setSuFactor(e.target.value)}
                               className={inputCls}
-                              placeholder="e.g. 12"
+                              placeholder={t('controls.eg', { value: '12' })}
                             />
                           )}
                         </div>
@@ -1029,12 +930,12 @@ export default function ControlsClient({
                       )}
 
                       <div>
-                        <label className="block text-[10px] text-foreground-muted mb-0.5">Display label</label>
+                        <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.displayLabel')}</label>
                         <input
                           value={suLabel}
                           onChange={e => setSuLabel(e.target.value)}
                           className={inputCls}
-                          placeholder="e.g. Box of 100"
+                          placeholder={t('controls.unit.displayPlaceholder')}
                         />
                       </div>
                     </div>
@@ -1042,7 +943,7 @@ export default function ControlsClient({
                     {/* Row 2: Min / Max / Qty step */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                       <div>
-                        <label className="block text-[10px] text-foreground-muted mb-0.5">Min qty *</label>
+                        <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.minQty')}</label>
                         <input
                           type="number"
                           step="any"
@@ -1055,7 +956,7 @@ export default function ControlsClient({
                       </div>
                       <div>
                         <label className="block text-[10px] text-foreground-muted mb-0.5">
-                          Max qty (blank = unlimited)
+                          {t('controls.unit.maxQty')}
                         </label>
                         <input
                           type="number"
@@ -1064,17 +965,17 @@ export default function ControlsClient({
                           value={suMaxQty}
                           onChange={e => setSuMaxQty(e.target.value)}
                           className={inputCls}
-                          placeholder="e.g. 50"
+                          placeholder={t('controls.eg', { value: '50' })}
                         />
                       </div>
                       <div>
                         <label className="block text-[10px] text-foreground-muted mb-0.5">
-                          {suDimension === 'count' ? 'Qty step (locked to 1)' : 'Qty step *'}
+                          {suDimension === 'count' ? t('controls.unit.stepLocked') : t('controls.unit.step')}
                         </label>
                         {suDimension === 'count' ? (
                           <div className={lockedCls}>
                             <span className="font-mono text-foreground">1</span>
-                            <span className="ml-2 text-[10px] text-foreground-muted">(fixed)</span>
+                            <span className="ml-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
                           </div>
                         ) : (
                           <input
@@ -1084,7 +985,7 @@ export default function ControlsClient({
                             value={suQtyStep}
                             onChange={e => setSuQtyStep(e.target.value)}
                             className={inputCls}
-                            placeholder="e.g. 0.25"
+                            placeholder={t('controls.eg', { value: '0.25' })}
                           />
                         )}
                       </div>
@@ -1093,10 +994,10 @@ export default function ControlsClient({
                     {/* Custom measurement panel (non-count custom units only) */}
                     {suIsCustom && suDimension !== 'count' && (
                       <div className="border border-dashed border-border-secondary rounded p-2 space-y-1">
-                        <p className="text-[10px] text-foreground-muted uppercase tracking-wide">Measurements</p>
+                        <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('controls.unit.measurements')}</p>
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
                           <div>
-                            <label className="block text-[10px] text-foreground-muted mb-0.5">Unit</label>
+                            <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.unit')}</label>
                             <AdminSelect
                               value={suCustomDimUnit}
                               options={suCustomMeasureUnits.map(u => ({ value: u.key, label: u.label }))}
@@ -1105,7 +1006,7 @@ export default function ControlsClient({
                           </div>
                           <div>
                             <label className="block text-[10px] text-foreground-muted mb-0.5">
-                              {suDimension === 'weight' ? 'Weight *' : 'Length *'}
+                              {suDimension === 'weight' ? t('controls.unit.weight') : t('controls.unit.length')}
                             </label>
                             <input
                               type="number"
@@ -1114,12 +1015,12 @@ export default function ControlsClient({
                               value={suCustomLength}
                               onChange={e => setSuCustomLength(e.target.value)}
                               className={inputCls}
-                              placeholder="e.g. 3"
+                              placeholder={t('controls.eg', { value: '3' })}
                             />
                           </div>
                           {(suDimension === 'area' || suDimension === 'volume') && (
                             <div>
-                              <label className="block text-[10px] text-foreground-muted mb-0.5">Width *</label>
+                              <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.width')}</label>
                               <input
                                 type="number"
                                 step="0.001"
@@ -1127,13 +1028,13 @@ export default function ControlsClient({
                                 value={suCustomWidth}
                                 onChange={e => setSuCustomWidth(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. 2"
+                                placeholder={t('controls.eg', { value: '2' })}
                               />
                             </div>
                           )}
                           {suDimension === 'volume' && (
                             <div>
-                              <label className="block text-[10px] text-foreground-muted mb-0.5">Height *</label>
+                              <label className="block text-[10px] text-foreground-muted mb-0.5">{t('controls.unit.height')}</label>
                               <input
                                 type="number"
                                 step="0.001"
@@ -1141,7 +1042,7 @@ export default function ControlsClient({
                                 value={suCustomHeight}
                                 onChange={e => setSuCustomHeight(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. 1"
+                                placeholder={t('controls.eg', { value: '1' })}
                               />
                             </div>
                           )}
@@ -1152,7 +1053,7 @@ export default function ControlsClient({
                     {/* Custom factor preview */}
                     {suCustomPreview && (
                       <p className="text-[11px] text-accent-600 font-medium">
-                        1 {suUnit || 'unit'} ={' '}
+                        1 {suUnit || t('controls.unit.fallback')} ={' '}
                         {suCustomPreview.factor.toLocaleString('en-IN', { maximumFractionDigits: 4 })}{' '}
                         {suCustomPreview.label}
                       </p>
@@ -1167,12 +1068,10 @@ export default function ControlsClient({
                           onChange={e => setInheritToVariants(e.target.checked)}
                           className="w-4 h-4 accent-accent-500 rounded"
                         />
-                        <span className="text-sm text-foreground">Inherit to all active variants</span>
+                        <span className="text-sm text-foreground">{t('controls.unit.inherit')}</span>
                       </label>
                       <span className="text-xs text-foreground-muted">
-                        {inheritToVariants
-                          ? 'Unit row upserted on product + all active variants'
-                          : 'Product-level only'}
+                        {inheritToVariants ? t('controls.unit.inheritOn') : t('controls.unit.inheritOff')}
                       </span>
                     </div>
                   </div>
@@ -1186,23 +1085,23 @@ export default function ControlsClient({
                   {/* Which image slot to replace */}
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                      Replace image #
+                      {t('controls.images.slot')}
                     </label>
                     <AdminSelect
                       value={imageSlot}
                       options={Array.from({ length: 8 }, (_, i) => ({
                         value: String(i + 1),
-                        label: `Image ${i + 1}${i === 0 ? ' (primary)' : ''}`,
+                        label: i === 0 ? t('controls.images.slotPrimary', { number: i + 1 }) : t('controls.images.slotOption', { number: i + 1 }),
                       }))}
                       onChange={setImageSlot}
                     />
-                    <p className="text-[10px] text-foreground-muted mt-1">Products without this slot are skipped.</p>
+                    <p className="text-[10px] text-foreground-muted mt-1">{t('controls.images.slotHint')}</p>
                   </div>
 
                   {/* Picker / preview */}
                   <div className="min-w-0">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-medium text-foreground-secondary">New image</label>
+                      <label className="block text-xs font-medium text-foreground-secondary">{t('controls.images.newImage')}</label>
                       {/* Source toggle: Upload / Gallery */}
                       <div className="inline-flex h-control-sm rounded-md border border-border-secondary overflow-hidden text-xs">
                         <button
@@ -1210,14 +1109,14 @@ export default function ControlsClient({
                           onClick={() => setImageSource('upload')}
                           className={`px-2.5 h-full ${imageSource === 'upload' ? 'bg-accent-500 text-white' : 'bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                         >
-                          Upload
+                          {t('controls.images.upload')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setImageSource('gallery')}
                           className={`px-2.5 h-full border-l border-border-secondary ${imageSource === 'gallery' ? 'bg-accent-500 text-white' : 'bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                         >
-                          Gallery
+                          {t('controls.images.gallery')}
                         </button>
                       </div>
                     </div>
@@ -1236,7 +1135,7 @@ export default function ControlsClient({
                             id: img.galleryId,
                             thumbnail_url: null,
                             image_url: img.url,
-                            file_name: 'AI image',
+                            file_name: t('controls.images.aiImage'),
                           })
                         }}
                       />
@@ -1265,7 +1164,7 @@ export default function ControlsClient({
                             {imageSource === 'upload' && imageFile ? imageFile.name : selectedGallery!.file_name}
                           </p>
                           <p className="text-xs text-foreground-muted">
-                            {imageSource === 'upload' ? 'Uploaded file' : 'From gallery'}
+                            {imageSource === 'upload' ? t('controls.images.uploadedFile') : t('controls.images.fromGallery')}
                           </p>
                           <button
                             type="button"
@@ -1275,7 +1174,7 @@ export default function ControlsClient({
                             }}
                             className="text-xs text-red-600 dark:text-red-400 hover:underline mt-0.5"
                           >
-                            Remove
+                            {tc('actions.remove')}
                           </button>
                         </div>
                       </div>
@@ -1298,8 +1197,8 @@ export default function ControlsClient({
                               d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                             />
                           </svg>
-                          <span className="text-sm text-foreground font-medium">Click to add an image</span>
-                          <span className="text-xs text-foreground-muted">JPEG · PNG · WebP · up to 5MB</span>
+                          <span className="text-sm text-foreground font-medium">{t('controls.images.clickToAdd')}</span>
+                          <span className="text-xs text-foreground-muted">{t('controls.images.formats')}</span>
                         </label>
                         <input
                           id="bulk-image-input"
@@ -1331,8 +1230,8 @@ export default function ControlsClient({
                             d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm2 10l3.5-4.5 2.5 3 3.5-4.5L20 16"
                           />
                         </svg>
-                        <span className="text-sm text-foreground font-medium">Choose from gallery</span>
-                        <span className="text-xs text-foreground-muted">Reuse an existing uploaded image</span>
+                        <span className="text-sm text-foreground font-medium">{t('controls.images.chooseFromGallery')}</span>
+                        <span className="text-xs text-foreground-muted">{t('controls.images.reuse')}</span>
                       </button>
                     )}
                   </div>
@@ -1342,21 +1241,21 @@ export default function ControlsClient({
 
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                    Alt text <span className="text-foreground-muted">(optional)</span>
+                    {t('controls.images.altText')} <span className="text-foreground-muted">{t('controls.images.optional')}</span>
                   </label>
                   <input
                     type="text"
                     value={imageAlt}
                     onChange={e => setImageAlt(e.target.value)}
-                    placeholder="Describes the image for accessibility & SEO"
+                    placeholder={t('controls.images.altPlaceholder')}
                     className={inputCls}
                   />
                 </div>
 
                 <p className="text-xs text-orange-600 dark:text-orange-400 bg-orange-500/5 rounded p-2.5 border border-orange-500/40">
-                  Replaces image #{imageSlot} on the selected products with this image
-                  {imageSlot === '1' ? ' and makes it the primary image' : ''}. Other images are untouched. Undoable
-                  from History.
+                  {imageSlot === '1'
+                    ? t('controls.images.replaceHintPrimary', { slot: imageSlot })
+                    : t('controls.images.replaceHint', { slot: imageSlot })}
                 </p>
 
                 {/* Gallery picker — shared component, single-select */}
@@ -1383,25 +1282,23 @@ export default function ControlsClient({
             {/* operation hint */}
             {opKey === 'inflate_price' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                Increases MRP (Ex-GST) by the given %, then recalculates MRP incl. GST, selling price (Ex-GST), and
-                selling price incl. GST using each product&apos;s existing discount % and GST rate.
+                {t('controls.operation.inflateHint')}
               </p>
             )}
             {opKey === 'set_discount' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                Sets the discount % and recalculates selling prices from the existing MRP (Ex-GST).
+                {t('controls.operation.discountHint')}
               </p>
             )}
             {opKey === 'set_mrp_ex_gst' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                Sets a flat MRP (Ex-GST) for all selected products and recalculates all derived prices. Use for products
-                with a fixed price.
+                {t('controls.operation.mrpHint')}
               </p>
             )}
 
             {applySuccess && lastLogId && lastLogLabel && canWrite && (
               <div className="flex items-center gap-3 flex-wrap">
-                <p className="text-xs text-foreground-muted flex-1">Last change: {lastLogLabel}</p>
+                <p className="text-xs text-foreground-muted flex-1">{t('controls.operation.lastChange', { label: lastLogLabel })}</p>
                 {lastLogId && lastLogLabel && canWrite && (
                   <button
                     type="button"
@@ -1412,7 +1309,7 @@ export default function ControlsClient({
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
                     </svg>
-                    {rollingBack ? 'Undoing…' : 'Undo'}
+                    {rollingBack ? t('controls.operation.undoing') : t('controls.operation.undo')}
                   </button>
                 )}
               </div>
@@ -1422,18 +1319,13 @@ export default function ControlsClient({
       )}
 
       {Object.keys(activeFilters).length > 0 && !loading && products.length === 0 && (
-        <EmptyState title="No active products match the current filters." />
+        <EmptyState title={t('controls.empty.noMatch')} />
       )}
 
       {Object.keys(activeFilters).length === 0 && (
         <EmptyState
-          title="Add one or more filters above to load products."
-          body={
-            <>
-              Example: filter by <strong>Grade = 12.9</strong>, select all, then apply{' '}
-              <strong>Inflate Price +5%</strong>.
-            </>
-          }
+          title={t('controls.empty.title')}
+          body={t.rich('controls.empty.example', { b: chunks => <strong>{chunks}</strong> })}
         />
       )}
 
@@ -1446,7 +1338,7 @@ export default function ControlsClient({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </span>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Operation History</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('controls.history.title')}</h2>
           </div>
           <button
             type="button"
@@ -1454,7 +1346,7 @@ export default function ControlsClient({
             disabled={logsLoading}
             className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors"
           >
-            {logsLoading ? 'Loading…' : 'Refresh'}
+            {logsLoading ? t('controls.history.loading') : t('controls.history.refresh')}
           </button>
         </div>
         {logsLoading ? (
@@ -1462,7 +1354,7 @@ export default function ControlsClient({
         ) : logs.length === 0 && logList.error ? (
           <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{logList.error}</p>
         ) : logs.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-foreground-muted">No operations recorded yet.</p>
+          <p className="px-4 py-3 text-sm text-foreground-muted">{t('controls.history.none')}</p>
         ) : (
           (() => {
             const pageLogs = logs
@@ -1470,7 +1362,8 @@ export default function ControlsClient({
               <>
                 <div className="divide-y divide-border-default">
                   {pageLogs.map(log => {
-                    const opLabel = OPERATIONS.find(o => o.key === log.operation)?.label ?? log.operation
+                    const known = OPERATIONS.find(o => o.key === log.operation)
+                    const opLabel = known ? t(`controls.ops.${known.key}`) : log.operation
                     // Human-readable value: strings shown as-is; the selling-unit object
                     // is summarised (e.g. "set (×5)"); other objects are skipped.
                     let valueStr: string | null = null
@@ -1478,7 +1371,7 @@ export default function ControlsClient({
                       if (typeof log.value === 'object') {
                         const v = log.value as any
                         if (v.unit) valueStr = `${v.unit}${v.factor ? ` (×${v.factor})` : ''}`
-                        else if (v.slot != null) valueStr = `image #${v.slot}`
+                        else if (v.slot != null) valueStr = t('controls.history.image', { slot: String(v.slot) })
                       } else {
                         valueStr = String(log.value)
                       }
@@ -1491,9 +1384,9 @@ export default function ControlsClient({
                     const subCount = Array.isArray(snap) ? 0 : (snap?.subs?.length ?? 0)
                     const unitCount = Array.isArray(snap) ? 0 : (snap?.variantUnits?.length ?? 0)
                     const childSummary = [
-                      variantCount ? `${variantCount} variant${variantCount !== 1 ? 's' : ''}` : null,
-                      subCount ? `${subCount} sub-variant${subCount !== 1 ? 's' : ''}` : null,
-                      unitCount ? `${unitCount} variant unit${unitCount !== 1 ? 's' : ''}` : null,
+                      variantCount ? t('controls.history.variants', { count: variantCount }) : null,
+                      subCount ? t('controls.history.subVariants', { count: subCount }) : null,
+                      unitCount ? t('controls.history.variantUnits', { count: unitCount }) : null,
                     ]
                       .filter(Boolean)
                       .join(', ')
@@ -1527,12 +1420,12 @@ export default function ControlsClient({
                               {valueStr ? <span className="text-foreground-muted ml-1">— {valueStr}</span> : null}
                             </p>
                             <p className="text-xs text-foreground-muted mt-0.5">
-                              {log.product_count} product{log.product_count !== 1 ? 's' : ''}
+                              {t('controls.history.products', { count: log.product_count })}
                               {childSummary ? ` (+ ${childSummary})` : ''}
                               {log.applied_by ? ` · ${log.applied_by}` : ''}
                               {' · '}
                               {new Date(log.applied_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-                              {log.rolled_back_at ? ' · Rolled back' : ''}
+                              {log.rolled_back_at ? ` · ${t('controls.history.rolledBack')}` : ''}
                             </p>
                           </div>
                           {!log.rolled_back_at && canWrite && (
@@ -1544,7 +1437,7 @@ export default function ControlsClient({
                               }}
                               className="shrink-0 px-2.5 py-1 rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors"
                             >
-                              Rollback
+                              {t('controls.history.rollback')}
                             </button>
                           )}
                         </div>
@@ -1569,7 +1462,7 @@ export default function ControlsClient({
                             ))}
                             {childSummary && (
                               <p className="text-[11px] text-foreground-muted pt-1">
-                                Rollback also restores {childSummary}.
+                                {t('controls.history.alsoRestores', { summary: childSummary })}
                               </p>
                             )}
                           </div>
@@ -1578,7 +1471,7 @@ export default function ControlsClient({
                     )
                   })}
                 </div>
-                <Pager className="px-4 pb-3" control={logList.pager} noun="operations" />
+                <Pager className="px-4 pb-3" control={logList.pager} noun={t('controls.history.noun')} />
               </>
             )
           })()

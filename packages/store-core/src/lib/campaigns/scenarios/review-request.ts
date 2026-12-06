@@ -4,6 +4,7 @@ import { generateReviewToken } from '@/lib/auth/jwt'
 import { fetchUserContext, resolveCoupon, sendCampaignEmailRendered } from '@/lib/shared/automation-emails'
 import { renderCampaignEmail } from '@/lib/shared/email-campaigns'
 import { apiBaseUrl } from '@/lib/shared/customer-links'
+import { mailFor } from '@/lib/email/recipient'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
@@ -140,18 +141,27 @@ export const reviewRequest: ScenarioModule<Params, Row> = {
 
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
 
+    const m = await mailFor('email.campaign', { kind: 'customer', userId: user.id, email: user.email, preferred: user.preferred_locale })
+    // The email's own links open in the recipient's language; WhatsApp keeps the plain ones.
+    const emailItems = await Promise.all(
+      itemsWithLinks.map(async i => ({ ...i, reviewUrl: await m.url(i.reviewUrl), productUrl: i.productUrl && (await m.url(i.productUrl)) }))
+    )
+
     const { subject, html, ampHtml } = renderCampaignEmail(
       'review_request',
       {
         firstName: user.first_name || 'there',
         orderNumber: row.order_number,
-        itemsJson: JSON.stringify(itemsWithLinks),
+        itemsJson: JSON.stringify(emailItems),
         couponCode: couponCode ?? '',
         discountPercent: discountPercent ? String(discountPercent) : '',
         apiBaseUrl: storeBase,
       },
       undefined,
-      user.baseUrl
+      user.baseUrl,
+      undefined,
+      undefined,
+      { t: m.t, lang: m.locale }
     )
 
     const emailResult = await sendCampaignEmailRendered({

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import EventSource from 'react-native-sse'
+import { useTranslations } from 'use-intl'
 import {
   decideSupportAction, getSupportSession, listSupportMessages, postSupportMessage, sendSupportHeartbeat, sendSupportReceipt,
   sendSupportTyping, setSupportLanguage, supportStream, uploadSupportAttachment,
@@ -72,7 +73,8 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
   const [items, setItems] = useState<Item[]>([])
   const [session, setSessionState] = useState<SupportSession | null>(null)
   const [loadedId, setLoadedId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const tr = useTranslations('mobile.chat')
+  const [error, setError] = useState<'gone' | 'load' | null>(null)
   const [typing, setTyping] = useState<Typing>(null)
   const appState = useAppState()
   const awake = appState !== 'background'
@@ -119,7 +121,7 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
       })
       setError(null)
     } catch (e) {
-      setError(e instanceof Error && e.message === 'Session not found' ? 'This chat is no longer available' : 'Could not load the chat')
+      setError(e instanceof Error && e.message === 'Session not found' ? 'gone' : 'load')
     } finally {
       setLoadedId(id)
     }
@@ -315,7 +317,7 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
         pendingSends.current.delete(clientId)
         upsert([normalize(d.message, langRef.current)])
       } catch (e) {
-        setItems(prev => prev.map(x => (x.clientId === clientId && x.status === 'sending' ? { ...x, status: 'failed', error: e instanceof Error ? e.message : 'Not sent' } : x)))
+        setItems(prev => prev.map(x => (x.clientId === clientId && x.status === 'sending' ? { ...x, status: 'failed', error: e instanceof Error ? e.message : null } : x)))
       }
     },
     [id, upsert]
@@ -385,8 +387,8 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
   )
 
   const upload = useCallback(
-    (file: PickedFile, onProgress: (pct: number) => void) => (id ? uploadSupportAttachment(id, file, onProgress) : Promise.reject(new Error('No chat'))),
-    [id]
+    (file: PickedFile, onProgress: (pct: number) => void) => (id ? uploadSupportAttachment(id, file, onProgress) : Promise.reject(new Error(tr('errors.noChat')))),
+    [id, tr]
   )
 
   const typingState = useRef<{ last: number; off: ReturnType<typeof setTimeout> | null }>({ last: 0, off: null })
@@ -426,5 +428,6 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
 
   const messages = useMemo(() => items.map(i => view(i, lang)), [items, lang])
   const loading = !!id && loadedId !== id
-  return { messages, session, setSession, lang, loading, error, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load }
+  const errorText = error === 'gone' ? tr('errors.gone') : error ? tr('errors.load') : null
+  return { messages, session, setSession, lang, loading, error: errorText, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load }
 }

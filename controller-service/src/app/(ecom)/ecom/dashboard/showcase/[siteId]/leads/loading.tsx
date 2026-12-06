@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl'
 import { ConsoleLoading, LinesLoading, PillLoading, Sk } from '../../../_components/Skeleton'
 
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
   return (
-    <ConsoleLoading eyebrow="Showcase" title="Enquiries">
+    <ConsoleLoading eyebrow={t('shared.serviceName.showcase')} title={t('showcase.actions.enquiries')}>
       <div className="space-y-4">
         <div className="flex gap-2">
           <PillLoading className="w-20" />

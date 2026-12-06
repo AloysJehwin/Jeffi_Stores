@@ -1,4 +1,5 @@
 import { envGstApiCreds, resolveGstApiCreds, type GstApiCreds } from './gst-api-creds'
+import { resilientFetch } from '@jeffi/resilience'
 
 export interface EInvoiceItem {
   slNo: string
@@ -59,7 +60,7 @@ export function __resetTokenCacheForTests(): void {
 
 /** Fetch a fresh IRP auth token with these credentials (also the connection test). */
 export async function authenticateEInvoice(creds: GstApiCreds): Promise<string> {
-  const res = await fetch(`${creds.baseUrl}/eivital/v1.04/auth`, {
+  const res = await resilientFetch('gst:einvoice', `${creds.baseUrl}/eivital/v1.04/auth`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -180,7 +181,7 @@ export async function generateIRN(payload: EInvoicePayload): Promise<IRNResult> 
 
   const token = await getAuthToken(creds)
 
-  const res = await fetch(`${creds.baseUrl}/eicore/v1.03/Invoice`, {
+  const res = await resilientFetch('gst:einvoice', `${creds.baseUrl}/eicore/v1.03/Invoice`, {
     method: 'POST',
     headers: irpHeaders(creds, token),
     body: JSON.stringify(buildIRPPayload(payload)),
@@ -206,7 +207,7 @@ export async function cancelIRN(irn: string, cancelReason: 1 | 2 | 3 | 4, cancel
 
   const token = await getAuthToken(creds)
 
-  const res = await fetch(`${creds.baseUrl}/eicore/v1.03/Invoice/Cancel`, {
+  const res = await resilientFetch('gst:einvoice', `${creds.baseUrl}/eicore/v1.03/Invoice/Cancel`, {
     method: 'POST',
     headers: irpHeaders(creds, token),
     body: JSON.stringify({ Irn: irn, CnlRsn: cancelReason, CnlRem: cancelRemark }),

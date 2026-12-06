@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import CustomerChatModal from './CustomerChatModal'
 
 export default function AiAssistantButton() {
+  const t = useTranslations('storefront.assistant')
   const { user } = useAuth()
   const aiEnabled = useStoreConfig().flags.aiStorefrontEnabled
   const [open, setOpen] = useState(false)
@@ -17,7 +19,7 @@ export default function AiAssistantButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Open AI assistant"
+        aria-label={t('open')}
         className="group relative p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-all active:scale-95 hover:bg-surface-secondary"
       >
         <span

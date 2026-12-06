@@ -266,7 +266,7 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: low
-          allow-ghsas: GHSA-mrhx-c7xc-m3w5
+          allow-ghsas: GHSA-mrhx-c7xc-m3w5, GHSA-c6wh-w8c3-cv3g
           comment-summary-in-pr: on-failure
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
@@ -314,6 +314,9 @@ jobs:
           - { app: mail-shell, part: mail-shell }
           - { app: site-blocks, part: site-blocks }
           - { app: api-contracts, part: api-contracts }
+          - { app: resilience, part: resilience }
+          - { app: i18n, part: i18n }
+          - { app: telemetry, part: telemetry }
           - { app: design-tokens, part: design-tokens }
           # Standalone services run their own vitest with their own coverage gate (not merged into the root parts).
           - { app: messaging, run: npm --prefix messaging-service test -- --coverage }

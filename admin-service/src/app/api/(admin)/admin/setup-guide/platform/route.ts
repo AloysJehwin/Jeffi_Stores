@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
@@ -16,7 +17,10 @@ export const dynamic = 'force-dynamic'
 async function platformOnly(admin: Awaited<ReturnType<typeof requireAdminScope>>) {
   if (admin instanceof NextResponse) return admin
   const tenant = await setupTenantId().catch(() => 'unknown')
-  if (!isPlatformAdmin(admin.role) || tenant) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!isPlatformAdmin(admin.role) || tenant) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   return admin
 }
 
@@ -27,7 +31,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await getPlatformApps())
   } catch (e) {
     console.error('[setup-guide] platform load failed', e)
-    return NextResponse.json({ error: 'Could not load the platform apps' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.setupGuide.platformLoadFailed') }, { status: 500 })
   }
 }
 
@@ -39,12 +44,16 @@ export async function PATCH(request: NextRequest) {
   const parsed = Body.safeParse(await readJson(request))
   if (!parsed.success) return NextResponse.json({ error: issue(parsed.error) }, { status: 400 })
   const b = parsed.data
-  if (!PLATFORM_ITEM_IDS.has(b.itemId)) return NextResponse.json({ error: 'Unknown item' }, { status: 404 })
+  if (!PLATFORM_ITEM_IDS.has(b.itemId)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.setupGuide.unknownItem') }, { status: 404 })
+  }
   try {
     await setPlatformProgress(b.itemId, { state: b.state, appliedAt: b.state === 'applied' ? (b.appliedAt ?? null) : null, note: b.note ?? null }, admin.email ?? null)
     return NextResponse.json({ ok: true })
   } catch (e) {
     console.error('[setup-guide] platform save failed', e)
-    return NextResponse.json({ error: 'Could not save' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.setupGuide.saveFailed') }, { status: 500 })
   }
 }

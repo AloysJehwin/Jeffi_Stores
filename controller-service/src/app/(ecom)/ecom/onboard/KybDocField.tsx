@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { VERDICT_LABEL, type DocAnalysis } from '@controller/lib/kyb/extract'
+import { useTranslations } from 'next-intl'
+import type { DocAnalysis } from '@controller/lib/kyb/extract'
 import { analysisProblem } from '@controller/lib/kyb/requirements'
-import { FileField } from './CompliancePanel'
+import { FileField, uploadErrorText } from './CompliancePanel'
 import { Badge, fieldInput, fieldLabel } from './ui'
-import { needsNote, type KybUpload } from './kyb'
+import { needsNote, type KybUpload, type Say } from './kyb'
 
 // A KYB document in the Business and GST steps: the upload, then what the automatic check found (read off the file and
 // compared with the answers), so the owner can fix a typo or upload a clearer copy. A mismatch doesn't block the
@@ -17,8 +18,8 @@ const errCls = 'text-xs text-[#8a2e1f]'
 const linkBtn = 'inline-flex min-h-11 items-center font-semibold text-foreground underline disabled:opacity-40 disabled:no-underline sm:min-h-0'
 
 /** The check's finding in a line: the failing check, else what a reviewer will look at. */
-function finding(a: DocAnalysis): string {
-  if (a.verdict === 'verified') return 'It matches what you entered.'
+function finding(a: DocAnalysis, t: Say): string {
+  if (a.verdict === 'verified') return t('onboard.kybField.matches')
   return analysisProblem(a) ?? a.checks.find(c => c.status === 'warn')?.message ?? ''
 }
 
@@ -52,6 +53,8 @@ export default function KybDocField({
   onCheck: () => void
   onPatch: (patch: Partial<KybUpload>) => void
 }) {
+  const t = useTranslations('controller.ecom')
+  const tc = useTranslations('common')
   const [uploadErr, setUploadErr] = useState<string | null>(null)
   const uploaded = !!upload?.s3Key
   const a = upload?.analysis
@@ -64,7 +67,7 @@ export default function KybDocField({
       <FileField
         id={id}
         label={label}
-        fileName={uploaded ? upload!.fileName || 'Uploaded' : null}
+        fileName={uploaded ? upload!.fileName || t('onboard.upload.uploaded') : null}
         onRemove={() => {
           setUploadErr(null)
           onRemove()
@@ -74,7 +77,7 @@ export default function KybDocField({
           try {
             await onUpload(f)
           } catch (e) {
-            setUploadErr((e as Error).message)
+            setUploadErr(uploadErrorText((e as Error).message, t))
           }
         }}
       />
@@ -84,48 +87,48 @@ export default function KybDocField({
       {uploaded && (
         <div className="mt-2 space-y-2 text-xs" aria-live="polite">
           {status === 'approved' ? (
-            <Badge tone="sage">Verified by Jeffi</Badge>
+            <Badge tone="sage">{t('onboard.kybField.verifiedByJeffi')}</Badge>
           ) : status === 'rejected' || status === 'expired' ? (
-            <p className={errCls}>{status === 'expired' ? 'This document has expired. Upload the renewed one.' : 'Jeffi couldn’t accept this document. Upload it again.'}</p>
+            <p className={errCls}>{status === 'expired' ? t('onboard.kybField.expired') : t('onboard.kybField.rejected')}</p>
           ) : checking ? (
             <p className="flex items-center gap-2 text-foreground-secondary">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking…
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('onboard.kybField.checking')}
             </p>
           ) : error ? (
             <p className={errCls}>
               {error}{' '}
               <button type="button" onClick={onCheck} disabled={!!blocked} title={blocked ?? undefined} className={linkBtn}>
-                Try again
+                {tc('actions.retry')}
               </button>
             </p>
           ) : a ? (
             <div className={`space-y-1 ${current ? '' : 'opacity-60'}`}>
-              <Badge tone={TONE[a.verdict]}>{VERDICT_LABEL[a.verdict]}</Badge>
-              {finding(a) && <p className="text-foreground-secondary">{finding(a)}</p>}
+              <Badge tone={TONE[a.verdict]}>{t(`onboard.verdict.${a.verdict}`)}</Badge>
+              {finding(a, t) && <p className="text-foreground-secondary">{finding(a, t)}</p>}
             </div>
           ) : a === null ? (
             <p className="text-foreground-secondary">
-              We couldn’t read this file automatically. Upload a sharper copy, or leave it for a reviewer.{' '}
+              {t('onboard.kybField.cantRead')}{' '}
               <button type="button" onClick={onCheck} disabled={!!blocked} title={blocked ?? undefined} className={linkBtn}>
-                Try again
+                {tc('actions.retry')}
               </button>
             </p>
           ) : blocked ? (
             <p className="text-foreground-muted">{blocked}</p>
           ) : (
             <p className="text-foreground-muted">
-              Not checked yet.{' '}
+              {t('onboard.kybField.notChecked')}{' '}
               <button type="button" onClick={onCheck} className={linkBtn}>
-                Check now
+                {t('onboard.kybField.checkNow')}
               </button>
             </p>
           )}
 
           {!settled && a && !current && !checking && (
             <p className="text-foreground-secondary">
-              You changed your details after this check.{' '}
+              {t('onboard.kybField.changed')}{' '}
               <button type="button" onClick={onCheck} disabled={!!blocked} title={blocked ?? undefined} className={linkBtn}>
-                Check again
+                {t('onboard.kybField.checkAgain')}
               </button>
             </p>
           )}
@@ -134,22 +137,22 @@ export default function KybDocField({
             <div className="space-y-2 rounded-xl border border-border-default bg-surface p-3">
               <label className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent-600" checked={!!upload?.ack} onChange={e => onPatch({ ack: e.target.checked })} />
-                <span>I’ve checked this: the document is correct</span>
+                <span>{t('onboard.kybField.ack')}</span>
               </label>
               {upload?.ack && (
                 <div>
                   <label htmlFor={`${id}-note`} className={fieldLabel}>
-                    What’s different, and why
+                    {t('onboard.kybField.note')}
                   </label>
                   <textarea
                     id={`${id}-note`}
                     className={`${fieldInput} h-20 resize-none`}
                     maxLength={1000}
-                    placeholder="For example: the certificate still shows our old name; we changed it in March 2026."
+                    placeholder={t('onboard.kybField.notePlaceholder')}
                     value={upload.note ?? ''}
                     onChange={e => onPatch({ note: e.target.value })}
                   />
-                  {(upload.note ?? '').trim().length < 10 && <p className="mt-1 text-foreground-muted">A sentence or two for the reviewer.</p>}
+                  {(upload.note ?? '').trim().length < 10 && <p className="mt-1 text-foreground-muted">{t('onboard.kybField.noteHint')}</p>}
                 </div>
               )}
             </div>

@@ -1,10 +1,9 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
 import { responsiveImg } from '@/lib/shared/image-url'
-
-const COPY = SECTION_COPY_DEFAULTS.category_showcase
 
 interface CategoryShowcaseProps {
   items: any[]
@@ -26,6 +25,8 @@ export default function CategoryShowcase({
   carousel = false,
   aspect,
 }: CategoryShowcaseProps) {
+  const t = useTranslations('storefront.listing')
+  const heading = title ?? t('topCategories')
   const cards = items.map((cat: any) => (
     <div
       key={cat.id}
@@ -43,7 +44,7 @@ export default function CategoryShowcase({
           href={`/categories/${cat.slug}`}
           className="hidden lg:flex min-h-11 min-w-11 -my-3 items-center justify-end text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 flex-shrink-0"
         >
-          See all
+          {t('seeAll')}
         </Link>
       </div>
       {/* 2×2 product thumbnails */}
@@ -81,7 +82,7 @@ export default function CategoryShowcase({
                 )}
               </div>
               <p className="text-[11px] font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-              <p className="text-[11px] font-bold text-accent-500">₹{price.toLocaleString('en-IN')}</p>
+              <p className="text-[11px] font-bold text-accent-500">₹{formatNumber(price)}</p>
             </Link>
           )
         })}
@@ -95,22 +96,22 @@ export default function CategoryShowcase({
         <div className="flex items-end justify-between mb-6">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('shopByCategory')}
             </p>
-            <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+            <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <Link
             href="/categories"
             className="hidden sm:flex min-h-11 -my-3 items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold shrink-0 transition-colors"
           >
-            All categories
+            {t('allCategoriesLink')}
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>
         </div>
         {carousel ? (
-          <SectionCarousel ariaLabel={title ?? COPY.title} itemClassName="w-[75%] sm:w-[45%] md:w-[30%] lg:w-[23%]">
+          <SectionCarousel ariaLabel={heading} itemClassName="w-[75%] sm:w-[45%] md:w-[30%] lg:w-[23%]">
             {cards}
           </SectionCarousel>
         ) : (

@@ -29,7 +29,7 @@ const h = vi.hoisted(() => {
     completeJob: guarded(),
     failJob: guarded(),
     setJobStatus: guarded(),
-    phoneBusy: guarded(() => false),
+    phoneHolder: guarded(() => null),
     createRun: guarded(() => ({ job_id: 'job1' })),
     dialJobCall: guarded(() => ({ callId: 'call1' })),
     startRun: guarded(() => ({ run: { id: 'child' } })),
@@ -37,6 +37,7 @@ const h = vi.hoisted(() => {
     sendWaMedia: guarded(() => ({ ok: true, mode: 'sent', messageId: 'm1' })),
     sendWaButtons: guarded(() => ({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })),
     sendAuditedMail: guarded(() => ({ messageId: 'mail1' })),
+    sendLibraryTemplate: guarded(() => ({ ok: true, mode: 'sent', messageId: 'lib1', providerMessageId: null })),
     createAdminNotification: guarded(),
     transcript: guarded(() => []),
     mergeBrief: guarded(() => ({ building: true, missing: [] })),
@@ -63,16 +64,17 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () =>
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: h.b.resolveRefs }))
 vi.mock('@controller/lib/outreach/agent/store', () => ({ shopperConsent: h.b.shopperConsent, loadOrder: h.b.loadOrder, getProduct: h.b.getProduct, withFlagshipStore: h.b.withFlagshipStore }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({
-  createJob: h.b.createJob, cancelJob: h.b.cancelJob, completeJob: h.b.completeJob, failJob: h.b.failJob, setJobStatus: h.b.setJobStatus, phoneBusy: h.b.phoneBusy,
+  createJob: h.b.createJob, cancelJob: h.b.cancelJob, completeJob: h.b.completeJob, failJob: h.b.failJob, setJobStatus: h.b.setJobStatus, phoneHolder: h.b.phoneHolder,
 }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: h.b.createRun }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: h.b.dialJobCall, settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: h.b.getAgent, loadJobSkill: h.b.loadJobSkill }))
-vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t), contactGate: h.b.contactGate }))
+vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t), contactGate: h.b.contactGate, sendQuota: async () => null }))
 vi.mock('@controller/lib/outreach/agent/wa-lines', () => ({ transcript: h.b.transcript }))
 vi.mock('@controller/lib/outreach/prompt', () => ({ asLanguage: () => 'en', LINES: { en: { aiAnswer: 'I am an AI assistant.' } } }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.b.recordEvent }))
+vi.mock('@controller/lib/outreach/whatsapp', async orig => ({ ...(await orig<object>()), sendLibraryTemplate: h.b.sendLibraryTemplate }))
 vi.mock('@controller/lib/outreach/lists', () => ({ getList: h.b.getList }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: h.b.isSuppressed }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.b.getProgramState }))
@@ -119,7 +121,7 @@ vi.mock('node:https', async () => {
 import { DRY_SIDE_EFFECTS, dryChannelTypes } from '@controller/lib/outreach/workflows/dry-run'
 import { advanceRun } from '@controller/lib/outreach/workflows/engine'
 import { withDefaults } from '@controller/lib/outreach/workflows/graph'
-import { NODE_EXECUTORS } from '@controller/lib/outreach/workflows/nodes'
+import { NODE_LIBRARY } from '@controller/lib/outreach/workflows/library/registry'
 import { isKeepWaiting, isReWait, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
 import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
 import { renderTemplate } from '@controller/lib/outreach/workflows/template'
@@ -128,7 +130,7 @@ import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
 const TYPES = Object.keys(NODE_MANIFEST)
-const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows']
+const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'phone', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows']
 const FIX = 'tests/lib/outreach/workflows/node-fixtures.ts'
 
 const fixtureOf = (type: string): NodeFixture => {
@@ -156,10 +158,11 @@ function mkCtx(type: string, rawConfig: Record<string, unknown>, o: { prior?: un
     context: { trigger: { kind: 'trigger.manual', data: o.trigger ?? NODE_FIXTURES[type]?.trigger ?? {} }, vars: {}, nodes }, wait: null, wake_at: null,
     source: 'test', source_ref: null, outcome: null, error: null, steps: 2, started_at: NOW.toISOString(), updated_at: NOW.toISOString(), finished_at: null,
   }
-  const scope = { contact, trigger: run.context.trigger, vars: {}, nodes }
+  const input = { phone: contact.phone, ...run.context.trigger.data }
+  const scope = { input, json: {}, recipient: { phone: contact.phone }, contact, trigger: run.context.trigger, vars: {}, nodes }
   const nodeObj = { id: 'n1', type, config: rawConfig, position: { x: 0, y: 0 } }
   return {
-    run, workflow: { id: 'wf-1', slug: 'wf', audience: 'lead' }, graph: { nodes: [nodeObj], edges: [] }, node: nodeObj,
+    run, workflow: { id: 'wf-1', slug: 'wf' }, graph: { nodes: [nodeObj], edges: [] }, node: nodeObj,
     config: renderTemplate(withDefaults(type, rawConfig), scope), contact, scope, now: NOW,
     allowedTools: ['sendWhatsAppText', 'sendWhatsAppTemplate', 'sendSms', 'sendLink', 'updateLead', 'handOff', 'optOut', 'publishSite', 'readMessages'],
   } as unknown as NodeContext
@@ -168,7 +171,7 @@ function mkCtx(type: string, rawConfig: Record<string, unknown>, o: { prior?: un
 /** Exits the node may take: those its config declares, with and without the manifest defaults filled in. */
 const declared = (type: string, raw: Record<string, unknown>): string[] => [...new Set([...nodePorts({ type, config: raw }), ...nodePorts({ type, config: withDefaults(type, raw) })])]
 
-const exec = (type: string, config: Record<string, unknown>, o?: Parameters<typeof mkCtx>[2]) => NODE_EXECUTORS[type].execute(mkCtx(type, config, o))
+const exec = (type: string, config: Record<string, unknown>, o?: Parameters<typeof mkCtx>[2]) => NODE_LIBRARY[type].executor.execute(mkCtx(type, config, o))
 
 function expectWellFormed(type: string, r: unknown, ports: string[]): NodeResult {
   const res = r as NodeResult
@@ -202,7 +205,7 @@ function expectWellFormed(type: string, r: unknown, ports: string[]): NodeResult
   return res
 }
 
-const SENDERS = [h.b.invokeTool, h.b.sendWaMedia, h.b.sendWaButtons, h.b.sendAuditedMail, h.b.createJob, h.b.dialJobCall, h.b.aiChat]
+const SENDERS = [h.b.invokeTool, h.b.sendWaMedia, h.b.sendWaButtons, h.b.sendAuditedMail, h.b.sendLibraryTemplate, h.b.createJob, h.b.dialJobCall, h.b.aiChat]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -284,9 +287,9 @@ describe('manifest entries', () => {
 
 describe('executors', () => {
   it.each(TYPES)('%s has an executor', type => {
-    expect(NODE_EXECUTORS[type], `no executor for ${type}`).toBeDefined()
-    expect(typeof NODE_EXECUTORS[type].execute).toBe('function')
-    if (NODE_MANIFEST[type].waits && !['delay', 'flow.wait_until', 'showcase.publish'].includes(type) && fixtureOf(type).happy.kind === 'wait') expect(typeof NODE_EXECUTORS[type].resume, `${type} waits and cannot resume`).toBe('function')
+    expect(NODE_LIBRARY[type]?.executor, `no executor for ${type}`).toBeDefined()
+    expect(typeof NODE_LIBRARY[type].executor.execute).toBe('function')
+    if (NODE_MANIFEST[type].waits && !['delay', 'flow.wait_until', 'showcase.publish'].includes(type) && fixtureOf(type).happy.kind === 'wait') expect(typeof NODE_LIBRARY[type].executor.resume, `${type} waits and cannot resume`).toBe('function')
   })
 })
 
@@ -343,7 +346,7 @@ describe('waiting nodes', () => {
     expect(['wait', 'delay'], `${type} must park the run`).toContain(first.kind)
     if (first.kind === 'wait') expect(Date.parse(String(first.wait.timeoutAt)), `${type}: the timeout is in the past`).toBeGreaterThan(NOW.getTime())
 
-    const resume = NODE_EXECUTORS[type].resume
+    const resume = NODE_LIBRARY[type].executor.resume
     if (!resume) {
       expect(first.kind, `${type} cannot resume, so it can only hold until a time`).toBe('delay')
       return
@@ -402,7 +405,7 @@ describe('channel nodes and the outreach guards', () => {
       const n = node('n', type, f.config)
       const ports = nodePorts(n)
       const graph = line([node('t', 'trigger.manual'), n, ...ports.map(p => node(`e_${p}`, 'end', { outcome: `port:${p}` }))], [edge('t', 'out', 'n'), ...ports.map(p => edge('n', p, `e_${p}`))])
-      h.workflows.set('w1', { id: 'w1', slug: 'w1', scope: 'outreach', audience: 'lead', status: 'active', current_version_id: 'v1', draft_graph: graph })
+      h.workflows.set('w1', { id: 'w1', slug: 'w1', scope: 'outreach', status: 'active', current_version_id: 'v1', draft_graph: graph })
       h.versions.set('v1', { id: 'v1', workflow_id: 'w1', version: 1, graph })
       addRunTo(db, graph)
 
@@ -444,7 +447,7 @@ describe('dry runs send nothing', () => {
     const n = node('n', type, config)
     const ports = nodePorts(n)
     const graph = line([node('t', 'trigger.manual'), n, ...ports.map(p => node(`e_${p}`, 'end', { outcome: `port:${p}` }))], [edge('t', 'out', 'n'), ...ports.map(p => edge('n', p, `e_${p}`))])
-    h.workflows.set('w1', { id: 'w1', slug: 'w1', scope: 'outreach', audience: 'lead', status: 'active', current_version_id: 'v1', draft_graph: graph })
+    h.workflows.set('w1', { id: 'w1', slug: 'w1', scope: 'outreach', status: 'active', current_version_id: 'v1', draft_graph: graph })
     h.versions.set('v1', { id: 'v1', workflow_id: 'w1', version: 1, graph })
     addRunTo(db, graph, 'r1', 'w1', 'v1', { is_dry: true })
     return db
@@ -525,6 +528,6 @@ describe('dry runs send nothing', () => {
   it('flow.dedupe never counts a dry run: always the first exit', async () => {
     const ctx = mkCtx('flow.dedupe', { window: 30, key: 'k' })
     ;(ctx.run as { is_dry?: boolean }).is_dry = true
-    expect(await NODE_EXECUTORS['flow.dedupe'].execute(ctx)).toMatchObject({ kind: 'next', port: 'first' })
+    expect(await NODE_LIBRARY['flow.dedupe'].executor.execute(ctx)).toMatchObject({ kind: 'next', port: 'first' })
   })
 })

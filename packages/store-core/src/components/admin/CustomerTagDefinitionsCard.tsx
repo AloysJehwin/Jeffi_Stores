@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -40,6 +41,8 @@ const COLOR_BADGE: Record<string, string> = {
 }
 
 export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+  const t = useTranslations('admin.customers')
+  // i18n-keys: admin.customers.notes.tagDefs.colors.*
   const [defs, setDefs] = useState<TagDef[]>([])
   const [input, setInput] = useState('')
   const [color, setColor] = useState<Color>('accent')
@@ -61,8 +64,8 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
   }, [])
 
   async function add() {
-    const t = input.trim()
-    if (!t) return
+    const tag = input.trim()
+    if (!tag) return
     setBusy(true)
     setError('')
     try {
@@ -70,11 +73,11 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ tag: t, color }),
+        body: JSON.stringify({ tag, color }),
       })
       if (!res.ok) {
         const d = await res.json()
-        throw new Error(d.error || 'Failed')
+        throw new Error(d.error || t('notes.tagDefs.failed'))
       }
       setInput('')
       setColor('accent')
@@ -87,7 +90,7 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
   }
 
   async function remove({ id, tag }: TagDef) {
-    if (!(await confirm({ title: 'Delete this tag?', message: `"${tag}" is removed from the predefined tags.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('notes.tagDefs.deleteTitle'), message: t('notes.tagDefs.deleteMessage', { tag }), confirmLabel: t('notes.delete'), variant: 'danger' }))) return
     setBusy(true)
     try {
       await fetch(`/api/admin/customer-tag-definitions?id=${id}`, { method: 'DELETE', credentials: 'include' })
@@ -98,12 +101,12 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
   }
 
   return (
-    <SectionCard title="Customer Tags" description="Predefined tags that can be assigned to customers.">
+    <SectionCard title={t('notes.tagDefs.title')} description={t('notes.tagDefs.description')}>
       <div className="space-y-4">
         {/* Existing tags */}
         <div className="flex flex-wrap gap-2">
           {defs.length === 0 ? (
-            <p className="text-xs text-foreground-muted italic">No tags defined yet.</p>
+            <p className="text-xs text-foreground-muted italic">{t('notes.tagDefs.empty')}</p>
           ) : (
             defs.map(d => (
               <span
@@ -116,7 +119,7 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
                     type="button"
                     onClick={() => remove(d)}
                     disabled={busy}
-                    aria-label={`Remove ${d.tag}`}
+                    aria-label={t('notes.tagDefs.remove', { tag: d.tag })}
                     className="opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
                   >
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -142,7 +145,7 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
                     add()
                   }
                 }}
-                placeholder="New tag name (e.g. wholesale-prospect)"
+                placeholder={t('notes.tagDefs.placeholder')}
                 maxLength={60}
                 disabled={busy}
                 className="flex-1 min-w-0 px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
@@ -153,23 +156,23 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
                 disabled={busy || !input.trim()}
                 className="px-3 h-control whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Add
+                {t('notes.tagDefs.add')}
               </button>
             </div>
             {/* Color picker */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-foreground-muted">Color:</span>
+              <span className="text-xs text-foreground-muted">{t('notes.tagDefs.color')}</span>
               {COLORS.map(c => (
                 <button
                   key={c}
                   type="button"
-                  title={c}
+                  title={t(`notes.tagDefs.colors.${c}`)}
                   onClick={() => setColor(c)}
                   className={`w-5 h-5 rounded-full transition-all ${COLOR_PREVIEW[c]} ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface-elevated ring-foreground scale-110' : 'opacity-70 hover:opacity-100 hover:scale-110'}`}
                 />
               ))}
               <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-medium ${COLOR_BADGE[color]}`}>
-                {input.trim() || 'preview'}
+                {input.trim() || t('notes.tagDefs.preview')}
               </span>
             </div>
           </div>

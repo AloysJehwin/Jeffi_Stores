@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { resolveMedia, type MediaScope, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -209,7 +210,9 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const digitalMaster = useStoreConfig().flags.digitalProductsEnabled
   const isDigital = digitalActive(digitalMaster, product.is_digital ?? false)
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront')
+  const tc = useTranslations('common')
   const [vaultOwned, setVaultOwned] = useState<{ owned: boolean; url: string | null }>({
     owned: product.owned_in_vault ?? false,
     url: null,
@@ -236,7 +239,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const checkPincode = useCallback(async () => {
     const p = pincode.trim()
     if (!/^\d{6}$/.test(p)) {
-      setPincodeResult({ ok: false, message: 'Enter a valid 6-digit pincode' })
+      setPincodeResult({ ok: false, message: t('product.delivery.invalidPincode') })
       return
     }
     setPincodeChecking(true)
@@ -246,16 +249,16 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
       const data = await res.json()
       setPincodeResult({ ok: data.serviceable, message: data.message })
     } catch {
-      setPincodeResult({ ok: false, message: 'Could not check delivery. Try again.' })
+      setPincodeResult({ ok: false, message: t('product.delivery.checkFailed') })
     } finally {
       setPincodeChecking(false)
     }
-  }, [pincode])
+  }, [pincode, t])
 
   const handleNotifyMe = useCallback(async () => {
     const email = notifyEmail.trim()
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showToast('Enter a valid email address', 'error')
+      showToast(tc('validation.email'), 'error')
       return
     }
     try {
@@ -267,9 +270,9 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
       })
       setNotifySubmitted(true)
     } catch {
-      showToast('Failed to save. Try again.', 'error')
+      showToast(t('product.stock.notifyFailed'), 'error')
     }
-  }, [notifyEmail, product.id])
+  }, [notifyEmail, product.id, t, tc])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -305,10 +308,10 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const handleWishlist = useCallback(async () => {
     if (!user) {
       showConfirm({
-        title: 'Sign In Required',
-        message: 'Please sign in to save items to your wishlist.',
-        confirmText: 'Sign In',
-        cancelText: 'Maybe Later',
+        title: t('product.wishlist.signInTitle'),
+        message: t('product.wishlist.signInMessage'),
+        confirmText: t('product.wishlist.signIn'),
+        cancelText: t('product.wishlist.later'),
         type: 'info',
         onConfirm: () => router.push(`/login?redirect=/products/${product.slug}`),
       })
@@ -317,23 +320,23 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     setWishlistLoading(true)
     const result = await toggleWishlist(product.id)
     setWishlistLoading(false)
-    if (result === 'added') showToast('Added to wishlist!', 'success')
-    else if (result === 'removed') showToast('Removed from wishlist', 'success')
-    else showToast('Failed to update wishlist', 'error')
-  }, [user, product.id, product.slug, toggleWishlist])
+    if (result === 'added') showToast(t('product.wishlist.added'), 'success')
+    else if (result === 'removed') showToast(t('product.wishlist.removed'), 'success')
+    else showToast(t('product.wishlist.failed'), 'error')
+  }, [user, product.id, product.slug, toggleWishlist, t])
 
   const handleShare = useCallback(async () => {
     const url = window.location.href
-    const shareData = { title: product.name, text: `Check out ${product.name}`, url }
+    const shareData = { title: product.name, text: t('share.checkOut', { name: product.name }), url }
     if (navigator.share) {
       try {
         await navigator.share(shareData)
       } catch {}
     } else {
       await navigator.clipboard.writeText(url)
-      showToast('Link copied to clipboard!', 'success')
+      showToast(t('share.linkCopied'), 'success')
     }
-  }, [product.name])
+  }, [product.name, t])
 
   const purchase = useProductPurchase({
     productId: product.id,

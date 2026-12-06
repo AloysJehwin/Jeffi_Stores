@@ -1,4 +1,5 @@
 import { Terminal } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { PageIcon } from '@/components/admin/kit/page-icon'
 import ApproveClient from './ApproveClient'
@@ -7,11 +8,12 @@ export const dynamic = 'force-dynamic'
 
 // scripts/team-env.mjs login opens this page. Any signed-in member; the code is typed here, never taken from the URL.
 export default function ApproveTerminalPage() {
+  const t = useTranslations('controller.console')
   return (
     <PageBody>
       <PageHeader
-        title="Sign in a terminal"
-        description="Enter the code your terminal is showing."
+        title={t('cli.title')}
+        description={t('cli.description')}
         media={
           <PageIcon>
             <Terminal className="h-5 w-5" />

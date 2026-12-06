@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import CopySku from '@/components/ui/CopySku'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { timeAgo } from '@/lib/client/draft-lock-client'
@@ -46,6 +47,8 @@ export default function DraftConfirmModal({
   onClose,
 }: Props) {
   const router = useRouter()
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [mounted, setMounted] = useState(false)
@@ -80,21 +83,21 @@ export default function DraftConfirmModal({
             .then(r => (r.ok ? r.json() : null))
             .catch(() => null)
           setHeld({
-            message: data.error || 'Someone else is editing this draft',
+            message: data.error || t('drafts.confirm.heldByOther'),
             ownerName: data.lock?.ownerName ?? null,
             startedAt: data.lock?.startedAt ?? null,
             canTakeOver: !!st?.canTakeOver,
           })
           return
         }
-        setError(data.error || 'Failed to create draft')
+        setError(data.error || t('drafts.confirm.createFailed'))
         return
       }
       // Draft created (or your existing one) — open it; without an id the edit page finds your draft.
       const qs = new URLSearchParams({ ...(backUrl ? { back: backUrl } : {}), ...(data.draftId ? { draft: data.draftId } : {}) }).toString()
       router.push(`${apPrefix}/admin/${entity}/${productId}/edit${qs ? `?${qs}` : ''}`)
     } catch {
-      setError('Something went wrong. Please try again.')
+      setError(tc('empty.error'))
     } finally {
       setLoading(false)
     }
@@ -111,12 +114,12 @@ export default function DraftConfirmModal({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || 'Could not update the draft lock')
+        setError(data.error || t('drafts.confirm.lockFailed'))
         return false
       }
       return true
     } catch {
-      setError('Something went wrong. Please try again.')
+      setError(tc('empty.error'))
       return false
     } finally {
       setLoading(false)
@@ -125,12 +128,12 @@ export default function DraftConfirmModal({
 
   async function requestAccess() {
     if (await lockAction({ action: 'request_access' }))
-      setNotice(`Asked ${held?.ownerName ?? 'the holder'} for this draft`)
+      setNotice(t('drafts.confirm.asked', { name: held?.ownerName ?? t('drafts.confirm.theHolder') }))
   }
 
   async function takeOver() {
     if (!reason.trim()) {
-      setError('Give a reason for taking over')
+      setError(t('drafts.confirm.reasonRequired'))
       return
     }
     if (await lockAction({ action: 'takeover', reason: reason.trim() })) router.push(editUrl)
@@ -168,23 +171,23 @@ export default function DraftConfirmModal({
             </svg>
           </div>
           <div>
-            <h2 className="text-base font-bold text-foreground">Create draft to edit</h2>
-            <p className="text-xs text-foreground-muted">Edits are staged as a draft</p>
+            <h2 className="text-base font-bold text-foreground">{t('drafts.confirm.title')}</h2>
+            <p className="text-xs text-foreground-muted">{t('drafts.confirm.subtitle')}</p>
           </div>
         </div>
 
         {/* Product info */}
         <div className="bg-surface-secondary rounded-xl border border-border-default px-4 py-3 mb-5">
-          <p className="text-sm font-semibold text-foreground leading-tight">{productName || 'Product'}</p>
+          <p className="text-sm font-semibold text-foreground leading-tight">{productName || t('drafts.confirm.product')}</p>
           {productSku && (
             <p className="text-xs text-foreground-muted mt-1">
-              SKU: {productSku}
+              {t('drafts.confirm.sku', { sku: productSku })}
               {productSku && <CopySku sku={productSku} className="ml-1" />}
             </p>
           )}
           <div className="flex items-center gap-1.5 mt-2">
             <span className="text-xs text-foreground-muted">
-              A draft copy will be created — the original stays unchanged until you publish.
+              {t('drafts.confirm.copyNotice')}
             </span>
           </div>
         </div>
@@ -192,22 +195,22 @@ export default function DraftConfirmModal({
         {/* Already has draft */}
         {existingDraftId && (
           <div className="mb-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-            A draft already exists for this product. Clicking &quot;Edit Draft&quot; will open it.
+            {t('drafts.confirm.alreadyExists')}
           </div>
         )}
 
         {held && (
           <div className="mb-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
             <p className="font-semibold">
-              Draft by {held.ownerName ?? 'another admin'}
-              {held.startedAt ? ` · started ${timeAgo(held.startedAt)}` : ''}
+              {t('drafts.confirm.draftBy', { name: held.ownerName ?? t('drafts.anotherAdmin') })}
+              {held.startedAt ? ` · ${t('drafts.confirm.started', { ago: timeAgo(held.startedAt) })}` : ''}
             </p>
-            <p className="mt-0.5">{held.message}. You can open it read-only.</p>
+            <p className="mt-0.5">{t('drafts.confirm.readOnlyNotice', { message: held.message })}</p>
             {held.canTakeOver && (
               <textarea
                 value={reason}
                 onChange={e => setReason(e.target.value)}
-                placeholder="Reason for taking over (required)"
+                placeholder={t('drafts.confirm.reasonPlaceholder')}
                 rows={2}
                 className="mt-2 w-full rounded-lg border border-border-default bg-surface px-2 py-1.5 text-xs text-foreground"
               />
@@ -223,7 +226,7 @@ export default function DraftConfirmModal({
         )}
 
         <p className="text-sm text-foreground-secondary mb-5">
-          Your edits will be saved as a draft. The live product stays unchanged until you publish.
+          {t('drafts.confirm.willBeSaved')}
         </p>
 
         {held ? (
@@ -233,7 +236,7 @@ export default function DraftConfirmModal({
               disabled={loading}
               className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
-              Open read-only
+              {t('drafts.confirm.openReadOnly')}
             </button>
             <RequireWrite
               scope={`${lockType === 'review_form' ? 'review_forms' : lockType === 'supplier' ? 'inventory' : entity}:write`}
@@ -243,7 +246,7 @@ export default function DraftConfirmModal({
                 disabled={loading || !!notice}
                 className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground hover:bg-surface-secondary transition-colors disabled:opacity-50"
               >
-                Request access
+                {t('drafts.requestAccess')}
               </button>
               {held.canTakeOver && (
                 <button
@@ -251,7 +254,7 @@ export default function DraftConfirmModal({
                   disabled={loading}
                   className="flex-1 control-md max-md:h-11 whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
                 >
-                  Take over
+                  {t('drafts.takeOver')}
                 </button>
               )}
             </RequireWrite>
@@ -263,7 +266,7 @@ export default function DraftConfirmModal({
             disabled={loading}
             className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
           >
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <RequireWrite scope="orders:write">
             <button
@@ -274,12 +277,12 @@ export default function DraftConfirmModal({
               {loading ? (
                 <>
                   <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                  Creating…
+                  {t('drafts.confirm.creating')}
                 </>
               ) : existingDraftId ? (
-                'Edit Draft'
+                t('drafts.confirm.editDraft')
               ) : (
-                'Create Draft & Edit'
+                t('drafts.confirm.createAndEdit')
               )}
             </button>
           </RequireWrite>

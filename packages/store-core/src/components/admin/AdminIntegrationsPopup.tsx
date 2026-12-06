@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Settings, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import MetaAppCard from './MetaAppCard'
 import OwnAppPanel from './integrations/OwnAppPanel'
@@ -22,40 +23,46 @@ type OAuthInfo = { enabled: boolean; redirectUri: string; ownApp?: boolean; plat
 type MetaStatus = { pickPending?: boolean; missingPermissions?: string[] }
 type OAuthMap = Partial<Record<'google_merchant' | 'amazon_seller' | 'meta', OAuthInfo>>
 type Toast = { ok: boolean; text: string } | null
-type SetToast = (t: Toast) => void
+type SetToast = (toast: Toast) => void
+type Translator = ReturnType<typeof useTranslations>
 
 // Store-admin credentials popup. Opened by a gear button on /admin/merchant and /admin/amazon (google + amazon)
 // and /admin/social-posts (meta). Each provider can connect by OAuth (when the platform app is
 // configured) or by entering credentials directly. All fetches target the admin-scoped routes; the
 // tenant is resolved from the admin host server-side, never sent from the client.
 
-const ERROR_TEXT: Record<string, string> = {
-  not_configured: 'sign-in is not set up on this platform yet. Enter the credentials manually instead.',
-  bad_state: 'the sign-in link expired or was not valid. Please try again.',
-  missing_params: 'the provider did not return an authorization code. Please try again.',
-  invalid_merchant_id: 'enter your numeric Merchant Center ID first.',
-  scope_not_granted: 'Merchant Center access was not granted. Tick the permission on the consent screen.',
-  no_refresh_token:
-    'Google did not return a long-lived token. Remove the app at myaccount.google.com/permissions and connect again.',
-  access_denied: 'access was declined.',
+// Sign-in error code to its message id under integrations.popup.errors.
+const ERROR_IDS: Record<string, string> = {
+  not_configured: 'notConfigured',
+  bad_state: 'badState',
+  missing_params: 'missingParams',
+  invalid_merchant_id: 'invalidMerchantId',
+  scope_not_granted: 'scopeNotGranted',
+  no_refresh_token: 'noRefreshToken',
+  access_denied: 'accessDenied',
 }
 
 // The sign-ins this popup reports. Others land on the same pages (YouTube, Business Profile… on Social posts,
 // as connected=1|0&network=..) and are reported by the page.
 const SCOPE_PROVIDERS: Record<'merchant' | 'social', string[]> = { merchant: ['google', 'amazon'], social: ['meta'] }
 
-function resultToast(scope: 'merchant' | 'social'): Toast {
+function resultToast(scope: 'merchant' | 'social', t: Translator): Toast {
   const p = new URLSearchParams(window.location.search)
   const connected = p.get('connected')
   const provider = p.get('provider') || connected
   if (!connected || !provider || !SCOPE_PROVIDERS[scope].includes(provider)) return null
   const err = p.get('error')
   const name = OAUTH_NETWORK_NAMES[provider]
-  if (connected === '0' || err) return { ok: false, text: `Could not connect ${name}: ${ERROR_TEXT[err || ''] || err}` }
+  if (connected === '0' || err) {
+    const id = ERROR_IDS[err || '']
+    // i18n-keys: admin.core.integrations.popup.errors.*
+    const reason = id ? t(`integrations.popup.errors.${id}`) : String(err)
+    return { ok: false, text: t('integrations.popup.connectFailed', { name, reason }) }
+  }
   const reg = p.get('register_error')
-  if (reg) return { ok: false, text: `${name} connected, but Merchant API sync could not be enabled: ${reg}` }
-  if (p.get('pick')) return { ok: true, text: 'Signed in with Facebook. Choose the Page to post to.' }
-  return { ok: true, text: `${name} connected. Use Test connection to check it.` }
+  if (reg) return { ok: false, text: t('integrations.popup.syncNotEnabled', { name, reason: reg }) }
+  if (p.get('pick')) return { ok: true, text: t('integrations.popup.choosePageToast') }
+  return { ok: true, text: t('integrations.popup.connectedToast', { name }) }
 }
 
 export default function AdminIntegrationsPopup({
@@ -72,20 +79,21 @@ export default function AdminIntegrationsPopup({
   meta?: MetaStatus
 }) {
   const router = useRouter()
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite(scope === 'merchant' ? 'merchant_sync' : 'social')
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<Toast>(null)
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('connect') === '1') setOpen(true)
-    const t = resultToast(scope)
-    if (!t) return
-    setToast(t)
+    const result = resultToast(scope, t)
+    if (!result) return
+    setToast(result)
     setOpen(true)
     const url = new URL(window.location.href)
     for (const k of ['connected', 'error', 'provider', 'register_error', 'pick']) url.searchParams.delete(k)
     window.history.replaceState({}, '', url.toString())
-  }, [scope])
+  }, [scope, t])
 
   const google = integrations.find(i => i.provider === 'google_merchant')
   const amazon = integrations.find(i => i.provider === 'amazon_seller')
@@ -98,10 +106,10 @@ export default function AdminIntegrationsPopup({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="Configure credentials"
+        title={t('integrations.popup.configureTitle')}
         className="inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors"
       >
-        <Settings className="w-4 h-4" /> Configure
+        <Settings className="w-4 h-4" /> {t('integrations.popup.configure')}
       </button>
 
       {open && (
@@ -115,7 +123,7 @@ export default function AdminIntegrationsPopup({
           >
             <div className="flex items-center justify-between gap-2 border-b border-border-default px-4 py-4 sm:px-6">
               <h2 className="text-base font-bold text-foreground">
-                {scope === 'merchant' ? 'Marketplace credentials' : 'Social credentials'}
+                {scope === 'merchant' ? t('integrations.popup.marketplaceTitle') : t('integrations.popup.socialTitle')}
               </h2>
               <button
                 type="button"
@@ -179,9 +187,10 @@ function Notice({ ok, text }: { ok: boolean; text: string }) {
 }
 
 function StatusBadge({ connected }: { connected: boolean }) {
+  const t = useTranslations('admin.core')
   return (
     <span className={`shrink-0 ${badgeCls(connected ? 'green' : 'muted')}`}>
-      {connected ? 'Connected' : 'Not connected'}
+      {connected ? t('integrations.popup.connected') : t('integrations.popup.notConnected')}
     </span>
   )
 }
@@ -221,14 +230,18 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
 // Shown when the platform has not set up the provider's OAuth app: tells the tenant to use manual
 // entry, and the platform owner which redirect URI to register.
 function OAuthUnavailable({ provider, oauth }: { provider: string; oauth?: OAuthInfo }) {
+  const t = useTranslations('admin.core')
   return (
     <p className="text-xs text-foreground-muted">
-      Sign-in with {provider} is not available on this platform yet, so enter the credentials manually.
+      {t('integrations.popup.oauthUnavailable', { provider })}
       {oauth?.redirectUri && (
         <>
           {' '}
-          Platform owner: register <span className="font-mono break-all">{oauth.redirectUri}</span> as the redirect URI
-          in the {provider} developer console and set the app credentials.
+          {t.rich('integrations.popup.oauthRegister', {
+            provider,
+            redirectUri: oauth.redirectUri,
+            mono: chunks => <span className="font-mono break-all">{chunks}</span>,
+          })}
         </>
       )}
     </p>
@@ -252,7 +265,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-async function postJson(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data: any }> {
+async function postJson(t: Translator, url: string, method: string, body?: unknown): Promise<{ ok: boolean; data: any }> {
   try {
     const res = await fetch(url, {
       method,
@@ -262,22 +275,23 @@ async function postJson(url: string, method: string, body?: unknown): Promise<{ 
     const data = await res.json().catch(() => ({}))
     return { ok: res.ok, data }
   } catch {
-    return { ok: false, data: { error: 'Network error' } }
+    return { ok: false, data: { error: t('integrations.popup.networkError') } }
   }
 }
 
 function TestButton({ provider, setToast }: { provider: string; setToast: SetToast }) {
+  const t = useTranslations('admin.core')
   const [busy, setBusy] = useState(false)
   async function run() {
     setBusy(true)
     setToast(null)
-    const { ok, data } = await postJson('/api/admin/integrations/test', 'POST', { provider })
-    setToast({ ok: ok && !!data.ok, text: data.message || data.error || 'Test failed' })
+    const { ok, data } = await postJson(t, '/api/admin/integrations/test', 'POST', { provider })
+    setToast({ ok: ok && !!data.ok, text: data.message || data.error || t('integrations.popup.testFailed') })
     setBusy(false)
   }
   return (
     <button type="button" onClick={run} disabled={busy} className={btnSecondary}>
-      {busy ? 'Testing…' : 'Test connection'}
+      {busy ? t('integrations.shared.testing') : t('integrations.shared.testConnection')}
     </button>
   )
 }
@@ -285,21 +299,22 @@ function TestButton({ provider, setToast }: { provider: string; setToast: SetToa
 // One-time Merchant API registration of the connected account (also done on every Google sign-in),
 // naming the admin who becomes its API developer.
 function EnableMerchantApiButton({ setToast }: { setToast: SetToast }) {
+  const t = useTranslations('admin.core')
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   const [email, setEmail] = useState('')
   async function run() {
     setBusy(true)
     setToast(null)
-    const { ok, data } = await postJson('/api/admin/merchant/register', 'POST', { email })
-    setToast({ ok: ok && !!data.ok, text: data.message || data.error || 'Could not enable Merchant API sync' })
+    const { ok, data } = await postJson(t, '/api/admin/merchant/register', 'POST', { email })
+    setToast({ ok: ok && !!data.ok, text: data.message || data.error || t('integrations.popup.enableSyncFailed') })
     setBusy(false)
     if (ok && data.ok) setAsking(false)
   }
   if (!asking)
     return (
       <button type="button" onClick={() => setAsking(true)} className={btnSecondary}>
-        Enable Merchant API sync
+        {t('integrations.popup.enableSync')}
       </button>
     )
   return (
@@ -308,11 +323,11 @@ function EnableMerchantApiButton({ setToast }: { setToast: SetToast }) {
         type="email"
         value={email}
         onChange={e => setEmail(e.target.value)}
-        placeholder="Email of an admin on this Merchant Center account"
+        placeholder={t('integrations.popup.adminEmailPlaceholder')}
         className="flex-1 min-w-[12rem] sm:min-w-[16rem] h-control rounded-lg border border-border-default bg-surface px-3 text-sm"
       />
       <button type="button" onClick={run} disabled={busy || !email.trim()} className={btnSecondary}>
-        {busy ? 'Enabling…' : 'Enable'}
+        {busy ? t('integrations.popup.enabling') : t('integrations.popup.enable')}
       </button>
     </div>
   )
@@ -329,13 +344,14 @@ function DisconnectButton({
   onDone: () => void
   setToast: SetToast
 }) {
+  const t = useTranslations('admin.core')
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   async function disconnect() {
     setBusy(true)
     setToast(null)
-    const { ok, data } = await postJson(url, 'DELETE', body)
-    setToast(ok ? { ok: true, text: 'Disconnected.' } : { ok: false, text: data.error || 'Failed to disconnect' })
+    const { ok, data } = await postJson(t, url, 'DELETE', body)
+    setToast(ok ? { ok: true, text: t('integrations.popup.disconnected') } : { ok: false, text: data.error || t('integrations.popup.disconnectFailed') })
     setBusy(false)
     setConfirm(false)
     if (ok) onDone()
@@ -348,13 +364,13 @@ function DisconnectButton({
       disabled={busy}
       className="px-4 h-control rounded-lg border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-40 text-sm font-medium transition-colors"
     >
-      {busy ? 'Removing…' : confirm ? 'Click again to disconnect' : 'Disconnect'}
+      {busy ? t('integrations.popup.removing') : confirm ? t('integrations.popup.confirmDisconnect') : t('integrations.popup.disconnect')}
     </button>
   )
 }
 
-function viaLabel(via: string | undefined, oauthName: string): string {
-  return via === 'oauth' ? oauthName : 'Credentials entered manually'
+function viaLabel(t: Translator, via: string | undefined, oauthName: string): string {
+  return via === 'oauth' ? oauthName : t('integrations.popup.enteredManually')
 }
 
 function GoogleCard({
@@ -370,6 +386,7 @@ function GoogleCard({
   onDone: () => void
   setToast: SetToast
 }) {
+  const t = useTranslations('admin.core')
   const [manual, setManual] = useState(false)
   const [busy, setBusy] = useState(false)
   const [sa, setSa] = useState('')
@@ -385,13 +402,13 @@ function GoogleCard({
     setBusy(true)
     setToast(null)
     const base = { merchant_id: merchantId.trim(), data_source: dataSource.trim() }
-    const { ok, data } = await postJson('/api/admin/integrations', 'POST', {
+    const { ok, data } = await postJson(t, '/api/admin/integrations', 'POST', {
       provider: 'google_merchant',
       config: mode === 'oauth' ? { ...base, mode: 'oauth', ...own } : { ...base, service_account_json: sa },
     })
     setBusy(false)
-    if (!ok) return setToast({ ok: false, text: data.error || 'Failed to save credentials' })
-    setToast({ ok: true, text: 'Google Merchant credentials saved. Use Test connection to check them.' })
+    if (!ok) return setToast({ ok: false, text: data.error || t('integrations.popup.saveFailed') })
+    setToast({ ok: true, text: t('integrations.popup.google.saved') })
     setManual(false)
     setSa('')
     setOwn({ client_id: '', client_secret: '', refresh_token: '' })
@@ -399,28 +416,28 @@ function GoogleCard({
   }
 
   return (
-    <CardShell title="Google Merchant Center" subtitle="Sync your catalog to Google Shopping." connected={connected}>
+    <CardShell title="Google Merchant Center" subtitle={t('integrations.popup.google.subtitle')} connected={connected}>
       {connected && (
         <div className="space-y-0.5">
-          <Detail label="Merchant ID" value={row?.meta?.merchant_id} />
+          <Detail label={t('integrations.popup.google.merchantId')} value={row?.meta?.merchant_id} />
           <Detail
-            label="Method"
+            label={t('integrations.popup.method')}
             value={
               row?.meta?.connected_via === 'oauth'
-                ? 'Google sign-in'
+                ? t('integrations.popup.google.signIn')
                 : row?.meta?.connected_via === 'own_oauth'
-                  ? 'Your own OAuth client'
-                  : 'Service account'
+                  ? t('integrations.popup.google.ownClient')
+                  : t('integrations.popup.google.serviceAccount')
             }
           />
-          <Detail label="Service account" value={row?.meta?.client_email} />
+          <Detail label={t('integrations.popup.google.serviceAccount')} value={row?.meta?.client_email} />
         </div>
       )}
       {!canWrite ? (
-        <p className="text-xs text-foreground-muted">You don&apos;t have permission to change these credentials.</p>
+        <p className="text-xs text-foreground-muted">{t('integrations.popup.noPermission')}</p>
       ) : (
         <>
-          <Field label="Merchant Center ID" hint="The number shown at the top of Merchant Center.">
+          <Field label={t('integrations.popup.google.centerId')} hint={t('integrations.popup.google.centerIdHint')}>
             <input
               value={merchantId}
               onChange={e => setMerchantId(e.target.value)}
@@ -437,11 +454,11 @@ function GoogleCard({
                 aria-disabled={!validId}
                 className={`${btnPrimary} ${validId ? '' : 'pointer-events-none opacity-40'}`}
               >
-                {connected ? 'Reconnect with Google' : 'Connect with Google'}
+                {connected ? t('integrations.popup.google.reconnect') : t('integrations.popup.google.connect')}
               </a>
             )}
             <button type="button" onClick={() => setManual(o => !o)} className={btnSecondary}>
-              {manual ? 'Hide manual entry' : 'Use your own credentials'}
+              {manual ? t('integrations.popup.hideManual') : t('integrations.popup.google.useOwn')}
             </button>
             {connected && <TestButton provider="google_merchant" setToast={setToast} />}
             {connected && row?.meta?.connected_via === 'oauth' && <EnableMerchantApiButton setToast={setToast} />}
@@ -465,14 +482,14 @@ function GoogleCard({
                     aria-pressed={mode === m}
                     className={mode === m ? btnPrimary : btnSecondary}
                   >
-                    {m === 'sa' ? 'Service account' : 'Your own OAuth client'}
+                    {m === 'sa' ? t('integrations.popup.google.serviceAccount') : t('integrations.popup.google.ownClient')}
                   </button>
                 ))}
               </div>
               {mode === 'sa' ? (
                 <Field
-                  label="Service account key (JSON)"
-                  hint="Create a key in Google Cloud > IAM > Service accounts, then add the service account's email as a user in Merchant Center (People and access)."
+                  label={t('integrations.popup.google.keyLabel')}
+                  hint={t('integrations.popup.google.keyHint')}
                 >
                   <textarea
                     value={sa}
@@ -485,15 +502,16 @@ function GoogleCard({
               ) : (
                 <>
                   <p className="text-[11px] text-foreground-muted">
-                    Create an OAuth client (Web application) in your Google Cloud project with
-                    https://developers.google.com/oauthplayground as a redirect URI, then get a refresh token for it with
-                    the content scope (https://www.googleapis.com/auth/content) in the Google OAuth Playground.
+                    {t('integrations.popup.google.ownClientHelp', {
+                      playground: 'https://developers.google.com/oauthplayground',
+                      scope: 'https://www.googleapis.com/auth/content',
+                    })}
                   </p>
                   {(
                     [
-                      ['client_id', 'OAuth client ID', false],
-                      ['client_secret', 'OAuth client secret', true],
-                      ['refresh_token', 'Refresh token', true],
+                      ['client_id', t('integrations.popup.google.clientId'), false],
+                      ['client_secret', t('integrations.popup.google.clientSecret'), true],
+                      ['refresh_token', t('integrations.popup.refreshToken'), true],
                     ] as const
                   ).map(([k, label, secret]) => (
                     <Field key={k} label={label}>
@@ -509,13 +527,13 @@ function GoogleCard({
                 </>
               )}
               <Field
-                label="Data source (optional)"
-                hint="Merchant API data source id; one is found or created when blank."
+                label={t('integrations.popup.google.dataSource')}
+                hint={t('integrations.popup.google.dataSourceHint')}
               >
                 <input value={dataSource} onChange={e => setDataSource(e.target.value)} className={inputCls} />
               </Field>
               <button onClick={save} disabled={busy || !validId || (mode === 'sa' ? !sa.trim() : !ownReady)} className={btnPrimary}>
-                {busy ? 'Saving…' : 'Save credentials'}
+                {busy ? t('integrations.shared.saving') : t('integrations.shared.saveCredentials')}
               </button>
             </div>
           )}
@@ -527,7 +545,7 @@ function GoogleCard({
 }
 
 const AMAZON_EMPTY = { client_id: '', client_secret: '', refresh_token: '', seller_id: '', marketplace_id: '', sp_api_host: '' }
-const SP_API_HOST_OPTIONS = [{ value: '', label: 'Platform default' }, ...SP_API_HOSTS.map(h => ({ value: h.value, label: h.label }))]
+const SP_API_HOST_OPTIONS = SP_API_HOSTS.map(h => ({ value: h.value, label: h.label }))
 
 function AmazonCard({
   row,
@@ -542,6 +560,7 @@ function AmazonCard({
   onDone: () => void
   setToast: SetToast
 }) {
+  const t = useTranslations('admin.core')
   const [manual, setManual] = useState(false)
   const [busy, setBusy] = useState(false)
   const [f, setF] = useState(AMAZON_EMPTY)
@@ -555,10 +574,10 @@ function AmazonCard({
     const config: Record<string, string> = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]))
     if (!config.marketplace_id) delete config.marketplace_id
     if (!config.sp_api_host) delete config.sp_api_host
-    const { ok, data } = await postJson('/api/admin/integrations', 'POST', { provider: 'amazon_seller', config })
+    const { ok, data } = await postJson(t, '/api/admin/integrations', 'POST', { provider: 'amazon_seller', config })
     setBusy(false)
-    if (!ok) return setToast({ ok: false, text: data.error || 'Failed to save credentials' })
-    setToast({ ok: true, text: 'Amazon Seller credentials saved. Use Test connection to check them.' })
+    if (!ok) return setToast({ ok: false, text: data.error || t('integrations.popup.saveFailed') })
+    setToast({ ok: true, text: t('integrations.popup.amazon.saved') })
     setManual(false)
     setF(AMAZON_EMPTY)
     onDone()
@@ -567,43 +586,43 @@ function AmazonCard({
   const fields: Array<{ k: Exclude<keyof typeof f, 'sp_api_host'>; label: string; hint?: string; secret?: boolean }> = [
     {
       k: 'seller_id',
-      label: 'Seller ID (Merchant Token)',
-      hint: 'Seller Central > Settings > Account Info > Your Merchant Token.',
+      label: t('integrations.popup.amazon.sellerIdToken'),
+      hint: t('integrations.popup.amazon.sellerIdHint'),
     },
-    { k: 'client_id', label: 'LWA client ID', hint: 'From your SP-API app in Seller Central > Develop Apps.' },
-    { k: 'client_secret', label: 'LWA client secret', secret: true },
+    { k: 'client_id', label: t('integrations.popup.amazon.clientId'), hint: t('integrations.popup.amazon.clientIdHint') },
+    { k: 'client_secret', label: t('integrations.popup.amazon.clientSecret'), secret: true },
     {
       k: 'refresh_token',
-      label: 'Refresh token',
-      hint: 'Starts with Atzr|. Shown after self-authorizing the app.',
+      label: t('integrations.popup.refreshToken'),
+      hint: t('integrations.popup.amazon.refreshTokenHint'),
       secret: true,
     },
-    { k: 'marketplace_id', label: 'Marketplace ID (optional)', hint: 'Defaults to Amazon.in (A21TJRUUN4KGV).' },
+    { k: 'marketplace_id', label: t('integrations.popup.amazon.marketplaceIdOptional'), hint: t('integrations.popup.amazon.marketplaceIdHint') },
   ]
 
   return (
-    <CardShell title="Amazon Seller" subtitle="List your products on Amazon.in." connected={connected}>
+    <CardShell title="Amazon Seller" subtitle={t('integrations.popup.amazon.subtitle')} connected={connected}>
       {connected && (
         <div className="space-y-0.5">
-          <Detail label="Seller ID" value={row?.meta?.seller_id} />
-          <Detail label="Marketplace" value={row?.meta?.marketplace_id} />
-          <Detail label="API endpoint" value={SP_API_HOSTS.find(h => h.value === row?.meta?.sp_api_host)?.label} />
-          <Detail label="Method" value={viaLabel(row?.meta?.connected_via, 'Seller Central authorization')} />
+          <Detail label={t('integrations.popup.amazon.sellerId')} value={row?.meta?.seller_id} />
+          <Detail label={t('integrations.popup.amazon.marketplace')} value={row?.meta?.marketplace_id} />
+          <Detail label={t('integrations.popup.amazon.apiEndpoint')} value={SP_API_HOSTS.find(h => h.value === row?.meta?.sp_api_host)?.label} />
+          <Detail label={t('integrations.popup.method')} value={viaLabel(t, row?.meta?.connected_via, t('integrations.popup.amazon.authorization'))} />
         </div>
       )}
       {!canWrite ? (
-        <p className="text-xs text-foreground-muted">You don&apos;t have permission to change these credentials.</p>
+        <p className="text-xs text-foreground-muted">{t('integrations.popup.noPermission')}</p>
       ) : (
         <>
           {oauth?.enabled ? null : <OAuthUnavailable provider="Amazon" oauth={oauth} />}
           <div className="flex flex-wrap items-center gap-2">
             {oauth?.enabled && (
               <a href="/api/admin/integrations/amazon/connect" className={btnPrimary}>
-                {connected ? 'Reconnect with Amazon' : 'Connect with Amazon'}
+                {connected ? t('integrations.popup.amazon.reconnect') : t('integrations.popup.amazon.connect')}
               </a>
             )}
             <button type="button" onClick={() => setManual(o => !o)} className={btnSecondary}>
-              {manual ? 'Hide manual entry' : 'Enter credentials'}
+              {manual ? t('integrations.popup.hideManual') : t('integrations.popup.amazon.enterCredentials')}
             </button>
             {connected && <TestButton provider="amazon_seller" setToast={setToast} />}
             {connected && (
@@ -628,11 +647,11 @@ function AmazonCard({
                   />
                 </Field>
               ))}
-              <Field label="SP-API endpoint" hint="Your app's region, or a sandbox for testing. Amazon.in is in the EU region.">
+              <Field label={t('integrations.popup.amazon.spApiEndpoint')} hint={t('integrations.popup.amazon.spApiEndpointHint')}>
                 <AdminSelect
-                  ariaLabel="SP-API endpoint"
+                  ariaLabel={t('integrations.popup.amazon.spApiEndpoint')}
                   value={f.sp_api_host}
-                  options={SP_API_HOST_OPTIONS}
+                  options={[{ value: '', label: t('integrations.popup.amazon.platformDefault') }, ...SP_API_HOST_OPTIONS]}
                   onChange={v => setF(p => ({ ...p, sp_api_host: v }))}
                 />
               </Field>
@@ -641,7 +660,7 @@ function AmazonCard({
                 disabled={busy || !f.client_id || !f.client_secret || !f.refresh_token || !f.seller_id}
                 className={btnPrimary}
               >
-                {busy ? 'Saving…' : 'Save credentials'}
+                {busy ? t('integrations.shared.saving') : t('integrations.shared.saveCredentials')}
               </button>
             </div>
           )}
@@ -656,40 +675,42 @@ type PickPage = { id: string; name: string; instagram: boolean }
 
 // After a Facebook sign-in that can reach several Pages: choose the one to post to.
 function PagePicker({ onDone, setToast }: { onDone: () => void; setToast: SetToast }) {
+  const t = useTranslations('admin.core')
   const [pages, setPages] = useState<PickPage[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   useEffect(() => {
-    postJson('/api/admin/social/meta', 'GET').then(({ ok, data }) => {
-      if (!ok) return setError(data.error || 'Could not list your Pages')
+    postJson(t, '/api/admin/social/meta', 'GET').then(({ ok, data }) => {
+      if (!ok) return setError(data.error || t('integrations.popup.meta.listFailed'))
       setPages(data.pages ?? [])
       if (data.error) setError(data.error)
     })
-  }, [])
+  }, [t])
 
   async function pick(p: PickPage) {
     setBusy(p.id)
     setToast(null)
-    const { ok, data } = await postJson('/api/admin/social/meta', 'POST', { pageId: p.id })
+    const { ok, data } = await postJson(t, '/api/admin/social/meta', 'POST', { pageId: p.id })
     setBusy(null)
-    if (!ok) return setToast({ ok: false, text: data.error || 'Could not save the Page' })
-    setToast({ ok: true, text: `Connected to ${data.page_name || p.name}${data.instagram ? ' and its Instagram account' : ''}.` })
+    if (!ok) return setToast({ ok: false, text: data.error || t('integrations.popup.meta.savePageFailed') })
+    const name = data.page_name || p.name
+    setToast({ ok: true, text: data.instagram ? t('integrations.popup.meta.connectedToInstagram', { name }) : t('integrations.popup.meta.connectedTo', { name }) })
     onDone()
   }
 
   async function startOver() {
     setBusy('cancel')
-    await postJson('/api/admin/social/meta', 'DELETE')
+    await postJson(t, '/api/admin/social/meta', 'DELETE')
     setBusy(null)
     onDone()
   }
 
-  if (!pages && !error) return <p className="text-xs text-foreground-muted">Loading your Pages…</p>
+  if (!pages && !error) return <p className="text-xs text-foreground-muted">{t('integrations.popup.meta.loadingPages')}</p>
   return (
     <div className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-4">
-      <p className="text-sm font-medium text-foreground">Choose the Facebook Page to post to</p>
+      <p className="text-sm font-medium text-foreground">{t('integrations.popup.meta.choosePage')}</p>
       {error && <p className="text-xs text-red-600 dark:text-red-400 break-words">{error}</p>}
-      {pages?.length === 0 && !error && <p className="text-xs text-foreground-muted">No Pages are left to choose from.</p>}
+      {pages?.length === 0 && !error && <p className="text-xs text-foreground-muted">{t('integrations.popup.meta.noPages')}</p>}
       {pages?.map(p => (
         <button
           key={p.id}
@@ -698,12 +719,12 @@ function PagePicker({ onDone, setToast }: { onDone: () => void; setToast: SetToa
           onClick={() => pick(p)}
           className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:opacity-40"
         >
-          <span className="min-w-0 truncate" title={p.name || p.id}>{busy === p.id ? 'Saving…' : p.name || p.id}</span>
-          <span className="shrink-0 text-xs text-foreground-muted">{p.instagram ? 'with Instagram' : 'no Instagram'}</span>
+          <span className="min-w-0 truncate" title={p.name || p.id}>{busy === p.id ? t('integrations.shared.saving') : p.name || p.id}</span>
+          <span className="shrink-0 text-xs text-foreground-muted">{p.instagram ? t('integrations.popup.meta.withInstagram') : t('integrations.popup.meta.noInstagram')}</span>
         </button>
       ))}
       <button type="button" className="text-xs underline" disabled={!!busy} onClick={startOver}>
-        Start over
+        {t('integrations.popup.meta.startOver')}
       </button>
     </div>
   )
@@ -726,6 +747,7 @@ function MetaCard({
   onDone: () => void
   setToast: SetToast
 }) {
+  const t = useTranslations('admin.core')
   const [manual, setManual] = useState(false)
   const [busy, setBusy] = useState(false)
   const [f, setF] = useState({ page_id: '', access_token: '', ig_user_id: '' })
@@ -737,16 +759,23 @@ function MetaCard({
   async function save() {
     setBusy(true)
     setToast(null)
-    const { ok, data } = await postJson('/api/admin/social/accounts', 'POST', {
+    const { ok, data } = await postJson(t, '/api/admin/social/accounts', 'POST', {
       page_id: f.page_id.trim(),
       access_token: f.access_token.trim(),
       ig_user_id: f.ig_user_id.trim(),
     })
     setBusy(false)
-    if (!ok) return setToast({ ok: false, text: data.error || 'Failed to save credentials' })
+    if (!ok) return setToast({ ok: false, text: data.error || t('integrations.popup.saveFailed') })
+    const name = data.page_name
     setToast({
       ok: true,
-      text: `Connected to ${data.page_name || 'the Page'}${data.instagram ? ' and its Instagram account' : ''}.`,
+      text: !name
+        ? data.instagram
+          ? t('integrations.popup.meta.connectedPageInstagram')
+          : t('integrations.popup.meta.connectedPage')
+        : data.instagram
+          ? t('integrations.popup.meta.connectedToInstagram', { name })
+          : t('integrations.popup.meta.connectedTo', { name }),
     })
     setManual(false)
     setF({ page_id: '', access_token: '', ig_user_id: '' })
@@ -756,20 +785,20 @@ function MetaCard({
   return (
     <CardShell
       title="Meta (Facebook & Instagram)"
-      subtitle="Auto-post new products to your pages."
+      subtitle={t('integrations.popup.meta.subtitle')}
       connected={connected}
     >
       <div className="space-y-0.5">
-        <Detail label="Facebook Page" value={fb ? fb.page_name || fb.page_id || 'Connected' : null} />
-        <Detail label="Instagram" value={ig ? `linked via ${ig.page_name || 'Page'}` : null} />
+        <Detail label={t('integrations.popup.meta.facebookPage')} value={fb ? fb.page_name || fb.page_id || t('integrations.popup.connected') : null} />
+        <Detail label="Instagram" value={ig ? t('integrations.popup.meta.linkedVia', { page: ig.page_name || t('integrations.popup.meta.page') }) : null} />
       </div>
       {missing.length > 0 && (
         <p className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 break-words">
-          Reconnect to enable insights and comments. This connection was made without {missing.join(', ')}.
+          {t('integrations.popup.meta.missingPermissions', { permissions: missing.join(', ') })}
         </p>
       )}
       {!canWrite ? (
-        <p className="text-xs text-foreground-muted">You don&apos;t have permission to change these credentials.</p>
+        <p className="text-xs text-foreground-muted">{t('integrations.popup.noPermission')}</p>
       ) : (
         <>
           {status.pickPending && <PagePicker onDone={onDone} setToast={setToast} />}
@@ -783,23 +812,23 @@ function MetaCard({
                 }}
                 className={btnPrimary}
               >
-                {connected ? 'Reconnect with Facebook' : 'Connect with Facebook'}
+                {connected ? t('integrations.popup.meta.reconnect') : t('integrations.popup.meta.connect')}
               </button>
             )}
             <button type="button" onClick={() => setManual(o => !o)} className={btnSecondary}>
-              {manual ? 'Hide manual entry' : 'Enter Page token'}
+              {manual ? t('integrations.popup.hideManual') : t('integrations.popup.meta.enterToken')}
             </button>
             {connected && <TestButton provider="meta" setToast={setToast} />}
             {connected && <DisconnectButton url="/api/admin/social/accounts" onDone={onDone} setToast={setToast} />}
           </div>
           {manual && (
             <div className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4">
-              <Field label="Facebook Page ID" hint="Page > About > Page transparency, or the id in the Page URL.">
+              <Field label={t('integrations.popup.meta.pageId')} hint={t('integrations.popup.meta.pageIdHint')}>
                 <input value={f.page_id} onChange={set('page_id')} inputMode="numeric" className={inputCls} />
               </Field>
               <Field
-                label="Page access token"
-                hint="A long-lived Page token with pages_manage_posts (and instagram_content_publish for Instagram), e.g. from a Business Manager system user."
+                label={t('integrations.popup.meta.token')}
+                hint={t('integrations.popup.meta.tokenHint')}
               >
                 <input
                   value={f.access_token}
@@ -809,7 +838,7 @@ function MetaCard({
                   className={inputCls}
                 />
               </Field>
-              <Field label="Instagram business account ID (optional)" hint="Read from the Page when blank.">
+              <Field label={t('integrations.popup.meta.igId')} hint={t('integrations.popup.meta.igIdHint')}>
                 <input value={f.ig_user_id} onChange={set('ig_user_id')} inputMode="numeric" className={inputCls} />
               </Field>
               <button
@@ -817,7 +846,7 @@ function MetaCard({
                 disabled={busy || !f.page_id.trim() || !f.access_token.trim()}
                 className={btnPrimary}
               >
-                {busy ? 'Checking…' : 'Save and verify'}
+                {busy ? t('integrations.shared.checking') : t('integrations.popup.meta.saveAndVerify')}
               </button>
             </div>
           )}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { usePathname } from 'next/navigation'
+import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import { captureAttribution } from '@/lib/shared/attribution'
 
 function classifyPage(path: string): string {
@@ -31,7 +31,8 @@ function getOrCreateSessionId(): string {
 }
 
 export default function PageTracker() {
-  const pathname = usePathname()
+  // Without the language prefix: pages classify, and are counted, the same in every language.
+  const pathname = useBarePathname()
   const lastTracked = useRef<string>('')
 
   useEffect(() => {

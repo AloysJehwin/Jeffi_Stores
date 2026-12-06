@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api, Badge, type Tone } from '@/components/admin/kit/core'
 
 export interface RowResult {
@@ -71,31 +72,37 @@ export const ACTIVE = new Set<JobStatus>(['pending', 'running'])
 
 export const sheetUrl = (id: string) => `https://docs.google.com/spreadsheets/d/${id}`
 
-export const sourceLabel = (s: ImportJob['source']) => (s === 'google_sheet' ? 'Google Sheet' : 'File upload')
+/** `t` is admin.core, `tc` is common. */
+type Translate = ReturnType<typeof useTranslations>
 
-export function jobState(status: JobStatus, errors: number): { label: string; tone: Tone } {
-  if (status === 'pending') return { label: 'Queued', tone: 'muted' }
-  if (status === 'running') return { label: 'Running', tone: 'blue' }
-  if (status === 'failed') return { label: 'Failed', tone: 'red' }
-  return errors > 0 ? { label: 'Done with errors', tone: 'amber' } : { label: 'Done', tone: 'green' }
+export const sourceLabel = (s: ImportJob['source'], t: Translate) => (s === 'google_sheet' ? t('dataSource.source.sheet') : t('dataSource.source.upload'))
+
+export function jobState(status: JobStatus, errors: number, t: Translate, tc: Translate): { label: string; tone: Tone } {
+  if (status === 'pending') return { label: t('dataSource.state.queued'), tone: 'muted' }
+  if (status === 'running') return { label: t('dataSource.state.running'), tone: 'blue' }
+  if (status === 'failed') return { label: tc('status.failed'), tone: 'red' }
+  return errors > 0 ? { label: t('dataSource.state.doneWithErrors'), tone: 'amber' } : { label: t('dataSource.state.done'), tone: 'green' }
 }
 
 export function JobBadge({ status, errors }: { status: JobStatus; errors: number }) {
-  const s = jobState(status, errors)
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const s = jobState(status, errors, t, tc)
   return <Badge tone={s.tone}>{s.label}</Badge>
 }
 
 /** Elapsed time of a finished job; null while it runs (keeps server and client renders equal). */
-export function duration(start: string, end: string | null): string | null {
+export function duration(start: string, end: string | null, t: Translate): string | null {
   if (!end) return null
   const sec = Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 1000))
-  if (sec < 60) return `${sec}s`
+  if (sec < 60) return t('dataSource.duration.seconds', { seconds: sec })
   const m = Math.floor(sec / 60)
-  if (m < 60) return `${m}m ${sec % 60}s`
-  return `${Math.floor(m / 60)}h ${m % 60}m`
+  if (m < 60) return t('dataSource.duration.minutes', { minutes: m, seconds: sec % 60 })
+  return t('dataSource.duration.hours', { hours: Math.floor(m / 60), minutes: m % 60 })
 }
 
-export const rowRef = (r: Pick<RowResult, 'row' | 'sheet'>) => (r.row ? `${r.sheet ? `${r.sheet} ` : ''}row ${r.row}` : '-')
+export const rowRef = (r: Pick<RowResult, 'row' | 'sheet'>, t: Translate) =>
+  r.row ? (r.sheet ? t('dataSource.row.inSheet', { sheet: r.sheet, row: r.row }) : t('dataSource.row.plain', { row: r.row })) : '-'
 
 export function Progress({ done, total }: { done: number; total: number }) {
   const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
@@ -113,7 +120,8 @@ export function Progress({ done, total }: { done: number; total: number }) {
 
 /** One job, re-fetched every 3s while it is queued or running; polling stops when it finishes. */
 export function useJob(id: string | null, nonce = 0): { job: ImportJob | null; error: string | null; loading: boolean } {
-  const [state, setState] = useState<{ id: string; job?: ImportJob; error?: string } | null>(null)
+  const t = useTranslations('admin.core')
+  const [state, setState] = useState<{ id: string; job?: ImportJob; failed?: boolean; error?: string } | null>(null)
   useEffect(() => {
     if (!id) return
     let live = true
@@ -126,7 +134,7 @@ export function useJob(id: string | null, nonce = 0): { job: ImportJob | null; e
           setState({ id, job: r.data.job })
           if (ACTIVE.has(r.data.job.status)) timer = setTimeout(tick, 3000)
         } else {
-          setState({ id, error: r.data.error || 'Could not load this import.' })
+          setState({ id, failed: true, error: r.data.error })
         }
       } catch {
         if (live) timer = setTimeout(tick, 6000)
@@ -139,7 +147,8 @@ export function useJob(id: string | null, nonce = 0): { job: ImportJob | null; e
     }
   }, [id, nonce])
   const mine = state && state.id === id ? state : null
-  return { job: mine?.job ?? null, error: mine?.error ?? null, loading: !!id && !mine }
+  const error = mine?.failed ? mine.error || t('dataSource.job.loadFailed') : null
+  return { job: mine?.job ?? null, error, loading: !!id && !mine }
 }
 
 export const iconBtn =

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { DashCard } from '@/components/admin/dashboard'
 import type { Period } from '@/lib/overview/period'
 import type { StoreProfitRow } from '@controller/lib/overviews/profitability'
@@ -9,26 +10,27 @@ const td = 'py-2 pl-3 text-right text-sm tabular-nums text-foreground'
 
 /** Every store billed or costing something this period: income, direct spend by kind, profit and margin. */
 export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; period: Period }) {
+  const t = useTranslations('controller.console')
   return (
-    <DashCard title="Profit by store" hint="direct spend plus a share of overhead by income; open a store for its breakdown">
+    <DashCard title={t('profitability.cards.profitByStore')} hint={t('profitability.stores.hint')}>
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-muted">No store was billed or cost anything in this period.</p>
+        <p className="py-8 text-center text-xs text-foreground-muted">{t('profitability.stores.empty')}</p>
       ) : (
         <div className="-mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[920px]">
             <thead>
               <tr>
-                <th className={`${th} text-left`}>Store</th>
-                <th className={`${th} text-right`}>Income</th>
-                <th className={`${th} text-right`}>AI</th>
-                <th className={`${th} text-right`}>Servers</th>
-                <th className={`${th} text-right`}>Messaging</th>
-                <th className={`${th} text-right`}>Domains</th>
-                <th className={`${th} text-right`}>Fees</th>
-                <th className={`${th} text-right`}>Overhead</th>
-                <th className={`${th} text-right`}>Spend</th>
-                <th className={`${th} text-right`}>Profit</th>
-                <th className={`${th} text-right`}>Margin</th>
+                <th className={`${th} text-left`}>{t('profitability.stores.cols.store')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.income')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.ai')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.servers')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.messaging')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.domains')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.fees')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.overhead')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.spend')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.profit')}</th>
+                <th className={`${th} text-right`}>{t('profitability.stores.cols.margin')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -56,9 +58,7 @@ export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; peri
         </div>
       )}
       <p className="mt-3 text-[11px] text-foreground-muted">
-        Direct: AI by the store&apos;s calls (scaled to the provider&apos;s bill), servers from the AWS bill where it carries the store&apos;s tag (else
-        estimated), messages, domains and payment fees. Overhead: spend not tied to a store (Azure, shared AWS, the platform&apos;s own AI and
-        messages), shared by each store&apos;s share of income.
+        {t('profitability.stores.footnote')}
       </p>
     </DashCard>
   )

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
@@ -21,7 +22,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
     if (denied) return NextResponse.json({ error: denied }, { status: 403 })
     const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-    if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+    if (!plan.allowed) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+    }
 
     // Refuse before spending on the image when another admin holds the draft.
     const draftId = homepageDraftIdFrom(request)
@@ -29,12 +33,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const held = await lockedByOther(actorOf(admin), 'homepage', draftId)
     if (held) return held
     const { heroSlides } = await getEditableHomepage(draftId)
-    if (!heroSlides.some(s => s.id === id)) return NextResponse.json({ error: 'Slide not found' }, { status: 404 })
+    if (!heroSlides.some(s => s.id === id)) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.heroSlides.slideNotFound') }, { status: 404 })
+    }
 
     const body = await request.json().catch(() => ({}))
     const rawPrompt = typeof body?.prompt === 'string' ? body.prompt.trim() : ''
-    if (rawPrompt.length < 3)
-      return NextResponse.json({ error: 'Describe the scene you want (a few words at least).' }, { status: 400 })
+    if (rawPrompt.length < 3) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.heroSlides.describeScene') }, { status: 400 })
+    }
     const field = body?.field === 'image_url_mobile' ? 'image_url_mobile' : 'image_url'
 
     // Wide cinematic hero framing. Nudge the model toward a dark, product-hero look
@@ -45,10 +54,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     let blurhash: string | null | undefined
     try {
       const r = await generateImage({ feature: 'hero_image', prompt, width: 1536, height: 640, n: 1, ref: id, actor: admin.email ?? null })
-      if (!r.images[0]) return NextResponse.json({ error: 'Model returned no image' }, { status: 502 })
+      if (!r.images[0]) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.heroSlides.noImage') }, { status: 502 })
+      }
       ;({ url, blurhash } = r.images[0])
     } catch (err) {
-      return aiMediaErrorResponse(err, 'Image generation failed')
+      const t = await getTranslations('admin.core')
+      return aiMediaErrorResponse(err, t('api.heroSlides.generateFailed'))
     }
     const hashField = field === 'image_url_mobile' ? 'blurhash_mobile' : 'blurhash'
 
@@ -58,9 +71,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return !!slide
     }, homepageLockFrom(admin, request)).catch(homepageDraftOr)
     if (saved instanceof NextResponse) return saved
-    if (!saved) return NextResponse.json({ error: 'Slide not found' }, { status: 404 })
+    if (!saved) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.heroSlides.slideNotFound') }, { status: 404 })
+    }
     return NextResponse.json({ url, field, blurhash })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Image generation failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.heroSlides.generateFailed') }, { status: 500 })
   }
 }

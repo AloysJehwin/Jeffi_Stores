@@ -8,6 +8,8 @@ import type { PushChannel } from '@/lib/push/copy'
 import type { MessagingEmail } from '@/lib/messaging/broadcast-shared'
 import { sesConnections } from '@jeffi/mail-shell'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
+import type { Translate } from '@jeffi/i18n'
+import { mailFor } from '@/lib/email/recipient'
 
 const transporter = nodemailer.createTransport({
   host: 'email-smtp.us-east-1.amazonaws.com',
@@ -23,10 +25,11 @@ const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
 
 type TemplateData = Record<string, string>
 
-function baseLayout(title: string, body: string, baseUrl: string = BASE_URL, layoutKey?: string | null, preheader?: string) {
+function baseLayout(title: string, body: string, baseUrl: string = BASE_URL, layoutKey?: string | null, preheader?: string, lang?: string) {
   return getEmailLayout(layoutKey).render({
     title,
     preheader,
+    lang,
     bodyHtml: body,
     footerLines: [
       `&copy; ${new Date().getFullYear()} {store_name} &bull; <a href="${baseUrl}" style="color:#666;">{store_web}</a>`,
@@ -40,15 +43,19 @@ function ctaButton(text: string, url: string) {
 
 export { baseLayout, ctaButton }
 
+/** The recipient's language for the built-in words of the legacy templates (email.campaign). Left out: English. */
+export type CampaignWords = { t: Translate; lang: string }
+
 export function renderCampaignEmail(
   templateKey: string,
   data: TemplateData,
   recipientName?: string,
   baseUrl?: string,
   storeName?: string,
-  vars?: Record<string, string>
+  vars?: Record<string, string>,
+  words?: CampaignWords
 ): { subject: string; html: string; ampHtml?: string } {
-  const out = renderCampaignEmailRaw(templateKey, data, recipientName, baseUrl, storeName)
+  const out = renderCampaignEmailRaw(templateKey, data, recipientName, baseUrl, storeName, words)
   if (!vars) return out
   return {
     subject: renderTemplate(out.subject, vars),
@@ -63,15 +70,28 @@ function renderCampaignEmailRaw(
   data: TemplateData,
   recipientName?: string,
   baseUrl?: string,
-  storeName?: string
+  storeName?: string,
+  words?: CampaignWords
 ): { subject: string; html: string; ampHtml?: string } {
-  const greeting = recipientName ? `Hi ${recipientName},` : 'Hi there,'
+  // i18n-keys: email.campaign.*
+  const say = (key: string, english: string, values?: Record<string, string>) => (words ? words.t(key, values) : english)
+  const hello = (name?: string) => (name ? say('greeting', `Hi ${name},`, { name }) : say('greetingNoName', 'Hi there,'))
+  const attr = (text: string) => text.replace(/"/g, '&quot;')
+  const greeting = hello(recipientName)
   const url = baseUrl || BASE_URL
   const brand = storeName?.trim() || platformBrandName()
+  const page = (title: string, body: string) => baseLayout(title, body, url, undefined, undefined, words?.lang)
 
   switch (templateKey) {
     case 'review_request': {
-      const subject = data.subject || 'How was your order? Share your thoughts ⭐'
+      const subject = data.subject || say('reviewSubject', 'How was your order? Share your thoughts ⭐')
+      // Senders pass 'there' for a customer with no name.
+      const reviewHello = hello(data.firstName === 'there' ? '' : data.firstName)
+      const reviewTitle = say('reviewTitle', 'How did we do?')
+      const couponThanks = say('couponThanks', 'As a thank-you, use this code on your next order:')
+      const couponOff = data.discountPercent
+        ? say('couponOff', `${data.discountPercent}% off your next purchase`, { discount: `${data.discountPercent}%` })
+        : ''
       const items: Array<{
         name: string
         imageUrl: string | null
@@ -103,24 +123,30 @@ function renderCampaignEmailRaw(
 
       const couponBlock = data.couponCode
         ? `
-        <p style="margin:20px 0 8px;font-size:14px;color:#555;">As a thank-you, use this code on your next order:</p>
+        <p style="margin:20px 0 8px;font-size:14px;color:#555;">${couponThanks}</p>
         <p style="font-size:18px;font-weight:700;color:#e07b3f;letter-spacing:2px;">${data.couponCode}</p>
-        ${data.discountPercent ? `<p style="font-size:13px;color:#888;">${data.discountPercent}% off your next purchase</p>` : ''}`
+        ${data.discountPercent ? `<p style="font-size:13px;color:#888;">${couponOff}</p>` : ''}`
         : ''
 
-      const html = baseLayout(
+      const html = page(
         subject,
         `
-        <p style="font-size:16px;color:#333;margin:0 0 12px;">Hi ${data.firstName || 'there'},</p>
-        <h2 style="font-size:22px;color:#1a3a4a;margin:0 0 8px;">How did we do?</h2>
-        <p style="color:#555;line-height:1.6;margin:0 0 20px;">We hope you love your recent purchase! Tap a product below to review it.</p>
+        <p style="font-size:16px;color:#333;margin:0 0 12px;">${reviewHello}</p>
+        <h2 style="font-size:22px;color:#1a3a4a;margin:0 0 8px;">${reviewTitle}</h2>
+        <p style="color:#555;line-height:1.6;margin:0 0 20px;">${say('reviewTap', 'We hope you love your recent purchase! Tap a product below to review it.')}</p>
         <table cellpadding="0" cellspacing="0" width="100%">${fallbackLinks}</table>
         ${couponBlock}
-      `,
-        url
+      `
       )
 
       // AMP HTML: inline form per product (Gmail only)
+      const placeholder = attr(say('commentPlaceholder', 'Tell us what you think…'))
+      const submit = attr(say('submitReview', 'Submit Review'))
+      const thanks = say('reviewThanks', 'Thanks for your review!')
+      const reviewError = (href: string) => {
+        const link = (chunks: unknown) => `<a href="${href}">${chunks}</a>`
+        return words ? words.t.markup('reviewError', { link }) : `Something went wrong. ${link('Open in browser')}`
+      }
       const ampProductForms = items
         .map((item, idx) => {
           const token = item.starLinks[0]?.match(/token=([^&]+)/)?.[1] ?? ''
@@ -146,18 +172,18 @@ function renderCampaignEmailRaw(
                     <span option="5">★</span>
                   </amp-selector>
                 </div>
-                <textarea name="comment" placeholder="Tell us what you think…" rows="3"
+                <textarea name="comment" placeholder="${placeholder}" rows="3"
                   style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:13px;resize:none;box-sizing:border-box;"
                   required></textarea>
                 <div style="margin-top:8px;">
-                  <input type="submit" value="Submit Review"
+                  <input type="submit" value="${submit}"
                     style="background:#e07b3f;color:#fff;border:none;padding:10px 20px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
                 </div>
                 <div submit-success>
-                  <template type="amp-mustache"><p style="color:#22863a;font-size:14px;font-weight:600;margin:8px 0;">Thanks for your review!</p></template>
+                  <template type="amp-mustache"><p style="color:#22863a;font-size:14px;font-weight:600;margin:8px 0;">${thanks}</p></template>
                 </div>
                 <div submit-error>
-                  <template type="amp-mustache">Something went wrong. <a href="${item.reviewUrl || item.productUrl || ampBaseUrl + '/products'}">Open in browser</a></template>
+                  <template type="amp-mustache">${reviewError(item.reviewUrl || item.productUrl || ampBaseUrl + '/products')}</template>
                 </div>
               </form>
             </td>
@@ -168,13 +194,14 @@ function renderCampaignEmailRaw(
 
       const ampCoupon = data.couponCode
         ? `
-        <p style="margin:20px 0 8px;font-size:14px;color:#555;">As a thank-you, use this code on your next order:</p>
+        <p style="margin:20px 0 8px;font-size:14px;color:#555;">${couponThanks}</p>
         <p style="font-size:18px;font-weight:700;color:#e07b3f;letter-spacing:2px;">${data.couponCode}</p>
-        ${data.discountPercent ? `<p style="font-size:13px;color:#888;">${data.discountPercent}% off your next purchase</p>` : ''}`
+        ${data.discountPercent ? `<p style="font-size:13px;color:#888;">${couponOff}</p>` : ''}`
         : ''
 
+      const ampLang = words && words.lang !== 'en' ? ` lang="${words.lang}"` : ''
       const ampHtml = `<!doctype html>
-<html amp4email data-css-strict>
+<html amp4email data-css-strict${ampLang}>
 <head>
   <meta charset="utf-8">
   <script async src="https://cdn.ampproject.org/v0.js"></script>
@@ -197,9 +224,9 @@ function renderCampaignEmailRaw(
 <div class="wrap">
   <div class="header"><a href="${ampBaseUrl}">{store_name}</a></div>
   <div class="body">
-    <p style="font-size:16px;color:#333;margin:0 0 12px;">Hi ${data.firstName || 'there'},</p>
-    <h2 style="font-size:22px;color:#1a3a4a;margin:0 0 8px;">How did we do?</h2>
-    <p style="color:#555;line-height:1.6;margin:0 0 20px;">We hope you love your recent purchase! Leave a quick review right here.</p>
+    <p style="font-size:16px;color:#333;margin:0 0 12px;">${reviewHello}</p>
+    <h2 style="font-size:22px;color:#1a3a4a;margin:0 0 8px;">${reviewTitle}</h2>
+    <p style="color:#555;line-height:1.6;margin:0 0 20px;">${say('reviewHere', 'We hope you love your recent purchase! Leave a quick review right here.')}</p>
     ${ampProductForms}
     ${ampCoupon}
   </div>
@@ -212,76 +239,77 @@ function renderCampaignEmailRaw(
     }
 
     case 'review_form_share': {
-      const subject = data.subject || `Share your experience — get ${data.couponCode ? data.couponCode : 'a reward'}!`
-      const html = baseLayout(
+      const subject =
+        data.subject ||
+        (data.couponCode
+          ? say('formSubjectCode', `Share your experience — get ${data.couponCode}!`, { code: data.couponCode })
+          : say('formSubjectReward', 'Share your experience — get a reward!'))
+      const formLink = `<a href="${data.formUrl}" style="color:#e07b3f;">${data.formUrl}</a>`
+      const html = page(
         subject,
         `
         <p style="font-size:16px;color:#333;margin:0 0 12px;">${greeting}</p>
-        <h2 style="font-size:22px;color:#1a3a4a;margin:0 0 16px;">${data.formTitle || 'Leave Us a Google Review'}</h2>
+        <h2 style="font-size:22px;color:#1a3a4a;margin:0 0 16px;">${data.formTitle || say('formTitle', 'Leave Us a Google Review')}</h2>
         <p style="color:#555;line-height:1.6;margin:0 0 20px;">
-          We'd love to hear what you think! Leave us a Google review and we'll send you a special discount as a thank-you.
+          ${say('formBody', "We'd love to hear what you think! Leave us a Google review and we'll send you a special discount as a thank-you.")}
         </p>
-        ${ctaButton('Leave a Review & Claim Reward', data.formUrl || url)}
-        <p style="color:#999;font-size:13px;margin:20px 0 0;">Or paste this link: <a href="${data.formUrl}" style="color:#e07b3f;">${data.formUrl}</a></p>
-      `,
-        url
+        ${ctaButton(say('formCta', 'Leave a Review & Claim Reward'), data.formUrl || url)}
+        <p style="color:#999;font-size:13px;margin:20px 0 0;">${say('formPaste', `Or paste this link: ${formLink}`, { link: formLink })}</p>
+      `
       )
       return { subject, html }
     }
 
     case 'promotion': {
-      const subject = data.subject || data.headline || 'Special offer just for you'
-      const html = baseLayout(
+      const subject = data.subject || data.headline || say('promoSubject', 'Special offer just for you')
+      const html = page(
         subject,
         `
         <p style="font-size:16px;color:#333;margin:0 0 12px;">${greeting}</p>
         <h2 style="font-size:24px;color:#1a3a4a;margin:0 0 16px;">${data.headline}</h2>
         <p style="color:#555;line-height:1.6;margin:0 0 20px;">${(data.body || '').replace(/\n/g, '<br>')}</p>
-        ${data.ctaUrl ? ctaButton(data.ctaText || 'Shop Now', data.ctaUrl) : ''}
-      `,
-        url
+        ${data.ctaUrl ? ctaButton(data.ctaText || say('shopNow', 'Shop Now'), data.ctaUrl) : ''}
+      `
       )
       return { subject, html }
     }
 
     case 'event': {
-      const subject = data.subject || `You're invited: ${data.eventName}`
-      const html = baseLayout(
+      const subject = data.subject || say('eventSubject', `You're invited: ${data.eventName}`, { event: String(data.eventName) })
+      const html = page(
         subject,
         `
         <p style="font-size:16px;color:#333;margin:0 0 12px;">${greeting}</p>
         <h2 style="font-size:24px;color:#1a3a4a;margin:0 0 8px;">${data.eventName}</h2>
         ${data.eventDate ? `<p style="color:#e07b3f;font-weight:600;margin:0 0 16px;">${data.eventDate}</p>` : ''}
         <p style="color:#555;line-height:1.6;margin:0 0 20px;">${(data.eventDetails || '').replace(/\n/g, '<br>')}</p>
-        ${data.ctaUrl ? ctaButton('Learn More', data.ctaUrl) : ''}
-      `,
-        url
+        ${data.ctaUrl ? ctaButton(say('learnMore', 'Learn More'), data.ctaUrl) : ''}
+      `
       )
       return { subject, html }
     }
 
     case 'announcement': {
-      const subject = data.subject || data.headline || `An update from ${brand}`
-      const html = baseLayout(
+      const subject = data.subject || data.headline || say('announcementSubject', `An update from ${brand}`, { store: brand })
+      const html = page(
         subject,
         `
         <p style="font-size:16px;color:#333;margin:0 0 12px;">${greeting}</p>
         <h2 style="font-size:24px;color:#1a3a4a;margin:0 0 16px;">${data.headline}</h2>
         <p style="color:#555;line-height:1.6;margin:0 0 20px;">${(data.body || '').replace(/\n/g, '<br>')}</p>
-        ${ctaButton('Visit Our Store', url)}
-      `,
-        url
+        ${ctaButton(say('visitStore', 'Visit Our Store'), url)}
+      `
       )
       return { subject, html }
     }
 
     case 'custom': {
-      const subject = data.subject || `Message from ${brand}`
+      const subject = data.subject || say('customSubject', `Message from ${brand}`, { store: brand })
       const body = data.htmlBody || ''
       const isFullDoc = /<html[\s>]/i.test(body) || /<!DOCTYPE/i.test(body)
       const html = isFullDoc
         ? body
-        : baseLayout(subject, `<p style="font-size:16px;color:#333;margin:0 0 12px;">${greeting}</p>${body}`, url)
+        : page(subject, `<p style="font-size:16px;color:#333;margin:0 0 12px;">${greeting}</p>${body}`)
       return { subject, html }
     }
 
@@ -298,6 +326,7 @@ export interface Recipient {
   first_name: string | null
   last_name?: string | null
   unsubscribe_token?: string | null
+  preferred_locale?: string | null
 }
 
 export type MessagingChannels = {
@@ -324,8 +353,8 @@ export const isAppAudience = (audienceType: string) => audienceType === 'app_use
 // audience leaves out customers opted out of marketing (an email unsubscribe link, or the app's
 // notification settings) — see countAppOptOuts for the composer's hint.
 export async function resolveAudience(audienceType: string, audienceFilter: Record<string, unknown>): Promise<Recipient[]> {
-  const base = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token FROM users u`
-  const base_cp = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token FROM users u LEFT JOIN customer_profiles cp ON cp.user_id = u.id`
+  const base = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token, u.preferred_locale FROM users u`
+  const base_cp = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token, u.preferred_locale FROM users u LEFT JOIN customer_profiles cp ON cp.user_id = u.id`
   const where = `WHERE u.is_active = true AND u.is_guest = false AND u.marketing_opt_out = false`
 
   if (isAppAudience(audienceType)) {
@@ -347,7 +376,7 @@ export async function resolveAudience(audienceType: string, audienceFilter: Reco
   if (audienceType === 'specific_user') {
     const userId = audienceFilter.userId as string
     return queryMany<Recipient>(
-      `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token FROM users u WHERE u.id = $1 AND u.marketing_opt_out = false`,
+      `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token, u.preferred_locale FROM users u WHERE u.id = $1 AND u.marketing_opt_out = false`,
       [userId]
     )
   }
@@ -376,7 +405,7 @@ export async function resolveAudience(audienceType: string, audienceFilter: Reco
     }
     const cond = segConditions[seg]
     if (cond) {
-      const from = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token FROM users u LEFT JOIN (SELECT user_id, COUNT(*) AS order_count, SUM(total_amount) AS lifetime_value, MAX(created_at) AS last_order_at, COUNT(*) FILTER (WHERE payment_status='paid') AS paid_orders FROM orders WHERE ${buyerContactSql('orders')} GROUP BY user_id) o ON o.user_id=u.id LEFT JOIN customer_profiles cp ON cp.user_id=u.id`
+      const from = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token, u.preferred_locale FROM users u LEFT JOIN (SELECT user_id, COUNT(*) AS order_count, SUM(total_amount) AS lifetime_value, MAX(created_at) AS last_order_at, COUNT(*) FILTER (WHERE payment_status='paid') AS paid_orders FROM orders WHERE ${buyerContactSql('orders')} GROUP BY user_id) o ON o.user_id=u.id LEFT JOIN customer_profiles cp ON cp.user_id=u.id`
       return queryMany<Recipient>(`${from} ${where} AND ${cond}`)
     }
   }
@@ -488,21 +517,25 @@ export async function sendCampaign(
   await eachLimited(emailable, concurrency, async recipient => {
     try {
       let templateData: Record<string, string> = { ...campaign.template_data, subject: campaign.subject }
+      const m = await mailFor('email.campaign', {
+        kind: 'customer', userId: recipient.user_id, email: recipient.email, preferred: recipient.preferred_locale ?? null,
+      })
 
       if (sourceCoupon) {
         await query(
           `INSERT INTO coupon_eligible_users (coupon_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
           [sourceCoupon.id, recipient.user_id]
         )
-        const valLabel =
+        const discount =
           sourceCoupon.discount_type === 'percentage'
-            ? `${sourceCoupon.discount_value}% off`
-            : `₹${sourceCoupon.discount_value} off`
+            ? `${sourceCoupon.discount_value}%`
+            : `₹${sourceCoupon.discount_value}`
+        const couponLine = m.t.markup('couponLine', { code: sourceCoupon.code, discount, strong: chunks => `<strong>${chunks}</strong>` })
         templateData = {
           ...templateData,
           body: [
             templateData.body,
-            `\nUse coupon code <strong>${sourceCoupon.code}</strong> for ${valLabel} on your next order.`,
+            `\n${couponLine}`,
           ]
             .filter(Boolean)
             .join('\n'),
@@ -518,7 +551,8 @@ export async function sendCampaign(
         recipient.first_name || undefined,
         baseUrl,
         vars.store_name,
-        vars
+        vars,
+        { t: m.t, lang: m.locale }
       )
       await sendAuditedMail({
         from: fromAddr,
@@ -530,6 +564,7 @@ export async function sendCampaign(
         entityType: 'email_campaigns',
         entityId: campaignId,
         userId: recipient.user_id,
+        locale: m.locale,
       })
       await query(`INSERT INTO email_campaign_logs (campaign_id, email, status) VALUES ($1, $2, 'sent')`, [
         campaignId,
@@ -565,10 +600,10 @@ async function whatsappChannelOn(): Promise<boolean> {
   }
 }
 
-async function logSend(campaignId: string, channel: string, to: string, ok: boolean, error?: string) {
+async function logSend(campaignId: string, channel: string, to: string, ok: boolean, error?: string, locale?: string | null) {
   await query(
-    `INSERT INTO email_campaign_logs (campaign_id, email, channel, to_address, status, error) VALUES ($1, $2, $3, $4, $5, $6)`,
-    [campaignId, channel === 'email' ? to : null, channel, to, ok ? 'sent' : 'failed', error ?? null]
+    `INSERT INTO email_campaign_logs (campaign_id, email, channel, to_address, status, error, locale) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [campaignId, channel === 'email' ? to : null, channel, to, ok ? 'sent' : 'failed', error ?? null, locale ?? null]
   )
 }
 
@@ -596,6 +631,8 @@ async function sendLibraryMessaging(
   const { renderCampaignTemplate } = await import('@/lib/shared/automation-emails')
   const { sendCampaignSMS } = await import('@/lib/shared/sms')
   const { sendByTemplate } = await import('@/lib/shared/send-by-template')
+  const { smsTemplate } = await import('@/lib/messaging/sms-template')
+  const { recipientLocale } = await import('@/lib/messaging/recipient-locale')
   const { fillActionSlots, plainSlug } = await import('@/lib/messaging/action-slots')
   const { renderBroadcastEmail, loadAttachments } = await import('@/lib/messaging/broadcast-email')
   const { broadcastScenario, isCustomEmail } = await import('@/lib/messaging/broadcast-shared')
@@ -638,12 +675,14 @@ async function sendLibraryMessaging(
       try {
         if (emailProblem) throw new Error(emailProblem)
         const unsubscribeUrl = r.unsubscribe_token ? buildUnsubscribeUrl(r.unsubscribe_token, 'messaging', apiBase) : null
+        const m = await mailFor('email.marketing', { kind: 'customer', userId: r.user_id, email: r.email, preferred: r.preferred_locale ?? null })
         const { subject, html } = renderBroadcastEmail({
           email, template: emailT, scenario: scenario(email.vars), registered, baseUrl: ctx.baseUrl, fallbackSubject, unsubscribeUrl,
+          words: { t: m.t, lang: m.locale },
         })
         await sendAuditedMail({
           from: ctx.fromAddr, to: r.email, subject, html, kind: 'campaign', templateName: emailT?.slug ?? 'messaging/custom',
-          entityType: 'email_campaigns', entityId: campaignId, userId: r.user_id,
+          entityType: 'email_campaigns', entityId: campaignId, userId: r.user_id, locale: m.locale,
           ...(email.reply_to ? { replyTo: email.reply_to } : {}),
           ...(attachments.length ? { attachments } : {}),
           ...(unsubscribeUrl ? { headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
@@ -656,9 +695,10 @@ async function sendLibraryMessaging(
     }
 
     if (channels.sms && r.phone && !(await alreadySent(campaignId, 'sms', r.phone))) {
-      const body = smsT ? renderCampaignTemplate(smsT.body, scenario(channels.sms.vars), registered, false) : ''
-      const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id }))
-      await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found')
+      const sms = smsT ? await smsTemplate(channels.sms.slug, await recipientLocale({ userId: r.user_id })) : null
+      const body = sms?.template ? renderCampaignTemplate(sms.template.body, scenario(channels.sms.vars), registered, false) : ''
+      const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id, locale: sms?.locale }))
+      await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found', sms?.locale)
       tally(ok)
     }
 
@@ -672,9 +712,9 @@ async function sendLibraryMessaging(
         )
         const extra = await fillActionSlots(waT!, { imageUrl: channels.whatsapp.media_url ?? null, linkUrl: channels.whatsapp.button_url ?? null })
         Object.assign(variables, extra ?? {})
-        const res = await sendByTemplate({ channel: 'whatsapp', slug: extra ? waT!.slug : plainSlug(waT!.slug), to: r.phone, variables, reference: `messaging:${campaignId}` })
+        const res = await sendByTemplate({ channel: 'whatsapp', slug: extra ? waT!.slug : plainSlug(waT!.slug), to: r.phone, recipientId: r.user_id, variables, reference: `messaging:${campaignId}` })
         const ok = res.status !== 'failed' && res.status !== 'skipped'
-        await logSend(campaignId, 'whatsapp', r.phone, ok, ok ? undefined : res.error || res.status); tally(ok)
+        await logSend(campaignId, 'whatsapp', r.phone, ok, ok ? undefined : res.error || res.status, res.locale); tally(ok)
       }
     }
   }

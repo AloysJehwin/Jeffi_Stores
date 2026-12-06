@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Star, MessageSquare, FileText, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -39,25 +40,11 @@ interface CustomField {
 
 type TemplateType = 'google_review' | 'product_feedback' | 'testimonial'
 
-const TEMPLATES: { value: TemplateType; label: string; Icon: LucideIcon; description: string }[] = [
-  {
-    value: 'google_review',
-    label: 'Google Review',
-    Icon: Star,
-    description: 'Send customers to Google, then collect their screenshot',
-  },
-  {
-    value: 'product_feedback',
-    label: 'Product Feedback',
-    Icon: MessageSquare,
-    description: 'Collect ratings and written feedback on a purchase',
-  },
-  {
-    value: 'testimonial',
-    label: 'Testimonial',
-    Icon: FileText,
-    description: 'Gather a written testimonial with optional photo',
-  },
+// label is English for the AI prompts; the page shows reviewForms.templates.*
+const TEMPLATES: { value: TemplateType; label: string; Icon: LucideIcon }[] = [
+  { value: 'google_review', label: 'Google Review', Icon: Star },
+  { value: 'product_feedback', label: 'Product Feedback', Icon: MessageSquare },
+  { value: 'testimonial', label: 'Testimonial', Icon: FileText },
 ]
 
 interface ReviewFormFormProps {
@@ -87,12 +74,7 @@ interface ReviewFormFormProps {
   }
 }
 
-const FIELD_TYPES = [
-  { value: 'text', label: 'Short text' },
-  { value: 'textarea', label: 'Long text' },
-  { value: 'image', label: 'Image upload' },
-  { value: 'rating', label: 'Star rating' },
-]
+const FIELD_TYPES = ['text', 'textarea', 'image', 'rating'] as const
 
 const inputClass = fieldInputCls
 const labelClass = 'block text-xs font-medium text-foreground-secondary mb-1.5'
@@ -114,6 +96,9 @@ export default function ReviewFormForm({
   draftId,
   defaultValues: d = {},
 }: ReviewFormFormProps) {
+  const t = useTranslations('admin.customers')
+  // i18n-keys: admin.customers.reviewForms.form.fieldTypes.*
+  const fieldTypes = FIELD_TYPES.map(value => ({ value, label: t(`reviewForms.form.fieldTypes.${value}`) }))
   const router = useRouter()
   const [templateType, setTemplateType] = useState<TemplateType>(d.template_type || 'google_review')
   const [title, setTitle] = useState(d.title || '')
@@ -196,7 +181,7 @@ export default function ReviewFormForm({
   }, [title, slug, templateType, googleUrl, couponId, description, isActive, customFields])
 
   const couponOptions = [
-    { value: '', label: '— No coupon —' },
+    { value: '', label: t('reviewForms.form.noCoupon') },
     ...coupons.map(c => ({
       value: c.id,
       label: c.code + (c.description ? ` — ${c.description}` : ''),
@@ -247,7 +232,7 @@ export default function ReviewFormForm({
         if (!res.ok) {
           if (res.status === 423) lock.markLocked()
           const dd = await res.json()
-          showToast(dd.error || 'Failed to save', 'error')
+          showToast(dd.error || t('reviewForms.form.failedSave'), 'error')
           return
         }
         if (!publish && resnapshotAction) await resnapshotAction()
@@ -284,7 +269,7 @@ export default function ReviewFormForm({
               setConflicts(d.conflicts ?? [])
               return
             }
-            showToast(d.error || 'Failed to publish', 'error')
+            showToast(d.error || t('reviewForms.form.failedPublish'), 'error')
             return
           }
           await afterPublish()
@@ -299,7 +284,7 @@ export default function ReviewFormForm({
         if (!res.ok) {
           if (res.status === 423) lock.markLocked()
           const d = await res.json()
-          showToast(d.error || 'Failed to save draft', 'error')
+          showToast(d.error || t('reviewForms.form.failedSaveDraft'), 'error')
           return
         }
         if (resnapshotAction) await resnapshotAction()
@@ -320,7 +305,7 @@ export default function ReviewFormForm({
       if (!res.ok) {
         if (res.status === 423) lock.markLocked()
         const data = await res.json()
-        showToast(data.error || 'Failed to save form', 'error')
+        showToast(data.error || t('reviewForms.form.failedSaveForm'), 'error')
         return
       }
 
@@ -421,35 +406,36 @@ export default function ReviewFormForm({
         </div>
         <div className="space-y-5">
           <div>
-            <label className={labelClass}>Template *</label>
+            <label className={labelClass}>{t('reviewForms.form.templateRequired')}</label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {TEMPLATES.map(t => (
+              {/* i18n-keys: admin.customers.reviewForms.templates.* */}
+              {TEMPLATES.map(tpl => (
                 <button
-                  key={t.value}
+                  key={tpl.value}
                   type="button"
-                  onClick={() => setTemplateType(t.value)}
+                  onClick={() => setTemplateType(tpl.value)}
                   className={`flex flex-col gap-1.5 p-3 rounded-xl border-2 text-left transition-colors ${
-                    templateType === t.value
+                    templateType === tpl.value
                       ? 'border-accent-500 bg-accent-500/5'
                       : 'border-border-default hover:border-accent-500/50'
                   }`}
                 >
                   <span className="text-xl">
-                    <t.Icon className="w-5 h-5" />
+                    <tpl.Icon className="w-5 h-5" />
                   </span>
                   <span
-                    className={`text-sm font-semibold ${templateType === t.value ? 'text-accent-500' : 'text-foreground'}`}
+                    className={`text-sm font-semibold ${templateType === tpl.value ? 'text-accent-500' : 'text-foreground'}`}
                   >
-                    {t.label}
+                    {t(`reviewForms.templates.${tpl.value}.label`)}
                   </span>
-                  <span className="text-xs text-foreground-muted leading-snug">{t.description}</span>
+                  <span className="text-xs text-foreground-muted leading-snug">{t(`reviewForms.templates.${tpl.value}.description`)}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className={labelClass}>Form Title *</label>
+            <label className={labelClass}>{t('reviewForms.form.titleRequired')}</label>
             <AIEnrichButton
               fieldLabel="Review form title"
               value={title}
@@ -457,21 +443,21 @@ export default function ReviewFormForm({
               scope="review_forms:write"
               maxLength={255}
               write
-              context={`Heading of a public ${TEMPLATES.find(t => t.value === templateType)?.label ?? 'review'} form customers fill in.`}
+              context={`Heading of a public ${TEMPLATES.find(tpl => tpl.value === templateType)?.label ?? 'review'} form customers fill in.`}
             >
               <input
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 required
                 className={`${inputClass} pr-8`}
-                placeholder="e.g. Leave Us a Google Review"
+                placeholder={t('reviewForms.form.titlePlaceholder')}
               />
             </AIEnrichButton>
           </div>
 
           <div>
             <label className={labelClass}>
-              Slug *{' '}
+              {t('reviewForms.form.slugRequired')}{' '}
               <span className="text-foreground-muted font-normal">
                 — {formsHost}/<strong>{slug || 'this-slug'}</strong>
               </span>
@@ -481,42 +467,42 @@ export default function ReviewFormForm({
               onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
               required
               className={`${inputClass} font-mono`}
-              placeholder="e.g. google-review"
+              placeholder={t('reviewForms.form.slugPlaceholder')}
             />
           </div>
 
           {templateType === 'google_review' && (
             <div>
-              <label className={labelClass}>Google Review URL *</label>
+              <label className={labelClass}>{t('reviewForms.form.googleUrlRequired')}</label>
               <input
                 value={googleUrl}
                 onChange={e => setGoogleUrl(e.target.value)}
                 type="url"
                 required
                 className={inputClass}
+                // i18n-ignore
                 placeholder="https://g.page/r/..."
               />
               <p className="mt-1 text-xs text-foreground-muted">
-                Customers are sent here first before submitting their screenshot
+                {t('reviewForms.form.googleUrlHint')}
               </p>
             </div>
           )}
 
           <div>
-            <label className={labelClass}>Reward Coupon</label>
+            <label className={labelClass}>{t('reviewForms.form.rewardCoupon')}</label>
             <AdminSelect options={couponOptions} value={couponId} onChange={setCouponId} />
             {coupons.length === 0 && (
               <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                No active coupons found.{' '}
-                <Link href={ap('/admin/coupons/add')} className="underline">
-                  Create one first.
-                </Link>
+                {t.rich('reviewForms.form.noCoupons', {
+                  link: chunks => <Link href={ap('/admin/coupons/add')} className="underline">{chunks}</Link>,
+                })}
               </p>
             )}
           </div>
 
           <div>
-            <label className={labelClass}>Description</label>
+            <label className={labelClass}>{t('reviewForms.form.description')}</label>
             <AIEnrichButton
               fieldLabel="Review form description"
               value={description}
@@ -524,37 +510,37 @@ export default function ReviewFormForm({
               scope="review_forms:write"
               multiline
               write
-              context={`Intro shown under the title "${title}" on a public ${TEMPLATES.find(t => t.value === templateType)?.label ?? 'review'} form; one or two sentences.`}
+              context={`Intro shown under the title "${title}" on a public ${TEMPLATES.find(tpl => tpl.value === templateType)?.label ?? 'review'} form; one or two sentences.`}
             >
               <textarea
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 rows={2}
                 className={`${inputClass} pr-8`}
-                placeholder="Optional — shown to customer on the form page"
+                placeholder={t('reviewForms.form.descriptionPlaceholder')}
               />
             </AIEnrichButton>
           </div>
 
           <div className="flex items-center gap-2">
-            <Toggle id="is_active" checked={isActive} onChange={setIsActive} label="Active (form accepts submissions)" />
+            <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={t('reviewForms.form.activeToggle')} />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <p className={labelClass.replace(' mb-1.5', '')}>Custom Fields</p>
+              <p className={labelClass.replace(' mb-1.5', '')}>{t('reviewForms.form.customFields')}</p>
               <button
                 type="button"
                 onClick={addField}
                 className="text-xs text-accent-500 hover:text-accent-600 font-medium"
               >
-                + Add Field
+                {t('reviewForms.form.addField')}
               </button>
             </div>
 
             {customFields.length === 0 && (
               <p className="text-xs text-foreground-muted py-3 text-center border border-dashed border-border-default rounded-lg">
-                No custom fields yet — click &quot;Add Field&quot; to add one
+                {t('reviewForms.form.noFields')}
               </p>
             )}
 
@@ -569,7 +555,7 @@ export default function ReviewFormForm({
                     <input
                       value={field.label}
                       onChange={e => updateField(field.id, { label: e.target.value })}
-                      placeholder="Field label"
+                      placeholder={t('reviewForms.form.fieldLabel')}
                       className={`${fieldInputCls} flex-1 basis-0 min-w-0`}
                     />
                     <AdminSelect
@@ -577,21 +563,21 @@ export default function ReviewFormForm({
                       className="flex-1 basis-0 min-w-0"
                       value={field.type}
                       onChange={v => updateField(field.id, { type: v as CustomField['type'] })}
-                      options={FIELD_TYPES}
+                      options={fieldTypes}
                     />
                   </div>
                   <div className="flex items-center gap-2 mt-1.5 shrink-0">
                     <Toggle
                       checked={field.required}
                       onChange={v => updateField(field.id, { required: v })}
-                      label="Req"
+                      label={t('reviewForms.form.required')}
                       size="sm"
                     />
                     <button
                       type="button"
                       onClick={() => removeField(field.id)}
                       className="control-sm control-icon text-red-500 hover:bg-red-500/10"
-                      aria-label="Remove field"
+                      aria-label={t('reviewForms.form.removeField')}
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -603,7 +589,7 @@ export default function ReviewFormForm({
         </div>
 
         <div className="sticky top-6 admin-sticky-pane" style={stickyAboveFooter}>
-          <p className="text-xs font-medium text-foreground-muted uppercase tracking-wide mb-2">Live Preview</p>
+          <p className="text-xs font-medium text-foreground-muted uppercase tracking-wide mb-2">{t('reviewForms.form.livePreview')}</p>
           <FormsPreview
             title={title}
             description={description}
@@ -611,6 +597,8 @@ export default function ReviewFormForm({
             googleReviewUrl={googleUrl}
             couponId={couponId}
             customFields={customFields}
+            titleFallback={t('reviewForms.form.preview.title')}
+            unnamedFieldLabel={t('reviewForms.form.preview.unnamedField')}
           />
         </div>
       </LockedFieldset>
@@ -619,7 +607,7 @@ export default function ReviewFormForm({
       <FormFooter
         lock={lock}
         autosave={isDraft && autoSaveStatus !== 'idle' ? <AutosaveStatusPill status={autoSaveStatus} /> : null}
-        draftBadge={isDraft || isCreateDraft ? <Badge tone="amber">Draft pending</Badge> : null}
+        draftBadge={isDraft || isCreateDraft ? <Badge tone="amber">{t('reviewForms.form.draftPending')}</Badge> : null}
         discard={isDraft && discardAction ? handleDiscard : undefined}
         cancel={edit.sessionId ? handleCancel : undefined}
         cancelHref={
@@ -637,7 +625,7 @@ export default function ReviewFormForm({
                 disabled={submitting}
                 className="control-md border border-border-secondary bg-surface font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50"
               >
-                {submitting ? 'Saving…' : 'Save as Draft'}
+                {submitting ? t('reviewForms.form.saving') : t('reviewForms.form.saveDraft')}
               </button>
               <button
                 type="submit"
@@ -645,7 +633,7 @@ export default function ReviewFormForm({
                 disabled={submitting}
                 className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
               >
-                {submitting ? 'Publishing…' : 'Update & Publish'}
+                {submitting ? t('reviewForms.form.publishing') : t('reviewForms.form.updatePublish')}
               </button>
             </>
           ) : (
@@ -654,7 +642,7 @@ export default function ReviewFormForm({
               disabled={submitting}
               className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
             >
-              {submitting ? 'Saving…' : submitLabel || 'Save Changes'}
+              {submitting ? t('reviewForms.form.saving') : submitLabel || t('reviewForms.form.saveChanges')}
             </button>
           )}
         </RequireWrite>

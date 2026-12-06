@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import AccountSearch from '@/components/visitor/AccountSearch'
@@ -83,30 +85,17 @@ function getStatusColor(status: string) {
   }
 }
 
-function getStatusLabel(status: string) {
-  switch (status) {
-    case 'cancel_requested':
-      return 'Cancellation Requested'
-    case 'cancel_rejected':
-      return 'Cancellation Rejected'
-    case 'out_for_delivery':
-      return 'Out for Delivery'
-    case 'granted':
-      return 'Access granted'
-    case 'return_requested':
-      return 'Return Requested'
-    case 'return_approved':
-      return 'Return Approved'
-    case 'return_received':
-      return 'Return Received'
-    case 'return_rejected':
-      return 'Return Rejected'
-    default:
-      return status.charAt(0).toUpperCase() + status.slice(1)
-  }
-}
+const KNOWN_STATUSES = [
+  'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancelled', 'cancel_requested',
+  'cancel_rejected', 'return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned',
+]
 
 export default function OrdersPage() {
+  const t = useTranslations('business')
+  const locale = useLocale()
+  // i18n-keys: business.order.status.*
+  const getStatusLabel = (status: string) =>
+    KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
   const { user, isLoading } = useAuth()
   const router = useRouter()
   const confirm = useConfirm()
@@ -123,7 +112,7 @@ export default function OrdersPage() {
         headers: { 'X-Auth-Portal': 'business' },
         signal,
       })
-      if (!res.ok) throw new Error('Could not load orders')
+      if (!res.ok) throw new Error(t('orders.list.loadFailed'))
       const data = await res.json()
       return { rows: (data.orders || []) as Order[], total: Number(data.total ?? 0) }
     },
@@ -142,7 +131,7 @@ export default function OrdersPage() {
       o.order_items.forEach(i => set.add(i.product_name))
     })
     return Array.from(set)
-  }, [orders])
+  }, [orders, t])
 
   const filteredOrders = useMemo(() => {
     if (!searchQuery.trim()) return orders
@@ -153,7 +142,7 @@ export default function OrdersPage() {
         getStatusLabel(o.status).toLowerCase().includes(q) ||
         o.order_items.some(i => i.product_name.toLowerCase().includes(q))
     )
-  }, [orders, searchQuery])
+  }, [orders, searchQuery, t])
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -163,10 +152,10 @@ export default function OrdersPage() {
 
   const handleCancelOrder = async (orderId: string) => {
     const ok = await confirm({
-      title: 'Request cancellation?',
-      message: 'Request cancellation for this order? This action cannot be undone.',
-      confirmLabel: 'Request Cancellation',
-      cancelLabel: 'Keep Order',
+      title: t('orders.list.confirmTitle'),
+      message: t('orders.list.confirmMessage'),
+      confirmLabel: t('order.requestCancellation'),
+      cancelLabel: t('order.keepOrder'),
       variant: 'danger',
     })
     if (!ok) return
@@ -196,7 +185,7 @@ export default function OrdersPage() {
         {orders.length > 0 && (
           <div className="mb-4 hidden sm:block max-w-xs">
             <AccountSearch
-              placeholder="Search orders…"
+              placeholder={t('orders.list.searchPlaceholder')}
               suggestions={suggestions}
               value={searchQuery}
               onChange={setSearchQuery}
@@ -220,13 +209,13 @@ export default function OrdersPage() {
                   d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
                 />
               </svg>
-              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">No orders yet</h3>
-              <p className="text-foreground-secondary mb-6">You haven&apos;t placed any orders yet.</p>
+              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{t('orders.list.emptyTitle')}</h3>
+              <p className="text-foreground-secondary mb-6">{t('orders.list.emptyBody')}</p>
               <Link
                 href={bp('/business/products')}
                 className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
-                Start Shopping
+                {t('orders.list.startShopping')}
               </Link>
             </div>
           ) : loading ? (
@@ -239,7 +228,7 @@ export default function OrdersPage() {
                   firstItem?.products?.product_images?.find(img => img.is_primary) ||
                   firstItem?.products?.product_images?.[0]
                 const extraItems = order.order_items.length - 1
-                const orderDate = new Date(order.created_at).toLocaleDateString('en-IN', {
+                const orderDate = formatDate(order.created_at, locale, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -303,13 +292,15 @@ export default function OrdersPage() {
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-foreground truncate">{firstItem.product_name}</p>
                               <p className="text-xs text-foreground-secondary mt-0.5">
-                                Qty:{' '}
-                                {firstItem.buy_mode === 'weight' || firstItem.buy_mode === 'length'
-                                  ? `${Number(firstItem.quantity).toFixed(3)} ${firstItem.buy_unit ?? ''}`
-                                  : Math.round(Number(firstItem.quantity))}
+                                {t('orders.list.qty', {
+                                  value:
+                                    firstItem.buy_mode === 'weight' || firstItem.buy_mode === 'length'
+                                      ? `${Number(firstItem.quantity).toFixed(3)} ${firstItem.buy_unit ?? ''}`
+                                      : Math.round(Number(firstItem.quantity)),
+                                })}
                                 {extraItems > 0 && (
                                   <span className="ml-1.5 text-foreground-muted">
-                                    +{extraItems} more item{extraItems > 1 ? 's' : ''}
+                                    {t('orders.list.moreItems', { count: extraItems })}
                                   </span>
                                 )}
                               </p>
@@ -321,7 +312,7 @@ export default function OrdersPage() {
                             href={bp(`/business/account/orders/${order.id}`)}
                             className="inline-flex items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
-                            View Details
+                            {t('orders.list.viewDetails')}
                             <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
@@ -333,7 +324,7 @@ export default function OrdersPage() {
                               disabled={cancellingOrderId === order.id}
                               className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
                             >
-                              {cancellingOrderId === order.id ? 'Submitting…' : 'Request Cancellation'}
+                              {cancellingOrderId === order.id ? t('order.submitting') : t('order.requestCancellation')}
                             </button>
                           )}
                         </div>
@@ -346,7 +337,7 @@ export default function OrdersPage() {
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div className="flex flex-wrap items-center gap-6">
                             <div>
-                              <p className="text-xs text-foreground-muted mb-1">Order Number</p>
+                              <p className="text-xs text-foreground-muted mb-1">{t('orders.list.orderNumber')}</p>
                               <Link
                                 href={bp(`/business/account/orders/${order.id}`)}
                                 className="font-mono text-sm font-medium text-foreground hover:text-accent-500 hover:underline transition-colors"
@@ -355,11 +346,11 @@ export default function OrdersPage() {
                               </Link>
                             </div>
                             <div>
-                              <p className="text-xs text-foreground-muted mb-1">Order Date</p>
+                              <p className="text-xs text-foreground-muted mb-1">{t('orders.list.orderDate')}</p>
                               <p className="text-sm text-foreground">{orderDate}</p>
                             </div>
                             <div>
-                              <p className="text-xs text-foreground-muted mb-1">Total</p>
+                              <p className="text-xs text-foreground-muted mb-1">{t('order.total')}</p>
                               <p className="text-sm font-semibold text-foreground">₹{fmt(order.total_amount)}</p>
                             </div>
                           </div>
@@ -411,10 +402,12 @@ export default function OrdersPage() {
                                     {item.product_name}
                                   </Link>
                                   <p className="text-sm text-foreground-secondary">
-                                    Quantity:{' '}
-                                    {item.buy_mode === 'weight' || item.buy_mode === 'length'
-                                      ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}`
-                                      : Math.round(Number(item.quantity))}
+                                    {t('order.quantity', {
+                                      value:
+                                        item.buy_mode === 'weight' || item.buy_mode === 'length'
+                                          ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}`
+                                          : Math.round(Number(item.quantity)),
+                                    })}
                                   </p>
                                   <p className="text-sm font-semibold text-foreground mt-1">
                                     ₹{fmt(item.unit_price)} ×{' '}
@@ -430,7 +423,7 @@ export default function OrdersPage() {
                         </div>
                         {order.addresses && (
                           <div className="mt-6 pt-6 border-t border-border-default">
-                            <h4 className="text-sm font-semibold text-foreground mb-2">Shipping Address</h4>
+                            <h4 className="text-sm font-semibold text-foreground mb-2">{t('order.shippingAddress')}</h4>
                             <div className="text-sm text-foreground-secondary">
                               <p>{order.addresses.address_line1}</p>
                               {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
@@ -445,7 +438,7 @@ export default function OrdersPage() {
                             href={bp(`/business/account/orders/${order.id}`)}
                             className="inline-flex items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
-                            View Order Details
+                            {t('orders.list.viewOrderDetails')}
                             <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
@@ -457,7 +450,7 @@ export default function OrdersPage() {
                               disabled={cancellingOrderId === order.id}
                               className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-sm font-medium disabled:opacity-50"
                             >
-                              {cancellingOrderId === order.id ? 'Submitting…' : 'Request Cancellation'}
+                              {cancellingOrderId === order.id ? t('order.submitting') : t('order.requestCancellation')}
                             </button>
                           )}
                         </div>
@@ -467,7 +460,7 @@ export default function OrdersPage() {
                 )
               })}
 
-              <InfiniteFooter shown={orders.length} control={list} noun="orders" />
+              <InfiniteFooter shown={orders.length} control={list} noun={t('orders.list.noun')} />
             </div>
           )}
         </div>

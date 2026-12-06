@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Kpi, Banner, count, money, pct } from '@/components/admin/channels/ui'
 import {
   AttentionList,
@@ -41,24 +42,34 @@ export function useTab<T extends string>(
   return [tab, set] as const
 }
 
-export const fmtHours = (h: number | null | undefined) =>
-  h == null || !Number.isFinite(h) ? '-' : h >= 48 ? `${(h / 24).toFixed(1)} days` : `${h.toFixed(1)} h`
-export const fmtDays = (d: number | null | undefined) =>
-  d == null || !Number.isFinite(d) ? '-' : `${d.toFixed(1)} days`
+// A next-intl translator scoped to admin.commerce; without one the unit stays English.
+type Duration = (key: string, values: { value: string }) => string
+
+export const fmtDays = (d: number | null | undefined, t?: Duration) => {
+  if (d == null || !Number.isFinite(d)) return '-'
+  const value = d.toFixed(1)
+  return t ? t('orders.duration.days', { value }) : `${value} days`
+}
+export const fmtHours = (h: number | null | undefined, t?: Duration) => {
+  if (h == null || !Number.isFinite(h)) return '-'
+  if (h >= 48) return fmtDays(h / 24, t)
+  const value = h.toFixed(1)
+  return t ? t('orders.duration.hours', { value }) : `${value} h`
+}
 
 /** Admin-host aware hrefs for the attention list. */
 export const withAp = (items: AttentionItem[]) => items.map(i => (i.href ? { ...i, href: ap(i.href) } : i))
 
-export function fmtStrip(k: Pick<StripKpi, 'format'>, v: number | null) {
+export function fmtStrip(k: Pick<StripKpi, 'format'>, v: number | null, t?: Duration) {
   switch (k.format) {
     case 'money':
       return money(v)
     case 'pct':
       return pct(v)
     case 'hours':
-      return fmtHours(v)
+      return fmtHours(v, t)
     case 'days':
-      return fmtDays(v)
+      return fmtDays(v, t)
     default:
       return count(v)
   }
@@ -91,6 +102,7 @@ export function OverviewPanel<T extends StripData>({
   /** The strip's KPI labels, shown while it loads. */
   kpis?: string[]
 }) {
+  const t = useTranslations('admin.commerce')
   const [urlPeriod, setUrlPeriod] = usePeriod(fallback)
   const [localPeriod, setLocalPeriod] = useState(() => parsePeriod(null, null, undefined, fallback))
   const [period, setPeriod] = local ? [localPeriod, setLocalPeriod] : [urlPeriod, setUrlPeriod]
@@ -105,7 +117,7 @@ export function OverviewPanel<T extends StripData>({
       {loading && !data ? (
         <>
           <LoadingKpis labels={kpis} />
-          <LoadingSection title="Needs attention" lines={3} />
+          <LoadingSection title={t('orders.overview.needsAttention')} lines={3} />
         </>
       ) : data ? (
         <>
@@ -114,7 +126,7 @@ export function OverviewPanel<T extends StripData>({
               <Kpi
                 key={k.key}
                 label={k.label}
-                value={fmtStrip(k, k.value)}
+                value={fmtStrip(k, k.value, t)}
                 delta={k.previous == null ? null : delta(k.value, k.previous)}
                 invert={k.invert}
                 sub={k.sub}
@@ -139,7 +151,8 @@ export function BreakdownBars({
   rows: { label: string; value: number; sub?: string }[]
   format?: (v: number) => string
 }) {
-  if (!rows.length) return <p className="text-sm text-foreground-muted py-4 text-center">Nothing in this period.</p>
+  const t = useTranslations('admin.commerce')
+  if (!rows.length) return <p className="text-sm text-foreground-muted py-4 text-center">{t('orders.overview.nothingInPeriod')}</p>
   const max = Math.max(1, ...rows.map(r => r.value))
   return (
     <ul className="space-y-2.5">

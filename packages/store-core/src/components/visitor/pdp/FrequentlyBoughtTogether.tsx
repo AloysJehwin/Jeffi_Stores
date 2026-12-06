@@ -1,7 +1,8 @@
 'use client'
 
 import { Fragment, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -66,6 +67,7 @@ export default function FrequentlyBoughtTogether({
   const { addToCart } = useCart()
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  const t = useTranslations('storefront.product')
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -104,12 +106,13 @@ export default function FrequentlyBoughtTogether({
         await addToCart(p.id, 1)
         added++
       } catch (err) {
-        failure ??= `${p.name}: ${err instanceof Error && err.message ? err.message : 'could not be added'}`
+        const reason = err instanceof Error && err.message ? err.message : t('bundle.notAdded')
+        failure ??= t('bundle.itemFailure', { name: p.name, reason })
       }
     }
     setAdding(false)
-    if (!failure) showToast(added === 1 ? 'Item added to cart!' : `${added} items added to cart!`, 'success')
-    else showToast(added > 0 ? `Added ${added} of ${picked.length} items. ${failure}` : failure, 'error')
+    if (!failure) showToast(added === 1 ? t('actions.added') : t('bundle.itemsAdded', { count: added }), 'success')
+    else showToast(added > 0 ? t('bundle.partlyAdded', { added, total: picked.length, failure }) : failure, 'error')
   }
 
   return (
@@ -118,7 +121,7 @@ export default function FrequentlyBoughtTogether({
       className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4"
     >
       <h2 id="fbt-heading" className="text-lg sm:text-xl font-bold text-foreground mb-4">
-        Frequently bought together
+        {t('bundle.title')}
       </h2>
       <div className="flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-8">
         <div className="flex-1 min-w-0">
@@ -148,7 +151,7 @@ export default function FrequentlyBoughtTogether({
                       type="checkbox"
                       checked={!unchecked.has(p.id)}
                       onChange={() => toggle(p.id)}
-                      aria-label={`Include ${p.name}`}
+                      aria-label={t('bundle.include', { name: p.name })}
                       className="mt-0.5 w-4 h-4 shrink-0 accent-primary-600 cursor-pointer"
                     />
                   ) : (
@@ -157,10 +160,10 @@ export default function FrequentlyBoughtTogether({
                   <div className="min-w-0 flex-1">
                     <p className="text-foreground leading-snug">
                       {isCurrent ? (
-                        <>
-                          <span className="font-semibold">This item: </span>
-                          {p.name}
-                        </>
+                        t.rich('bundle.thisItem', {
+                          b: chunks => <span className="font-semibold">{chunks}</span>,
+                          name: p.name,
+                        })
                       ) : (
                         <Link
                           href={`/products/${p.slug}`}
@@ -172,7 +175,9 @@ export default function FrequentlyBoughtTogether({
                     </p>
                     <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5">
                       <span className="font-semibold text-foreground">
-                        {p.hasVariants ? 'From ' : ''}&#x20B9;{formatRupees(p.displayPrice)}
+                        {p.hasVariants
+                          ? t('bundle.from', { price: `₹${formatRupees(p.displayPrice)}` })
+                          : `₹${formatRupees(p.displayPrice)}`}
                       </span>
                       {p.mrp != null && p.mrp > p.displayPrice && (
                         <span className="text-xs text-foreground-muted line-through">
@@ -186,20 +191,22 @@ export default function FrequentlyBoughtTogether({
                             onClick={() => scrollToId(PDP_OPTIONS_ID, 'center')}
                             className="text-xs font-semibold text-accent-600 dark:text-accent-400 hover:underline"
                           >
-                            Choose options above
+                            {t('bundle.chooseAbove')}
                           </button>
                         ) : (
                           <Link
                             href={`/products/${p.slug}`}
                             className="text-xs font-semibold text-accent-600 dark:text-accent-400 hover:underline"
                           >
-                            Choose options
+                            {t('actions.chooseOptions')}
                           </Link>
                         )
                       ) : Number(p.effectiveStock) <= 0 ? (
-                        <span className="text-xs font-medium text-red-600 dark:text-red-400">Out of stock</span>
+                        <span className="text-xs font-medium text-red-600 dark:text-red-400">
+                          {t('bundle.outOfStock')}
+                        </span>
                       ) : !addable ? (
-                        <span className="text-xs font-medium text-foreground-muted">Currently unavailable</span>
+                        <span className="text-xs font-medium text-foreground-muted">{t('bundle.unavailable')}</span>
                       ) : null}
                     </div>
                   </div>
@@ -212,12 +219,12 @@ export default function FrequentlyBoughtTogether({
         {showBuyBox && (
           <div className="lg:w-64 shrink-0 rounded-lg border border-border-default bg-surface p-4">
             <p className="text-sm text-foreground-secondary">
-              Total for {picked.length} {picked.length === 1 ? 'item' : 'items'}
+              {t('bundle.total', { count: picked.length })}
             </p>
             <p className="text-2xl font-bold text-primary-600 dark:text-primary-400" aria-live="polite">
               &#x20B9;{formatRupees(total)}
             </p>
-            {gstEnabled && <p className="text-[11px] text-foreground-muted">Inclusive of all taxes</p>}
+            {gstEnabled && <p className="text-[11px] text-foreground-muted">{t('price.inclTaxes')}</p>}
             <button
               type="button"
               onClick={addSelected}
@@ -230,7 +237,7 @@ export default function FrequentlyBoughtTogether({
                   aria-hidden="true"
                 />
               )}
-              {adding ? 'Adding...' : 'Add selected to cart'}
+              {adding ? t('actions.adding') : t('bundle.addSelected')}
             </button>
           </div>
         )}

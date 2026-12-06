@@ -1,10 +1,18 @@
+import { useTranslations } from 'next-intl'
 import { insightsLoader, weekdaySection, weeklySection, type InsightsConfig } from '@/components/admin/insights'
 import { seriesStats } from '../../_insights/stats'
 
-export const CASH_SALE_INSIGHTS: InsightsConfig = {
-  title: 'Cash sales',
-  copy: { subject: 'Cash sales', unit: 'sales', noun: 'cash sales', empty: 'No cash sales in this range.' },
-  load: insightsLoader('/api/admin/cash-sale/insights'),
-  stats: seriesStats(),
-  sections: [weekdaySection(), weeklySection({ title: 'Cash sales · weekly' })],
+const load = insightsLoader('/api/admin/cash-sale/insights')
+
+export function useCashSaleInsights(): InsightsConfig {
+  const t = useTranslations('admin.commerce')
+  return {
+    title: t('cashSale.insights.title'),
+    // The export file keeps its English name.
+    exportName: 'Cash sales',
+    copy: { subject: t('cashSale.insights.title'), unit: t('cashSale.insights.unit'), noun: t('cashSale.insights.noun'), empty: t('cashSale.insights.empty') },
+    load,
+    stats: seriesStats(),
+    sections: [weekdaySection(), weeklySection({ title: t('cashSale.insights.weekly') })],
+  }
 }

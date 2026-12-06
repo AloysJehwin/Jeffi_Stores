@@ -6,9 +6,13 @@ const redis = vi.hoisted(() => ({ ping: vi.fn() }))
 vi.mock('@/lib/shared/redis', () => ({ default: redis }))
 
 import { GET } from '@controller/app/api/ready/route'
+import { lifecycle } from '@jeffi/tenancy/src/lifecycle'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  resetProbes()
+  lifecycle().draining = false
   delete process.env.SERVICE_TENANT_SLUG
   delete process.env.TENANT_DB_SLUG
   db.pingDb.mockResolvedValue('ok')
@@ -29,14 +33,14 @@ describe('GET /api/ready', () => {
     db.pingDb.mockRejectedValue(new Error('refused'))
     const res = await GET()
     expect(res.status).toBe(503)
-    expect(await res.json()).toMatchObject({ status: 'not_ready', checks: { db: 'fail: refused' } })
+    expect(await res.json()).toMatchObject({ status: 'not_ready', checks: { db: 'fail: error' } })
   })
 
   it('reports redis trouble without failing readiness', async () => {
     redis.ping.mockRejectedValue(new Error('down'))
     const res = await GET()
     expect(res.status).toBe(200)
-    expect((await res.json()).checks.redis).toBe('degraded: down')
+    expect((await res.json()).checks.redis).toBe('degraded: error')
   })
 
   it('also checks the pinned store database', async () => {
@@ -45,6 +49,15 @@ describe('GET /api/ready', () => {
     const res = await GET()
     expect(db.pingStoreDb).toHaveBeenCalledWith('acme')
     expect(res.status).toBe(503)
-    expect((await res.json()).checks.storeDb).toBe('fail: no store db')
+    expect((await res.json()).checks.storeDb).toBe('fail: error')
+  })
+
+  it('answers 503 while draining without touching anything', async () => {
+    lifecycle().draining = true
+    const res = await GET()
+    lifecycle().draining = false
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ status: 'draining', checks: {} })
+    expect(db.pingDb).not.toHaveBeenCalled()
   })
 })

@@ -1,25 +1,32 @@
-import type { SupportMessage } from '@/lib/support/types'
+import { intlTag } from '@jeffi/i18n'
+import { SUPPORT_LANGUAGES, languageLabel, type SupportMessage } from '@/lib/support/types'
 
 const IST = 'Asia/Kolkata'
 
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: IST })
 
 /** "Today", "Yesterday", a weekday within the week, else the date. */
-export function dayLabel(iso: string, now = new Date()): string {
+export function dayLabel(iso: string, now = new Date(), locale = 'en', words = { today: 'Today', yesterday: 'Yesterday' }): string {
   const d = new Date(iso)
   const k = dayKey(d)
-  if (k === dayKey(now)) return 'Today'
-  if (k === dayKey(new Date(now.getTime() - 86_400_000))) return 'Yesterday'
-  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleDateString('en-IN', { weekday: 'long', timeZone: IST })
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', timeZone: IST })
+  if (k === dayKey(now)) return words.today
+  if (k === dayKey(new Date(now.getTime() - 86_400_000))) return words.yesterday
+  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleDateString(intlTag(locale), { weekday: 'long', timeZone: IST })
+  return d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', timeZone: IST })
 }
 
 export const sameDay = (a: string, b: string) => dayKey(new Date(a)) === dayKey(new Date(b))
 
-export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+export const timeLabel = (iso: string, locale = 'en') => new Date(iso).toLocaleTimeString(intlTag(locale), { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
 
-export const fullTimeLabel = (iso: string) =>
-  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+export const fullTimeLabel = (iso: string, locale = 'en') =>
+  new Date(iso).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+
+/** A chat language's name in the page's language; English keeps the list's own label. */
+export function languageName(code: string, locale = 'en'): string {
+  if (locale === 'en' || !SUPPORT_LANGUAGES.some(l => l.code === code)) return languageLabel(code)
+  return new Intl.DisplayNames([intlTag(locale)], { type: 'language' }).of(code) ?? languageLabel(code)
+}
 
 export function fileSize(n: number): string {
   if (n < 1024) return `${n} B`

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, CornerLeftUp, HardDrive } from 'lucide-react'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { Dialog } from '@/components/admin/kit'
@@ -15,8 +16,8 @@ export default function MoveDialog({
   allowRoot,
   onMove,
   onClose,
-  verb = 'Move',
-  rootLabel = 'the top level',
+  moveLabel,
+  rootLabel,
   extra,
 }: {
   title: string
@@ -24,11 +25,14 @@ export default function MoveDialog({
   allowRoot?: boolean
   onMove: (folderId: string | null) => Promise<void>
   onClose: () => void
-  verb?: string
+  /** The button once a destination is open; "Move to …" by default. */
+  moveLabel?: (place: string) => string
   rootLabel?: string
   /** Choices shown above the folder list (import format). */
   extra?: ReactNode
 }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [at, setAt] = useState<string>('root')
   const [folders, setFolders] = useState<DriveFolder[] | null>(null)
   const [path, setPath] = useState<DriveCrumb[]>([])
@@ -49,6 +53,7 @@ export default function MoveDialog({
 
   const canDrop = at === 'root' ? !!allowRoot : !!here && here.access !== 'view'
   const up = path.length > 1 ? path[path.length - 2].id : 'root'
+  const place = at === 'root' ? (rootLabel ?? t('drive.move.topLevel')) : (here?.name ?? '')
 
   return (
     <Dialog
@@ -60,7 +65,7 @@ export default function MoveDialog({
       footer={
         <>
           <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button
             type="button"
@@ -75,7 +80,7 @@ export default function MoveDialog({
             }}
             className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
           >
-            {!canDrop ? 'Open a folder' : `${verb} to ${at === 'root' ? rootLabel : here?.name}`}
+            {!canDrop ? t('drive.openFolder') : moveLabel ? moveLabel(place) : t('drive.move.moveTo', { place })}
           </button>
         </>
       }
@@ -84,7 +89,7 @@ export default function MoveDialog({
       <div className="mb-2 flex items-center gap-1 text-sm text-foreground-secondary">
         <HardDrive className="h-4 w-4" />
         <button type="button" onClick={() => setAt('root')} className="hover:underline">
-          Drive
+          {t('drive.drive')}
         </button>
         {path.map(c => (
           <span key={c.id} className="flex min-w-0 items-center gap-1">
@@ -98,7 +103,7 @@ export default function MoveDialog({
       <div className="max-h-72 min-h-[10rem] overflow-y-auto rounded-lg border border-border-default">
         {at !== 'root' && (
           <button type="button" onClick={() => setAt(up)} className="flex w-full items-center gap-2 border-b border-border-default px-3 py-2 text-sm text-foreground-secondary hover:bg-surface-secondary">
-            <CornerLeftUp className="h-4 w-4" /> Up
+            <CornerLeftUp className="h-4 w-4" /> {t('drive.move.up')}
           </button>
         )}
         {!folders ? (
@@ -106,7 +111,7 @@ export default function MoveDialog({
             <LoadingLines lines={4} />
           </div>
         ) : !folders.length ? (
-          <p className="px-3 py-6 text-center text-sm text-foreground-muted">No folders inside</p>
+          <p className="px-3 py-6 text-center text-sm text-foreground-muted">{t('drive.noFolders')}</p>
         ) : (
           folders.map(f => (
             <button key={f.id} type="button" onClick={() => setAt(f.id)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary">

@@ -25,7 +25,6 @@
   "workflow": {
     "name": "Support triage",
     "description": "A customer writes in: check the mood, let a supervisor pick the right support agent, and have a person approve refunds first.",
-    "audience": "shopper",
     "settings": {},
     "graph": {
       "nodes": [
@@ -33,7 +32,24 @@
           "id": "start",
           "type": "trigger.manual",
           "label": "Start",
-          "config": {},
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "name",
+                "label": "Customer name",
+                "type": "text",
+                "example": "Asha"
+              }
+            ]
+          },
           "position": {
             "x": 0,
             "y": 300
@@ -44,7 +60,8 @@
           "type": "whatsapp.text",
           "label": "Ask",
           "config": {
-            "text": "Hi {{contact.name}}, how can we help you today?"
+            "to": "{{input.phone}}",
+            "text": "Hi {{input.name}}, how can we help you today?"
           },
           "position": {
             "x": 280,
@@ -80,7 +97,7 @@
           "type": "notify.staff",
           "label": "Alert the team",
           "config": {
-            "title": "Unhappy customer: {{contact.name}}",
+            "title": "Unhappy customer: {{input.name}}",
             "message": "{{nodes.last_reply.text}}",
             "severity": "warning"
           },
@@ -185,7 +202,7 @@
           "type": "human.approval",
           "label": "Approve the refund?",
           "config": {
-            "title": "Refund for {{contact.name}}",
+            "title": "Refund for {{input.name}}",
             "details": "{{nodes.last_reply.text}}",
             "approvals": 1,
             "timeoutMinutes": 1440
@@ -200,6 +217,7 @@
           "type": "whatsapp.text",
           "label": "Tell them no",
           "config": {
+            "to": "{{input.phone}}",
             "text": "We have looked at your request and cannot refund this one. Our team will write to you shortly."
           },
           "position": {

@@ -3,7 +3,8 @@ import { getWorkflowTemplate, WORKFLOW_TEMPLATES } from '@controller/lib/outreac
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { graphAgentIds, triggerNode } from '@controller/lib/outreach/workflows/graph'
 import { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS } from '@controller/lib/outreach/workflows/node-manifest'
-import { eventFieldList, eventFamily } from '@controller/lib/outreach/workflows/trigger-inputs'
+import { eventInputs, isOwnerEventName } from '@controller/lib/outreach/workflows/trigger-inputs'
+import { coerceRow, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 
 const OWNER_TEMPLATES = [
   { key: 'owner-trial-ending', name: 'Trial ending → convert', event: 'trial.ending', days: 3, agent: 'owner-trial-conversion', id: 'id-trial' },
@@ -16,8 +17,8 @@ const OWNER_TEMPLATES = [
 const AGENTS = Object.fromEntries(OWNER_TEMPLATES.map(t => [t.agent, t.id]))
 
 describe('owner workflow templates', () => {
-  it('ships the five, for the owner audience, started by a platform event', () => {
-    const owner = WORKFLOW_TEMPLATES.filter(t => t.audience === 'owner')
+  it('ships the five, started by a platform event', () => {
+    const owner = WORKFLOW_TEMPLATES.filter(t => t.key.startsWith('owner-'))
     expect(owner.map(t => t.key)).toEqual(OWNER_TEMPLATES.map(t => t.key))
     expect(owner.map(t => t.name)).toEqual(OWNER_TEMPLATES.map(t => t.name))
     for (const t of owner) expect(t.trigger).toBe('trigger.event')
@@ -60,9 +61,16 @@ describe('owner workflow templates', () => {
     expect(g.nodes.find(n => n.id === edge(first, 'failed'))?.type).toBe('delay')
     expect(g.nodes.find(n => n.id === edge(second, 'failed'))?.type).toBe('notify.staff')
     expect(g.nodes.find(n => n.id === edge(first, 'done'))?.type).toBe('end')
-    // the notes name the owner and store from the contact, never a field the run may lack
-    for (const n of g.nodes.filter(n => n.type === 'notify.staff')) expect(String(n.config.message)).toContain('{{contact.business_name}}')
-    expect(JSON.stringify(g)).not.toMatch(/trigger\.data/)
+    // the notes name the owner and store from the event's plain input fields
+    for (const n of g.nodes.filter(n => n.type === 'notify.staff')) {
+      expect(String(n.config.message)).toContain('{{input.store_name}}')
+      expect(String(n.config.message)).toContain('{{input.owner_name}}')
+    }
+    expect(JSON.stringify(g)).not.toMatch(/trigger\.data|contact\./)
+    // an event trigger has a fixed schema: nothing declared, no \`to\`, and any WhatsApp node sends as the platform
+    expect(triggerNode(g)!.config.inputs).toBeUndefined()
+    for (const n of g.nodes.filter(n => n.type.startsWith('whatsapp.'))) expect(n.config).toMatchObject({ from: 'platform' })
+    for (const n of g.nodes) expect(n.config.to ?? '').toBe('')
   })
 
   it('builds a fresh graph each time', () => {
@@ -86,14 +94,25 @@ describe('owner trigger events', () => {
     expect(bad.errors.map(e => e.message).join(' ')).toMatch(/unknown value/)
   })
 
-  it('an owner test row carries the store and optionally the owner, never a phone', () => {
-    expect(eventFamily('trial.ending')).toBe('owner')
-    expect(eventFamily('order.delivered')).toBe('order')
-    expect(eventFamily('checkout.abandoned')).toBe('checkout')
-    expect(eventFieldList('kyb.rejected')).toEqual([
-      { key: 'tenant', label: 'Store (name or id)', required: true },
-      { key: 'owner', label: "Owner's email or phone (default: the store's first owner)" },
-    ])
-    expect(eventFieldList('order.delivered')[0]).toMatchObject({ key: 'order', required: true })
+  it('an owner test row is plain fields: a phone and optional text, no store or owner picker', () => {
+    expect(isOwnerEventName('trial.ending')).toBe(true)
+    expect(isOwnerEventName('order.delivered')).toBe(false)
+    const inputs = eventInputs('kyb.rejected')
+    expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['phone'])
+    expect(inputs.map(i => i.name)).toEqual(expect.arrayContaining(['phone', 'owner_name', 'store_name', 'store_slug', 'tenant_id']))
+    expect(inputs.map(i => i.name)).not.toEqual(expect.arrayContaining(['tenant', 'owner']))
+    // a graph on that trigger takes the same schema, and a typed row passes with no tenant in it
+    const g = getWorkflowTemplate('owner-kyb-rejected')!.build({ showcaseAgentId: '', agents: AGENTS })
+    expect(workflowInputs(g).map(i => i.name)).toEqual(inputs.map(i => i.name))
+    const { data, problems } = coerceRow(inputs, { phone: '9000000012', owner_name: 'Ramesh', store_name: 'Sri Ganesh Sweets' })
+    expect(problems).toEqual([])
+    expect(data).toMatchObject({ phone: '+919000000012', store_name: 'Sri Ganesh Sweets' })
+    expect(data).not.toHaveProperty('tenant_id')
+  })
+
+  it('a store event row has a phone and a name, nothing about stores or owners', () => {
+    const inputs = eventInputs('order.delivered')
+    expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['phone'])
+    expect(inputs.map(i => i.name)).toEqual(['phone', 'name', 'order', 'checkout', 'product', 'customer'])
   })
 })

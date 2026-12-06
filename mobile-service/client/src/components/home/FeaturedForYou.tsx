@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import ProductCard from '../product/ProductCard'
 import { Grid, SectionHeading } from './layout'
 import { api } from '../../api/client'
@@ -10,8 +11,6 @@ import { useAuthStore } from '../../stores/authStore'
 import type { CardProduct, SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/FeaturedForYou.tsx (visitor variant, full layout).
-
-const COPY = { eyebrow: 'Picked for you', title: 'Featured For You' }
 
 type Row = Partial<CardProduct> & { handlingDays?: number } & Record<string, any>
 
@@ -23,6 +22,7 @@ interface ApiResponse {
 }
 
 export default function FeaturedForYou({ section }: SectionProps) {
+  const tr = useTranslations('mobile.home.featured')
   const userId = useAuthStore(s => s.user?.id ?? null)
   const { gstEnabled } = useStoreConfig().flags
   const { data } = useQuery({
@@ -46,7 +46,7 @@ export default function FeaturedForYou({ section }: SectionProps) {
   // "Explore more" is hidden below sm on the web.
   return (
     <View className="px-4 py-12">
-      <SectionHeading eyebrow={COPY.eyebrow} title={section.title || COPY.title} />
+      <SectionHeading eyebrow={tr('eyebrow')} title={section.title || tr('title')} />
       <Grid cols={2} gap={16}>
         {products.map(p => (
           <ProductCard key={p.card.id} product={p.card} handlingDays={p.handlingDays} />

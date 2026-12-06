@@ -116,11 +116,11 @@ export async function onFailure(run: WorkflowRunRow): Promise<void> {
     const errorWorkflowId = s.errorWorkflowId || (await globalFailureSettings()).errorWorkflowId
     if (errorWorkflowId && errorWorkflowId !== wf.id && !isErrorRun) {
       const triggerData = await errorTriggerData(run, wf)
-      const start = (subject: { type: 'contact'; id: string } | { type: 'none'; id: null }) =>
+      const start = (subject: { type: 'contact'; id: string } | { type: 'none' }) =>
         startRun({ workflowId: errorWorkflowId, subject, source: 'event', sourceRef: `error:${run.id}`, triggerData, dry: !!run.is_dry })
-      let r = await start(run.subject_type === 'contact' && run.subject_id ? { type: 'contact', id: run.subject_id } : { type: 'none', id: null })
-      // The contact may be opted out or of another audience than the error workflow: it still runs, for no subject.
-      if ('skipped' in r && run.subject_type === 'contact' && ['wrong_audience', 'opted_out', 'not_test_number', 'no_contact'].includes(r.skipped)) r = await start({ type: 'none', id: null })
+      let r = await start(run.subject_type === 'contact' && run.subject_id ? { type: 'contact', id: run.subject_id } : { type: 'none' })
+      // The contact may be opted out: the error workflow still runs, for no subject.
+      if ('skipped' in r && run.subject_type === 'contact' && ['opted_out', 'not_test_number', 'no_contact'].includes(r.skipped)) r = await start({ type: 'none' })
       await runLog(run, {
         level: 'run' in r ? 'info' : 'warn',
         kind: 'event',

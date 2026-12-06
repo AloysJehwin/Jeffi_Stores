@@ -1,0 +1,260 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "daily-ops-digest",
+    "name": "Daily ops digest",
+    "description": "Every morning at 09:00 (India time) fetches a metrics page, has the AI summarise it and posts it to Slack and the staff bell. Before turning it on, put your metrics address in the Metrics address step (it fails until you do) and set the secrets OPS_METRICS_TOKEN (sent as a bearer token) and SLACK_WEBHOOK_URL.",
+    "category": "Operations",
+    "trigger": "trigger.schedule",
+    "requirements": [
+      {
+        "kind": "secret",
+        "name": "OPS_METRICS_TOKEN"
+      },
+      {
+        "kind": "secret",
+        "name": "SLACK_WEBHOOK_URL"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Daily ops digest",
+    "description": "Every morning at 09:00 (India time) fetches a metrics page, has the AI summarise it and posts it to Slack and the staff bell. Before turning it on, put your metrics address in the Metrics address step (it fails until you do) and set the secrets OPS_METRICS_TOKEN (sent as a bearer token) and SLACK_WEBHOOK_URL.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.schedule",
+          "label": "Every morning",
+          "config": {
+            "mode": "daily",
+            "time": "09:00",
+            "tz": "Asia/Kolkata"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "url",
+          "type": "set",
+          "label": "Metrics address",
+          "config": {
+            "values": {
+              "metrics_url": "https://set-your-metrics-url.invalid/ops.json"
+            }
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "check",
+          "type": "logic.if",
+          "label": "Address set?",
+          "config": {
+            "value": "{{vars.metrics_url}}",
+            "op": "contains",
+            "compare": ".invalid"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "unset",
+          "type": "flow.stop",
+          "label": "Address not set",
+          "config": {
+            "reason": "Put your metrics address in the Metrics address step, then run again"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "fetch",
+          "type": "http.request",
+          "label": "Fetch the metrics",
+          "config": {
+            "url": "{{vars.metrics_url}}",
+            "method": "GET",
+            "headers": {
+              "Authorization": "Bearer {{secrets.OPS_METRICS_TOKEN}}"
+            }
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "broken",
+          "type": "flow.stop",
+          "label": "Fetch failed",
+          "config": {
+            "reason": "The metrics could not be fetched: {{nodes.fetch.error}}"
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "summary",
+          "type": "ai.summarize",
+          "label": "Summarise",
+          "config": {
+            "text": "{{nodes.fetch.body}}",
+            "style": "bullets"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "nosummary",
+          "type": "flow.stop",
+          "label": "Summary failed",
+          "config": {
+            "reason": "The digest could not be summarised"
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "slack",
+          "type": "slack.message",
+          "label": "Post to Slack",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "Daily ops digest\n{{nodes.summary.summary}}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "staff",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Daily ops digest",
+            "message": "{{nodes.summary.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "done",
+          "type": "end",
+          "label": "Digest sent",
+          "config": {
+            "outcome": "digest_sent"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>url",
+          "from": "start",
+          "fromPort": "out",
+          "to": "url"
+        },
+        {
+          "id": "url.out>check",
+          "from": "url",
+          "fromPort": "out",
+          "to": "check"
+        },
+        {
+          "id": "check.true>unset",
+          "from": "check",
+          "fromPort": "true",
+          "to": "unset"
+        },
+        {
+          "id": "check.false>fetch",
+          "from": "check",
+          "fromPort": "false",
+          "to": "fetch"
+        },
+        {
+          "id": "fetch.ok>summary",
+          "from": "fetch",
+          "fromPort": "ok",
+          "to": "summary"
+        },
+        {
+          "id": "fetch.error>broken",
+          "from": "fetch",
+          "fromPort": "error",
+          "to": "broken"
+        },
+        {
+          "id": "summary.ok>slack",
+          "from": "summary",
+          "fromPort": "ok",
+          "to": "slack"
+        },
+        {
+          "id": "summary.error>nosummary",
+          "from": "summary",
+          "fromPort": "error",
+          "to": "nosummary"
+        },
+        {
+          "id": "slack.ok>staff",
+          "from": "slack",
+          "fromPort": "ok",
+          "to": "staff"
+        },
+        {
+          "id": "slack.error>staff",
+          "from": "slack",
+          "fromPort": "error",
+          "to": "staff"
+        },
+        {
+          "id": "staff.ok>done",
+          "from": "staff",
+          "fromPort": "ok",
+          "to": "done"
+        },
+        {
+          "id": "staff.error>done",
+          "from": "staff",
+          "fromPort": "error",
+          "to": "done"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": [
+      "OPS_METRICS_TOKEN",
+      "SLACK_WEBHOOK_URL"
+    ]
+  }
+}

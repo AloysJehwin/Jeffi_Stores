@@ -9,6 +9,8 @@ import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
 import { publicProducts } from '@/lib/catalog/public-product'
+import { cachedStoreRead } from '@/lib/cache/scope'
+import { OFFERS, SHELL, cachedFacets, cachedListingPage } from '@/lib/catalog/catalog-cache'
 
 // The storefront /products listing: everything app/(storefront)/products/(index)/page.tsx reads before it
 // renders, built once for the page and for GET /api/products/listing (the mobile app).
@@ -73,7 +75,9 @@ function buildListingConditions(searchParams: any) {
   return { conditions, params, paramIndex }
 }
 
-async function getProducts(searchParams: any) {
+const gstFlag = async () => (await getFeatureFlags()).gstEnabled
+
+async function getProducts(searchParams: any, gst?: boolean) {
   const { conditions, params, paramIndex } = buildListingConditions(searchParams)
 
   const whereClause = conditions.join(' AND ')
@@ -90,7 +94,7 @@ async function getProducts(searchParams: any) {
   // Relevance ranking for search. buildProductSearchRank needs its own bound
   // params, which are appended AFTER the clause params (the count query above
   // used only the clause params, so its placeholder numbering is unaffected).
-  const { gstEnabled } = await getFeatureFlags()
+  const gstEnabled = gst ?? (await gstFlag())
   const rankParams: unknown[] = []
   let fallback: string | undefined
   if (searchParams.search && !productSortSql(searchParams, gstEnabled)) {
@@ -214,9 +218,12 @@ export interface ListingModel {
   filterOffers: { slug: string; title: string }[]
 }
 
+const loadProducts = (searchParams: ListingSearchParams) =>
+  cachedListingPage(searchParams, gstFlag, gst => getProducts(searchParams, gst))
+
 /** Just the product page (no facets, categories or banners): what load-more needs for page N. */
 export async function getListingProducts(resolvedSearchParams: ListingSearchParams) {
-  const { products, total, gstEnabled } = await getProducts(resolvedSearchParams)
+  const { products, total, gstEnabled } = await loadProducts(resolvedSearchParams)
   return { products, total, gstEnabled }
 }
 
@@ -224,9 +231,14 @@ export async function buildListingModel(
   resolvedSearchParams: ListingSearchParams,
   { categoryBanners: withBanners = true }: { categoryBanners?: boolean } = {}
 ): Promise<ListingModel> {
-  const { products, total, page, totalPages, gstEnabled } = await getProducts(resolvedSearchParams)
-  const [categories, brands] = await Promise.all([getCategories(), getBrands()])
-  const categoryBanners = withBanners ? await getCategoryBanners(gstEnabled) : []
+  const { products, total, page, totalPages, gstEnabled } = await loadProducts(resolvedSearchParams)
+  const [categories, brands] = await Promise.all([
+    cachedStoreRead('listing.categories', {}, SHELL, getCategories),
+    cachedStoreRead('listing.brands', {}, SHELL, getBrands),
+  ])
+  const categoryBanners = withBanners
+    ? await cachedStoreRead('listing.banners', { gstEnabled }, SHELL, () => getCategoryBanners(gstEnabled))
+    : []
 
   // Facets are computed against the category+brand+search base only (not the
   // active scalar filters) so counts stay meaningful when toggling grade/material/etc.
@@ -264,11 +276,13 @@ export async function buildListingModel(
     facetBaseConditions.push(`p.brand_id IN (SELECT id FROM brands WHERE ${parts.join(' OR ')})`)
     facetBaseParams.push(...brandVals)
   }
-  const facets = await getFilterFacets(facetBaseConditions, facetBaseParams)
+  const facets = await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () =>
+    getFilterFacets(facetBaseConditions, facetBaseParams)
+  )
 
   // Offers shown between the products come from the admin's listing sections (Settings → Homepage).
   const [liveOffers, activeOffer] = await Promise.all([
-    listFilterOffers(),
+    cachedStoreRead('listing.offers', {}, OFFERS, listFilterOffers),
     resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)) : Promise.resolve(null),
   ])
   // A selected offer that has ended or emptied stays listed so the shopper can see and clear it.

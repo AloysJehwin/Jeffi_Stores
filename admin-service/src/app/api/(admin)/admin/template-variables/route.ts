@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
@@ -13,8 +14,14 @@ const READ_SCOPES = ['settings:read', 'templates:read', 'mailer:read', 'campaign
 
 export async function GET(req: NextRequest) {
   const admin = await authenticateAdmin(req)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!READ_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!READ_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const [variables, custom] = await Promise.all([
     listTemplateVariables(),
     listCustomTemplateVariables().catch(() => []),
@@ -24,12 +31,20 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const admin = await authenticateAdmin(req)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:write'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const raw = await req.json().catch(() => null)
-  if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!raw) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidJson') }, { status: 400 })
+  }
   const parsed = parseBody(CreateSchema, raw)
   if (!parsed.ok) return parsed.response
   const { key, label, description, value, isEnabled } = parsed.data
@@ -42,8 +57,10 @@ export async function POST(req: NextRequest) {
     )
     return NextResponse.json({ id: row?.id }, { status: 201 })
   } catch (e: any) {
-    if (e?.code === '23505')
-      return NextResponse.json({ error: 'A variable with this key already exists' }, { status: 409 })
+    if (e?.code === '23505') {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.templateVariables.duplicateKey') }, { status: 409 })
+    }
     throw e
   }
 }

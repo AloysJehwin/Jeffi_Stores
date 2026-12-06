@@ -1,7 +1,8 @@
+import { useLocale, useTranslations } from 'next-intl'
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { Field, FieldGrid, Mono, Section } from '../EcomUI'
-import { JOB_STATUS, dateTimeIN } from '../cells'
+import { JOB_STATUS, camel, dateTimeIN, statusMapIn } from '../cells'
 import { instanceStateLabel, isDeployed } from './labels'
 
 type Tone = 'good' | 'warn' | 'bad'
@@ -15,24 +16,28 @@ const DOT: Record<Tone, string> = { good: 'bg-green-500', warn: 'bg-amber-500', 
 /** Is the store serving, are its pods up, and how did the last provisioning run end. */
 export default function HealthSummary({ d }: { d: TenantDetailData }) {
   const { t, job, fleet, fleetKnown, row } = d
+  const tr = useTranslations('controller.console')
+  const locale = useLocale()
+  // i18n-keys: controller.console.tenantDetail.computeStatus.*
+  const computeKey = row?.compute_status ? `tenantDetail.computeStatus.${camel(row.compute_status)}` : null
   const serving = t.status === 'active' && !!t.rds_endpoint
   const podsOk = !fleetKnown || (!!fleet?.pods.total && fleet.pods.ready === fleet.pods.total)
   const failed = job?.status === 'failed' || row?.compute_status === 'failed' || fleet?.postgresReady === false
   const tone: Tone = failed || t.status === 'suspended' ? 'bad' : serving && podsOk ? 'good' : 'warn'
   const headline =
     tone === 'good'
-      ? 'Serving customers'
+      ? tr('tenantDetail.health.servingCustomers')
       : failed
         ? job?.status === 'failed'
-          ? `Provisioning failed at ${job.step}`
+          ? tr('tenantDetail.health.provisioningFailedAt', { step: job.step })
           : row?.compute_status === 'failed'
-            ? 'A compute change failed'
-            : 'Its database pod is not ready'
+            ? tr('tenantDetail.health.computeFailed')
+            : tr('tenantDetail.health.dbPodNotReady')
         : serving
-          ? 'Serving, but not every pod is ready'
+          ? tr('tenantDetail.health.someNotReady')
           : isDeployed(t)
-            ? 'Not serving customer traffic'
-            : instanceStateLabel(t, job)
+            ? tr('tenantDetail.health.notServing')
+            : instanceStateLabel(t, job, tr)
 
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
@@ -43,32 +48,32 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
         </div>
       </div>
 
-      <Section title="Health">
+      <Section title={tr('tenantDetail.health.title')}>
         <FieldGrid>
-          <Field label="Serving" value={serving ? 'Yes' : 'No'} />
+          <Field label={tr('tenantDetail.health.serving')} value={serving ? tr('tenantDetail.health.yes') : tr('tenantDetail.health.no')} />
           <Field
-            label="Pods"
+            label={tr('tenantDetail.health.pods')}
             value={
               !fleetKnown ? (
-                <span className="text-foreground-muted">— (cluster only)</span>
+                <span className="text-foreground-muted">{tr('tenantDetail.health.clusterOnly')}</span>
               ) : fleet?.pods.total ? (
                 <span className={podsOk ? undefined : 'text-amber-600 dark:text-amber-400'}>
-                  {fleet.pods.ready}/{fleet.pods.total} ready
+                  {tr('tenantDetail.health.podsReady', { ready: fleet.pods.ready, total: fleet.pods.total })}
                 </span>
               ) : (
-                'None running'
+                tr('tenantDetail.health.noneRunning')
               )
             }
           />
-          <Field label="Database" value={t.rds_endpoint ? (fleet?.postgresReady === false ? <span className="text-red-600 dark:text-red-400">Pod not ready</span> : 'Provisioned') : 'Not provisioned'} />
-          <Field label="Compute" value={<span className="capitalize">{row?.compute_status ?? '—'}</span>} />
-          <Field label="Instance state" value={instanceStateLabel(t, job)} />
+          <Field label={tr('tenantDetail.health.database')} value={t.rds_endpoint ? (fleet?.postgresReady === false ? <span className="text-red-600 dark:text-red-400">{tr('tenantDetail.health.podNotReady')}</span> : tr('tenantDetail.health.provisioned')) : tr('tenantDetail.health.notProvisioned')} />
+          <Field label={tr('tenantDetail.health.compute')} value={<span className="capitalize">{computeKey && tr.has(computeKey) ? tr(computeKey) : row?.compute_status ?? '—'}</span>} />
+          <Field label={tr('tenantDetail.health.instanceState')} value={instanceStateLabel(t, job, tr)} />
           <Field
-            label="Last job"
+            label={tr('tenantDetail.health.lastJob')}
             value={
               job ? (
                 <span className="inline-flex flex-wrap items-center gap-1.5">
-                  <StatusBadge status={job.status} map={JOB_STATUS} />
+                  <StatusBadge status={job.status} map={statusMapIn(tr, 'jobStatus', JOB_STATUS)} />
                   <Mono>{job.step}</Mono>
                 </span>
               ) : (
@@ -76,8 +81,8 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
               )
             }
           />
-          <Field label="Last change" value={job ? dateTimeIN(job.updated_at) : '—'} />
-          <Field label="Worker ticks" value={job ? job.attempts : '—'} />
+          <Field label={tr('tenantDetail.health.lastChange')} value={job ? dateTimeIN(job.updated_at, locale) : '—'} />
+          <Field label={tr('tenantDetail.health.workerTicks')} value={job ? job.attempts : '—'} />
         </FieldGrid>
         {job?.last_error && (
           <pre className="mt-4 text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap break-all bg-red-500/10 rounded-lg p-3 max-h-48 overflow-y-auto">{job.last_error}</pre>

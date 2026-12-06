@@ -1,14 +1,15 @@
 import { randomUUID } from 'crypto'
+import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { getProgramState } from '../program-state'
-import { mayReach } from '../reach'
+import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
 import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
 import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
-import { LANGUAGES, type OutreachCall, type OutreachContact, type OutreachLanguage } from '../types'
+import type { OutreachCall, OutreachContact, OutreachLanguage } from '../types'
 import { VoiceServiceError, voiceServiceUrl } from '../voice-client'
 import { appendCallLog, dialFailureLine, dialingLine, linkCallToStep, type CallLink } from '../workflows/call-log'
 import { sendOutreachText, windowOpen } from '../whatsapp'
@@ -21,10 +22,10 @@ import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJob
 import { effectiveLimits } from './limits'
 import { getAgentModel } from './model'
 import * as runs from './runs'
-import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from './skill/render'
+import { callLanguage, personaNameFor, renderSystemPrompt, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
 import { shopperConsent } from './store/consent'
-import type { AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobRow, RenderContext, ResolvedSkill } from './types'
+import type { AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, RenderContext, ResolvedSkill } from './types'
 import { fallbackLine, OPT_OUT_CONFIRMATION, transcript } from './wa-lines'
 
 // The outreach agent's runtime (docs/plans/OUTREACH_AGENT_SKILLS.md §3): which skill a contact runs, the voice session
@@ -84,6 +85,9 @@ export async function ensureRun(contact: OutreachContact, now: Date = new Date()
   return { run, skill: run.skill_ref === skill.ref ? skill : await loadRunSkill(run), job: null }
 }
 
+/** The language the workflow asked for on this job; it applies when the contact has none of their own. */
+const jobLanguage = (job: JobRow | null): string | undefined => (job?.context as Partial<JobContext> | undefined)?.language
+
 // ---- voice ----
 
 export interface VoiceAgentContext {
@@ -107,13 +111,34 @@ export async function voiceAgentContext(callId: string, now: Date = new Date()):
     skill,
     job,
     limits: effectiveLimits(skill.skill.meta.limits),
-    language: skillLanguage(skill.skill, ctx.call.language ?? ctx.contact.language),
+    language: callLanguage(skill.skill, ctx.call.language ?? ctx.contact.language, jobLanguage(job)),
   }
 }
 
 /** The extra render context of a task-agent job (none for a Showcase lead, so its prompt stays as it was). */
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
+
+/** The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block. */
+function callSlots(job: JobRow | null, contact: OutreachContact) {
+  const jc = (job?.context ?? {}) as Partial<JobContext>
+  const f = jc.facts ?? {}
+  const left = { ...f }
+  const pick = (keys: string[]): string | null => {
+    for (const k of keys) {
+      if (f[k] !== undefined && f[k] !== null && String(f[k]) !== '') {
+        delete left[k]
+        return String(f[k])
+      }
+    }
+    return null
+  }
+  const business = pick(['business_name', 'store_name', 'business']) ?? contact.business_name ?? ''
+  const owner = pick(['owner_name', 'name']) ?? contact.owner_name
+  const category = pick(['category', 'business_type']) ?? contact.category
+  const city = pick(['city']) ?? contact.city
+  return { business, owner, category, city, facts: left, instruction: jc.instruction }
+}
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
 /** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
@@ -123,7 +148,9 @@ const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase
 export async function buildVoiceSession(callId: string, now: Date = new Date()): Promise<CallSession | null> {
   const ctx = await voiceAgentContext(callId, now)
   if (!ctx) return null
-  const { call, contact, skill, language, job } = ctx
+  const { call, contact, skill, job } = ctx
+  const slots = callSlots(job, contact)
+  const { language } = ctx
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
     readVoiceSettings(),
@@ -141,10 +168,10 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       channel: 'voice',
       language,
       personaName,
-      business: contact.business_name ?? '',
-      owner: contact.owner_name,
-      category: contact.category,
-      city: contact.city,
+      business: slots.business,
+      owner: slots.owner,
+      category: slots.category,
+      city: slots.city,
       status: contact.status,
       now,
       continuing,
@@ -155,10 +182,12 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       known,
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
+      facts: slots.facts,
+      instruction: slots.instruction,
     }),
     greeting: shopper
-      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: contact.owner_name?.trim().split(/\s+/)[0] ?? null, continuing })
-      : greeting({ language, personaName, business: contact.business_name, owner: contact.owner_name, continuing }),
+      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing })
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing }),
     tools: withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice))),
     maxDurationS: MAX_DURATION_S,
     silenceS: SILENCE_S,
@@ -193,8 +222,8 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
   const now = input.now ?? new Date()
   const wa = channel === 'whatsapp'
   const actor = wa ? WA_ACTOR : AGENT_ACTOR
-  const lang = input.language ?? asLanguage(contact.language)
   const { run, skill, job } = await ensureRun(contact, now)
+  const lang = input.language ?? resolveRecipientLocale({ preferred: contact.language, storeDefault: jobLanguage(job) })
 
   if (run.status === 'handed_off' || contact.handoff_at) {
     await recordEvent(contact.id, 'agent_paused', { actor, data: { runId: run.id, channel, reason: contact.handoff_reason ?? 'handed_off' } })
@@ -381,16 +410,18 @@ async function onJobCallEnded(call: { id: string; answered_at: string | null }, 
 
 const CALL_ID = /callId=([0-9a-f-]{36})/i
 
-async function triggerFor(task: AgentTaskRow): Promise<AgentTrigger> {
-  const fallback: AgentTrigger = { kind: 'follow_up', taskId: task.id, reason: task.reason, instruction: task.instruction }
+/** What woke the task. After a call it carries that call's language, so the follow-up goes on in it. */
+async function triggerFor(task: AgentTaskRow): Promise<{ trigger: AgentTrigger; language?: OutreachLanguage }> {
+  const fallback: { trigger: AgentTrigger; language?: OutreachLanguage } = { trigger: { kind: 'follow_up', taskId: task.id, reason: task.reason, instruction: task.instruction } }
   const callId = task.instruction?.match(CALL_ID)?.[1]
   if ((task.reason !== 'call_ended' && task.reason !== 'call_unanswered') || !callId) return fallback
-  const r = await outreachPool().query(`SELECT id, status, outcome, summary FROM outreach_calls WHERE id = $1`, [callId])
-  const call = r.rows[0] as { id: string; status: string; outcome: string | null; summary: string | null } | undefined
+  const r = await outreachPool().query(`SELECT id, status, outcome, summary, language FROM outreach_calls WHERE id = $1`, [callId])
+  const call = r.rows[0] as { id: string; status: string; outcome: string | null; summary: string | null; language: string | null } | undefined
   if (!call) return fallback
-  return task.reason === 'call_ended'
+  const trigger: AgentTrigger = task.reason === 'call_ended'
     ? { kind: 'call_ended', callId, outcome: call.outcome, summary: call.summary }
     : { kind: 'call_unanswered', callId, status: call.status }
+  return { trigger, language: call.language ? asLanguage(call.language) : undefined }
 }
 
 export type DialAgentResult = { callId: string } | { reschedule: Date; reason: string } | { fail: string }
@@ -407,13 +438,13 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   if (!voiceServiceUrl()) return { reschedule: new Date(now.getTime() + 30 * 60_000), reason: 'voice_not_configured' }
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
   if (!state || !mayReach(state, contact.phone)) return { fail: 'program_disabled' }
-  if (!inCallingWindow(now, state)) return { reschedule: nextWindowTime(now, state), reason: 'outside_window' }
+  if (!inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) return { reschedule: nextWindowTime(now, state), reason: 'outside_window' }
   if (contact.dnd_status === 'dnd') return { fail: 'dnd' }
   if (contact.status === 'suppressed' || (await isSuppressed(contact.phone))) return { fail: 'suppressed' }
   const { provider, settings } = await readVoiceSettings()
   const testMode = provider === 'twilio_test'
   if (testMode && !(state.test_numbers ?? []).includes(contact.phone)) return { fail: 'not_test_number' }
-  const { skill } = await ensureRun(contact, now)
+  const { skill, job } = await ensureRun(contact, now)
   const limits = effectiveLimits(skill.skill.meta.limits)
   // A job's first calls are counted by the job's attempts; only the agent's own scheduled calls use the lifetime quota.
   const quota = what.kind === 'task' ? await agentCallQuota(contact.id, limits, now) : (await callsToday(contact.id, now)) >= limits.maxAgentCallsPerDay ? 'call_limit' : null
@@ -425,7 +456,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   const live = await pool.query(`SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NULL LIMIT 1`, [contact.id])
   if (live.rows.length) return { reschedule: new Date(now.getTime() + RETRY_MS), reason: 'call_in_progress' }
 
-  const language = skillLanguage(skill.skill, contact.language)
+  const language = callLanguage(skill.skill, contact.language, jobLanguage(job))
   const callId = randomUUID()
   await pool.query(`INSERT INTO outreach_calls (id, contact_id, provider, language, status) VALUES ($1, $2, $3, $4, 'queued')`, [callId, contact.id, provider, language])
   await pool.query(`UPDATE outreach_contacts SET last_call_id = $2, updated_at = now() WHERE id = $1`, [contact.id, callId])
@@ -492,8 +523,8 @@ export async function runDueAgentTasks(now: Date = new Date(), limit = 10): Prom
         }
         continue
       }
-      const language = (LANGUAGES as readonly string[]).includes(contact.language ?? '') ? (contact.language as OutreachLanguage) : 'en'
-      const r = await runAgentTurn({ contact, channel: 'follow_up', trigger: await triggerFor(task), language, now })
+      const { trigger, language } = await triggerFor(task)
+      const r = await runAgentTurn({ contact, channel: 'follow_up', trigger, language, now })
       await runs.finishTask(task.id, 'done', { action: r.action, tools: r.tools })
       sum.ran++
     } catch (e) {
@@ -607,7 +638,7 @@ async function startJob(job: JobRow, now: Date, sum: JobsRun): Promise<void> {
   if (await stopped(contact)) return cancel('opted_out')
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
   if (!state || !mayReach(state, contact.phone)) return deferJob(job, new Date(now.getTime() + 3600_000), now, sum)
-  if (!inCallingWindow(now, state)) return deferJob(job, nextWindowTime(now, state), now, sum)
+  if (!inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) return deferJob(job, nextWindowTime(now, state), now, sum)
   const voiceFirst = meta.flow !== 'whatsapp_only' && meta.channels.includes('voice')
   if (meta.purpose === 'promotional') {
     if (contact.dnd_status === 'dnd') return cancel('dnd')

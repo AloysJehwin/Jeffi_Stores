@@ -3,12 +3,14 @@ import { authenticateUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { resolveShipmentStatus } from '@/lib/shipping/shipment-status'
+import { getTranslations } from 'next-intl/server'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const t = await getTranslations('account')
   try {
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const rr = await queryOne<{ rvp_awb_number: string | null }>(
       `SELECT rvp_awb_number FROM return_requests WHERE order_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 1`,
@@ -17,14 +19,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!rr?.rvp_awb_number) return NextResponse.json({ tracking: null })
     const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: 'Tracking service not configured' }, { status: 503 })
+    if (!TOKEN) return NextResponse.json({ error: t('errors.orders.trackingNotConfigured') }, { status: 503 })
 
     const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${rr.rvp_awb_number}`, {
       headers: { Authorization: `Token ${TOKEN}` },
       next: { revalidate: 60 },
     })
 
-    if (!res.ok) return NextResponse.json({ error: 'Tracking unavailable' }, { status: 502 })
+    if (!res.ok) return NextResponse.json({ error: t('errors.orders.trackingUnavailable') }, { status: 502 })
 
     const data = await res.json()
     const shipment = data?.ShipmentData?.[0]?.Shipment
@@ -66,6 +68,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.orders.internal') }, { status: 500 })
   }
 }

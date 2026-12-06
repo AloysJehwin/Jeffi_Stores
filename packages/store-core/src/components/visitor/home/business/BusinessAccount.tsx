@@ -1,29 +1,31 @@
 'use client'
 
-import Link from 'next/link'
-import { businessSectionPublic, sectionCopyDefaults, type BusinessAccountTile } from '@/lib/catalog/homepage-sections'
-import { formatDate, formatINR, humanizeLabel } from '@/lib/shared/format'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { businessSectionPublic, type BusinessAccountTile } from '@/lib/catalog/homepage-sections'
+import { formatINR, humanizeLabel } from '@/lib/shared/format'
 import { useBusinessHome } from './BusinessHomeProvider'
 import { SectionHeading, SignInPrompt, SkeletonBlocks } from './parts'
 import type { BusinessSection } from './business-home'
-
-const TILE_TITLES: Record<BusinessAccountTile, string> = {
-  orders: 'Recent orders',
-  payments: 'Payments due',
-  quotes: 'Open quotes',
-}
 
 const TILE = 'bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-col'
 const TILE_LINK = 'mt-auto pt-4 text-sm text-accent-500 hover:text-accent-400 font-semibold transition-colors'
 
 /** Company, recent orders, payments due, open quotes and the sales contact. */
 export default function BusinessAccount({ section }: { section: BusinessSection }) {
+  const t = useTranslations('storefront.home.business')
+  const locale = useLocale()
   const { status, data, href } = useBusinessHome()
   const pub = businessSectionPublic(section)
   if (!pub?.account) return null
-  const copy = sectionCopyDefaults(section.type)
-  const eyebrow = section.eyebrow ?? copy.eyebrow
-  const title = section.title ?? copy.title
+  const eyebrow = section.eyebrow ?? t('account.eyebrow')
+  const title = section.title ?? t('account.title')
+  const tileTitles: Record<BusinessAccountTile, string> = {
+    orders: t('account.recentOrders'),
+    payments: t('account.paymentsDue'),
+    quotes: t('quotes.open'),
+  }
 
   if (status === 'visitor') {
     if (pub.visitor !== 'signin') return null
@@ -31,7 +33,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
       <SignInPrompt
         eyebrow={eyebrow}
         title={title}
-        message="Sign in to see your orders, payments due and open quotes."
+        message={t('accountSignIn')}
       />
     )
   }
@@ -41,13 +43,13 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
   const account = data?.account
   const cols = tiles.length >= 3 ? 'md:grid-cols-3' : tiles.length === 2 ? 'md:grid-cols-2' : ''
 
-  const tile = (t: BusinessAccountTile) => {
-    if (t === 'orders') {
+  const tile = (kind: BusinessAccountTile) => {
+    if (kind === 'orders') {
       const orders = account?.recentOrders ?? []
       return (
         <>
           {orders.length === 0 ? (
-            <p className="text-sm text-foreground-secondary">No orders yet.</p>
+            <p className="text-sm text-foreground-secondary">{t('account.noOrders')}</p>
           ) : (
             <ul className="space-y-2">
               {orders.map(o => (
@@ -59,7 +61,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
                     <span className="min-w-0">
                       <span className="block font-semibold text-foreground truncate">{o.orderNumber}</span>
                       <span className="block text-xs text-foreground-muted">
-                        {humanizeLabel(o.status)} · {formatDate(o.createdAt)}
+                        {humanizeLabel(o.status)} · {formatDate(o.createdAt, locale)}
                       </span>
                     </span>
                     <span className="font-semibold text-foreground shrink-0">{formatINR(o.total)}</span>
@@ -69,21 +71,21 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
             </ul>
           )}
           <Link href={href('/business/account/orders')} className={TILE_LINK}>
-            View all orders
+            {t('account.viewAllOrders')}
           </Link>
         </>
       )
     }
-    if (t === 'payments') {
+    if (kind === 'payments') {
       const due = account?.paymentsDue ?? { count: 0, total: 0 }
       return (
         <>
           <p className="text-3xl font-black text-foreground">{formatINR(due.total)}</p>
           <p className="text-sm text-foreground-secondary mt-1">
-            {due.count === 0 ? 'Nothing due' : `${due.count} unpaid ${due.count === 1 ? 'order' : 'orders'}`}
+            {due.count === 0 ? t('account.nothingDue') : t('account.unpaid', { count: due.count })}
           </p>
           <Link href={href('/business/account/orders')} className={TILE_LINK}>
-            View orders
+            {t('account.viewOrders')}
           </Link>
         </>
       )
@@ -92,9 +94,9 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
     return (
       <>
         <p className="text-3xl font-black text-foreground">{open}</p>
-        <p className="text-sm text-foreground-secondary mt-1">{open === 1 ? 'Quote in progress' : 'Quotes in progress'}</p>
+        <p className="text-sm text-foreground-secondary mt-1">{t('account.inProgress', { count: open })}</p>
         <Link href={href('/business/quotes')} className={TILE_LINK}>
-          View quotes
+          {t('account.viewQuotes')}
         </Link>
       </>
     )
@@ -112,20 +114,20 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
         ) : (
           <div className="space-y-5">
             <div className="bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <p className="text-lg font-bold text-foreground">{data?.company.name || 'Your business'}</p>
+              <p className="text-lg font-bold text-foreground">{data?.company.name || t('account.company')}</p>
               {data?.company.gstNumber && (
-                <p className="text-sm text-foreground-secondary">GSTIN {data.company.gstNumber}</p>
+                <p className="text-sm text-foreground-secondary">{t('account.gstin', { number: data.company.gstNumber })}</p>
               )}
             </div>
 
             {tiles.length > 0 && (
               <div className={`grid grid-cols-1 gap-5 ${cols}`}>
-                {tiles.map(t => (
-                  <div key={t} className={TILE}>
+                {tiles.map(kind => (
+                  <div key={kind} className={TILE}>
                     <h3 className="text-xs font-black uppercase tracking-[0.15em] text-foreground-muted mb-3">
-                      {TILE_TITLES[t]}
+                      {tileTitles[kind]}
                     </h3>
-                    {tile(t)}
+                    {tile(kind)}
                   </div>
                 ))}
               </div>
@@ -134,7 +136,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
             {contact && (
               <div className="bg-surface-elevated rounded-2xl border border-border-default p-5">
                 <h3 className="text-xs font-black uppercase tracking-[0.15em] text-foreground-muted mb-2">
-                  Your sales contact
+                  {t('account.contact')}
                 </h3>
                 {contact.name && <p className="font-bold text-foreground">{contact.name}</p>}
                 <div className="flex flex-wrap gap-x-6 gap-y-1 mt-1 text-sm">

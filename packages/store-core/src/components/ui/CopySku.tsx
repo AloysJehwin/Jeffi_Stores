@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Compact inline "copy SKU" button. Sits next to a displayed SKU value anywhere in
 // the app (tables, cards, modals, labels). Renders nothing when there's no sku.
@@ -8,6 +9,7 @@ import { useState } from 'react'
 // triggering their navigation.
 export default function CopySku({ sku, className = '' }: { sku?: string | null; className?: string }) {
   const [copied, setCopied] = useState(false)
+  const t = useTranslations('ui.controls')
   if (!sku) return null
 
   async function handleCopy(e: React.MouseEvent) {
@@ -26,8 +28,8 @@ export default function CopySku({ sku, className = '' }: { sku?: string | null; 
     <button
       type="button"
       onClick={handleCopy}
-      title={copied ? 'Copied!' : `Copy SKU ${sku}`}
-      aria-label={`Copy SKU ${sku}`}
+      title={copied ? t('copied') : t('copySku', { sku })}
+      aria-label={t('copySku', { sku })}
       className={`hit-44 relative inline-flex shrink-0 align-middle text-foreground-muted hover:text-accent-600 transition-colors ${className}`}
     >
       {copied ? (

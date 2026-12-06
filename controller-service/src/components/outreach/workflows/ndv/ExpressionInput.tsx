@@ -1,15 +1,20 @@
 'use client'
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { inputCls } from '@/components/admin/kit/core'
+import { useTranslations } from 'next-intl'
+import { Braces } from 'lucide-react'
+import { TextArea, TextInput } from '@/components/admin/kit/form'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
+import IconButton from '@/components/ui/IconButton'
 import { evaluate } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapExpr } from './data'
 
 const DEBOUNCE_MS = 250
 
-const shownResult = (v: unknown): string => {
-  if (v === undefined) return '(nothing)'
+/** null for a value that is nothing (undefined). */
+const shownResult = (v: unknown): string | null => {
+  if (v === undefined) return null
   const s = typeof v === 'string' ? v : JSON.stringify(v)
   return s.length > 300 ? `${s.slice(0, 299)}…` : s
 }
@@ -24,14 +29,14 @@ function literalOf(expr: string): unknown {
   }
 }
 
-type Preview = { text: string } | { error: string } | null
+type Preview = { text: string | null } | { error: string } | null
 
 /**
  * A field that is either Fixed (the control for its kind, or a text box with {{templates}}) or an Expression (stored as
  * `{{= ... }}`). Under it, the value against the run picked in the data panel, or the error. Names drag in from the input
  * tree; in expression mode the scope names, functions and fields complete as you type.
  */
-export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint }: {
+export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths }: {
   label: string
   value: unknown
   onChange: (v: unknown) => void
@@ -40,9 +45,12 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   placeholder?: string
   /** The fixed-mode control of a number, select or toggle field; text fields leave it out. */
   children?: ReactNode
-  /** Under the fixed text box: the insert chips. */
+  /** Under the fixed text box. */
   hint?: ReactNode
+  /** What the `{ }` button offers: inputs, the previous node's keys and earlier nodes' outputs. */
+  paths?: { label: string; path: string }[]
 }) {
+  const t = useTranslations('controller.workflows')
   const ndv = useContext(NdvContext)
   const expr = exprOf(value)
   const isExpr = expr !== null
@@ -52,6 +60,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   const [caret, setCaret] = useState(0)
   const [focused, setFocused] = useState(false)
   const [preview, setPreview] = useState<Preview>(null)
+  const [pathsOpen, setPathsOpen] = useState(false)
   const latest = useRef({ text, isExpr, onChange })
   latest.current = { text, isExpr, onChange }
 
@@ -73,7 +82,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
       return
     }
     let live = true
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         if (isExpr) {
           const v = await evaluate(expr!, ndv.scope)
@@ -89,11 +98,21 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
     }, DEBOUNCE_MS)
     return () => {
       live = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [isExpr, expr, str, ndv.scope])
 
   const toggle = () => (isExpr ? onChange(literalOf(expr!)) : onChange(wrapExpr(str === '' ? '' : JSON.stringify(str))))
+
+  // A path is `{{a.b}}`. A text field takes it as is; a field with its own control (number, select, toggle) or an expression takes it as `$a.b`.
+  const pickPath = (path: string) => {
+    setPathsOpen(false)
+    const m = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(path)
+    const [root, ...segments] = (m ? m[1] : path).split('.')
+    if (isExpr) return insert(tokenFor(root, segments, true))
+    if (children) return onChange(wrapExpr(tokenFor(root, segments, true)))
+    insert(path)
+  }
 
   const onDrop = (e: React.DragEvent) => {
     const raw = e.dataTransfer.getData(NDV_MIME)
@@ -124,7 +143,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
     'aria-label': label,
     disabled,
     value: text,
-    className: `${inputCls} ${isExpr ? 'font-mono' : ''}`,
+    className: isExpr ? 'font-mono' : '',
     onFocus: () => {
       setFocused(true)
       claim()
@@ -139,20 +158,31 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
 
   return (
     <div className="space-y-1" onDragOver={e => e.dataTransfer.types.includes(NDV_MIME) && !disabled && e.preventDefault()} onDrop={onDrop} data-testid="expression-input">
-      <div className="flex items-center justify-end gap-1" role="group" aria-label={`${label} mode`}>
-        {(['Fixed', 'Expression'] as const).map(m => (
-          <button key={m} type="button" disabled={disabled} aria-pressed={(m === 'Expression') === isExpr} className={`rounded border px-1.5 py-0.5 text-[10px] disabled:opacity-60 ${(m === 'Expression') === isExpr ? 'border-foreground text-foreground' : 'border-border-default text-foreground-muted'}`} onClick={() => (m === 'Expression') !== isExpr && toggle()}>
-            {m}
-          </button>
-        ))}
+      <div className="relative flex items-center justify-end gap-1.5">
+        {paths && paths.length > 0 && !disabled && (
+          <IconButton icon={Braces} label={t('ndv.insertValue')} onClick={() => setPathsOpen(o => !o)} />
+        )}
+        <SegmentedControl ariaLabel={t('ndv.modeLabel', { label })} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: t('ndv.fixed') }, { value: 'Expression', label: t('ndv.expression') }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />
+        {pathsOpen && paths && (
+          <ul role="listbox" aria-label={t('ndv.insertValue')} className="absolute right-0 top-full z-20 mt-1 max-h-52 w-full min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+            {paths.map(p => (
+              <li key={p.path} role="option" aria-selected={false}>
+                <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
+                  {p.label}
+                  <span className="ml-2 font-mono text-xs text-foreground-muted">{p.path}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {!isExpr && children ? (
         <div onFocusCapture={claim}>{children}</div>
       ) : (
         <div className="relative">
-          {multiline && !isExpr ? <textarea rows={4} {...common} placeholder={placeholder} /> : <input {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
+          {multiline && !isExpr ? <TextArea rows={4} {...common} placeholder={placeholder} /> : <TextInput {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
           {suggestions.length > 0 && (
-            <ul role="listbox" aria-label="Suggestions" className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+            <ul role="listbox" aria-label={t('ndv.suggestions')} className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (
                 <li key={s} role="option" aria-selected={false}>
                   <button type="button" className="block w-full px-3 py-1 text-left font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
@@ -169,7 +199,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
         <p role="alert" data-testid="expr-error" className="break-words text-[11px] text-red-600 dark:text-red-400">{preview.error}</p>
       ) : (
         <p data-testid="expr-preview" className="break-words text-[11px] text-foreground-muted">
-          Result: <span className="font-mono text-foreground-secondary">{preview.text}</span>
+          {t.rich('ndv.result', { value: preview.text ?? t('ndv.nothing'), v: chunks => <span className="font-mono text-foreground-secondary">{chunks}</span> })}
         </p>
       ))}
     </div>

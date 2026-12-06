@@ -1,7 +1,9 @@
 'use client'
 
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { SUPPLIERS_INSIGHTS } from './suppliers-insights'
+import { suppliersInsights } from './suppliers-insights'
 import Link from 'next/link'
 import {
   usePeriod,
@@ -43,12 +45,13 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'raised', label: 'POs raised', color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
-  { key: 'received', label: 'Received', color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
-]
-
 export default function SuppliersOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useMemo(() => suppliersInsights(t), [t])
+  const series: SeriesDef[] = [
+    { key: 'raised', label: t('suppliers.overview.series.raised'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
+    { key: 'received', label: t('suppliers.overview.series.received'), color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
+  ]
   const [period, setPeriod] = usePeriod()
   // Follows the Suppliers list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(SUPPLIER_FIELDS, { omit: ['from', 'to'] })
@@ -58,8 +61,8 @@ export default function SuppliersOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={SUPPLIERS_INSIGHTS} />} />
-      <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun="Suppliers" tab="overview" period />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
+      <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun={t('suppliers.list.noun')} tab="overview" period />
       {error && <p className="text-sm text-red-500">{error}</p>}
       {loading || !data ? (
         !error && <SuppliersOverviewSkeleton />
@@ -78,25 +81,25 @@ export default function SuppliersOverview() {
             ))}
           </KpiGrid>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-          <Section title="Purchasing">
+          <Section title={t('suppliers.overview.purchasing')}>
             <TrendChart
               points={data.series}
               bucket={data.bucket}
-              series={SERIES}
-              ariaLabel="PO value raised and goods received"
+              series={series}
+              ariaLabel={t('suppliers.overview.chartLabel')}
             />
           </Section>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
-              <Section title="Top suppliers">
+              <Section title={t('suppliers.overview.topSuppliers')}>
                 <Table
                   rows={data.top_suppliers}
                   rowKey={r => r.id}
-                  empty="No supplier activity"
+                  empty={t('suppliers.overview.noActivity')}
                   cols={[
                     {
                       key: 'name',
-                      label: 'Supplier',
+                      label: t('suppliers.overview.cols.supplier'),
                       wrap: true,
                       render: r => (
                         <Link
@@ -109,42 +112,42 @@ export default function SuppliersOverview() {
                     },
                     {
                       key: 'recv',
-                      label: 'Received',
+                      label: t('suppliers.overview.cols.received'),
                       num: true,
                       render: r => money(r.received),
                       sort: r => r.received,
                     },
                     {
                       key: 'ontime',
-                      label: 'On time',
+                      label: t('suppliers.overview.cols.onTime'),
                       num: true,
                       render: r => pct(r.on_time_rate, 0),
                       sort: r => r.on_time_rate ?? -1,
                     },
                     {
                       key: 'lead',
-                      label: 'Lead',
+                      label: t('suppliers.overview.cols.lead'),
                       hideUnder: 'md',
                       num: true,
-                      render: r => (r.lead_days == null ? '-' : `${r.lead_days.toFixed(1)} d`),
+                      render: r => (r.lead_days == null ? '-' : t('suppliers.overview.leadDays', { days: r.lead_days.toFixed(1) })),
                       sort: r => r.lead_days ?? -1,
                     },
                     {
                       key: 'open',
-                      label: 'Open POs',
+                      label: t('suppliers.overview.cols.openPos'),
                       hideUnder: 'md',
                       num: true,
                       render: r => count(r.open_pos),
                       sort: r => r.open_pos,
                     },
-                    { key: 'pay', label: 'Payable', num: true, render: r => money(r.payable), sort: r => r.payable },
+                    { key: 'pay', label: t('suppliers.overview.cols.payable'), num: true, render: r => money(r.payable), sort: r => r.payable },
                   ]}
                 />
               </Section>
             </div>
-            <Section title="Late purchase orders">
+            <Section title={t('suppliers.overview.latePos')}>
               {data.overdue_pos.length === 0 ? (
-                <p className="text-sm text-foreground-muted">No open PO is past its expected date.</p>
+                <p className="text-sm text-foreground-muted">{t('suppliers.overview.noLate')}</p>
               ) : (
                 <ul className="divide-y divide-border-default">
                   {data.overdue_pos.map(p => (
@@ -157,7 +160,7 @@ export default function SuppliersOverview() {
                           <span className="block font-mono text-xs">{p.po_number}</span>
                           <span className="block text-xs text-foreground-muted truncate" title={p.supplier_name || undefined}>{p.supplier_name || '-'}</span>
                         </span>
-                        <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{p.days_late} d late</Badge>
+                        <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{t('suppliers.overview.daysLate', { days: p.days_late })}</Badge>
                       </Link>
                     </li>
                   ))}

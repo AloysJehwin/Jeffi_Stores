@@ -39,7 +39,8 @@ describe('renderTenantWorkload', () => {
     }
     expect(byKind(objs, 'HorizontalPodAutoscaler')).toHaveLength(0)
     expect(byKind(objs, 'PodDisruptionBudget')).toHaveLength(0)
-    expect(byKind(objs, 'NetworkPolicy')).toHaveLength(1)
+    // Allows first, so `isolate` only narrows once they are applied.
+    expect(byKind(objs, 'NetworkPolicy').map(o => o.metadata.name)).toEqual(['allow-traefik', 'allow-platform', 'allow-platform-db', 'isolate'])
     // Tenant pods never mount the platform CA key.
     expect(JSON.stringify(app)).not.toContain('platform-ca')
   })
@@ -103,13 +104,16 @@ describe('renderTenantWorkload', () => {
     const store = byKind(objs, 'IngressRoute', 'controller')[0] as any
     const docs = byKind(objs, 'IngressRoute', 'documents')[0] as any
     expect(docs.spec.routes[0].match).toBe('Host(`invoice-acme.jeffistores.in`)')
-    expect(docs.spec.routes[0].services).toEqual([{ name: 'acme-document-service', port: 3102 }])
+    expect(docs.spec.routes[0].services).toEqual([
+      { name: 'acme-document-service', port: 3102, strategy: 'RoundRobin', passHostHeader: true, serversTransport: 'jeffi-edge-backend@kubernetescrd' },
+    ])
+    expect(docs.spec.routes[0].middlewares.map((m: any) => m.name)).toEqual(['strip-client-cert', 'class-service'])
     const admin = byKind(objs, 'IngressRoute', 'admin')[0] as any
     expect(store.spec.routes[0].match).toBe('Host(`acme.jeffistores.in`) || Host(`vault-acme.jeffistores.in`)')
     expect(admin.spec.routes[0].match).toBe('Host(`admin-acme.jeffistores.in`)')
     expect(admin.spec.tls.options.name).toBe('tenant-mtls')
-    expect(admin.spec.routes[0].middlewares.map((m: any) => m.name)).toEqual(['strip-client-cert', 'pass-client-cert'])
-    expect(store.spec.routes[0].middlewares.map((m: any) => m.name)).toEqual(['strip-client-cert'])
+    expect(admin.spec.routes[0].middlewares.map((m: any) => m.name)).toEqual(['strip-client-cert', 'pass-client-cert', 'class-admin'])
+    expect(store.spec.routes[0].middlewares.map((m: any) => m.name)).toEqual(['strip-client-cert', 'class-page'])
   })
 
   it('issues an HTTP-01 certificate per verified custom domain', () => {
@@ -208,6 +212,7 @@ describe('tracing env', () => {
       expect(sf.spec.template.spec.containers[0].image).toContain('jeffi-stores-storefront-service')
       expect(byKind(objs, 'IngressRoute', 'controller')).toEqual([])
       expect(route(objs, 'razorpay-webhook').match).toBe('Host(`jeffistores.in`) && (Path(`/api/webhooks/razorpay/acme`) || Path(`/api/webhooks/upi/acme`))')
+      expect(route(objs, 'razorpay-webhook').middlewares.map((m: any) => m.name)).toEqual(['strip-client-cert', 'class-webhook'])
       // Admin restarts in place on a rollout; the storefront never drops below its copies.
       expect((byKind(objs, 'Deployment', 'acme-admin-service')[0] as any).spec.strategy.rollingUpdate).toEqual({ maxUnavailable: 1, maxSurge: 0 })
       expect(sf.spec.strategy.rollingUpdate).toEqual({ maxUnavailable: 0, maxSurge: 1 })
@@ -216,7 +221,7 @@ describe('tracing env', () => {
     it('gives Pro its business portal on its own host', () => {
       const objs = renderTenantWorkload({ slug: 'acme', plan: 'pro', hosts: [...hosts('acme'), 'acme.business.jeffistores.in'], layout: 'services' }) as any[]
       expect(deps(objs)).toContain('acme-business-service')
-      expect(matchIngress(objs, 'acme.business.jeffistores.in', '/signin')?.route.services).toEqual([{ name: 'acme-business-service', port: 3000 }])
+      expect(matchIngress(objs, 'acme.business.jeffistores.in', '/signin')?.route.services).toMatchObject([{ name: 'acme-business-service', port: 3000 }])
     })
 
     // Traefik, given the rendered routes, sends each request where the apps' own gate (routeFor) expects it.
@@ -258,8 +263,8 @@ describe('tracing env', () => {
       const ctrl = byKind(objs, 'Deployment', 'acme-controller-service')[0] as any
       expect(ctrl.spec.replicas).toBe(1)
       expect(ctrl.spec.selector.matchLabels).toEqual({ app: 'controller-service', 'jeffi.io/tenant': 'acme' })
-      expect(route(objs, 'controller').services).toEqual([{ name: 'acme-controller-service', port: 3000 }])
-      expect(route(objs, 'admin').services).toEqual([{ name: 'acme-controller-service', port: 3000 }])
+      expect(route(objs, 'controller').services).toMatchObject([{ name: 'acme-controller-service', port: 3000 }])
+      expect(route(objs, 'admin').services).toMatchObject([{ name: 'acme-controller-service', port: 3000 }])
     })
   })
 })
@@ -269,18 +274,19 @@ describe('platform link (platform on Azure, stores on AWS)', () => {
   const render = (platform?: any) => renderTenantWorkload({ slug: 'acme', plan: 'basic', hosts: hosts('acme'), layout: 'services', platform }) as any[]
   const c0 = (objs: any[], name: string) => byKind(objs, 'Deployment', name)[0].spec.template.spec.containers[0]
   const envOfC = (c: any) => Object.fromEntries(c.env.map((e: any) => [e.name, e.value]))
+  const telemetry = { configMapRef: { name: 'jeffi-telemetry', optional: true } }
 
   it('renders exactly as before without a link, or with the default one', () => {
     expect(JSON.stringify(render())).toBe(JSON.stringify(render({ secrets: 'secretsmanager', dbIamAuth: true })))
-    expect(JSON.stringify(render())).not.toContain('envFrom')
+    expect(JSON.stringify(render())).not.toContain('"secretRef"')
   })
 
   it('pods take their secret from the namespace copy; set env still wins', () => {
     const objs = render(AZURE)
     const sf = c0(objs, 'acme-storefront-service')
-    expect(sf.envFrom).toEqual([{ secretRef: { name: 'env-jeffi-store' } }])
+    expect(sf.envFrom).toEqual([telemetry, { secretRef: { name: 'env-jeffi-store' } }])
     expect(envOfC(sf)).toMatchObject({ SM_SECRET_ID: 'jeffi/store', SM_SECRET_FALLBACK_ID: 'jeffi/production', SECRETS_BACKEND: 'env' })
-    expect(c0(objs, 'acme-messaging-service').envFrom).toEqual([{ secretRef: { name: 'env-jeffi-messaging-production' } }])
+    expect(c0(objs, 'acme-messaging-service').envFrom).toEqual([telemetry, { secretRef: { name: 'env-jeffi-messaging-production' } }])
     expect(c0(objs, 'acme-postgres').envFrom).toBeUndefined()
     for (const d of byKind(objs, 'Deployment').filter((d: any) => d.metadata.name !== 'redis'))
       expect((d as any).spec.template.spec.automountServiceAccountToken).toBe(false)
@@ -309,7 +315,7 @@ describe('platform link (platform on Azure, stores on AWS)', () => {
   })
 
   it('admits node addresses beyond the VPC', () => {
-    const from = (byKind(render(AZURE), 'NetworkPolicy')[0] as any).spec.ingress[0].from
+    const from = (byKind(render(AZURE), 'NetworkPolicy', 'isolate')[0] as any).spec.ingress[0].from
     expect(from.slice(-2)).toEqual([{ ipBlock: { cidr: '172.31.0.0/16' } }, { ipBlock: { cidr: '100.64.0.0/10' } }])
   })
 })

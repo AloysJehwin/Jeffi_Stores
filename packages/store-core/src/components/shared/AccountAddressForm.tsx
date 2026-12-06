@@ -1,6 +1,7 @@
 'use client'
 
 import CustomSelect from '@/components/visitor/CustomSelect'
+import { useTranslations } from 'next-intl'
 
 export interface AddressFormData {
   address_type: string
@@ -39,28 +40,30 @@ export default function AccountAddressForm({
   onSubmit,
   onCancel,
 }: AccountAddressFormProps) {
+  const t = useTranslations('ui.address')
+  const tc = useTranslations('common')
   const pinLookupDone = pinLookupState === 'found'
 
   return (
     <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-6">
-      <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{editing ? 'Edit Address' : 'Add New Address'}</h2>
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{editing ? t('form.editTitle') : t('form.addTitle')}</h2>
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <CustomSelect
             id="address_type"
-            label="Address Type"
+            label={t('form.type')}
             value={formData.address_type}
             onChange={val => setFormData({ ...formData, address_type: val })}
             required
             options={[
-              { value: 'shipping', label: 'Shipping' },
-              { value: 'billing', label: 'Billing' },
-              { value: 'both', label: 'Both' },
+              { value: 'shipping', label: t('typeOption.shipping') },
+              { value: 'billing', label: t('typeOption.billing') },
+              { value: 'both', label: t('typeOption.both') },
             ]}
           />
           <div>
             <label htmlFor="full_name" className="block text-sm font-medium text-foreground-secondary mb-2">
-              Full Name *
+              {t('form.fullName')}
             </label>
             <input
               id="full_name"
@@ -75,7 +78,7 @@ export default function AccountAddressForm({
 
         <div>
           <label htmlFor="phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-            Phone Number *
+            {t('form.phone')}
           </label>
           <div className="flex">
             <span className="ui-addon inline-flex items-center px-4 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-sm font-medium">
@@ -94,13 +97,13 @@ export default function AccountAddressForm({
             />
           </div>
           {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
-            <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+            <p className="mt-1 text-xs text-red-500">{t('phoneInvalid')}</p>
           )}
         </div>
 
         <div>
           <label htmlFor="address_line1" className="block text-sm font-medium text-foreground-secondary mb-2">
-            Address Line 1 *
+            {t('form.line1')}
           </label>
           <input
             id="address_line1"
@@ -108,14 +111,14 @@ export default function AccountAddressForm({
             value={formData.address_line1}
             onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
             className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-            placeholder="House/Flat No., Street, Area"
+            placeholder={t('form.line1Placeholder')}
             required
           />
         </div>
 
         <div>
           <label htmlFor="postal_code" className="block text-sm font-medium text-foreground-secondary mb-2">
-            PIN Code *
+            {t('form.pin')}
           </label>
           <div className="relative">
             <input
@@ -126,7 +129,7 @@ export default function AccountAddressForm({
               value={formData.postal_code}
               onChange={e => onPincodeChange(e.target.value)}
               className="ui-input w-full px-4 py-2 pr-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-              placeholder="6-digit PIN code"
+              placeholder={t('form.pinPlaceholder')}
               required
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -154,14 +157,14 @@ export default function AccountAddressForm({
             </div>
           </div>
           {pinLookupState === 'error' && (
-            <p className="mt-1 text-xs text-red-500">PIN code not found. Please check and try again.</p>
+            <p className="mt-1 text-xs text-red-500">{t('form.pinNotFound')}</p>
           )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="city" className="block text-sm font-medium text-foreground-secondary mb-2">
-              City / District *
+              {t('form.city')}
             </label>
             <input
               id="city"
@@ -172,13 +175,13 @@ export default function AccountAddressForm({
               className={`w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
-              placeholder="Auto-filled from PIN"
+              placeholder={t('form.autoFilled')}
               required
             />
           </div>
           <div>
             <label htmlFor="state" className="block text-sm font-medium text-foreground-secondary mb-2">
-              State *
+              {t('form.state')}
             </label>
             <input
               id="state"
@@ -189,7 +192,7 @@ export default function AccountAddressForm({
               className={`w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
-              placeholder="Auto-filled from PIN"
+              placeholder={t('form.autoFilled')}
               required
             />
           </div>
@@ -198,16 +201,16 @@ export default function AccountAddressForm({
         {localities.length > 0 ? (
           <CustomSelect
             id="address_line2"
-            label="Locality / Village"
+            label={t('form.locality')}
             value={formData.address_line2}
             onChange={val => setFormData({ ...formData, address_line2: val })}
-            placeholder="Select locality"
+            placeholder={t('form.selectLocality')}
             options={localities.map(loc => ({ value: loc, label: loc }))}
           />
         ) : (
           <div>
             <label htmlFor="address_line2" className="block text-sm font-medium text-foreground-secondary mb-2">
-              Locality / Village
+              {t('form.locality')}
             </label>
             <input
               id="address_line2"
@@ -215,14 +218,14 @@ export default function AccountAddressForm({
               value={formData.address_line2}
               onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
               className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-              placeholder="Area, Colony, Village"
+              placeholder={t('form.localityPlaceholder')}
             />
           </div>
         )}
 
         <div>
           <label htmlFor="landmark" className="block text-sm font-medium text-foreground-secondary mb-2">
-            Landmark (Optional)
+            {t('form.landmark')}
           </label>
           <input
             id="landmark"
@@ -230,7 +233,7 @@ export default function AccountAddressForm({
             value={formData.landmark}
             onChange={e => setFormData({ ...formData, landmark: e.target.value })}
             className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-            placeholder="Nearby landmark"
+            placeholder={t('form.landmarkPlaceholder')}
           />
         </div>
 
@@ -243,7 +246,7 @@ export default function AccountAddressForm({
             className="w-4 h-4 text-accent-600 border-border-secondary rounded focus:ring-accent-500"
           />
           <label htmlFor="is_default" className="text-sm text-foreground-secondary">
-            Set as default address
+            {t('form.setDefault')}
           </label>
         </div>
 
@@ -256,12 +259,12 @@ export default function AccountAddressForm({
             {isSaving ? (
               <>
                 <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                Saving...
+                {tc('status.saving')}
               </>
             ) : editing ? (
-              'Update Address'
+              t('form.update')
             ) : (
-              'Save Address'
+              t('form.save')
             )}
           </button>
           <button
@@ -270,7 +273,7 @@ export default function AccountAddressForm({
             onClick={onCancel}
             className="px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
-            Cancel
+            {tc('actions.cancel')}
           </button>
         </div>
       </form>

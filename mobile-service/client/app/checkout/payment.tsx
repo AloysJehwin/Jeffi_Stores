@@ -4,6 +4,7 @@ import { Button, Card, Notice, Screen, ScreenHeader, Spinner, Text } from '../..
 import { Stack, useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import RazorpayCheckout from 'react-native-razorpay'
+import { useTranslations } from 'use-intl'
 import { useCheckoutStore, type PlaceOrderRequest } from '../../src/components/checkout/checkoutStore'
 import { createDraftForRequest } from '../../src/components/checkout/draft'
 import { placeUnpaidOrder } from '../../src/api/orders'
@@ -13,6 +14,7 @@ import { useCartStore } from '../../src/stores/cartStore'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { showToast } from '../../src/stores/toastStore'
 import { absUrl } from '../../src/lib/links'
+import { getTranslations } from '../../src/i18n'
 import { accent } from '../../src/theme'
 
 // The payment step behind the storefront's Order Review: the web's in-page Razorpay modal + verify, its
@@ -46,11 +48,14 @@ function errorText(err: any): string {
       return raw
     }
   }
-  return 'Payment failed. Please try again.'
+  const tr = getTranslations('mobile.payment')
+  return tr('failed')
 }
 
 export default function CheckoutPaymentScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.payment')
+  const checkout = useTranslations('mobile.checkout')
   const qc = useQueryClient()
   const user = useAuthStore(s => s.user)
   const { identity, flags } = useStoreConfig()
@@ -99,7 +104,7 @@ export default function CheckoutPaymentScreen() {
   const pollPending = (p: Pending, attempt = 0) => {
     checkPendingPayment({ razorpayOrderId: p.razorpayOrderId, draftToken: p.draftToken })
       .then(d => {
-        if (d.order?.id) return finish(d.order.id, 'Payment confirmed!')
+        if (d.order?.id) return finish(d.order.id, tr('confirmed'))
         if (d.status === 'pending' && attempt < MAX_POLLS) {
           pollTimer.current = setTimeout(() => pollPending(p, attempt + 1), 3000)
         }
@@ -121,18 +126,16 @@ export default function CheckoutPaymentScreen() {
         draftToken: p.draftToken,
       })
       if (!data?.order?.id) throw new Error('Payment verification failed')
-      finish(data.order.id, 'Payment successful!')
+      finish(data.order.id, tr('success'))
     } catch {
-      setError(
-        `Payment received but confirmation failed. Check My Orders — if no order appears in 2 minutes, contact support with payment ID: ${p.razorpayPaymentId}`
-      )
+      setError(tr('verifyFailed', { paymentId: p.razorpayPaymentId }))
       pollPending(p)
     }
   }
 
   const payOnline = async (r: PlaceOrderRequest) => {
     if (!NativeModules.RNRazorpayCheckout) {
-      return abort('Online payment is not available in this build of the app. Please update the app or choose another method.')
+      return abort(tr('notInBuild'))
     }
     const draft = await createDraftForRequest(r)
     if (!draft.ok) return abort(draft.error, draft.existing)
@@ -142,7 +145,7 @@ export default function CheckoutPaymentScreen() {
     try {
       rzp = await createRazorpayOrder({ draftToken })
     } catch (e) {
-      return abort(e instanceof Error && e.message ? e.message : 'Failed to start payment')
+      return abort(e instanceof Error && e.message ? e.message : checkout('paymentStartFailed'))
     }
 
     let paid
@@ -166,7 +169,7 @@ export default function CheckoutPaymentScreen() {
       })
     } catch (err: any) {
       if (isCancelled(err)) {
-        showToast('Payment cancelled — your cart is still here.', 'info')
+        showToast(tr('cancelledToast'), 'info')
         return abort('')
       }
       return abort(errorText(err))
@@ -203,12 +206,12 @@ export default function CheckoutPaymentScreen() {
       ...(r.intent ? { intent: r.intent } : {}),
     })
     if (res.status === 409 && res.data.existingOrderId) {
-      return abort(res.data.error || 'You have an unpaid order.', {
+      return abort(res.data.error || checkout('unpaidOrder'), {
         id: res.data.existingOrderId,
         orderNumber: res.data.existingOrderNumber || '',
       })
     }
-    if (!res.ok || !res.data.order?.id) return abort(res.data.error || 'Failed to create order')
+    if (!res.ok || !res.data.order?.id) return abort(res.data.error || tr('orderFailed'))
     finish(res.data.order.id)
   }
 
@@ -227,7 +230,7 @@ export default function CheckoutPaymentScreen() {
     // Let the push transition settle before the native sheet opens.
     requestIdleCallback(() => {
       const run = request.method === 'razorpay' ? payOnline(request) : payOnDelivery(request)
-      run.catch((e: unknown) => abort(e instanceof Error && e.message ? e.message : 'Could not reach the server. Please try again.'))
+      run.catch((e: unknown) => abort(e instanceof Error && e.message ? e.message : checkout('unreachable')))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -241,7 +244,7 @@ export default function CheckoutPaymentScreen() {
 
   // No back button: like the hardware back, it can't abandon a payment mid-flight.
   return (
-    <Screen header={<ScreenHeader title="Payment" back={false} menu={false} />} mode="none">
+    <Screen header={<ScreenHeader title={tr('title')} back={false} menu={false} />} mode="none">
       <Stack.Screen options={{ gestureEnabled: false }} />
       {phase === 'verifying' ? (
         <View className="flex-1 items-center justify-center px-4 py-8">
@@ -250,10 +253,10 @@ export default function CheckoutPaymentScreen() {
               <Spinner size="small" fill={false} />
             </View>
             <Text accessibilityRole="header" className="text-center font-display text-lg font-extrabold text-foreground">
-              Confirming your payment…
+              {tr('confirming')}
             </Text>
             <Text className="text-center text-sm text-foreground-secondary">
-              Your payment was received. We&apos;re confirming your order — please don&apos;t close this page.
+              {tr('confirmingHint')}
             </Text>
             {error ? (
               <Notice tone="danger" className="w-full">
@@ -262,9 +265,9 @@ export default function CheckoutPaymentScreen() {
             ) : null}
             {error ? (
               <View className="w-full gap-2">
-                <Button label="Retry confirmation" size="md" loading={retrying} loadingLabel="Retrying…" onPress={retry} />
+                <Button label={tr('retryConfirm')} size="md" loading={retrying} loadingLabel={tr('retrying')} onPress={retry} />
                 <Button
-                  label="Go to My Orders"
+                  label={tr('myOrders')}
                   variant="ghost"
                   size="md"
                   onPress={() => {
@@ -279,7 +282,7 @@ export default function CheckoutPaymentScreen() {
           </Card>
         </View>
       ) : (
-        <Spinner label={request?.method === 'razorpay' ? 'Processing...' : 'Placing Order...'} />
+        <Spinner label={request?.method === 'razorpay' ? tr('processing') : tr('placing')} />
       )}
     </Screen>
   )

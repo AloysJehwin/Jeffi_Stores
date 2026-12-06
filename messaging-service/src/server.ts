@@ -1,3 +1,4 @@
+import '@jeffi/telemetry/register'
 import Fastify, { type FastifyRequest } from 'fastify'
 import formbody from '@fastify/formbody'
 import rateLimit from '@fastify/rate-limit'
@@ -10,12 +11,13 @@ import { followsProviderPrice, mediaPriceInr, usdToInr } from '@jeffi/pricing'
 import { ensurePricing } from './pricing-sheet.js'
 import * as wallet from '@jeffi/wallet'
 import { sendPush } from '@jeffi/push'
-import { resolveServiceScope, scopeSql, inScope, verifyLink } from '@jeffi/tenancy'
+import { resolveServiceScope, scopeSql, inScope, verifyLink, endCachedPools } from '@jeffi/tenancy'
 import { db, one } from './db.js'
-import { assertChannelOn, sendMessage, getMessage, resolveTemplate, systemVars, toApi as msgToApi, SendError, type MessageRow } from './send.js'
+import { assertChannelOn, sendMessage, getMessage, resolveTemplate, systemVars, toApi as msgToApi, SendError, startSendRetryWorker, type MessageRow } from './send.js'
 import { listTemplates, upsertTemplate, archiveTemplate, toApi as tplToApi } from './templates.js'
 import * as tpl from './templates-v2.js'
 import { CATALOG, WA_APPROVED_SIDS } from '../seed/catalog.js'
+import { TRANSLATIONS } from '../seed/translations.js'
 import * as twContent from './providers/twilio-content.js'
 import { priceUsd, twilioSignatureValid } from './providers/twilio.js'
 import { poolsForTenant } from './pools.js'
@@ -27,8 +29,13 @@ import { wrapEmail } from './mail-shell.js'
 import { hostMedia, hostUrl, MediaError } from './media.js'
 import { randomBytes } from 'node:crypto'
 import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, startWorker, BulkItemError } from '@jeffi/bulk'
+import { onClose, onStop, onStopAndWait, trackWork } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
+import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
-export const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' } })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+export const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, keepAliveTimeout: 95_000 })
 
 // Accept an empty JSON body (DELETE / body-less POST with Content-Type: application/json).
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
@@ -60,7 +67,7 @@ const platformSendFor = (c: ServiceClaims) => (c.internal && c.tenantId === tpl.
 
 // Every non-webhook route needs a gateway-issued service token.
 app.addHook('onRequest', async (req, reply) => {
-  if (req.url.startsWith('/webhooks') || req.url.startsWith('/s/') || req.url === '/healthz') return
+  if (req.url.startsWith('/webhooks') || req.url.startsWith('/s/') || req.url === '/healthz' || req.url === '/readyz') return
   const claims = verifyServiceToken(bearer(req as FastifyRequest))
   if (!claims) return reply.code(401).send({ error: 'unauthorized', message: 'Missing or invalid service token' })
   // A store's pod also takes the platform's send of that store's staff code, which its admin pod sends here.
@@ -78,6 +85,11 @@ app.setErrorHandler((err: any, _req, reply) => {
 })
 
 app.get('/healthz', async () => ({ ok: true, service: 'messaging' }))
+const dbReady = probe('db', () => pingPool(db))
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady })
+  return reply.code(r.status).send(r.body)
+})
 
 // ── messages ──
 app.post('/messages', async req => {
@@ -104,6 +116,8 @@ app.post('/messages/batch', async req => {
         reference: r.reference,
         media_url: r.media_url ?? body.media_url,
         button_url: r.button_url ?? body.button_url,
+        locale: r.locale,
+        localized_variables: r.localized_variables,
       } as SendMessageRequest)
       if (m.status === 'sent') accepted++
       else rejected.push({ to: r.to, reason: m.error ?? m.status })
@@ -141,7 +155,7 @@ app.post('/push', async req => {
       `INSERT INTO messages (tenant_id, channel, to_address, subject, body, status, provider, provider_ref, price_inr, error, reference, metadata)
        SELECT $1, 'push', t.token, $2, $3, t.status, 'fcm', t.ref, 0, t.error, $4, $5
        FROM unnest($6::text[], $7::text[], $8::text[], $9::text[]) AS t(token, status, ref, error)`,
-      [req.claims.tenantId, b.title, b.body, b.reference ?? null, { internal: true, category: b.category, link: b.link ?? null },
+      [req.claims.tenantId, b.title, b.body, b.reference ?? null, { internal: true, category: b.category, link: b.link ?? null, ...(b.locale ? { locale: b.locale } : {}) },
         results.map(r => r.token), results.map(r => (r.ok ? 'sent' : 'failed')),
         results.map(r => r.messageId?.split('/').pop()?.slice(0, 80) ?? null), results.map(r => r.error ?? null)]
     ).catch(e => app.log.error({ err: e }, 'push log failed'))
@@ -159,6 +173,7 @@ app.post('/messages/bulk', { bodyLimit: 10_000_000 }, async (req, reply) => {
     channel: b.channel, to: r.to, template: b.template, subject: b.subject,
     variables: { ...(b.variables ?? {}), ...(r.variables ?? {}) }, reference: r.reference,
     media_url: r.media_url ?? b.media_url, button_url: r.button_url ?? b.button_url,
+    locale: r.locale, localized_variables: r.localized_variables,
   }))
   const job = await createJob(db, { kind: 'messages', tenantId, apiKeyId, reference: b.reference, inputs,
     options: { channel: b.channel, template: b.template, space: spaceOf(req), tenantSlug } })
@@ -516,15 +531,19 @@ const syncHandler = async (req: FastifyRequest) => {
 app.post('/wa/sync-approval', syncHandler)
 app.post('/v2/templates/wa/sync-approval', syncHandler)
 
-// Bulk-copy the seed catalog into the caller's tenant. Idempotent per slug+channel.
+// Bulk-copy the seed catalog and its translations into the caller's tenant. Idempotent per slug+channel+language.
 app.post<{ Querystring: { force?: string } }>('/system-templates/install', async req => {
   if (!req.claims.internal) throw Object.assign(new Error('internal only'), { status: 403 })
   const { pool } = await poolFor(req)
   let created = 0, skipped = 0
-  for (const seed of CATALOG) {
-    const existing = await tpl.findBySlug(pool, req.claims.tenantId, seed.channel, seed.slug, seed.locale ?? 'en')
-    if (existing && req.query.force !== '1') { skipped++; continue }
-    const providerRef = seed.channel === 'whatsapp' ? WA_APPROVED_SIDS[seed.slug] : undefined
+  const seeds = [...CATALOG, ...TRANSLATIONS]
+  for (const seed of seeds) {
+    const locale = seed.locale ?? 'en'
+    const existing = await tpl.findBySlug(pool, req.claims.tenantId, seed.channel, seed.slug, locale)
+    // A missing language hands back the current copy, so compare the language too.
+    if (existing && existing.variant?.locale === locale && req.query.force !== '1') { skipped++; continue }
+    // Approved SIDs belong to the catalog's own copy, never to a translation.
+    const providerRef = seed.channel === 'whatsapp' && !TRANSLATIONS.includes(seed) ? WA_APPROVED_SIDS[seed.slug] : undefined
     const { dltTemplateId, ...rest } = seed
     const t = await tpl.upsertTemplate(pool, req.claims.tenantId, {
       ...rest,
@@ -535,7 +554,7 @@ app.post<{ Querystring: { force?: string } }>('/system-templates/install', async
     if (providerRef && t.variant) await tpl.setApprovalStatus(pool, t.variant.id, { status: 'approved', raw: 'approved' })
     created++
   }
-  return { created, skipped, total: CATALOG.length }
+  return { created, skipped, total: seeds.length }
 })
 
 // ── webhooks ──
@@ -567,13 +586,20 @@ if (!process.env.VITEST) {
   await app.listen({ port, host: '0.0.0.0' })
   // MESSAGING_API_ONLY=1 (local runs on a copy of real data): the API only, no approval sync, delivery sync or bulk sends.
   if (process.env.MESSAGING_API_ONLY !== '1') startBackground()
+  onClose(() => db.end())
+  onClose(endCachedPools)
+  onClose(shutdownTelemetry)
+  shutdownOnSignals(app)
 }
 
 function startBackground() {
-  wa.startApprovalSync(m => app.log.info(m), scope)
-  import('./wa-meta.js').then(m => m.startMetaTemplateSync(msg => app.log.info(msg), scope)).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
-  startDeliverySync(m => app.log.warn(m), scope)
-  startWorker(db, 'messages', async (item, job) => {
+  // The sync loops and the queue take no new work once a drain starts.
+  const stopOnDrain = (stop?: () => unknown) => { if (stop) onStop(stop) }
+  stopOnDrain(wa.startApprovalSync(m => app.log.info(m), scope))
+  import('./wa-meta.js').then(m => stopOnDrain(m.startMetaTemplateSync(msg => app.log.info(msg), scope))).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
+  stopOnDrain(startDeliverySync(m => app.log.warn(m), scope))
+  stopOnDrain(startSendRetryWorker(trackWork))
+  onStopAndWait(startWorker(db, 'messages', async (item, job) => {
     const o = job.options as { space?: 'store' | 'api'; tenantSlug?: string }
     try {
       const m = await sendMessage({ tenantId: job.tenant_id, tenantSlug: o.tenantSlug, apiKeyId: job.api_key_id ?? undefined, batchId: job.id, space: o.space },
@@ -584,5 +610,5 @@ function startBackground() {
       if (e instanceof SendError) throw new BulkItemError(e.message, { stop: e.code === 'insufficient_balance' })
       throw e
     }
-  }, { concurrency: Number(process.env.MESSAGING_BULK_CONCURRENCY || 2), log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) })
+  }, { concurrency: Number(process.env.MESSAGING_BULK_CONCURRENCY || 2), log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) }))
 }

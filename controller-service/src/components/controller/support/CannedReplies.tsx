@@ -1,21 +1,25 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import { MAX_BODY, type CannedReply } from '@controller/lib/owner-support/types'
+import type { Translate } from './text'
 
 const BASE = '/api/admin/ecom/support/canned'
 
-async function errorOf(r: Response) {
+async function errorOf(t: Translate, r: Response) {
   const d = await r.json().catch(() => null)
-  return d?.error || `Request failed (${r.status})`
+  return d?.error || t('support.requestFailed', { status: r.status })
 }
 
 export default function CannedReplies() {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const [replies, setReplies] = useState<CannedReply[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<CannedReply | 'new' | null>(null)
@@ -28,12 +32,12 @@ export default function CannedReplies() {
   const load = useCallback(async () => {
     const r = await fetch(BASE).catch(() => null)
     if (!r?.ok) {
-      setError(r ? await errorOf(r) : 'Could not load canned replies.')
+      setError(r ? await errorOf(t, r) : t('support.canned.loadError'))
       return
     }
     setError(null)
     setReplies((await r.json()).replies ?? [])
-  }, [])
+  }, [t])
   useEffect(() => {
     void load()
   }, [load])
@@ -57,7 +61,7 @@ export default function CannedReplies() {
     }).catch(() => null)
     setSaving(false)
     if (!r?.ok) {
-      setFormError(r ? await errorOf(r) : 'Could not save.')
+      setFormError(r ? await errorOf(t, r) : t('support.canned.saveError'))
       return
     }
     const { reply } = (await r.json()) as { reply: CannedReply }
@@ -69,7 +73,7 @@ export default function CannedReplies() {
     const r = await fetch(`${BASE}/${id}`, { method: 'DELETE' }).catch(() => null)
     setConfirmId(null)
     if (!r?.ok) {
-      setError(r ? await errorOf(r) : 'Could not delete.')
+      setError(r ? await errorOf(t, r) : t('support.canned.deleteError'))
       return
     }
     setReplies(prev => (prev ?? []).filter(x => x.id !== id))
@@ -77,18 +81,18 @@ export default function CannedReplies() {
 
   const addBtn = (
     <FormButton type="button" onClick={() => open('new')}>
-      <Plus className="w-4 h-4 mr-1" /> Add reply
+      <Plus className="w-4 h-4 mr-1" /> {t('support.canned.add')}
     </FormButton>
   )
 
   return (
     <div className="space-y-3 max-w-3xl">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-foreground-muted">Saved replies the team can insert from the conversation composer.</p>
+        <p className="text-sm text-foreground-muted">{t('support.canned.intro')}</p>
         {replies && replies.length > 0 && addBtn}
       </div>
-      {error && <ErrorState title="Something went wrong" body={error} bare />}
-      {replies && replies.length === 0 && <EmptyState title="No canned replies yet" body="Add the answers you give most often." actionNode={addBtn} />}
+      {error && <ErrorState title={t('support.canned.errorTitle')} body={error} bare />}
+      {replies && replies.length === 0 && <EmptyState title={t('support.canned.emptyTitle')} body={t('support.canned.emptyBody')} actionNode={addBtn} />}
       {replies && replies.length > 0 && (
         <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated">
           {replies.map(r => (
@@ -100,19 +104,19 @@ export default function CannedReplies() {
               <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 text-xs">
                 {confirmId === r.id ? (
                   <>
-                    <span className="text-foreground-muted">Delete this reply?</span>
+                    <span className="text-foreground-muted">{t('support.canned.deleteConfirm')}</span>
                     <button type="button" onClick={() => remove(r.id)} className="text-red-600 dark:text-red-400 font-medium hover:underline">
-                      Confirm delete
+                      {t('support.canned.confirmDelete')}
                     </button>
                     <button type="button" onClick={() => setConfirmId(null)} className="text-foreground-muted hover:text-foreground">
-                      Cancel
+                      {tc('actions.cancel')}
                     </button>
                   </>
                 ) : (
                   <>
                     <div className="flex gap-1">
-                      <IconButton icon={Pencil} label={`Edit ${r.title}`} size="sm" variant="accent" onClick={() => open(r)} />
-                      <IconButton icon={Trash2} label={`Delete ${r.title}`} size="sm" variant="danger" onClick={() => setConfirmId(r.id)} />
+                      <IconButton icon={Pencil} label={t('support.canned.editReply', { title: r.title })} size="sm" variant="accent" onClick={() => open(r)} />
+                      <IconButton icon={Trash2} label={t('support.canned.deleteReply', { title: r.title })} size="sm" variant="danger" onClick={() => setConfirmId(r.id)} />
                     </div>
                   </>
                 )}
@@ -124,23 +128,23 @@ export default function CannedReplies() {
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === 'new' ? 'New canned reply' : 'Edit canned reply'}
+        title={editing === 'new' ? t('support.canned.newTitle') : t('support.canned.editTitle')}
         footer={
           <>
             <FormButton type="button" variant="secondary" onClick={() => setEditing(null)}>
-              Cancel
+              {tc('actions.cancel')}
             </FormButton>
-            <FormButton type="button" pending={saving} pendingLabel="Saving..." disabled={!title.trim() || !body.trim()} onClick={save}>
-              Save
+            <FormButton type="button" pending={saving} pendingLabel={tc('status.saving')} disabled={!title.trim() || !body.trim()} onClick={save}>
+              {tc('actions.save')}
             </FormButton>
           </>
         }
       >
         <div className="space-y-3">
-          <FormField label="Title" htmlFor="canned-title">
+          <FormField label={t('support.canned.title')} htmlFor="canned-title">
             <TextInput id="canned-title" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} />
           </FormField>
-          <FormField label="Reply" htmlFor="canned-body">
+          <FormField label={t('support.canned.reply')} htmlFor="canned-body">
             <TextArea id="canned-body" rows={6} value={body} maxLength={MAX_BODY} onChange={e => setBody(e.target.value)} />
           </FormField>
           {formError && (

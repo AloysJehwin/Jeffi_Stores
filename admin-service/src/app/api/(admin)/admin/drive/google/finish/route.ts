@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { driveActor } from '@/lib/drive/http'
 import { finishConnect } from '@/lib/google-workspace/oauth'
 import { auditWorkspace, workspaceFailure } from '@/lib/google-workspace/http'
@@ -11,7 +12,10 @@ export async function POST(request: NextRequest) {
   if (actor instanceof NextResponse) return actor
   const body = (await request.json().catch(() => null)) as { ticket?: unknown } | null
   const ticket = typeof body?.ticket === 'string' ? body.ticket : ''
-  if (!/^[A-Za-z0-9_-]{20,100}$/.test(ticket)) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(ticket)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
+  }
   try {
     const { email } = await finishConnect(actor.adminId, ticket)
     await auditWorkspace(request, actor.adminId, 'update', 'Connected Google Workspace')

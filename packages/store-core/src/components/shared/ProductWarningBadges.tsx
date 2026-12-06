@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl'
+
 interface ProductWarningBadgesProps {
   fragile?: boolean | null
   hazardous?: boolean | null
@@ -41,10 +43,11 @@ export default function ProductWarningBadges({
   flammable,
   size = 'sm',
 }: ProductWarningBadgesProps) {
+  const t = useTranslations('ui.warnings')
   const badges = [
-    flammable && { key: 'flammable', label: 'FLAMMABLE', Icon: FlameShape, color: 'bg-red-600 text-white' },
-    hazardous && { key: 'hazardous', label: 'HAZARDOUS', Icon: TriangleExclaim, color: 'bg-orange-500 text-white' },
-    fragile && { key: 'fragile', label: 'FRAGILE', Icon: DiamondBreak, color: 'bg-blue-600 text-white' },
+    flammable && { key: 'flammable', label: t('flammable'), Icon: FlameShape, color: 'bg-red-600 text-white' },
+    hazardous && { key: 'hazardous', label: t('hazardous'), Icon: TriangleExclaim, color: 'bg-orange-500 text-white' },
+    fragile && { key: 'fragile', label: t('fragile'), Icon: DiamondBreak, color: 'bg-blue-600 text-white' },
   ].filter(Boolean) as { key: string; label: string; Icon: () => JSX.Element; color: string }[]
 
   if (badges.length === 0) return null

@@ -1,22 +1,25 @@
+import { useTranslations } from 'next-intl'
 import { LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
 import { LoadingFields } from '../../../products/_components/loading-parts'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
+  const numeric = [t('cashSale.detail.gstPercent'), t('cashSale.detail.qty'), t('cashSale.detail.unitPrice'), t('cashSale.detail.taxable'), t('cashSale.detail.tax'), t('cashSale.detail.total')]
   return (
-    <PageLoading back="Invoices" actions={1}>
+    <PageLoading back={t('cashSale.detail.back')} actions={1}>
       <LoadingSplit
         main={
-          <LoadingSection title="Line Items">
-            <LoadingTable bare rows={4} columns={['Item', 'GST%', 'Qty', 'Unit Price', 'Taxable', 'Tax', 'Total']} numeric={['GST%', 'Qty', 'Unit Price', 'Taxable', 'Tax', 'Total']} />
+          <LoadingSection title={t('cashSale.detail.lineItems')}>
+            <LoadingTable bare rows={4} columns={[t('cashSale.detail.item'), ...numeric]} numeric={numeric} />
           </LoadingSection>
         }
         aside={
           <>
-            <LoadingSection title="Sale Details">
-              <LoadingFields cols={1} labels={['Invoice #', 'Sale #', 'Date', 'Payment']} />
+            <LoadingSection title={t('cashSale.detail.saleDetails')}>
+              <LoadingFields cols={1} labels={[t('cashSale.detail.invoiceNo'), t('cashSale.detail.saleNo'), t('cashSale.detail.date'), t('cashSale.detail.payment')]} />
             </LoadingSection>
-            <LoadingSection title="Customer">
-              <LoadingFields cols={1} labels={['Name']} />
+            <LoadingSection title={t('cashSale.detail.customer')}>
+              <LoadingFields cols={1} labels={[t('cashSale.detail.name')]} />
             </LoadingSection>
           </>
         }

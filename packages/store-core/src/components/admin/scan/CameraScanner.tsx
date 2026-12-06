@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import type { IScannerControls } from '@zxing/browser'
 import { Flashlight, FlashlightOff, X } from 'lucide-react'
 
@@ -14,16 +15,17 @@ const CONSTRAINTS: MediaStreamConstraints = {
 }
 const SAME_CODE_MS = 2500
 
-export function cameraErrorMessage(err: unknown): string {
-  if (window.isSecureContext === false) return 'The camera only works on a secure (https://) address.'
+type CameraError = 'insecure' | 'blocked' | 'notFound' | 'inUse' | 'unsupported' | 'unavailable'
+
+/** The `cameraScan.errors.*` key for a failed camera start. */
+export function cameraErrorKey(err: unknown): CameraError {
+  if (window.isSecureContext === false) return 'insecure'
   const name = (err as { name?: string } | null)?.name
-  if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Camera permission is blocked. Allow the camera for this site in your browser settings, then try again.'
-  }
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera was found on this device.'
-  if (name === 'NotReadableError' || name === 'AbortError') return 'The camera is in use by another app. Close that app, then try again.'
-  if (!navigator.mediaDevices?.getUserMedia) return 'This browser cannot open the camera.'
-  return 'Camera access denied or unavailable.'
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'blocked'
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'notFound'
+  if (name === 'NotReadableError' || name === 'AbortError') return 'inUse'
+  if (!navigator.mediaDevices?.getUserMedia) return 'unsupported'
+  return 'unavailable'
 }
 
 interface ViewportProps {
@@ -34,13 +36,15 @@ interface ViewportProps {
 }
 
 /** Live rear-camera view reading QR and 1D barcodes. Unmounting releases the camera. */
-export function ScannerViewport({ onCode, paused = false, hint = 'Point the camera at a barcode or QR code', className = '' }: ViewportProps) {
+export function ScannerViewport({ onCode, paused = false, hint, className = '' }: ViewportProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const boxRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<IScannerControls | null>(null)
   const onCodeRef = useRef(onCode)
   const pausedRef = useRef(paused)
   const [attempt, setAttempt] = useState(0)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<CameraError | ''>('')
   const [torch, setTorch] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -66,7 +70,7 @@ export function ScannerViewport({ onCode, paused = false, hint = 'Point the came
       const tracks = (video.srcObject as MediaStream | null)?.getTracks?.() ?? []
       // With the torch available stop() returns a promise that can reject on an ended track.
       Promise.resolve(controls?.stop()).catch(() => {})
-      tracks.forEach(t => t.stop())
+      tracks.forEach(track => track.stop())
       controls = null
       controlsRef.current = null
     }
@@ -99,7 +103,7 @@ export function ScannerViewport({ onCode, paused = false, hint = 'Point the came
       if (controls.switchTorch) setTorch(false)
     }
     start(video).catch(err => {
-      if (!cancelled) setError(cameraErrorMessage(err))
+      if (!cancelled) setError(cameraErrorKey(err))
     })
 
     return () => {
@@ -121,9 +125,10 @@ export function ScannerViewport({ onCode, paused = false, hint = 'Point the came
       <div ref={boxRef} className="absolute inset-0" />
       {error ? (
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
-          <p className="max-w-xs text-sm">{error}</p>
+          {/* i18n-keys: admin.commerce.cameraScan.errors.* */}
+          <p className="max-w-xs text-sm">{t(`cameraScan.errors.${error}`)}</p>
           <button type="button" onClick={() => setAttempt(a => a + 1)} className="h-11 rounded-xl bg-white/15 px-5 text-sm font-semibold hover:bg-white/25">
-            Try again
+            {tc('actions.retry')}
           </button>
         </div>
       ) : (
@@ -134,7 +139,7 @@ export function ScannerViewport({ onCode, paused = false, hint = 'Point the came
             <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-2xl border-b-4 border-l-4 border-white" />
             <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-2xl border-b-4 border-r-4 border-white" />
           </div>
-          <p className="relative mt-4 px-4 text-center text-sm text-white/80">{hint}</p>
+          <p className="relative mt-4 px-4 text-center text-sm text-white/80">{hint ?? t('cameraScan.hint')}</p>
         </div>
       )}
       {torch !== null && !error && (
@@ -142,8 +147,8 @@ export function ScannerViewport({ onCode, paused = false, hint = 'Point the came
           type="button"
           onClick={toggleTorch}
           aria-pressed={torch}
-          aria-label={torch ? 'Turn torch off' : 'Turn torch on'}
-          title={torch ? 'Turn torch off' : 'Turn torch on'}
+          aria-label={torch ? t('cameraScan.torchOff') : t('cameraScan.torchOn')}
+          title={torch ? t('cameraScan.torchOff') : t('cameraScan.torchOn')}
           className="absolute bottom-4 right-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white"
         >
           {torch ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
@@ -166,7 +171,9 @@ export function CameraScanDialog(props: DialogProps) {
   return createPortal(<ScanDialogBody {...props} />, document.body)
 }
 
-function ScanDialogBody({ onClose, onCode, title = 'Scan a barcode' }: DialogProps) {
+function ScanDialogBody({ onClose, onCode, title }: DialogProps) {
+  const t = useTranslations('admin.commerce')
+  const heading = title ?? t('cameraScan.title')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const busyRef = useRef(false)
@@ -207,7 +214,7 @@ function ScanDialogBody({ onClose, onCode, title = 'Scan a barcode' }: DialogPro
     try {
       message = await onCode(code)
     } catch {
-      message = 'Could not look up that code. Try again.'
+      message = t('cameraScan.lookupFailed')
     }
     busyRef.current = false
     if (!aliveRef.current) return
@@ -217,16 +224,16 @@ function ScanDialogBody({ onClose, onCode, title = 'Scan a barcode' }: DialogPro
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1200] flex flex-col bg-black text-white">
+    <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-[1200] flex flex-col bg-black text-white">
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-        <h2 className="truncate text-base font-semibold" title={title}>{title}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label="Close scanner" title="Close scanner" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+        <h2 className="truncate text-base font-semibold" title={heading}>{heading}</h2>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('cameraScan.close')} title={t('cameraScan.close')} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
           <X className="h-5 w-5" />
         </button>
       </div>
       <ScannerViewport onCode={handle} paused={busy} className="min-h-0 flex-1" />
       <p aria-live="polite" className={`shrink-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 text-center text-sm ${problem && !busy ? 'text-amber-300' : 'text-white/70'}`}>
-        {busy ? 'Looking up…' : problem || 'Hold the code steady inside the frame.'}
+        {busy ? t('cameraScan.lookingUp') : problem || t('cameraScan.holdSteady')}
       </p>
     </div>
   )

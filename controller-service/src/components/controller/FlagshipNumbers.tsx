@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import SenderCard, { AUDIENCE_LABEL, CHANNEL_LABEL } from '@/components/admin/messaging/SenderCard'
 import NumberBuyPanel from '@/components/admin/messaging/NumberBuyPanel'
 import { Card } from '@/components/admin/kit/layout'
@@ -12,26 +13,31 @@ import type { TenantSenderMeta } from '@/lib/messaging/tenant-senders'
 
 type Channel = 'sms' | 'whatsapp'
 
+// i18n-keys: controller.console.numbers.blurbs.*
+// i18n-keys: controller.console.numbers.audiences.*
 const GROUPS: { audience: SenderAudience; blurb: string }[] = [
-  { audience: 'customer', blurb: 'Shoppers on the storefront: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.' },
-  { audience: 'admin', blurb: 'Flagship staff: the admin assistant and staff sign-in codes. WhatsApp only.' },
-  { audience: 'ecom', blurb: 'Store owners on the ecom portal; messages to it reach the support inbox. WhatsApp and SMS.' },
+  { audience: 'customer', blurb: 'numbers.blurbs.customer' },
+  { audience: 'admin', blurb: 'numbers.blurbs.admin' },
+  { audience: 'ecom', blurb: 'numbers.blurbs.ecom' },
 ]
 
 export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }: { senders: TenantSenderMeta[]; storeName: string; dltHeaders?: string[] }) {
+  const t = useTranslations('controller.console')
   const find = (ch: Channel, a: SenderAudience) => senders.find(s => s.channel === ch && s.audience === a) ?? null
+  const audienceName = (a: SenderAudience) => (t.has(`numbers.audiences.${a}`) ? t(`numbers.audiences.${a}`) : AUDIENCE_LABEL[a])
   return (
     <div className="space-y-5">
       <p className="text-sm text-foreground-muted">
-        One number per audience. Store numbers are assigned per store in Stores → a store → Numbers. Point each
-        number&apos;s incoming-message webhook at <code className="font-mono text-xs">https://jeffistores.in/api/webhooks/twilio</code> (Twilio) or the
-        AWS SNS topic: the number messaged decides who answers. Get a number (admin-facing and ecom) buys one in the platform&apos;s Twilio account with the webhook already set.
+        {t.rich('numbers.intro', {
+          url: 'https://jeffistores.in/api/webhooks/twilio',
+          code: chunks => <code className="font-mono text-xs">{chunks}</code>,
+        })}
       </p>
       {GROUPS.map(g => (
         <Card
           key={g.audience}
-          title={AUDIENCE_LABEL[g.audience]}
-          hint={g.blurb}
+          title={audienceName(g.audience)}
+          hint={t(g.blurb)}
           action={
             g.audience === 'customer' ? undefined : (
               <NumberBuyPanel tenantId={PLATFORM_TENANT_ID} audience={g.audience} storeName={storeName} rows={senders.filter(s => s.audience === g.audience)} />
@@ -50,22 +56,22 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
                 initial={find(ch, g.audience)}
                 empty={
                   g.audience === 'customer'
-                    ? `Not set: ${CHANNEL_LABEL[ch]} goes out from the platform default number.`
-                    : `Not set: uses the customer-facing ${CHANNEL_LABEL[ch]} number.`
+                    ? t('numbers.emptyCustomer', { channel: CHANNEL_LABEL[ch] })
+                    : t('numbers.emptyOther', { channel: CHANNEL_LABEL[ch] })
                 }
                 badge={sender =>
                   sender?.status === 'pending'
-                    ? { tone: 'amber', label: 'Waiting for WhatsApp' }
+                    ? { tone: 'amber', label: t('numbers.badge.waiting') }
                     : sender
-                      ? { tone: 'green', label: 'Own number' }
-                      : { tone: 'muted', label: g.audience === 'customer' ? 'Platform default' : 'Uses customer number' }
+                      ? { tone: 'green', label: t('numbers.badge.own') }
+                      : { tone: 'muted', label: g.audience === 'customer' ? t('numbers.badge.platformDefault') : t('numbers.badge.usesCustomer') }
                 }
               />
             ))}
           </div>
         </Card>
       ))}
-      <p className="text-xs text-foreground-muted">Twilio and AWS keys come from the platform&apos;s secrets and are never entered here.</p>
+      <p className="text-xs text-foreground-muted">{t('numbers.keysNote')}</p>
     </div>
   )
 }

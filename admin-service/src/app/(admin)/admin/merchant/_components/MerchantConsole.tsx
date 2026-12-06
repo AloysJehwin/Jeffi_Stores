@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { FileBarChart, RefreshCw } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
@@ -12,38 +13,22 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import type { MerchantTab } from '@/lib/merchant/console-data'
 import GoogleMerchantPanel from './GoogleMerchantPanel'
-import { MerchantTabLoading } from './skeletons'
+import { MERCHANT_TABS, MerchantTabLoading } from './skeletons'
 import { BestSellersView, CompetitivenessView, InsightsView, IssuesView, OverviewView, PerformanceView } from './ReportTabs'
 import { AccountView, PromotionsView, ShippingView } from './SettingsTabs'
-
-const TABS: { id: MerchantTab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'products', label: 'Products & sync' },
-  { id: 'issues', label: 'Issues' },
-  { id: 'performance', label: 'Performance' },
-  { id: 'competitiveness', label: 'Price competitiveness' },
-  { id: 'insights', label: 'Price insights' },
-  { id: 'bestsellers', label: 'Best sellers' },
-  { id: 'promotions', label: 'Promotions' },
-  { id: 'shipping', label: 'Shipping & returns' },
-  { id: 'account', label: 'Account' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'changes', label: 'Change history' },
-  { id: 'runs', label: 'Job runs' },
-]
 
 // Tabs whose data comes from the console API (the rest render their own panels).
 const DATA_TABS = new Set<MerchantTab>(['overview', 'issues', 'performance', 'competitiveness', 'insights', 'bestsellers', 'promotions', 'shipping', 'account'])
 const RANGED = new Set<MerchantTab>(['overview', 'performance'])
 
-const ALERT_PARAMS = { percent: '% threshold', minProducts: 'minimum products', minClicks: 'minimum clicks', days: 'days' }
-const RUN_LABELS = { reports: 'Reports and account' }
+const ALERT_PARAMS = ['percent', 'minProducts', 'minClicks', 'days']
 
 export default function MerchantConsole({ connected }: { connected: boolean }) {
+  const t = useTranslations('admin.marketing')
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab') as MerchantTab | null
-  const [tab, setTabState] = useState<MerchantTab>(tabParam && TABS.some(t => t.id === tabParam) ? tabParam : 'overview')
+  const [tab, setTabState] = useState<MerchantTab>(tabParam && MERCHANT_TABS.includes(tabParam) ? tabParam : 'overview')
   const [range, setRange] = useState(() => lastDays(30, 1))
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
   const data = loaded?.tab === tab ? loaded.data : null
@@ -58,8 +43,8 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
     if (!connected || !DATA_TABS.has(tab)) return
     setError(null)
     const qs = new URLSearchParams({ tab, from: range.from, to: range.to })
-    api(`/api/admin/merchant/console?${qs}`).then(r => (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || 'Failed to load')))
-  }, [tab, range, connected, reloadKey])
+    api(`/api/admin/merchant/console?${qs}`).then(r => (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('merchant.console.failedToLoad'))))
+  }, [tab, range, connected, reloadKey, t])
 
   function setTab(next: MerchantTab) {
     setTabState(next)
@@ -72,11 +57,11 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
     setBusy(kind)
     const r = await api('/api/admin/merchant/console/refresh', { method: 'POST', json: { kind } })
     setBusy(null)
-    if (!r.ok) toast.error(r.data.error || 'Refresh failed')
-    else if (kind === 'status') toast.success(`Refreshed the status of ${r.data.summary?.total ?? 0} products from Google.`)
-    else if (r.data.status === 'success') toast.success('Refreshed reports and account settings from Google.')
+    if (!r.ok) toast.error(r.data.error || t('merchant.console.refreshFailed'))
+    else if (kind === 'status') toast.success(t('merchant.console.statusRefreshed', { total: String(r.data.summary?.total ?? 0) }))
+    else if (r.data.status === 'success') toast.success(t('merchant.console.refreshed'))
     else {
-      const text = `Refreshed with problems: ${(r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ')}`
+      const text = t('merchant.console.problems', { problems: (r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ') })
       if (r.data.status === 'error') toast.error(text)
       else toast.warning(text)
     }
@@ -86,22 +71,23 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
   if (!connected) {
     return (
       <Banner ok={false}>
-        Google Merchant Center is not connected. Use the gear icon (top right) to connect with Google or enter a service account, then come back here.
+        {t('merchant.console.notConnected')}
       </Banner>
     )
   }
 
   return (
     <div className="space-y-4">
+      {/* i18n-keys: admin.marketing.merchant.tabs.* */}
       <Tabs
-        tabs={TABS}
+        tabs={MERCHANT_TABS.map(id => ({ id, label: t(`merchant.tabs.${id}`) }))}
         value={tab}
         onChange={setTab}
         actions={
           canWrite && (
             <>
-              <IconButton icon={RefreshCw} label="Refresh product status from Google" busy={busy === 'status'} onClick={() => refresh('status')} />
-              <IconButton icon={FileBarChart} label="Refresh reports and account from Google" busy={busy === 'reports'} onClick={() => refresh('reports')} />
+              <IconButton icon={RefreshCw} label={t('merchant.console.refreshStatus')} busy={busy === 'status'} onClick={() => refresh('status')} />
+              <IconButton icon={FileBarChart} label={t('merchant.console.refreshReports')} busy={busy === 'reports'} onClick={() => refresh('reports')} />
             </>
           )
         }
@@ -119,6 +105,7 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
 }
 
 function Body({ tab, data, range, onChanged }: { tab: MerchantTab; data: any; range: { from: string; to: string }; onChanged: () => void }) {
+  const t = useTranslations('admin.marketing')
   switch (tab) {
     case 'overview':
       return <OverviewView d={data} />
@@ -141,10 +128,11 @@ function Body({ tab, data, range, onChanged }: { tab: MerchantTab; data: any; ra
     case 'account':
       return <AccountView d={data} />
     case 'alerts':
-      return <ChannelAlerts channel="gmc" params={ALERT_PARAMS} />
+      // i18n-keys: admin.marketing.merchant.alertParams.*
+      return <ChannelAlerts channel="gmc" params={Object.fromEntries(ALERT_PARAMS.map(k => [k, t(`merchant.alertParams.${k}`)]))} />
     case 'changes':
       return <ChangeHistory channel="gmc" />
     case 'runs':
-      return <JobRuns channel="gmc" labels={RUN_LABELS} />
+      return <JobRuns channel="gmc" labels={{ reports: t('merchant.runs.reports') }} />
   }
 }

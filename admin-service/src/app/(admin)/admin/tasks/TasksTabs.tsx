@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { canonicalQuery } from '@jeffi/list-filters/client'
 import { Tabs } from '@/components/admin/channels/ui'
 import { tabHref } from '@/lib/admin/filter-url'
@@ -22,6 +23,7 @@ export function viewFor(sp: URLSearchParams): View {
 }
 
 export default function TasksTabs({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('admin.customers')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -46,8 +48,8 @@ export default function TasksTabs({ children }: { children: React.ReactNode }) {
     <div className="space-y-4">
       <Tabs
         tabs={[
-          { id: 'overview' as View, label: 'Overview' },
-          { id: 'list' as View, label: 'Tasks' },
+          { id: 'overview' as View, label: t('tasks.tabs.overview') },
+          { id: 'list' as View, label: t('tasks.tabs.tasks') },
         ]}
         value={view}
         onChange={set}

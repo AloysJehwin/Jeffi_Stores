@@ -41,24 +41,27 @@ afterEach(() => {
 const body = (method: string) => JSON.parse([...calls].reverse().find(c => c.init?.method === method)!.init!.body as string)
 
 const API = '/api/admin/ecom/outreach'
-const FIELDS = [
-  { path: 'phone', label: 'Phone', required: true, source: 'contact' },
-  { path: 'business_name', label: 'Business name', required: true, source: 'contact' },
+const INPUTS: WorkflowInput[] = [
+  { name: 'phone', type: 'phone', required: true },
+  { name: 'business_name', type: 'text', required: true },
+  { name: 'google_rating', type: 'number' },
 ]
 
-import InputsGrid from '@controller/components/outreach/executions/InputsGrid'
-import { csvToRows, filledRows, mapHeaders, missingIn, parseCsv } from '@controller/components/outreach/executions/types'
 import { useState } from 'react'
+import InputsGrid from '@controller/components/outreach/executions/InputsGrid'
+import { cleanRow, csvToRows, filledRows, missingIn, parseCsv, type InputRow, type RowIssue } from '@controller/components/outreach/executions/types'
+import type { WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 
-function Harness({ max, issues }: { max?: number; issues?: { row: number; missing: string[] }[] }) {
-  const [rows, setRows] = useState<Record<string, string>[]>([{}])
-  return <InputsGrid fields={FIELDS} rows={rows} onChange={setRows} maxRows={max} issues={issues} />
+function Harness({ max, issues }: { max?: number; issues?: RowIssue[] }) {
+  const [rows, setRows] = useState<InputRow[]>([{}])
+  return <InputsGrid inputs={INPUTS} rows={rows} onChange={setRows} maxRows={max} issues={issues} />
 }
 
 describe('InputsGrid', () => {
-  it('adds and removes rows, one column per field, and honours the cap', () => {
+  it('adds and removes rows, one typed column per input, and honours the cap', () => {
     render(<Harness max={2} />)
-    expect(screen.getAllByText('Required')).toHaveLength(2)
+    expect(screen.getAllByText('*')).toHaveLength(2)
+    expect((screen.getByLabelText('Google rating row 1') as HTMLInputElement).type).toBe('number')
     fireEvent.click(screen.getByRole('button', { name: 'Add row' }))
     expect((screen.getByRole('button', { name: 'Add row' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Business name row 2'), { target: { value: 'Acme' } })
@@ -66,27 +69,34 @@ describe('InputsGrid', () => {
     expect((screen.getByLabelText('Business name row 1') as HTMLInputElement).value).toBe('Acme')
   })
 
-  it('shows the server issues under the grid by field label', () => {
-    render(<Harness issues={[{ row: 0, missing: ['phone', 'business_name'] }]} />)
-    expect(screen.getByText('Row 1 is missing Phone, Business name')).toBeTruthy()
+  it('keeps a typed number as a number in the row', () => {
+    const onChange = vi.fn()
+    render(<InputsGrid inputs={INPUTS} rows={[{}]} onChange={onChange} />)
+    fireEvent.change(screen.getByLabelText('Google rating row 1'), { target: { value: '4.5' } })
+    expect(onChange).toHaveBeenCalledWith([{ google_rating: 4.5 }])
+  })
+
+  it('shows per-field problems under their field and row errors under the table', () => {
+    render(<Harness issues={[{ row: 0, missing: ['business_name'], problems: [{ field: 'phone', message: 'not a valid Indian mobile number' }], error: 'Not a test number' }]} />)
+    expect(screen.getByText('not a valid Indian mobile number')).toBeTruthy()
+    expect(screen.getByText('is required')).toBeTruthy()
+    expect(screen.getByText('Row 1: Not a test number (missing Business name)')).toBeTruthy()
   })
 })
 
 describe('execution input helpers', () => {
-  it('parses quoted CSV with CRLF and maps headers to fields by name', () => {
-    const { headers, records } = parseCsv('﻿Phone,"Business Name",extra\r\n+91 1,"Acme, Inc",x\r\n+91 2,"Say ""hi""",y\r\n')
+  it('parses quoted CSV with CRLF', () => {
+    const { headers, records } = parseCsv('\uFEFFPhone,"Business Name",extra\r\n+91 1,"Acme, Inc",x\r\n+91 2,"Say ""hi""",y\r\n')
     expect(headers).toEqual(['Phone', 'Business Name', 'extra'])
     expect(records[0]['Business Name']).toBe('Acme, Inc')
     expect(records[1]['Business Name']).toBe('Say "hi"')
-    const { map, unmatched } = mapHeaders(headers, FIELDS)
-    expect(map).toEqual({ phone: 'Phone', business_name: 'Business Name' })
-    expect(unmatched).toEqual([])
-    expect(csvToRows(records, map)[0]).toEqual({ phone: '+91 1', business_name: 'Acme, Inc' })
-    expect(mapHeaders(['Phone'], FIELDS).unmatched).toEqual(['business_name'])
+    expect(csvToRows(records, { phone: 'Phone', business_name: 'Business Name' })[0]).toEqual({ phone: '+91 1', business_name: 'Acme, Inc' })
   })
 
-  it('finds missing required fields and ignores untouched rows', () => {
-    expect(missingIn(FIELDS, { phone: '+91' })).toEqual(['business_name'])
-    expect(filledRows([{}, { phone: ' ' }, { phone: '1' }])).toEqual([{ phone: '1' }])
+  it('finds missing required inputs and ignores untouched rows', () => {
+    expect(missingIn(INPUTS, { phone: '+91' })).toEqual(['business_name'])
+    expect(missingIn([{ name: 'vip', type: 'boolean', required: true }], {})).toEqual([])
+    expect(filledRows([{}, { phone: ' ' }, { vip: false }, { phone: '1' }])).toEqual([{ phone: '1' }])
+    expect(cleanRow({ phone: '1', city: ' ', n: 0, ok: false })).toEqual({ phone: '1', n: 0, ok: false })
   })
 })

@@ -84,11 +84,11 @@ export function addTimeFn(ts: unknown, n: unknown, unit?: unknown): string | und
 /** The last four digits of a phone number ('' when it has none). */
 export const last4Fn = (phone: unknown): string => (phone == null ? '' : String(phone).replace(/\D/g, '').slice(-4))
 
-/** Text to a value; undefined when it is not JSON. A value passes through. */
+/** $parseJson: text to a value; undefined when it is not JSON. A value passes through. ($json is the previous node's output.) */
 export function jsonFn(text: unknown): unknown {
   if (text == null) return undefined
   if (typeof text !== 'string') return text
-  if (text.length > MAX_TEXT) throw new Error('$json: text is too long')
+  if (text.length > MAX_TEXT) throw new Error('$parseJson: text is too long')
   try {
     return JSON.parse(text)
   } catch {
@@ -108,4 +108,4 @@ export const slugFn = (text: unknown): string =>
         .replace(/^-+|-+$/g, '')
         .slice(0, 200)
 
-export const FUNCTIONS: Record<string, (...a: any[]) => unknown> = { date: dateFn, addTime: addTimeFn, last4: last4Fn, json: jsonFn, slug: slugFn }
+export const FUNCTIONS: Record<string, (...a: any[]) => unknown> = { date: dateFn, addTime: addTimeFn, last4: last4Fn, parseJson: jsonFn, slug: slugFn }

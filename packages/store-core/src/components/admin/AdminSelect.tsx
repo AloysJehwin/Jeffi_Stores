@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { portalRoot } from '@/lib/shared/portal-root'
+import { useKitWord } from './kit/dialog'
 
 export interface SelectOption {
   value: string
@@ -47,7 +48,7 @@ export default function AdminSelect({
   defaultValue = '',
   required,
   disabled,
-  placeholder = 'Select...',
+  placeholder,
   options,
   onChange,
   className = '',
@@ -67,12 +68,14 @@ export default function AdminSelect({
   const [dropUp, setDropUp] = useState(false)
   const [dropRect, setDropRect] = useState<{ top: number; bottom: number; left: number; width: number } | null>(null)
   const [maxH, setMaxH] = useState<number>()
+  // i18n-keys: admin.kit.select.*
+  const word = useKitWord()
 
   const isControlled = controlledValue !== undefined
   const currentValue = isControlled ? controlledValue : internalValue
 
   const selectedOption = options.find(o => o.value === currentValue)
-  const displayLabel = selectedOption?.label || placeholder
+  const displayLabel = selectedOption?.label || (placeholder ?? word('select.placeholder', 'Select...'))
 
   const handleSelect = useCallback(
     (optionValue: string) => {

@@ -1,8 +1,6 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.brand_carousel
 
 interface BrandCarouselProps {
   brands: { id: string; name: string; slug: string; logo_url?: string | null; product_count: number }[]
@@ -12,6 +10,8 @@ interface BrandCarouselProps {
 }
 
 export default function BrandCarousel({ brands, title, eyebrow, carousel = false }: BrandCarouselProps) {
+  const t = useTranslations('storefront.home.brands')
+  const heading = title ?? t('title')
   const items = brands.map(brand => (
     <Link
       key={brand.id}
@@ -32,7 +32,7 @@ export default function BrandCarousel({ brands, title, eyebrow, carousel = false
       <span className="text-[11px] font-semibold text-foreground text-center leading-tight line-clamp-2">
         {brand.name}
       </span>
-      <span className="text-[10px] text-foreground-muted">{brand.product_count} items</span>
+      <span className="text-[10px] text-foreground-muted">{t('itemCount', { count: Number(brand.product_count) })}</span>
     </Link>
   ))
 
@@ -42,22 +42,22 @@ export default function BrandCarousel({ brands, title, eyebrow, carousel = false
         <div className="flex items-center justify-between mb-5">
           <div>
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-0.5">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-xl md:text-2xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+            <h2 className="text-xl md:text-2xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <Link
             href="/brands"
             className="hidden sm:flex min-h-11 -my-3 items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold shrink-0 transition-colors"
           >
-            All brands{' '}
+            {t('all')}{' '}
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>
         </div>
         {carousel ? (
-          <SectionCarousel ariaLabel={title ?? COPY.title} itemClassName="w-[22%] sm:w-[12%]">
+          <SectionCarousel ariaLabel={heading} itemClassName="w-[22%] sm:w-[12%]">
             {items}
           </SectionCarousel>
         ) : (

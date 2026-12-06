@@ -1,0 +1,355 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "nps-survey",
+    "name": "NPS survey",
+    "description": "Ask a customer one question: would they recommend you? Promoters are tagged and asked to pass your name on, passives are tagged, and detractors get a support ticket and an alert to your team. Opens with the approved feedback/nps_request WhatsApp template; the buttons follow once the customer replies.",
+    "category": "Feedback",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "feedback/nps_request"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "NPS survey",
+    "description": "Ask a customer one question: would they recommend you? Promoters are tagged and asked to pass your name on, passives are tagged, and detractors get a support ticket and an alert to your team. Opens with the approved feedback/nps_request WhatsApp template; the buttons follow once the customer replies.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "name",
+                "label": "Customer name",
+                "type": "text"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "ask",
+          "type": "message.send",
+          "label": "Ask permission",
+          "config": {
+            "order": "whatsapp",
+            "to": "{{input.phone}}",
+            "waTemplate": "feedback/nps_request",
+            "variables": {
+              "1": "{{input.name}}"
+            },
+            "text": "Hi {{input.name}}, we have one quick question for you. Reply here and we will send it."
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "open",
+          "type": "wait.reply",
+          "label": "Wait for a reply",
+          "config": {
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "rate",
+          "type": "whatsapp.buttons",
+          "label": "Would you recommend us?",
+          "config": {
+            "to": "{{input.phone}}",
+            "body": "How likely are you to recommend us to a friend?",
+            "buttons": [
+              "Very likely",
+              "Maybe",
+              "Unlikely"
+            ],
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "promoter",
+          "type": "contact.tag",
+          "label": "Tag promoter",
+          "config": {
+            "tags": [
+              "promoter"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "referral",
+          "type": "whatsapp.text",
+          "label": "Ask for a referral",
+          "config": {
+            "to": "{{input.phone}}",
+            "text": "Thank you, {{input.name}}! If you know someone who would like us too, pass our name on and they can message us here."
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "good",
+          "type": "end",
+          "label": "Promoter",
+          "config": {
+            "outcome": "promoter"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "passive",
+          "type": "contact.tag",
+          "label": "Tag passive",
+          "config": {
+            "tags": [
+              "passive"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "neutral",
+          "type": "end",
+          "label": "Passive",
+          "config": {
+            "outcome": "passive"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "ticket",
+          "type": "support.ticket",
+          "label": "Open a ticket",
+          "config": {
+            "summary": "Detractor: {{input.name}} said they are unlikely to recommend us. Please reach out and find out why.",
+            "priority": "high"
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "label": "Detractor",
+          "config": {
+            "title": "Detractor: {{input.name}}",
+            "message": "Unlikely to recommend us. A ticket is open for the follow-up.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "bad",
+          "type": "end",
+          "label": "Detractor",
+          "config": {
+            "outcome": "detractor"
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No answer",
+          "config": {
+            "outcome": "no_answer"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Question not sent",
+          "config": {
+            "reason": "The survey was not sent: {{nodes.ask.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>ask",
+          "from": "start",
+          "fromPort": "out",
+          "to": "ask"
+        },
+        {
+          "id": "ask.ok>open",
+          "from": "ask",
+          "fromPort": "ok",
+          "to": "open"
+        },
+        {
+          "id": "ask.error>unsent",
+          "from": "ask",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "open.reply>rate",
+          "from": "open",
+          "fromPort": "reply",
+          "to": "rate"
+        },
+        {
+          "id": "open.timeout>silent",
+          "from": "open",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "rate.Very likely>promoter",
+          "from": "rate",
+          "fromPort": "Very likely",
+          "to": "promoter"
+        },
+        {
+          "id": "rate.Maybe>passive",
+          "from": "rate",
+          "fromPort": "Maybe",
+          "to": "passive"
+        },
+        {
+          "id": "rate.Unlikely>ticket",
+          "from": "rate",
+          "fromPort": "Unlikely",
+          "to": "ticket"
+        },
+        {
+          "id": "rate.timeout>silent",
+          "from": "rate",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "promoter.ok>referral",
+          "from": "promoter",
+          "fromPort": "ok",
+          "to": "referral"
+        },
+        {
+          "id": "promoter.error>referral",
+          "from": "promoter",
+          "fromPort": "error",
+          "to": "referral"
+        },
+        {
+          "id": "referral.ok>good",
+          "from": "referral",
+          "fromPort": "ok",
+          "to": "good"
+        },
+        {
+          "id": "referral.error>good",
+          "from": "referral",
+          "fromPort": "error",
+          "to": "good"
+        },
+        {
+          "id": "passive.ok>neutral",
+          "from": "passive",
+          "fromPort": "ok",
+          "to": "neutral"
+        },
+        {
+          "id": "passive.error>neutral",
+          "from": "passive",
+          "fromPort": "error",
+          "to": "neutral"
+        },
+        {
+          "id": "ticket.ok>alert",
+          "from": "ticket",
+          "fromPort": "ok",
+          "to": "alert"
+        },
+        {
+          "id": "ticket.error>alert",
+          "from": "ticket",
+          "fromPort": "error",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>bad",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "bad"
+        },
+        {
+          "id": "alert.error>bad",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "bad"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "feedback/nps_request"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

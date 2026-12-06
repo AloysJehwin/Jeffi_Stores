@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import type { WizardBootstrap } from '@/lib/google-ads/manage-data'
 import { CALL_TO_ACTIONS, type ImageAdSpec } from '@/lib/google-ads/campaign-spec'
@@ -23,9 +24,9 @@ export interface CampaignOptions {
   audiencesError: string | null
 }
 
-const CHANNELS: { value: ImageAdSpec['channels']; label: string }[] = [
-  { value: 'ALL_CHANNELS', label: 'All channels: YouTube, Discover, Gmail and Display (recommended)' },
-  { value: 'ALL_OWNED_AND_OPERATED_CHANNELS', label: 'Google-owned channels only: YouTube, Discover, Gmail, Maps' },
+const CHANNELS: { value: ImageAdSpec['channels']; key: string }[] = [
+  { value: 'ALL_CHANNELS', key: 'all' },
+  { value: 'ALL_OWNED_AND_OPERATED_CHANNELS', key: 'owned' },
 ]
 
 export function ImageAdEditor({
@@ -41,6 +42,7 @@ export function ImageAdEditor({
   canAi: boolean
   options: CampaignOptions | null
 }) {
+  const t = useTranslations('admin.marketing')
   const a = d.imageAd
   const dg = d.type === 'DEMAND_GEN'
   const [aiBusy, setAiBusy] = useState(false)
@@ -56,7 +58,7 @@ export function ImageAdEditor({
     setAiNote(null)
     const { ok, data } = await postJson('/api/admin/google-ads/manage/ai-copy', { kind: 'pmax', context: { category: null, finalUrl: a.finalUrl, facts: b.facts, brand: null } })
     setAiBusy(false)
-    if (!ok) return setAiNote(errorText(data, 'AI could not write this'))
+    if (!ok) return setAiNote(errorText(data, t('googleAds.wizard.copy.aiFailed')))
     upd({
       headlines: data.headlines?.length ? data.headlines.slice(0, headCount[1]) : a.headlines,
       longHeadline: data.longHeadlines?.[0] ?? a.longHeadline,
@@ -69,15 +71,16 @@ export function ImageAdEditor({
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Ad group name (optional)">
+        <Field label={t('googleAds.wizard.imageAd.adGroupName')}>
+          {/* The placeholder is the name the server gives the ad group in Google Ads. i18n-ignore */}
           <input className={inputCls} value={a.adGroupName} placeholder={`${d.name || 'Campaign'} ad group`} onChange={e => upd({ adGroupName: e.target.value })} />
         </Field>
-        <Field label="Landing page">
+        <Field label={t('googleAds.wizard.copy.landingPage')}>
           <input className={inputCls} value={a.finalUrl} onChange={e => upd({ finalUrl: e.target.value })} />
         </Field>
       </div>
       <TextList
-        label="Headline"
+        label={t('googleAds.wizard.copy.headline')}
         items={a.headlines}
         onChange={v => upd({ headlines: v })}
         max={LIMITS.headline}
@@ -86,34 +89,34 @@ export function ImageAdEditor({
         action={canAi ? <AiButton busy={aiBusy} onClick={write} /> : undefined}
       />
       {!dg && (
-        <Field label="Long headline">
+        <Field label={t('googleAds.wizard.copy.longHeadline')}>
           <LimitedInput value={a.longHeadline} max={LIMITS.longHeadline} onChange={v => upd({ longHeadline: v })} />
         </Field>
       )}
-      <TextList label="Description" items={a.descriptions} onChange={v => upd({ descriptions: v })} max={LIMITS.description} min={descCount[0]} maxItems={descCount[1]} />
+      <TextList label={t('googleAds.wizard.copy.description')} items={a.descriptions} onChange={v => upd({ descriptions: v })} max={LIMITS.description} min={descCount[0]} maxItems={descCount[1]} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Business name">
+        <Field label={t('googleAds.wizard.copy.businessName')}>
           <LimitedInput value={a.businessName} max={LIMITS.businessName} onChange={v => upd({ businessName: v })} />
         </Field>
         <AdminSelect
-          label="Button text"
+          label={t('googleAds.wizard.imageAd.buttonText')}
           value={a.callToAction}
-          options={[{ value: '', label: 'Automated (Google chooses)' }, ...CALL_TO_ACTIONS.map(c => ({ value: c, label: c }))]}
+          options={[{ value: '', label: t('googleAds.wizard.imageAd.automated') }, ...CALL_TO_ACTIONS.map(c => ({ value: c, label: c }))]}
           onChange={v => upd({ callToAction: v })}
         />
       </div>
       {b.store.logoUrl ? (
-        <p className="text-xs text-foreground-muted">Logo: your store logo from Site Controls, fitted to a square.</p>
+        <p className="text-xs text-foreground-muted">{t('googleAds.wizard.copy.logoNote')}</p>
       ) : (
         <p className={`text-xs ${dg ? 'text-red-500' : 'text-foreground-muted'}`}>
-          {dg ? 'Demand Gen ads need a logo. Add a store logo in Site Controls.' : 'No store logo: the ad runs without one. Add a logo in Site Controls for better placements.'}
+          {t(dg ? 'googleAds.wizard.imageAd.logoRequired' : 'googleAds.wizard.imageAd.logoMissing')}
         </p>
       )}
       <div className="space-y-2">
         <span className="text-xs font-medium text-foreground-secondary">
-          Product images ({a.imageIds.length}/{maxImages}): each is fitted on white to 1.91:1 and 1:1{dg ? ' and 4:5 portrait' : ''}
+          {t(dg ? 'googleAds.wizard.imageAd.imagesPortrait' : 'googleAds.wizard.imageAd.images', { count: a.imageIds.length, max: maxImages })}
         </span>
-        <input className={inputCls} value={filter} onChange={e => setFilter(e.target.value)} placeholder="Filter by product name" />
+        <input className={inputCls} value={filter} onChange={e => setFilter(e.target.value)} placeholder={t('googleAds.wizard.copy.filterImages')} />
         {canAi && a.imageIds.length < maxImages && (
           <AiAssetImage
             images={[...aiImages, ...b.images]}
@@ -146,13 +149,19 @@ export function ImageAdEditor({
       </div>
       {dg && (
         <>
-          <AdminSelect label="Where the ads show" value={a.channels} options={CHANNELS} onChange={v => upd({ channels: v as ImageAdSpec['channels'] })} />
+          {/* i18n-keys: admin.marketing.googleAds.wizard.imageAd.channels.* */}
+          <AdminSelect
+            label={t('googleAds.wizard.imageAd.whereShown')}
+            value={a.channels}
+            options={CHANNELS.map(c => ({ value: c.value, label: t(`googleAds.wizard.imageAd.channels.${c.key}`) }))}
+            onChange={v => upd({ channels: v as ImageAdSpec['channels'] })}
+          />
           <div className="space-y-1">
-            <span className="text-xs font-medium text-foreground-secondary">Audiences (optional; without one, Google finds people likely to buy)</span>
-            {!options && <p className="text-xs text-foreground-muted">Loading audiences...</p>}
-            {options?.audiencesError && <p className="text-xs text-amber-600">Audiences could not be read: {options.audiencesError}</p>}
+            <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.wizard.imageAd.audiences')}</span>
+            {!options && <p className="text-xs text-foreground-muted">{t('googleAds.wizard.imageAd.loadingAudiences')}</p>}
+            {options?.audiencesError && <p className="text-xs text-amber-600">{t('googleAds.wizard.imageAd.audiencesFailed', { error: options.audiencesError })}</p>}
             {options && !options.audiences.length && !options.audiencesError && (
-              <p className="text-xs text-foreground-muted">No audiences in this Google Ads account yet.</p>
+              <p className="text-xs text-foreground-muted">{t('googleAds.wizard.imageAd.noAudiences')}</p>
             )}
             <div className="grid gap-1 sm:grid-cols-2 max-h-40 overflow-y-auto">
               {(options?.audiences ?? []).map(o => (

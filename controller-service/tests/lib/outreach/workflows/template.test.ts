@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderTemplate, resolvePath, templatePaths } from '@controller/lib/outreach/workflows/template'
 
-const scope = { contact: { business_name: 'Sharma Sweets', city: null }, trigger: { data: { order: 'JS-1', items: ['a', 'b'] } }, vars: { n: 3 }, nodes: { reply: { text: 'yes please' } } }
+const scope = { input: { business_name: 'Sri Ganesh', rating: 4.6 }, json: { answered: true }, recipient: { phone: '+919000000012' }, contact: { business_name: 'Sharma Sweets', city: null }, trigger: { data: { order: 'JS-1', items: ['a', 'b'] } }, vars: { n: 3 }, nodes: { reply: { text: 'yes please' } } }
 
 describe('resolvePath', () => {
   it('walks objects and arrays', () => {
@@ -33,5 +33,13 @@ describe('renderTemplate', () => {
   })
   it('lists the paths a value uses', () => {
     expect([...templatePaths({ a: '{{contact.city}} {{trigger.data.order}}', b: ['{{vars.n}}'] })].sort()).toEqual(['contact.city', 'trigger.data.order', 'vars.n'])
+  })
+})
+
+describe('input, json and recipient', () => {
+  it('resolve like any scope name', () => {
+    expect(resolvePath(scope, 'input.business_name')).toBe('Sri Ganesh')
+    expect(renderTemplate('{{input.business_name}} {{input.rating}} {{json.answered}} {{recipient.phone}}', scope)).toBe('Sri Ganesh 4.6 true +919000000012')
+    expect([...templatePaths({ a: '{{input.rating}} {{json.answered}}' })].sort()).toEqual(['input.rating', 'json.answered'])
   })
 })

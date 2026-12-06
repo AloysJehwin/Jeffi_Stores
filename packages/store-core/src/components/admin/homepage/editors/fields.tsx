@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import MediaField, { type MediaSize } from '@/components/admin/media/MediaField'
@@ -99,6 +100,8 @@ interface CopyFieldProps {
   maxLength?: number
   /** Added to the section's AI context for this field, e.g. which tile it belongs to. */
   aiContext?: string
+  /** The field's English name for the AI, where `label` is translated. */
+  aiLabel?: string
   onCommit: (v: string) => void
 }
 
@@ -115,6 +118,7 @@ function Sparkle({
   placeholder,
   maxLength,
   aiContext,
+  aiLabel,
   value,
   multiline,
   onChange,
@@ -126,8 +130,10 @@ function Sparkle({
   onChange: (v: string) => void
   children: React.ReactNode
 }) {
+  const t = useTranslations('admin.core')
   if (!sparkle.on) return <>{children}</>
-  const note = hint?.replace(LIVE_DEFAULT_NOTE, '').trim()
+  const note = hint?.replace(t('homepage.fields.liveDefault'), '').trim()
+  const name = aiLabel ?? label
   const context = [sparkle.context, aiContext, note, placeholder && `Example: ${placeholder}.`]
     .filter(Boolean)
     .join(' ')
@@ -135,11 +141,11 @@ function Sparkle({
   const variables = [...new Set([...context.matchAll(/\{(\w+)\}/g)].map(m => m[1]))]
   return (
     <AIEnrichButton
-      fieldLabel={/^eyebrow$/i.test(label) ? 'Eyebrow: a tiny label above the heading, 1-3 words' : label}
+      fieldLabel={/^eyebrow$/i.test(name) ? 'Eyebrow: a tiny label above the heading, 1-3 words' : name}
       value={value}
       onChange={onChange}
       scope={sparkle.scope}
-      format={/button/i.test(label) ? 'label' : 'plain'}
+      format={/button/i.test(name) ? 'label' : 'plain'}
       maxLength={maxLength}
       multiline={multiline}
       write
@@ -160,6 +166,7 @@ export function Text({
   ai = true,
   maxLength,
   aiContext,
+  aiLabel,
   onCommit,
 }: CopyFieldProps & { placeholder?: string }) {
   const { draft, setDraft, focused } = useExternalValue(value)
@@ -174,6 +181,7 @@ export function Text({
         placeholder={placeholder}
         maxLength={maxLength}
         aiContext={aiContext}
+        aiLabel={aiLabel}
         value={draft}
         onChange={v => {
           setDraft(v)
@@ -230,6 +238,7 @@ export function Image({
   /** The image URL, then the video URL ('' when cleared; passed through when the slot takes no video). */
   onCommit: (image: string, video: string) => void
 }) {
+  const t = useTranslations('admin.core')
   const { draft, setDraft, focused } = useExternalValue(value)
   return (
     <div className="sm:col-span-2 space-y-1.5">
@@ -247,8 +256,8 @@ export function Image({
         type="text"
         value={draft}
         disabled={disabled}
-        aria-label={`${label} link`}
-        placeholder={placeholder ?? 'Or paste an image link: https://… or /images/…'}
+        aria-label={t('homepage.fields.imageLink', { label })}
+        placeholder={placeholder ?? t('homepage.fields.imageLinkPlaceholder')}
         onFocus={() => {
           focused.current = true
         }}
@@ -272,6 +281,7 @@ export function TextArea({
   ai = true,
   maxLength,
   aiContext,
+  aiLabel,
   onCommit,
 }: CopyFieldProps & { rows?: number }) {
   const { draft, setDraft, focused } = useExternalValue(value)
@@ -285,6 +295,7 @@ export function TextArea({
         hint={hint}
         maxLength={maxLength}
         aiContext={aiContext}
+        aiLabel={aiLabel}
         value={draft}
         multiline
         onChange={v => {
@@ -509,30 +520,41 @@ export function sectionCopy({ section, options }: EditorProps): SectionCopy {
 }
 
 /** Hint for a field that is showing the storefront default rather than a saved value. */
-export function copyHint(showingDefault: boolean, hint?: string): string | undefined {
+export function copyHint(showingDefault: boolean, hint?: string, note = LIVE_DEFAULT_NOTE): string | undefined {
   if (!showingDefault) return hint
-  return hint ? `${hint} ${LIVE_DEFAULT_NOTE}` : LIVE_DEFAULT_NOTE
+  return hint ? `${hint} ${note}` : note
+}
+
+/** copyHint with the note in the reader's language. */
+export function useCopyHint() {
+  const t = useTranslations('admin.core')
+  const note = t('homepage.fields.liveDefault')
+  return (showingDefault: boolean, hint?: string) => copyHint(showingDefault, hint, note)
 }
 
 export function HeadingFields({ props, eyebrowHint }: { props: EditorProps; eyebrowHint?: string }) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
   const { section, canWrite } = props
   return (
     <>
       <Text
-        label="Eyebrow"
+        label={t('homepage.fields.eyebrow')}
+        aiLabel="Eyebrow"
         value={section.eyebrow ?? d.eyebrow ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.eyebrow == null && !!d.eyebrow, eyebrowHint)}
+        hint={hintFor(section.eyebrow == null && !!d.eyebrow, eyebrowHint)}
         maxLength={100}
         onCommit={b.eyebrow}
       />
       <Text
-        label="Heading"
+        label={t('homepage.fields.heading')}
+        aiLabel="Heading"
         value={section.title ?? d.title ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.title == null && !!d.title)}
+        hint={hintFor(section.title == null && !!d.title)}
         maxLength={255}
         onCommit={b.title}
       />
@@ -549,26 +571,29 @@ export function CtaFields({
   hint?: string
   urlPlaceholder?: string
 }) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
   const { section, canWrite } = props
   return (
     <>
       <Text
-        label="Button label"
+        label={t('homepage.fields.buttonLabel')}
+        aiLabel="Button label"
         value={section.cta_label ?? d.ctaLabel ?? ''}
         disabled={!canWrite}
-        placeholder="Shop all"
-        hint={copyHint(section.cta_label == null && !!d.ctaLabel)}
+        placeholder={t('homepage.fields.buttonLabelPlaceholder')}
+        hint={hintFor(section.cta_label == null && !!d.ctaLabel)}
         maxLength={100}
         onCommit={b.ctaLabel}
       />
       <Text
-        label="Button link"
+        label={t('homepage.fields.buttonLink')}
         value={section.cta_url ?? d.ctaUrl ?? ''}
         disabled={!canWrite}
         placeholder={urlPlaceholder}
-        hint={copyHint(section.cta_url == null && !!d.ctaUrl, hint)}
+        hint={hintFor(section.cta_url == null && !!d.ctaUrl, hint)}
         ai={false}
         onCommit={b.ctaUrl}
       />
@@ -577,12 +602,16 @@ export function CtaFields({
 }
 
 export function LayoutField({ props }: { props: EditorProps }) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
   return (
     <Select
-      label="Layout"
+      label={t('homepage.fields.layout')}
       value={b.layout}
-      options={LAYOUT_OPTIONS}
+      options={LAYOUT_OPTIONS.map(o => ({
+        value: o.value,
+        label: o.value === 'grid' ? t('homepage.fields.layoutGrid') : t('homepage.fields.layoutCarousel'),
+      }))}
       disabled={!props.canWrite}
       onChange={v => b.saveConfig({ layout: v })}
     />
@@ -591,17 +620,18 @@ export function LayoutField({ props }: { props: EditorProps }) {
 
 export function LimitField({
   props,
-  label = 'How many to show',
+  label,
   hint,
 }: {
   props: EditorProps
   label?: string
   hint?: string
 }) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
   return (
     <NumberField
-      label={label}
+      label={label ?? t('homepage.fields.howManyToShow')}
       value={b.limit}
       disabled={!props.canWrite}
       hint={hint}
@@ -610,75 +640,81 @@ export function LimitField({
   )
 }
 
-const VISITOR_OPTIONS = [
-  { value: 'hide', label: 'Nothing' },
-  { value: 'signin', label: 'A sign-in prompt' },
-]
-
 /** Business sections: what a signed-out visitor sees in the section's place. */
 export function VisitorField({ props }: { props: EditorProps }) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
   return (
     <Select
-      label="Signed-out visitors see"
+      label={t('homepage.fields.visitorLabel')}
       value={businessVisitorView(props.section)}
-      options={VISITOR_OPTIONS}
+      options={[
+        { value: 'hide', label: t('homepage.fields.visitorNothing') },
+        { value: 'signin', label: t('homepage.fields.visitorSignIn') },
+      ]}
       disabled={!props.canWrite}
-      hint="The section needs a business account. A sign-in prompt asks visitors to sign in to their business account."
+      hint={t('homepage.fields.visitorHint')}
       onChange={v => b.saveConfig({ visitor: v })}
     />
   )
 }
 
-const ASPECT_LABELS: Record<string, string> = {
-  auto: 'Default',
-  '21:9': '21:9 (ultra wide)',
-  '16:9': '16:9 (wide)',
-  '3:1': '3:1 (strip)',
-  '5:3': '5:3',
-  '4:3': '4:3',
-  '1:1': '1:1 (square)',
-  '4:5': '4:5 (portrait)',
-  '3:4': '3:4 (tall)',
+// Ratios without a word (5:3, 4:3) show as they are.
+const ASPECT_KEYS: Record<string, string> = {
+  auto: 'default',
+  '21:9': 'ultraWide',
+  '16:9': 'wide',
+  '3:1': 'strip',
+  '1:1': 'square',
+  '4:5': 'portrait',
+  '3:4': 'tall',
+}
+
+const SHAPE_KEYS: Record<string, string> = {
+  'Offer cards': 'offerCards',
+  'Category tiles': 'categoryTiles',
+  'Product images': 'productImages',
+  'Product thumbnails': 'productThumbnails',
+  Banner: 'banner',
+  'Product image': 'productImage',
+  'Article images': 'articleImages',
 }
 
 /** Shape of the section's cards or banner on this layout; only for types that declare one. */
 export function AspectField({ props }: { props: EditorProps }) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
   const target = SECTION_META[props.section.type].aspect
   if (!target) return null
   return (
     <Select
-      label={`${target} shape`}
+      // i18n-keys: admin.core.homepage.fields.shape.*
+      label={SHAPE_KEYS[target] ? t(`homepage.fields.shape.${SHAPE_KEYS[target]}`) : `${target} shape`}
       value={sectionAspectValue(props.section)}
-      options={SECTION_ASPECTS.map(a => ({ value: a, label: ASPECT_LABELS[a] ?? a }))}
+      // i18n-keys: admin.core.homepage.fields.aspect.*
+      options={SECTION_ASPECTS.map(a => ({ value: a, label: ASPECT_KEYS[a] ? t(`homepage.fields.aspect.${ASPECT_KEYS[a]}`) : a }))}
       disabled={!props.canWrite}
-      hint="Default keeps the built-in look. Set it per layout, so desktop, phone browsers and the app can differ."
+      hint={t('homepage.fields.aspectHint')}
       onChange={v => b.saveConfig({ aspect: v === 'auto' ? null : v })}
     />
   )
 }
 
-const SIDES_LABELS: Record<string, string> = {
-  plain: 'Plain',
-  shadow: 'Soft shadow',
-  glow: 'Image glow',
-  peek: 'Previous and next slides',
-}
-
 /** What fills the row beside a banner its shape narrows; website banners with a shape set only. */
 export function SidesField({ props }: { props: EditorProps }) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
   const options = sideOptions(props.section.type)
   if (!options.length || sectionAspectValue(props.section) === 'auto' || rowSurface(props.section) === 'app') return null
   const peek = options.includes('peek')
   return (
     <Select
-      label="Left and right of the banner"
+      label={t('homepage.fields.sidesLabel')}
       value={sectionSides(props.section)}
-      options={options.map(v => ({ value: v, label: SIDES_LABELS[v] }))}
+      // i18n-keys: admin.core.homepage.fields.sides.*
+      options={options.map(v => ({ value: v, label: t(`homepage.fields.sides.${v}`) }))}
       disabled={!props.canWrite}
-      hint={`A tall shape narrows the banner on wide screens. Fill the space beside it with a soft shadow, a blurred glow of its picture${peek ? ', or the previous and next slides, faded' : ''}.`}
+      hint={peek ? t('homepage.fields.sidesHintPeek') : t('homepage.fields.sidesHint')}
       onChange={v => b.saveConfig({ sides: v === 'plain' ? null : v })}
     />
   )
@@ -686,6 +722,7 @@ export function SidesField({ props }: { props: EditorProps }) {
 
 /** Where a listing-page section sits between the products. */
 export function PlacementFields({ props }: { props: EditorProps }) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
   const p = sectionPlacement(props.section)
   const save = (next: { after: number; every: number | null }) =>
@@ -694,27 +731,26 @@ export function PlacementFields({ props }: { props: EditorProps }) {
   if (props.half === 'right') {
     return (
       <p className="text-xs text-foreground-muted">
-        This section is the right half of a two-column row, so it follows the left half&apos;s position between the
-        products. Drag it out of the row to place it on its own.
+        {t('homepage.fields.rightHalfNote')}
       </p>
     )
   }
   return (
     <Grid>
       <NumberField
-        label="Show after this many products"
+        label={t('homepage.fields.placementAfter')}
         value={p.after}
         min={0}
         disabled={!props.canWrite}
-        hint="0 puts it above the first product. It moves to the end of that row so the grid has no gaps."
+        hint={t('homepage.fields.placementAfterHint')}
         onCommit={after => save({ ...p, after })}
       />
       <NumberField
-        label="Repeat every"
+        label={t('homepage.fields.placementEvery')}
         value={p.every ?? 0}
         min={0}
         disabled={!props.canWrite}
-        hint={`0 shows it once. Otherwise at least ${PLACEMENT_MIN_EVERY} products apart, up to 12 times.`}
+        hint={t('homepage.fields.placementEveryHint', { min: PLACEMENT_MIN_EVERY })}
         onCommit={every => save({ ...p, every: every === 0 ? null : Math.max(PLACEMENT_MIN_EVERY, every) })}
       />
     </Grid>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useAuth } from '@/contexts/AuthContext'
 import CustomSelect from './CustomSelect'
@@ -70,6 +71,8 @@ export default function AddressFormModal({
   editAddress,
   portalHeader,
 }: AddressFormModalProps) {
+  const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   const { showToast } = useToast()
   const { user } = useAuth()
   const [isSaving, setIsSaving] = useState(false)
@@ -235,7 +238,7 @@ export default function AddressFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (formData.phone.length !== 10) {
-      showToast('Enter a valid 10-digit mobile number', 'error')
+      showToast(t('address.invalidPhone'), 'error')
       return
     }
     setIsSaving(true)
@@ -252,14 +255,14 @@ export default function AddressFormModal({
 
       if (response.ok) {
         const data = await response.json()
-        showToast(editAddress ? 'Address updated' : 'Address saved', 'success')
+        showToast(editAddress ? t('address.updated') : t('address.saved'), 'success')
         onSaved(data.address)
       } else {
         const data = await response.json()
-        showToast(data.error || 'Failed to save address', 'error')
+        showToast(data.error || t('address.saveFailed'), 'error')
       }
     } catch {
-      showToast('Failed to save address', 'error')
+      showToast(t('address.saveFailed'), 'error')
     } finally {
       setIsSaving(false)
     }
@@ -273,7 +276,7 @@ export default function AddressFormModal({
         <div className="p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-bold text-foreground">
-              {editAddress ? 'Edit Address' : 'Add Delivery Address'}
+              {editAddress ? t('address.editTitle') : t('address.addTitle')}
             </h3>
             <button onClick={onClose} className="p-1 text-foreground-muted hover:text-foreground transition-colors">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -286,19 +289,19 @@ export default function AddressFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <CustomSelect
                 id="modal_address_type"
-                label="Address Type"
+                label={t('address.type')}
                 value={formData.address_type}
                 onChange={val => setFormData({ ...formData, address_type: val })}
                 required
                 options={[
-                  { value: 'shipping', label: 'Shipping' },
-                  { value: 'billing', label: 'Billing' },
-                  { value: 'both', label: 'Both' },
+                  { value: 'shipping', label: t('address.types.shipping') },
+                  { value: 'billing', label: t('address.types.billing') },
+                  { value: 'both', label: t('address.types.both') },
                 ]}
               />
               <div>
                 <label htmlFor="modal_full_name" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Full Name *
+                  {t('address.fullName')}
                 </label>
                 <input
                   id="modal_full_name"
@@ -313,7 +316,7 @@ export default function AddressFormModal({
 
             <div>
               <label htmlFor="modal_phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-                Phone Number *
+                {t('address.phone')}
               </label>
               <div className="flex">
                 <span className="inline-flex items-center px-4 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-sm font-medium">
@@ -332,13 +335,13 @@ export default function AddressFormModal({
                 />
               </div>
               {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
-                <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                <p className="mt-1 text-xs text-red-500">{t('address.invalidPhone')}</p>
               )}
             </div>
 
             <div>
               <label htmlFor="modal_address_line1" className="block text-sm font-medium text-foreground-secondary mb-2">
-                Address Line 1 *
+                {t('address.line1')}
               </label>
               <input
                 key={mapsBlocked ? 'address-line1-plain' : 'address-line1'}
@@ -350,7 +353,7 @@ export default function AddressFormModal({
                 onInvalid={e => (e.target as HTMLInputElement).setCustomValidity('')}
                 onInput={e => (e.target as HTMLInputElement).setCustomValidity('')}
                 className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-                placeholder="Start typing your street address…"
+                placeholder={t('address.line1Placeholder')}
                 autoComplete="off"
                 required
               />
@@ -358,7 +361,7 @@ export default function AddressFormModal({
 
             <div>
               <label htmlFor="modal_postal_code" className="block text-sm font-medium text-foreground-secondary mb-2">
-                PIN Code *
+                {t('address.pincode')}
               </label>
               <div className="relative">
                 <input
@@ -369,7 +372,7 @@ export default function AddressFormModal({
                   value={formData.postal_code}
                   onChange={e => handlePincodeChange(e.target.value)}
                   className="w-full px-4 py-2 pr-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-                  placeholder="6-digit PIN code"
+                  placeholder={t('address.pincodePlaceholder')}
                   required
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -397,14 +400,14 @@ export default function AddressFormModal({
                 </div>
               </div>
               {pinLookupState === 'error' && (
-                <p className="mt-1 text-xs text-red-500">PIN code not found. Please check and try again.</p>
+                <p className="mt-1 text-xs text-red-500">{t('address.pincodeNotFound')}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="modal_city" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  City / District *
+                  {t('address.city')}
                 </label>
                 <input
                   id="modal_city"
@@ -415,13 +418,13 @@ export default function AddressFormModal({
                   className={`w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                     pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
                   }`}
-                  placeholder="Auto-filled from PIN"
+                  placeholder={t('address.autoFilled')}
                   required
                 />
               </div>
               <div>
                 <label htmlFor="modal_state" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  State *
+                  {t('address.state')}
                 </label>
                 <input
                   id="modal_state"
@@ -432,7 +435,7 @@ export default function AddressFormModal({
                   className={`w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                     pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
                   }`}
-                  placeholder="Auto-filled from PIN"
+                  placeholder={t('address.autoFilled')}
                   required
                 />
               </div>
@@ -442,10 +445,10 @@ export default function AddressFormModal({
               {localities.length > 0 ? (
                 <CustomSelect
                   id="modal_address_line2"
-                  label="Locality / Village"
+                  label={t('address.locality')}
                   value={formData.address_line2}
                   onChange={val => setFormData({ ...formData, address_line2: val })}
-                  placeholder="Select locality"
+                  placeholder={t('address.selectLocality')}
                   options={localities.map(loc => ({ value: loc, label: loc }))}
                 />
               ) : (
@@ -454,7 +457,7 @@ export default function AddressFormModal({
                     htmlFor="modal_address_line2"
                     className="block text-sm font-medium text-foreground-secondary mb-2"
                   >
-                    Locality / Village
+                    {t('address.locality')}
                   </label>
                   <input
                     id="modal_address_line2"
@@ -462,7 +465,7 @@ export default function AddressFormModal({
                     value={formData.address_line2}
                     onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
                     className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-                    placeholder="Area, Colony, Village"
+                    placeholder={t('address.localityPlaceholder')}
                   />
                 </div>
               )}
@@ -470,7 +473,7 @@ export default function AddressFormModal({
 
             <div>
               <label htmlFor="modal_landmark" className="block text-sm font-medium text-foreground-secondary mb-2">
-                Landmark
+                {t('address.landmark')}
               </label>
               <input
                 id="modal_landmark"
@@ -478,7 +481,7 @@ export default function AddressFormModal({
                 value={formData.landmark}
                 onChange={e => setFormData({ ...formData, landmark: e.target.value })}
                 className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-                placeholder="Nearby landmark"
+                placeholder={t('address.landmarkPlaceholder')}
               />
             </div>
 
@@ -491,7 +494,7 @@ export default function AddressFormModal({
                 className="w-4 h-4 text-accent-600 border-border-secondary rounded focus:ring-accent-500"
               />
               <label htmlFor="modal_is_default" className="text-sm text-foreground-secondary">
-                Set as default address
+                {t('address.setDefault')}
               </label>
             </div>
 
@@ -502,7 +505,7 @@ export default function AddressFormModal({
                 disabled={isSaving}
                 className="px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
               >
-                Cancel
+                {tCommon('actions.cancel')}
               </button>
               <button
                 type="submit"
@@ -512,12 +515,12 @@ export default function AddressFormModal({
                 {isSaving ? (
                   <>
                     <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                    Saving...
+                    {tCommon('status.saving')}
                   </>
                 ) : editAddress ? (
-                  'Update Address'
+                  t('address.update')
                 ) : (
-                  'Save Address'
+                  t('address.save')
                 )}
               </button>
             </div>

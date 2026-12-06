@@ -2,6 +2,8 @@
 
 import { pageHrefFrom, type PageUrls } from '@/lib/admin/page-urls'
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
@@ -30,10 +32,11 @@ interface Props {
   loadPage?: LoadPage<any>
 }
 
-const rs = (n: unknown) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const rs = (n: unknown) => formatNumber(Number(n || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Inventory / listed / online stock for one row, with the per-variant hover breakdown. */
 function StockCell({ product }: { product: any }) {
+  const t = useTranslations('admin.commerce')
   const invStock = product.has_variants ? Number(product.variant_inventory_total) : Number(product.inventory_quantity ?? 0)
   const listedStock = product.has_variants ? Number(product.variant_stock_total) : null
   const stockStatus: string = product.stock_status || 'In Stock'
@@ -45,7 +48,7 @@ function StockCell({ product }: { product: any }) {
   return (
     <div className="text-xs space-y-0.5 tabular-nums">
       <div className="flex items-center gap-1">
-        <span className="text-foreground-muted shrink-0">Inv:</span>
+        <span className="text-foreground-muted shrink-0">{t('products.table.inv')}</span>
         <span className={`font-semibold ${invColor}`}>{invStock}</span>
         {product.has_variants && (
           <HoverCard
@@ -55,7 +58,7 @@ function StockCell({ product }: { product: any }) {
             width="240px"
           >
             <div className="p-3 space-y-2">
-              <p className="text-xs font-semibold text-foreground">Variant Stock</p>
+              <p className="text-xs font-semibold text-foreground">{t('products.table.variantStock')}</p>
               {Array.isArray(product.product_variants) && product.product_variants.length > 0 ? (
                 <div className="border-t border-border-default pt-2 space-y-1.5">
                   {product.product_variants.map((v: any) => {
@@ -85,7 +88,7 @@ function StockCell({ product }: { product: any }) {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-foreground-muted border-t border-border-default pt-2">No variant data.</p>
+                <p className="text-xs text-foreground-muted border-t border-border-default pt-2">{t('products.table.noVariantData')}</p>
               )}
             </div>
           </HoverCard>
@@ -93,25 +96,26 @@ function StockCell({ product }: { product: any }) {
       </div>
       {listedStock !== null && (
         <div className="flex items-center gap-1">
-          <span className="text-foreground-muted shrink-0">Listed:</span>
+          <span className="text-foreground-muted shrink-0">{t('products.table.listed')}</span>
           <span className="text-foreground">{listedStock}</span>
         </div>
       )}
       <div className="flex items-center gap-1">
-        <span className="text-foreground-muted shrink-0">Online:</span>
-        <span className={`font-semibold ${statusColor}`}>{stockStatus === 'Out of Stock' ? 'Out' : stockStatus === 'Low Stock' ? 'Low' : 'In Stock'}</span>
+        <span className="text-foreground-muted shrink-0">{t('products.table.online')}</span>
+        <span className={`font-semibold ${statusColor}`}>{stockStatus === 'Out of Stock' ? t('products.stockShort.out') : stockStatus === 'Low Stock' ? t('products.stockShort.low') : t('products.stockShort.inStock')}</span>
       </div>
     </div>
   )
 }
 
 function PriceCell({ product }: { product: any }) {
+  const t = useTranslations('admin.commerce')
   const price = product.has_variants ? product.variant_min_price : product.base_price
   const mrp = product.has_variants ? product.variant_min_mrp : product.mrp
   return (
     <div className="flex items-baseline justify-end gap-1.5 text-sm font-semibold text-foreground tabular-nums">
       <span>
-        {product.has_variants ? 'From ' : ''}Rs. {rs(price)}
+        {product.has_variants ? t('products.table.fromPrice', { price: rs(price) }) : `Rs. ${rs(price)}`}
       </span>
       {mrp && Number(mrp) > Number(price || 0) && <span className="text-xs text-foreground-muted line-through font-normal">Rs. {rs(mrp)}</span>}
     </div>
@@ -130,6 +134,8 @@ export default function ProductsTableClient({
   isSuperAdmin = false,
   canWrite = false,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const canLabels = useHasScope('labels:read')
   const toast = useActionToast()
   const [selected, setSelected] = useState<any>(null)
@@ -154,11 +160,11 @@ export default function ProductsTableClient({
       })
       if (!res.ok) {
         setActiveStates(prev => ({ ...prev, [productId]: currentActive }))
-        toast.error('Failed to update status')
+        toast.error(t('products.errors.updateStatus'))
       }
     } catch {
       setActiveStates(prev => ({ ...prev, [productId]: currentActive }))
-      toast.error('Failed to update status')
+      toast.error(t('products.errors.updateStatus'))
     }
   }
 
@@ -170,7 +176,7 @@ export default function ProductsTableClient({
       if (res.ok) {
         window.location.reload()
       } else {
-        toast.error(data.error || 'Failed to delete product.')
+        toast.error(data.error || t('products.errors.deleteProduct'))
       }
     } finally {
       setDeletingId(null)
@@ -183,7 +189,7 @@ export default function ProductsTableClient({
   const cols: DataCol<any>[] = [
     {
       key: 'name',
-      label: 'Product',
+      label: t('products.columns.product'),
       sortParam: 'name',
       render: product => (
         <div className="flex items-center gap-2 min-w-0 max-w-[220px] lg:max-w-[280px] xl:max-w-[320px]">
@@ -223,10 +229,10 @@ export default function ProductsTableClient({
                       </span>
                     </p>
                     <div className="flex gap-1 mt-1 flex-wrap">
-                      <span className={badgeCls(product.is_active ? 'green' : 'muted')}>{product.is_active ? 'Active' : 'Inactive'}</span>
+                      <span className={badgeCls(product.is_active ? 'green' : 'muted')}>{product.is_active ? tc('status.active') : tc('status.inactive')}</span>
                       {product.is_featured && (
                         <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-                          <Star className="w-3 h-3 fill-current" /> Featured
+                          <Star className="w-3 h-3 fill-current" /> {t('products.stats.featured')}
                         </span>
                       )}
                     </div>
@@ -235,16 +241,16 @@ export default function ProductsTableClient({
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs border-t border-border-default pt-2">
                   <div>
-                    <p className="text-foreground-muted">Category</p>
+                    <p className="text-foreground-muted">{t('products.columns.category')}</p>
                     <p className="text-foreground font-medium">{product.categories?.name || '-'}</p>
                   </div>
                   <div>
-                    <p className="text-foreground-muted">Brand</p>
+                    <p className="text-foreground-muted">{t('products.columns.brand')}</p>
                     <p className="text-foreground font-medium">{product.brands?.name || '-'}</p>
                   </div>
                 </div>
                 {product.description && <p className="text-xs text-foreground-secondary leading-snug line-clamp-2 border-t border-border-default pt-2">{product.description}</p>}
-                <p className="text-xs text-accent-500 font-medium">Click row to view full details</p>
+                <p className="text-xs text-accent-500 font-medium">{t('products.table.clickRow')}</p>
               </div>
             </HoverCard>
             <ProductWarningBadges fragile={product.fragile} hazardous={product.hazardous} flammable={product.flammable} size="xs" />
@@ -254,7 +260,7 @@ export default function ProductsTableClient({
     },
     {
       key: 'sku',
-      label: 'SKU',
+      label: t('products.columns.sku'),
       sortParam: 'sku',
       render: product => (
         <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground-secondary">
@@ -263,13 +269,13 @@ export default function ProductsTableClient({
         </span>
       ),
     },
-    { key: 'category', label: 'Category', sortParam: 'category', hideBelow: 'md', render: product => <span className="text-foreground">{product.categories?.name || 'N/A'}</span> },
-    { key: 'brand', label: 'Brand', sortParam: 'brand', hideBelow: 'lg', render: product => <span className="text-foreground">{product.brands?.name || 'N/A'}</span> },
-    { key: 'price', label: 'Price', sortParam: 'price', num: true, render: product => <PriceCell product={product} /> },
-    { key: 'stock', label: 'Stock', sortParam: 'stock', render: product => <StockCell product={product} /> },
+    { key: 'category', label: t('products.columns.category'), sortParam: 'category', hideBelow: 'md', render: product => <span className="text-foreground">{product.categories?.name || 'N/A'}</span> },
+    { key: 'brand', label: t('products.columns.brand'), sortParam: 'brand', hideBelow: 'lg', render: product => <span className="text-foreground">{product.brands?.name || 'N/A'}</span> },
+    { key: 'price', label: t('products.columns.price'), sortParam: 'price', num: true, render: product => <PriceCell product={product} /> },
+    { key: 'stock', label: t('products.columns.stock'), sortParam: 'stock', render: product => <StockCell product={product} /> },
     {
       key: 'status',
-      label: 'Status',
+      label: t('products.columns.status'),
       sortParam: 'status',
       render: product => {
         const active = activeStates[product.id] ?? product.is_active
@@ -279,10 +285,10 @@ export default function ProductsTableClient({
               type="button"
               onClick={() => canWrite && handleToggleActive(product.id, active)}
               disabled={!canWrite}
-              title={canWrite ? (active ? 'Click to deactivate' : 'Click to activate') : undefined}
+              title={canWrite ? (active ? t('products.table.clickDeactivate') : t('products.table.clickActivate')) : undefined}
               className={`${badgeCls(active ? 'green' : 'muted')} transition-opacity ${canWrite ? 'hover:opacity-75 cursor-pointer' : 'cursor-default'}`}
             >
-              {active ? 'Active' : 'Inactive'}
+              {active ? tc('status.active') : tc('status.inactive')}
             </button>
             {canWrite && <FeaturedToggleButton productId={product.id} isFeatured={product.is_featured} featuredCount={featuredCount} />}
           </div>
@@ -306,18 +312,18 @@ export default function ProductsTableClient({
         pageHref={pageHrefFrom(pageUrls)}
         onRowClick={setSelected}
         mobile={rows => <ProductsMobileList products={rows} featuredCount={featuredCount} backUrl={backUrl} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />}
-        empty={{ title: 'No products found.', body: 'Try clearing a filter or add a new product.' }}
+        empty={{ title: t('products.table.emptyTitle'), body: t('products.table.emptyBody') }}
         rowActions={product => [
           {
             key: 'view',
             kind: 'open',
-            label: 'View Details',
+            label: t('products.table.viewDetails'),
             href: ap(`/admin/products/${product.id}`),
           },
           {
             key: 'edit-active',
             kind: 'edit',
-            label: 'Edit Product',
+            label: t('products.table.editProduct'),
             hidden: !canWrite || !product.is_active,
             onSelect: () =>
               setDraftProduct({
@@ -330,34 +336,34 @@ export default function ProductsTableClient({
           {
             key: 'edit-inactive',
             kind: 'edit',
-            label: 'Edit Product',
+            label: t('products.table.editProduct'),
             hidden: !canWrite || product.is_active,
             href: ap(`/admin/products/${product.id}/edit?back=${encodeURIComponent(backUrl)}`),
           },
           {
             key: 'print-label',
             kind: 'print',
-            label: 'Print Label',
+            label: t('products.table.printLabel'),
             hidden: !canLabels,
             onSelect: () => setLabelProduct({ id: product.id, name: product.name, has_variants: product.has_variants }),
           },
           {
             key: 'download-ad',
             kind: 'download',
-            label: 'Download Ad Image',
+            label: t('products.table.downloadAd'),
             href: `/api/admin/products/${product.id}/ad-image`,
             download: true,
           },
           {
             key: 'delete',
             kind: 'delete',
-            label: 'Delete Product',
+            label: t('products.table.deleteProduct'),
             hidden: !isSuperAdmin || !canWrite,
             busy: deletingId === product.id,
             onSelect: () => handleDelete(product.id),
             confirm: {
-              message: `Permanently delete "${product.name}"? This cannot be undone.`,
-              confirmLabel: 'Delete',
+              message: t('products.table.deleteConfirm', { name: product.name }),
+              confirmLabel: tc('actions.delete'),
               variant: 'danger',
             },
           },

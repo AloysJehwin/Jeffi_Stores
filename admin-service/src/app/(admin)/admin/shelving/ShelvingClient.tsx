@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   Warehouse,
   ShelfLocation,
@@ -22,6 +23,7 @@ import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 type Tab = 'locations' | 'labels'
+type LoadError = '' | 'loadWarehouses' | 'loadLocations' | 'loadStock'
 
 const btnPrimary =
   'control-sm border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-medium transition-colors disabled:opacity-50'
@@ -30,6 +32,8 @@ const btnSecondary =
 const labelCls = 'block text-xs font-medium text-foreground-secondary mb-1'
 
 export default function ShelvingClient() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('shelving')
@@ -94,7 +98,7 @@ export default function ShelvingClient() {
   const [loading, setLoading] = useState(true)
   const [locationsLoading, setLocationsLoading] = useState(false)
   const [stockLoading, setStockLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<LoadError>('')
 
   const loadWarehouses = useCallback(async () => {
     try {
@@ -103,7 +107,7 @@ export default function ShelvingClient() {
       const data = await res.json()
       setWarehouses(data.warehouses || [])
     } catch {
-      setError('Failed to load warehouses')
+      setError('loadWarehouses')
     }
   }, [])
 
@@ -124,7 +128,7 @@ export default function ShelvingClient() {
         }
       }
     } catch {
-      setError('Failed to load locations')
+      setError('loadLocations')
     } finally {
       setLocationsLoading(false)
     }
@@ -138,7 +142,7 @@ export default function ShelvingClient() {
       const data = await res.json()
       setStock(data.stock || [])
     } catch {
-      setError('Failed to load stock')
+      setError('loadStock')
     } finally {
       setStockLoading(false)
     }
@@ -195,15 +199,15 @@ export default function ShelvingClient() {
 
   async function deleteWarehouse(id: string) {
     const ok = await confirm({
-      title: 'Delete warehouse?',
-      message: 'All locations must have no stock.',
+      title: t('shelving.deleteWarehouse.title'),
+      message: t('shelving.deleteWarehouse.message'),
       variant: 'danger',
-      confirmLabel: 'Delete',
+      confirmLabel: tc('actions.delete'),
     })
     if (!ok) return
     const res = await fetch(`/api/admin/shelving/warehouses/${id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json()).error || 'Failed to delete', 'error')
+      showToast((await res.json()).error || t('shelving.errors.delete'), 'error')
       return
     }
     if (selectedWarehouse === id) setSelectedWarehouse(null)
@@ -242,15 +246,15 @@ export default function ShelvingClient() {
 
   async function deleteLocation(id: string) {
     const ok = await confirm({
-      title: 'Delete location?',
-      message: 'It must have no stock assigned.',
+      title: t('shelving.deleteLocation.title'),
+      message: t('shelving.deleteLocation.message'),
       variant: 'danger',
-      confirmLabel: 'Delete',
+      confirmLabel: tc('actions.delete'),
     })
     if (!ok) return
     const res = await fetch(`/api/admin/shelving/locations/${id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json()).error || 'Failed to delete', 'error')
+      showToast((await res.json()).error || t('shelving.errors.delete'), 'error')
       return
     }
     if (selectedLocation === id) setSelectedLocation(null)
@@ -274,7 +278,7 @@ export default function ShelvingClient() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      showToast(e.message || 'Label generation failed', 'error')
+      showToast(e.message || t('shelving.errors.labelGeneration'), 'error')
     } finally {
       setGeneratingLabels(false)
     }
@@ -297,7 +301,7 @@ export default function ShelvingClient() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      showToast(e.message || 'Label generation failed', 'error')
+      showToast(e.message || t('shelving.errors.labelGeneration'), 'error')
     } finally {
       setGeneratingLabels(false)
     }
@@ -309,8 +313,8 @@ export default function ShelvingClient() {
       <div className="px-4 sm:px-6 pt-4 shrink-0">
         <Tabs
           tabs={[
-            { id: 'locations' as Tab, label: 'Locations' },
-            { id: 'labels' as Tab, label: 'Labels' },
+            { id: 'locations' as Tab, label: t('shelving.tabs.locations') },
+            { id: 'labels' as Tab, label: t('shelving.tabs.labels') },
           ]}
           value={tab}
           onChange={setTab}
@@ -319,7 +323,8 @@ export default function ShelvingClient() {
 
       {error && (
         <div className="mx-4 sm:mx-6 mt-3 shrink-0">
-          <ErrorState title={error} />
+          {/* i18n-keys: admin.commerce.shelving.errors.* */}
+          <ErrorState title={t(`shelving.errors.${error}`)} />
         </div>
       )}
 
@@ -344,7 +349,7 @@ export default function ShelvingClient() {
             {/* Warehouse chips */}
             <div className="flex items-center gap-3 flex-wrap min-h-[28px]">
               <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide w-20 shrink-0 leading-7 self-center">
-                Warehouse
+                {t('shelving.chips.warehouse')}
               </span>
               <div className="flex items-center gap-1.5 flex-wrap flex-1">
                 {loading ? (
@@ -354,7 +359,7 @@ export default function ShelvingClient() {
                     ))}
                   </div>
                 ) : warehouses.length === 0 ? (
-                  <span className="text-xs text-foreground-muted italic">No warehouses yet</span>
+                  <span className="text-xs text-foreground-muted italic">{t('shelving.chips.noWarehouses')}</span>
                 ) : (
                   warehouses.map(w => (
                     <WarehouseChip
@@ -388,7 +393,7 @@ export default function ShelvingClient() {
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
-                    Add
+                    {tc('actions.add')}
                   </button>
                 )}
               </div>
@@ -418,11 +423,11 @@ export default function ShelvingClient() {
                   {/* Row 1: Aisle */}
                   <div className="flex items-center gap-3 flex-wrap min-h-[28px]">
                     <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide w-20 shrink-0 leading-7 self-center">
-                      Aisle
+                      {t('shelving.chips.aisle')}
                     </span>
                     <div className="flex items-center gap-1.5 flex-wrap flex-1">
                       {!selectedWarehouse ? (
-                        <span className="text-xs text-foreground-muted italic">Select a warehouse first</span>
+                        <span className="text-xs text-foreground-muted italic">{t('shelving.chips.selectWarehouseFirst')}</span>
                       ) : locationsLoading ? (
                         <div className="flex gap-1.5">
                           {[0, 1, 2].map(i => (
@@ -471,7 +476,7 @@ export default function ShelvingClient() {
                               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                               </svg>
-                              Add
+                              {tc('actions.add')}
                             </button>
                           )}
                         </>
@@ -491,7 +496,7 @@ export default function ShelvingClient() {
                         >
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                         </svg>
-                        Rack
+                        {t('shelving.chips.rack')}
                       </span>
                       <div className="flex items-center gap-1.5 flex-wrap flex-1">
                         {racksForAisle.map(r => (
@@ -520,7 +525,7 @@ export default function ShelvingClient() {
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                             </svg>
-                            Add
+                            {tc('actions.add')}
                           </button>
                         )}
                       </div>
@@ -539,7 +544,7 @@ export default function ShelvingClient() {
                         >
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                         </svg>
-                        Shelf
+                        {t('shelving.chips.shelf')}
                       </span>
                       <div className="flex items-center gap-1.5 flex-wrap flex-1">
                         {shelfsForRack.map(loc => (
@@ -568,7 +573,7 @@ export default function ShelvingClient() {
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                             </svg>
-                            Add
+                            {tc('actions.add')}
                           </button>
                         )}
                       </div>
@@ -585,7 +590,7 @@ export default function ShelvingClient() {
               {showWarehouseForm && (
                 <>
                   <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-                    {editWarehouse ? 'Edit Warehouse' : 'New Warehouse'}
+                    {editWarehouse ? t('shelving.forms.editWarehouse') : t('shelving.forms.newWarehouse')}
                   </p>
                   <WarehouseForm
                     onSave={saveWarehouse}
@@ -600,7 +605,7 @@ export default function ShelvingClient() {
               {showLocationForm && selectedWarehouse && (
                 <>
                   <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-                    {editLocation ? 'Edit Location' : 'New Location'}
+                    {editLocation ? t('shelving.forms.editLocation') : t('shelving.forms.newLocation')}
                   </p>
                   <LocationForm
                     warehouseId={selectedWarehouse}
@@ -624,8 +629,8 @@ export default function ShelvingClient() {
             {!activeLocation ? (
               <div className="flex-1 flex items-center justify-center p-6">
                 <div className="text-center">
-                  <p className="text-sm font-medium text-foreground-secondary">No location selected</p>
-                  <p className="text-xs text-foreground-muted mt-1">Pick a location chip above to view stock</p>
+                  <p className="text-sm font-medium text-foreground-secondary">{t('shelving.stock.noLocation')}</p>
+                  <p className="text-xs text-foreground-muted mt-1">{t('shelving.stock.pickLocation')}</p>
                 </div>
               </div>
             ) : (
@@ -638,7 +643,7 @@ export default function ShelvingClient() {
                       </span>
                       {!activeLocation.is_active && (
                         <span className={badgeCls('amber')}>
-                          inactive
+                          {t('shelving.stock.inactive')}
                         </span>
                       )}
                     </div>
@@ -656,7 +661,7 @@ export default function ShelvingClient() {
                             setShowLocationForm(true)
                             setShowWarehouseForm(false)
                           }}
-                          title="Edit location"
+                          title={t('shelving.stock.editLocation')}
                           className={btnSecondary + ' !px-2 !py-1'}
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -670,7 +675,7 @@ export default function ShelvingClient() {
                         </button>
                         <button
                           onClick={() => deleteLocation(selectedLocation)}
-                          title="Delete location"
+                          title={t('shelving.stock.deleteLocation')}
                           className="px-2 h-control-sm rounded-lg text-sm border border-border-default bg-surface hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -701,7 +706,7 @@ export default function ShelvingClient() {
                         disabled={generatingLabels}
                         className={btnSecondary + ' !px-3 text-xs'}
                       >
-                        {generatingLabels ? 'Generating…' : 'Print Label'}
+                        {generatingLabels ? t('shelving.stock.generating') : t('shelving.stock.printLabel')}
                       </button>
                     )}
                     {canWrite && (
@@ -709,7 +714,7 @@ export default function ShelvingClient() {
                         onClick={() => setShowAssignStock(!showAssignStock)}
                         className={btnPrimary + ' !px-3 text-xs'}
                       >
-                        + Assign Stock
+                        {t('shelving.stock.assign')}
                       </button>
                     )}
                   </div>
@@ -730,7 +735,7 @@ export default function ShelvingClient() {
                   {stockLoading && (
                     <div className="bg-surface-elevated rounded-xl border border-border-default">
                       <div className="px-4 py-3 sm:px-5 border-b border-border-default">
-                        <span className="text-sm font-semibold uppercase tracking-wide text-foreground">Stock</span>
+                        <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('shelving.stock.heading')}</span>
                       </div>
                       <div className="p-4">
                         <LoadingLines lines={4} />
@@ -740,13 +745,13 @@ export default function ShelvingClient() {
 
                   {!stockLoading && stock.length === 0 && !showAssignStock && (
                     <div className="bg-surface-elevated rounded-xl border border-border-default p-12 text-center">
-                      <p className="text-sm font-medium text-foreground-secondary">No stock assigned here yet</p>
+                      <p className="text-sm font-medium text-foreground-secondary">{t('shelving.stock.none')}</p>
                       <p className="text-xs text-foreground-muted mt-1 mb-4">
-                        Use the button above to assign products to this location
+                        {t('shelving.stock.noneHint')}
                       </p>
                       {canWrite && (
                         <button onClick={() => setShowAssignStock(true)} className={btnPrimary + ' !px-4 text-xs'}>
-                          + Assign Stock
+                          {t('shelving.stock.assign')}
                         </button>
                       )}
                     </div>
@@ -756,7 +761,7 @@ export default function ShelvingClient() {
                     <div className="bg-surface-elevated rounded-xl border border-border-default">
                       <div className="px-4 py-3 sm:px-5 border-b border-border-default flex items-center justify-between">
                         <span className="text-sm font-semibold uppercase tracking-wide text-foreground">
-                          Stock — {stock.length} SKU{stock.length !== 1 ? 's' : ''}
+                          {t('shelving.stock.headingCount', { count: stock.length })}
                         </span>
                       </div>
                       <div className="divide-y divide-border-default">
@@ -812,6 +817,7 @@ function WarehouseChip({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const t = useTranslations('admin.commerce')
   return (
     <div className="group relative inline-flex items-center">
       <button
@@ -834,7 +840,7 @@ function WarehouseChip({
           <span
             className={`text-[9px] px-1 py-0.5 rounded-full ${selected ? 'bg-white/20 text-inherit' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
           >
-            off
+            {t('shelving.chips.off')}
           </span>
         )}
       </button>
@@ -845,8 +851,8 @@ function WarehouseChip({
               e.stopPropagation()
               onEdit()
             }}
-            title="Edit warehouse"
-            aria-label="Edit warehouse"
+            title={t('shelving.chips.editWarehouse')}
+            aria-label={t('shelving.chips.editWarehouse')}
             className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-surface-secondary text-foreground-muted hover:text-accent-500 transition-colors"
           >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -865,8 +871,8 @@ function WarehouseChip({
               e.stopPropagation()
               onDelete()
             }}
-            title="Delete warehouse"
-            aria-label="Delete warehouse"
+            title={t('shelving.chips.deleteWarehouse')}
+            aria-label={t('shelving.chips.deleteWarehouse')}
             className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
           >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -940,6 +946,8 @@ function LabelsTab({
   setSelectedWarehouse: (v: string | null) => void
   loadLocations: (id: string) => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [filterAisle, setFilterAisle] = useState('')
   const [filterRack, setFilterRack] = useState('')
   const [filterShelf, setFilterShelf] = useState('')
@@ -974,7 +982,7 @@ function LabelsTab({
   }
 
   const warehouseOptions = [
-    { value: '', label: 'Select warehouse…' },
+    { value: '', label: t('shelving.labels.selectWarehouseOption') },
     ...warehouses.map(w => ({ value: w.id, label: `${w.name} (${w.code})` })),
   ]
 
@@ -985,13 +993,13 @@ function LabelsTab({
       <div className="flex flex-col w-full lg:w-72 xl:w-80 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-border-default bg-surface lg:overflow-hidden">
         <div className="px-4 py-3 border-b border-border-default shrink-0 flex items-center justify-between gap-3">
           <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-            Filter Locations
+            {t('shelving.labels.filterLocations')}
           </span>
           <ExportButton exportKey="shelving.locations" filters={selectedWarehouse ? { warehouses: [selectedWarehouse] } : undefined} />
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <div>
-            <label className={labelCls}>Warehouse</label>
+            <label className={labelCls}>{t('shelving.labels.warehouse')}</label>
             <AdminSelect
               options={warehouseOptions}
               value={selectedWarehouse || ''}
@@ -1001,7 +1009,7 @@ function LabelsTab({
                 setLabelSelections([])
                 if (v) loadLocations(v)
               }}
-              placeholder="Select warehouse…"
+              placeholder={t('shelving.labels.selectWarehouseOption')}
               sm
             />
           </div>
@@ -1009,39 +1017,39 @@ function LabelsTab({
           {selectedWarehouse && locations.length > 0 && (
             <>
               <div>
-                <label className={labelCls}>Aisle</label>
+                <label className={labelCls}>{t('shelving.labels.aisle')}</label>
                 <AdminSelect
-                  options={[{ value: '', label: 'All aisles' }, ...aisles.map(a => ({ value: a, label: a }))]}
+                  options={[{ value: '', label: t('shelving.labels.allAisles') }, ...aisles.map(a => ({ value: a, label: a }))]}
                   value={filterAisle}
                   onChange={v => {
                     setFilterAisle(v)
                     setFilterRack('')
                     setFilterShelf('')
                   }}
-                  placeholder="All aisles"
+                  placeholder={t('shelving.labels.allAisles')}
                   sm
                 />
               </div>
               <div>
-                <label className={labelCls}>Rack</label>
+                <label className={labelCls}>{t('shelving.labels.rack')}</label>
                 <AdminSelect
-                  options={[{ value: '', label: 'All racks' }, ...racks.map(r => ({ value: r, label: r }))]}
+                  options={[{ value: '', label: t('shelving.labels.allRacks') }, ...racks.map(r => ({ value: r, label: r }))]}
                   value={filterRack}
                   onChange={v => {
                     setFilterRack(v)
                     setFilterShelf('')
                   }}
-                  placeholder="All racks"
+                  placeholder={t('shelving.labels.allRacks')}
                   sm
                 />
               </div>
               <div>
-                <label className={labelCls}>Shelf / Bin</label>
+                <label className={labelCls}>{t('shelving.labels.shelfBin')}</label>
                 <AdminSelect
-                  options={[{ value: '', label: 'All shelves' }, ...shelves.map(s => ({ value: s, label: s }))]}
+                  options={[{ value: '', label: t('shelving.labels.allShelves') }, ...shelves.map(s => ({ value: s, label: s }))]}
                   value={filterShelf}
                   onChange={v => setFilterShelf(v)}
-                  placeholder="All shelves"
+                  placeholder={t('shelving.labels.allShelves')}
                   sm
                 />
               </div>
@@ -1050,7 +1058,7 @@ function LabelsTab({
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className={labelCls + ' mb-0'}>Locations</span>
+              <span className={labelCls + ' mb-0'}>{t('shelving.labels.locations')}</span>
               <div className="flex gap-3">
                 <button
                   onClick={() =>
@@ -1058,7 +1066,7 @@ function LabelsTab({
                   }
                   className="text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors"
                 >
-                  All
+                  {t('shelving.labels.all')}
                 </button>
                 <button
                   onClick={() =>
@@ -1066,14 +1074,14 @@ function LabelsTab({
                   }
                   className="text-xs font-medium text-foreground-secondary hover:text-foreground transition-colors"
                 >
-                  None
+                  {t('shelving.labels.none')}
                 </button>
               </div>
             </div>
             <div className="rounded-lg border border-border-default overflow-hidden">
               {visibleLocations.length === 0 && (
                 <p className="text-sm text-foreground-secondary p-4 text-center">
-                  {selectedWarehouse ? 'No locations match' : 'Select a warehouse'}
+                  {selectedWarehouse ? t('shelving.labels.noMatch') : t('shelving.labels.selectWarehouse')}
                 </p>
               )}
               {visibleLocations.map(loc => (
@@ -1103,16 +1111,16 @@ function LabelsTab({
       <div className="flex flex-col flex-1 bg-surface-secondary lg:overflow-hidden">
         <div className="px-4 py-3 sm:px-5 border-b border-border-default bg-surface shrink-0 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Selected</span>
+            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{t('shelving.labels.selected')}</span>
             {labelSelections.length > 0 && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-500/10 text-accent-500">
-                {labelSelections.length} label{labelSelections.length !== 1 ? 's' : ''}
+                {t('shelving.labels.labelCount', { count: labelSelections.length })}
               </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-foreground-secondary whitespace-nowrap">Copies each</label>
+              <label className="text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('shelving.labels.copiesEach')}</label>
               <input
                 type="number"
                 value={labelCopies}
@@ -1142,7 +1150,7 @@ function LabelsTab({
                     d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                   />
                 </svg>
-                All ({locations.length})
+                {t('shelving.labels.allCount', { count: locations.length })}
               </button>
             )}
             <button
@@ -1162,7 +1170,7 @@ function LabelsTab({
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                   </svg>
-                  Generating…
+                  {t('shelving.stock.generating')}
                 </>
               ) : (
                 <>
@@ -1174,7 +1182,7 @@ function LabelsTab({
                       d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                     />
                   </svg>
-                  Download PDF
+                  {t('shelving.labels.downloadPdf')}
                 </>
               )}
             </button>
@@ -1197,8 +1205,8 @@ function LabelsTab({
                   d="M7 7h.01M7 3h5l4.586 4.586a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-4-4a2 2 0 010-2.828L7 3z"
                 />
               </svg>
-              <p className="text-sm font-medium text-foreground-secondary">No labels selected</p>
-              <p className="text-xs text-foreground-muted mt-1">Check locations on the left to add them here</p>
+              <p className="text-sm font-medium text-foreground-secondary">{t('shelving.labels.noneSelected')}</p>
+              <p className="text-xs text-foreground-muted mt-1">{t('shelving.labels.checkHint')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
@@ -1210,7 +1218,7 @@ function LabelsTab({
                   <button
                     onClick={() => toggleSelection(loc.id)}
                     className="absolute top-1 right-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] leading-none"
-                    title="Remove"
+                    title={tc('actions.remove')}
                   >
                     ×
                   </button>
@@ -1222,7 +1230,7 @@ function LabelsTab({
                   </span>
                   {loc.stock_count > 0 && (
                     <span className="mt-1 text-[9px] font-medium text-accent-500">
-                      {loc.stock_count} SKU{loc.stock_count !== 1 ? 's' : ''}
+                      {t('shelving.labels.skuCount', { count: loc.stock_count })}
                     </span>
                   )}
                 </div>

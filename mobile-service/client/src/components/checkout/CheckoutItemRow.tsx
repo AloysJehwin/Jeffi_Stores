@@ -1,4 +1,5 @@
 import { View } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { Text } from '../../ui'
 import type { BuyNowIntent, CartLine } from '../../api/cart'
 import LineThumb from '../cart/LineThumb'
@@ -11,6 +12,7 @@ import { exGstUnit, inclusiveUnit, lineSku, money, pickUnitPrice, primaryImage, 
 const offPct = (mrp: number, price: number) => (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0)
 
 function PriceLine({ price, perUnit, qty, mrp }: { price: number; perUnit: string; qty: string; mrp: number | null }) {
+  const tr = useTranslations('mobile.checkout')
   const showMrp = mrp !== null && mrp > price
   return (
     <Text className="text-sm text-foreground-secondary">
@@ -20,7 +22,7 @@ function PriceLine({ price, perUnit, qty, mrp }: { price: number; perUnit: strin
         <>
           {' '}
           <Text className="text-foreground-muted line-through">{money(mrp)}</Text>{' '}
-          <Text className="font-semibold text-accent-600 dark:text-accent-400">{offPct(mrp!, price)}% off</Text>
+          <Text className="font-semibold text-accent-600 dark:text-accent-400">{tr('items.percentOff', { percent: offPct(mrp!, price) })}</Text>
         </>
       ) : null}
     </Text>
@@ -28,6 +30,7 @@ function PriceLine({ price, perUnit, qty, mrp }: { price: number; perUnit: strin
 }
 
 export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstEnabled: boolean; last: boolean }) {
+  const tr = useTranslations('mobile.checkout')
   const img = primaryImage(item)
   const custom = !!item.buy_mode && item.buy_mode !== 'unit'
   const price = !gstEnabled
@@ -67,7 +70,7 @@ export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstE
         </View>
         {gstRate > 0 ? (
           <Text className="mt-0.5 text-[11px] text-foreground-muted">
-            incl. {money(itemGst)} GST @ {gstRate}%
+            {tr('items.inclGst', { amount: money(itemGst), rate: gstRate })}
           </Text>
         ) : null}
       </View>
@@ -76,6 +79,7 @@ export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstE
 }
 
 export function BuyNowReviewRow({ item, imageUrl, gstEnabled }: { item: BuyNowIntent; imageUrl: string | null; gstEnabled: boolean }) {
+  const tr = useTranslations('mobile.checkout')
   const fractional = (!!item.buyMode && item.buyMode !== 'unit') || (!!item.buyUnit && item.buyUnit !== 'unit')
   const effectiveQty = fractional ? item.qty : Math.round(item.qty)
   const lineTotal = item.price * effectiveQty
@@ -102,7 +106,7 @@ export function BuyNowReviewRow({ item, imageUrl, gstEnabled }: { item: BuyNowIn
         </View>
         {gst != null ? (
           <Text className="mt-0.5 text-[11px] text-foreground-muted">
-            incl. ₹{gst.toLocaleString('en-IN', { minimumFractionDigits: 3 })} GST @ {item.gstPercentage}%
+            {tr('items.inclGst', { amount: `₹${gst.toLocaleString('en-IN', { minimumFractionDigits: 3 })}`, rate: item.gstPercentage ?? 0 })}
           </Text>
         ) : null}
       </View>

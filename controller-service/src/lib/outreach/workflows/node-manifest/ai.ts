@@ -10,8 +10,9 @@ export const AI_NODES: Record<string, NodeSpec> = {
     ports: ['done', 'handed_off', 'failed'],
     fields: [
       { key: 'skillId', label: 'Agent', kind: 'skill', required: true },
-      { key: 'instruction', label: 'Goal for this step', kind: 'textarea' },
-      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: "The agent's declared inputs by name; the phone, name and language fill themselves, other inputs fall back to {{trigger.data.<name>}}." },
+      { key: 'context', label: 'What the agent knows', kind: 'args', fillFromInputs: true, help: 'Name → value or expression. Empty: every workflow input.' },
+      { key: 'instruction', label: 'Goal for this step', kind: 'textarea', help: "Added to the agent's prompt." },
+      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: "The agent's declared inputs by name; the phone, name and language fill themselves, other inputs fall back to {{input.<name>}}." },
       { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 4320 },
     ],
     waits: true,
@@ -62,6 +63,8 @@ export const AI_NODES: Record<string, NodeSpec> = {
     ports: ['done', 'partial', 'failed'],
     fields: [
       { key: 'agents', label: 'Agents', kind: 'agents', required: true },
+      { key: 'context', label: 'What the agents know', kind: 'args', fillFromInputs: true, help: 'Name → value or expression. Empty: every workflow input.' },
+      { key: 'instruction', label: 'Instruction', kind: 'textarea', help: "Added to each agent's prompt." },
       { key: 'inputs', label: 'Agent inputs', kind: 'args', help: 'Each agent’s declared inputs by name; the phone, name and language fill themselves.' },
       { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 4320 },
     ],

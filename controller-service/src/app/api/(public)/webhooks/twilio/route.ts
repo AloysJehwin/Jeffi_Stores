@@ -10,6 +10,8 @@ import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound, type InboundTarget } from '@controller/lib/messaging/inbound-number'
 import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
+import { bodyEventId } from '@/lib/reliability/inbox'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,13 +46,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 403 })
     }
 
-    const channel = /^whatsapp:/i.test(params.From || '') ? 'whatsapp' : 'sms'
-    const target = await resolveInbound(params.To || '', channel, hint || null)
-    const ctx = target.tenantId ? await lookupTenantContextById(target.tenantId).catch(() => null) : null
-    if (target.tenantId && !ctx) return twiml()
-    const run = () => handle(params, target)
-    await (ctx ? runWithTenantContext(ctx, run) : run())
-    return twiml()
+    const payload = JSON.stringify(params)
+    return await inWebhookInbox({ provider: 'twilio', eventId: params.MessageSid || bodyEventId(payload), payload }, async () => {
+      const channel = /^whatsapp:/i.test(params.From || '') ? 'whatsapp' : 'sms'
+      const target = await resolveInbound(params.To || '', channel, hint || null)
+      const ctx = target.tenantId ? await lookupTenantContextById(target.tenantId).catch(() => null) : null
+      if (target.tenantId && !ctx) return twiml()
+      const run = () => handle(params, target)
+      await (ctx ? runWithTenantContext(ctx, run) : run())
+      return twiml()
+    }, { duplicate: twiml, inFlight: twiml })
   } catch (err) {
     console.error('[twilio] inbound failed', err instanceof Error ? err.message : err)
     return twiml()

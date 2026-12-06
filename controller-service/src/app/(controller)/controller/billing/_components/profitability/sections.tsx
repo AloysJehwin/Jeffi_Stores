@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import type { Period } from '@/lib/overview/period'
 import { SectionError, settle } from '../../../_components/overview/sections'
 import { BillsCard } from './BillsCard'
@@ -43,51 +44,61 @@ export async function KpisSection({ period, tenant }: P) {
 }
 
 export async function FlowSection({ period, tenant, className }: P & { className?: string }) {
+  const t = await getTranslations('controller.console')
   const [income, spend] = await Promise.all([settle(getIncome(period.from, period.to, tenant), 'income'), settle(getSpend(period.from, period.to, tenant), 'spend')])
-  return income && spend ? <FlowTrendCard income={income} spend={spend} className={className} /> : <SectionError title="Income vs spend" className={className} />
+  return income && spend ? <FlowTrendCard income={income} spend={spend} className={className} /> : <SectionError title={t('profitability.cards.incomeVsSpend')} className={className} />
 }
 
 export async function SpendMixSection({ period, tenant }: P) {
+  const t = await getTranslations('controller.console')
   const s = await settle(getSpend(period.from, period.to, tenant), 'spend')
-  return s ? <SpendMixCard spend={s} /> : <SectionError title="Where the money goes" />
+  return s ? <SpendMixCard spend={s} /> : <SectionError title={t('profitability.cards.whereMoneyGoes')} />
 }
 
 export async function IncomeStreamsSection({ period, tenant }: P) {
+  const t = await getTranslations('controller.console')
   const i = await settle(getIncome(period.from, period.to, tenant), 'income')
-  return i ? <IncomeStreamsCard income={i} /> : <SectionError title="Income by stream" />
+  return i ? <IncomeStreamsCard income={i} /> : <SectionError title={t('profitability.cards.incomeByStream')} />
 }
 
 export async function WalletCashSection({ period, tenant }: P) {
+  const t = await getTranslations('controller.console')
   const i = await settle(getIncome(period.from, period.to, tenant), 'income')
-  return i ? <WalletCashCard income={i} /> : <SectionError title="Cash and income groups" />
+  return i ? <WalletCashCard income={i} /> : <SectionError title={t('profitability.cards.cashGroups')} />
 }
 
 export async function SpendLinesSection({ period, tenant, className }: P & { className?: string }) {
+  const t = await getTranslations('controller.console')
   const s = await settle(getSpend(period.from, period.to, tenant), 'spend')
-  return s ? <SpendLinesCard spend={s} className={className} /> : <SectionError title="Every expense" className={className} />
+  return s ? <SpendLinesCard spend={s} className={className} /> : <SectionError title={t('profitability.cards.everyExpense')} className={className} />
 }
 
 export async function AiProvidersSection({ period, tenant }: P) {
+  const t = await getTranslations('controller.console')
   const s = await settle(getSpend(period.from, period.to, tenant), 'spend')
-  return s ? <AiProvidersCard spend={s} /> : <SectionError title="AI providers" />
+  return s ? <AiProvidersCard spend={s} /> : <SectionError title={t('profitability.cards.aiProviders')} />
 }
 
 export async function AiTrendSection({ period, tenant, className }: P & { className?: string }) {
+  const t = await getTranslations('controller.console')
   const s = await settle(getSpend(period.from, period.to, tenant), 'spend')
-  return s ? <AiTrendCard spend={s} className={className} /> : <SectionError title="AI spend by provider" className={className} />
+  return s ? <AiTrendCard spend={s} className={className} /> : <SectionError title={t('profitability.cards.aiByProvider')} className={className} />
 }
 
 export async function AiFeaturesSection({ period, tenant }: P) {
+  const t = await getTranslations('controller.console')
   const s = await settle(getSpend(period.from, period.to, tenant), 'spend')
-  return s ? <AiFeaturesCard spend={s} /> : <SectionError title="AI spend by feature" />
+  return s ? <AiFeaturesCard spend={s} /> : <SectionError title={t('profitability.cards.aiByFeature')} />
 }
 
 export async function StoreProfitSection({ period }: { period: Period }) {
+  const t = await getTranslations('controller.console')
   const rows = await settle(getStoreProfit(period.from, period.to), 'profit by store')
-  return rows ? <StoreProfitCard rows={rows} period={period} /> : <SectionError title="Profit by store" />
+  return rows ? <StoreProfitCard rows={rows} period={period} /> : <SectionError title={t('profitability.cards.profitByStore')} />
 }
 
 export async function BillsSection({ period, tenant }: P) {
+  const t = await getTranslations('controller.console')
   const [bills, stores] = await Promise.all([settle(getBills(period.from, period.to), 'bills'), settle(getStoreOptions(), 'store list')])
-  return bills ? <BillsCard sources={bills.sources} bills={bills.bills} period={period} stores={stores ?? []} tenant={tenant} /> : <SectionError title="Bills" />
+  return bills ? <BillsCard sources={bills.sources} bills={bills.bills} period={period} stores={stores ?? []} tenant={tenant} /> : <SectionError title={t('profitability.cards.bills')} />
 }

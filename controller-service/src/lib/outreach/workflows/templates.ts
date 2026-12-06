@@ -1,5 +1,5 @@
 import { nodeSpec } from './node-manifest'
-import type { WorkflowAudience, WorkflowGraph, WorkflowNode } from './types'
+import type { WorkflowGraph, WorkflowNode } from './types'
 import showcaseWhatsapp from './templates/showcase-whatsapp.json'
 import showcaseCall from './templates/showcase-call.json'
 import reviewAfterDelivery from './templates/review-after-delivery.json'
@@ -14,6 +14,22 @@ import ownerWalletLow from './templates/owner-wallet-low.json'
 import ownerKybRejected from './templates/owner-kyb-rejected.json'
 import ownerSetupStalled from './templates/owner-setup-stalled.json'
 import ownerWhatsappUnlinked from './templates/owner-whatsapp-unlinked.json'
+import abandonedCheckoutRecovery from './templates/abandoned-checkout-recovery.json'
+import paymentFailedRecovery from './templates/payment-failed-recovery.json'
+import leadNurtureDrip from './templates/lead-nurture-drip.json'
+import demoBookingReminders from './templates/demo-booking-reminders.json'
+import npsSurvey from './templates/nps-survey.json'
+import websiteLeadCapture from './templates/website-lead-capture.json'
+import customerReactivation from './templates/customer-reactivation.json'
+import invoicePaymentReminders from './templates/invoice-payment-reminders.json'
+import newStoreWelcomeSeries from './templates/new-store-welcome-series.json'
+import kybPendingChaser from './templates/kyb-pending-chaser.json'
+import storeInactiveWinback from './templates/store-inactive-winback.json'
+import incidentEscalation from './templates/incident-escalation.json'
+import workflowFailureAlerts from './templates/workflow-failure-alerts.json'
+import dailyOpsDigest from './templates/daily-ops-digest.json'
+import newSignupCrmSync from './templates/new-signup-crm-sync.json'
+import supportSlaEscalation from './templates/support-sla-escalation.json'
 
 // Builtin starting graphs. Each is an export file (portable.ts, format jeffi-workflow v1) with a `template` block: the
 // category and what the sample needs from an installation. Agents are named by slug in the files; the JSON is imported
@@ -32,7 +48,7 @@ export interface TemplateFile {
   format: 'jeffi-workflow'
   v: 1
   template: { id: string; name: string; description: string; category: string; trigger: string; requirements: TemplateRequirement[] }
-  workflow: { name: string; description: string; audience: WorkflowAudience; settings: Record<string, unknown>; graph: WorkflowGraph }
+  workflow: { name: string; description: string; settings: Record<string, unknown>; graph: WorkflowGraph }
   requires: { agents: string[]; lists: string[]; templates: string[]; workflows: string[]; secrets: string[] }
 }
 
@@ -47,7 +63,6 @@ export interface WorkflowTemplate {
   key: string
   name: string
   description: string
-  audience: WorkflowAudience
   category: string
   /** The trigger node's type, for the picker. */
   trigger: string
@@ -129,6 +144,22 @@ const FILES = [
   ownerKybRejected,
   ownerSetupStalled,
   ownerWhatsappUnlinked,
+  abandonedCheckoutRecovery,
+  paymentFailedRecovery,
+  leadNurtureDrip,
+  demoBookingReminders,
+  npsSurvey,
+  websiteLeadCapture,
+  customerReactivation,
+  invoicePaymentReminders,
+  newStoreWelcomeSeries,
+  kybPendingChaser,
+  storeInactiveWinback,
+  incidentEscalation,
+  workflowFailureAlerts,
+  dailyOpsDigest,
+  newSignupCrmSync,
+  supportSlaEscalation,
 ] as unknown as TemplateFile[]
 
 export const TEMPLATE_FILES: readonly TemplateFile[] = FILES
@@ -137,7 +168,6 @@ export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = FILES.map(file =>
   key: file.template.id,
   name: file.template.name,
   description: file.template.description,
-  audience: file.workflow.audience,
   category: file.template.category,
   trigger: file.template.trigger,
   requirements: file.template.requirements,
@@ -147,10 +177,10 @@ export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = FILES.map(file =>
 
 export const getWorkflowTemplate = (key: string): WorkflowTemplate | null => WORKFLOW_TEMPLATES.find(t => t.key === key) ?? null
 
-export type TemplateListItem = Pick<WorkflowTemplate, 'key' | 'name' | 'description' | 'audience' | 'trigger' | 'category' | 'requirements'>
+export type TemplateListItem = Pick<WorkflowTemplate, 'key' | 'name' | 'description' | 'trigger' | 'category' | 'requirements'>
 
 /** For the picker: no graph. */
 export const listWorkflowTemplates = (): TemplateListItem[] =>
-  WORKFLOW_TEMPLATES.map(({ key, name, description, audience, trigger, category, requirements }) => ({ key, name, description, audience, trigger, category, requirements }))
+  WORKFLOW_TEMPLATES.map(({ key, name, description, trigger, category, requirements }) => ({ key, name, description, trigger, category, requirements }))
 
 export const EMPTY_GRAPH: WorkflowGraph = { nodes: [], edges: [] }

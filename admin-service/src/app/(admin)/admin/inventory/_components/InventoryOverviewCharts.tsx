@@ -1,6 +1,8 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { DonutSplit, RankedBars } from '@/components/admin/dashboard/Charts'
 import { rsCompact } from '@/components/admin/dashboard/Primitives'
 
@@ -9,17 +11,17 @@ export type RankedItem = { name: string; value: number; sub?: string }
 export type PoTrendPoint = { month: string; value: number }
 export type MovementPoint = { day: string; in: number; out: number }
 
-function monthLabel(m: string, full = false): string {
+function monthLabel(f: Formatters, m: string, full = false): string {
   const [y, mm] = m.split('-')
-  const d = new Date(Number(y), Number(mm) - 1, 1)
+  const d = new Date(Date.UTC(Number(y), Number(mm) - 1, 1))
   if (isNaN(d.getTime())) return m
-  return d.toLocaleDateString('en-IN', { month: 'short', year: full ? 'numeric' : undefined })
+  return f.date(d, { month: 'short', year: full ? 'numeric' : undefined, timeZone: 'UTC' })
 }
 
-function dayLabel(d: string, full = false): string {
+function dayLabel(f: Formatters, d: string, full = false): string {
   const dt = new Date(`${d}T00:00:00Z`)
   if (isNaN(dt.getTime())) return d
-  return dt.toLocaleDateString('en-IN', {
+  return f.date(dt, {
     day: 'numeric',
     month: 'short',
     year: full ? 'numeric' : undefined,
@@ -27,7 +29,7 @@ function dayLabel(d: string, full = false): string {
   })
 }
 
-const unitsFmt = (v: number) => Math.round(v).toLocaleString('en-IN')
+const unitsFmt = (v: number) => formatNumber(Math.round(v))
 
 function ChartCard({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -52,7 +54,7 @@ function TrendLines({
   months,
   lines,
   ariaLabel,
-  labelOf = monthLabel,
+  labelOf,
   fmt = rsCompact,
 }: {
   months: string[]
@@ -61,11 +63,14 @@ function TrendLines({
   labelOf?: (k: string, full?: boolean) => string
   fmt?: (v: number) => string
 }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const label = labelOf ?? ((k: string, full?: boolean) => monthLabel(f, k, full))
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
   const active = lines.filter(l => l.points.some(p => p !== 0))
   if (!months.length || !active.length) {
-    return <p className="text-xs text-foreground-muted py-8 text-center">No data in this range.</p>
+    return <p className="text-xs text-foreground-muted py-8 text-center">{t('inventory.charts.noData')}</p>
   }
 
   const flat = active.flatMap(l => l.points)
@@ -90,19 +95,19 @@ function TrendLines({
             role="img"
             aria-label={ariaLabel}
           >
-            {yTicks.map((t, i) => (
+            {yTicks.map((tick, i) => (
               <g key={`y${uid}${i}`}>
                 <line
                   x1={PAD.left}
                   x2={VIEW_W - PAD.right}
-                  y1={y(t)}
-                  y2={y(t)}
+                  y1={y(tick)}
+                  y2={y(tick)}
                   className="stroke-border-default"
                   strokeWidth={1}
                   strokeDasharray={i === yTicks.length - 1 ? undefined : '3 3'}
                 />
-                <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
-                  {fmt(t).replace('Rs ', '')}
+                <text x={PAD.left - 4} y={y(tick) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
+                  {fmt(tick).replace('Rs ', '')}
                 </text>
               </g>
             ))}
@@ -118,7 +123,7 @@ function TrendLines({
                     className="fill-foreground-muted"
                     fontSize={9}
                   >
-                    {labelOf(m)}
+                    {label(m)}
                   </text>
                 )
             )}
@@ -169,7 +174,7 @@ function TrendLines({
               className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
               style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}
             >
-              <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{labelOf(months[hover], true)}</div>
+              <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{label(months[hover], true)}</div>
               {active.map(l => (
                 <div key={l.key} className="flex items-center gap-1.5 whitespace-nowrap">
                   <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
@@ -197,51 +202,57 @@ function TrendLines({
 const PO_VALUE = 'rgb(59 130 246)'
 
 export function StockValueDonutCard({ segments, total }: { segments: DonutSegment[]; total: string }) {
+  const t = useTranslations('admin.commerce')
   return (
-    <ChartCard title="Stock value by category" hint="At cost">
-      <DonutSplit segments={segments} centerValue={total} centerLabel="Total stock value" />
+    <ChartCard title={t('inventory.charts.stockByCategory')} hint={t('inventory.charts.atCost')}>
+      <DonutSplit segments={segments} centerValue={total} centerLabel={t('inventory.charts.totalStockValue')} />
     </ChartCard>
   )
 }
 
 export function TopStockValueCard({ items }: { items: RankedItem[] }) {
+  const t = useTranslations('admin.commerce')
   return (
-    <ChartCard title="Top SKUs by stock value" hint="At cost, highest first">
+    <ChartCard title={t('inventory.charts.topSkus')} hint={t('inventory.charts.atCostHighest')}>
       <RankedBars items={items} barClass="bg-accent-500" />
     </ChartCard>
   )
 }
 
 export function LowStockWatchlistCard({ items }: { items: RankedItem[] }) {
+  const t = useTranslations('admin.commerce')
   return (
-    <ChartCard title="Low-stock watchlist" hint="Lowest on-hand first">
-      <RankedBars items={items} unit="in stock" barClass="bg-amber-500/70" />
+    <ChartCard title={t('inventory.charts.lowStock')} hint={t('inventory.charts.lowestFirst')}>
+      <RankedBars items={items} unit={t('inventory.charts.inStockUnit')} barClass="bg-amber-500/70" />
     </ChartCard>
   )
 }
 
 export function PoValueTrendCard({ data }: { data: PoTrendPoint[] }) {
+  const t = useTranslations('admin.commerce')
   const months = data.map(d => d.month)
-  const lines: Line[] = [{ key: 'po', label: 'PO value', color: PO_VALUE, points: data.map(d => d.value) }]
+  const lines: Line[] = [{ key: 'po', label: t('inventory.charts.poValue'), color: PO_VALUE, points: data.map(d => d.value) }]
   return (
-    <ChartCard title="Purchase order value trend" hint="By order month">
-      <TrendLines months={months} lines={lines} ariaLabel="Purchase order value by month." />
+    <ChartCard title={t('inventory.charts.poTrend')} hint={t('inventory.charts.byOrderMonth')}>
+      <TrendLines months={months} lines={lines} ariaLabel={t('inventory.charts.poAria')} />
     </ChartCard>
   )
 }
 
 export function MovementTrendCard({ data, hint }: { data: MovementPoint[]; hint?: string }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
   const lines: Line[] = [
-    { key: 'in', label: 'Units in', color: 'rgb(16 185 129)', points: data.map(d => d.in) },
-    { key: 'out', label: 'Units out', color: 'rgb(239 68 68)', points: data.map(d => d.out) },
+    { key: 'in', label: t('inventory.charts.unitsIn'), color: 'rgb(16 185 129)', points: data.map(d => d.in) },
+    { key: 'out', label: t('inventory.charts.unitsOut'), color: 'rgb(239 68 68)', points: data.map(d => d.out) },
   ]
   return (
-    <ChartCard title="Stock movements" hint={hint}>
+    <ChartCard title={t('inventory.charts.movements')} hint={hint}>
       <TrendLines
         months={data.map(d => d.day)}
         lines={lines}
-        ariaLabel="Units received and issued per day."
-        labelOf={dayLabel}
+        ariaLabel={t('inventory.charts.movementsAria')}
+        labelOf={(k, full) => dayLabel(f, k, full)}
         fmt={unitsFmt}
       />
     </ChartCard>

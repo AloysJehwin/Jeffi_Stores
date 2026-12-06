@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Maximize2, Minimize2 } from 'lucide-react'
 import Watermark, { type WatermarkInfo } from './Watermark'
 
@@ -39,6 +40,7 @@ export default function ContentGuard({
   idleMs?: number
   releaseMs?: number
 }) {
+  const t = useTranslations('account')
   const [capture, setCapture] = useState(false)
   const [away, setAway] = useState(false)
   const [idle, setIdle] = useState(false)
@@ -189,10 +191,12 @@ export default function ContentGuard({
 
   const reason: Reason | null = capture ? 'capture' : away ? 'away' : idle ? 'idle' : null
   const fs = nativeFs || pseudoFs
+  // Goes into a quoted CSS string.
+  const printNotice = t('vault.guard.printDisabled').replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 
   return (
     <div>
-      <style>{`@media print { .vault-protected { display: none !important; } body::after { content: 'Printing is disabled for protected content.'; } }`}</style>
+      <style>{`@media print { .vault-protected { display: none !important; } body::after { content: '${printNotice}'; } }`}</style>
       <div
         ref={boxRef}
         data-obscured={reason ? 'true' : 'false'}
@@ -209,21 +213,21 @@ export default function ContentGuard({
         <Watermark info={watermark} />
         {reason ? (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-1 bg-neutral-950/95 px-6 text-center">
-            <p className="text-sm font-medium text-neutral-200">Content hidden</p>
+            <p className="text-sm font-medium text-neutral-200">{t('vault.guard.hidden')}</p>
             <p className="text-xs text-neutral-500">
               {reason === 'idle'
-                ? 'Hidden while inactive — move the pointer, tap or press a key to continue.'
+                ? t('vault.guard.idle')
                 : reason === 'away'
-                  ? 'Return to this window to keep viewing.'
-                  : 'Release the keys to keep viewing.'}
+                  ? t('vault.guard.away')
+                  : t('vault.guard.capture')}
             </p>
           </div>
         ) : null}
         <button
           type="button"
           onClick={toggleFullscreen}
-          aria-label={fs ? 'Exit fullscreen' : 'Fullscreen'}
-          title={fs ? 'Exit fullscreen' : 'Fullscreen'}
+          aria-label={fs ? t('vault.guard.exitFullscreen') : t('vault.guard.fullscreen')}
+          title={fs ? t('vault.guard.exitFullscreen') : t('vault.guard.fullscreen')}
           className="absolute right-2 top-2 z-[60] inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/55 text-white/80 ring-1 ring-white/10 backdrop-blur transition hover:bg-black/75 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           style={pseudoFs ? { top: 'max(0.5rem, env(safe-area-inset-top))', right: 'max(0.5rem, env(safe-area-inset-right))' } : undefined}
         >
@@ -231,8 +235,7 @@ export default function ContentGuard({
         </button>
       </div>
       <p className="mt-4 text-xs leading-relaxed text-neutral-500">
-        Watermarked with your identity. Browsers can&apos;t fully block screenshots or screen recording, so content
-        hides when you look away or go idle. Sharing it breaks its licence.
+        {t('vault.guard.notice')}
       </p>
     </div>
   )

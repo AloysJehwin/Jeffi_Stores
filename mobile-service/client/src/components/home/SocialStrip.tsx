@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEven
 import { Button, Media } from '../../ui'
 import { useRouter } from 'expo-router'
 import Animated from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { GUTTER, SectionHeading } from './layout'
 import { useOnScreen } from './scroll-context'
 import { openHref } from '../../lib/links'
@@ -41,6 +42,7 @@ function inView(x: number, width: number): [number, number] {
 
 function Strip({ section, items }: { section: SectionProps['section']; items: SocialStripItem[] }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home.social')
   const { width } = useWindowDimensions()
   const ctaUrl = safeHref(section.copy.ctaUrl)
   // Clips play on the tiles in view, while the strip is on screen.
@@ -55,12 +57,12 @@ function Strip({ section, items }: { section: SectionProps['section']; items: So
     <Animated.View ref={ref} onLayout={onLayout} collapsable={false} className="bg-surface-secondary px-4 py-12">
       <View className="mb-7 gap-4">
         <SectionHeading
-          eyebrow={section.copy.eyebrow ?? 'Follow along'}
-          title={section.copy.title ?? 'Find us on social'}
+          eyebrow={section.copy.eyebrow ?? tr('eyebrow')}
+          title={section.copy.title ?? tr('title')}
           eyebrowClassName="text-primary-500"
           className=""
         />
-        {ctaUrl ? <Button label={section.copy.ctaLabel ?? 'Follow us'} size="md" block={false} onPress={() => openHref(router, ctaUrl)} /> : null}
+        {ctaUrl ? <Button label={section.copy.ctaLabel ?? tr('follow')} size="md" block={false} onPress={() => openHref(router, ctaUrl)} /> : null}
       </View>
       <ScrollView
         horizontal
@@ -77,7 +79,7 @@ function Strip({ section, items }: { section: SectionProps['section']; items: So
             key={`${item.url}-${i}`}
             onPress={() => openHref(router, item.url)}
             accessibilityRole="button"
-            accessibilityLabel={item.caption || 'Open post'}
+            accessibilityLabel={item.caption || tr('openPost')}
             className="overflow-hidden rounded-panel bg-surface"
             style={{ width: TILE, height: TILE }}
           >

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Loader2, Mail } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -9,6 +10,7 @@ import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { usePhoneConfirm } from '@/components/admin/kit/dialog'
 
 export default function RetryPaymentEmailButton({ orderId }: { orderId: string }) {
+  const t = useTranslations('admin.commerce')
   const toast = useActionToast()
   const [state, setState] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle')
 
@@ -17,23 +19,28 @@ export default function RetryPaymentEmailButton({ orderId }: { orderId: string }
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/retry-email`, { method: 'POST' })
       setState(res.ok ? 'sent' : 'error')
-      if (res.ok) toast.success('Re-order email sent.')
-      else toast.error('Could not send the re-order email.')
+      if (res.ok) toast.success(t('orders.retryEmail.sent'))
+      else toast.error(t('orders.retryEmail.failed'))
     } catch {
       setState('error')
-      toast.error('Could not send the re-order email.')
+      toast.error(t('orders.retryEmail.failed'))
     }
   }
 
-  const confirm = usePhoneConfirm({ title: 'Send re-order email?', message: 'This emails the customer now.', confirmLabel: 'Send email', run: handleClick })
+  const confirm = usePhoneConfirm({
+    title: t('orders.retryEmail.confirmTitle'),
+    message: t('orders.retryEmail.confirmMessage'),
+    confirmLabel: t('orders.retryEmail.sendEmail'),
+    run: handleClick,
+  })
 
   if (state === 'sent') {
     return (
-      <Badge tone="green">Email sent</Badge>
+      <Badge tone="green">{t('orders.retryEmail.badge')}</Badge>
     )
   }
 
-  const label = state === 'loading' ? 'Sending…' : state === 'error' ? 'Retry failed — try again' : 'Send re-order email'
+  const label = state === 'loading' ? t('orders.retryEmail.sending') : state === 'error' ? t('orders.retryEmail.retry') : t('orders.retryEmail.send')
 
   return (
     <RequireWrite scope="orders:write">

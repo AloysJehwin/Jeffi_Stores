@@ -3,6 +3,7 @@ import { Button, Card, Gradient, Overline, Pill, Text } from '../../ui'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { Package } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { DealCountdown } from './DealOfTheDay'
 import { useImageSource } from '../../hooks/useImageSource'
 import { inr } from '../../lib/format'
@@ -11,11 +12,10 @@ import type { CountdownDeal, SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/CountdownDealBanner.tsx at the mobile breakpoint.
 
-const COPY = { eyebrow: 'Limited time', title: 'Deal ends soon', ctaLabel: 'Grab the deal' }
-
 export default function CountdownDealBanner({ section, data }: SectionProps) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.home')
   const imgSource = useImageSource()
   const deal = data.extras[section.id] as CountdownDeal | null | undefined
   if (!deal) return null
@@ -52,15 +52,15 @@ export default function CountdownDealBanner({ section, data }: SectionProps) {
                 <Package size={64} color={t.foregroundMuted} />
               </View>
             )}
-            {product.mrpDiscount > 0 && <Pill label={`${product.mrpDiscount}% off`} tone="accent" className="absolute left-3 top-3" />}
+            {product.mrpDiscount > 0 && <Pill label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" className="absolute left-3 top-3" />}
           </Pressable>
 
           <View className="w-full items-center gap-3">
             <Overline className="text-center text-primary-500" style={{ letterSpacing: 2 }}>
-              {section.copy.eyebrow ?? COPY.eyebrow}
+              {section.copy.eyebrow ?? tr('deal.countdownEyebrow')}
             </Overline>
             <Text accessibilityRole="header" className="text-center font-display text-2xl font-extrabold tracking-tight text-foreground">
-              {section.copy.title ?? COPY.title}
+              {section.copy.title ?? tr('deal.countdownTitle')}
             </Text>
             {product.brandName ? (
               <Text className="text-center text-xs font-medium uppercase text-accent-600 dark:text-accent-400" style={{ letterSpacing: 0.3 }}>
@@ -72,19 +72,19 @@ export default function CountdownDealBanner({ section, data }: SectionProps) {
             </Text>
             <View className="flex-row items-baseline gap-3">
               <Text className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? 'From ' : ''}₹{inr(product.displayPrice)}
+                {product.hasVariants ? tr('fromPrice', { price: `₹${inr(product.displayPrice)}` }) : `₹${inr(product.displayPrice)}`}
               </Text>
               {showMrp && <Text className="text-base text-foreground-muted line-through">₹{inr(product.mrp)}</Text>}
             </View>
             {endsAt ? (
               <View className="items-center gap-1.5">
                 <Text className="text-xs font-semibold uppercase text-foreground-muted" style={{ letterSpacing: 0.3 }}>
-                  Offer ends in
+                  {tr('deal.endsIn')}
                 </Text>
                 <DealCountdown endsAt={endsAt} />
               </View>
             ) : null}
-            <Button label={section.copy.ctaLabel ?? COPY.ctaLabel} onPress={open} haptics className="mt-2" />
+            <Button label={section.copy.ctaLabel ?? tr('deal.countdownCta')} onPress={open} haptics className="mt-2" />
           </View>
         </View>
       </Card>

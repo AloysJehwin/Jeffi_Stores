@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Check, ClipboardCheck, Eye, Pencil, X } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import IconButton from '@/components/ui/IconButton'
@@ -39,6 +40,7 @@ export default function ComplianceDocRow({
   check?: ReactNode
   href: string
 }) {
+  const t = useTranslations('controller.console')
   const router = useRouter()
   const toast = useActionToast()
   const [open, setOpen] = useState(false)
@@ -51,8 +53,8 @@ export default function ComplianceDocRow({
       body: JSON.stringify({ decision, note: note.trim() || undefined, version }),
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
-    if (!res?.ok) return toast.error(data?.error || 'Failed')
-    toast.success(`${name}: ${decision}.`)
+    if (!res?.ok) return toast.error(data?.error || t('tenantTabs.shared.failed'))
+    toast.success(t(`tenantTabs.kyc.docRow.${decision}Toast`, { name }))
     setOpen(false)
     setNote('')
     router.refresh()
@@ -68,8 +70,8 @@ export default function ComplianceDocRow({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <span className="mr-1">{badge}</span>
-          <IconButton size="sm" icon={Eye} label="View" href={href} target="_blank" />
-          {!open && <IconButton size="sm" icon={pending ? ClipboardCheck : Pencil} label={pending ? 'Review' : 'Change'} onClick={() => setOpen(true)} />}
+          <IconButton size="sm" icon={Eye} label={t('tenantTabs.shared.view')} href={href} target="_blank" />
+          {!open && <IconButton size="sm" icon={pending ? ClipboardCheck : Pencil} label={pending ? t('tenantTabs.kyc.docRow.review') : t('tenantTabs.kyc.docRow.change')} onClick={() => setOpen(true)} />}
         </div>
       </div>
       {check}
@@ -79,22 +81,22 @@ export default function ComplianceDocRow({
             value={note}
             onChange={e => setNote(e.target.value)}
             maxLength={1000}
-            placeholder="Note to the owner (optional)"
-            aria-label={`Note on the ${name}`}
+            placeholder={t('tenantTabs.kyc.docRow.notePlaceholder')}
+            aria-label={t('tenantTabs.kyc.docRow.noteLabel', { name })}
             className="field-md min-w-0 flex-1 basis-56 border border-border-default bg-surface text-foreground"
           />
-          <ActionButton variant="primary" action={{ label: 'Approve', icon: Check, disabled: lapsed, onClick: () => decide('approved') }} />
-          <ActionButton action={{ label: 'Reject', icon: X, danger: true, onClick: () => decide('rejected') }} />
+          <ActionButton variant="primary" action={{ label: t('tenantTabs.shared.approve'), icon: Check, disabled: lapsed, onClick: () => decide('approved') }} />
+          <ActionButton action={{ label: t('tenantTabs.shared.reject'), icon: X, danger: true, onClick: () => decide('rejected') }} />
           <ActionButton
             action={{
-              label: 'Cancel',
+              label: t('tenantTabs.shared.cancel'),
               onClick: () => {
                 setOpen(false)
                 setNote('')
               },
             }}
           />
-          {lapsed && <p className="basis-full text-xs text-foreground-muted">It has expired: only the renewed one the owner sends can be approved.</p>}
+          {lapsed && <p className="basis-full text-xs text-foreground-muted">{t('tenantTabs.kyc.docRow.lapsed')}</p>}
         </div>
       )}
     </li>

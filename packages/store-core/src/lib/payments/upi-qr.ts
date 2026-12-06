@@ -6,6 +6,7 @@ import QRCode from 'qrcode'
 import { resolveUpiProvider } from '@/lib/payments/upi/creds'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
 import { upiPayUri } from '@/lib/payments/upi/pay-uri'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Razorpay's QR poster is 674×1644; the QR square sits at these proportional bounds.
 const RZP_QR_LEFT_RATIO = 136 / 674
@@ -13,7 +14,7 @@ const RZP_QR_TOP_RATIO = 648 / 1644
 const RZP_QR_SIZE_RATIO = 399 / 674
 
 export async function cropRazorpayQr(imageUrl: string): Promise<string> {
-  const imgRes = await fetch(imageUrl)
+  const imgRes = await resilientFetch('media-fetch', imageUrl, undefined, { timeoutMs: 15_000 })
   const buf = Buffer.from(await imgRes.arrayBuffer())
   const meta = await sharp(buf).metadata()
   const w = meta.width!

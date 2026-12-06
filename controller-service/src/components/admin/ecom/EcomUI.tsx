@@ -1,7 +1,8 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { TabLinks } from '@/components/admin/channels/ui'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
-import { MONEY_STATUS, TENANT_STATUS } from './cells'
+import { MONEY_STATUS, TENANT_STATUS, statusMapIn } from './cells'
 
 // Two tiles a row on a phone; four from sm (three when there are 3, 5 or 6).
 const tileCols = (n: number) => (n <= 2 ? 'grid-cols-2' : n === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3')
@@ -40,6 +41,7 @@ export function EcomHero({
 
 // Plan-mix horizontal bar (hand-rolled, no chart lib — matches house style).
 export function PlanMixChart({ mix }: { mix: { plan: string; count: number }[] }) {
+  const t = useTranslations('controller.console')
   const total = mix.reduce((s, m) => s + m.count, 0) || 1
   const colors: Record<string, string> = {
     starter: 'bg-teal-500',
@@ -50,9 +52,9 @@ export function PlanMixChart({ mix }: { mix: { plan: string; count: number }[] }
   }
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 lg:min-h-[14rem] flex flex-col min-w-0">
-      <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Plan mix</p>
+      <p className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('tenants.planMix.title')}</p>
       <div className="flex-1 flex flex-col justify-center gap-3">
-        {mix.length === 0 && <p className="text-sm text-foreground-muted">No tenants yet.</p>}
+        {mix.length === 0 && <p className="text-sm text-foreground-muted">{t('tenants.planMix.empty')}</p>}
         {mix.map(m => (
           <div key={m.plan}>
             <div className="flex justify-between text-xs mb-1">
@@ -85,7 +87,8 @@ const PILL_STATUS: StatusMap = {
 
 /** Status chip for statuses reused across pages (kit StatusBadge). */
 export function StatusPill({ status, map }: { status: string; map?: StatusMap }) {
-  return <StatusBadge status={status} map={map ?? PILL_STATUS} />
+  const t = useTranslations('controller.console')
+  return <StatusBadge status={status} map={map ?? statusMapIn(t, 'status', PILL_STATUS)} />
 }
 
 export function DetailLink({ href, children }: { href: string; children: React.ReactNode }) {
@@ -110,7 +113,12 @@ export function Mono({ children }: { children: React.ReactNode }) {
   return <span className="font-mono text-xs break-all">{children}</span>
 }
 
-export const NOT_PROVISIONED = <span className="text-amber-500">not provisioned</span>
+function NotProvisioned() {
+  const t = useTranslations('controller.console')
+  return <span className="text-amber-500">{t('tenants.notProvisioned')}</span>
+}
+
+export const NOT_PROVISIONED = <NotProvisioned />
 
 export function Section({
   title,
@@ -172,13 +180,15 @@ export function TenantTabNav({
   badges?: Partial<Record<TenantTab, React.ReactNode>>
   hidden?: TenantTab[]
 }) {
+  const t = useTranslations('controller.console')
+  // i18n-keys: controller.console.tenantDetail.tabs.*
   return (
     <TabLinks
-      tabs={TENANT_TABS.filter(t => !hidden.includes(t.key)).map(({ key, label }) => ({
+      tabs={TENANT_TABS.filter(tab => !hidden.includes(tab.key)).map(({ key, label }) => ({
         id: key,
         label: (
           <>
-            {label}
+            {t.has(`tenantDetail.tabs.${key}`) ? t(`tenantDetail.tabs.${key}`) : label}
             {badges?.[key] ? <span className="ml-0.5">{badges[key]}</span> : null}
           </>
         ),

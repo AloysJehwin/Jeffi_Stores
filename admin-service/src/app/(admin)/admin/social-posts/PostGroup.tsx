@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { CalendarClock, ExternalLink, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
@@ -10,14 +11,16 @@ import VideoUrlInput from '@/components/admin/media/VideoUrlInput'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
-import { APPROVAL_TONE, EDITABLE, STATUS_TONE, TITLE_PLATFORMS, fromLocalInput, label, metricsLine, toLocalInput, type Post } from './shared'
+import { APPROVAL_TONE, EDITABLE, STATUS_TONE, TITLE_PLATFORMS, fromLocalInput, label, metricsLine, statusLabel, toLocalInput, type Post } from './shared'
 
 const BASE = '/api/admin/social-posts'
+// Stored as the post's last_error by the server.
 const IG_REMOVED_NOTE = 'Deleted from Instagram'
-const RECONNECT_NOTE = 'Reconnect Facebook in Accounts to allow deleting Instagram posts'
 
 /** One compose (all its networks) with per-post actions. */
 export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange: () => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [busy, setBusy] = useState<string | null>(null)
@@ -37,8 +40,16 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
           : await api(`${BASE}/${id}/${kind}`, { method: 'POST' })
     setBusy(null)
     const failed = !r.ok || (kind === 'publish' && r.data.ok === false)
-    if (failed) showToast(r.data.error || 'Failed', 'error')
-    else showToast({ publish: 'Posted', retry: 'Queued again', cancel: 'Cancelled', schedule: 'Scheduled' }[kind], 'success')
+    if (failed) showToast(r.data.error || tc('status.failed'), 'error')
+    else {
+      const done = {
+        publish: t('socialPosts.post.posted'),
+        retry: t('socialPosts.post.queuedAgain'),
+        cancel: tc('status.cancelled'),
+        schedule: t('socialPosts.post.scheduled'),
+      }
+      showToast(done[kind], 'success')
+    }
     onChange()
   }
 
@@ -48,12 +59,12 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
     setBusy(null)
     setConfirmDelete(null)
     if (!r.ok) {
-      const msg = r.data.code === 'reconnect' ? RECONNECT_NOTE : r.data.error || 'Could not delete from Instagram'
+      const msg = r.data.code === 'reconnect' ? t('socialPosts.post.reconnectToDelete') : r.data.error || t('socialPosts.post.deleteFailed')
       setNotice(n => ({ ...n, [id]: msg }))
       return showToast(msg, 'error')
     }
     setNotice(n => ({ ...n, [id]: '' }))
-    showToast(IG_REMOVED_NOTE, 'success')
+    showToast(t('socialPosts.post.deletedFromInstagram'), 'success')
     onChange()
   }
 
@@ -66,7 +77,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
         )}
         <div className="min-w-0 flex-1">
           {head.title && <p className="text-sm font-medium truncate" title={head.title}>{head.title}</p>}
-          <p className="text-sm text-foreground line-clamp-2 whitespace-pre-line break-words" title={head.caption || undefined}>{head.caption || <span className="text-foreground-muted">Caption from the product</span>}</p>
+          <p className="text-sm text-foreground line-clamp-2 whitespace-pre-line break-words" title={head.caption || undefined}>{head.caption || <span className="text-foreground-muted">{t('socialPosts.calendar.captionFromProduct')}</span>}</p>
           {head.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={head.hashtags}>{head.hashtags}</p>}
           <p className="text-xs text-foreground-muted mt-0.5">
             {when(head.scheduled_at)}
@@ -76,59 +87,60 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
       </div>
       <ul className="divide-y divide-border-default/60">
         {posts.map(p => {
-          const metrics = metricsLine(p)
+          const metrics = metricsLine(p, t)
           return (
             <li key={p.id} className="py-2 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-medium w-36 shrink-0">{label(p.platform)}</span>
-                <Badge tone={STATUS_TONE[p.status]}>{p.status}</Badge>
-                {p.approval_status !== 'none' && <Badge tone={APPROVAL_TONE[p.approval_status]}>approval {p.approval_status}</Badge>}
+                <Badge tone={STATUS_TONE[p.status]}>{statusLabel(t, p.status)}</Badge>
+                {/* i18n-keys: admin.marketing.socialPosts.post.approvalBadge.* */}
+                {p.approval_status !== 'none' && <Badge tone={APPROVAL_TONE[p.approval_status]}>{t(`socialPosts.post.approvalBadge.${p.approval_status}`)}</Badge>}
                 <div className="ml-auto flex items-center gap-0.5 max-md:gap-4">
                   {p.permalink && (
-                    <IconButton icon={ExternalLink} size="sm" label="View post" href={p.permalink} target="_blank" />
+                    <IconButton icon={ExternalLink} size="sm" label={t('socialPosts.post.viewPost')} href={p.permalink} target="_blank" />
                   )}
                   {canWrite && p.status === 'posted' && p.posted_id && (p.platform === 'ig' || p.platform === 'ig_reel') && (
-                    <IconButton icon={Trash2} size="sm" variant="danger" label="Delete from Instagram" onClick={() => setConfirmDelete(c => (c === p.id ? null : p.id))} />
+                    <IconButton icon={Trash2} size="sm" variant="danger" label={t('socialPosts.post.deleteFromInstagram')} onClick={() => setConfirmDelete(c => (c === p.id ? null : p.id))} />
                   )}
                   {canWrite && EDITABLE.has(p.status) && (
-                    <IconButton icon={Pencil} size="sm" label="Edit" onClick={() => setEditing(e => (e === p.id ? null : p.id))} />
+                    <IconButton icon={Pencil} size="sm" label={tc('actions.edit')} onClick={() => setEditing(e => (e === p.id ? null : p.id))} />
                   )}
                   {canWrite && p.status === 'draft' && (
-                    <IconButton icon={CalendarClock} size="sm" label="Schedule" busy={busy === `schedule:${p.id}`} onClick={() => act(p.id, 'schedule')} />
+                    <IconButton icon={CalendarClock} size="sm" label={t('socialPosts.post.schedule')} busy={busy === `schedule:${p.id}`} onClick={() => act(p.id, 'schedule')} />
                   )}
                   {canWrite && (p.status === 'pending' || p.status === 'draft') && p.approval_status !== 'pending' && p.approval_status !== 'rejected' && (
-                    <IconButton icon={Send} size="sm" label="Post now" busy={busy === `publish:${p.id}`} onClick={() => act(p.id, 'publish')} />
+                    <IconButton icon={Send} size="sm" label={t('socialPosts.post.postNow')} busy={busy === `publish:${p.id}`} onClick={() => act(p.id, 'publish')} />
                   )}
                   {canWrite && (p.status === 'failed' || p.status === 'cancelled') && p.last_error !== IG_REMOVED_NOTE && (
-                    <IconButton icon={RotateCcw} size="sm" label="Retry" busy={busy === `retry:${p.id}`} onClick={() => act(p.id, 'retry')} />
+                    <IconButton icon={RotateCcw} size="sm" label={t('socialPosts.post.retry')} busy={busy === `retry:${p.id}`} onClick={() => act(p.id, 'retry')} />
                   )}
                   {canWrite && (p.status === 'draft' || p.status === 'pending' || p.status === 'failed') && (
-                    <IconButton icon={X} size="sm" variant="danger" label="Cancel" busy={busy === `cancel:${p.id}`} onClick={() => act(p.id, 'cancel')} />
+                    <IconButton icon={X} size="sm" variant="danger" label={tc('actions.cancel')} busy={busy === `cancel:${p.id}`} onClick={() => act(p.id, 'cancel')} />
                   )}
                 </div>
               </div>
               {confirmDelete === p.id && (
-                <div role="alertdialog" aria-label="Confirm delete from Instagram" className="rounded-lg bg-surface-secondary p-3 space-y-2">
+                <div role="alertdialog" aria-label={t('socialPosts.post.confirmDeleteLabel')} className="rounded-lg bg-surface-secondary p-3 space-y-2">
                   <p className="text-xs text-foreground-secondary">
-                    This removes the post from Instagram, along with its likes and comments. It stays in Social Posts as a record. This cannot be undone.
+                    {t('socialPosts.post.confirmDeleteBody')}
                   </p>
                   <div className="flex gap-2 justify-end">
                     <button type="button" className={btnGhost} onClick={() => setConfirmDelete(null)}>
-                      Keep post
+                      {t('socialPosts.post.keepPost')}
                     </button>
                     <button type="button" className={btnPrimary} disabled={busy === `igdelete:${p.id}`} onClick={() => deleteFromInstagram(p.id)}>
-                      {busy === `igdelete:${p.id}` ? 'Deleting...' : 'Delete from Instagram'}
+                      {busy === `igdelete:${p.id}` ? t('socialPosts.post.deleting') : t('socialPosts.post.deleteFromInstagram')}
                     </button>
                   </div>
                 </div>
               )}
               {notice[p.id] && <p className="text-xs text-red-500 break-words">{notice[p.id]}</p>}
-              {p.status === 'cancelled' && p.last_error === IG_REMOVED_NOTE && <p className="text-xs text-foreground-muted">{IG_REMOVED_NOTE}</p>}
+              {p.status === 'cancelled' && p.last_error === IG_REMOVED_NOTE && <p className="text-xs text-foreground-muted">{t('socialPosts.post.deletedFromInstagram')}</p>}
               {metrics && <p className="text-xs text-foreground-muted tabular-nums">{metrics}</p>}
               {p.last_error && (p.status === 'failed' || (p.status === 'pending' && p.attempts > 0)) && (
                 <p className="text-xs text-red-500 break-words">
                   {p.last_error}
-                  {p.status === 'pending' && p.next_attempt_at ? ` - retry ${p.attempts + 1} at ${when(p.next_attempt_at)}` : ''}
+                  {p.status === 'pending' && p.next_attempt_at ? ` - ${t('socialPosts.post.retryAt', { attempt: p.attempts + 1, time: when(p.next_attempt_at) })}` : ''}
                 </p>
               )}
               {editing === p.id && (
@@ -149,6 +161,8 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
 }
 
 function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [caption, setCaption] = useState(post.caption ?? '')
@@ -175,8 +189,8 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
       },
     })
     setSaving(false)
-    if (!r.ok) return showToast(r.data.error || 'Could not save', 'error')
-    showToast('Saved', 'success')
+    if (!r.ok) return showToast(r.data.error || t('socialPosts.post.saveFailed'), 'error')
+    showToast(tc('status.saved'), 'success')
     onDone(true)
   }
 
@@ -185,7 +199,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
   return (
     <div className="mt-2 rounded-lg bg-surface-secondary p-3 space-y-2">
       <div>
-        <label className={lbl}>Caption</label>
+        <label className={lbl}>{t('socialPosts.post.caption')}</label>
         <AIEnrichButton
           fieldLabel="Social media caption"
           value={caption}
@@ -198,13 +212,13 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
         </AIEnrichButton>
       </div>
       <div>
-        <label className={lbl}>Hashtags</label>
+        <label className={lbl}>{t('socialPosts.post.hashtags')}</label>
         <input className={inputCls} value={hashtags} onChange={e => setHashtags(e.target.value)} />
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {TITLE_PLATFORMS.includes(post.platform) && (
           <div>
-            <label className={lbl}>Title</label>
+            <label className={lbl}>{t('socialPosts.post.title')}</label>
             <AIEnrichButton
               fieldLabel="Video / pin title"
               value={title}
@@ -219,11 +233,11 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
           </div>
         )}
         <div>
-          <label className={lbl}>Link</label>
-          <input className={inputCls} value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="Product page when blank" />
+          <label className={lbl}>{t('socialPosts.post.link')}</label>
+          <input className={inputCls} value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder={t('socialPosts.post.linkPlaceholder')} />
         </div>
         <div>
-          <label className={lbl}>Image URL</label>
+          <label className={lbl}>{t('socialPosts.post.imageUrl')}</label>
           <ImageUrlInput
             value={imageUrl}
             onChange={setImageUrl}
@@ -237,7 +251,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
           />
         </div>
         <div>
-          <label className={lbl}>Video URL</label>
+          <label className={lbl}>{t('socialPosts.post.videoUrl')}</label>
           <VideoUrlInput
             value={videoUrl}
             onChange={setVideoUrl}
@@ -254,16 +268,16 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
           />
         </div>
         <div>
-          <label className={lbl}>Scheduled for</label>
+          <label className={lbl}>{t('socialPosts.post.scheduledFor')}</label>
           <DateTimePicker value={at} onChange={setAt} className="w-full" />
         </div>
       </div>
       <div className="flex gap-2 justify-end">
         <button type="button" className={btnGhost} onClick={() => onDone(false)}>
-          Close
+          {tc('actions.close')}
         </button>
         <button type="button" className={btnPrimary} disabled={saving} onClick={save}>
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? tc('status.saving') : tc('actions.save')}
         </button>
       </div>
     </div>

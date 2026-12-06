@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Download, RefreshCw, UploadCloud } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -17,6 +18,7 @@ type Tab = 'overview' | 'import' | 'google_sheet' | 'history'
 const TAB_KEYS: Tab[] = ['overview', 'import', 'google_sheet', 'history']
 
 export default function DataSourceClient({ initialGsheet }: { initialGsheet?: GsheetStatus }) {
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('products')
   const { showToast } = useToast()
   const router = useRouter()
@@ -48,8 +50,8 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   const sheetActive = !!gsheet.lastSync && ACTIVE.has(gsheet.lastSync.status)
   useEffect(() => {
     if (!sheetActive) return
-    const t = setInterval(loadGsheet, 5000)
-    return () => clearInterval(t)
+    const timer = setInterval(loadGsheet, 5000)
+    return () => clearInterval(timer)
   }, [sheetActive, loadGsheet])
 
   // The Google connect flow returns here with ?connected=&error=&tab=; show the outcome once, then drop it.
@@ -61,15 +63,15 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
     if (shownReturn.current === key) return
     shownReturn.current = key
     const err = searchParams.get('error')
-    if (connected === '0') showToast(returnMessage(err, oauthNetworkName(searchParams.get('provider'), 'Google Sheets')), 'error')
-    else showToast('Google account connected.', 'success')
+    if (connected === '0') showToast(returnMessage(err, oauthNetworkName(searchParams.get('provider'), 'Google Sheets'), t), 'error')
+    else showToast(t('dataSource.connect.done'), 'success')
     const next = new URLSearchParams(key)
     next.delete('connected')
     next.delete('provider')
     next.delete('error')
     router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false })
     bump()
-  }, [searchParams, pathname, router, showToast, bump])
+  }, [searchParams, pathname, router, showToast, bump, t])
 
   const selectTab = useCallback(
     (next: Tab) => {
@@ -86,18 +88,18 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
     if (syncing) return
     setSyncing(true)
     try {
-      const r = await runSheetSync()
+      const r = await runSheetSync(undefined, t('dataSource.sync.dropped'))
       if (r.ok) {
-        const skipped = r.data.invalid ? ` ${r.data.invalid} row(s) already have problems and will be skipped.` : ''
-        showToast(`Sync queued: ${r.data.totalRows} row(s) from the sheet.${skipped}`, 'success')
+        const skipped = r.data.invalid ? ` ${t('dataSource.sync.skipped', { count: r.data.invalid })}` : ''
+        showToast(`${t('dataSource.sync.queued', { total: r.data.totalRows })}${skipped}`, 'success')
         bump()
       } else {
-        showToast(r.data.error || `Sync failed (${r.status}).`, 'error')
+        showToast(r.data.error || t('dataSource.sync.failed', { status: r.status }), 'error')
       }
     } finally {
       setSyncing(false)
     }
-  }, [bump, showToast, syncing])
+  }, [bump, showToast, syncing, t])
 
   const chooseFile = useCallback(() => {
     selectTab('import')
@@ -105,10 +107,10 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   }, [selectTab])
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'import', label: 'Import file' },
-    { id: 'google_sheet', label: 'Google Sheet' },
-    { id: 'history', label: 'History' },
+    { id: 'overview', label: t('dataSource.tabs.overview') },
+    { id: 'import', label: t('dataSource.tabs.import') },
+    { id: 'google_sheet', label: t('dataSource.tabs.sheet') },
+    { id: 'history', label: t('dataSource.tabs.history') },
   ]
 
   const canSync = canWrite && gsheet.state === 'connected'
@@ -117,23 +119,23 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
     <>
       <a
         href="/api/admin/data-source/template"
-        aria-label="Download Excel template"
-        title="Download Excel template"
+        aria-label={t('dataSource.toolbar.downloadTemplate')}
+        title={t('dataSource.toolbar.downloadTemplate')}
         className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary whitespace-nowrap"
       >
         <Download className="w-4 h-4" />
-        <span className="hidden sm:inline">Template</span>
+        <span className="hidden sm:inline">{t('dataSource.toolbar.template')}</span>
       </a>
       {canWrite && tab !== 'import' && (
         <button
           type="button"
           onClick={chooseFile}
-          aria-label="Upload a spreadsheet"
-          title="Upload a spreadsheet"
+          aria-label={t('dataSource.toolbar.uploadSpreadsheet')}
+          title={t('dataSource.toolbar.uploadSpreadsheet')}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 h-control px-2 sm:px-3 text-sm font-medium text-white hover:bg-accent-600 whitespace-nowrap"
         >
           <UploadCloud className="w-4 h-4" />
-          <span className="hidden sm:inline">Upload</span>
+          <span className="hidden sm:inline">{t('dataSource.toolbar.upload')}</span>
         </button>
       )}
       {canSync && (
@@ -141,19 +143,19 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
           type="button"
           onClick={syncNow}
           disabled={syncing || sheetActive}
-          aria-label="Sync Google Sheet now"
-          title="Sync Google Sheet now"
+          aria-label={t('dataSource.toolbar.syncSheet')}
+          title={t('dataSource.toolbar.syncSheet')}
           className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap"
         >
           <RefreshCw className={`w-4 h-4 ${syncing || sheetActive ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">{syncing || sheetActive ? 'Syncing' : 'Sync'}</span>
+          <span className="hidden sm:inline">{syncing || sheetActive ? t('dataSource.toolbar.syncing') : t('dataSource.toolbar.sync')}</span>
         </button>
       )}
       <button
         type="button"
         onClick={bump}
-        aria-label="Refresh"
-        title="Refresh"
+        aria-label={t('dataSource.toolbar.refresh')}
+        title={t('dataSource.toolbar.refresh')}
         className="control-sm control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated"
       >
         <RefreshCw className="w-4 h-4" />
@@ -174,14 +176,18 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   )
 }
 
-const RETURN_ERRORS: Record<string, string> = {
-  access_denied: 'Google sign-in was cancelled.',
-  bad_state: 'The Google sign-in return was invalid. Try again from this page.',
-  missing_params: 'The Google sign-in return was invalid. Try again from this page.',
-  sheets_scope_denied: 'Google sign-in needs the "View your Google Sheets" permission. Try again and allow it.',
-  not_configured: 'Google sign-in is not configured on this server.',
-}
-
-function returnMessage(error: string | null, network: string): string {
-  return `Could not connect ${network}. ${RETURN_ERRORS[(error ?? '').toLowerCase()] ?? 'Google sign-in did not complete. Try again.'}`
+/** `t` is admin.core. */
+function returnMessage(error: string | null, network: string, t: ReturnType<typeof useTranslations>): string {
+  const code = (error ?? '').toLowerCase()
+  const reason =
+    code === 'access_denied'
+      ? t('dataSource.returnErrors.cancelled')
+      : code === 'bad_state' || code === 'missing_params'
+        ? t('dataSource.returnErrors.invalidReturn')
+        : code === 'sheets_scope_denied'
+          ? t('dataSource.returnErrors.sheetsScope')
+          : code === 'not_configured'
+            ? t('dataSource.returnErrors.notConfigured')
+            : t('dataSource.returnErrors.incomplete')
+  return t('dataSource.connect.failed', { network, reason })
 }

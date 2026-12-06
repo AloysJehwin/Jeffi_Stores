@@ -1,22 +1,24 @@
 import { randomUUID } from 'node:crypto'
 import { planSlots, parseMetaTemplateRef, type SendMessageRequest, type Channel, type WaSlotPlan } from '@jeffi/api-contracts'
-import { mediaPriceInr, messagePriceInr, processingFeeInr } from '@jeffi/pricing'
+import { mediaPriceInr, messagePriceInr } from '@jeffi/pricing'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
 import { signLink } from '@jeffi/tenancy'
+import { createFormatters, pickTemplateVariant, resolveRecipientLocale, type Locale } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import * as tpl from './templates-v2.js'
 import { poolsForTenant } from './pools.js'
 import * as gov from './governance.js'
 import { render, missingKeys, type Vars } from './render.js'
-import { sendEmail } from './providers/email.js'
-import { sendSms, sendWhatsApp } from './providers/twilio.js'
 import * as aws from './providers/aws.js'
-import * as meta from './providers/meta.js'
 import { messagingProvider, type MessagingProvider } from './providers/policy.js'
 import { tenantSender, SenderError, type SenderAudience } from './providers/senders.js'
 import { ensurePricing } from './pricing-sheet.js'
-import { wrapEmail } from './mail-shell.js'
 import { hostUrl, MediaError } from './media.js'
+import { isTransient } from './queue/classify.js'
+import { callProvider, markFailed, markSent, type SendJob } from './queue/deliver.js'
+import { claimDispatch, dedupeKeyOf, errorText, finishDispatch, queueRetry, releaseDispatch, retryEligible, RETRY_DELAYS_MS, stampDispatch, type Claim } from './queue/dispatch.js'
+import { startRetryWorker, type Track } from './queue/worker.js'
 
 export class SendError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -59,6 +61,7 @@ export const toApi = (m: MessageRow) => ({
   charged_inr: Number(m.charged_inr),
   error: m.error,
   reference: m.reference,
+  locale: (m.metadata as { locale?: string } | null)?.locale ?? null,
   created_at: new Date(m.created_at).toISOString(),
   updated_at: new Date(m.updated_at).toISOString(),
 })
@@ -80,7 +83,57 @@ interface Ctx {
 // removed in Phase 0 — scripts/backfill-legacy-wa-to-v2.ts migrates any legacy WA row into a v2
 // template_family first, then every tenant has a v2 copy at every slug it ever used.
 // waProvider: the WhatsApp provider that will send; its own ref and approval decide whether the copy is live.
-export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store', waProvider: tpl.WaProvider = 'twilio') {
+// lang: the recipient's language (meta: a Meta number sends, so its own approvals count). Its approved copy goes
+// out, else English; `locale` and `fallback` say which happened.
+export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store', waProvider: tpl.WaProvider = 'twilio', lang: { locale?: string; meta?: boolean } = {}) {
+  const wanted = resolveRecipientLocale({ override: lang.locale })
+  const own = wanted === 'en' ? [] : await translatedCopies(tenantId, channel, slug, wanted, space, lang.meta ? 'meta' : waProvider)
+  // English is always a candidate: whether it can be sent is decided where it is read, as before.
+  const { variant, locale, fallback } = pickTemplateVariant<Candidate>([...own, { slug, locale: 'en', approved: true }], slug, wanted)
+  const found = variant?.found ?? (await englishTemplate(tenantId, channel, slug, space, waProvider))
+  // A slug with no English copy (an old `_hi` one sent by name) is in its own language.
+  return found && { ...found, locale: variant?.found ? locale : resolveRecipientLocale({ override: found.variantLocale }), fallback }
+}
+
+type Candidate = { slug: string; locale: Locale; approved: boolean; found?: ResolvedTemplate }
+type ResolvedTemplate = Awaited<ReturnType<typeof contentOf>> & { metaSlug?: string }
+
+// The content a send uses; WhatsApp sends the text its live ref was approved with.
+async function contentOf(t: tpl.FullTemplate, pools: tpl.Pools, channel: string, waProvider: tpl.WaProvider) {
+  const pool = t.family.tenant_id === tpl.PLATFORM_TENANT_ID ? pools.platform : pools.tenant
+  const ref = channel === 'whatsapp' ? tpl.refFor(t.variant, waProvider) : null
+  const version = t.version!
+  const live = ref ? (await tpl.liveVersion(pool, t.variant.id, ref, waProvider)) ?? version : version
+  return { subject: live.subject, preheader: live.preheader ?? null, body: live.body, provider_ref: (channel === 'whatsapp' ? ref : t.variant.provider_ref) ?? undefined, dlt: t.variant.dlt ?? undefined, category: t.family.category ?? undefined, blocks: live.blocks as any, layout: live.layout, meta_category: t.variant.meta_category ?? undefined, variantLocale: t.variant.locale }
+}
+
+// The first copy of a template in one language that its channel may send: Twilio/AWS approval per variant, a Meta number's
+// own wa_meta_templates row, an India DLT id for SMS; email needs none. The old `<slug>_hi` template is the Hindi copy.
+async function translatedCopies(tenantId: string, channel: string, slug: string, locale: Locale, space: tpl.Space, provider: tpl.WaProvider | 'meta'): Promise<Candidate[]> {
+  const { pools } = await poolsForTenant(tenantId)
+  const waProvider = provider === 'meta' ? 'twilio' : provider
+  const settings = space === 'api' && tenantId !== tpl.PLATFORM_TENANT_ID ? await gov.getSettings(tenantId) : null
+  for (const key of locale === 'hi' && !slug.endsWith('_hi') ? [slug, `${slug}_hi`] : [slug]) {
+    const sources = [() => tpl.findBySlugWithDefaults(pools, tenantId, channel, key, locale, space)]
+    if (channel === 'whatsapp' && tenantId !== tpl.PLATFORM_TENANT_ID) sources.push(() => tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, key, locale, 'store', true))
+    for (const source of sources) {
+      const t = await source()
+      // A lookup without this language hands back the English variant: not a copy.
+      if (!t?.version || t.variant.locale !== locale) continue
+      const standard = t.family.tenant_id === tpl.PLATFORM_TENANT_ID
+      if (settings && (standard ? !gov.standardAllowed(settings, channel, key) : (t.variant as any).review_status !== 'approved')) continue
+      const metaRef = channel === 'whatsapp' && provider === 'meta' ? await metaRefOf(tenantId, key, locale) : undefined
+      const approved = channel === 'email' ? true
+        : channel === 'sms' ? !!t.variant.dlt?.dlt_template_id
+        : provider === 'meta' ? !!metaRef
+        : tpl.approvedOn(t.variant, waProvider)
+      if (approved) return [{ slug, locale, approved, found: { ...(await contentOf(t, pools, channel, waProvider)), metaSlug: key } }]
+    }
+  }
+  return []
+}
+
+async function englishTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space, waProvider: tpl.WaProvider): Promise<ResolvedTemplate | null> {
   const { pools } = await poolsForTenant(tenantId)
   let t = await tpl.findBySlugWithDefaults(pools, tenantId, channel, slug, 'en', space)
   // Jeffi's controls for API customers: only allowed standard templates; reviewed versions only.
@@ -99,13 +152,7 @@ export async function resolveTemplate(tenantId: string, channel: string, slug: s
   // standard approved one, and an edited-but-unapproved version sends the approved text it replaces.
   if (channel === 'whatsapp' && t && !tpl.refFor(t.variant, waProvider) && tenantId !== tpl.PLATFORM_TENANT_ID)
     t = (await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug, 'en', 'store', true)) ?? t
-  if (t?.version) {
-    const pool = t.family.tenant_id === tpl.PLATFORM_TENANT_ID ? pools.platform : pools.tenant
-    const ref = channel === 'whatsapp' ? tpl.refFor(t.variant, waProvider) : null
-    const live = ref ? (await tpl.liveVersion(pool, t.variant.id, ref, waProvider)) ?? t.version : t.version
-    return { subject: live.subject, preheader: live.preheader ?? null, body: live.body, provider_ref: (channel === 'whatsapp' ? ref : t.variant.provider_ref) ?? undefined, dlt: t.variant.dlt ?? undefined, category: t.family.category ?? undefined, blocks: live.blocks as any, layout: live.layout, meta_category: t.variant.meta_category ?? undefined }
-  }
-  return null
+  return t?.version ? contentOf(t, pools, channel, waProvider) : null
 }
 
 // WhatsApp templates with a header image `<prefix>{{n}}` and/or a URL button `<host>/{{m}}`: callers may
@@ -155,6 +202,14 @@ async function actionVars(ctx: Ctx, blocks: any, plan: WaSlotPlan, vars: Vars, r
   return { vars: out, mediaHosted }
 }
 
+// Their words in the recipient's language, over the English ones.
+async function languageVars(locale: Locale): Promise<Vars> {
+  if (locale === 'en') return {}
+  const t = await getTranslator(locale, 'messaging')
+  const date = createFormatters(locale).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })
+  return { date, customer_first_name: t('fallback.name'), customer_name: t('fallback.name') }
+}
+
 // The insert variables every template can use without the caller passing them: store details, the
 // store's custom variables, date/year and recipient fallbacks. The caller's own values always win.
 const sysCache = new Map<string, { at: number; vars: Vars }>()
@@ -195,25 +250,38 @@ export async function systemVars(tenantId: string): Promise<Vars> {
 
 /** The store's own approved template on its Meta number (wa_meta_templates, submitted by wa-meta.ts), by catalog slug. */
 export async function approvedMetaRef(tenantId: string, slug: string, locale = 'en'): Promise<string> {
+  const ref = await metaRefOf(tenantId, slug, locale)
+  if (!ref) throw new SendError(422, 'template_not_approved', `'${slug}' is not approved on your WhatsApp number yet`)
+  return ref
+}
+
+async function metaRefOf(tenantId: string, slug: string, locale: string): Promise<string | null> {
   const { pools } = await poolsForTenant(tenantId)
   const row = await pools.tenant
     .query<{ ref: string | null }>(`SELECT ref FROM wa_meta_templates WHERE slug=$1 AND locale=$2 AND status='approved'`, [slug, locale])
     .then(r => r.rows[0])
     .catch(() => undefined)
-  if (!row?.ref) throw new SendError(422, 'template_not_approved', `'${slug}' is not approved on your WhatsApp number yet`)
-  return row.ref
+  return row?.ref ?? null
 }
 
 /** Resolve template + variables into the final subject/body. */
-async function compose(ctx: Ctx, req: SendMessageRequest) {
-  const given = (req.variables ?? {}) as Vars
-  const vars: Vars = {
-    ...(await systemVars(ctx.tenantId)),
+function sendVars(req: SendMessageRequest, defaults: Vars, locale: Locale): Vars {
+  const given = { ...(req.variables ?? {}), ...(locale === 'en' ? {} : req.localized_variables) } as Vars
+  return {
+    ...defaults,
     ...(req.channel === 'email' ? { customer_email: req.to } : {}),
     ...(given.customer_first_name && !given.customer_name ? { customer_name: given.customer_first_name } : {}),
     ...(given.customer_name && !given.customer_first_name ? { customer_first_name: String(given.customer_name).trim().split(/\s+/)[0] } : {}),
     ...given,
   }
+}
+
+async function compose(ctx: Ctx, req: SendMessageRequest) {
+  const system = await systemVars(ctx.tenantId)
+  let vars = sendVars(req, system, 'en')
+  // The language it goes out in: a template's picked copy, else what the caller says its own text is in.
+  let locale: Locale | undefined = !req.template && req.locale ? resolveRecipientLocale({ override: req.locale }) : undefined
+  let fallbackFrom: string | undefined
   let subject = req.subject ?? null
   let body = req.body ?? ''
   let providerRef: string | undefined = req.provider_ref
@@ -229,15 +297,21 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
     const waProvider: MessagingProvider = req.channel !== 'whatsapp' ? 'twilio'
       : (await outboundSender(ctx, 'whatsapp', req.audience ?? 'customer').catch(() => null))?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
     // A Meta number resolves the body like Twilio (catalog / tenant copy); its ref comes from the store's wa_meta_templates.
-    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider === 'meta' ? 'twilio' : waProvider)
+    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider === 'meta' ? 'twilio' : waProvider, { locale: req.locale, meta: waProvider === 'meta' })
     if (!t) throw new SendError(404, 'template_not_found', `No ${req.channel} template '${req.template}'`)
+    locale = t.locale
+    if (t.fallback) {
+      fallbackFrom = resolveRecipientLocale({ override: req.locale })
+      console.warn(`[i18n] ${req.channel} ${req.template}: no approved ${fallbackFrom} copy, sending ${t.locale} (tenant ${ctx.tenantId})`)
+    }
+    if (t.locale !== 'en') vars = sendVars(req, { ...system, ...(await languageVars(t.locale)) }, t.locale)
     const missing = missingKeys(t.body + ' ' + (t.subject ?? '') + ' ' + (t.preheader ?? ''), vars)
     if (missing.length) throw new SendError(422, 'missing_variables', `Template needs: ${missing.join(', ')}`, { missing })
     subject = subject ?? t.subject
     body = t.body
     preheader = t.preheader
     providerRef = providerRef ?? t.provider_ref ?? undefined
-    if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, req.template)
+    if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, t.metaSlug ?? req.template, t.locale)
     dlt = { templateId: dlt.templateId ?? t.dlt?.dlt_template_id, header: t.dlt?.dlt_header || undefined, messageType: aws.smsMessageType(t.dlt?.dlt_route, t.category) }
     layout = req.layout ?? ((t as any).layout === 'none' ? 'none' : 'store')
     if (req.channel === 'whatsapp') {
@@ -258,7 +332,7 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
     }
   }
   const html = req.channel === 'email'
-  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: render(body, vars, html), providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted }
+  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: render(body, vars, html), providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
 }
 
 // The store's Site Controls switches (feature_sms_enabled / feature_whatsapp_enabled) have the last word on
@@ -352,17 +426,45 @@ async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: S
   return tenantSender(tpl.PLATFORM_TENANT_ID, channel, 'ecom')
 }
 
+// A retry checks the switches again and looks the sender up afresh: credentials are never stored with the job.
+async function jobSender(job: SendJob) {
+  await assertChannelOn(job.tenantId, job.channel, job.space)
+  return job.channel === 'email' ? null : outboundSender({ tenantId: job.tenantId, space: job.space }, job.channel, job.audience)
+}
+export const startSendRetryWorker = (track?: Track) => startRetryWorker(jobSender, track)
+
+async function earlierMessage(tenantId: string, messageId: string | null): Promise<MessageRow> {
+  const row = messageId ? await getMessage(tenantId, messageId) : undefined
+  if (!row) throw new SendError(409, 'duplicate_in_progress', 'A send with this key is already running')
+  return row
+}
+
 export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<MessageRow> {
+  const id = randomUUID()
+  const retry = retryEligible(ctx, req)
+  // One send per dedupe key, claimed before anything is charged or sent.
+  const key = dedupeKeyOf(ctx.batchId, req) ?? (retry ? `msg:${id}` : null)
+  const claimed = key ? await claimDispatch(ctx.tenantId, key) : null
+  if (claimed?.kind === 'duplicate') return earlierMessage(ctx.tenantId, claimed.messageId)
+  const claim = claimed?.kind === 'claimed' ? claimed.claim : null
+  try {
+    return await chargeAndSend(ctx, req, id, claim, retry)
+  } catch (e) {
+    if (claim) await releaseDispatch(claim)
+    throw e
+  }
+}
+
+async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, claim: Claim | null, retry: boolean): Promise<MessageRow> {
   await assertChannelOn(ctx.tenantId, req.channel, ctx.space)
   await ensurePricing()
-  const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted } = await compose(ctx, req)
+  const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom } = await compose(ctx, req)
   if (req.channel === 'email' && !subject) throw new SendError(422, 'subject_required', 'Email needs a subject')
   // A sender row (number + credentials) when one applies; the platform env otherwise.
   const sender = req.channel === 'email'
     ? null
     : await outboundSender(ctx, req.channel, req.audience ?? 'customer').catch(e => { throw e instanceof SenderError ? new SendError(500, 'sender_unavailable', e.message) : e })
 
-  const id = randomUUID()
   // Who pays: the tenant, except a platform send from a store's numbers (its staff's sign-in code), which that store
   // pays and is never refused on balance. Recorded on the row so refunds and true-ups reach the same wallet.
   const staffCode = !!ctx.senderTenant && ctx.senderTenant !== ctx.tenantId
@@ -376,7 +478,7 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
   await db.query(
     `INSERT INTO messages (id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(staffCode ? { billed_to: payer } : {}) }]
+    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
   )
 
   // Wallet gate — debit before the provider call; idempotent on the message id.
@@ -395,55 +497,36 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
     }
   }
 
-  try {
-    let provider = 'twilio'
-    let ref: string
-    if (req.channel === 'email') {
-      provider = 'ses'
-      // layout 'none': the template's HTML exactly as written, no store header/footer.
-      const html = layout === 'none' ? body : wrapEmail(body, { brand: req.brand, kicker: req.kicker, footerContact: req.footer_contact, accent: req.accent, replyHint: !!req.reply_to, preheader })
-      ref = await sendEmail({ to: req.to, from: from!, subject: subject!, html, replyTo: req.reply_to, inReplyTo: req.in_reply_to, bulk: !!ctx.batchId || ['campaign', 'automation'].includes(String(req.metadata?.kind)) })
-    } else if (req.channel === 'sms') {
-      // The store's own sender names its provider; else the tenant's provider policy decides, and a tenant on
-      // AWS never falls back to Twilio.
-      provider = sender?.provider ?? await messagingProvider(ctx.tenantId, 'sms')
-      ref = provider === 'aws' ? await aws.sendSms({ to: req.to, body, messageId: id, tenantId: ctx.tenantId, dltTemplateId: dlt.templateId, dltHeader: dlt.header, messageType: dlt.messageType, templateSlug: req.template }, sender ?? undefined) : await sendSms({ to: req.to, body, messageId: id }, sender ?? undefined)
-    } else {
-      // A raw content SID (no template) gets the caller's numbered variables as given.
-      const variables = waVars ?? Object.fromEntries(Object.entries(vars).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, String(v ?? '')]))
-      provider = sender?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
-      ref = provider === 'meta'
-        ? await meta.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, header: metaHeader }, sender ?? undefined)
-        : provider === 'aws'
-        ? await aws.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, headerUrl: waHeader }, sender ?? undefined)
-        : await sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id }, sender ?? undefined)
-    }
-    // metadata.sender.own marks a send from a sender row, not the platform default; `tenant` names the row's owner
-    // when it is another tenant's (the platform's ecom number, a store's for its staff code).
-    const senderMeta = sender && { own: true, provider: sender.provider, audience: sender.audience, ...(sender.tenantId !== ctx.tenantId ? { tenant: sender.tenantId } : {}) }
-    await db.query(
-      `UPDATE messages SET status='sent', provider=$2, provider_ref=$3, charged_inr=$4, metadata=COALESCE(metadata,'{}'::jsonb) || $5::jsonb, updated_at=now() WHERE id=$1`,
-      [id, provider, ref, debit.charged ? priceInr : 0, JSON.stringify(senderMeta ? { sender: senderMeta } : {})]
-    )
-    await db.query(`INSERT INTO message_events (message_id, event) VALUES ($1,'sent')`, [id])
-  } catch (e: any) {
-    if (e instanceof aws.PromoHeaderMissingError) {
-      // Nothing was sent: full refund, skipped and logged (template slug only, no number).
-      await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: promotional SMS has no promotional DLT header' })
-      if (mediaHosted) await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a skipped send' })
-      await db.query(`UPDATE messages SET status='skipped', error=$2, charged_inr=0, updated_at=now() WHERE id=$1`, [id, 'promotional_header_missing'])
-      await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'skipped',$2)`, [id, { reason: 'promotional_header_missing' }])
-      console.warn(JSON.stringify({ level: 'warn', msg: 'sms_promotional_header_missing', template_slug: req.template ?? null }))
-    } else {
-      // Provider failed: refund the price minus the non-refundable processing fee (P2); media is fully refunded.
-      const fee = processingFeeInr(req.channel, ctx.internal, priceProvider)
-      await wallet.trueUp({ tenantId: payer, amountInr: fee, externalRef: `pub:${id}`, note: `refund: ${req.channel} failed` })
-      if (mediaHosted) await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a failed send' })
-      await db.query(`UPDATE messages SET status='failed', error=$2, charged_inr=$3, updated_at=now() WHERE id=$1`, [id, String(e?.message ?? e).slice(0, 500), debit.charged ? fee : 0])
-      await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'failed',$2)`, [id, { error: String(e?.message ?? e) }])
-      if (fee > 0 && debit.charged) console.log(`processing fee kept: ₹${fee.toFixed(2)} on ${id}`)
-    }
+  const job: SendJob = {
+    id, tenantId: ctx.tenantId, payer, channel: req.channel, to: req.to, from, template: req.template, subject, body, preheader, layout,
+    brand: req.brand, kicker: req.kicker, footerContact: req.footer_contact, accent: req.accent, replyTo: req.reply_to, inReplyTo: req.in_reply_to,
+    bulk: !!ctx.batchId || ['campaign', 'automation'].includes(String(req.metadata?.kind)),
+    providerRef, dlt, waHeader, metaHeader, space: ctx.space, audience: req.audience ?? 'customer',
+    // A raw content SID (no template) gets the caller's numbered variables as given.
+    variables: waVars ?? Object.fromEntries(Object.entries(vars).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, String(v ?? '')])),
+    priceInr, priceProvider, internal: ctx.internal, charged: !!debit.charged, mediaHosted,
   }
+
+  let accepted = false
+  let queued = false
+  let failure: string | null = null
+  try {
+    if (claim && !(await stampDispatch(claim, id))) throw new SendError(409, 'duplicate_in_progress', 'Another send holds this key')
+    const sent = await callProvider(job, sender)
+    accepted = true
+    await markSent(job, sender, sent)
+  } catch (e: any) {
+    failure = errorText(e)
+    // The provider certainly didn't take it: leave it queued, charged once, and try again later.
+    queued = retry && !!claim && !accepted && isTransient(e) && (await queueRetry(claim, job, failure, RETRY_DELAYS_MS[0]))
+    if (queued) {
+      await db.query(`UPDATE messages SET error=$2, updated_at=now() WHERE id=$1`, [id, failure])
+      await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'retry',$2)`, [id, { error: failure }])
+      startSendRetryWorker()
+    } else await markFailed(job, e)
+  }
+  // Once accepted the key counts as sent, whatever happened while recording it.
+  if (claim && !queued) await finishDispatch(claim, accepted ? 'sent' : 'failed', failure)
   return (await one<MessageRow>(`SELECT * FROM messages WHERE id=$1`, [id]))!
 }
 

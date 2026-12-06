@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
 import { AlertTriangle, ArrowRight, CircleAlert, Info, RefreshCw } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -38,6 +40,7 @@ import {
   matchPreset,
   presetRange,
   rangeFromParams,
+  type PresetId,
   type Range,
 } from './inventoryOverviewPeriod'
 
@@ -168,16 +171,16 @@ interface Overview {
 }
 
 const label = (r: { name: string; leaf_name: string | null }) => (r.leaf_name ? `${r.name} — ${r.leaf_name}` : r.name)
-const qtyFmt = (v: number) => v.toLocaleString('en-IN', { maximumFractionDigits: 3 })
-const dateFmt = (d: string) =>
-  new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', {
+const qtyFmt = (v: number) => formatNumber(v, { maximumFractionDigits: 3 })
+const dateFmt = (f: Formatters, d: string) =>
+  f.date(`${d.slice(0, 10)}T00:00:00Z`, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
   })
-const when = (v: string) =>
-  new Date(v).toLocaleString('en-IN', {
+const when = (f: Formatters, v: string) =>
+  f.date(v, {
     timeZone: 'Asia/Kolkata',
     day: 'numeric',
     month: 'short',
@@ -199,23 +202,41 @@ const valuationHref = (search?: string | null, stock?: string) =>
 const newPoHref = (r: { product_id: string; variant_id: string | null }) =>
   ap(`/admin/purchase-orders/new?product=${r.product_id}${r.variant_id ? `&variant=${r.variant_id}` : ''}`)
 
-function buildCategorySegments(rows: { label: string; value: number }[]): DonutSegment[] {
+function buildCategorySegments(rows: { label: string; value: number }[], otherLabel: string): DonutSegment[] {
   const top = rows.slice(0, CATEGORY_PALETTE.length)
   const restTotal = rows.slice(CATEGORY_PALETTE.length).reduce((s, r) => s + r.value, 0)
   const segs: DonutSegment[] = top.map((r, i) => ({ label: r.label, value: r.value, color: CATEGORY_PALETTE[i] }))
-  if (restTotal > 0) segs.push({ label: 'Other', value: restTotal, color: OTHER_COLOR })
+  if (restTotal > 0) segs.push({ label: otherLabel, value: restTotal, color: OTHER_COLOR })
   return segs
 }
 
-const TYPE_LABEL: Record<string, string> = {
-  purchase: 'Received (GRN)',
-  sale: 'Sold',
-  return: 'Returned',
-  adjustment: 'Adjustment',
+function typeLabel(t: ReturnType<typeof useTranslations>, type: string): string {
+  switch (type) {
+    case 'purchase':
+      return t('inventory.types.purchase')
+    case 'sale':
+      return t('inventory.types.sale')
+    case 'return':
+      return t('inventory.types.return')
+    case 'adjustment':
+      return t('inventory.types.adjustment')
+    default:
+      return type
+  }
 }
 const TYPE_TONE: Record<string, Tone> = { purchase: 'green', sale: 'blue', return: 'amber', adjustment: 'muted' }
 
 function PeriodPicker({ value, today, onChange }: { value: Range; today: string; onChange: (r: Range) => void }) {
+  const t = useTranslations('admin.commerce')
+  const locale = useLocale()
+  const presetLabel: Record<PresetId, string> = {
+    '7d': t('inventory.presets.d7'),
+    '30d': t('inventory.presets.d30'),
+    this_month: t('inventory.presets.thisMonth'),
+    last_month: t('inventory.presets.lastMonth'),
+    '90d': t('inventory.presets.d90'),
+    fy: t('inventory.presets.fy'),
+  }
   const active = matchPreset(value, today)
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
@@ -229,11 +250,11 @@ function PeriodPicker({ value, today, onChange }: { value: Range; today: string;
               active === p.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
-            {p.label}
+            {presetLabel[p.id]}
           </button>
         ))}
       </div>
-      <p className="text-xs text-foreground-secondary">{formatRange(value)}</p>
+      <p className="text-xs text-foreground-secondary">{formatRange(value, locale)}</p>
     </div>
   )
 }
@@ -250,7 +271,8 @@ interface AttentionItem {
 }
 
 function AttentionList({ items }: { items: AttentionItem[] }) {
-  if (!items.length) return <Banner ok>Nothing needs attention right now.</Banner>
+  const t = useTranslations('admin.commerce')
+  if (!items.length) return <Banner ok>{t('inventory.overview.nothing')}</Banner>
   return (
     <ul className="divide-y divide-border-default/60">
       {items.map(it => {
@@ -307,72 +329,72 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
   )
 }
 
-function buildAttention(d: Overview): AttentionItem[] {
+function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): AttentionItem[] {
   const out: AttentionItem[] = []
   if (d.sellingOut.length)
     out.push({
       key: 'selling-out',
       tone: 'red',
-      title: `${d.sellingOut.length}${d.sellingOut.length >= 20 ? '+' : ''} SKUs are out of stock but sold in this period`,
-      detail: 'Lost sales until restocked. Raise a purchase order.',
+      title: t('inventory.attention.sellingOut', { count: `${d.sellingOut.length}${d.sellingOut.length >= 20 ? '+' : ''}` }),
+      detail: t('inventory.attention.sellingOutDetail'),
       href: valuationHref(null, 'out_of_stock'),
       external: true,
-      cta: 'Out-of-stock list',
+      cta: t('inventory.attention.outList'),
       items: d.sellingOut.slice(0, 5).map(r => ({
         key: `${r.product_id}:${r.variant_id}:${r.sub_variant_id}`,
         text: label(r),
         href: newPoHref(r),
-        meta: `${qtyFmt(r.sold)} sold, ${qtyFmt(r.qty)} on hand`,
+        meta: t('inventory.attention.soldOnHand', { sold: qtyFmt(r.sold), qty: qtyFmt(r.qty) }),
       })),
     })
   if (d.po.overdueCount)
     out.push({
       key: 'overdue-po',
       tone: 'red',
-      title: `${d.po.overdueCount} purchase orders are past their expected date`,
-      detail: `${money(d.po.overdueValue)} not yet fully received. Follow up with the supplier or receive the goods.`,
+      title: t('inventory.attention.overduePo', { count: String(d.po.overdueCount) }),
+      detail: t('inventory.attention.overduePoDetail', { value: money(d.po.overdueValue) }),
       href: poHref('tab=orders'),
       external: true,
-      cta: 'Purchase orders',
+      cta: t('inventory.attention.purchaseOrders'),
       items: d.po.overdue.slice(0, 5).map(p => ({
         key: p.id,
         text: `${p.po_number}${p.supplier_name ? ` · ${p.supplier_name}` : ''}`,
         href: poHref(`tab=orders&po=${p.id}`),
         external: true,
-        meta: `${p.days_late} days late, ${money(p.total_amount)}`,
+        meta: t('inventory.attention.daysLate', { days: String(p.days_late), value: money(p.total_amount) }),
       })),
     })
   if (d.stock.negative)
     out.push({
       key: 'negative',
       tone: 'red',
-      title: `${d.stock.negative} SKUs show negative stock`,
-      detail: 'More was sold than recorded on hand. Count the shelf and adjust, or receive the pending GRN.',
+      title: t('inventory.attention.negative', { count: String(d.stock.negative) }),
+      detail: t('inventory.attention.negativeDetail'),
       href: invHref('tab=ledger'),
       external: true,
-      cta: 'Stock ledger',
+      cta: t('inventory.tabs.ledger'),
       items: d.negative.slice(0, 5).map(r => ({
         key: `${r.product_id}:${r.variant_id}:${r.sub_variant_id}`,
         text: label(r),
         href: valuationHref(r.sku || r.name),
         external: true,
-        meta: `${qtyFmt(r.qty)} on hand`,
+        meta: t('inventory.attention.onHand', { qty: qtyFmt(r.qty) }),
       })),
     })
   if (d.stock.noCost)
     out.push({
       key: 'no-cost',
       tone: 'amber',
-      title: `${d.stock.noCost} SKUs in stock have no cost price`,
-      detail: `Valued at the ex-GST selling price instead (${money(d.stock.valueEstimated)} of stock value), which overstates value and hides margin. Set a cost price on the product.`,
+      title: t('inventory.attention.noCost', { count: String(d.stock.noCost) }),
+      detail: t('inventory.attention.noCostDetail', { value: money(d.stock.valueEstimated) }),
       href: valuationHref(),
       external: true,
-      cta: 'Valuation',
+      cta: t('inventory.tabs.valuation'),
       items: d.noCost.slice(0, 5).map(r => ({
         key: `${r.product_id}:${r.variant_id}:${r.sub_variant_id}`,
         text: label(r),
         href: ap(`/admin/products/${r.product_id}/edit`),
-        meta: `${qtyFmt(r.qty)} on hand`,
+        meta: t('inventory.attention.onHand', { qty: qtyFmt(r.qty) }),
       })),
     })
   const expired = d.expiring.filter(b => b.days_left < 0)
@@ -382,49 +404,52 @@ function buildAttention(d: Overview): AttentionItem[] {
       key: 'expiring',
       tone: expired.length ? 'red' : 'amber',
       title: [
-        expired.length && `${expired.length} batches expired`,
-        soon.length && `${soon.length} expire within 30 days`,
+        expired.length && t('inventory.attention.batchesExpired', { count: String(expired.length) }),
+        soon.length && t('inventory.attention.expireSoon', { count: String(soon.length) }),
       ]
         .filter(Boolean)
         .join(', '),
-      detail: `${money(d.expiring.reduce((s, b) => s + b.value, 0))} at cost. Sell first, return to supplier or write off.`,
+      detail: t('inventory.attention.expiringDetail', { value: money(d.expiring.reduce((s, b) => s + b.value, 0)) }),
       href: '#expiring',
       external: true,
-      cta: 'Expiring batches',
+      cta: t('inventory.attention.expiringBatches'),
     })
   if (d.reorder.length)
     out.push({
       key: 'reorder',
       tone: 'amber',
-      title: `${d.reorder.length} SKUs will run out before a new order can arrive`,
-      detail: 'Days of cover is below the supplier lead time or 14 days. See reorder suggestions below.',
+      title: t('inventory.attention.runOut', { count: String(d.reorder.length) }),
+      detail: t('inventory.attention.runOutDetail'),
       href: '#reorder',
       external: true,
-      cta: 'Reorder suggestions',
+      cta: t('inventory.overview.reorder'),
     })
   if (d.po.draftCount)
     out.push({
       key: 'draft-po',
       tone: 'muted',
-      title: `${d.po.draftCount} draft purchase orders not sent`,
+      title: t('inventory.attention.draftPos', { count: String(d.po.draftCount) }),
       href: poHref('tab=orders'),
       external: true,
-      cta: 'Purchase orders',
+      cta: t('inventory.attention.purchaseOrders'),
     })
   if (d.stock.deadCount)
     out.push({
       key: 'dead',
       tone: 'muted',
-      title: `${d.stock.deadCount} SKUs have not sold in 90 days`,
-      detail: `${money(d.stock.deadValue)} tied up. Consider a discount, bundle or supplier return.`,
+      title: t('inventory.attention.dead', { count: String(d.stock.deadCount) }),
+      detail: t('inventory.attention.deadDetail', { value: money(d.stock.deadValue) }),
       href: '#dead-stock',
       external: true,
-      cta: 'Dead stock',
+      cta: t('inventory.overview.deadStock'),
     })
   return out
 }
 
 export default function InventoryOverviewTab() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -450,14 +475,14 @@ export default function InventoryOverviewTab() {
         `/api/admin/inventory/overview?from=${range.from}&to=${range.to}${filters ? `&${filters}` : ''}`
       )
       if (id !== reqId.current) return
-      if (!ok) throw new Error(body?.error || 'Could not load the overview')
+      if (!ok) throw new Error(body?.error || t('inventory.overview.loadFailed'))
       setData(body)
     } catch (e: any) {
-      if (id === reqId.current) setError(e?.message || 'Could not load the overview')
+      if (id === reqId.current) setError(e?.message || t('inventory.overview.loadFailed'))
     } finally {
       if (id === reqId.current) setLoading(false)
     }
-  }, [range.from, range.to, filters])
+  }, [range.from, range.to, filters, t])
 
   useEffect(() => {
     load()
@@ -471,16 +496,18 @@ export default function InventoryOverviewTab() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  const attention = useMemo(() => (data ? buildAttention(data) : []), [data])
-  const segments = useMemo(() => (data ? buildCategorySegments(data.byCategory) : []), [data])
+  const attention = useMemo(() => (data ? buildAttention(data, t) : []), [data, t])
+  const segments = useMemo(() => (data ? buildCategorySegments(data.byCategory, t('inventory.overview.other')) : []), [data, t])
   const topSkus: RankedItem[] = useMemo(
     () =>
       (data?.topSkus ?? []).map(r => ({
         name: label(r),
         value: r.value,
-        sub: `${money(r.value)} · ${qtyFmt(r.qty)} on hand${r.has_cost ? '' : ' · no cost price'}`,
+        sub: r.has_cost
+          ? t('inventory.overview.valueOnHand', { value: money(r.value), qty: qtyFmt(r.qty) })
+          : t('inventory.overview.valueOnHandNoCost', { value: money(r.value), qty: qtyFmt(r.qty) }),
       })),
-    [data]
+    [data, t]
   )
 
   const reorderCols: Col<ReorderRow>[] = [
@@ -495,50 +522,50 @@ export default function InventoryOverviewTab() {
       ),
       sort: r => r.name,
     },
-    { key: 'qty', label: 'On hand', num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
+    { key: 'qty', label: t('inventory.overview.onHand'), num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
     {
       key: 'daily',
-      label: 'Sold / day',
+      label: t('inventory.overview.soldPerDay'),
       num: true,
       render: r => r.avgDaily.toFixed(r.avgDaily < 10 ? 2 : 0),
       sort: r => r.avgDaily,
     },
     {
       key: 'cover',
-      label: 'Days of cover',
+      label: t('inventory.overview.daysOfCover'),
       num: true,
       render: r => (
         <Badge tone={r.daysOfCover < 7 ? 'red' : 'amber'}>
-          {r.daysOfCover < 1 ? '< 1' : Math.floor(r.daysOfCover)} days
+          {t('inventory.overview.nDays', { days: r.daysOfCover < 1 ? '< 1' : String(Math.floor(r.daysOfCover)) })}
         </Badge>
       ),
       sort: r => r.daysOfCover,
     },
     {
       key: 'lead',
-      label: 'Lead time',
+      label: t('inventory.overview.leadTime'),
       num: true,
-      render: r => (r.leadTimeDays == null ? '-' : `${r.leadTimeDays} days`),
+      render: r => (r.leadTimeDays == null ? '-' : t('inventory.overview.nDays', { days: String(r.leadTimeDays) })),
       sort: r => r.leadTimeDays ?? -1,
     },
     {
       key: 'suggest',
-      label: 'Reorder qty',
+      label: t('inventory.overview.reorderQty'),
       num: true,
       render: r => <span className="font-semibold">{qtyFmt(r.suggestedQty)}</span>,
       sort: r => r.suggestedQty,
     },
     {
       key: 'cost',
-      label: 'Est. cost',
+      label: t('inventory.overview.estCost'),
       num: true,
       render: r => money(r.suggestedQty * r.unit_cost),
       sort: r => r.suggestedQty * r.unit_cost,
     },
     {
       key: 'supplier',
-      label: 'Supplier',
-      render: r => r.supplier_name || <span className="text-foreground-muted">Not set</span>,
+      label: t('inventory.overview.supplier'),
+      render: r => r.supplier_name || <span className="text-foreground-muted">{t('inventory.overview.notSet')}</span>,
       sort: r => r.supplier_name || '',
     },
     ...(canWrite
@@ -551,7 +578,7 @@ export default function InventoryOverviewTab() {
                 href={newPoHref(r)}
                 className="block text-right text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
               >
-                Create PO
+                {t('inventory.overview.createPo')}
               </Link>
             ),
           },
@@ -561,43 +588,43 @@ export default function InventoryOverviewTab() {
 
   const deadCols: Col<Overview['dead'][number]>[] = [
     { key: 'sku', label: 'SKU', wrap: true, render: r => <span className="text-foreground">{label(r)}</span>, sort: r => r.name },
-    { key: 'qty', label: 'On hand', num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
-    { key: 'value', label: 'Value at cost', num: true, render: r => money(r.value), sort: r => r.value },
+    { key: 'qty', label: t('inventory.overview.onHand'), num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
+    { key: 'value', label: t('inventory.overview.valueAtCost'), num: true, render: r => money(r.value), sort: r => r.value },
     {
       key: 'last',
-      label: 'Last sale',
+      label: t('inventory.overview.lastSale'),
       hideUnder: 'sm',
-      render: r => (r.last_sale ? dateFmt(r.last_sale) : <span className="text-foreground-muted">Over 90 days</span>),
+      render: r => (r.last_sale ? dateFmt(f, r.last_sale) : <span className="text-foreground-muted">{t('inventory.overview.over90')}</span>),
     },
   ]
 
   const batchCols: Col<Batch>[] = [
     {
       key: 'sku',
-      label: 'Batch',
+      label: t('inventory.overview.batch'),
       render: r => (
         <div>
           <p className="text-foreground">{label(r)}</p>
-          {r.lot_number && <p className="text-xs text-foreground-muted">Lot {r.lot_number}</p>}
+          {r.lot_number && <p className="text-xs text-foreground-muted">{t('inventory.overview.lot', { lot: r.lot_number })}</p>}
         </div>
       ),
       sort: r => r.name,
     },
-    { key: 'qty', label: 'Qty', num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
+    { key: 'qty', label: t('inventory.overview.qty'), num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
     {
       key: 'exp',
-      label: 'Expiry',
+      label: t('inventory.overview.expiry'),
       render: r => (
         <span className="whitespace-nowrap">
-          {dateFmt(r.expiry_date)}{' '}
+          {dateFmt(f, r.expiry_date)}{' '}
           <Badge tone={r.days_left < 0 ? 'red' : r.days_left <= 7 ? 'amber' : 'muted'}>
-            {r.days_left < 0 ? 'Expired' : `${r.days_left} days`}
+            {r.days_left < 0 ? t('inventory.overview.expired') : t('inventory.overview.nDays', { days: String(r.days_left) })}
           </Badge>
         </span>
       ),
       sort: r => r.days_left,
     },
-    { key: 'value', label: 'Value', num: true, render: r => money(r.value), sort: r => r.value },
+    { key: 'value', label: t('inventory.overview.value'), num: true, render: r => money(r.value), sort: r => r.value },
   ]
 
   const filterBar = (
@@ -606,7 +633,7 @@ export default function InventoryOverviewTab() {
       fields={VALUATION_FIELDS}
       aliases={VALUATION_ALIASES}
       search={PRODUCT_SEARCH}
-      noun="Products"
+      noun={t('inventory.overview.productsNoun')}
       tab="overview"
       exportable
     />
@@ -628,9 +655,9 @@ export default function InventoryOverviewTab() {
         <PeriodPicker value={range} today={today} onChange={setRange} />
         {filterBar}
         <Banner ok={false}>
-          {error || 'Could not load the overview'}{' '}
+          {error || t('inventory.overview.loadFailed')}{' '}
           <button type="button" onClick={load} className="underline">
-            Try again
+            {tc('actions.retry')}
           </button>
         </Banner>
       </div>
@@ -650,8 +677,8 @@ export default function InventoryOverviewTab() {
           type="button"
           onClick={load}
           disabled={loading}
-          title="Refresh"
-          aria-label="Refresh"
+          title={t('inventory.overview.refresh')}
+          aria-label={t('inventory.overview.refresh')}
           className="control-md control-icon shrink-0 border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -660,86 +687,86 @@ export default function InventoryOverviewTab() {
       {filterBar}
       {error && <Banner ok={false}>{error}</Banner>}
 
-      <Section title="Needs attention">
+      <Section title={t('inventory.overview.needsAttention')}>
         <AttentionList items={attention} />
       </Section>
 
       <div className="space-y-3">
         <KpiGrid>
           <Kpi
-            label="Stock value at cost"
+            label={t('inventory.overview.stockAtCost')}
             value={money(stock.valueCost)}
             highlight
             sub={
               stock.noCost
-                ? `${money(stock.valueEstimated)} estimated (no cost price)`
-                : `${count(stock.inStock)} SKUs in stock`
+                ? t('inventory.overview.estimatedNoCost', { value: money(stock.valueEstimated) })
+                : t('inventory.overview.skusInStock', { count: count(stock.inStock) })
             }
           />
           <Kpi
-            label="At selling price"
+            label={t('inventory.overview.atSellingPrice')}
             value={money(stock.valueRetail)}
             sub={
               stock.valueCost > 0
-                ? `${((stock.valueRetail / stock.valueCost - 1) * 100).toFixed(0)}% over cost`
+                ? t('inventory.overview.overCost', { percent: ((stock.valueRetail / stock.valueCost - 1) * 100).toFixed(0) })
                 : undefined
             }
           />
-          <Kpi label="Units on hand" value={qtyFmt(stock.units)} sub={`Across ${count(stock.inStock)} SKUs`} />
+          <Kpi label={t('inventory.overview.unitsOnHand')} value={qtyFmt(stock.units)} sub={t('inventory.overview.acrossSkus', { count: count(stock.inStock) })} />
           <Kpi
-            label="SKUs low / out"
+            label={t('inventory.overview.skusLowOut')}
             value={`${count(stock.low)} / ${count(stock.out)}`}
-            sub={`${count(stock.inStock)} in stock of ${count(stock.skus)}`}
+            sub={t('inventory.overview.inStockOf', { inStock: count(stock.inStock), total: count(stock.skus) })}
           />
-          <Kpi label="Open POs" value={count(po.openCount)} sub={`${money(po.openValue)} on order`} />
+          <Kpi label={t('inventory.overview.openPos')} value={count(po.openCount)} sub={t('inventory.overview.onOrder', { value: money(po.openValue) })} />
           <Kpi
-            label="Overdue POs"
+            label={t('inventory.overview.overduePos')}
             value={count(po.overdueCount)}
-            sub={po.overdueCount ? `${money(po.overdueValue)} late` : 'All on schedule'}
+            sub={po.overdueCount ? t('inventory.overview.late', { value: money(po.overdueValue) }) : t('inventory.overview.onSchedule')}
           />
         </KpiGrid>
         <KpiGrid>
           <Kpi
-            label="Units sold"
+            label={t('inventory.overview.unitsSold')}
             value={qtyFmt(sales.units)}
             delta={change(sales.units, sales.unitsPrev)}
-            sub="Net of returns"
+            sub={t('inventory.overview.netOfReturns')}
           />
-          <Kpi label="Cost of goods sold" value={money(sales.cogs)} delta={change(sales.cogs, sales.cogsPrev)} />
+          <Kpi label={t('inventory.overview.cogs')} value={money(sales.cogs)} delta={change(sales.cogs, sales.cogsPrev)} />
           <Kpi
-            label="Inventory turnover"
+            label={t('inventory.overview.turnover')}
             value={sales.turnover == null ? '-' : `${sales.turnover.toFixed(2)}x`}
             delta={
               sales.turnover != null && sales.turnoverPrev != null ? change(sales.turnover, sales.turnoverPrev) : null
             }
-            sub={sales.annualTurnover == null ? undefined : `${sales.annualTurnover.toFixed(1)}x a year at this pace`}
+            sub={sales.annualTurnover == null ? undefined : t('inventory.overview.yearPace', { turns: sales.annualTurnover.toFixed(1) })}
           />
           <Kpi
-            label="Days of cover"
-            value={sales.daysOfCover == null ? '-' : `${Math.round(sales.daysOfCover).toLocaleString('en-IN')} days`}
-            sub={sales.daysOfCover == null ? 'No sales in this period' : 'Stock value / daily cost of sales'}
+            label={t('inventory.overview.daysOfCover')}
+            value={sales.daysOfCover == null ? '-' : t('inventory.overview.nDays', { days: formatNumber(Math.round(sales.daysOfCover)) })}
+            sub={sales.daysOfCover == null ? t('inventory.overview.noSales') : t('inventory.overview.coverFormula')}
           />
           <Kpi
-            label="Units in"
+            label={t('inventory.overview.unitsIn')}
             value={qtyFmt(mv.in)}
             delta={change(mv.in, mv.inPrev)}
-            sub="GRNs, returns, adjustments"
+            sub={t('inventory.overview.unitsInSub')}
           />
           <Kpi
-            label="Units out"
+            label={t('inventory.overview.unitsOut')}
             value={qtyFmt(mv.out)}
             delta={change(mv.out, mv.outPrev)}
-            sub={`${count(mv.events)} ledger entries`}
+            sub={t('inventory.overview.ledgerEntries', { count: count(mv.events) })}
           />
         </KpiGrid>
       </div>
 
       <div id="reorder" className="scroll-mt-20">
         <Section
-          title="Reorder suggestions"
+          title={t('inventory.overview.reorder')}
           action={
             <span className="text-xs text-foreground-muted">
-              Cover below lead time or 14 days, at the {days}-day sales pace
+              {t('inventory.overview.reorderHint', { days })}
             </span>
           }
         >
@@ -747,7 +774,7 @@ export default function InventoryOverviewTab() {
             rows={data.reorder}
             cols={reorderCols}
             rowKey={r => `${r.product_id}:${r.variant_id}:${r.sub_variant_id}`}
-            empty="No SKU is selling faster than its stock can last. Nothing to reorder."
+            empty={t('inventory.overview.reorderEmpty')}
           />
         </Section>
       </div>
@@ -756,30 +783,30 @@ export default function InventoryOverviewTab() {
         {segments.length ? (
           <StockValueDonutCard segments={segments} total={money(stock.valueCost)} />
         ) : (
-          <Section title="Stock value by category">
-            <p className="text-sm text-foreground-muted text-center py-8">No stock on hand.</p>
+          <Section title={t('inventory.charts.stockByCategory')}>
+            <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noStock')}</p>
           </Section>
         )}
         {topSkus.length ? (
           <TopStockValueCard items={topSkus} />
         ) : (
-          <Section title="Top SKUs by stock value">
-            <p className="text-sm text-foreground-muted text-center py-8">No stock on hand.</p>
+          <Section title={t('inventory.charts.topSkus')}>
+            <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noStock')}</p>
           </Section>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-3">
-          <MovementTrendCard data={mv.daily} hint="Units per day" />
+          <MovementTrendCard data={mv.daily} hint={t('inventory.overview.unitsPerDay')} />
           {mv.byType.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {mv.byType.map(t => (
-                <span key={t.type} className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
-                  <Badge tone={TYPE_TONE[t.type] || 'muted'}>{TYPE_LABEL[t.type] || t.type}</Badge>
-                  {t.in ? `+${qtyFmt(t.in)}` : ''}
-                  {t.in && t.out ? ' / ' : ''}
-                  {t.out ? `-${qtyFmt(t.out)}` : ''}
+              {mv.byType.map(row => (
+                <span key={row.type} className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
+                  <Badge tone={TYPE_TONE[row.type] || 'muted'}>{typeLabel(t, row.type)}</Badge>
+                  {row.in ? `+${qtyFmt(row.in)}` : ''}
+                  {row.in && row.out ? ' / ' : ''}
+                  {row.out ? `-${qtyFmt(row.out)}` : ''}
                 </span>
               ))}
             </div>
@@ -789,16 +816,16 @@ export default function InventoryOverviewTab() {
           {po.trend.length ? (
             <PoValueTrendCard data={po.trend} />
           ) : (
-            <Section title="Purchase order value trend">
+            <Section title={t('inventory.charts.poTrend')}>
               <p className="text-sm text-foreground-muted text-center py-8">
-                No purchase orders in the last 12 months.
+                {t('inventory.overview.noPos')}
               </p>
             </Section>
           )}
           <p className="text-xs text-foreground-secondary">
-            {count(po.orderedCount)} POs worth {money(po.orderedValue)} raised in this period
-            {po.orderedValuePrev ? ` (${money(po.orderedValuePrev)} in the previous period)` : ''} ·{' '}
-            {count(po.activeSuppliers)} active suppliers
+            {po.orderedValuePrev
+              ? t('inventory.overview.poSummaryPrevious', { orders: count(po.orderedCount), value: money(po.orderedValue), previous: money(po.orderedValuePrev), suppliers: count(po.activeSuppliers) })
+              : t('inventory.overview.poSummary', { orders: count(po.orderedCount), value: money(po.orderedValue), suppliers: count(po.activeSuppliers) })}
           </p>
         </div>
       </div>
@@ -806,11 +833,11 @@ export default function InventoryOverviewTab() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div id="dead-stock" className="scroll-mt-20">
           <Section
-            title="Dead stock"
+            title={t('inventory.overview.deadStock')}
             action={
               stock.deadCount ? (
                 <span className="text-xs text-foreground-muted">
-                  {count(stock.deadCount)} SKUs · {money(stock.deadValue)} tied up
+                  {t('inventory.overview.tiedUp', { count: count(stock.deadCount), value: money(stock.deadValue) })}
                 </span>
               ) : undefined
             }
@@ -819,33 +846,33 @@ export default function InventoryOverviewTab() {
               rows={data.dead}
               cols={deadCols}
               rowKey={r => `${r.product_id}:${r.variant_id}:${r.sub_variant_id}`}
-              empty="Every SKU in stock has sold in the last 90 days."
+              empty={t('inventory.overview.deadEmpty')}
             />
           </Section>
         </div>
         <div id="expiring" className="scroll-mt-20">
           <Section
-            title="Expiring soon"
-            action={<span className="text-xs text-foreground-muted">Perishable batches, next 30 days</span>}
+            title={t('inventory.overview.expiringSoon')}
+            action={<span className="text-xs text-foreground-muted">{t('inventory.overview.expiringHint')}</span>}
           >
             <Table
               rows={data.expiring}
               cols={batchCols}
               rowKey={r => r.id}
-              empty="No batch expires in the next 30 days."
+              empty={t('inventory.overview.expiringEmpty')}
             />
           </Section>
         </div>
       </div>
 
       <Section
-        title="Recent stock movements"
+        title={t('inventory.overview.recent')}
         action={
           <a
             href={invHref('tab=ledger')}
             className="text-xs font-medium text-accent-500 hover:underline"
           >
-            Full ledger
+            {t('inventory.overview.fullLedger')}
           </a>
         }
       >
@@ -854,14 +881,14 @@ export default function InventoryOverviewTab() {
             {data.recent.map(m => (
               <li key={m.key} className="py-2 flex items-center gap-3 text-sm">
                 <Badge tone={TYPE_TONE[m.transaction_type] || 'muted'}>
-                  {TYPE_LABEL[m.transaction_type] || m.transaction_type}
+                  {typeLabel(t, m.transaction_type)}
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <p className="text-foreground truncate" title={label(m)}>{label(m)}</p>
                   <p className="text-xs text-foreground-muted">
-                    {when(m.created_at)}
+                    {when(f, m.created_at)}
                     {m.reference_label ? ` · ${m.reference_label}` : ''}
-                    {m.rows > 1 ? ` · ${m.rows} entries` : ''}
+                    {m.rows > 1 ? ` · ${t('inventory.overview.entries', { count: String(m.rows) })}` : ''}
                   </p>
                 </div>
                 <span
@@ -877,7 +904,7 @@ export default function InventoryOverviewTab() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-foreground-muted text-center py-8">No stock movements yet.</p>
+          <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noMovements')}</p>
         )}
       </Section>
     </div>

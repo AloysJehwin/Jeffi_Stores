@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   CtaFields,
   DateTimeField,
@@ -12,28 +13,33 @@ import {
 } from './fields'
 
 export default function DealOfTheDayEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { canWrite } = props
   const b = useSectionBinding(props)
   const countdownEndsAt = b.str('countdownEndsAt')
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Today only." />
-      <LimitField props={props} label="How many deals" hint="Discounted products, biggest saving first." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.dealOfTheDay.eyebrowHint')} />
+      <LimitField
+        props={props}
+        label={t('homepage.editors.dealOfTheDay.howMany')}
+        hint={t('homepage.editors.dealOfTheDay.howManyHint')}
+      />
 
       <DateTimeField
-        label="Countdown ends"
+        label={t('homepage.editors.shared.countdownEnds')}
         value={countdownEndsAt || null}
         disabled={!canWrite}
-        placeholder="No countdown"
-        hint="Shows a ticking timer on the storefront. Leave empty for no countdown."
+        placeholder={t('homepage.editors.shared.noCountdown')}
+        hint={t('homepage.editors.dealOfTheDay.countdownHint')}
         onCommit={v => b.saveConfig({ countdownEndsAt: v })}
       />
 
-      <CtaFields props={props} hint="Usually /products?onSale=1." />
+      <CtaFields props={props} hint={t('homepage.editors.shared.usually', { path: '/products?onSale=1' })} />
 
       {countdownEndsAt && Date.parse(countdownEndsAt) < Date.now() && (
-        <Note>The countdown end is in the past — the timer will read as expired.</Note>
+        <Note>{t('homepage.editors.dealOfTheDay.past')}</Note>
       )}
     </Grid>
   )

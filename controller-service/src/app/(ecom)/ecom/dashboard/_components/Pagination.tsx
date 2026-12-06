@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 export const PAGE_SIZE = 20
 
@@ -31,6 +32,7 @@ export const PAGE_CLS = {
 export function PageLinks({ page, total, pageSize = PAGE_SIZE, base, params = {} }: {
   page: number; total: number; pageSize?: number; base: string; params?: Record<string, string | undefined>
 }) {
+  const t = useTranslations('controller.ecom')
   const pages = Math.ceil(total / pageSize)
   if (pages <= 1) return null
   const href = (p: number) => {
@@ -41,16 +43,16 @@ export function PageLinks({ page, total, pageSize = PAGE_SIZE, base, params = {}
   }
   const first = (page - 1) * pageSize + 1
   return (
-    <nav className={PAGE_CLS.wrap} aria-label="Pagination">
-      <span className={PAGE_CLS.info}>{first}–{Math.min(page * pageSize, total)} of {total.toLocaleString('en-IN')}</span>
+    <nav className={PAGE_CLS.wrap} aria-label={t('console.pager.label')}>
+      <span className={PAGE_CLS.info}>{t('console.pager.range', { from: first, to: Math.min(page * pageSize, total), total: total.toLocaleString('en-IN') })}</span>
       <div className="flex flex-wrap items-center gap-1.5">
-        <Link href={href(page - 1)} aria-label="Previous page" className={page <= 1 ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronLeft className="w-4 h-4" /></Link>
+        <Link href={href(page - 1)} aria-label={t('console.pager.previous')} className={page <= 1 ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronLeft className="w-4 h-4" /></Link>
         {pageWindow(page, pages).map((p, i) =>
           p === '…'
             ? <span key={`e${i}`} className="px-1 text-foreground-muted">…</span>
             : <Link key={p} href={href(p)} aria-current={p === page ? 'page' : undefined} className={p === page ? PAGE_CLS.active : PAGE_CLS.btn}>{p}</Link>
         )}
-        <Link href={href(page + 1)} aria-label="Next page" className={page >= pages ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronRight className="w-4 h-4" /></Link>
+        <Link href={href(page + 1)} aria-label={t('console.pager.next')} className={page >= pages ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronRight className="w-4 h-4" /></Link>
       </div>
     </nav>
   )

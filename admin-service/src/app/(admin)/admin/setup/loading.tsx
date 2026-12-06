@@ -1,9 +1,11 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading } from '@/components/admin/kit/skeleton'
 import SetupGuideLoading from './_components/SetupLoading'
 
 export default function Loading() {
+  const t = useTranslations('admin.core')
   return (
-    <PageLoading title="Setup guide" description="Everything to set up, connect and get approved, with what is already done ticked off.">
+    <PageLoading title={t('setup.title')} description={t('setup.description')}>
       <SetupGuideLoading />
     </PageLoading>
   )

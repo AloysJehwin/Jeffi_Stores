@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { Inbox } from 'lucide-react-native'
 import { Button, Card, EmptyState, Notice, ProductGridSkeleton, Skeleton, Spinner, Text, type IconComponent } from '../../ui'
 
@@ -14,8 +16,11 @@ export interface InfiniteControl {
   retry?: () => void
 }
 
+const b = (chunks: ReactNode) => <Text className="font-medium text-foreground">{chunks}</Text>
+
 /** "Loading more..." / "Load more" / "Showing X of Y products"; the list's onEndReached drives auto-loading. */
-export function InfiniteFooter({ shown, control, noun = 'products' }: { shown: number; control: InfiniteControl; noun?: string }) {
+export function InfiniteFooter({ shown, control, noun }: { shown: number; control: InfiniteControl; noun?: string }) {
+  const tr = useTranslations('mobile.catalog')
   const { total, hasMore, loadingMore, error, loadMore, retry } = control
   if (!shown && !hasMore && !error) return null
   const of = total != null && total >= shown ? total : null
@@ -25,29 +30,28 @@ export function InfiniteFooter({ shown, control, noun = 'products' }: { shown: n
         <Notice tone="danger">
           <View className="flex-row items-center justify-between gap-3">
             <Text className="flex-1 text-sm leading-5 text-red-700 dark:text-red-300">{error}</Text>
-            <Button label="Retry" variant="outline" size="sm" block={false} onPress={retry ?? loadMore} />
+            <Button label={tr('retry')} variant="outline" size="sm" block={false} onPress={retry ?? loadMore} />
           </View>
         </Notice>
       ) : loadingMore ? (
         <View className="flex-row items-center justify-center gap-2 py-2">
           <Spinner size="small" fill={false} />
-          <Text className="text-xs text-foreground-muted">Loading more...</Text>
+          <Text className="text-xs text-foreground-muted">{tr('loadingMore')}</Text>
         </View>
       ) : hasMore ? (
         <View className="items-center py-1">
-          <Button label="Load more" variant="outline" size="sm" block={false} onPress={loadMore} />
+          <Button label={tr('loadMore')} variant="outline" size="sm" block={false} onPress={loadMore} />
         </View>
       ) : null}
       {shown > 0 ? (
         <Text className="pt-1 text-center text-xs text-foreground-muted">
-          Showing <Text className="font-medium text-foreground">{shown}</Text>
-          {of != null ? (
-            <>
-              {' '}
-              of <Text className="font-medium text-foreground">{of}</Text>
-            </>
-          ) : null}{' '}
-          {noun}
+          {noun == null
+            ? of != null
+              ? tr.rich('footer.productsOf', { shown, total: of, b })
+              : tr.rich('footer.products', { shown, b })
+            : of != null
+              ? tr.rich('footer.nounOf', { shown, total: of, noun, b })
+              : tr.rich('footer.noun', { shown, noun, b })}
         </Text>
       ) : null}
     </View>
@@ -82,7 +86,7 @@ export function ListingPageSkeleton({ logo = false, cols = 2, gap = 12 }: { logo
 export function EmptyCard({
   title,
   body,
-  cta = 'Browse All Products',
+  cta,
   onPress,
   icon = Inbox,
 }: {
@@ -93,13 +97,14 @@ export function EmptyCard({
   icon?: IconComponent
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.catalog')
   return (
     <Card padded={false}>
       <EmptyState
         icon={icon}
         title={title}
         message={body}
-        actionLabel={cta}
+        actionLabel={cta ?? tr('browseAll')}
         onAction={onPress ?? (() => router.navigate({ pathname: '/(tabs)/products', params: {} }))}
       />
     </Card>

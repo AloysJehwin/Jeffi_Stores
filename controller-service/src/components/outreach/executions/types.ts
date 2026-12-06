@@ -1,3 +1,4 @@
+import { humanize, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import type { RunListRow } from '../workflows/types'
 
 export const EXEC_API = '/api/admin/ecom/outreach/executions'
@@ -5,14 +6,6 @@ export const EXEC_API = '/api/admin/ecom/outreach/executions'
 export type ExecMode = 'test' | 'production'
 export type ExecStatus = 'scheduled' | 'starting' | 'running' | 'completed' | 'cancelled' | 'failed'
 export type Repeat = 'none' | 'daily' | 'weekly'
-
-/** GET /executions/inputs: the fields a workflow needs from every subject. */
-export interface InputField {
-  path: string
-  label: string
-  required: boolean
-  source?: string
-}
 
 export interface ExecutionRow {
   id: string
@@ -44,13 +37,14 @@ export interface ExecutionDetailData {
   runsTotal: number
 }
 
-/** A subject's values, keyed by input field path. */
-export type InputRow = Record<string, string>
+/** A row's values, keyed by input name; typed (number, boolean) once edited in a TypedInput. */
+export type InputRow = Record<string, unknown>
 
-/** The server's refusal: which fields each row lacks. */
+/** The server's refusal for a row: required inputs it lacks and per-field problems. */
 export interface RowIssue {
   row: number
   missing: string[]
+  problems?: { field: string; message: string }[]
   error?: string
 }
 
@@ -66,34 +60,49 @@ export const TEST_MAX_ROWS = 5
 
 export const isActiveExec = (s: ExecStatus) => s === 'scheduled' || s === 'starting' || s === 'running'
 
-/** The toast for a created execution: failed, partly skipped, or started. */
-export function startedToast(e: ExecutionRow, ok: string): { kind: 'error' | 'warning' | 'success'; text: string } {
-  if (e.status === 'failed') return { kind: 'error', text: e.error ?? 'No run started' }
-  if ((e.skippedCount ?? 0) > 0) return { kind: 'warning', text: `Started ${e.started} of ${e.total}; ${e.skippedCount} skipped` }
+export interface StartedWords {
+  noRun: string
+  partly: (values: { started: number; total: number; skipped: number }) => string
+}
+const STARTED_WORDS: StartedWords = { noRun: 'No run started', partly: v => `Started ${v.started} of ${v.total}; ${v.skipped} skipped` }
+
+/** The toast for a created execution: failed, partly skipped, or started. Screens pass `words` in the viewer's language. */
+export function startedToast(e: ExecutionRow, ok: string, words: StartedWords = STARTED_WORDS): { kind: 'error' | 'warning' | 'success'; text: string } {
+  if (e.status === 'failed') return { kind: 'error', text: e.error ?? words.noRun }
+  if ((e.skippedCount ?? 0) > 0) return { kind: 'warning', text: words.partly({ started: e.started, total: e.total, skipped: e.skippedCount! }) }
   return { kind: 'success', text: ok }
 }
 
 export const blankRow = (): InputRow => ({})
-export const isBlank = (v: string | undefined) => !v || !v.trim()
+export const isBlank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim())
 
-/** Required fields a row lacks. */
-export const missingIn = (fields: InputField[], row: InputRow) => fields.filter(f => f.required && isBlank(row[f.path])).map(f => f.path)
+/** A row without its blank values. */
+export const cleanRow = (r: InputRow): InputRow => Object.fromEntries(Object.entries(r).filter(([, v]) => !isBlank(v)))
+
+const present = (i: WorkflowInput, v: unknown) => i.type === 'boolean' || !isBlank(v)
+
+/** Required inputs a row lacks (a boolean is never lacking: unset means false). */
+export const missingIn = (inputs: WorkflowInput[], row: InputRow) => inputs.filter(i => i.required && !present(i, row[i.name])).map(i => i.name)
 
 /** Rows with at least one value; an untouched trailing row is not a subject. */
-export const filledRows = (rows: InputRow[]) => rows.filter(r => Object.values(r).some(v => !isBlank(v)))
+export const filledRows = (rows: InputRow[]) => rows.filter(r => Object.values(r).some(v => !isBlank(v) && v !== false))
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+/** lower case, spaces and dashes to `_` */
+export const normName = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, '_')
 
-/** Which CSV header feeds which field: exact path, label, or the path's last segment, ignoring case and punctuation. */
-export function mapHeaders(headers: string[], fields: InputField[]): { map: Record<string, string>; unmatched: string[] } {
+/** Column for each input, matched by normalised name or label; unmatched inputs are left out. */
+export function autoMap(columns: string[], inputs: WorkflowInput[]): Record<string, string> {
   const map: Record<string, string> = {}
-  for (const f of fields) {
-    const keys = [f.path, f.label, f.path.split('.').pop() ?? f.path].map(norm)
-    const h = headers.find(x => keys.includes(norm(x)))
-    if (h !== undefined) map[f.path] = h
+  for (const i of inputs) {
+    const keys = [normName(i.name), normName(i.label ?? humanize(i.name))]
+    const c = columns.find(x => keys.includes(normName(x)))
+    if (c !== undefined) map[i.name] = c
   }
-  return { map, unmatched: fields.filter(f => f.required && !map[f.path]).map(f => f.path) }
+  return map
 }
+
+/** Required inputs with no column. */
+export const unmappedRequired = (inputs: WorkflowInput[], map: Record<string, string>) => inputs.filter(i => i.required && !map[i.name]).map(i => i.name)
 
 /** Parses CSV text (quoted fields, doubled quotes, CRLF) into a header row and records. */
 export function parseCsv(text: string): { headers: string[]; records: Record<string, string>[] } {
@@ -131,7 +140,10 @@ export function parseCsv(text: string): { headers: string[]; records: Record<str
   return { headers, records: body.map(r => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? '').trim()]))) }
 }
 
-/** CSV records re-keyed by field path through the header mapping. */
+/** CSV records re-keyed by input name through the column mapping. */
 export function csvToRows(records: Record<string, string>[], map: Record<string, string>): InputRow[] {
-  return records.map(rec => Object.fromEntries(Object.entries(map).map(([path, h]) => [path, rec[h] ?? ''])))
+  return records.map(rec => Object.fromEntries(Object.entries(map).filter(([, h]) => h).map(([name, h]) => [name, rec[h] ?? ''])))
 }
+
+/** Columns every list row carries; a list's own mapping keys come on top. */
+export const LIST_BASE_COLUMNS = ['phone', 'business_name', 'owner_name', 'category', 'city', 'address', 'source', 'language']

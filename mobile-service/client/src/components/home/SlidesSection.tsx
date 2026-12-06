@@ -3,6 +3,7 @@ import { Pressable, View, useWindowDimensions, type AccessibilityActionEvent } f
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import {
   FadePager,
   GUTTER,
@@ -75,6 +76,7 @@ function slideLabel(s: SlideCard): string {
 
 function Slides({ cfg, eyebrow, title }: { cfg: SlidesData; eyebrow?: string; title?: string }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home.slides')
   const { width } = useWindowDimensions()
   const { digitalProductsEnabled } = useStoreConfig().flags
   const [current, setCurrent] = useState(0)
@@ -92,7 +94,7 @@ function Slides({ cfg, eyebrow, title }: { cfg: SlidesData; eyebrow?: string; ti
   const open = (s: SlideCard) => openHref(router, s.href)
   const actions = (s: SlideCard): PageAction[] => {
     const p = s.product
-    return p && inStock(p) ? [{ name: 'quickAdd', label: p.hasVariants ? 'Choose options' : 'Quick add to cart', run: () => openQuickAdd(p) }] : []
+    return p && inStock(p) ? [{ name: 'quickAdd', label: p.hasVariants ? tr('chooseOptions') : tr('quickAdd'), run: () => openQuickAdd(p) }] : []
   }
   // A clip plays on the slide on show while the section is on screen; rail slides keep their posters.
   const card = (s: SlideCard, w: number, h: number, on: boolean, info?: PageInfo, room = true, play = on && onScreen) => (
@@ -252,13 +254,14 @@ function SlideCardView({
 }
 
 function ProductFoot({ slide, product, inStock }: { slide: SlideCard; product: CardProduct; inStock: boolean }) {
+  const tr = useTranslations('mobile.home')
   const price = slide.price ?? product.displayPrice
   const mrp = slide.mrp ?? product.mrp
   return (
     <View pointerEvents="box-none" className="mt-3 flex-row items-center justify-between gap-3">
       <View className="shrink flex-row flex-wrap items-baseline gap-x-2">
         <Text className="text-lg font-black text-white">
-          {product.hasVariants ? 'From ' : ''}₹{inr(price)}
+          {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
         </Text>
         {mrp != null && mrp > price ? <Text className="text-xs text-white/60 line-through">₹{inr(mrp)}</Text> : null}
       </View>

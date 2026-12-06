@@ -7,8 +7,10 @@ vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: h.sendByTempla
 vi.mock('@/lib/shared/whatsapp', () => ({ sendWhatsAppDirect: h.sendWhatsAppDirect }))
 
 import {
-  captureMode, missingText, readCapturedWhatsApp, recordInbound, sendOutreachTemplate, sendOutreachText, templateSlug, templateVariables, windowOpen,
+  captureMode, missingText, readCapturedWhatsApp, recordInbound, sendOutreachTemplate, sendOutreachText, templateVariables, windowOpen,
 } from '@controller/lib/outreach/whatsapp'
+import { createFormatters } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 
 let db: FakeDb
 const NOW = new Date('2026-11-24T06:00:00Z')
@@ -33,26 +35,24 @@ describe('captureMode', () => {
   })
 })
 
-describe('template slugs and variables', () => {
-  it('uses the Hindi copy only for Hindi contacts', () => {
-    expect(templateSlug('preview_ready', 'hi')).toBe('outreach/preview_ready_hi')
-    expect(templateSlug('preview_ready', 'ta')).toBe('outreach/preview_ready')
-    expect(templateSlug('claim', null)).toBe('outreach/claim')
+describe('template variables', () => {
+  const words = async (locale: string) => [await getTranslator(locale, 'messaging'), createFormatters(locale)] as const
+
+  it('numbers owner, business and the template detail as the catalog does', async () => {
+    const [t, f] = await words('en')
+    const c = { owner_name: null, business_name: ' Sharma Sweets ' } as any
+    expect(templateVariables(c, { template: 'site_live', url: 'https://x' }, t, f)).toEqual({ '1': 'there', '2': 'Sharma Sweets' })
+    expect(templateVariables(c, { template: 'site_live', url: 'https://x' }, ...(await words('hi')))['1']).toBe('जी')
+    expect(templateVariables(c, { template: 'details_needed', url: 'https://x', missing: ['hours', 'address'] }, t, f)['3']).toBe('your opening hours and your address')
+    expect(templateVariables(c, { template: 'callback', url: 'https://x', callbackAt: new Date('2026-11-25T05:30:00Z') }, t, f)['3']).toMatch(/25 Nov.*11:00/)
+    expect(templateVariables(c, { template: 'trial_ending', url: 'https://x', trialEndsAt: '1 December' }, t, f)['3']).toBe('1 December')
   })
 
-  it('numbers owner, business and the template detail as the catalog does', () => {
-    const c = { owner_name: null, business_name: ' Sharma Sweets ', language: 'en' } as any
-    expect(templateVariables(c, { template: 'site_live', url: 'https://x' })).toEqual({ '1': 'there', '2': 'Sharma Sweets' })
-    expect(templateVariables({ ...c, language: 'hi' }, { template: 'site_live', url: 'https://x' })['1']).toBe('जी')
-    expect(templateVariables(c, { template: 'details_needed', url: 'https://x', missing: ['hours', 'address'] })['3']).toBe('your opening hours and your address')
-    expect(templateVariables(c, { template: 'callback', url: 'https://x', callbackAt: new Date('2026-11-25T05:30:00Z') })['3']).toMatch(/25 Nov.*11:00/)
-    expect(templateVariables(c, { template: 'trial_ending', url: 'https://x', trialEndsAt: '1 December' })['3']).toBe('1 December')
-  })
-
-  it('lists missing details in plain words', () => {
-    expect(missingText(['whatTheyDo', 'hours', 'contact'], 'en')).toBe('what your business does, your opening hours and a phone number or email for customers')
-    expect(missingText(['hours', 'address'], 'hi')).toBe('खुलने का समय और आपका पता')
-    expect(missingText([], 'en')).toBe('a few more details')
+  it('lists missing details in plain words', async () => {
+    const [t] = await words('en')
+    expect(missingText(['whatTheyDo', 'hours', 'contact'], t)).toBe('what your business does, your opening hours and a phone number or email for customers')
+    expect(missingText(['hours', 'address'], (await words('hi'))[0])).toBe('खुलने का समय और आपका पता')
+    expect(missingText([], t)).toBe('a few more details')
   })
 })
 
@@ -126,7 +126,8 @@ describe('sendOutreachTemplate', () => {
     const out = await sendOutreachTemplate(CONTACT.id, input)
     expect(out).toEqual({ ok: true, mode: 'sent', messageId: 'm1', providerMessageId: 'wamid.9' })
     expect(h.sendByTemplate).toHaveBeenCalledWith({
-      channel: 'whatsapp', slug: 'outreach/preview_ready_hi', to: CONTACT.phone, variables: { '1': 'Ravi', '2': 'Sharma Sweets' }, buttonUrl: input.url,
+      channel: 'whatsapp', slug: 'outreach/preview_ready', to: CONTACT.phone, variables: { '1': 'Ravi', '2': 'Sharma Sweets' }, buttonUrl: input.url,
+      locale: 'hi', localize: expect.any(Function),
       asPlatform: true, audience: 'customer', reference: `outreach:${CONTACT.id}`,
     })
     expect(db.messages[0]).toMatchObject({ provider_message_id: 'wamid.9', status: 'sent', body: 'नमस्ते Ravi…' })

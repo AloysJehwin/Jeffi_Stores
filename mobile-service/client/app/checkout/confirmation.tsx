@@ -2,24 +2,20 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ErrorState, Notice, Screen, ScreenHeader, Skeleton, Text, statusTone } from '../../src/ui'
 import AiInsight from '../../src/components/cart/AiInsight'
 import OrderCelebration from '../../src/components/checkout/OrderCelebration'
 import RecommendedProducts from '../../src/components/checkout/RecommendedProducts'
 import { money, qtyText, unitText } from '../../src/components/cart/lines'
+import { orderStatusLabel } from '../../src/components/account/ui'
 import { getOrder } from '../../src/api/orders'
 import { trackPurchase } from '../../src/lib/analytics'
+import { fmtDate } from '../../src/lib/format'
 
 // Mirror of controller-service app/(storefront)/account/orders/confirmation/page.tsx (the order placed page).
 
 const HEADING = 'mb-4 font-display text-xl font-extrabold text-foreground'
-
-function statusLabel(s: string) {
-  if (s === 'out_for_delivery') return 'Out for Delivery'
-  if (s === 'granted') return 'Access granted'
-  if (s === 'cancel_requested') return 'Cancellation Requested'
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
 
 /** The loaded page's shape: celebration card, order summary, shipping address. */
 function ConfirmationLoading() {
@@ -70,6 +66,7 @@ function ConfirmationLoading() {
 
 export default function OrderConfirmationScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.confirmation')
   const { orderId } = useLocalSearchParams<{ orderId?: string }>()
   const { data: order, isLoading, error } = useQuery({
     queryKey: ['orders', 'detail', orderId],
@@ -100,7 +97,7 @@ export default function OrderConfirmationScreen() {
     })
   }, [order])
 
-  const header = <ScreenHeader title="Order Confirmation" />
+  const header = <ScreenHeader title={tr('title')} />
   if (isLoading || !orderId) return <Screen header={header} mode="none" loading skeleton={<ConfirmationLoading />} />
 
   if (error || !order) {
@@ -108,9 +105,9 @@ export default function OrderConfirmationScreen() {
       <Screen header={header} mode="none">
         <ErrorState
           fill
-          title="Order Not Found"
-          message={(error instanceof Error && error.message) || 'Unable to load order details'}
-          actionLabel="View all orders"
+          title={tr('notFound')}
+          message={(error instanceof Error && error.message) || tr('loadFailed')}
+          actionLabel={tr('viewAll')}
           onAction={() => router.push('/orders')}
         />
       </Screen>
@@ -131,7 +128,7 @@ export default function OrderConfirmationScreen() {
 
       <Card className="mb-6">
         <Text accessibilityRole="header" className={HEADING}>
-          Order Summary
+          {tr('summary')}
         </Text>
         <View className="mb-6 gap-4">
           {order.items.map((item, i) => {
@@ -146,10 +143,7 @@ export default function OrderConfirmationScreen() {
               >
                 <View className="flex-1">
                   <Text className="font-medium text-foreground">{item.productName}</Text>
-                  <Text className="text-sm text-foreground-secondary">
-                    Quantity: {qty}
-                    {unitSuffix}
-                  </Text>
+                  <Text className="text-sm text-foreground-secondary">{tr('quantity', { qty: `${qty}${unitSuffix}` })}</Text>
                   <Text className="text-sm text-foreground-secondary">
                     {money(item.unitPrice)}
                     {unit ? ` / ${unitText(unit)}` : ''} × {qty}
@@ -163,7 +157,7 @@ export default function OrderConfirmationScreen() {
         </View>
         <View className="border-t-2 border-border-default pt-4">
           <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-foreground">Total</Text>
+            <Text className="text-lg font-bold text-foreground">{tr('total')}</Text>
             <Text className="font-display text-2xl font-extrabold text-accent-600 dark:text-accent-400">{money(total)}</Text>
           </View>
         </View>
@@ -171,45 +165,40 @@ export default function OrderConfirmationScreen() {
 
       <Card className="mb-6">
         <Text accessibilityRole="header" className={HEADING}>
-          Shipping Address
+          {tr('address')}
         </Text>
         {line1 ? <Text className="text-foreground-secondary">{line1}</Text> : null}
         {line2 ? <Text className="text-foreground-secondary">{line2}</Text> : null}
         <Text className="text-foreground-secondary">
           {addr.city}, {addr.state} {pin}
         </Text>
-        <Text className="mt-2 text-foreground-secondary">Phone: {addr.phone}</Text>
+        <Text className="mt-2 text-foreground-secondary">{tr('phone', { phone: addr.phone ?? '' })}</Text>
       </Card>
 
       <Card className="mb-8">
         <Text accessibilityRole="header" className={HEADING}>
-          Order Status
+          {tr('status')}
         </Text>
         <View className="flex-row flex-wrap items-center gap-3">
-          <Badge label={statusLabel(status)} tone={statusTone(status)} />
+          <Badge label={orderStatusLabel(status)} tone={statusTone(status)} />
           <Text className="text-foreground-secondary">
-            Placed on{' '}
-            {new Date(order.createdAt).toLocaleDateString('en-IN', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
+            {tr('placedOn', {
+              date: fmtDate(order.createdAt, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
             })}
           </Text>
         </View>
       </Card>
 
-      <Notice className="mb-8">A confirmation email has been sent to your email address with your order details.</Notice>
+      <Notice className="mb-8">{tr('emailSent')}</Notice>
 
       <AiInsight kind="affirmation" className="mb-6" body={{ itemNames: order.items.map(i => i.productName) }} />
 
       <View className="gap-3">
-        <Button label="View all orders" onPress={() => router.push('/orders')} />
-        <Button label="Continue shopping" variant="outline" onPress={() => router.navigate('/(tabs)')} />
+        <Button label={tr('viewAll')} onPress={() => router.push('/orders')} />
+        <Button label={tr('continueShopping')} variant="outline" onPress={() => router.navigate('/(tabs)')} />
       </View>
 
-      <RecommendedProducts title="Shop More Products" limit={4} />
+      <RecommendedProducts title={tr('shopMore')} limit={4} />
     </Screen>
   )
 }

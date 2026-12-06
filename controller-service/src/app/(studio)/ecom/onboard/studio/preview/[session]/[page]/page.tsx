@@ -1,5 +1,7 @@
+import type { Metadata } from 'next'
 import { cookies, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, isPageKey, normalizeTheme, topBlocks, themeCssVars, type PageDoc } from '@jeffi/site-blocks'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { dbSiteData, runWithSiteData, sampleSiteData, type SampleCatalog, type SiteData } from '@/lib/site/data'
@@ -15,7 +17,10 @@ import ShowcasePreview from '@controller/app/(studio)/_preview/ShowcasePreview'
 import { siteEditorEnabled } from '@/lib/site/store'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Site preview', robots: { index: false, follow: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('controller.console')
+  return { title: t('studioPreview.metaTitle'), robots: { index: false, follow: false } }
+}
 
 // The AI Site Studio's preview of one page (/onboard/studio/preview/<session>/<page>?surface=web|web_mobile on the
 // ecom host): the session's code sections rendered by CodeSection over the sample catalogue, in the session's theme,
@@ -71,13 +76,14 @@ export default async function StudioPreviewPage({ params, searchParams }: { para
   // `editor=1`: the visual editor's canvas (node ids and its bridge), only while the editor is switched on.
   if (s.product === 'showcase') return <ShowcasePreview session={s} editing={editor === '1' && !themeId && (await siteEditorEnabled().catch(() => false))} />
 
+  const t = await getTranslations('controller.console')
   const key = studioKey(page)
   const [audience, pageName] = key.split(':') as ['store' | 'business', string]
   const plan = s.plan as StudioPlan | null
   const planned = plan?.pages.find(p => p.key === key)
-  const themed = plan?.themed.find(t => `${t.audience}:${t.key}` === key)
+  const themed = plan?.themed.find(x => `${x.audience}:${x.key}` === key)
   const theme = normalizeTheme(s.theme ?? (s.direction as { theme?: object } | null)?.theme ?? null)
-  const catalog = (s.catalog as SampleCatalog | null) ?? { ...EMPTY, store: { name: (s.brief as { storeName?: string } | null)?.storeName ?? 'Your store' } }
+  const catalog = (s.catalog as SampleCatalog | null) ?? { ...EMPTY, store: { name: (s.brief as { storeName?: string } | null)?.storeName ?? t('studioPreview.yourStore') } }
   // `catalog=empty` shows the site as a new store goes live (no products yet); `catalog=live` over the store's own.
   const source = as === 'live' ? dbSiteData() : as === 'empty' ? { ...sampleSiteData({ ...EMPTY, store: catalog.store }), sample: false } : sampleSiteData(catalog)
   // Every product list draws the session's own product card (none yet: the store's card).
@@ -97,7 +103,7 @@ ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(theme))}
   const mainKey = sharedKey && s.pages?.[sharedKey] ? sharedKey : chromeKey
   const mainDoc = s.pages?.[mainKey]
   const chrome = (name: string) => s.pages?.[`store:${name}`]
-  const pageKeys = [...(plan?.pages.filter(p => p.enabled).map(p => p.key) ?? []), ...(plan?.themed.map(t => `${t.audience}:${t.key}`) ?? [])]
+  const pageKeys = [...(plan?.pages.filter(p => p.enabled).map(p => p.key) ?? []), ...(plan?.themed.map(x => `${x.audience}:${x.key}`) ?? [])]
 
   const body = await runWithSiteData(data, async () => (
     <>
@@ -112,7 +118,7 @@ ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(theme))}
           <ThemedSample kind={themed.key} label={themed.label} audience={audience} catalog={s.catalog as SampleCatalog | null} />
         ) : (
           <div className="flex min-h-[60vh] items-center justify-center px-6 text-center text-sm text-foreground-muted">
-            {planned ? `${planned.label} appears here once it is designed.` : 'This page is not part of your site.'}
+            {planned ? t('studioPreview.notDesigned', { page: planned.label }) : t('studioPreview.notPart')}
           </div>
         )}
       </main>

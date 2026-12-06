@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
@@ -21,42 +23,47 @@ const PEACH = 'org-peach org-brown'
 const SAGE = 'org-sage org-sage-text'
 const RED = 'bg-[#f2d4cd] text-[#8a2e1f]'
 
+type T = ReturnType<typeof useTranslations>
+
+// i18n-keys: controller.ecom.billing.subStatus.*
 const SUB_STATUS: Record<string, { label: string; color: string }> = {
-  created: { label: 'Awaiting approval', color: PEACH },
-  authenticated: { label: 'Approved', color: SAGE },
-  active: { label: 'Active', color: SAGE },
-  pending: { label: 'Payment due', color: PEACH },
-  halted: { label: 'Halted', color: RED },
-  cancelled: { label: 'Cancelled', color: GREY },
-  completed: { label: 'Completed', color: GREY },
-  expired: { label: 'Expired', color: GREY },
+  created: { label: 'billing.subStatus.created', color: PEACH },
+  authenticated: { label: 'billing.subStatus.authenticated', color: SAGE },
+  active: { label: 'billing.subStatus.active', color: SAGE },
+  pending: { label: 'billing.subStatus.pending', color: PEACH },
+  halted: { label: 'billing.subStatus.halted', color: RED },
+  cancelled: { label: 'billing.subStatus.cancelled', color: GREY },
+  completed: { label: 'billing.subStatus.completed', color: GREY },
+  expired: { label: 'billing.subStatus.expired', color: GREY },
 }
 
+// i18n-keys: controller.ecom.billing.lineStatus.*
 const LINE_STATUS: Record<OverviewLine['status'], { label: string; color: string }> = {
-  trial: { label: 'Free trial', color: PEACH },
-  awaiting_payment: { label: 'Awaiting approval', color: PEACH },
-  active: { label: 'Active', color: SAGE },
-  ending: { label: 'Ending', color: GREY },
-  legacy_wallet: { label: 'Paid from wallet', color: GREY },
-  ended: { label: 'Ended', color: GREY },
+  trial: { label: 'billing.lineStatus.trial', color: PEACH },
+  awaiting_payment: { label: 'billing.lineStatus.awaitingPayment', color: PEACH },
+  active: { label: 'billing.lineStatus.active', color: SAGE },
+  ending: { label: 'billing.lineStatus.ending', color: GREY },
+  legacy_wallet: { label: 'billing.lineStatus.legacyWallet', color: GREY },
+  ended: { label: 'billing.lineStatus.ended', color: GREY },
 }
 
-const METHOD: Record<string, string> = { upi: 'UPI Autopay', card: 'Card', emandate: 'eMandate (bank account)', nach: 'eMandate (bank account)' }
+// i18n-keys: controller.ecom.billing.method.*
+const METHOD: Record<string, string> = { upi: 'billing.method.upi', card: 'billing.method.card', emandate: 'billing.method.emandate', nach: 'billing.method.emandate' }
 const ENDED = ['cancelled', 'completed', 'expired']
 
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const fmtDate = (iso: string, locale: string) =>
+  new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
-const per = (interval: string) => (interval === 'yearly' ? 'yr' : 'mo')
+const perKey = (interval: string) => (interval === 'yearly' ? 'billing.priceYr' : 'billing.priceMo')
 
-function lineNote(l: OverviewLine): string | null {
-  if (l.status === 'trial' && l.trialEndsAt) return `Free until ${fmtDate(l.trialEndsAt)}`
-  if (l.status === 'awaiting_payment') return 'Starts once the payment is approved'
-  if (l.status === 'ending' && l.endsAt) return `Ends on ${fmtDate(l.endsAt)}`
-  if (l.status === 'legacy_wallet') return l.graceUntil ? `Move it to your subscription by ${fmtDate(l.graceUntil)}` : 'Move it to your subscription'
-  if (l.nextAmountPaise != null && l.changesAt && Date.parse(l.changesAt) > Date.now()) return `${rupees(l.nextAmountPaise)}/mo from ${fmtDate(l.changesAt)}`
-  if (l.kind === 'showcase_site' && l.amountPaise === 0) return 'Included in your store plan'
+function lineNote(t: T, locale: string, l: OverviewLine): string | null {
+  if (l.status === 'trial' && l.trialEndsAt) return t('billing.note.freeUntil', { date: fmtDate(l.trialEndsAt, locale) })
+  if (l.status === 'awaiting_payment') return t('billing.note.startsOnApproval')
+  if (l.status === 'ending' && l.endsAt) return t('billing.note.endsOn', { date: fmtDate(l.endsAt, locale) })
+  if (l.status === 'legacy_wallet') return l.graceUntil ? t('billing.note.moveBy', { date: fmtDate(l.graceUntil, locale) }) : t('billing.note.move')
+  if (l.nextAmountPaise != null && l.changesAt && Date.parse(l.changesAt) > Date.now()) return t('billing.note.priceFrom', { amount: rupees(l.nextAmountPaise), date: fmtDate(l.changesAt, locale) })
+  if (l.kind === 'showcase_site' && l.amountPaise === 0) return t('billing.note.includedInStore')
   return null
 }
 
@@ -82,6 +89,8 @@ export default function BillingClient({
   /** Add-on cards, shown between the subscription and the cancel section. */
   children?: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const router = useRouter()
   const { showToast } = useToast()
   const [overview, setOverview] = useState(initialOverview)
@@ -99,17 +108,17 @@ export default function BillingClient({
     try {
       const { ok, data } = await postSubscription('pay_now')
       if (!ok) {
-        showToast(data.error || 'Could not start the payment', 'error')
+        showToast(data.error || t('billing.toast.payFailed'), 'error')
         return
       }
       if (data.checkoutUrl) {
-        showToast('Opening Razorpay to complete the payment…', 'info')
+        showToast(t('billing.toast.openingPay'), 'info')
         window.location.href = data.checkoutUrl
         return
       }
       setOverview(data)
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('billing.toast.network'), 'error')
     } finally {
       setBusy(null)
     }
@@ -121,15 +130,15 @@ export default function BillingClient({
     try {
       const { ok, data } = await postSubscription('cancel')
       if (!ok) {
-        showToast(data.error || 'Could not cancel', 'error')
+        showToast(data.error || t('billing.toast.cancelFailed'), 'error')
         return
       }
       setOverview(data)
       setConfirmCancel(false)
-      showToast('Subscription cancelled. Your sites stay online until the end of this billing cycle.', 'success')
+      showToast(t('billing.toast.sitesCancelled'), 'success')
       router.refresh()
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('billing.toast.network'), 'error')
     } finally {
       setBusy(null)
     }
@@ -146,20 +155,20 @@ export default function BillingClient({
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Failed to cancel', 'error')
+        showToast(data.error || t('billing.toast.failedToCancel'), 'error')
         return
       }
       setConfirmCancel(false)
       // Showcase sites stay on the subscription: the owner approves its lower amount.
       if (data.checkoutUrl) {
-        showToast('Store cancelled. Approve the lower amount for your Showcase sites on Razorpay…', 'info')
+        showToast(t('billing.toast.approveLower'), 'info')
         window.location.href = data.checkoutUrl
         return
       }
-      showToast('Subscription cancelled — your store stays live until the end of the current billing cycle, then closes.', 'success')
+      showToast(t('billing.toast.storeCancelled'), 'success')
       router.refresh()
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('billing.toast.network'), 'error')
     } finally {
       setBusy(null)
     }
@@ -175,9 +184,21 @@ export default function BillingClient({
   const plan = plans.find(p => p.slug === tenant.plan)
   const fee = Number(plan?.monthly_price_inr ?? 0)
 
-  const fallbackStatus = tenant.razorpay_subscription_id ? SUB_STATUS[tenant.subscription_status] ?? { label: tenant.subscription_status, color: GREY } : null
-  const status = current ? SUB_STATUS[current.status] ?? { label: current.status, color: GREY } : fallbackStatus
-  const idleLabel = lines.some(l => l.status === 'trial') ? 'Free trial' : mandatory ? 'Awaiting payment' : 'Not billed yet'
+  const subStatus = (s: string) => (SUB_STATUS[s] ? { label: t(SUB_STATUS[s].label), color: SUB_STATUS[s].color } : { label: s, color: GREY })
+  const fallbackStatus = tenant.razorpay_subscription_id ? subStatus(tenant.subscription_status) : null
+  const status = current ? subStatus(current.status) : fallbackStatus
+  const idleLabel = lines.some(l => l.status === 'trial') ? t('billing.lineStatus.trial') : mandatory ? t('billing.idle.awaitingPayment') : t('billing.idle.notBilled')
+  const planName = (slug: string) => plans.find(p => p.slug === slug)?.name ?? slug
+  const interval = tenant.pending_billing_interval
+  const intervalWord = interval === 'yearly' ? t('billing.intervalWord.yearly') : interval === 'monthly' ? t('billing.intervalWord.monthly') : interval
+  const strong = (chunks: ReactNode) => <strong>{chunks}</strong>
+  const pendingKey = pending?.startAt
+    ? pending.upfrontPaise > 0
+      ? 'billing.notice.changeFromUpfront'
+      : 'billing.notice.changeFrom'
+    : pending && pending.upfrontPaise > 0
+      ? 'billing.notice.changeUpfront'
+      : 'billing.notice.change'
   const nextCharge = current && ['created', 'authenticated', 'active', 'pending'].includes(current.status) ? current.currentEnd ?? current.startAt : null
 
   const canCloseStore = isStore && !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status) && storeLine?.status !== 'ending'
@@ -186,17 +207,21 @@ export default function BillingClient({
   return (
     <div className="space-y-8">
       <div className="rounded-2xl border border-border-default bg-surface-elevated p-6">
-        <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">Current subscription</h2>
+        <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{t('billing.current.title')}</h2>
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <div className="text-2xl font-bold text-foreground">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
-            <div className="text-sm text-foreground-muted mt-0.5">{yearly ? 'Yearly' : 'Monthly'} billing</div>
+            <div className="text-sm text-foreground-muted mt-0.5">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
           </div>
           <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
           {tenant.pending_plan && (
             <div className="w-full text-sm text-foreground-muted">
-              Moves to <span className="text-foreground font-medium">{plans.find(p => p.slug === tenant.pending_plan)?.name ?? tenant.pending_plan}</span>
-              {tenant.pending_billing_interval ? ` (${tenant.pending_billing_interval})` : ''} at the next renewal.
+              {/* i18n-keys: controller.ecom.billing.current.* */}
+              {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
+                plan: planName(tenant.pending_plan),
+                interval: intervalWord ?? '',
+                b: chunks => <span className="text-foreground font-medium">{chunks}</span>,
+              })}
             </div>
           )}
         </div>
@@ -205,16 +230,16 @@ export default function BillingClient({
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             {nextCharge && current && (
               <div>
-                <dt className="text-foreground-muted">Next charge</dt>
+                <dt className="text-foreground-muted">{t('billing.current.nextCharge')}</dt>
                 <dd className="font-medium text-foreground tabular-nums">
-                  {rupees(current.amountPaise)} on {fmtDate(nextCharge)}
+                  {t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}
                 </dd>
               </div>
             )}
             {current?.paymentMethod && (
               <div>
-                <dt className="text-foreground-muted">Payment method</dt>
-                <dd className="font-medium text-foreground">{METHOD[current.paymentMethod] ?? current.paymentMethod}</dd>
+                <dt className="text-foreground-muted">{t('billing.current.paymentMethod')}</dt>
+                <dd className="font-medium text-foreground">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</dd>
               </div>
             )}
           </dl>
@@ -222,20 +247,18 @@ export default function BillingClient({
 
         {current?.status === 'created' && current.checkoutUrl && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">Approve the payment on Razorpay to start your subscription.</p>
+            <p className="min-w-0 flex-1">{t('billing.notice.approveToStart')}</p>
             <a href={current.checkoutUrl} className={`${btn} bg-accent-600 hover:bg-accent-700 text-white ${focusRing}`}>
-              Approve payment
+              {t('billing.approvePayment')}
             </a>
           </div>
         )}
         {current?.status === 'pending' && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">
-              <strong>Your last payment didn&apos;t go through.</strong> Razorpay will try again, and everything keeps running meanwhile.
-            </p>
+            <p className="min-w-0 flex-1">{t.rich('billing.notice.paymentDue', { strong })}</p>
             {current.checkoutUrl && (
               <a href={current.checkoutUrl} className={`${btn} border border-border-default text-foreground hover:bg-surface-secondary ${focusRing}`}>
-                Update payment method
+                {t('billing.updateMethod')}
               </a>
             )}
           </div>
@@ -243,33 +266,36 @@ export default function BillingClient({
         {current?.status === 'halted' && (
           <div className={`${notice} bg-[#f6d5cc]/60 text-[#8a2e1f]`}>
             <p className="min-w-0 flex-1">
-              <strong>Your payments have stopped.</strong> Razorpay couldn&apos;t collect your last payment. Pay now to keep everything running
-              {current.graceUntil ? ` — Showcase sites and add-ons switch off on ${fmtDate(current.graceUntil)} if it stays unpaid` : ''}.
+              {current.graceUntil
+                ? t.rich('billing.notice.haltedGrace', { date: fmtDate(current.graceUntil, locale), strong })
+                : t.rich('billing.notice.halted', { strong })}
             </p>
             <button onClick={payNow} disabled={busy !== null} className={`${btn} bg-[#8a2e1f] hover:bg-[#6f2418] text-white`}>
-              {busy === 'pay' ? 'Opening…' : 'Pay now'}
+              {busy === 'pay' ? t('billing.opening') : t('billing.payNow')}
             </button>
           </div>
         )}
         {pending?.checkoutUrl && (
           <div className={`${notice} org-peach`}>
             <p className="min-w-0 flex-1">
-              <strong>A change is waiting for your approval.</strong> New total {rupees(pending.amountPaise)}/{per(pending.interval)}
-              {pending.startAt ? ` from ${fmtDate(pending.startAt)}` : ''}
-              {pending.upfrontPaise > 0 ? `, plus ${rupees(pending.upfrontPaise)} now for the rest of this cycle` : ''}.
+              {/* i18n-keys: controller.ecom.billing.notice.* */}
+              {t.rich(pendingKey, {
+                total: t(perKey(pending.interval), { amount: rupees(pending.amountPaise) }),
+                date: pending.startAt ? fmtDate(pending.startAt, locale) : '',
+                upfront: rupees(pending.upfrontPaise),
+                strong,
+              })}
             </p>
             <a href={pending.checkoutUrl} className={`${btn} bg-accent-600 hover:bg-accent-700 text-white ${focusRing}`}>
-              Approve
+              {t('billing.approve')}
             </a>
           </div>
         )}
         {overview && overview.legacy > 0 && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">
-              {overview.legacy === 1 ? 'One item is' : `${overview.legacy} items are`} still paid from your wallet. Monthly charges are moving to one subscription.
-            </p>
+            <p className="min-w-0 flex-1">{t('billing.notice.legacy', { count: overview.legacy })}</p>
             <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className={`${btn} bg-accent-600 hover:bg-accent-700 text-white ${focusRing}`}>
-              Set up subscription
+              {t('billing.setUp')}
             </Link>
           </div>
         )}
@@ -279,24 +305,24 @@ export default function BillingClient({
             <ul className="divide-y divide-border-default border-y border-border-default">
               {lines.map(l => {
                 const st = LINE_STATUS[l.status]
-                const note = lineNote(l)
+                const note = lineNote(t, locale, l)
                 return (
                   <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium text-foreground break-words">{l.label}</div>
                       {note && <div className="text-xs text-foreground-muted mt-0.5">{note}</div>}
                     </div>
-                    <span className={`${pill} ${st.color}`}>{st.label}</span>
-                    <div className="min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">{rupees(l.amountPaise)}/mo</div>
+                    <span className={`${pill} ${st.color}`}>{t(st.label)}</span>
+                    <div className="min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
                   </li>
                 )
               })}
             </ul>
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
-              <span className="text-foreground-muted">Monthly total (incl. GST)</span>
+              <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
               <span className="font-semibold text-foreground tabular-nums">
-                {rupees(overview.monthlyPaise)}/mo
-                {yearly && <span className="font-normal text-foreground-muted"> · billed {rupees(overview.cyclePaise)}/yr</span>}
+                {t('billing.priceMo', { amount: rupees(overview.monthlyPaise) })}
+                {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise) })}</span>}
               </span>
             </div>
           </div>
@@ -304,15 +330,19 @@ export default function BillingClient({
 
         {isStore && !storeLine && priceInrMonth != null && priceInrMonth > 0 && (
           <div className="mt-4 text-sm text-foreground-secondary">
-            Plan {inr(fee)} + servers {inr(Math.max(0, priceInrMonth - fee))} (incl. GST) ={' '}
-            <span className="font-semibold text-foreground">{inr(priceInrMonth)}/mo</span>
-            {yearly && <> · billed {inr(priceInrMonth * 10)}/yr</>}
-            {!current && !mandatory && <span className="text-foreground-muted"> (billing starts later)</span>}
+            {t.rich('billing.breakdown', {
+              plan: inr(fee),
+              servers: inr(Math.max(0, priceInrMonth - fee)),
+              total: t('billing.priceMo', { amount: inr(priceInrMonth) }),
+              b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+            })}
+            {yearly && <> · {t('billing.billedYear', { amount: inr(priceInrMonth * 10) })}</>}
+            {!current && !mandatory && <span className="text-foreground-muted"> {t('billing.startsLater')}</span>}
           </div>
         )}
         {isStore && (
           <p className="mt-4 text-sm text-foreground-secondary">
-            Change your plan or server size on <a href="/dashboard/compute" className={`underline ${focusRing}`}>Plan &amp; servers</a>.
+            {t.rich('billing.changePlan', { link: chunks => <a href="/dashboard/compute" className={`underline ${focusRing}`}>{chunks}</a> })}
           </p>
         )}
       </div>
@@ -321,37 +351,35 @@ export default function BillingClient({
 
       {(canCloseStore || canCancelAll) && (
         <div className="rounded-2xl border border-[#e0a89c] bg-surface-elevated p-6">
-          <h2 className="text-sm font-semibold text-[#8a2e1f] uppercase tracking-widest mb-2">Cancel subscription</h2>
+          <h2 className="text-sm font-semibold text-[#8a2e1f] uppercase tracking-widest mb-2">{t('billing.cancel.title')}</h2>
           <p className="text-sm text-foreground-muted mb-4">
-            {canCloseStore
-              ? 'Cancelling stops future billing for your store and its add-ons. Your store stays live until the end of the current billing cycle, then it is closed and its data is backed up.'
-              : 'Cancelling stops future billing. Your Showcase sites stay online until the end of the current billing cycle, then go offline.'}
+            {canCloseStore ? t('billing.cancel.storeText') : t('billing.cancel.sitesText')}
           </p>
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
               className="px-5 py-2.5 rounded-xl border border-[#e0a89c] text-[#8a2e1f] hover:bg-[#f2d4cd] text-sm font-semibold transition-colors"
             >
-              Cancel subscription
+              {t('billing.cancel.title')}
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm text-foreground">
-                {canCloseStore ? 'Are you sure? This closes your store at cycle end.' : 'Are you sure? Your sites go offline at cycle end.'}
+                {canCloseStore ? t('billing.cancel.confirmStore') : t('billing.cancel.confirmSites')}
               </span>
               <button
                 onClick={canCloseStore ? closeStore : cancelAll}
                 disabled={busy !== null}
                 className="px-4 py-2 rounded-xl bg-[#8a2e1f] hover:bg-[#6f2418] disabled:opacity-40 text-white text-sm font-semibold transition-colors"
               >
-                {busy === 'cancel' ? 'Cancelling…' : 'Yes, cancel'}
+                {busy === 'cancel' ? t('billing.cancel.cancelling') : t('billing.cancel.yes')}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
                 className="px-4 py-2 rounded-xl border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
-                Keep subscription
+                {t('billing.cancel.keep')}
               </button>
             </div>
           )}

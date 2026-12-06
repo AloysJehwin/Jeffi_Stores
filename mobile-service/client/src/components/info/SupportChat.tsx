@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { ArrowLeft, Bot, Headset, LogOut } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Chip, IconButton, Spinner, Text, confirm, toast } from '../../ui'
 import { primary, useTokens } from '../../theme'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
@@ -18,13 +19,15 @@ import { useSupportChat, type ReadyAttachment } from '../chat/useSupportChat'
 // Mirror of controller-service components/visitor/SupportChat.tsx: the store's assistant answers first,
 // and a person joins when needed. A full screen with its own header; the composer rides the keyboard.
 
+// The chip label is translated; `text` is what gets sent, kept as written.
+// i18n-keys: mobile.chat.starters.*
 const STARTERS = [
-  { label: 'Where is my order?', text: 'Where is my order?' },
-  { label: 'Cancel an order', text: 'I want to cancel an order' },
-  { label: 'Return or refund', text: 'I want to return an item' },
-  { label: 'Change delivery address', text: 'I need to change the delivery address on my order' },
-  { label: 'Payment issue', text: 'I have a problem with a payment' },
-  { label: 'Talk to a person', text: 'I would like to talk to a person' },
+  { id: 'whereOrder', text: 'Where is my order?' },
+  { id: 'cancel', text: 'I want to cancel an order' },
+  { id: 'returnRefund', text: 'I want to return an item' },
+  { id: 'changeAddress', text: 'I need to change the delivery address on my order' },
+  { id: 'payment', text: 'I have a problem with a payment' },
+  { id: 'person', text: 'I would like to talk to a person' },
 ]
 
 function deviceLang(): string | null {
@@ -40,7 +43,9 @@ export default function SupportChat() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const t = useTokens()
-  const storeName = useStoreConfig().identity.name || 'Support'
+  const tr = useTranslations('mobile.chat')
+  const common = useTranslations('common')
+  const storeName = useStoreConfig().identity.name || tr('screen.support')
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [booting, setBooting] = useState(true)
   const [starting, setStarting] = useState(false)
@@ -80,16 +85,16 @@ export default function SupportChat() {
     setStarting(true)
     try {
       const d = await startSupportSession(deviceLang())
-      if (!d.session?.id) throw new Error('Could not start the chat')
+      if (!d.session?.id) throw new Error(tr('screen.startFailed'))
       queued.current = { text: first, attachments: [] }
       setSessionId(d.session.id)
     } catch (e) {
-      toast.error(e instanceof Error && e.message !== 'Failed' ? e.message : 'Could not start the chat')
+      toast.error(e instanceof Error && e.message !== 'Failed' ? e.message : tr('screen.startFailed'))
     } finally {
       startingRef.current = false
       setStarting(false)
     }
-  }, [])
+  }, [tr])
 
   const closed = s?.status === 'closed'
   const say = useCallback(
@@ -103,10 +108,10 @@ export default function SupportChat() {
   const endChat = async () => {
     if (!sessionId) return
     const ok = await confirm({
-      title: 'End this chat?',
-      message: 'You can start a new one anytime. The conversation stays in your history.',
-      confirmLabel: 'End chat',
-      cancelLabel: 'Keep chatting',
+      title: tr('screen.endTitle'),
+      message: tr('screen.endMessage'),
+      confirmLabel: tr('screen.end'),
+      cancelLabel: tr('screen.keep'),
     })
     if (!ok) return
     await closeSupportSession(sessionId).catch(() => {})
@@ -119,34 +124,34 @@ export default function SupportChat() {
       try {
         await chatDecide(actionId, d)
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Could not do that')
+        toast.error(e instanceof Error ? e.message : tr('screen.actionFailed'))
       }
     },
-    [chatDecide]
+    [chatDecide, tr]
   )
 
   const human = s?.handler === 'human'
   const agentName = human ? s?.adminName : null
   const agentOnline = human && isActive(s?.adminLastSeenAt)
-  const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? 'Assistant is typing' : `${chat.typing.name || 'Agent'} is typing`) : null
+  const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? tr('screen.assistantTyping') : tr('screen.agentTyping', { name: chat.typing.name || tr('screen.agent') })) : null
 
   const isMine = useCallback((m: SupportMessage) => m.sender === 'customer', [])
-  const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.senderName || (m.sender === 'admin' ? 'Support' : 'Assistant')), [])
+  const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.senderName || (m.sender === 'admin' ? tr('screen.support') : tr('screen.assistant'))), [tr])
   const showTicks = useCallback((m: SupportMessage) => m.sender === 'customer' && m.channel !== 'whatsapp', [])
   const onOrder = useCallback((id: string) => router.push(`/orders/${id}`), [router])
 
-  const title = agentName || (human ? `${storeName} Support` : `${storeName} Assistant`)
+  const title = agentName || (human ? tr('screen.storeSupport', { store: storeName }) : tr('screen.storeAssistant', { store: storeName }))
   const status = closed
-    ? 'Chat ended'
+    ? tr('screen.ended')
     : typingLabel
-      ? 'typing…'
+      ? tr('screen.typing')
       : human
         ? agentName
           ? agentOnline
-            ? 'Online'
-            : `${storeName} Support`
-          : 'A support specialist will join shortly'
-        : 'Replies instantly · a person can join anytime'
+            ? tr('screen.online')
+            : tr('screen.storeSupport', { store: storeName })
+          : tr('screen.joining')
+        : tr('screen.replies')
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))
   // A first message waiting for its new chat keeps the welcome up instead of flashing a spinner.
@@ -157,7 +162,7 @@ export default function SupportChat() {
     <View className="flex-1 bg-surface">
       <View style={{ paddingTop: insets.top }} className="border-b border-border-default bg-surface-elevated">
         <View className="h-14 flex-row items-center gap-1 px-2">
-          <IconButton icon={ArrowLeft} label="Back" onPress={goBack} />
+          <IconButton icon={ArrowLeft} label={common('actions.back')} onPress={goBack} />
           <View className="mr-1 h-9 w-9 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900/30">
             {human ? <Headset size={18} color={primary[500]} /> : <Bot size={18} color={primary[500]} />}
             {agentOnline && !closed ? <View className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface-elevated bg-green-500" /> : null}
@@ -172,7 +177,7 @@ export default function SupportChat() {
             </Text>
           </View>
           {sessionId && !closed ? <LanguagePicker value={s?.customerLang ?? deviceLang() ?? 'en'} onChange={chat.setLanguage} /> : null}
-          {sessionId && !closed ? <IconButton icon={LogOut} label="End chat" color={t.foregroundSecondary} onPress={endChat} /> : null}
+          {sessionId && !closed ? <IconButton icon={LogOut} label={tr('screen.end')} color={t.foregroundSecondary} onPress={endChat} /> : null}
         </View>
       </View>
       {chat.error ? (
@@ -183,7 +188,7 @@ export default function SupportChat() {
 
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {loading ? (
-          <Spinner label="Loading…" />
+          <Spinner label={tr('screen.loading')} />
         ) : empty ? (
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 16 }}>
             <View className="items-center gap-3 pb-2">
@@ -191,14 +196,14 @@ export default function SupportChat() {
                 <Bot size={28} color={primary[500]} />
               </View>
               <View className="items-center">
-                <Text className="text-base font-semibold text-foreground">Hi! How can we help?</Text>
+                <Text className="text-base font-semibold text-foreground">{tr('screen.welcomeTitle')}</Text>
                 <Text className="mt-1 max-w-xs text-center text-[13px] leading-[18px] text-foreground-muted">
-                  Our assistant can track, cancel or return orders, change a delivery address and answer questions right away. Ask for a person anytime.
+                  {tr('screen.welcomeBody')}
                 </Text>
               </View>
               <View className="mt-1 flex-row flex-wrap justify-center gap-2">
                 {STARTERS.map(c => (
-                  <Chip key={c.label} size="sm" label={c.label} disabled={starting} onPress={() => say(c.text)} />
+                  <Chip key={c.id} size="sm" label={tr(`starters.${c.id}`)} disabled={starting} onPress={() => say(c.text)} />
                 ))}
               </View>
             </View>
@@ -217,7 +222,7 @@ export default function SupportChat() {
               typingLabel || closed ? (
                 <View>
                   {typingLabel ? <TypingIndicator label={typingLabel} /> : null}
-                  {closed ? <Text className="py-3 text-center text-[11px] text-foreground-muted">This chat has ended. Write below to start a new one.</Text> : null}
+                  {closed ? <Text className="py-3 text-center text-[11px] text-foreground-muted">{tr('screen.endedNote')}</Text> : null}
                 </View>
               ) : null
             }
@@ -228,7 +233,7 @@ export default function SupportChat() {
           upload={sessionId && !closed ? chat.upload : undefined}
           onTyping={sessionId && !closed ? chat.notifyTyping : undefined}
           disabled={booting || starting}
-          placeholder={closed ? 'Start a new chat…' : 'Type your message'}
+          placeholder={closed ? tr('screen.startNew') : tr('screen.placeholder')}
         />
       </KeyboardAvoidingView>
     </View>

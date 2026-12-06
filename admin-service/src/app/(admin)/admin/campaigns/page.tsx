@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { Plus } from 'lucide-react'
@@ -19,6 +20,7 @@ export default async function CampaignsPage({
 }: {
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
+  const t = await getTranslations('admin.customers')
   const sp = await searchParams
   const tab = sp.tab === 'scenarios' || sp.tab === 'drafts' ? sp.tab : resolveListTab(sp, [])
   const host = await getHost()
@@ -27,14 +29,14 @@ export default async function CampaignsPage({
   if (sp.from) period.set('from', sp.from)
   if (sp.to) period.set('to', sp.to)
   const tabs = [
-    { id: 'overview' as const, label: 'Overview', href: period.size ? `${base}?${period}` : base },
-    { id: 'list' as const, label: 'Campaigns', href: `${base}?tab=list` },
-    { id: 'scenarios' as const, label: 'Scenarios', href: `${base}?tab=scenarios` },
+    { id: 'overview' as const, label: t('campaigns.page.tabs.overview'), href: period.size ? `${base}?${period}` : base },
+    { id: 'list' as const, label: t('campaigns.page.tabs.campaigns'), href: `${base}?tab=list` },
+    { id: 'scenarios' as const, label: t('campaigns.page.tabs.scenarios'), href: `${base}?tab=scenarios` },
     { id: 'drafts' as const, label: <DraftsTabLabel type="campaign,scenario" />, href: `${base}?tab=drafts` },
   ]
   return (
     <PageBody>
-      <PageHeader title="Campaigns" description="Automated marketing campaigns triggered by customer behavior" />
+      <PageHeader title={t('campaigns.page.title')} description={t('campaigns.page.description')} />
       <div className="mb-5">
         <TabLinks
           tabs={tabs}
@@ -43,9 +45,9 @@ export default async function CampaignsPage({
             tab === 'overview' || tab === 'drafts' ? undefined : (
               <RequireWrite scope="campaigns:write">
                 {tab === 'scenarios' ? (
-                  <TabAction href={ap('/admin/campaigns/scenarios/new', host)} icon={<Plus className="w-4 h-4" />} label="New scenario" />
+                  <TabAction href={ap('/admin/campaigns/scenarios/new', host)} icon={<Plus className="w-4 h-4" />} label={t('campaigns.page.newScenario')} />
                 ) : (
-                  <TabAction href={ap('/admin/campaigns/new', host)} icon={<Plus className="w-4 h-4" />} label="New Campaign" />
+                  <TabAction href={ap('/admin/campaigns/new', host)} icon={<Plus className="w-4 h-4" />} label={t('campaigns.page.newCampaign')} />
                 )}
               </RequireWrite>
             )

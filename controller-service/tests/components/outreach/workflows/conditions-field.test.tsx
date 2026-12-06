@@ -14,7 +14,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import ConditionsField, { toConditionRows } from '@controller/components/outreach/workflows/fields/ConditionsField'
-import { FieldInput } from '@controller/components/outreach/workflows/Inspector'
+import ParamField from '@controller/components/outreach/workflows/params/ParamField'
 import { EMPTY_OPTIONS } from '@controller/components/outreach/workflows/types'
 import { nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 
@@ -59,7 +59,7 @@ describe('ConditionsField', () => {
 
   it('is what the inspector renders for a conditions field', () => {
     const spec = nodeSpec('list.filter')!.fields.find(f => f.key === 'conditions') as FieldSpec
-    render(<FieldInput spec={spec} value={[{ field: 'total', op: 'gt', value: '500' }]} onChange={() => {}} options={EMPTY_OPTIONS} />)
+    render(<ParamField spec={spec} value={[{ field: 'total', op: 'gt', value: '500' }]} onChange={() => {}} options={EMPTY_OPTIONS} />)
     expect((screen.getByLabelText('Conditions field 1') as HTMLInputElement).value).toBe('total')
   })
 })

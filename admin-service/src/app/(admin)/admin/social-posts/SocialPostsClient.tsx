@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import { Tabs, api } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit'
-import { oauthFailureText } from '@/lib/integrations/oauth-networks'
 import Calendar from './Calendar'
 import Composer from './Composer'
 import Approvals from './Approvals'
@@ -20,13 +20,23 @@ import { NETWORK_LABEL, type NetworkInfo, type Post } from './shared'
 
 type Tab = 'calendar' | 'compose' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
 const TAB_IDS: Tab[] = ['calendar', 'compose', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
-const ERRORS: Record<string, string> = {
-  not_configured: 'Sign-in for this network is not set up on this platform.',
-  invalid_app_id: 'The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app, or contact support.',
-  bad_state: 'The sign-in link expired. Try again.',
+const ERRORS = ['not_configured', 'invalid_app_id', 'bad_state']
+
+// Same cases as oauthFailureText, in the reader's language.
+function failureText(t: ReturnType<typeof useTranslations>, name: string, error: string | null): string {
+  const e = error ?? ''
+  // i18n-keys: admin.marketing.socialPosts.signIn.errors.*
+  if (ERRORS.includes(e)) return t('socialPosts.signIn.failedReason', { name, reason: t(`socialPosts.signIn.errors.${e}`) })
+  if (!e) return t('socialPosts.signIn.failed', { name })
+  let text = e
+  try {
+    text = decodeURIComponent(e)
+  } catch {}
+  return t('socialPosts.signIn.failedDetail', { name, error: text })
 }
 
 export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: boolean; canApprove: boolean }) {
+  const t = useTranslations('admin.marketing')
   const router = useRouter()
   const sp = useSearchParams()
   const tabParam = sp.get('tab') as Tab | null
@@ -59,18 +69,18 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
     if (meta) {
       // The dialog shows the result.
     } else if (c === '0') {
-      setBanner({ ok: false, text: oauthFailureText((network && NETWORK_LABEL[network]) || 'the account', sp.get('error'), ERRORS) })
+      setBanner({ ok: false, text: failureText(t, (network && NETWORK_LABEL[network]) || t('socialPosts.signIn.theAccount'), sp.get('error')) })
     } else {
       const pick = sp.get('pick') === '1'
-      const name = network ? (NETWORK_LABEL[network] ?? network) : 'Account'
-      setBanner({ ok: true, text: pick ? `${name} connected. Choose where to post.` : `${name} connected.` })
+      const name = network ? (NETWORK_LABEL[network] ?? network) : t('socialPosts.signIn.account')
+      setBanner({ ok: true, text: pick ? t('socialPosts.signIn.connectedChoose', { name }) : t('socialPosts.signIn.connected', { name }) })
       if (pick && network) setAutoPick(network)
     }
     setTabState('accounts')
     const url = new URL(window.location.href)
     ;['connected', 'error', 'pick', 'network'].forEach(k => url.searchParams.delete(k))
     window.history.replaceState(null, '', url.toString())
-  }, [sp, setBanner])
+  }, [sp, setBanner, t])
 
   function setTab(next: Tab) {
     setTabState(next)
@@ -94,16 +104,16 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
   ).size
   const pendingConnections = (networks ?? []).filter(n => n.status === 'pending').length
   const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: 'calendar', label: 'Calendar' },
-    ...(canWrite ? [{ id: 'compose' as Tab, label: 'Compose' }] : []),
-    ...(waiting || canApprove ? [{ id: 'approvals' as Tab, label: 'Approvals', count: waiting }] : []),
-    { id: 'inbox', label: 'Inbox' },
-    { id: 'insights', label: 'Insights' },
-    { id: 'catalog', label: 'Catalog' },
-    { id: 'creators', label: 'Creators' },
-    { id: 'accounts', label: 'Accounts', count: pendingConnections },
-    { id: 'library', label: 'Library' },
-    { id: 'alerts', label: 'Alerts and history' },
+    { id: 'calendar', label: t('socialPosts.tabs.calendar') },
+    ...(canWrite ? [{ id: 'compose' as Tab, label: t('socialPosts.tabs.compose') }] : []),
+    ...(waiting || canApprove ? [{ id: 'approvals' as Tab, label: t('socialPosts.tabs.approvals'), count: waiting }] : []),
+    { id: 'inbox', label: t('socialPosts.tabs.inbox') },
+    { id: 'insights', label: t('socialPosts.tabs.insights') },
+    { id: 'catalog', label: t('socialPosts.tabs.catalog') },
+    { id: 'creators', label: t('socialPosts.tabs.creators') },
+    { id: 'accounts', label: t('socialPosts.tabs.accounts'), count: pendingConnections },
+    { id: 'library', label: t('socialPosts.tabs.library') },
+    { id: 'alerts', label: t('socialPosts.tabs.alerts') },
   ]
 
   return (
@@ -128,7 +138,7 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
       {tab === 'library' && <Library />}
       {tab === 'alerts' && (
         <div className="space-y-4">
-          <ChannelAlerts channel="social" params={{ days: 'days before expiry', hours: 'hours' }} />
+          <ChannelAlerts channel="social" params={{ days: t('socialPosts.alerts.daysBeforeExpiry'), hours: t('socialPosts.alerts.hours') }} />
           <JobRuns channel="social" />
         </div>
       )}

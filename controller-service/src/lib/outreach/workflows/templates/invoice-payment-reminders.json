@@ -1,0 +1,344 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "invoice-payment-reminders",
+    "name": "Invoice payment reminders",
+    "description": "Remind a customer about an invoice three days before it is due, on the due date and two days after, on the best channel each time; if it is still open after the last reminder your team is alerted and gets a task. The pay link is in the email and the WhatsApp message; WhatsApp uses the approved invoice/due_reminder and invoice/overdue templates. Enter the due date as YYYY-MM-DD.",
+    "category": "Billing",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "invoice/due_reminder"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "invoice/overdue"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Invoice payment reminders",
+    "description": "Remind a customer about an invoice three days before it is due, on the due date and two days after, on the best channel each time; if it is still open after the last reminder your team is alerted and gets a task. The pay link is in the email and the WhatsApp message; WhatsApp uses the approved invoice/due_reminder and invoice/overdue templates. Enter the due date as YYYY-MM-DD.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "name",
+                "label": "Customer name",
+                "type": "text",
+                "required": true
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email"
+              },
+              {
+                "name": "invoice_number",
+                "label": "Invoice number",
+                "type": "text"
+              },
+              {
+                "name": "amount",
+                "label": "Amount",
+                "type": "number",
+                "required": true
+              },
+              {
+                "name": "due_date",
+                "label": "Due date",
+                "type": "date",
+                "required": true
+              },
+              {
+                "name": "pay_link",
+                "label": "Pay link",
+                "type": "url",
+                "required": true
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "before",
+          "type": "flow.wait_until",
+          "label": "Three days before",
+          "config": {
+            "mode": "date",
+            "date": "{{= $addTime($input.due_date, -3, 'days') }}"
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "remind1",
+          "type": "message.send",
+          "label": "Reminder: due soon",
+          "config": {
+            "order": "whatsapp,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "invoice/due_reminder",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "{{input.invoice_number}}",
+              "3": "Rs. {{input.amount}}",
+              "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
+              "5": "{{input.pay_link}}"
+            },
+            "subject": "Invoice {{input.invoice_number}} is due soon",
+            "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due on {{= $date($input.due_date, 'DD MMM YYYY') }}. Pay here: {{input.pay_link}}"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "due",
+          "type": "flow.wait_until",
+          "label": "On the due date",
+          "config": {
+            "mode": "date",
+            "date": "{{input.due_date}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "remind2",
+          "type": "message.send",
+          "label": "Reminder: due today",
+          "config": {
+            "order": "whatsapp,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "invoice/due_reminder",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "{{input.invoice_number}}",
+              "3": "Rs. {{input.amount}}",
+              "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
+              "5": "{{input.pay_link}}"
+            },
+            "subject": "Invoice {{input.invoice_number}} is due today",
+            "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due today. Pay here: {{input.pay_link}}"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "late",
+          "type": "flow.wait_until",
+          "label": "Two days after",
+          "config": {
+            "mode": "date",
+            "date": "{{= $addTime($input.due_date, 2, 'days') }}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "remind3",
+          "type": "message.send",
+          "label": "Reminder: overdue",
+          "config": {
+            "order": "whatsapp,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "invoice/overdue",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "{{input.invoice_number}}",
+              "3": "Rs. {{input.amount}}",
+              "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
+              "5": "{{input.pay_link}}"
+            },
+            "subject": "Invoice {{input.invoice_number}} is overdue",
+            "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} was due on {{= $date($input.due_date, 'DD MMM YYYY') }} and is still open. Pay here: {{input.pay_link}}"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "label": "Invoice overdue",
+          "config": {
+            "title": "Overdue invoice {{input.invoice_number}}: {{input.name}}",
+            "message": "Rs. {{input.amount}} was due on the due date and is still open after three reminders.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Collect the payment",
+          "config": {
+            "title": "Collect invoice {{input.invoice_number}} from {{input.name}}",
+            "details": "Rs. {{input.amount}}, overdue. Pay link: {{input.pay_link}}",
+            "assignee": "Billing",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 2240,
+            "y": 150
+          }
+        },
+        {
+          "id": "collected",
+          "type": "end",
+          "label": "Collected",
+          "config": {
+            "outcome": "collected"
+          },
+          "position": {
+            "x": 2520,
+            "y": 150
+          }
+        },
+        {
+          "id": "open",
+          "type": "end",
+          "label": "Still open",
+          "config": {
+            "outcome": "still_open"
+          },
+          "position": {
+            "x": 2520,
+            "y": 300
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>before",
+          "from": "start",
+          "fromPort": "out",
+          "to": "before"
+        },
+        {
+          "id": "before.out>remind1",
+          "from": "before",
+          "fromPort": "out",
+          "to": "remind1"
+        },
+        {
+          "id": "remind1.ok>due",
+          "from": "remind1",
+          "fromPort": "ok",
+          "to": "due"
+        },
+        {
+          "id": "remind1.error>due",
+          "from": "remind1",
+          "fromPort": "error",
+          "to": "due"
+        },
+        {
+          "id": "due.out>remind2",
+          "from": "due",
+          "fromPort": "out",
+          "to": "remind2"
+        },
+        {
+          "id": "remind2.ok>late",
+          "from": "remind2",
+          "fromPort": "ok",
+          "to": "late"
+        },
+        {
+          "id": "remind2.error>late",
+          "from": "remind2",
+          "fromPort": "error",
+          "to": "late"
+        },
+        {
+          "id": "late.out>remind3",
+          "from": "late",
+          "fromPort": "out",
+          "to": "remind3"
+        },
+        {
+          "id": "remind3.ok>alert",
+          "from": "remind3",
+          "fromPort": "ok",
+          "to": "alert"
+        },
+        {
+          "id": "remind3.error>alert",
+          "from": "remind3",
+          "fromPort": "error",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>task",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "task"
+        },
+        {
+          "id": "alert.error>task",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "task"
+        },
+        {
+          "id": "task.done>collected",
+          "from": "task",
+          "fromPort": "done",
+          "to": "collected"
+        },
+        {
+          "id": "task.timeout>open",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "open"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "invoice/due_reminder",
+      "invoice/overdue"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

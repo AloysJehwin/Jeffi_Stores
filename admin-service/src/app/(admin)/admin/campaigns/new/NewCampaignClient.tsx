@@ -8,6 +8,7 @@ import {
 } from '@/lib/templates/variables-shared'
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
@@ -70,6 +71,7 @@ const EMPTY = {
 }
 
 export default function NewCampaignClient() {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { showToast } = useToast()
@@ -141,12 +143,12 @@ export default function NewCampaignClient() {
           subject_template: data.subject_template,
           body_template: data.body_template,
         }))
-        showToast('Template generated', 'success')
+        showToast(t('campaigns.new.templateGenerated'), 'success')
       } else {
-        setAiError(data.error || 'Generation failed')
+        setAiError(data.error || t('campaigns.editor.generationFailed'))
       }
     } catch {
-      setAiError('Generation failed — please try again')
+      setAiError(t('campaigns.editor.generationRetry'))
     } finally {
       setAiGenerating(false)
     }
@@ -154,7 +156,7 @@ export default function NewCampaignClient() {
 
   async function create() {
     if (!form.name.trim() || !form.kind.trim()) {
-      showToast('Name and kind are required', 'error')
+      showToast(t('campaigns.new.nameKindRequired'), 'error')
       return
     }
     setCreating(true)
@@ -167,10 +169,10 @@ export default function NewCampaignClient() {
       })
       const data = await res.json()
       if (res.ok) {
-        showToast('Campaign created', 'success')
+        showToast(t('campaigns.new.created'), 'success')
         router.push(ap(`/admin/campaigns/${data.kind}`))
       } else {
-        showToast(data.error || 'Failed to create', 'error')
+        showToast(data.error || t('campaigns.new.createFailed'), 'error')
       }
     } finally {
       setCreating(false)
@@ -179,11 +181,14 @@ export default function NewCampaignClient() {
 
   const selectedCoupon = coupons.find(c => c.id === form.coupon_id)
   const couponOptions: import('@/components/admin/AdminSelect').SelectOption[] = [
-    { value: '', label: 'None — use discount % to auto-generate' },
-    ...coupons.map(c => ({
-      value: c.id,
-      label: `${c.code} — ${c.discount_type === 'percentage' ? `${c.discount_value}% off` : `₹${c.discount_value} off`}${c.description ? ` (${c.description})` : ''}`,
-    })),
+    { value: '', label: t('campaigns.editor.noCoupon') },
+    ...coupons.map(c => {
+      const off =
+        c.discount_type === 'percentage'
+          ? t('campaigns.percentOff', { percent: String(c.discount_value) })
+          : t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+      return { value: c.id, label: `${c.code} — ${off}${c.description ? ` (${c.description})` : ''}` }
+    }),
   ]
   const previewVars = selectedCoupon
     ? {
@@ -192,9 +197,9 @@ export default function NewCampaignClient() {
         discountPercent: selectedCoupon.discount_type === 'percentage' ? selectedCoupon.discount_value : 0,
       }
     : SAMPLE_VARS
-  const previewSubject = renderTemplate(form.subject_template || 'Subject preview will appear here', previewVars)
+  const previewSubject = renderTemplate(form.subject_template || t('campaigns.new.subjectPreview'), previewVars)
   const previewBody = renderTemplate(
-    form.body_template || '<p style="color:#888;font-family:sans-serif">Email body preview will appear here</p>',
+    form.body_template || `<p style="color:#888;font-family:sans-serif">${t('campaigns.new.bodyPreview')}</p>`,
     previewVars
   )
 
@@ -204,7 +209,7 @@ export default function NewCampaignClient() {
         <RequireAi scope="mailer:write">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
             <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
-              Generate template with AI
+              {t('campaigns.form.generateAi')}
             </p>
             <div className="flex gap-2">
               <input
@@ -212,7 +217,7 @@ export default function NewCampaignClient() {
                 value={aiPrompt}
                 onChange={e => setAiPrompt(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && generateWithAI()}
-                placeholder="Describe the campaign email you want…"
+                placeholder={t('campaigns.new.aiPlaceholder')}
                 className="min-w-0 flex-1 field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
               <button
@@ -221,12 +226,12 @@ export default function NewCampaignClient() {
                 disabled={aiGenerating || !aiPrompt.trim()}
                 className="px-4 h-control whitespace-nowrap bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 shrink-0"
               >
-                {aiGenerating ? 'Generating…' : 'Generate'}
+                {aiGenerating ? t('campaigns.editor.generating') : t('campaigns.editor.generate')}
               </button>
             </div>
             {aiError && <p className="text-xs text-red-600 dark:text-red-400">{aiError}</p>}
             <p className="text-[10px] text-foreground-muted">
-              AI will fill the name, kind, subject and body. You can edit anything afterwards.
+              {t('campaigns.new.aiHint')}
             </p>
           </div>
         </RequireAi>
@@ -237,36 +242,36 @@ export default function NewCampaignClient() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Campaign name
+                {t('campaigns.form.campaignName')}
               </label>
               <input
                 type="text"
                 value={form.name}
                 onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. Summer Sale"
+                placeholder={t('campaigns.new.namePlaceholder')}
                 className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Kind (slug)
+                {t('campaigns.form.kindSlug')}
               </label>
               <input
                 type="text"
                 value={form.kind}
                 onChange={e => setForm(f => ({ ...f, kind: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') }))}
-                placeholder="e.g. summer_sale"
+                placeholder={t('campaigns.new.slugPlaceholder')}
                 className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
               <p className="text-[10px] text-foreground-muted mt-1">
-                Unique identifier — lowercase letters, numbers, underscores
+                {t('campaigns.new.slugHint')}
               </p>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Description (optional)
+              {t('campaigns.form.descriptionOptional')}
             </label>
             <input
               type="text"
@@ -278,25 +283,25 @@ export default function NewCampaignClient() {
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Scenario (trigger)
+              {t('campaigns.form.scenarioTrigger')}
             </label>
             <AdminSelect
               value={form.scenario_kind}
               options={[
-                { value: '', label: 'None — manual / no automated trigger' },
+                { value: '', label: t('campaigns.editor.noScenario') },
                 ...scenarios.map(s => ({ value: s.kind, label: `${s.name} — ${s.description}` })),
               ]}
               onChange={v => setForm(f => ({ ...f, scenario_kind: v }))}
             />
             <p className="text-[10px] text-foreground-muted mt-1">
-              Picks which behavioral trigger feeds this campaign. Defaults from the scenario apply unless overridden.
+              {t('campaigns.form.scenarioHint')}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Delay (hours)
+                {t('campaigns.form.delayHours')}
               </label>
               <input
                 type="number"
@@ -306,11 +311,11 @@ export default function NewCampaignClient() {
                 onChange={e => setForm(f => ({ ...f, delay_hours: parseInt(e.target.value || '0', 10) }))}
                 className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
-              <p className="text-[10px] text-foreground-muted mt-1">Hours after trigger before sending</p>
+              <p className="text-[10px] text-foreground-muted mt-1">{t('campaigns.new.delayHint')}</p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Discount %
+                {t('campaigns.form.discountPercent')}
               </label>
               <input
                 type="number"
@@ -321,14 +326,14 @@ export default function NewCampaignClient() {
                 className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
               <p className="text-[10px] text-foreground-muted mt-1">
-                Auto-generates per-user coupon if no coupon assigned
+                {t('campaigns.new.discountHint')}
               </p>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Assign coupon
+              {t('campaigns.form.assignCoupon')}
             </label>
             <AdminSelect
               value={form.coupon_id || ''}
@@ -337,14 +342,14 @@ export default function NewCampaignClient() {
             />
             {selectedCoupon && (
               <p className="text-[10px] text-accent-500 mt-1">
-                This coupon will be injected as {'{couponCode}'} in the template for all recipients.
+                {t('campaigns.form.couponInjected', { token: '{couponCode}' })}
               </p>
             )}
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Subject line
+              {t('campaigns.form.subjectLine')}
             </label>
             <AIEnrichButton
               fieldLabel="Subject line"
@@ -367,7 +372,7 @@ export default function NewCampaignClient() {
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Email body
+              {t('campaigns.form.emailBody')}
             </label>
             <div className="relative">
               <EmailComposer
@@ -391,7 +396,7 @@ export default function NewCampaignClient() {
               />
             </div>
             <p className="text-[10px] text-foreground-muted mt-1">
-              Variables: <code className="px-1 bg-surface-secondary rounded">{'{firstName}'}</code>{' '}
+              {t('campaigns.new.variables')} <code className="px-1 bg-surface-secondary rounded">{'{firstName}'}</code>{' '}
               <code className="px-1 bg-surface-secondary rounded">{'{orderNumber}'}</code>{' '}
               <code className="px-1 bg-surface-secondary rounded">{'{couponCode}'}</code>{' '}
               <code className="px-1 bg-surface-secondary rounded">{'{discountPercent}'}</code>{' '}
@@ -403,10 +408,10 @@ export default function NewCampaignClient() {
         </div>
 
         <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
-          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Preview</h3>
+          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.preview')}</h3>
           <div className="border border-border-default rounded-lg overflow-hidden">
             <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
-              <span className="text-foreground-muted">Subject:</span>{' '}
+              <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
               <span className="font-semibold text-foreground">{previewSubject}</span>
             </div>
             <div className="overflow-x-auto p-4 bg-white text-zinc-900" dangerouslySetInnerHTML={{ __html: previewBody }} />
@@ -421,9 +426,9 @@ export default function NewCampaignClient() {
             onClick={create}
             disabled={!form.name.trim() || !form.kind.trim()}
             pending={creating}
-            pendingLabel="Creating…"
+            pendingLabel={t('campaigns.new.creating')}
           >
-            Save as Draft
+            {t('campaigns.form.saveDraft')}
           </FormButton>
         </RequireWrite>
       </FormFooter>

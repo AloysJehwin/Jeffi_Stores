@@ -10,6 +10,7 @@ import {
 } from './meta-graph'
 import { expiryFrom, reportMetaAuthError, tokenState } from './meta-token'
 import { deleteTenantSender, getTenantSender, listTenantSenders, saveTenantSender, updateSenderMeta } from './tenant-senders'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Settings > WhatsApp: connect a store's own number to the Meta Cloud API through Embedded Signup, show its state,
 // disconnect. The platform's Meta app (env) is the Tech Provider; the store's business token lives encrypted on its
@@ -258,7 +259,7 @@ export async function disconnectWhatsApp(tenantId: string): Promise<void> {
 /** Asks messaging-service to submit (or refresh) the inbox template set on the store's own WABA. */
 export async function resyncTemplates(_tenantId: string, slug?: string): Promise<number> {
   const tenant = await messagingTenant()
-  const res = await fetch(`${MESSAGING_URL}/wa/meta/templates/sync`, {
+  const res = await resilientFetch('messaging:sync', `${MESSAGING_URL}/wa/meta/templates/sync`, {
     method: 'POST',
     headers: { authorization: `Bearer ${serviceToken(tenant.tenantId, tenant.slug)}`, 'content-type': 'application/json' },
     body: JSON.stringify(slug ? { slug } : {}),

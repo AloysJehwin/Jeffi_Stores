@@ -5,6 +5,7 @@ import {
   MapPin, MessageCircle, Package, PackageCheck, Percent, Phone, Receipt, Rocket, RotateCcw, ShieldCheck, Star,
   Tag, ThumbsUp, TrendingDown, Truck, Users, Wallet, Warehouse, Wrench, Zap, type LucideIcon,
 } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { accent } from '../../theme'
 import type { SectionProps } from '../../types/home'
 
@@ -17,16 +18,17 @@ const ICONS: Record<string, LucideIcon> = {
   Tag, ThumbsUp, TrendingDown, Truck, Users, Wallet, Warehouse, Wrench, Zap,
 }
 
-const DEFAULT_TILES = [
-  { icon: 'Truck', label: 'Free delivery above {amount}' },
-  { icon: 'Receipt', label: 'GST invoice on every order' },
-  { icon: 'Boxes', label: '10,000+ products in stock' },
-  { icon: 'CreditCard', label: 'Cash on delivery available' },
-]
-
 export default function TrustStrip({ section, data }: SectionProps) {
+  const tr = useTranslations('mobile.home.trust')
   const amount = `₹${Number(data.freeShippingThreshold).toLocaleString('en-IN')}`
-  const tiles = (section.items && section.items.length > 0 ? section.items : DEFAULT_TILES).map(item => ({
+  const defaults = [
+    { icon: 'Truck', label: tr('freeDelivery', { amount }) },
+    { icon: 'Receipt', label: tr('gstInvoice') },
+    { icon: 'Boxes', label: tr('inStock') },
+    { icon: 'CreditCard', label: tr('cod') },
+  ]
+  // Store-written tiles may carry {amount} themselves.
+  const tiles = (section.items && section.items.length > 0 ? section.items : defaults).map(item => ({
     icon: item.icon,
     label: (item.label ?? '').replace(/\{amount\}/g, amount),
   }))

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { driveActor, reqMeta } from '@/lib/drive/http'
 import { saveToGoogle, MAX_ITEMS } from '@/lib/google-workspace/transfer'
 import { isGoogleId } from '@/lib/google-workspace/types'
@@ -17,7 +18,10 @@ export async function POST(request: NextRequest) {
   const fileIds = strings(body?.fileIds)
   const folderIds = strings(body?.folderIds)
   const total = fileIds.length + folderIds.length
-  if (!total || total > MAX_ITEMS || !isGoogleId(body?.googleFolderId)) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  if (!total || total > MAX_ITEMS || !isGoogleId(body?.googleFolderId)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
+  }
   try {
     const out = await saveToGoogle(actor, { fileIds, folderIds, googleFolderId: body.googleFolderId }, reqMeta(request))
     await auditWorkspace(request, actor.adminId, 'export', `Saved ${out.files} file(s) to Google Drive`, { files: out.files, folders: out.folders })

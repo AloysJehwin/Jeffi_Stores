@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import TemplateEditor, { toEditorTemplate, type EditorTemplate } from './TemplateEditor'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -33,6 +35,7 @@ export default function LinkedTemplateEditor({
   /** Called with the slug of the store's own copy of a standard template, so the host can link it. */
   onCopied?: (slug: string) => void
 }) {
+  const t = useTranslations('admin.customers')
   const { showToast } = useToast()
   const canWrite = useCanWrite('templates:write')
   const [value, setValue] = useState<EditorTemplate | null>(null)
@@ -55,10 +58,10 @@ export default function LinkedTemplateEditor({
           setMissing(true)
           return
         }
-        const t = toEditorTemplate(a)
+        const loaded = toEditorTemplate(a)
         setStandard(!!a.standard)
-        setValue(t)
-        onMirror?.(t)
+        setValue(loaded)
+        onMirror?.(loaded)
       })
       .catch(() => live && setMissing(true))
     fetch('/api/admin/campaigns?limit=500')
@@ -85,14 +88,14 @@ export default function LinkedTemplateEditor({
       const r = await fetch(`${API}/${value.id}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...value, publish: true }),
+        body: JSON.stringify({ ...value, languages: undefined, publish: true }),
       })
       if (!r.ok) {
         const err = await r.json().catch(() => ({}))
         showToast(
           err?.error === 'standard_template'
-            ? err.message || 'Standard templates are managed by the platform. Make your own copy to change it.'
-            : `Template not saved: ${err?.message || err?.error || r.status}`,
+            ? err.message || t('templates.linked.standardManaged')
+            : t('templates.linked.notSaved', { reason: String(err?.message || err?.error || r.status) }),
           'error'
         )
         return null
@@ -100,7 +103,7 @@ export default function LinkedTemplateEditor({
       const saved = toEditorTemplate(await r.json())
       setValue(saved)
       onMirror?.(saved)
-      showToast('Template saved to the library.', 'success')
+      showToast(t('templates.linked.saved'), 'success')
       return saved
     } finally {
       setSaving(false)
@@ -119,7 +122,9 @@ export default function LinkedTemplateEditor({
           ...value,
           id: undefined,
           slug: copySlug,
-          name: `${value.name || slug} (copy)`,
+          // Saved as the copy's name, so not translated.
+          name: `${value.name || slug} (copy)`, // i18n-ignore
+          languages: undefined,
           approval_status: null,
           aws_approval_status: null,
           needs_resubmission: false,
@@ -129,10 +134,10 @@ export default function LinkedTemplateEditor({
       })
       if (!r.ok) {
         const err = await r.json().catch(() => ({}))
-        showToast(`Copy not made: ${err?.message || err?.error || r.status}`, 'error')
+        showToast(t('templates.linked.copyFailed', { reason: String(err?.message || err?.error || r.status) }), 'error')
         return
       }
-      showToast(`Your own copy is ${copySlug}.`, 'success')
+      showToast(t('templates.linked.copied', { slug: copySlug }), 'success')
       onCopied?.(copySlug)
     } finally {
       setCopying(false)
@@ -140,12 +145,12 @@ export default function LinkedTemplateEditor({
   }
 
   if (missing)
-    return <p className="text-xs text-red-600">This template no longer exists in the library — pick another one.</p>
+    return <p className="text-xs text-red-600">{t('templates.linked.missing')}</p>
   if (!value) return <div className="h-40 rounded-lg bg-surface-secondary animate-pulse" />
   if (!canWrite)
     return (
       <p className="text-xs text-foreground-muted">
-        You have read-only access to templates; the library version is used as-is.
+        {t('templates.linked.readOnly')}
       </p>
     )
 
@@ -162,14 +167,14 @@ export default function LinkedTemplateEditor({
         onSave={async () => null}
         banner={
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-xs text-foreground-secondary">
-            <span>Standard template · managed by the platform. It updates automatically.</span>
+            <span>{t('templates.linked.standardNote')}</span>
             <button
               type="button"
               onClick={makeCopy}
               disabled={copying}
               className="h-control rounded-lg border border-border-default px-3 whitespace-nowrap font-medium text-foreground hover:bg-surface-secondary disabled:opacity-60"
             >
-              {copying ? 'Copying…' : 'Make my own copy'}
+              {copying ? t('templates.linked.copying') : t('templates.linked.makeCopy')}
             </button>
           </div>
         }
@@ -180,8 +185,9 @@ export default function LinkedTemplateEditor({
     <div className="space-y-2">
       {usedBy.length > 0 && (
         <p className="text-[11px] text-amber-700 dark:text-amber-400">
-          Also used by {usedBy.slice(0, 3).join(', ')}
-          {usedBy.length > 3 ? ` and ${usedBy.length - 3} more` : ''} — saving changes them too.
+          {usedBy.length > 3
+            ? t('templates.linked.usedByMore', { names: usedBy.slice(0, 3).join(', '), n: formatNumber(usedBy.length - 3) })
+            : t('templates.linked.usedBy', { names: usedBy.join(', ') })}
         </p>
       )}
       <TemplateEditor
@@ -190,9 +196,9 @@ export default function LinkedTemplateEditor({
         variableNames={variableNames}
         value={value}
         apiBase={API}
-        onChange={t => {
-          setValue(t)
-          onMirror?.(t)
+        onChange={next => {
+          setValue(next)
+          onMirror?.(next)
         }}
         onSave={save}
         saving={saving}

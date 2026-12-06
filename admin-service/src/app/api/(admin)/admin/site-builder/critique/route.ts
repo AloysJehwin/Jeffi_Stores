@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PAGE_KEYS, SITE_AUDIENCES, SITE_SURFACES, normalizeDoc, normalizeTheme, type PageDoc } from '@jeffi/site-blocks'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -25,11 +26,17 @@ const Body = z.object({
 // page (and theme) with everything fixable fixed. Nothing is saved; the editor applies the result as an undoable edit.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Send the page to check' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.sendPageToCheck') }, { status: 400 })
+  }
   const noApp = await noAppDenial(parsed.data.ref.surface)
   if (noApp) return noApp
   const ref = parsed.data.ref as never

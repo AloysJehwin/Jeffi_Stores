@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Card, DetailHeader, Dialog, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, TextArea, badgeCls, fieldInputCls, useActionToast } from '@/components/admin/kit'
-import { RFQ_STATUS, fmtDay } from '../../_status'
+import { rfqStatus, fmtDay } from '../../_status'
 import { round2 } from '@/lib/catalog/gst'
 import { fmtQty } from '@/lib/shared/number-display'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
@@ -75,24 +77,15 @@ interface RFQ {
   invoice_payment_status: string | null
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending Review',
-  reviewed: 'Reviewed',
-  negotiating: 'Negotiating',
-  offer_accepted: 'Offer Accepted',
-  converted: 'Converted to Quotation',
-  rejected: 'Rejected',
-}
-
 function fmt2(n: number) {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatNumber(Number(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function fmtTime(iso: string) {
+function fmtTime(iso: string, locale: string) {
   return (
-    new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) +
+    formatDate(iso, locale, { hour: '2-digit', minute: '2-digit', hour12: true }) +
     ', ' +
-    new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+    formatDate(iso, locale, { day: 'numeric', month: 'short' })
   )
 }
 
@@ -131,7 +124,10 @@ function applyDiscount(price: number, pct: number): number {
   return price * (1 - pct / 100)
 }
 
+// i18n-keys: admin.customers.business.rfqs.detail.status.*
 export default function RFQDetailClient({ id }: { id: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const toast = useActionToast()
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => (type === 'error' ? toast.error(msg) : toast.success(msg))
   const canWrite = useCanWrite('business_rfqs:write')
@@ -166,7 +162,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
         signal,
         body: JSON.stringify(body),
       })
-      await assertDraftResponse(res, 'Could not save the reply draft')
+      await assertDraftResponse(res, t('business.rfqs.detail.draftSaveFailed'))
       setHasReplyDraft(true)
     },
     enabled: () => draftLoadedRef.current && canWrite,
@@ -241,9 +237,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
     if (res.ok) {
       setRfq(r => (r ? { ...r, status, admin_note: adminNote } : r))
       setShowRejectForm(false)
-      showToast(status === 'reviewed' ? 'Marked as reviewed' : 'RFQ rejected')
+      showToast(status === 'reviewed' ? t('business.rfqs.detail.markedReviewed') : t('business.rfqs.detail.rfqRejected'))
     } else {
-      showToast('Action failed', 'error')
+      showToast(t('business.rfqs.detail.actionFailed'), 'error')
     }
     setActionLoading(false)
   }
@@ -258,9 +254,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
     const data = await res.json()
     if (res.ok) {
       setRfq(r => (r ? { ...r, status: 'converted', converted_quotation_id: data.quotationId } : r))
-      showToast(`Quotation ${data.quoteNumber} created`)
+      showToast(t('business.rfqs.detail.quotationCreated', { number: data.quoteNumber }))
     } else {
-      showToast(data.error || 'Failed to convert', 'error')
+      showToast(data.error || t('business.rfqs.detail.convertFailed'), 'error')
     }
     setConverting(false)
   }
@@ -300,9 +296,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
       setCounterInputs({})
       setShowCounterForm(false)
       setRfq(r => (r && r.status !== 'negotiating' ? { ...r, status: 'negotiating' } : r))
-      showToast('Reply sent')
+      showToast(t('business.rfqs.detail.replySent'))
     } else {
-      showToast(data.error || 'Failed to send reply', 'error')
+      showToast(data.error || t('business.rfqs.detail.replyFailed'), 'error')
     }
     setSendingReply(false)
   }
@@ -367,14 +363,14 @@ export default function RFQDetailClient({ id }: { id: string }) {
   if (!rfq)
     return (
       <div className="p-4 sm:p-6">
-        <EmptyState title="RFQ not found." />
+        <EmptyState title={t('business.rfqs.detail.notFound')} />
       </div>
     )
 
   const spinner = <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
   const counterPrices = (
     <div className="space-y-2 rounded-xl border border-border-default bg-surface-secondary/40 p-3">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Counter Price per Item (incl. GST)</p>
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('business.rfqs.detail.counterPerItem')}</p>
       {items.map(item => (
         <div key={item.id} className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-xs text-foreground-secondary" title={item.description}>{item.description}</span>
@@ -417,17 +413,17 @@ export default function RFQDetailClient({ id }: { id: string }) {
       <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d={showCounterForm ? 'M19 9l-7 7-7-7' : 'M9 5l7 7-7 7'} />
       </svg>
-      {showCounterForm ? 'Hide counter prices' : label}
+      {showCounterForm ? t('business.rfqs.detail.hideCounter') : label}
     </button>
   )
   const sendButton = (label: string) => (
     <div className="space-y-2">
       {(hasReplyDraft || replyDraft.status !== 'idle') && (
         <div className="flex items-center justify-between gap-2 text-xs text-foreground-muted">
-          {replyDraft.status !== 'idle' ? <AutosaveStatusPill status={replyDraft.status} /> : <span>Draft reply saved</span>}
+          {replyDraft.status !== 'idle' ? <AutosaveStatusPill status={replyDraft.status} /> : <span>{t('business.rfqs.detail.draftSaved')}</span>}
           {hasReplyDraft && (
             <button type="button" onClick={discardReplyDraft} className="font-medium hover:text-foreground hover:underline">
-              Discard draft
+              {t('business.rfqs.detail.discardDraft')}
             </button>
           )}
         </div>
@@ -444,39 +440,39 @@ export default function RFQDetailClient({ id }: { id: string }) {
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Convert to Quotation?"
+        title={t('business.rfqs.detail.convertTitle')}
         size="sm"
         footer={
           <>
             <button onClick={() => setConfirmOpen(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-              Cancel
+              {t('business.cancel')}
             </button>
             <button onClick={doConvert} disabled={converting} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
               {converting && spinner}
-              Convert
+              {t('business.rfqs.detail.convert')}
             </button>
           </>
         }
       >
-        <p className="text-sm text-foreground-secondary">A draft quotation will be created with the prices from this RFQ. You can edit the rates in the quotation before sending.</p>
+        <p className="text-sm text-foreground-secondary">{t('business.rfqs.detail.convertBody')}</p>
       </Dialog>
       <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap('/admin/business/rfqs'), label: 'Business RFQs' }}
+          back={{ href: ap('/admin/business/rfqs'), label: t('business.rfqs.title') }}
           title={<span className="font-mono">{rfq.rfq_number}</span>}
-          status={<StatusBadge status={rfq.status} map={RFQ_STATUS} label={STATUS_LABEL[rfq.status]} />}
+          status={<StatusBadge status={rfq.status} map={rfqStatus(t)} label={t.has(`business.rfqs.detail.status.${rfq.status}`) ? t(`business.rfqs.detail.status.${rfq.status}`) : undefined} />}
           subtitle={rfq.company_name || rfq.email}
-          identifiers={[{ label: 'Submitted', value: fmtDay(rfq.created_at) }]}
+          identifiers={[{ label: t('business.col.submitted'), value: fmtDay(rfq.created_at, locale) }]}
           actions={
             <>
               {rfq.status === 'pending' && (
                 <RequireWrite scope="business_rfqs:write">
                   <button onClick={() => setShowRejectForm(s => !s)} className="control-md border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400">
-                    Reject
+                    {t('business.rfqs.detail.reject')}
                   </button>
                   <button onClick={() => handleStatusChange('reviewed')} disabled={actionLoading} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
-                    Mark Reviewed
+                    {t('business.rfqs.detail.markReviewed')}
                   </button>
                 </RequireWrite>
               )}
@@ -484,7 +480,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 <RequireWrite scope="business_rfqs:write">
                   <button onClick={() => setConfirmOpen(true)} disabled={converting} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
                     {converting && spinner}
-                    {rfq.status === 'offer_accepted' ? 'Convert to Quotation ✓' : 'Convert to Quotation'}
+                    {rfq.status === 'offer_accepted' ? t('business.rfqs.detail.convertToQuotationReady') : t('business.rfqs.detail.convertToQuotation')}
                   </button>
                 </RequireWrite>
               )}
@@ -492,12 +488,12 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 <>
                   {rfq.order_id && (
                     <Link href={ap(`/admin/invoices/${rfq.order_id}/view`)} className="control-md whitespace-nowrap border border-border-default bg-surface-elevated font-medium text-foreground hover:bg-surface-secondary">
-                      View Invoice {rfq.invoice_number ? `(${rfq.invoice_number})` : ''}
-                      {rfq.order_status === 'draft' && <span className={badgeCls('amber')}>Draft</span>}
+                      {rfq.invoice_number ? t('business.rfqs.detail.viewInvoiceNo', { number: rfq.invoice_number }) : t('business.rfqs.detail.viewInvoice')}
+                      {rfq.order_status === 'draft' && <span className={badgeCls('amber')}>{t('business.rfqs.detail.draft')}</span>}
                     </Link>
                   )}
                   <Link href={ap(`/admin/quotations/${rfq.converted_quotation_id}/view`)} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                    View Quotation {rfq.quote_number ? `(${rfq.quote_number})` : ''}
+                    {rfq.quote_number ? t('business.rfqs.detail.viewQuotationNo', { number: rfq.quote_number }) : t('business.rfqs.detail.viewQuotation')}
                   </Link>
                 </>
               )}
@@ -507,10 +503,10 @@ export default function RFQDetailClient({ id }: { id: string }) {
       }
       kpis={
         <KpiGrid>
-          <Kpi label="Items" value={String(items.length)} />
-          <Kpi label="Customer price total" value={totalCatalog > 0 ? `₹${fmt2(totalCatalog)}` : '-'} />
-          <Kpi label="Requested value" value={totalRequested > 0 ? `₹${fmt2(totalRequested)}` : '-'} highlight={totalRequested > 0} />
-          <Kpi label="GST number" value={rfq.gst_number || '-'} />
+          <Kpi label={t('business.col.items')} value={String(items.length)} />
+          <Kpi label={t('business.rfqs.detail.customerPriceTotal')} value={totalCatalog > 0 ? `₹${fmt2(totalCatalog)}` : '-'} />
+          <Kpi label={t('business.rfqs.detail.requestedValue')} value={totalRequested > 0 ? `₹${fmt2(totalRequested)}` : '-'} highlight={totalRequested > 0} />
+          <Kpi label={t('business.gstNumber')} value={rfq.gst_number || '-'} />
         </KpiGrid>
       }
       notices={
@@ -518,7 +514,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           {showRejectForm && (
             <RequireWrite scope="business_rfqs:write">
               <div className="space-y-3 rounded-xl border border-red-500/40 bg-red-500/5 p-4">
-                <p className="text-sm font-semibold text-red-600 dark:text-red-400">Reject this RFQ</p>
+                <p className="text-sm font-semibold text-red-600 dark:text-red-400">{t('business.rfqs.detail.rejectTitle')}</p>
                 <AIEnrichButton
                   fieldLabel="Reason for rejecting the RFQ"
                   value={adminNote}
@@ -527,14 +523,14 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   multiline
                   context={`Shown to the business customer ${rfq.company_name || ''} explaining why their request for quotation was declined. Polite, brief, factual.`}
                 >
-                  <TextArea value={adminNote} onChange={e => setAdminNote(e.target.value)} placeholder="Reason for rejection (shown to business customer)…" rows={3} className="resize-none pr-8" />
+                  <TextArea value={adminNote} onChange={e => setAdminNote(e.target.value)} placeholder={t('business.rfqs.detail.rejectPlaceholder')} rows={3} className="resize-none pr-8" />
                 </AIEnrichButton>
                 <div className="flex gap-2">
                   <button onClick={() => handleStatusChange('rejected')} disabled={actionLoading} className="control-md bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
-                    Confirm Reject
+                    {t('business.confirmReject')}
                   </button>
                   <button onClick={() => setShowRejectForm(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-                    Cancel
+                    {t('business.cancel')}
                   </button>
                 </div>
               </div>
@@ -549,14 +545,14 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-green-700 dark:text-green-400">Customer accepted the offer</p>
-                  <p className="text-xs text-foreground-muted">Ready to convert — create the quotation now.</p>
+                  <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('business.rfqs.detail.accepted')}</p>
+                  <p className="text-xs text-foreground-muted">{t('business.rfqs.detail.readyToConvert')}</p>
                 </div>
               </div>
               <RequireWrite scope="business_rfqs:write">
                 <button onClick={() => setConfirmOpen(true)} disabled={converting} className="control-md shrink-0 bg-green-600 font-semibold text-white hover:bg-green-700 disabled:opacity-60">
                   {converting && spinner}
-                  Convert to Quotation
+                  {t('business.rfqs.detail.convertToQuotation')}
                 </button>
               </RequireWrite>
             </div>
@@ -567,32 +563,24 @@ export default function RFQDetailClient({ id }: { id: string }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
-              Requested items <span className="ml-1 font-normal normal-case text-foreground-muted">({items.length})</span>
+              {t('business.rfqs.detail.requestedItems')} <span className="ml-1 font-normal normal-case text-foreground-muted">({items.length})</span>
             </h2>
             {totalRequested > 0 && totalSellingForDiscountedItems > 0 && (
               <div className="flex items-center gap-3 text-xs text-foreground-muted">
                 <span>
-                  Customer:{' '}
-                  <span className="font-semibold text-green-600 dark:text-green-400">
-                    {Math.round(
-                      ((totalSellingForDiscountedItems - totalRequested) / totalSellingForDiscountedItems) * 100
-                    )}
-                    % off
-                  </span>
+                  {t.rich('business.rfqs.detail.customerOff', {
+                    b: c => <span className="font-semibold text-green-600 dark:text-green-400">{c}</span>,
+                    pct: Math.round(((totalSellingForDiscountedItems - totalRequested) / totalSellingForDiscountedItems) * 100),
+                  })}
                 </span>
                 {totalBusinessPriceForRequestedItems > 0 &&
                   totalBusinessPriceForRequestedItems !== totalSellingForDiscountedItems &&
                   totalBusinessPriceForRequestedItems > totalRequested && (
                     <span>
-                      Business:{' '}
-                      <span className="font-semibold text-blue-700 dark:text-blue-400">
-                        {Math.round(
-                          ((totalBusinessPriceForRequestedItems - totalRequested) /
-                            totalBusinessPriceForRequestedItems) *
-                            100
-                        )}
-                        % off
-                      </span>
+                      {t.rich('business.rfqs.detail.businessOff', {
+                        b: c => <span className="font-semibold text-blue-700 dark:text-blue-400">{c}</span>,
+                        pct: Math.round(((totalBusinessPriceForRequestedItems - totalRequested) / totalBusinessPriceForRequestedItems) * 100),
+                      })}
                     </span>
                   )}
               </div>
@@ -600,7 +588,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           </div>
 
           {items.length === 0 ? (
-            <EmptyState title="No items found." />
+            <EmptyState title={t('business.rfqs.detail.noItems')} />
           ) : (
             <div className="space-y-3">
               {items.map((item, i) => {
@@ -645,33 +633,35 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       <div className="flex flex-wrap items-center gap-x-0 border-b border-border-default/60 text-[11px]">
                         {defaultDiscountPct != null && (
                           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-surface-secondary border-l border-border-default/40 first:border-l-0">
-                            <span className="text-foreground-muted">Default:</span>
+                            <span className="text-foreground-muted">{t('business.rfqs.detail.defaultLabel')}</span>
                             <span className="font-semibold text-foreground-secondary">
-                              {defaultDiscountPct}% off MRP
+                              {t('business.rfqs.detail.offMrp', { pct: defaultDiscountPct })}
                             </span>
                           </div>
                         )}
                         {businessDiscountPct > 0 && (
                           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-blue-500/10 border-l border-border-default/40 first:border-l-0">
-                            <span className="text-foreground-muted">Business:</span>
+                            <span className="text-foreground-muted">{t('business.rfqs.detail.businessLabel')}</span>
                             <span className="font-semibold text-blue-700 dark:text-blue-400">
-                              {businessDiscountPct}% off customer price
+                              {t('business.rfqs.detail.offCustomerPrice', { pct: businessDiscountPct })}
                             </span>
                           </div>
                         )}
                         {requestedDiscountPct != null && requestedDiscountPct > 0 && (
                           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-green-500/10 border-l border-border-default/40 first:border-l-0">
-                            <span className="text-foreground-muted">Requested:</span>
+                            <span className="text-foreground-muted">{t('business.rfqs.detail.requestedLabel')}</span>
                             <span className="font-semibold text-green-700 dark:text-green-400">
-                              {requestedDiscountPct}% off {businessPrice != null ? 'business price' : 'customer price'}
+                              {businessPrice != null
+                                ? t('business.rfqs.detail.offBusinessPrice', { pct: requestedDiscountPct })
+                                : t('business.rfqs.detail.offCustomerPrice', { pct: requestedDiscountPct })}
                             </span>
                           </div>
                         )}
                         {requestedDiscountPct != null && requestedDiscountPct <= 0 && requestedInclGst != null && (
                           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-amber-500/10 border-l border-border-default/40 first:border-l-0">
-                            <span className="text-foreground-muted">Requested:</span>
+                            <span className="text-foreground-muted">{t('business.rfqs.detail.requestedLabel')}</span>
                             <span className="font-semibold text-amber-700 dark:text-amber-400">
-                              At/above {businessPrice != null ? 'business' : 'customer'} price
+                              {businessPrice != null ? t('business.rfqs.detail.atOrAboveBusiness') : t('business.rfqs.detail.atOrAboveCustomer')}
                             </span>
                           </div>
                         )}
@@ -687,8 +677,8 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             const effPct = Math.round(((mrpPrice - effectivePrice) / mrpPrice) * 100)
                             return (
                               <div className="w-full md:w-auto md:ml-auto flex items-center gap-1.5 px-4 py-1.5 bg-accent-500/10 border-l border-border-default/40 first:border-l-0">
-                                <span className="text-foreground-muted">Effective:</span>
-                                <span className="font-semibold text-accent-500">{effPct}% off MRP</span>
+                                <span className="text-foreground-muted">{t('business.rfqs.detail.effectiveLabel')}</span>
+                                <span className="font-semibold text-accent-500">{t('business.rfqs.detail.offMrp', { pct: effPct })}</span>
                               </div>
                             )
                           }
@@ -748,15 +738,15 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1.5">
                               {sku && (
                                 <span className="text-[11px] font-mono text-foreground-muted bg-surface px-1.5 py-0.5 rounded border border-border-default inline-flex items-center gap-1">
-                                  SKU: {sku}
+                                  {t('business.rfqs.detail.sku', { sku })}
                                   <CopySku sku={sku} />
                                 </span>
                               )}
                               <span className="text-xs text-foreground-secondary">
-                                Qty:{' '}
-                                <span className="font-semibold text-foreground">
-                                  {fmtQty(item.quantity)} {item.unit}
-                                </span>
+                                {t.rich('business.rfqs.detail.qty', {
+                                  b: c => <span className="font-semibold text-foreground">{c}</span>,
+                                  qty: `${fmtQty(item.quantity)} ${item.unit}`,
+                                })}
                               </span>
                             </div>
 
@@ -773,7 +763,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {/* MRP — only show if higher than selling price (guards bad data) */}
                             {mrpPrice != null && (sellingPrice == null || mrpPrice >= sellingPrice) && (
                               <div>
-                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">MRP</p>
+                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('business.rfqs.detail.mrp')}</p>
                                 <p className="text-sm text-foreground-muted line-through decoration-foreground-muted/50">
                                   ₹{fmt2(mrpPrice)}
                                 </p>
@@ -783,11 +773,11 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {sellingPrice != null && (
                               <div>
                                 <p className="text-[10px] text-foreground-muted uppercase tracking-wide">
-                                  Customer Price
+                                  {t('business.rfqs.detail.customerPrice')}
                                 </p>
                                 <p className="text-sm font-medium text-foreground">
                                   ₹{fmt2(sellingPrice)}
-                                  <span className="text-foreground-muted text-[10px] ml-0.5">/unit</span>
+                                  <span className="text-foreground-muted text-[10px] ml-0.5">{t('business.rfqs.detail.perUnit')}</span>
                                 </p>
                               </div>
                             )}
@@ -795,27 +785,30 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {businessPrice != null && (
                               <div>
                                 <p className="text-[10px] text-foreground-muted uppercase tracking-wide">
-                                  Business Price <span className="normal-case">({businessDiscountPct}% off)</span>
+                                  {t.rich('business.rfqs.detail.businessPrice', {
+                                    note: c => <span className="normal-case">{c}</span>,
+                                    pct: businessDiscountPct,
+                                  })}
                                 </p>
                                 <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
                                   ₹{fmt2(businessPrice)}
-                                  <span className="text-foreground-muted text-[10px] ml-0.5">/unit</span>
+                                  <span className="text-foreground-muted text-[10px] ml-0.5">{t('business.rfqs.detail.perUnit')}</span>
                                 </p>
                               </div>
                             )}
                             {/* Requested price */}
                             {requestedInclGst != null ? (
                               <div>
-                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">Requested</p>
+                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('business.rfqs.detail.requested')}</p>
                                 <p className="text-sm font-bold text-accent-500">
                                   ₹{fmt2(requestedInclGst)}
-                                  <span className="text-foreground-muted font-normal text-[10px] ml-0.5">/unit</span>
+                                  <span className="text-foreground-muted font-normal text-[10px] ml-0.5">{t('business.rfqs.detail.perUnit')}</span>
                                 </p>
                               </div>
                             ) : (
                               <div>
-                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">Requested</p>
-                                <p className="text-xs text-foreground-muted">No target price</p>
+                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('business.rfqs.detail.requested')}</p>
+                                <p className="text-xs text-foreground-muted">{t('business.rfqs.detail.noTarget')}</p>
                               </div>
                             )}
                           </div>
@@ -826,14 +819,18 @@ export default function RFQDetailClient({ id }: { id: string }) {
                           <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border-default flex-wrap">
                             {itemSellingTotal != null && (
                               <div className="text-xs text-foreground-muted">
-                                Customer price total:&nbsp;
-                                <span className="text-foreground font-medium">₹{fmt2(itemSellingTotal)}</span>
+                                {t.rich('business.rfqs.detail.lineCustomerTotal', {
+                                  b: c => <span className="text-foreground font-medium">{c}</span>,
+                                  amount: fmt2(itemSellingTotal),
+                                })}
                               </div>
                             )}
                             {itemRequestedTotal != null && (
                               <div className="text-xs text-foreground-muted">
-                                Requested total:&nbsp;
-                                <span className="font-semibold text-accent-500">₹{fmt2(itemRequestedTotal)}</span>
+                                {t.rich('business.rfqs.detail.lineRequestedTotal', {
+                                  b: c => <span className="font-semibold text-accent-500">{c}</span>,
+                                  amount: fmt2(itemRequestedTotal),
+                                })}
                               </div>
                             )}
                             {(() => {
@@ -853,7 +850,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                               if (savesBase != null && effectiveTotal != null && savesBase > effectiveTotal) {
                                 return (
                                   <div className="ml-auto text-xs text-green-600 dark:text-green-400 font-medium">
-                                    Saves ₹{fmt2(savesBase - effectiveTotal)}
+                                    {t('business.rfqs.detail.saves', { amount: fmt2(savesBase - effectiveTotal) })}
                                   </div>
                                 )
                               }
@@ -874,7 +871,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
             <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 tabular-nums">
               {totalMrp > 0 && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">Total MRP</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalMrp')}</p>
                   <p className="font-medium text-foreground-secondary line-through decoration-foreground-muted/50">
                     ₹{fmt2(totalMrp)}
                   </p>
@@ -882,19 +879,19 @@ export default function RFQDetailClient({ id }: { id: string }) {
               )}
               {totalSelling > 0 && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">Total Customer Price</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalCustomer')}</p>
                   <p className="font-semibold text-foreground">₹{fmt2(totalSelling)}</p>
                 </div>
               )}
               {totalBusinessPrice > 0 && totalBusinessPrice !== totalSelling && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">Total Business Price</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalBusiness')}</p>
                   <p className="font-semibold text-blue-700 dark:text-blue-400">₹{fmt2(totalBusinessPrice)}</p>
                 </div>
               )}
               {totalRequested > 0 && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">Total Requested</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalRequested')}</p>
                   <p className="font-bold text-accent-500">₹{fmt2(totalRequested)}</p>
                 </div>
               )}
@@ -903,7 +900,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   {totalSellingForDiscountedItems > totalBusinessPriceForRequestedItems &&
                     totalBusinessPriceForRequestedItems > 0 && (
                       <div className="text-right">
-                        <p className="text-xs text-foreground-muted mb-0.5">Discount off Customer Price</p>
+                        <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.offCustomerTotal')}</p>
                         <p className="font-bold text-green-600 dark:text-green-400">
                           ₹{fmt2(totalSellingForDiscountedItems - totalBusinessPriceForRequestedItems)}
                           <span className="text-xs font-normal text-foreground-muted ml-1">
@@ -920,7 +917,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                     )}
                   {totalSellingForDiscountedItems > totalRequested && totalBusinessPriceForRequestedItems === 0 && (
                     <div className="text-right">
-                      <p className="text-xs text-foreground-muted mb-0.5">Discount off Customer Price</p>
+                      <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.offCustomerTotal')}</p>
                       <p className="font-bold text-green-600 dark:text-green-400">
                         ₹{fmt2(totalSellingForDiscountedItems - totalRequested)}
                         <span className="text-xs font-normal text-foreground-muted ml-1">
@@ -937,7 +934,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                     totalBusinessPriceForRequestedItems !== totalSellingForDiscountedItems &&
                     totalBusinessPriceForRequestedItems > totalRequested && (
                       <div className="text-right">
-                        <p className="text-xs text-foreground-muted mb-0.5">Discount off Business Price</p>
+                        <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.offBusinessTotal')}</p>
                         <p className="font-bold text-blue-700 dark:text-blue-400">
                           ₹{fmt2(totalBusinessPriceForRequestedItems - totalRequested)}
                           <span className="text-xs font-normal text-foreground-muted ml-1">
@@ -960,29 +957,29 @@ export default function RFQDetailClient({ id }: { id: string }) {
       }
       aside={
         <>
-          <Card title="From">
+          <Card title={t('business.rfqs.detail.from')}>
             <Fields cols={1}>
-              <Field label="Company" value={rfq.company_name} />
-              <Field label="Contact" value={`${rfq.first_name} ${rfq.last_name || ''}`.trim()} />
-              <Field label="Email" value={rfq.email} />
-              <Field label="Phone" value={rfq.phone ? `+91 ${rfq.phone}` : null} />
-              <Field label="GST" value={rfq.gst_number} mono copy={rfq.gst_number || undefined} />
+              <Field label={t('business.col.company')} value={rfq.company_name} />
+              <Field label={t('business.col.contact')} value={`${rfq.first_name} ${rfq.last_name || ''}`.trim()} />
+              <Field label={t('business.col.email')} value={rfq.email} />
+              <Field label={t('business.col.phone')} value={rfq.phone ? `+91 ${rfq.phone}` : null} />
+              <Field label={t('business.col.gst')} value={rfq.gst_number} mono copy={rfq.gst_number || undefined} />
             </Fields>
             <div className="mt-4 border-t border-border-default pt-4">
               <Link href={ap(`/admin/business/customers/${rfq.user_id}/view`)} className="text-xs font-medium text-accent-500 hover:text-accent-600">
-                View customer profile
+                {t('business.rfqs.detail.viewProfile')}
               </Link>
             </div>
           </Card>
 
           {rfq.notes && (
-            <Card title="Customer note">
+            <Card title={t('business.rfqs.detail.customerNote')}>
               <p className="whitespace-pre-line text-sm text-foreground">{rfq.notes}</p>
             </Card>
           )}
 
           {rfq.admin_note && (
-            <Card title="Admin note">
+            <Card title={t('business.rfqs.detail.adminNote')}>
               <p className="whitespace-pre-line text-sm text-foreground">{rfq.admin_note}</p>
             </Card>
           )}
@@ -990,29 +987,32 @@ export default function RFQDetailClient({ id }: { id: string }) {
           {rfq.status === 'converted' && rfq.converted_quotation_id && (
             <div className="space-y-3 rounded-xl border border-green-500/40 bg-green-500/5 p-4">
               <div>
-                <p className="mb-1 text-sm font-medium text-green-700 dark:text-green-400">Converted to quotation</p>
+                <p className="mb-1 text-sm font-medium text-green-700 dark:text-green-400">{t('business.rfqs.detail.converted')}</p>
                 <Link href={ap(`/admin/quotations/${rfq.converted_quotation_id}/view`)} className="text-sm font-semibold text-accent-500 hover:underline">
-                  Open Quotation {rfq.quote_number ? `(${rfq.quote_number})` : ''}
+                  {rfq.quote_number ? t('business.rfqs.detail.openQuotationNo', { number: rfq.quote_number }) : t('business.rfqs.detail.openQuotation')}
                 </Link>
               </div>
               {rfq.order_id && (
                 <div className="border-t border-green-500/30 pt-3">
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">Invoice raised</p>
-                    {rfq.order_status === 'draft' && <span className={badgeCls('amber')}>Draft</span>}
+                    <p className="text-sm font-medium text-green-700 dark:text-green-400">{t('business.rfqs.detail.invoiceRaised')}</p>
+                    {rfq.order_status === 'draft' && <span className={badgeCls('amber')}>{t('business.rfqs.detail.draft')}</span>}
                     {rfq.invoice_payment_status && rfq.order_status !== 'draft' && (
                       <span className={badgeCls(rfq.invoice_payment_status === 'paid' ? 'green' : 'amber')}>
-                        {rfq.invoice_payment_status === 'paid' ? 'Paid' : rfq.invoice_payment_status === 'partial' ? 'Partially paid' : 'Unpaid'}
+                        {rfq.invoice_payment_status === 'paid' ? t('business.rfqs.detail.paid') : rfq.invoice_payment_status === 'partial' ? t('business.rfqs.detail.partiallyPaid') : t('business.rfqs.detail.unpaid')}
                       </span>
                     )}
                   </div>
                   {rfq.invoice_total && (
                     <p className="mb-1.5 text-xs text-foreground-muted">
-                      Total: <span className="font-semibold text-foreground">₹{Number(rfq.invoice_total).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                      {t.rich('business.rfqs.detail.total', {
+                        b: c => <span className="font-semibold text-foreground">{c}</span>,
+                        amount: formatNumber(Number(rfq.invoice_total), { maximumFractionDigits: 0 }),
+                      })}
                     </p>
                   )}
                   <Link href={ap(`/admin/invoices/${rfq.order_id}/view`)} className="text-sm font-semibold text-accent-500 hover:underline">
-                    Open Invoice {rfq.invoice_number ? `(${rfq.invoice_number})` : ''}
+                    {rfq.invoice_number ? t('business.rfqs.detail.openInvoiceNo', { number: rfq.invoice_number }) : t('business.rfqs.detail.openInvoice')}
                   </Link>
                 </div>
               )}
@@ -1021,13 +1021,13 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {/* Negotiation thread */}
           {!['converted', 'rejected', 'offer_accepted'].includes(rfq.status) || messages.length > 0 ? (
-            <Card title="Negotiation thread" hint={messages.length > 0 ? `${messages.length} message${messages.length !== 1 ? 's' : ''}` : undefined} flush>
+            <Card title={t('business.rfqs.detail.thread')} hint={messages.length > 0 ? t('business.rfqs.detail.messageCount', { count: messages.length, n: formatNumber(messages.length) }) : undefined} flush>
 
               {/* Message thread */}
               <div ref={threadRef} className="max-h-80 space-y-3 overflow-y-auto border-t border-border-default p-4">
                 {messages.length === 0 ? (
                   <p className="text-xs text-foreground-muted text-center py-4">
-                    No messages yet. Start the negotiation below.
+                    {t('business.rfqs.detail.noMessages')}
                   </p>
                 ) : (
                   messages.map(msg => {
@@ -1039,7 +1039,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                           <div
                             className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${isAdmin ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}
                           >
-                            {isAdmin ? 'A' : 'C'}
+                            {isAdmin ? 'A' : 'C' /* i18n-ignore */}
                           </div>
                           {/* Bubble */}
                           <div
@@ -1052,7 +1052,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                         {msg.counter_items && msg.counter_items.length > 0 && (
                           <div className="mr-8 w-full max-w-[85%] space-y-1 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3">
                             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">
-                              Counter Prices
+                              {t('business.rfqs.detail.counterPrices')}
                             </p>
                             {msg.counter_items.map(ci => {
                               const item = items.find(it => it.id === ci.rfq_item_id)
@@ -1062,14 +1062,14 @@ export default function RFQDetailClient({ id }: { id: string }) {
                                     {item?.description || ci.rfq_item_id}
                                   </span>
                                   <span className="shrink-0 font-semibold tabular-nums text-blue-700 dark:text-blue-400">
-                                    ₹{fmt2(Number(ci.offered_price))}/unit
+                                    {t('business.rfqs.detail.unitPrice', { price: fmt2(Number(ci.offered_price)) })}
                                   </span>
                                 </div>
                               )
                             })}
                           </div>
                         )}
-                        <span className="text-[10px] text-foreground-muted px-8">{fmtTime(msg.created_at)}</span>
+                        <span className="text-[10px] text-foreground-muted px-8">{fmtTime(msg.created_at, locale)}</span>
                       </div>
                     )
                   })
@@ -1082,28 +1082,29 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   {['pending', 'reviewed'].includes(rfq.status) ? (
                     /* Quick-send chips for early stages: structured actions only */
                     <div className="space-y-4 border-t border-border-default p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">Quick Replies</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('business.rfqs.detail.quickReplies')}</p>
+                      {/* Preset replies are sent to the customer, so they stay English. */}
                       {presetChips([
-                        "We've received your request and are reviewing it.",
-                        'Could you please provide more details about your requirements?',
-                        "We're preparing a counter offer for you shortly.",
-                        "We can accommodate this request. We'll send pricing soon.",
-                        "Thank you for your inquiry. We'll get back to you by end of day.",
+                        "We've received your request and are reviewing it.", // i18n-ignore
+                        'Could you please provide more details about your requirements?', // i18n-ignore
+                        "We're preparing a counter offer for you shortly.", // i18n-ignore
+                        "We can accommodate this request. We'll send pricing soon.", // i18n-ignore
+                        "Thank you for your inquiry. We'll get back to you by end of day.", // i18n-ignore
                       ])}
-                      {counterToggle('Make an offer — attach counter prices')}
+                      {counterToggle(t('business.rfqs.detail.makeOffer'))}
                       {showCounterForm && counterPrices}
-                      {sendButton('Send')}
+                      {sendButton(t('business.rfqs.detail.send'))}
                     </div>
                   ) : (
                     /* Full composer for negotiating state */
                     <div className="space-y-3 border-t border-border-default p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">Quick Replies</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('business.rfqs.detail.quickReplies')}</p>
                       {presetChips([
-                        "Thanks for the counter. We're reviewing it and will respond shortly.",
-                        "We've adjusted our pricing — please review the latest counter offer.",
-                        "That's the best price we can offer for this quantity.",
-                        'Could you increase the quantity? It will help us offer a better price.',
-                        'We can match this price. Shall we proceed to a final quotation?',
+                        "Thanks for the counter. We're reviewing it and will respond shortly.", // i18n-ignore
+                        "We've adjusted our pricing — please review the latest counter offer.", // i18n-ignore
+                        "That's the best price we can offer for this quantity.", // i18n-ignore
+                        'Could you increase the quantity? It will help us offer a better price.', // i18n-ignore
+                        'We can match this price. Shall we proceed to a final quotation?', // i18n-ignore
                       ])}
                       <AIEnrichButton
                         fieldLabel="Negotiation reply"
@@ -1123,14 +1124,14 @@ export default function RFQDetailClient({ id }: { id: string }) {
                               handleSendReply()
                             }
                           }}
-                          placeholder="Type a reply… (Enter to send, Shift+Enter for new line)"
+                          placeholder={t('business.rfqs.detail.replyPlaceholder')}
                           rows={3}
                           className="resize-none pr-8"
                         />
                       </AIEnrichButton>
-                      {counterToggle('Attach counter prices (optional)')}
+                      {counterToggle(t('business.rfqs.detail.attachCounter'))}
                       {showCounterForm && counterPrices}
-                      {sendButton('Send Reply')}
+                      {sendButton(t('business.rfqs.detail.sendReply'))}
                     </div>
                   )}
                 </RequireWrite>

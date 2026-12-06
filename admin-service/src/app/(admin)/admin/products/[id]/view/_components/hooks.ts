@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { useActionToast } from '@/components/admin/kit'
@@ -45,6 +46,7 @@ export function useShelfStock(id: string, enabled: boolean) {
 /** Optimistic active/inactive switches for variant and sub-variant rows. */
 export function useStatusToggles() {
   const { showToast } = useToast()
+  const t = useTranslations('admin.commerce')
   const [overrides, setOverrides] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -60,7 +62,7 @@ export function useStatusToggles() {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || 'Failed to update status')
+        throw new Error(data.error || t('products.errors.updateStatus'))
       }
     } catch (err: any) {
       setOverrides(prev => ({ ...prev, [rowId]: !next }))
@@ -77,11 +79,12 @@ export function useStatusToggles() {
 // (the publish redirected here, so the error couldn't be shown on the form).
 export function useBootstrapStockNotice(id: string) {
   const toast = useActionToast()
+  const t = useTranslations('admin.commerce')
   useEffect(() => {
     try {
       const msg = sessionStorage.getItem('bootstrap_stock_error')
       if (msg) {
-        toast.warning(`Product published, but existing stock was not assigned: ${msg} You can re-open the product edit form and assign the stock again.`)
+        toast.warning(t('products.view.stockNotAssigned', { error: msg }))
         sessionStorage.removeItem('bootstrap_stock_error')
       }
     } catch {

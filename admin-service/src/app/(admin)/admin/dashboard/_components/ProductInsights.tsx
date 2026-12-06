@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
@@ -15,6 +16,7 @@ function convTone(v: number | null): 'muted' | 'green' | 'amber' | 'red' {
 }
 
 export default function ProductInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
+  const t = useTranslations('admin.core')
   const { catalog: c, attention: a, engagement: e, money, topViewed, marginByProduct } = data.insights
   const canInventory = useHasScope('inventory:read')
   const canFinancial = useHasScope('financial:read')
@@ -23,15 +25,15 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-      <Section title="Catalog Health" action={<SectionLink href={ap('/admin/products', host)} label="Products" />}>
+      <Section title={t('dashboard.product.catalog')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.products')} />}>
         <div className="grid grid-cols-2 gap-2">
-          <CompactStat label="Active products" value={numStr(c.activeProducts)} href={ap('/admin/products', host)} />
-          <CompactStat label="Sold in range" value={numStr(c.productsSold)} sub={`${soldShare}% of catalog`} />
-          <CompactStat label="New products" value={numStr(c.newProducts)} sub="published in range" />
+          <CompactStat label={t('dashboard.product.active')} value={numStr(c.activeProducts)} href={ap('/admin/products', host)} />
+          <CompactStat label={t('dashboard.product.soldInRange')} value={numStr(c.productsSold)} sub={t('dashboard.product.ofCatalog', { percent: soldShare })} />
+          <CompactStat label={t('dashboard.product.newProducts')} value={numStr(c.newProducts)} sub={t('dashboard.product.published')} />
           <CompactStat
-            label="Drafts"
+            label={t('dashboard.product.drafts')}
             value={numStr(c.draftProducts)}
-            sub="not yet published"
+            sub={t('dashboard.product.notPublished')}
             tone={c.draftProducts ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={ap('/admin/products', host)}
           />
@@ -39,34 +41,34 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
         {canInventory && (
           <div className="mt-3 pt-3 border-t border-border-default space-y-0.5">
             <MiniStat
-              label="Slow movers (no sales, in stock)"
+              label={t('dashboard.product.slowMovers')}
               value={numStr(c.slowMovers)}
-              sub={c.slowMovers ? `${rsCompact(c.slowMoverValue)} tied up` : undefined}
+              sub={c.slowMovers ? t('dashboard.product.tiedUp', { amount: rsCompact(c.slowMoverValue) }) : undefined}
               tone={c.slowMovers ? 'text-amber-600 dark:text-amber-400' : undefined}
               href={ap('/admin/inventory', host)}
             />
             <MiniStat
-              label="Restock within 7 days"
+              label={t('dashboard.product.restock')}
               value={numStr(a.restockSoon)}
-              sub="at current sell rate"
+              sub={t('dashboard.product.atSellRate')}
               tone={a.restockSoon ? 'text-red-500' : undefined}
               href={ap('/admin/inventory', host)}
             />
             <MiniStat
-              label="Selling but out of stock"
+              label={t('dashboard.product.sellingOut')}
               value={numStr(a.sellingButOut)}
               tone={a.sellingButOut ? 'text-red-500' : undefined}
               href={ap('/admin/inventory', host)}
             />
             <MiniStat
-              label="Expiring in 30 days"
+              label={t('dashboard.product.expiring')}
               value={numStr(a.expiringBatches)}
-              sub={a.expiringBatches ? `${numStr(Math.round(c.expiringQty))} units across batches` : undefined}
+              sub={a.expiringBatches ? t('dashboard.product.unitsAcross', { count: numStr(Math.round(c.expiringQty)) }) : undefined}
               tone={a.expiringBatches ? 'text-amber-600 dark:text-amber-400' : undefined}
               href={ap('/admin/inventory', host)}
             />
             <MiniStat
-              label="Expired batches on hand"
+              label={t('dashboard.product.expired')}
               value={numStr(a.expiredBatches)}
               tone={a.expiredBatches ? 'text-red-500' : undefined}
               href={ap('/admin/inventory', host)}
@@ -75,9 +77,9 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
         )}
       </Section>
 
-      <Section title="Most Viewed vs Bought" action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? 'Traffic' : undefined} />}>
+      <Section title={t('dashboard.product.viewedVsBought')} action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? t('dashboard.links.traffic') : undefined} />}>
         {topViewed.length === 0 ? (
-          <p className="text-xs text-foreground-muted py-4 text-center">No product views recorded in this range.</p>
+          <p className="text-xs text-foreground-muted py-4 text-center">{t('dashboard.product.noViews')}</p>
         ) : (
           <div className="divide-y divide-border-default">
             {topViewed.map(p => (
@@ -91,56 +93,56 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
                     {p.name}
                   </p>
                   <p className="text-[11px] text-foreground-muted tabular-nums">
-                    {numStr(p.views)} views, {numStr(Math.round(p.units))} sold, {rs(p.revenue)}
+                    {t('dashboard.product.viewStats', { views: numStr(p.views), sold: numStr(Math.round(p.units)), revenue: rs(p.revenue) })}
                   </p>
                 </div>
-                <Badge tone={convTone(p.conversion)}>{p.conversion == null ? 'n/a' : `${p.conversion}% conv`}</Badge>
+                <Badge tone={convTone(p.conversion)}>{p.conversion == null ? t('dashboard.product.na') : t('dashboard.product.conv', { percent: p.conversion })}</Badge>
               </Link>
             ))}
           </div>
         )}
       </Section>
 
-      <Section title={canFinancial ? 'Margin by Top Product' : 'Top Sellers by Revenue'} action={<SectionLink href={ap('/admin/products', host)} label="Products" />}>
+      <Section title={canFinancial ? t('dashboard.product.margin') : t('dashboard.product.topSellers')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.products')} />}>
         <RankedBars
           barClass="bg-emerald-500"
           items={marginByProduct.map(m => ({
             name: m.name,
             value: m.revenue,
-            sub: canFinancial && m.marginPct != null ? `${rs(m.revenue)}, ${m.marginPct}% margin` : rs(m.revenue),
+            sub: canFinancial && m.marginPct != null ? t('dashboard.product.marginSub', { amount: rs(m.revenue), percent: m.marginPct }) : rs(m.revenue),
           }))}
         />
         {canFinancial && marginByProduct.length > 0 && (
           <p className="text-[11px] text-foreground-muted mt-3">
             {money.costCoveragePct == null || money.costCoveragePct >= 100
-              ? 'Margins use the cost price on each variant or product.'
-              : `Cost price is set on ${money.costCoveragePct}% of units sold. Add cost prices to complete the picture.`}
+              ? t('dashboard.product.marginNote')
+              : t('dashboard.product.costCoverage', { percent: money.costCoveragePct })}
           </p>
         )}
       </Section>
 
-      <Section title="Demand Signals">
+      <Section title={t('dashboard.product.demand')}>
         <div className="space-y-0.5">
-          <MiniStat label="Wishlist adds" value={numStr(e.wishlistAdds)} sub="in range" />
+          <MiniStat label={t('dashboard.product.wishlist')} value={numStr(e.wishlistAdds)} sub={t('dashboard.product.inRange')} />
           <MiniStat
-            label="Back-in-stock waitlist"
+            label={t('dashboard.product.waitlist')}
             value={numStr(a.backInStockWaitlist)}
-            sub="customers waiting"
+            sub={t('dashboard.product.waiting')}
             tone={a.backInStockWaitlist ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={canInventory ? ap('/admin/inventory', host) : undefined}
           />
-          <MiniStat label="Site searches" value={numStr(e.searches)} sub="in range" />
+          <MiniStat label={t('dashboard.product.searches')} value={numStr(e.searches)} sub={t('dashboard.product.inRange')} />
           <MiniStat
-            label="Searches with no results"
+            label={t('dashboard.product.noResults')}
             value={numStr(e.zeroResultSearches)}
-            sub={e.searches ? `${pctStr((e.zeroResultSearches / e.searches) * 100, 0)} of searches` : undefined}
+            sub={e.searches ? t('dashboard.product.ofSearches', { percent: pctStr((e.zeroResultSearches / e.searches) * 100, 0) }) : undefined}
             tone={e.zeroResultSearches ? 'text-red-500' : undefined}
           />
         </div>
         {e.topZeroSearches.length > 0 && (
           <div className="mt-3 pt-3 border-t border-border-default">
             <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-1.5">
-              Customers looked for
+              {t('dashboard.product.lookedFor')}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {e.topZeroSearches.map(z => (

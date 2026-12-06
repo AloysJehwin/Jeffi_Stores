@@ -5,6 +5,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { createCustomerSubscription } from '@/lib/subscriptions/create'
 import { createAutopaySubscription } from '@/lib/subscriptions/autopay'
 import { SubscriptionError } from '@/lib/subscriptions/types'
+import { translateError } from '@storefront/lib/payment-messages'
 
 const CreateSchema = z.object({
   productId: zUuid,
@@ -26,6 +27,10 @@ function originOf(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
+  return translateError(await handlePost(request))
+}
+
+async function handlePost(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

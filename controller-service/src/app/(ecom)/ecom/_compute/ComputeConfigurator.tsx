@@ -1,16 +1,17 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Store } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
-import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
+import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
 import { monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
 import { LIMITS, PRESET_RANK, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
 import { activeServices, cloneSpec, type Catalog, type ComputeSpec, type PodSize, type PresetKey, type ServiceName } from '@/lib/compute/spec'
 import { ConfiguratorLoading } from './ConfiguratorLoading'
-import { dbSize, plainQuoteLine } from './labels'
+import { dbSize, plainQuoteLine, presetLabel } from './labels'
 import { EmptyState } from '../dashboard/_components/EmptyState'
 
 export interface ComputePlan {
@@ -40,14 +41,7 @@ export interface ComputeChoice {
 
 type DbMode = 'node' | 'dedicated'
 
-const SERVICE_LABEL: Record<ServiceName, string> = {
-  storefront: 'Storefront',
-  admin: 'Admin panel',
-  business: 'Business portal',
-  messaging: 'Messaging',
-  documents: 'Invoices & documents',
-}
-const SIZE_LABEL: Record<PodSize, string> = { S: 'Small', M: 'Medium', L: 'Large' }
+const SIZE_KEY: Record<PodSize, string> = { S: 'small', M: 'medium', L: 'large' }
 const SIZE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-1 sm:grid-cols-2', 3: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3', 4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4' }
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
@@ -130,11 +124,21 @@ export function ComputeConfigurator({
   /** Caller controls planSlug (onboard switches the plan here instead of a separate step). */
   onPlanChange?: (slug: string) => void
 }) {
+  const t = useTranslations('controller.ecom')
+  // i18n-keys: controller.ecom.compute.service.*
+  const serviceLabel = (k: ServiceName) => t(`compute.service.${k}`)
+  // i18n-keys: controller.ecom.compute.podSize.*
+  const sizeLabel = (z: PodSize) => t(`compute.podSize.${SIZE_KEY[z]}`)
+  // i18n-keys: controller.ecom.compute.preset.*
+  const presetBlurb = (k: PresetKey) => t(`compute.preset.${k}.blurb`)
+  const perMonth = (n: number) => t('compute.perMonth', { price: inr(n) })
+  const small = (chunks: ReactNode) => <span className="text-xs font-normal text-foreground-muted">{chunks}</span>
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [plans, setPlans] = useState<ComputePlan[]>([])
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [custom, setCustom] = useState(false)
-  const [capacityError, setCapacityError] = useState<string | null>(null)
+  // true: the check itself failed with no message from the server.
+  const [capacityError, setCapacityError] = useState<string | true | null>(null)
   const [visitorIdx, setVisitorIdx] = useState(2) // 5k default
   // A server change made so a choice fits, with the spec before it.
   const [notice, setNotice] = useState<{ text: string; undo: ComputeSpec } | null>(null)
@@ -149,7 +153,7 @@ export function ComputeConfigurator({
         setCatalog(d.catalog)
         setPlans(d.plans)
       })
-      .catch(() => setLoadError('Could not load server prices. Refresh to try again.'))
+      .catch(() => setLoadFailed(true))
   }, [])
 
   const plan = plans.find(p => p.slug === planSlug) ?? null
@@ -179,8 +183,8 @@ export function ComputeConfigurator({
 
   // The size card a server type belongs to (by its memory), for the selected card and the database class.
   const sizeOfNode = (type: string | null): PresetKey | null => {
-    const t = nodeTier(type, catalog)
-    return t > 0 ? DEDICATED_PRESETS[Math.min(t, DEDICATED_PRESETS.length) - 1] : null
+    const tier = nodeTier(type, catalog)
+    return tier > 0 ? DEDICATED_PRESETS[Math.min(tier, DEDICATED_PRESETS.length) - 1] : null
   }
   const defaultFor = (p: ComputePlan, mode: DbMode): ComputeSpec => {
     if (p.minPreset === 'basic') return shapeOf('basic', mode, false, current)
@@ -214,25 +218,25 @@ export function ComputeConfigurator({
   // Server capacity (the vCPU quota) is only known to the server.
   useEffect(() => {
     if (!spec || !validation?.ok) return setCapacityError(null)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch('/api/ecom/compute/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planSlug, spec }) })
         .then(async r => {
           const d = await r.json().catch(() => null)
-          if (!r.ok) return setCapacityError(d?.error || 'Could not check this size with the server. Try again.')
+          if (!r.ok) return setCapacityError(d?.error || true)
           setCapacityError(d?.capacityError ?? (d?.validation?.ok === false ? (d.validation.errors?.[0] ?? null) : null))
         })
         .catch(() => setCapacityError(null))
     }, 600)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [spec, validation?.ok, planSlug])
 
-  if (loadError) return <p className="text-sm text-red-600">{loadError}</p>
+  if (loadFailed) return <p className="text-sm text-red-600">{t('compute.pricesFailed')}</p>
   if (!catalog) return <ConfiguratorLoading />
   // Prices loaded but no store plan to size (an API workspace's "services" plan): say so rather than load forever.
   if (!plan) {
     return (
-      <EmptyState bare icon={Store} title="No store yet" action={{ href: '/dashboard/add-store', label: 'Add a store' }}>
-        Plans and servers are for stores. Add one to choose its size.
+      <EmptyState bare icon={Store} title={t('compute.noStore.title')} action={{ href: '/dashboard/add-store', label: t('compute.noStore.action') }}>
+        {t('compute.noStore.text')}
       </EmptyState>
     )
   }
@@ -261,7 +265,7 @@ export function ComputeConfigurator({
   const needs = (s: ComputeSpec): string | undefined => {
     if (fitsNow(s)) return undefined
     const to = fittingServers(s, catalog, planSlug)
-    return to ? `needs ${servers(to.count > s.node.count ? to.count : 1, to.type)}` : 'too big for any server'
+    return to ? t('compute.needs', { servers: servers(to.count > s.node.count ? to.count : 1, to.type) }) : t('compute.tooBigAny')
   }
   // Apply a choice; one that doesn't fit moves to the smallest server type (or more servers) it fits on.
   const choose = (next: ComputeSpec, what: string) => {
@@ -274,8 +278,12 @@ export function ComputeConfigurator({
         next.node.count = to.count
         const after = totalOf(next)
         const diff = before != null && after != null ? Math.round(after - before) : null
-        const price = diff == null || diff === 0 ? '' : ` (${diff > 0 ? '+' : '−'}${inr(Math.abs(diff))}/mo)`
-        note = { text: `${what} needs more room, so your server moved to ${servers(to.count, to.type)}${price}.`, undo: spec }
+        const moved = { what, servers: servers(to.count, to.type) }
+        const text =
+          diff == null || diff === 0
+            ? t('compute.notice.moved', moved)
+            : t('compute.notice.movedPriced', { ...moved, price: `${diff > 0 ? '+' : '−'}${perMonth(Math.abs(diff))}` })
+        note = { text, undo: spec }
       }
     }
     setNotice(note)
@@ -321,7 +329,7 @@ export function ComputeConfigurator({
         mode === 'dedicated'
           ? { mode: 'dedicated', class: PRESET_DB_CLASS[sizeOfNode(s.node.type) ?? 'small'] ?? 'db.t4g.micro', storageGb, multiAz: ha }
           : { mode: 'node', class: null, storageGb, multiAz: false }
-    }, mode === 'node' ? 'The database on your server' : undefined)
+    }, mode === 'node' ? t('compute.notice.what.nodeDb') : undefined)
   }
   const setHa = (on: boolean) => {
     if (!custom) return set(shapeOf(sizeKey, dbMode, on, current))
@@ -338,26 +346,26 @@ export function ComputeConfigurator({
     return s
   }
   const typeOptions: ComputeOption<string>[] = !customising ? [] : ec2.map(p => {
-    const t = p.code.slice(4)
-    const s = variant(x => void (x.node.type = t))
+    const type = p.code.slice(4)
+    const s = variant(x => void (x.node.type = type))
     const fits = fitsNow(s)
     const total = totalOf(s)
     return {
-      value: t,
-      label: t,
-      hint: [`${p.vcpu} vCPU · ${gb(p.memoryMib)} GB`, total != null ? `${inr(total)}/mo` : null, fits ? null : 'too small'].filter(Boolean).join(' · '),
-      disabled: !fits && t !== spec.node.type,
+      value: type,
+      label: type,
+      hint: [`${p.vcpu} vCPU · ${gb(p.memoryMib)} GB`, total != null ? perMonth(total) : null, fits ? null : t('compute.tooSmall')].filter(Boolean).join(' · '),
+      disabled: !fits && type !== spec.node.type,
     }
   })
   const countOptions: ComputeOption<number>[] = !customising ? [] : range(1, LIMITS.maxNodes).map(n => {
     const s = variant(x => void (x.node.count = n))
     const total = totalOf(s)
-    return { value: n, label: String(n), hint: [total != null ? `${inr(total)}/mo` : null, needs(s)].filter(Boolean).join(' · ') || undefined }
+    return { value: n, label: String(n), hint: [total != null ? perMonth(total) : null, needs(s)].filter(Boolean).join(' · ') || undefined }
   })
   const classOptions: ComputeOption<string>[] = !customising ? [] : rds.map(p => {
     const c = p.code.slice(4)
     const total = totalOf(variant(x => void (x.db.class = c)))
-    return { value: c, label: c, hint: [`${p.vcpu} vCPU · ${gb(p.memoryMib)} GB`, total != null ? `${inr(total)}/mo` : null].filter(Boolean).join(' · ') }
+    return { value: c, label: c, hint: [`${p.vcpu} vCPU · ${gb(p.memoryMib)} GB`, total != null ? perMonth(total) : null].filter(Boolean).join(' · ') }
   })
 
   return (
@@ -365,7 +373,7 @@ export function ComputeConfigurator({
       {/* ── Plan cards ── */}
       {choosable.length > 0 && (
         <ChoiceCards<string>
-          ariaLabel="Plan"
+          ariaLabel={t('compute.row.plan')}
           columns="grid-cols-2 xl:grid-cols-4"
           cardClassName="bg-surface-elevated p-4"
           value={planSlug}
@@ -376,8 +384,8 @@ export function ComputeConfigurator({
             content: (
               <>
                 <div className="pr-6 font-semibold text-foreground">{p.name}</div>
-                <div className="mt-1 text-lg font-bold text-foreground">from {inr(planFloorPrice(p))}<span className="text-xs font-normal text-foreground-muted">/mo</span></div>
-                <div className="mt-1 text-xs text-foreground-secondary">Incl. GST · servers &amp; plan in one subscription</div>
+                <div className="mt-1 text-lg font-bold text-foreground">{t.rich('compute.card.from', { price: inr(planFloorPrice(p)), small })}</div>
+                <div className="mt-1 text-xs text-foreground-secondary">{t('compute.card.included')}</div>
               </>
             ),
           }))}
@@ -387,43 +395,43 @@ export function ComputeConfigurator({
       {/* ── Basic: fixed server, database on it or on RDS ── */}
       {isBasic ? (
         <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
-          <div className="font-semibold text-foreground">{PRESETS.basic.label}</div>
+          <div className="font-semibold text-foreground">{presetLabel(t, 'basic')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">
-            {dbMode === 'dedicated' ? 'Your own server, with the database on a separate managed server.' : 'Your own server, with the database on it, backed up every night.'}
+            {dbMode === 'dedicated' ? t('compute.basic.dedicated') : t('compute.basic.node')}
           </p>
-          {basicTotal != null && <p className="mt-2 text-sm text-foreground">{inr(basicTotal)}/mo incl. GST</p>}
+          {basicTotal != null && <p className="mt-2 text-sm text-foreground">{t('compute.basic.total', { price: inr(basicTotal) })}</p>}
           <div className="mt-3">
-            <div className="mb-1 text-sm font-medium text-foreground">Database</div>
+            <div className="mb-1 text-sm font-medium text-foreground">{t('compute.database')}</div>
             <Segmented<DbMode>
-              ariaLabel="Database"
+              ariaLabel={t('compute.database')}
               size="sm"
               wrap="fill"
               value={dbMode}
               onChange={m => set(shapeOf('basic', m, false, current))}
               options={[
-                { value: 'node', label: 'On your server (included)' },
-                { value: 'dedicated', label: basicRdsExtra != null ? `Separate database +${inr(basicRdsExtra)}/mo` : 'Separate database' },
+                { value: 'node', label: t('compute.db.onServerIncluded') },
+                { value: 'dedicated', label: basicRdsExtra != null ? t('compute.db.separatePrice', { price: inr(basicRdsExtra) }) : t('compute.db.separate') },
               ]}
             />
             <p className="mt-1 text-xs text-foreground-muted">
               {dbMode === 'dedicated'
-                ? `A managed database server (${(dbSize(spec.db.class ?? PRESET_DB_CLASS.basic) ?? spec.db.class ?? '').toLowerCase()}, ${spec.db.storageGb} GB), separate from your store's server.`
-                : 'The database runs on your own server and is backed up every night.'}
+                ? t('compute.db.managedSized', { size: (dbSize(t, spec.db.class ?? PRESET_DB_CLASS.basic) ?? spec.db.class ?? '').toLowerCase(), gb: spec.db.storageGb })
+                : t('compute.db.nightly')}
             </p>
           </div>
         </div>
       ) : plan.minPlacement === 'pool' ? (
         <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
-          <div className="font-semibold text-foreground">{PRESETS.shared.label}</div>
-          <p className="mt-1 text-sm text-foreground-secondary">{PRESETS.shared.blurb}</p>
-          <p className="mt-2 text-sm text-foreground">{inr(priceFor('shared', plan))}/mo for servers</p>
+          <div className="font-semibold text-foreground">{presetLabel(t, 'shared')}</div>
+          <p className="mt-1 text-sm text-foreground-secondary">{presetBlurb('shared')}</p>
+          <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan)) })}</p>
         </div>
       ) : (
         <>
           {/* ── Visitors slider ── */}
           <div>
             <div className="flex items-baseline justify-between mb-1">
-              <label htmlFor="visitors-range" className="text-sm font-medium text-foreground">Visitors per month</label>
+              <label htmlFor="visitors-range" className="text-sm font-medium text-foreground">{t('compute.visitors')}</label>
               <span className="text-sm font-semibold text-foreground">{fmtVisitors(visitorsPerMonth)}</span>
             </div>
             <input
@@ -439,12 +447,12 @@ export function ComputeConfigurator({
             <div className="mt-1 flex justify-between text-[10px] text-foreground-muted">
               {TRAFFIC_BANDS.map((v, i) => <span key={i} className={i === visitorIdx ? 'text-foreground font-semibold' : ''}>{fmtVisitors(v)}</span>)}
             </div>
-            <p className="mt-2 text-xs text-foreground-muted">Recommended server size follows your traffic — change it any time.</p>
+            <p className="mt-2 text-xs text-foreground-muted">{t('compute.recommendedNote')}</p>
           </div>
 
           {/* ── Size cards: each with its monthly total, database on the server or on its own ── */}
           <ChoiceCards<PresetKey>
-            ariaLabel="Server size"
+            ariaLabel={t('compute.serverSizeLabel')}
             columns={SIZE_COLUMNS[sizes.length] ?? SIZE_COLUMNS[4]}
             cardClassName="bg-surface-elevated p-4"
             value={custom || !sizes.includes(sizeKey) ? null : sizeKey}
@@ -458,27 +466,27 @@ export function ComputeConfigurator({
               const withDb = totalOf(shapeOf(k, 'dedicated', ha, current))
               return {
                 value: k,
-                label: PRESETS[k].label,
+                label: presetLabel(t, k),
                 content: (
                   <>
                     <div className="flex items-center justify-between pr-6">
-                      <div className="font-semibold text-foreground">{PRESETS[k].label}</div>
-                      {recKey === k && <span className="ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">Recommended</span>}
+                      <div className="font-semibold text-foreground">{presetLabel(t, k)}</div>
+                      {recKey === k && <span className="ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">{t('compute.recommended')}</span>}
                     </div>
                     <div className="mt-2 space-y-0.5 text-sm">
                       {onServer != null && (
                         <div className={`flex justify-between gap-2 ${dbMode === 'node' ? 'font-bold text-foreground' : 'text-foreground-secondary'}`}>
-                          <span>On your server</span><span>{inr(onServer)}<span className="text-xs font-normal text-foreground-muted">/mo</span></span>
+                          <span>{t('compute.db.onServer')}</span><span>{t.rich('compute.card.price', { price: inr(onServer), small })}</span>
                         </div>
                       )}
                       {withDb != null && (
                         <div className={`flex justify-between gap-2 ${dbMode === 'dedicated' ? 'font-bold text-foreground' : 'text-foreground-secondary'}`}>
-                          <span>Separate database</span><span>{inr(withDb)}<span className="text-xs font-normal text-foreground-muted">/mo</span></span>
+                          <span>{t('compute.db.separate')}</span><span>{t.rich('compute.card.price', { price: inr(withDb), small })}</span>
                         </div>
                       )}
                     </div>
-                    <div className="mt-1 text-[10px] text-foreground-muted">Incl. GST and the {plan.name} plan fee</div>
-                    <div className="mt-1 text-xs text-foreground-secondary">{PRESETS[k].blurb}</div>
+                    <div className="mt-1 text-[10px] text-foreground-muted">{t('compute.card.inclPlan', { plan: plan.name })}</div>
+                    <div className="mt-1 text-xs text-foreground-secondary">{presetBlurb(k)}</div>
                   </>
                 ),
               }
@@ -487,37 +495,33 @@ export function ComputeConfigurator({
           <label className={checkRowCls}>
             <input type="checkbox" className={checkCls} checked={ha} onChange={e => setHa(e.target.checked)} />
             <span>
-              High availability
+              {t('compute.ha.title')}
               <span className="block text-xs text-foreground-muted">
-                {dbMode === 'dedicated'
-                  ? 'A second server and a standby database in another zone, so one failing never stops the store.'
-                  : 'A second server running copies of your store. The database stays on one server; choose a separate database for a standby.'}
+                {dbMode === 'dedicated' ? t('compute.ha.dedicated') : t('compute.ha.node')}
               </span>
             </span>
           </label>
           {/* ── Database: on the store's server (default) vs its own RDS ── */}
           <div>
-            <div className="mb-1 text-sm font-medium text-foreground">Database</div>
+            <div className="mb-1 text-sm font-medium text-foreground">{t('compute.database')}</div>
             <Segmented<DbMode>
-              ariaLabel="Database"
+              ariaLabel={t('compute.database')}
               size="sm"
               wrap="fill"
               value={dbMode}
               onChange={setDbMode}
               options={[
-                { value: 'node', label: 'On your server' },
-                { value: 'dedicated', label: 'Separate database' },
+                { value: 'node', label: t('compute.db.onServer') },
+                { value: 'dedicated', label: t('compute.db.separate') },
               ]}
             />
             <p className="mt-1 text-xs text-foreground-muted">
-              {dbMode === 'dedicated'
-                ? "A managed database server, separate from your store's server."
-                : 'The database runs on your own server and is backed up every night.'}
+              {dbMode === 'dedicated' ? t('compute.db.managed') : t('compute.db.nightly')}
             </p>
           </div>
           {plan.advanced && (
             <Segmented<'preset' | 'custom'>
-              ariaLabel="Settings"
+              ariaLabel={t('compute.settings.label')}
               size="sm"
               value={custom ? 'custom' : 'preset'}
               onChange={v => {
@@ -525,7 +529,7 @@ export function ComputeConfigurator({
                 setNotice(null)
                 setCustom(v === 'custom')
               }}
-              options={[{ value: 'preset', label: 'Sizes' }, { value: 'custom', label: 'Customise' }]}
+              options={[{ value: 'preset', label: t('compute.settings.sizes') }, { value: 'custom', label: t('compute.settings.customise') }]}
             />
           )}
         </>
@@ -534,21 +538,21 @@ export function ComputeConfigurator({
       {customising && (
         <div className="space-y-4 rounded-2xl border border-border-default bg-surface-elevated p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <ComputeSelect id={`${uid}-type`} label="Server" value={spec.node.type ?? ''} options={typeOptions}
-              onChange={t => edit(s => void (s.node.type = t))} />
-            <ComputeSelect id={`${uid}-count`} label="Servers" value={spec.node.count} options={countOptions}
-              onChange={n => edit(s => void (s.node.count = n), `${n} server${n > 1 ? 's' : ''}`)} />
+            <ComputeSelect id={`${uid}-type`} label={t('compute.field.server')} value={spec.node.type ?? ''} options={typeOptions}
+              onChange={type => edit(s => void (s.node.type = type))} />
+            <ComputeSelect id={`${uid}-count`} label={t('compute.field.servers')} value={spec.node.count} options={countOptions}
+              onChange={n => edit(s => void (s.node.count = n), t('compute.notice.what.servers', { count: n }))} />
             {spec.db.mode === 'dedicated' ? (
-              <ComputeSelect id={`${uid}-db`} label="Database" value={spec.db.class ?? ''} options={classOptions}
+              <ComputeSelect id={`${uid}-db`} label={t('compute.database')} value={spec.db.class ?? ''} options={classOptions}
                 onChange={c => edit(s => void (s.db.class = c))} />
             ) : (
               <div className="min-w-0">
-                <span className="mb-1 block text-xs text-foreground-secondary">Database</span>
-                <div className={`flex items-center rounded-xl border border-border-default bg-surface px-3 text-sm text-foreground-secondary ${fieldRow}`}>On your server (included)</div>
+                <span className="mb-1 block text-xs text-foreground-secondary">{t('compute.database')}</span>
+                <div className={`flex items-center rounded-xl border border-border-default bg-surface px-3 text-sm text-foreground-secondary ${fieldRow}`}>{t('compute.db.onServerIncluded')}</div>
               </div>
             )}
             <label className="block min-w-0">
-              <span className="mb-1 block text-xs text-foreground-secondary">{spec.db.mode === 'dedicated' ? 'Database storage (GB)' : 'Database disk (GB)'}</span>
+              <span className="mb-1 block text-xs text-foreground-secondary">{spec.db.mode === 'dedicated' ? t('compute.field.dbStorage') : t('compute.field.dbDisk')}</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -561,7 +565,7 @@ export function ComputeConfigurator({
               />
             </label>
             <label className="block min-w-0 sm:col-span-2">
-              <span className="mb-1 block text-xs text-foreground-secondary">File storage (GB)</span>
+              <span className="mb-1 block text-xs text-foreground-secondary">{t('compute.field.fileStorage')}</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -579,17 +583,17 @@ export function ComputeConfigurator({
           {spec.db.mode === 'dedicated' && (
             <label className={checkRowCls}>
               <input type="checkbox" className={checkCls} checked={spec.db.multiAz} onChange={e => edit(s => void (s.db.multiAz = e.target.checked))} />
-              <span>Standby database in a second zone</span>
+              <span>{t('compute.field.standby')}</span>
             </label>
           )}
           <div>
             <div className={`hidden gap-2 pb-1 text-xs text-foreground-muted sm:grid ${SERVICES_GRID}`}>
-              <span>Service</span><span>Copies</span><span>Scale up to</span><span>Size</span>
+              <span>{t('compute.col.service')}</span><span>{t('compute.col.copies')}</span><span>{t('compute.col.scaleUp')}</span><span>{t('compute.col.size')}</span>
             </div>
             <div className="divide-y divide-border-default/60">
               {activeServices(planSlug).map(k => {
                 const sv = spec.services[k]
-                const label = SERVICE_LABEL[k]
+                const label = serviceLabel(k)
                 const copies = range(1, LIMITS.maxReplicas).map(n => ({
                   value: n,
                   label: String(n),
@@ -599,19 +603,19 @@ export function ComputeConfigurator({
                   })),
                 }))
                 const scale = range(sv.replicas, LIMITS.maxReplicas).map(n => ({ value: n, label: String(n), hint: needs(variant(x => void (x.services[k].maxReplicas = n))) }))
-                const sizesFor = (['S', 'M', 'L'] as PodSize[]).map(z => ({ value: z, label: SIZE_LABEL[z], hint: needs(variant(x => void (x.services[k].size = z))) }))
+                const sizesFor = (['S', 'M', 'L'] as PodSize[]).map(z => ({ value: z, label: sizeLabel(z), hint: needs(variant(x => void (x.services[k].size = z))) }))
                 return (
                   <div key={k} className={`grid grid-cols-3 gap-2 py-2 sm:items-end ${SERVICES_GRID}`}>
                     <div className="col-span-3 text-sm text-foreground sm:col-span-1 sm:self-center">{label}</div>
-                    <ComputeSelect id={`${uid}-${k}-copies`} label="Copies" labelCls="sm:sr-only" value={sv.replicas} options={copies}
+                    <ComputeSelect id={`${uid}-${k}-copies`} label={t('compute.col.copies')} labelCls="sm:sr-only" value={sv.replicas} options={copies}
                       onChange={n => edit(s => {
                         s.services[k].replicas = n
                         s.services[k].maxReplicas = Math.max(s.services[k].maxReplicas, n)
-                      }, `${label} at ${n} ${n > 1 ? 'copies' : 'copy'}`)} />
-                    <ComputeSelect id={`${uid}-${k}-scale`} label="Scale up to" labelCls="sm:sr-only" value={sv.maxReplicas} options={scale}
-                      onChange={n => edit(s => void (s.services[k].maxReplicas = n), `${label} scaling to ${n}`)} />
-                    <ComputeSelect id={`${uid}-${k}-size`} label="Size" labelCls="sm:sr-only" value={sv.size} options={sizesFor}
-                      onChange={z => edit(s => void (s.services[k].size = z), `${label} at size ${SIZE_LABEL[z]}`)} />
+                      }, t('compute.notice.what.copies', { service: label, count: n }))} />
+                    <ComputeSelect id={`${uid}-${k}-scale`} label={t('compute.col.scaleUp')} labelCls="sm:sr-only" value={sv.maxReplicas} options={scale}
+                      onChange={n => edit(s => void (s.services[k].maxReplicas = n), t('compute.notice.what.scaling', { service: label, count: n }))} />
+                    <ComputeSelect id={`${uid}-${k}-size`} label={t('compute.col.size')} labelCls="sm:sr-only" value={sv.size} options={sizesFor}
+                      onChange={z => edit(s => void (s.services[k].size = z), t('compute.notice.what.size', { service: label, size: sizeLabel(z) }))} />
                   </div>
                 )
               })}
@@ -620,15 +624,15 @@ export function ComputeConfigurator({
           {notice && (
             <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl org-sand p-3 text-sm text-foreground">
               <span className="min-w-0">{notice.text}</span>
-              <button type="button" className="shrink-0 font-semibold underline" onClick={() => { set(notice.undo); setNotice(null) }}>Undo</button>
+              <button type="button" className="shrink-0 font-semibold underline" onClick={() => { set(notice.undo); setNotice(null) }}>{t('compute.notice.undo')}</button>
             </div>
           )}
           {fit && (
             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
-              <Meter label="Memory" used={fit.memory.requestedMib} total={fit.memory.allocatableMib} unit="MB" hard={!validation?.ok} />
-              <Meter label="CPU" used={fit.cpu.requestedMilli / 1000} total={fit.cpu.allocatableMilli / 1000} unit="vCPU" hard={!validation?.ok} />
+              <Meter label={t('compute.meter.memory')} used={fit.memory.requestedMib} total={fit.memory.allocatableMib} unit="MB" hard={!validation?.ok} />
+              <Meter label={t('compute.meter.cpu')} used={fit.cpu.requestedMilli / 1000} total={fit.cpu.allocatableMilli / 1000} unit="vCPU" hard={!validation?.ok} />
               <div className="rounded-xl bg-surface p-2 text-foreground-secondary">
-                Database: {fit.db.maxConnections} connections, {fit.db.poolPerPod} per copy
+                {t('compute.dbFit', { connections: fit.db.maxConnections, pool: fit.db.poolPerPod })}
               </div>
             </div>
           )}
@@ -642,19 +646,19 @@ export function ComputeConfigurator({
             <button type="button" className="mt-2 underline" onClick={() => edit(s => {
               s.node.type = fix.type
               s.node.count = fix.count
-            })}>Use {servers(fix.count, fix.type)}</button>
+            })}>{t('compute.useServers', { servers: servers(fix.count, fix.type) })}</button>
           )}
           {fix === null && (
-            <p className="mt-2">Even {LIMITS.maxNodes} of the largest server can&apos;t run this. Choose smaller sizes or fewer copies.</p>
+            <p className="mt-2">{t('compute.tooBig', { count: LIMITS.maxNodes })}</p>
           )}
         </div>
       )}
-      {capacityError && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{capacityError}</p>}
+      {capacityError && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{capacityError === true ? t('compute.checkFailed') : capacityError}</p>}
 
       {choice?.quote && choice.total && (
         <div className="rounded-2xl border border-border-default bg-surface p-4 text-sm">
           {choice.quote.lines.map(l => {
-            const { label, detail } = plainQuoteLine(l)
+            const { label, detail } = plainQuoteLine(t, l)
             return (
               <div key={l.key} className="flex justify-between gap-3 py-0.5">
                 <span className="text-foreground-secondary">{label} <span className="text-xs text-foreground-muted">· {detail}</span></span>
@@ -663,18 +667,18 @@ export function ComputeConfigurator({
             )
           })}
           <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-foreground-secondary">
-            <span>GST (18%)</span>
+            <span>{t('compute.quote.gst')}</span>
             <span>{inr(choice.total.gstOnInfra)}</span>
           </div>
           {choice.total.planFee > 0 && (
-            <div className="flex justify-between text-foreground-secondary"><span>{plan.name} plan fee (GST included)</span><span>{inr(choice.total.planFee)}</span></div>
+            <div className="flex justify-between text-foreground-secondary"><span>{t('compute.quote.planFee', { plan: plan.name })}</span><span>{inr(choice.total.planFee)}</span></div>
           )}
           <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-base font-bold">
-            <span>Total per month</span>
+            <span>{t('compute.quote.total')}</span>
             <span>{inr(choice.total.total)}</span>
           </div>
           <p className="mt-2 text-xs text-foreground-muted">
-            One subscription covers your plan and servers. {isBasic ? 'Basic is a fixed size; its database can move to a separate server.' : 'Change size any time from Plan & servers.'}
+            {isBasic ? t('compute.quote.footBasic') : t('compute.quote.foot')}
           </p>
         </div>
       )}

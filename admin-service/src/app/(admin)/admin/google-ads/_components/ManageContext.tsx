@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
@@ -49,6 +50,7 @@ export function errorText(data: any, fallback = 'Google Ads rejected the change'
 }
 
 export function AdsManageProvider({ currency, onChanged, children }: { currency: string; onChanged: () => void; children: ReactNode }) {
+  const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('google_ads_campaigns')
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const toast = useActionToast()
@@ -61,20 +63,20 @@ export function AdsManageProvider({ currency, onChanged, children }: { currency:
       try {
         const { ok, data } = await postJson('/api/admin/google-ads/manage', body)
         if (!ok) {
-          setNotice({ ok: false, text: errorText(data) })
+          setNotice({ ok: false, text: errorText(data, t('googleAds.manage.rejected')) })
           return false
         }
-        setNotice({ ok: true, text: data.refreshError ? `${data.summary}. The table refreshes on the next sync.` : `${data.summary}.` })
+        setNotice({ ok: true, text: data.refreshError ? t('googleAds.manage.refreshLater', { summary: String(data.summary) }) : `${data.summary}.` })
         onChanged()
         return true
       } catch (e: any) {
-        setNotice({ ok: false, text: e?.message || 'Request failed' })
+        setNotice({ ok: false, text: e?.message || t('googleAds.manage.requestFailed') })
         return false
       } finally {
         setBusyKey(null)
       }
     },
-    [onChanged, setNotice]
+    [onChanged, setNotice, t]
   )
 
   const value = useMemo<AdsManage>(

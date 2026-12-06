@@ -8,6 +8,7 @@ import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser }
 import { checkoutStockError } from '@/lib/orders/placement'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
+import { translateError } from '@storefront/lib/payment-messages'
 
 const CreateRazorpayOrderSchema = z.object({
   draftToken: z.string().nullish(),
@@ -15,6 +16,10 @@ const CreateRazorpayOrderSchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  return translateError(await handlePost(request))
+}
+
+async function handlePost(request: NextRequest) {
   try {
     if (!(await isRazorpayEnabled())) {
       return NextResponse.json({ error: 'Online payments are not available' }, { status: 400 })

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import Toggle from '@/components/ui/Toggle'
 import CopySku from '@/components/ui/CopySku'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -136,8 +137,11 @@ function paginate(products: BrochureProduct[]): PreviewPage[] {
  *     admin deselects any to exclude them.
  *  3. Preview: HTML mock of the PDF rows (thumbnail, name/SKU/desc, QR, price).
  * Download posts the final productIds to /api/admin/brochure.
+ * Preview card words that appear in the PDF stay English, like the PDF.
  */
 export default function BrochureModal({ open, mode, onClose }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [categories, setCategories] = useState<Category[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
   const [loadingFilters, setLoadingFilters] = useState(false)
@@ -154,9 +158,9 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState('')
 
-  const filterLabel = mode === 'category' ? 'Categories' : 'Brands'
+  const filterNoun = mode === 'category' ? 'categories' : 'brands' // for the AI prompt
   const picked = (mode === 'category' ? categories : brands).filter(f => selectedFilters.has(f.id)).map(f => f.name)
-  const aiContext = `A printable product brochure${picked.length ? ` for ${filterLabel.toLowerCase()}: ${picked.slice(0, 12).join(', ')}` : ''}.`
+  const aiContext = `A printable product brochure${picked.length ? ` for ${filterNoun}: ${picked.slice(0, 12).join(', ')}` : ''}.`
   const reqSeq = useRef(0)
 
   // ── Load section-1 options ──
@@ -171,9 +175,9 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
         if (mode === 'category') setCategories(d.categories || [])
         else setBrands(d.brands || [])
       })
-      .catch(() => setError(`Could not load ${mode === 'category' ? 'categories' : 'brands'}`))
+      .catch(() => setError(mode === 'category' ? t('brochure.errors.categories') : t('brochure.errors.brands')))
       .finally(() => setLoadingFilters(false))
-  }, [open, mode])
+  }, [open, mode, t])
 
   // ── Reset all state when the popup closes ──
   useEffect(() => {
@@ -214,12 +218,12 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
         setSelectedProducts(new Set(rows.map(p => p.id))) // all pre-selected
       })
       .catch(() => {
-        if (seq === reqSeq.current) setError('Could not load products')
+        if (seq === reqSeq.current) setError(t('brochure.errors.products'))
       })
       .finally(() => {
         if (seq === reqSeq.current) setLoadingProducts(false)
       })
-  }, [open, mode, selectedFilters])
+  }, [open, mode, selectedFilters, t])
 
   const tree = useMemo(() => {
     const mains = categories.filter(c => !c.parent_category_id)
@@ -320,7 +324,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
-        throw new Error(d.error || 'Failed to generate brochure')
+        throw new Error(d.error || t('brochure.errors.generate'))
       }
       const blob = await res.blob()
       // Prefer the server's unique filename (Content-Disposition); fall back to
@@ -341,7 +345,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      setError(e.message || 'Download failed')
+      setError(e.message || t('brochure.errors.download'))
     } finally {
       setGenerating(false)
     }
@@ -365,10 +369,9 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
       >
         <div className="flex items-start justify-between px-5 pt-5 pb-4 border-b border-border-default shrink-0">
           <div className="min-w-0 pr-4">
-            <h2 className="text-base font-bold text-foreground leading-tight">Generate Brochure</h2>
+            <h2 className="text-base font-bold text-foreground leading-tight">{t('brochure.generate')}</h2>
             <p className="text-sm text-foreground-muted mt-0.5">
-              Pick {mode === 'category' ? 'categories / sub-categories' : 'brands'}, refine the products, then download
-              the catalogue PDF
+              {mode === 'category' ? t('brochure.intro.categories') : t('brochure.intro.brands')}
             </p>
           </div>
           <button
@@ -386,28 +389,28 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
             {/* ── Section 1: filter ── */}
             <div className="min-w-0">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{filterLabel}</p>
+                <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{mode === 'category' ? t('brochure.categories') : t('brochure.brands')}</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setSelectedFilters(new Set(allFilterIds))}
                     className="text-[10px] text-accent-500 hover:text-accent-600"
                   >
-                    All
+                    {t('brochure.all')}
                   </button>
                   <span className="text-foreground-muted text-[10px]">·</span>
                   <button
                     onClick={() => setSelectedFilters(new Set())}
                     className="text-[10px] text-foreground-muted hover:text-red-500"
                   >
-                    None
+                    {t('brochure.none')}
                   </button>
                 </div>
               </div>
               <div className="space-y-0.5 h-[28rem] overflow-y-auto pr-1 border border-border-default rounded-lg p-1.5">
                 {loadingFilters ? (
-                  <div className="text-xs text-foreground-muted py-3 text-center">Loading…</div>
+                  <div className="text-xs text-foreground-muted py-3 text-center">{t('brochure.loading')}</div>
                 ) : filterOptions.length === 0 ? (
-                  <div className="text-xs text-foreground-muted py-3 text-center">No {filterLabel.toLowerCase()}</div>
+                  <div className="text-xs text-foreground-muted py-3 text-center">{mode === 'category' ? t('brochure.noCategories') : t('brochure.noBrands')}</div>
                 ) : (
                   filterOptions.map(opt => (
                     <label
@@ -436,21 +439,21 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
             {/* ── Section 2: products ── */}
             <div className="min-w-0">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Products</p>
+                <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{t('brochure.products')}</p>
                 {products.length > 0 && (
                   <div className="flex gap-2">
                     <button
                       onClick={() => setSelectedProducts(new Set(products.map(p => p.id)))}
                       className="text-[10px] text-accent-500 hover:text-accent-600"
                     >
-                      All
+                      {t('brochure.all')}
                     </button>
                     <span className="text-foreground-muted text-[10px]">·</span>
                     <button
                       onClick={() => setSelectedProducts(new Set())}
                       className="text-[10px] text-foreground-muted hover:text-red-500"
                     >
-                      None
+                      {t('brochure.none')}
                     </button>
                   </div>
                 )}
@@ -458,12 +461,12 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
               <div className="space-y-0.5 h-[28rem] overflow-y-auto pr-1 border border-border-default rounded-lg p-1.5">
                 {selectedFilters.size === 0 ? (
                   <div className="text-xs text-foreground-muted py-3 text-center px-2">
-                    Select {mode === 'category' ? 'a category' : 'a brand'} to list its products
+                    {mode === 'category' ? t('brochure.selectCategory') : t('brochure.selectBrand')}
                   </div>
                 ) : loadingProducts ? (
-                  <div className="text-xs text-foreground-muted py-3 text-center">Loading products…</div>
+                  <div className="text-xs text-foreground-muted py-3 text-center">{t('brochure.loadingProducts')}</div>
                 ) : products.length === 0 ? (
-                  <div className="text-xs text-foreground-muted py-3 text-center">No products found</div>
+                  <div className="text-xs text-foreground-muted py-3 text-center">{t('brochure.noProducts')}</div>
                 ) : (
                   products.map(p => (
                     <label
@@ -503,14 +506,14 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
             {/* ── Section 3: paginated A4 preview ── */}
             <div className="min-w-0">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Preview</p>
+                <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{t('brochure.preview')}</p>
                 {previewProducts.length > 0 && (
-                  <span className="text-[10px] text-foreground-muted">{previewPages.length + 2} pages</span>
+                  <span className="text-[10px] text-foreground-muted">{t('brochure.pages', { count: previewPages.length + 2 })}</span>
                 )}
               </div>
               <div className="h-[28rem] overflow-y-auto border border-border-default rounded-lg bg-gray-100 dark:bg-zinc-800 p-3 space-y-3">
                 {previewProducts.length === 0 ? (
-                  <div className="text-xs text-foreground-muted py-8 text-center px-3">Nothing selected yet</div>
+                  <div className="text-xs text-foreground-muted py-8 text-center px-3">{t('brochure.nothingSelected')}</div>
                 ) : (
                   <>
                     <CoverPreviewCard title={title.trim() || 'Product Brochure'} promo={promo.trim()} />
@@ -535,7 +538,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
           <div className="flex flex-col sm:flex-row gap-4 sm:items-end mt-4">
             <div className="flex-1">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                Brochure title (optional)
+                {t('brochure.titleLabel')}
               </p>
               <AIEnrichButton
                 fieldLabel="Brochure title"
@@ -551,14 +554,14 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   maxLength={120}
-                  placeholder="e.g. Summer Fastener Catalogue"
+                  placeholder={t('brochure.titlePlaceholder')}
                   className="w-full px-3 pr-8 h-control rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm"
                 />
               </AIEnrichButton>
             </div>
             <div className="flex-1">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                Cover promo line (optional)
+                {t('brochure.promoLabel')}
               </p>
               <AIEnrichButton
                 fieldLabel="Brochure cover promo line"
@@ -574,15 +577,15 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                   value={promo}
                   onChange={e => setPromo(e.target.value)}
                   maxLength={140}
-                  placeholder="e.g. Monsoon Sale — up to 20% off fasteners"
+                  placeholder={t('brochure.promoPlaceholder')}
                   className="w-full px-3 pr-8 h-control rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm"
                 />
               </AIEnrichButton>
             </div>
             <div className="shrink-0">
-              <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Prices</p>
+              <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('brochure.prices')}</p>
               <div className="h-control flex items-center">
-                <Toggle checked={showPrices} onChange={setShowPrices} label={showPrices ? 'Show' : 'Hide'} />
+                <Toggle checked={showPrices} onChange={setShowPrices} label={showPrices ? t('brochure.show') : t('brochure.hide')} />
               </div>
             </div>
           </div>
@@ -596,20 +599,20 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
 
         <div className="px-5 py-4 border-t border-border-default shrink-0 flex items-center justify-between gap-3">
           <p className="text-xs text-foreground-muted">
-            {selectedProducts.size} product{selectedProducts.size !== 1 ? 's' : ''} selected
+            {t('brochure.selected', { count: selectedProducts.size })}
           </p>
           <div className="flex gap-2">
             <button
               onClick={onClose}
               className="px-4 h-control whitespace-nowrap text-sm font-medium border border-border-default rounded-lg text-foreground-secondary hover:bg-surface-secondary transition-colors"
             >
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <RequireWrite scope="products:write">
               <button
                 onClick={handleGenerate}
                 disabled={!canGenerate}
-                title={selectedProducts.size === 0 ? 'Select at least one product' : ''}
+                title={selectedProducts.size === 0 ? t('brochure.selectOne') : ''}
                 className="flex items-center gap-2 px-4 h-control whitespace-nowrap bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-colors text-sm"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -620,7 +623,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                     d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                   />
                 </svg>
-                {generating ? 'Generating…' : 'Download PDF'}
+                {generating ? t('brochure.generating') : t('brochure.download')}
               </button>
             </RequireWrite>
           </div>
@@ -633,11 +636,12 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
 
 /** Decorative QR glyph used in the preview (the real PDF embeds a scannable QR). */
 function QrGlyph({ size }: { size: number }) {
+  const t = useTranslations('admin.commerce')
   return (
     <div
       className="shrink-0 grid place-items-center border border-gray-300 dark:border-zinc-600 rounded-sm bg-white"
       style={{ width: size, height: size }}
-      title="QR → product page"
+      title={t('brochure.qrTitle')}
     >
       <svg
         viewBox="0 0 24 24"
@@ -666,6 +670,7 @@ function Thumb({ url, size, radius = 4 }: { url: string | null; size: number; ra
       style={{ width: size, height: size, borderRadius: radius }}
       className="bg-gray-100 dark:bg-zinc-700 flex-shrink-0 grid place-items-center text-[6px] text-gray-400"
     >
+      {/* i18n-ignore */}
       No image
     </div>
   )
@@ -680,12 +685,14 @@ function CoverPreviewCard({ title, promo }: { title: string; promo: string }) {
       style={{ aspectRatio: `1 / ${A4_RATIO}`, background: 'linear-gradient(to bottom, #2c5200, #7cb900)' }}
     >
       <div className="w-10 h-10 rounded-full bg-white/90 grid place-items-center mb-2">
+        {/* i18n-ignore */}
         <span className="text-[#3d6b00] font-black text-sm">JS</span>
       </div>
       <div className="text-white font-extrabold text-sm uppercase leading-tight">{storeName}</div>
       <div className="w-8 border-t border-[#d4edaa] my-1.5" />
       <div className="text-white font-bold text-[11px] leading-tight">{title}</div>
       {promo && <div className="text-[#eaffd0] italic text-[8px] mt-1 leading-tight">{promo}</div>}
+      {/* i18n-ignore */}
       <div className="text-[#dfeecb] text-[7px] mt-auto pt-4">Product Catalogue</div>
     </div>
   )
@@ -701,10 +708,13 @@ function IndexPreviewCard({ families }: { families: { name: string; page: number
     >
       <div className="bg-[#3d6b00] text-white px-3 py-2 flex items-center justify-between">
         <div className="text-[11px] font-bold uppercase truncate">{storeName}</div>
+        {/* i18n-ignore */}
         <div className="text-[8px] opacity-90 uppercase tracking-wide">Index</div>
       </div>
       <div className="p-3">
+        {/* i18n-ignore */}
         <div className="text-[11px] font-bold text-[#3d6b00] dark:text-green-400 mb-1">Index</div>
+        {/* i18n-ignore */}
         <div className="text-[7px] font-semibold text-gray-400 uppercase mb-1">Featured Products</div>
         {families.map((f, i) => (
           <div key={i} className="flex items-baseline gap-1 text-[8px] text-gray-800 dark:text-gray-200 py-0.5">

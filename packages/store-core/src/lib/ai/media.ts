@@ -8,6 +8,7 @@ import { uploadGalleryImage, putObjectBuffer, getS3Url, currentBucket } from '@/
 import { query, queryOne } from '@/lib/shared/db'
 import { AI_VIDEO_ASPECTS, AI_VIDEO_DURATIONS, PNG_IMAGE_FEATURES, type AiVideoAspect } from './media-features'
 import { padToAspect, extForMime } from './reshape-image'
+import { resilientFetch } from '@jeffi/resilience'
 
 export { AiWalletError }
 
@@ -143,11 +144,11 @@ async function gatewayFetch<T>(path: string, init: RequestInit = {}): Promise<T>
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
   let res: Response
   try {
-    res = await fetch(`${aiGatewayUrl()}${path}`, {
+    res = await resilientFetch(`ai-gateway:${path.split('/')[2]}`, `${aiGatewayUrl()}${path}`, {
       ...init,
       headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders(), ...(init.headers || {}) },
       signal: ctrl.signal,
-    })
+    }, { signalIsTimeout: true })
   } catch (err) {
     clearTimeout(t)
     throw new AiMediaError(err instanceof Error ? `AI gateway unreachable: ${err.message}` : 'AI gateway unreachable', 503)
@@ -193,7 +194,7 @@ async function fetchBytes(url: string): Promise<Buffer> {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
   try {
-    const res = await fetch(abs, { headers, signal: ctrl.signal })
+    const res = await resilientFetch('media-fetch', abs, { headers, signal: ctrl.signal }, { signalIsTimeout: true })
     if (!res.ok) throw new AiMediaError(`Failed to fetch generated media (${res.status})`)
     return Buffer.from(await res.arrayBuffer())
   } finally {

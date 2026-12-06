@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { subscribeAdminEvents, reconnectAdminEvents } from '@/lib/client/admin-events-client'
 
@@ -29,6 +30,7 @@ type ChannelMsg =
  * logout over a BroadcastChannel; other browsers and instances hear about them via the stream.
  */
 export default function AdminSessionController() {
+  const t = useTranslations('admin.core')
   const pathname = usePathname()
   const isLoginPage = pathname === ap('/admin/login') || pathname === '/login'
   const [modal, setModal] = useState<{ secondsLeft: number; absolute: boolean } | null>(null)
@@ -333,11 +335,9 @@ export default function AdminSessionController() {
           </svg>
         </div>
         <div className="text-center">
-          <h2 className="text-base font-bold text-foreground">{modal.absolute ? 'Session Ending' : 'Still there?'}</h2>
+          <h2 className="text-base font-bold text-foreground">{modal.absolute ? t('session.endingTitle') : t('session.idleTitle')}</h2>
           <p className="text-sm text-foreground-secondary mt-1">
-            {modal.absolute
-              ? 'Your sign-in has reached its maximum length. Continue to start a fresh session window, or you will be signed out.'
-              : 'You have been inactive for a while. Continue working or you will be signed out on every device.'}
+            {modal.absolute ? t('session.endingBody') : t('session.idleBody')}
           </p>
         </div>
         <div className="text-3xl font-mono font-bold text-red-500 tabular-nums">
@@ -348,13 +348,13 @@ export default function AdminSessionController() {
             onClick={() => logout('logout', true)}
             className="flex-1 px-4 h-control border border-border-default rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
           >
-            Log out
+            {t('session.logOut')}
           </button>
           <button
             onClick={handleContinue}
             className="flex-1 px-4 h-control whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-bold transition-colors"
           >
-            Continue working
+            {t('session.continueWorking')}
           </button>
         </div>
       </div>

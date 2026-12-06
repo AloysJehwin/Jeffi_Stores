@@ -50,13 +50,14 @@ function installationFor(file: TemplateFile): { maps: RefMaps; secrets: string[]
 
 describe('template export files', () => {
   it('ships the fourteen samples as jeffi-workflow v1 files with unique ids', () => {
-    expect(TEMPLATE_FILES).toHaveLength(14)
-    expect(new Set(TEMPLATE_FILES.map(f => f.template.id)).size).toBe(14)
+    expect(TEMPLATE_FILES).toHaveLength(30)
+    expect(new Set(TEMPLATE_FILES.map(f => f.template.id)).size).toBe(30)
     expect(WORKFLOW_TEMPLATES.map(t => t.key)).toEqual(TEMPLATE_FILES.map(f => f.template.id))
     for (const f of TEMPLATE_FILES) {
       expect(f.format).toBe(EXPORT_FORMAT)
       expect(f.v).toBe(EXPORT_VERSION)
       expect(f.template.name).toBe(f.workflow.name)
+      expect(f.workflow).not.toHaveProperty('audience')
       expect(f.template.description.length).toBeGreaterThan(10)
     }
   })

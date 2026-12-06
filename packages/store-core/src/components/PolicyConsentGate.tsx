@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function PolicyConsentGate() {
+  const t = useTranslations('account')
   const { user, refreshUser } = useAuth()
-  const pathname = usePathname()
+  const pathname = useBarePathname()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [accepted, setAccepted] = useState(false)
@@ -44,42 +46,40 @@ export default function PolicyConsentGate() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data?.error || 'Failed to record acceptance.')
+        setError(data?.error || t('consent.recordFailed'))
         return
       }
       await refreshUser()
     } catch {
-      setError('Network error. Please try again.')
+      setError(t('consent.networkError'))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const b = (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
+  const policyLink = (href: string) => function PolicyLink(chunks: ReactNode) {
+    return (
+      <LocaleLink href={href} target="_blank" className="text-accent-500 hover:underline font-medium">
+        {chunks}
+      </LocaleLink>
+    )
   }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
       <div className="bg-surface-elevated rounded-2xl shadow-2xl w-full max-w-md max-md:max-h-full max-md:overflow-y-auto p-6 border border-border-default">
         <h2 className="text-lg font-bold text-foreground mb-1">
-          {isLegacy ? 'Our policies have been updated' : 'Please review our policies'}
+          {isLegacy ? t('consent.updatedTitle') : t('consent.firstTitle')}
         </h2>
         <p className="text-sm text-foreground-secondary mb-4">
-          {isLegacy
-            ? "We've refreshed our Privacy Policy and Terms & Conditions. Please review and accept to continue using your account."
-            : 'Before continuing, please review our Privacy Policy and Terms & Conditions.'}
+          {isLegacy ? t('consent.updatedBody') : t('consent.firstBody')}
         </p>
 
         <div className="bg-surface rounded-lg border border-border-default p-3 mb-4 text-xs text-foreground-secondary space-y-2">
-          <p>
-            <span className="font-semibold text-foreground">What we collect:</span> account, order, and support details
-            — plus aggregated browsing analytics. Full details in the Privacy Policy.
-          </p>
-          <p>
-            <span className="font-semibold text-foreground">Why:</span> to run your account, fulfil orders, file GST,
-            and keep the platform secure.
-          </p>
-          <p>
-            <span className="font-semibold text-foreground">Sharing:</span> only with payments/shipping/hosting partners
-            and as required by law. We never sell your data.
-          </p>
+          <p>{t.rich('consent.collect', { b })}</p>
+          <p>{t.rich('consent.why', { b })}</p>
+          <p>{t.rich('consent.sharing', { b })}</p>
         </div>
 
         <label className="flex items-start gap-2 mb-4 cursor-pointer">
@@ -90,19 +90,10 @@ export default function PolicyConsentGate() {
             className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
           />
           <span className="text-sm text-foreground select-none">
-            I have read and agree to the{' '}
-            <Link href="/legal/privacy-policy" target="_blank" className="text-accent-500 hover:underline font-medium">
-              Privacy Policy
-            </Link>{' '}
-            and{' '}
-            <Link
-              href="/legal/terms-and-conditions"
-              target="_blank"
-              className="text-accent-500 hover:underline font-medium"
-            >
-              Terms &amp; Conditions
-            </Link>
-            .
+            {t.rich('consent.agree', {
+              privacy: policyLink('/legal/privacy-policy'),
+              terms: policyLink('/legal/terms-and-conditions'),
+            })}
           </span>
         </label>
 
@@ -116,11 +107,11 @@ export default function PolicyConsentGate() {
           {submitting && (
             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
           )}
-          {submitting ? 'Recording...' : 'Accept and continue'}
+          {submitting ? t('consent.recording') : t('consent.accept')}
         </button>
 
         <p className="text-[10px] text-foreground-muted mt-3 text-center">
-          {portal === 'business' ? 'Business portal' : 'Customer storefront'} · Acceptance required to continue.
+          {portal === 'business' ? t('consent.footerBusiness') : t('consent.footerCustomer')}
         </p>
       </div>
     </div>

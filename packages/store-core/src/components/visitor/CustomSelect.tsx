@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 
 interface SelectOption {
   value: string
@@ -24,10 +25,11 @@ export default function CustomSelect({
   value,
   options,
   onChange,
-  placeholder = 'Select...',
+  placeholder,
   required,
   disabled,
 }: CustomSelectProps) {
+  const t = useTranslations('storefront.select')
   const [isOpen, setIsOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -35,7 +37,7 @@ export default function CustomSelect({
   const [dropUp, setDropUp] = useState(false)
 
   const selectedOption = options.find(o => o.value === value)
-  const displayLabel = selectedOption?.label || placeholder
+  const displayLabel = selectedOption?.label || (placeholder ?? t('placeholder'))
 
   const handleSelect = useCallback(
     (optionValue: string) => {

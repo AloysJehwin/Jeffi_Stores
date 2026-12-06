@@ -57,6 +57,7 @@
     "react-native-svg": "15.16.0",
     "react-native-worklets": "0.13.0",
     "tailwindcss": "^3.4.19",
+    "use-intl": "^4.15.1",
     "zustand": "^5.0.12"
   },
   "devDependencies": {
@@ -87,7 +88,8 @@
     "node-forge": "1.4.4",
     "terser@^5.0.0": "5.51.3",
     "@expo/fingerprint": {
-      "minimatch": "^11.0.1"
-    }
+      "minimatch": "^11.0.10"
+    },
+    "minimatch@^11.0.0": "^11.0.10"
   }
 }

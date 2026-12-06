@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { renderPartsPage } from '@/components/visitor/site/code/parts/product/site-page'
 import { cache } from 'react'
 import type { Metadata } from 'next'
@@ -29,24 +30,29 @@ import CustomersAlsoViewed from '@/components/visitor/pdp/CustomersAlsoViewed'
 import { getApprovedReviewSummary } from '@/lib/shared/review-summary'
 import { PDP_REVIEWS_ID } from '@/components/visitor/pdp/pdp'
 import { round2 } from '@/lib/catalog/gst'
-import { siteOrigin } from '@/app-shell/site-origin'
+import { storeAlternates } from '@/lib/i18n/alternates'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 import { publicProduct } from '@/lib/catalog/public-product'
+import { cachedProductPage } from '@/lib/catalog/catalog-cache'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 
-const getProductBySlug = cache(async (slug: string) => {
-  const product = await getProductRowBySlug(slug)
+const gstFlag = async () => (await getFeatureFlags()).gstEnabled
+
+const getProductBySlug = cache((slug: string) => cachedProductPage(slug, gstFlag, gst => loadProduct(slug, gst)))
+
+async function loadProduct(slug: string, gst?: boolean) {
+  const product = await getProductRowBySlug(slug, gst)
   if (!product) return product
   // product_media drives the gallery (every kind, variant / sub-variant inheritance); FAQs show below.
   const [media, faqs] = await Promise.all([loadProductMedia(product.id), loadProductFaqs(product.id, { publishedOnly: true })])
   return { ...publicProduct(withBrandDefaults(product)), media, faqs }
-})
+}
 
-async function getProductRowBySlug(slug: string) {
-  const { gstEnabled } = await getFeatureFlags()
+async function getProductRowBySlug(slug: string, gst?: boolean) {
+  const gstEnabled = gst ?? (await gstFlag())
   const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
   return queryOne(
     `
@@ -121,7 +127,8 @@ async function getProductRowBySlug(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const [product, identity] = await Promise.all([getProductBySlug(slug), getStoreIdentity()])
-  if (!product) return { title: 'Product Not Found' }
+  const t = await getTranslations('storefront.product.meta')
+  if (!product) return { title: t('notFound') }
 
   const { gstEnabled } = await getFeatureFlags()
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
@@ -130,14 +137,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       ? product.variant_min_price
       : pickUnitPrice({ inclusive: product.base_price || 0, exGst: product.price_ex_gst }, gstEnabled)
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
+  const description = product.description?.slice(0, 160) || t('description', { name: product.name, store: identity.name })
 
   return {
     title: `${product.name} | ${identity.name}`,
-    alternates: { canonical: `${await siteOrigin()}/products/${product.slug}` },
-    description: product.description?.slice(0, 160) || `Buy ${product.name} at ${identity.name}`,
+    alternates: await storeAlternates(`/products/${product.slug}`),
+    description,
     openGraph: {
       title: product.name,
-      description: product.description?.slice(0, 160) || `Buy ${product.name} at ${identity.name}`,
+      description,
       url: `${baseUrl}/products/${product.slug}`,
       images: primaryImage ? [{ url: primaryImage.image_url, alt: product.name }] : [],
       type: 'website',
@@ -369,9 +377,10 @@ export default async function ProductDetailPage({
   const jsonLd = buildProductJsonLd(product, baseUrl)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const cat = product.categories?.id ? product.categories : null
+  const t = await getTranslations('storefront.product')
   const crumbLd = await breadcrumbJsonLd([
-    { name: 'Home', path: '/' },
-    { name: 'Products', path: '/products' },
+    { name: t('breadcrumb.home'), path: '/' },
+    { name: t('breadcrumb.products'), path: '/products' },
     ...(cat?.parent_slug ? [{ name: cat.parent_name, path: `/categories/${cat.parent_slug}` }] : []),
     ...(cat ? [{ name: cat.name, path: `/categories/${cat.slug}` }] : []),
     { name: product.name },
@@ -533,7 +542,7 @@ export default async function ProductDetailPage({
           {/* Related Products */}
           {relatedProducts.length >= 4 && (
             <div className="mt-10">
-              <h2 className="text-2xl font-bold text-foreground mb-6">Related Products</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-6">{t('related')}</h2>
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {relatedProducts.map((relatedProduct: any) => {
                   const relatedPrimaryImage =
@@ -626,11 +635,11 @@ export default async function ProductDetailPage({
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm">
             <Link href="/" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap">
-              Home
+              {t('breadcrumb.home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link href="/products" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap">
-              Products
+              {t('breadcrumb.products')}
             </Link>
             {cat?.parent_slug && (
               <>

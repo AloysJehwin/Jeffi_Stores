@@ -97,6 +97,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
 /** Extra search words for a Settings hub tab. */
 const HUB_TAB_KEYWORDS: Partial<Record<SettingsHubTabId, string[]>> = {
   security: ['passkey', 'two-factor', '2FA', 'recovery codes', 'sign-in'],
+  languages: ['translate', 'translation', 'hindi', 'tamil', 'telugu'],
 }
 
 /** Admin routes that are deliberately not searchable (redirect aliases, sign-in flows, create forms behind QUICK_ACTIONS). */

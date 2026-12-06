@@ -21,6 +21,7 @@ vi.mock('@controller/lib/outreach/program-state', () => ({}))
 vi.mock('@controller/lib/outreach/worker', () => ({}))
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 
+import { NODE_LIBRARY } from '@controller/lib/outreach/workflows/library/registry'
 import { NODE_EXECUTORS } from '@controller/lib/outreach/workflows/nodes'
 import { NODE_MANIFEST } from '@controller/lib/outreach/workflows/node-manifest'
 
@@ -29,20 +30,30 @@ describe('NODE_EXECUTORS', () => {
     expect(Object.keys(NODE_EXECUTORS).sort()).toEqual(Object.keys(NODE_MANIFEST).sort())
   })
 
+  it('NODE_LIBRARY joins spec, executor and hooks for every type', () => {
+    expect(Object.keys(NODE_LIBRARY).sort()).toEqual(Object.keys(NODE_MANIFEST).sort())
+    for (const [type, m] of Object.entries(NODE_LIBRARY)) {
+      expect(m.type).toBe(type)
+      expect(m.spec).toBe(NODE_MANIFEST[type])
+      expect(m.executor).toBe(NODE_EXECUTORS[type])
+      expect(m.hooks, type).toBeTruthy()
+    }
+  })
+
   it('every node that can wait can also be resumed', () => {
     for (const [type, spec] of Object.entries(NODE_MANIFEST)) {
       if (!spec.waits || type === 'delay' || type === 'flow.wait_until' || type === 'flow.business_hours') continue // those just hold until a time
-      expect(typeof NODE_EXECUTORS[type].resume, `${type} waits but cannot resume`).toBe('function')
+      expect(typeof NODE_LIBRARY[type].executor.resume, `${type} waits but cannot resume`).toBe('function')
     }
   })
 
   it('the second wave is wired in under its manifest keys', () => {
     for (const type of ['flow.dedupe', 'flow.business_hours', 'wait.any', 'event.emit', 'data.math', 'data.random', 'data.json', 'ai.score', 'ai.decide', 'ai.answer', 'ai.moderate', 'contact.check', 'store.payment_link', 'store.review_request', 'store.track_shipment', 'store.product_search', 'store.product_link', 'store.checkout_link', 'store.cod_confirm', 'support.ticket', 'human.task']) {
-      expect(NODE_EXECUTORS[type], type).toBeTruthy()
+      expect(NODE_LIBRARY[type]?.executor, type).toBeTruthy()
       expect(NODE_MANIFEST[type], type).toBeTruthy()
     }
-    expect(typeof NODE_EXECUTORS['wait.any'].resume).toBe('function')
-    expect(typeof NODE_EXECUTORS['human.task'].resume).toBe('function')
+    expect(typeof NODE_LIBRARY['wait.any'].executor.resume).toBe('function')
+    expect(typeof NODE_LIBRARY['human.task'].executor.resume).toBe('function')
   })
 
   it('every executor can execute', () => {

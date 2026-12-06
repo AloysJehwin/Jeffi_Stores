@@ -1,11 +1,14 @@
 'use client'
 
-import { updateChannelsLabel, useMessagingChannels } from '@/hooks/useStoreFlags'
+import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import Link from 'next/link'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
@@ -52,7 +55,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
-  const updatesVia = updateChannelsLabel(useMessagingChannels())
+  const channels = useMessagingChannels()
+  const updatesVia = channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email'
+  const t = useTranslations('ui.checkoutReview')
+  const ta = useTranslations('ui.address')
+  const tc = useTranslations('common')
+  const tpay = useTranslations('checkout.checkoutScreen')
+  const locale = useLocale()
+  const localize = useLocalizedHref()
   const storeName = useStoreConfig().identity.name
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -112,9 +122,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // Once the customer picks a method the UPI default stops re-applying.
   const payTouched = useRef(false)
   const upi = useUpiPayment({
-    returnTo: ordersPath,
+    returnTo: localize(ordersPath),
     headers: portalHeader,
-    returnPath: id => (isBusiness ? bp(`/business/pay/upi/${id}/return`) : `/pay/upi/${id}/return`),
+    returnPath: id => (isBusiness ? bp(`/business/pay/upi/${id}/return`) : localize(`/pay/upi/${id}/return`)),
   })
   const [razorpayLoaded, setRazorpayLoaded] = useState(false)
   const [existingOrder, setExistingOrder] = useState<{ id: string; orderNumber: string } | null>(null)
@@ -199,13 +209,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 sessionStorage.removeItem(storageKey)
               } catch {}
               clearCart()
-              showToast('Payment confirmed!', 'success')
-              window.location.href = `${ordersPath}/${data.order.id}`
+              showToast(t('paymentConfirmed'), 'success')
+              window.location.href = localize(`${ordersPath}/${data.order.id}`)
             } else if (data.status === 'pending' && attempts < maxAttempts) {
               attempts++
               setTimeout(poll, 3000)
             } else {
-              setSubmitError(data.error || 'Could not confirm payment. Check My Orders or contact support.')
+              setSubmitError(data.error || t('errors.confirmUnknown'))
               setIsSubmitting(false)
               setPendingVerify(null)
             }
@@ -215,7 +225,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               attempts++
               setTimeout(poll, 3000)
             } else {
-              setSubmitError('Could not confirm payment. Check My Orders or contact support.')
+              setSubmitError(t('errors.confirmUnknown'))
               setIsSubmitting(false)
               setPendingVerify(null)
             }
@@ -251,7 +261,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     if (unauthCondition) {
       // The whole query (intent, coupon) survives the sign-in.
       const qs = searchParams.toString()
-      router.push(signinPath(qs ? `${reviewPath}?${qs}` : reviewPath))
+      router.push(localize(signinPath(qs ? `${reviewPath}?${qs}` : reviewPath)))
       return
     }
 
@@ -265,7 +275,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         .then(async r => {
           const d = await r.json()
           if (!r.ok) {
-            router.push(homePath)
+            router.push(localize(homePath))
             return
           }
           if (d.mode === 'cart') {
@@ -303,7 +313,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             })
             .catch(() => {})
         })
-        .catch(() => router.push(homePath))
+        .catch(() => router.push(localize(homePath)))
       return
     }
 
@@ -316,7 +326,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       const buyUnit = searchParams.get('buyUnit')
 
       if (!productId) {
-        router.push(homePath)
+        router.push(localize(homePath))
         return
       }
 
@@ -336,18 +346,18 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         .then(r => (r.ok ? r.json() : Promise.reject()))
         .then(data => {
           if (!data?.intent) {
-            router.push(homePath)
+            router.push(localize(homePath))
             return
           }
           const next = new URLSearchParams(searchParams.toString())
           next.set('intent', data.intent)
           next.delete('buyNow')
           next.delete('price')
-          router.replace(`${reviewPath}?${next.toString()}`)
+          router.replace(localize(`${reviewPath}?${next.toString()}`))
         })
-        .catch(() => router.push(homePath))
+        .catch(() => router.push(localize(homePath)))
     } else if (!intentToken && !cartLoading && cartCount === 0) {
-      router.replace(withCoupon(cartPath, urlCoupon(searchParams), 'cart'))
+      router.replace(localize(withCoupon(cartPath, urlCoupon(searchParams), 'cart')))
     }
   }, [cartCount, user, authLoading, cartLoading, router, isBuyNow, intentToken])
 
@@ -526,14 +536,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setCouponError(data.error || 'Invalid coupon')
+        setCouponError(data.error || t('errors.invalidCoupon'))
         setAppliedCoupon(null)
       } else {
         setAppliedCoupon(data)
         setCouponError('')
       }
     } catch {
-      setCouponError('Failed to apply coupon')
+      setCouponError(t('errors.couponFailed'))
     } finally {
       setIsApplyingCoupon(false)
     }
@@ -658,7 +668,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     script.src = 'https://checkout.razorpay.com/v1/checkout.js'
     script.async = true
     script.onload = () => setRazorpayLoaded(true)
-    script.onerror = () => setSubmitError('Failed to load payment gateway. Please try again or contact support.')
+    script.onerror = () => setSubmitError(t('errors.gatewayLoad'))
     document.body.appendChild(script)
   }, [paymentMethod, razorpayLoaded])
 
@@ -676,17 +686,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         body: JSON.stringify({ razorpay_order_id, razorpay_payment_id, razorpay_signature, ...payload }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Payment verification failed')
+      if (!response.ok) throw new Error(data.error || t('errors.verificationFailed'))
       try {
         sessionStorage.removeItem(storageKey)
       } catch {}
       clearCart()
-      showToast('Payment successful!', 'success')
-      window.location.href = `${ordersPath}/${data.order.id}`
+      showToast(t('paymentSuccessful'), 'success')
+      window.location.href = localize(`${ordersPath}/${data.order.id}`)
     } catch (err: any) {
       const msg = razorpay_payment_id
-        ? `Payment received but confirmation failed. Check My Orders — if no order appears in 2 minutes, contact support with payment ID: ${razorpay_payment_id}`
-        : err?.message || 'Payment verification failed. Please contact support.'
+        ? t('errors.receivedNotConfirmed', { id: razorpay_payment_id })
+        : err?.message || t('errors.verificationFailedContact')
       setSubmitError(msg)
       setIsSubmitting(false)
     }
@@ -708,7 +718,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         amount: rzpData.amount,
         currency: rzpData.currency,
         name: storeName,
-        description: 'Order Payment',
+        description: tpay('razorpayDescription'),
         order_id: rzpData.razorpayOrderId,
         handler: async function (response: any) {
           if (payload.draftToken) {
@@ -760,7 +770,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               }).catch(() => {})
             }
             setIsSubmitting(false)
-            showToast('Payment cancelled — your cart is still here.', 'info')
+            showToast(t('paymentCancelled'), 'info')
           },
         },
       }
@@ -778,9 +788,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             body: JSON.stringify({ errorDescription: response.error.description }),
             keepalive: true,
           }).catch(() => {})
-          window.location.href = `${ordersPath}/${payload.orderId}`
+          window.location.href = localize(`${ordersPath}/${payload.orderId}`)
         } else {
-          setSubmitError(response.error?.description || 'Payment failed. Please try again.')
+          setSubmitError(response.error?.description || t('errors.paymentFailed'))
           setIsSubmitting(false)
         }
       })
@@ -820,9 +830,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ errorDescription: err.message }),
         }).catch(() => {})
-        window.location.href = `${ordersPath}/${payload.orderId}`
+        window.location.href = localize(`${ordersPath}/${payload.orderId}`)
       } else {
-        setSubmitError(err?.message || 'Failed to start payment')
+        const initiateFailed = err?.message === 'Failed to initiate payment'
+        setSubmitError(initiateFailed ? t('errors.initiateFailed') : err?.message || t('errors.startFailed'))
         setIsSubmitting(false)
       }
     }
@@ -838,10 +849,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         headers: { ...portalHeader },
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Failed to cancel order')
+      if (!response.ok) throw new Error(data.error || t('errors.cancelFailed'))
       setExistingOrder(null)
       setSubmitError('')
-      showToast('Previous order cancelled. You can now place a new order.', 'success')
+      showToast(t('previousCancelled'), 'success')
     } catch (err: any) {
       setSubmitError(err.message)
     } finally {
@@ -854,18 +865,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     setSubmitError('')
 
     if (!selectedAddress) {
-      showToast('Please select a delivery address', 'warning')
+      showToast(t('selectDeliveryAddress'), 'warning')
       return
     }
     if (belowMinimum) {
-      showToast(
-        `Minimum order value is ₹${minOrderAmount}. Add ₹${(minOrderAmount - cartSubtotal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} more to proceed.`,
-        'warning'
-      )
+      const more = (minOrderAmount - cartSubtotal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      showToast(t('minOrderToast', { min: String(minOrderAmount), more }), 'warning')
       return
     }
     if (!serviceable) {
-      showToast('Delivery is not available to this pincode. Please use a different delivery address.', 'warning')
+      showToast(t('notServiceable'), 'warning')
       return
     }
     if (
@@ -875,7 +884,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       (paymentMethod === 'cod' && !codAvailable) ||
       (paymentMethod === 'manual' && !manualAvailable)
     ) {
-      showToast('No payment method is available for this order.', 'warning')
+      showToast(t('noPaymentMethod'), 'warning')
       return
     }
 
@@ -891,7 +900,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           ...(isBusiness && { portal: 'business' }),
         }
         if (isBuyNow && !intentToken) {
-          setSubmitError('Checkout session expired. Please go back and try again.')
+          setSubmitError(t('errors.sessionExpired'))
           setIsSubmitting(false)
           return
         }
@@ -913,7 +922,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           setIsSubmitting(false)
           return
         }
-        if (!draftRes.ok) throw new Error(draftData.error || 'Failed to start payment')
+        if (!draftRes.ok) throw new Error(draftData.error || t('errors.startFailed'))
 
         if (paymentMethod === 'upi') {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
@@ -947,7 +956,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       }
 
       if (isBuyNow && !intentToken) {
-        setSubmitError('Checkout session expired. Please go back and try again.')
+        setSubmitError(t('errors.sessionExpired'))
         setIsSubmitting(false)
         return
       }
@@ -969,10 +978,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         setIsSubmitting(false)
         return
       }
-      if (!response.ok) throw new Error(data.error || 'Failed to create order')
+      if (!response.ok) throw new Error(data.error || t('errors.createFailed'))
 
       if (!isBuyNow) clearCart()
-      router.push(`${ordersPath}/${data.order.id}`)
+      router.push(localize(`${ordersPath}/${data.order.id}`))
     } catch (err: any) {
       setSubmitError(err.message)
       setIsSubmitting(false)
@@ -989,9 +998,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground">Confirming your payment…</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('confirmingTitle')}</h2>
           <p className="text-sm text-foreground-secondary">
-            Your payment was received. We&apos;re confirming your order — please don&apos;t close this page.
+            {t('confirmingBody')}
           </p>
           {submitError && (
             <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-4 py-3">
@@ -1014,8 +1023,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Order Review</h1>
-          <p className="text-foreground-secondary mt-2">Review your order details before placing the order</p>
+          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-2">{t('subtitle')}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
@@ -1025,12 +1034,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             {/* Delivery Address */}
             <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-foreground">Delivery Address</h2>
+                <h2 className="text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
                 <button
                   onClick={() => setShowAddressModal(true)}
                   className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
                 >
-                  + Add New Address
+                  {ta('addNewButton')}
                 </button>
               </div>
 
@@ -1061,12 +1070,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                     />
                   </svg>
-                  <p className="text-foreground-secondary mb-4">No saved addresses found</p>
+                  <p className="text-foreground-secondary mb-4">{t('noAddresses')}</p>
                   <button
                     onClick={() => setShowAddressModal(true)}
                     className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 rounded-lg font-medium"
                   >
-                    Add Delivery Address
+                    {t('addDeliveryAddress')}
                   </button>
                 </div>
               ) : (
@@ -1092,11 +1101,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <span className="font-semibold text-foreground">{address.full_name}</span>
                           {address.is_default && (
                             <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-0.5 rounded">
-                              Default
+                              {ta('defaultTag')}
                             </span>
                           )}
                           <span className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded capitalize">
-                            {address.address_type}
+                            {/* i18n-keys: ui.address.typeTag.* */}
+                            {ta.has(`typeTag.${address.address_type}`) ? ta(`typeTag.${address.address_type}`) : address.address_type}
                           </span>
                         </div>
                         <p className="text-foreground-secondary text-sm">
@@ -1104,12 +1114,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           {address.address_line2 && `, ${address.address_line2}`}
                         </p>
                         {address.landmark && (
-                          <p className="text-foreground-secondary text-sm">Landmark: {address.landmark}</p>
+                          <p className="text-foreground-secondary text-sm">{ta('landmarkLine', { landmark: address.landmark })}</p>
                         )}
                         <p className="text-foreground-secondary text-sm">
                           {address.city}, {address.state} {address.postal_code}
                         </p>
-                        <p className="text-foreground-secondary text-sm mt-1">Phone: {address.phone}</p>
+                        <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>
                       </div>
                     </label>
                   ))}
@@ -1120,7 +1130,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             {/* Order Items */}
             <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
               <h2 className="text-xl font-bold text-foreground mb-6">
-                {isBuyNow ? 'Item' : `Order Items (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
+                {isBuyNow ? t('item') : t('orderItems', { count: cartCount })}
               </h2>
 
               <div className="space-y-4">
@@ -1234,7 +1244,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                     })}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
-                                    {mrpDiscountPct(buyNowItem.mrp, buyNowItem.price)}% off
+                                    {t('percentOff', { percent: mrpDiscountPct(buyNowItem.mrp, buyNowItem.price) })}
                                   </span>
                                 </>
                               )}
@@ -1261,8 +1271,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           const gst = lineTotal - lineTotal / (1 + buyNowItem.gstPercentage / 100)
                           return (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
-                              incl. ₹{gst.toLocaleString('en-IN', { minimumFractionDigits: 3 })} GST @{' '}
-                              {buyNowItem.gstPercentage}%
+                              {t('inclGst', {
+                                amount: gst.toLocaleString('en-IN', { minimumFractionDigits: 3 }),
+                                rate: String(buyNowItem.gstPercentage),
+                              })}
                             </p>
                           )
                         })()}
@@ -1414,7 +1426,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                     })}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
-                                    {discountPct}% off
+                                    {t('percentOff', { percent: discountPct })}
                                   </span>
                                 </>
                               )}
@@ -1429,9 +1441,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           </div>
                           {gstRate > 0 && (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
-                              incl. ₹
-                              {itemGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-                              GST @ {gstRate}%
+                              {t('inclGst', {
+                                amount: itemGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                                rate: String(gstRate),
+                              })}
                             </p>
                           )}
                         </div>
@@ -1442,12 +1455,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               </div>
 
               {!isBuyNow && (
-                <Link
+                <LocaleLink
                   href={cartPath}
                   className="block text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
-                  ← Modify Cart
-                </Link>
+                  ← {t('modifyCart')}
+                </LocaleLink>
               )}
             </div>
 
@@ -1476,29 +1489,25 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 <div className="flex-1">
                   {allDigital ? (
                     <>
-                      <p className="text-sm text-foreground-secondary">Delivery</p>
-                      <p className="text-lg font-semibold text-foreground">Delivered to your vault</p>
-                      <p className="text-sm text-foreground-muted">Available to open as soon as payment completes</p>
+                      <p className="text-sm text-foreground-secondary">{t('delivery')}</p>
+                      <p className="text-lg font-semibold text-foreground">{t('deliveredToVault')}</p>
+                      <p className="text-sm text-foreground-muted">{t('availableAfterPayment')}</p>
                     </>
                   ) : !selectedAddress ? (
                     <p className="text-sm text-foreground-muted">
-                      Select a delivery address to see expected delivery date
+                      {t('selectAddressForDate')}
                     </p>
                   ) : isLoadingEdd ? (
                     <div className="h-5 w-48 bg-border-default rounded animate-pulse" />
                   ) : edd ? (
                     <>
-                      <p className="text-sm text-foreground-secondary">Expected Delivery</p>
+                      <p className="text-sm text-foreground-secondary">{t('expectedDelivery')}</p>
                       <p className="text-lg font-semibold text-foreground">
-                        {new Date(edd + 'T00:00:00').toLocaleDateString('en-IN', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                        })}
+                        {formatDate(`${edd}T00:00:00Z`, locale, { weekday: 'long', day: 'numeric', month: 'long' }, 'UTC')}
                       </p>
                     </>
                   ) : (
-                    <p className="text-sm text-foreground-muted">Delivery date unavailable for this pincode</p>
+                    <p className="text-sm text-foreground-muted">{t('dateUnavailable')}</p>
                   )}
                 </div>
               </div>
@@ -1523,7 +1532,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   />
                 </svg>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-2">Our Delivery Promise</h3>
+                  <h3 className="font-semibold text-foreground mb-2">{t('promise.title')}</h3>
                   <ul className="space-y-1.5 text-sm text-foreground-secondary">
                     <li className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -1533,7 +1542,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           clipRule="evenodd"
                         />
                       </svg>
-                      Orders placed before 5 PM are dispatched the same day
+                      {t('promise.sameDay')}
                     </li>
                     <li className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -1543,7 +1552,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           clipRule="evenodd"
                         />
                       </svg>
-                      Tracked shipment with {updatesVia} updates
+                      {/* i18n-keys: ui.checkoutReview.promise.tracked.* */}
+                      {t(`promise.tracked.${updatesVia}`)}
                     </li>
                     <li className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -1553,7 +1563,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           clipRule="evenodd"
                         />
                       </svg>
-                      Secure packaging to ensure safe delivery
+                      {t('promise.packaging')}
                     </li>
                   </ul>
                 </div>
@@ -1564,24 +1574,24 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           {/* Order Summary Sidebar */}
           <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-24">
             <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-              <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+              <h2 className="text-xl font-bold text-foreground mb-6">{t('summary')}</h2>
 
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-foreground-secondary">
-                  <span>Subtotal{!isBuyNow ? ` (${cartCount} items)` : ''}</span>
+                  <span>{isBuyNow ? t('subtotal') : t('subtotalCount', { count: cartCount })}</span>
                   <span>
                     ₹{cartSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 {!isBuyNow && gstEnabled && (
                   <div className="flex justify-between text-foreground-muted text-sm">
-                    <span>Incl. GST</span>
+                    <span>{t('inclGstLabel')}</span>
                     <span>₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 )}
                 {appliedCoupon && (
                   <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                    <span>Coupon ({appliedCoupon.code})</span>
+                    <span>{t('couponLine', { code: appliedCoupon.code })}</span>
                     <span>
                       −₹
                       {appliedCoupon.discountAmount.toLocaleString('en-IN', {
@@ -1593,7 +1603,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 )}
                 {businessDiscountAmount > 0 && (
                   <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                    <span>Business Discount</span>
+                    <span>{t('businessDiscount')}</span>
                     <span>
                       −₹
                       {businessDiscountAmount.toLocaleString('en-IN', {
@@ -1604,16 +1614,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   </div>
                 )}
                 <div className="flex justify-between text-foreground-secondary">
-                  <span>Delivery Charges</span>
+                  <span>{t('deliveryCharges')}</span>
                   {allDigital ? (
-                    <span className="font-medium text-green-600 dark:text-green-400">Delivered to your vault</span>
+                    <span className="font-medium text-green-600 dark:text-green-400">{t('deliveredToVault')}</span>
                   ) : isLoadingShipping ? (
-                    <span className="text-foreground-muted text-sm animate-pulse">Calculating...</span>
+                    <span className="text-foreground-muted text-sm animate-pulse">{t('calculating')}</span>
                   ) : shippingError ? (
-                    <span className="text-yellow-600 dark:text-yellow-400 text-sm">Unavailable</span>
+                    <span className="text-yellow-600 dark:text-yellow-400 text-sm">{t('unavailable')}</span>
                   ) : shippingCharge != null ? (
                     shippingCharge === 0 ? (
-                      <span className="font-medium text-green-600 dark:text-green-400">Free</span>
+                      <span className="font-medium text-green-600 dark:text-green-400">{t('free')}</span>
                     ) : (
                       <span className="font-medium">
                         ₹
@@ -1621,31 +1631,31 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </span>
                     )
                   ) : (
-                    <span className="text-foreground-muted text-sm">Select address</span>
+                    <span className="text-foreground-muted text-sm">{t('selectAddress')}</span>
                   )}
                 </div>
                 {shippingCharge === 0 && shippingMeta && (
                   <>
                     {shippingMeta.source === 'free_threshold' && shippingMeta.freeShippingThreshold && (
                       <div className="text-xs text-green-600 dark:text-green-400 -mt-1">
-                        Free delivery on orders above ₹{shippingMeta.freeShippingThreshold.toLocaleString('en-IN')}
+                        {t('freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
                       </div>
                     )}
                     {shippingMeta.source === 'admin_disabled' && (
                       <div className="text-xs text-green-600 dark:text-green-400 -mt-1">
-                        Free delivery on every order
+                        {t('freeAlways')}
                       </div>
                     )}
                   </>
                 )}
                 <div className="border-t border-border-default pt-3">
                   <div className="flex justify-between text-xl font-bold text-foreground">
-                    <span>Total</span>
+                    <span>{t('total')}</span>
                     <span>
                       ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
-                  {gstEnabled && <p className="text-xs text-foreground-muted mt-1">Price inclusive of all taxes</p>}
+                  {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('inclusiveTaxes')}</p>}
                 </div>
               </div>
 
@@ -1665,13 +1675,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       onClick={handleRemoveCoupon}
                       className="text-xs text-red-500 hover:text-red-600 font-medium ml-3"
                     >
-                      Remove
+                      {tc('actions.remove')}
                     </button>
                   </div>
                 ) : (
                   <div>
                     <CouponHintBanner />
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1.5">Have a coupon?</label>
+                    <label className="block text-sm font-medium text-foreground-secondary mb-1.5">{t('haveCoupon')}</label>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -1681,7 +1691,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           setCouponError('')
                         }}
                         onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
-                        placeholder="Enter code"
+                        placeholder={t('enterCode')}
                         className="min-w-0 flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                       <button
@@ -1689,7 +1699,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         disabled={isApplyingCoupon || !couponCode.trim()}
                         className="shrink-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
                       >
-                        {isApplyingCoupon ? '...' : 'Apply'}
+                        {isApplyingCoupon ? '...' : t('apply')}
                       </button>
                     </div>
                     {couponError && <p className="text-xs text-red-500 mt-1">{couponError}</p>}
@@ -1699,32 +1709,33 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {belowMinimum && (
                 <p className="text-xs text-red-500 mb-3 text-center font-medium">
-                  Minimum order ₹{minOrderAmount} — add ₹
-                  {(minOrderAmount - cartSubtotal).toLocaleString('en-IN', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{' '}
-                  more to proceed.
+                  {t('minOrderNote', {
+                    min: String(minOrderAmount),
+                    more: (minOrderAmount - cartSubtotal).toLocaleString('en-IN', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }),
+                  })}
                 </p>
               )}
 
               {/* Order Notes */}
               <div className="mb-4">
                 <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                  Order Notes (Optional)
+                  {t('notesLabel')}
                 </label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                  placeholder="Any special instructions..."
+                  placeholder={t('notesPlaceholder')}
                 />
               </div>
 
               {/* Payment Method */}
               <div className="mb-4 space-y-2">
-                <p className="text-sm font-medium text-foreground-secondary">Payment Method</p>
+                <p className="text-sm font-medium text-foreground-secondary">{t('paymentMethod')}</p>
                 <PaymentSections
                   compact
                   amountInr={finalTotal}
@@ -1740,18 +1751,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 />
                 {paymentMethod === 'manual' && manualAvailable && (
                   <div className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
-                    Your order will be placed as unpaid. Our team will contact you to confirm the payment arrangement
-                    before dispatch.
+                    {t('manualNotice')}
                   </div>
                 )}
                 {noPaymentMethod && (
                   <p className="text-xs text-red-600 dark:text-red-400">
-                    No payment method is available for this order.
+                    {t('noPaymentMethod')}
                   </p>
                 )}
                 {!serviceable && (
                   <p className="text-xs text-red-600 dark:text-red-400">
-                    Delivery is not available to this pincode. Please use a different delivery address.
+                    {t('notServiceable')}
                   </p>
                 )}
               </div>
@@ -1761,19 +1771,19 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <p>{submitError}</p>
                   {existingOrder && (
                     <div className="flex flex-wrap gap-2 mt-2">
-                      <Link
+                      <LocaleLink
                         href={`${ordersPath}/${existingOrder.id}`}
                         className="inline-flex items-center px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
                       >
-                        Go to Order #{existingOrder.orderNumber}
-                      </Link>
+                        {t('goToOrder', { number: existingOrder.orderNumber })}
+                      </LocaleLink>
                       <button
                         type="button"
                         onClick={handleCancelPreviousOrder}
                         disabled={isCancellingPrevious}
                         className="inline-flex items-center px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
                       >
-                        {isCancellingPrevious ? 'Cancelling...' : 'Cancel Previous Order'}
+                        {isCancellingPrevious ? t('cancelling') : t('cancelPrevious')}
                       </button>
                     </div>
                   )}
@@ -1782,8 +1792,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {noPaymentMethod ? (
                 <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
-                  We are unable to accept orders right now due to a technical issue. Please try again later or contact
-                  support.
+                  {t('unableToAccept')}
                 </div>
               ) : (
                 <form onSubmit={handleSubmitOrder}>
@@ -1806,12 +1815,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     {isSubmitting ? (
                       <>
                         <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                        {isOnlinePay ? 'Processing...' : 'Placing Order...'}
+                        {isOnlinePay ? t('processing') : t('placingOrder')}
                       </>
                     ) : isLoadingShipping ? (
                       <>
                         <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                        Calculating delivery…
+                        {t('calculatingDelivery')}
                       </>
                     ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) ? (
                       <>
@@ -1823,12 +1832,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
                           />
                         </svg>
-                        Pay ₹
-                        {finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {t('pay', {
+                          amount: finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                        })}
                       </>
                     ) : paymentMethod === 'cod' ? (
                       <>
-                        Place Order — Pay on Delivery
+                        {t('placeCod')}
                         <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
@@ -1840,14 +1850,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </>
                     ) : paymentMethod === 'manual' ? (
                       <>
-                        Place Order — Contact for Payment
+                        {t('placeManual')}
                         <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>
                     ) : (
                       <>
-                        Place Order
+                        {t('placeOrder')}
                         <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
@@ -1862,15 +1872,15 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   onClick={() => router.back()}
                   className="block w-full text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
-                  ← Go Back
+                  ← {t('goBack')}
                 </button>
               ) : (
-                <Link
+                <LocaleLink
                   href={cartPath}
                   className="block w-full text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
-                  ← Back to Cart
-                </Link>
+                  ← {t('backToCart')}
+                </LocaleLink>
               )}
 
               <div className="mt-6 pt-6 border-t border-border-default">
@@ -1888,7 +1898,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
                     />
                   </svg>
-                  <span>Secure Checkout</span>
+                  <span>{t('secureCheckout')}</span>
                 </div>
               </div>
             </div>

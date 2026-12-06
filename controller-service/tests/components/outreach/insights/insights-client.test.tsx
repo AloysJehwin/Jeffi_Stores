@@ -1,6 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+vi.mock('@/components/admin/AdminSelect', () => ({
+  default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">-</option>
+      {options.filter(o => o.value !== '').map(o => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+
 const urls: string[] = []
 const series = Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, '0')}`, started: i % 2 ? 10 : 0, completed: 8, failed: i % 2 ? 2 : 0, cancelled: 0, p50Ms: 1200, p95Ms: 4000, steps: 30 }))
 const insights = {

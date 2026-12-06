@@ -2,7 +2,7 @@ import * as React from 'react'
 import { z } from 'zod'
 import { defineCodeComponent } from '../registry'
 import { AddressFormPart, ContactFormPart, DeliveryOptionsPart, OrderSummaryPart, PaymentStepPart } from '@/components/visitor/site/code/parts/checkout/parts'
-import TrustBadges, { DEFAULT_TRUST_BADGES, TRUST_ICONS, type TrustIcon } from '@/components/visitor/site/code/parts/checkout/TrustBadges'
+import TrustBadges, { TRUST_ICONS, type TrustIcon } from '@/components/visitor/site/code/parts/checkout/TrustBadges'
 import { previewLines } from '@/components/visitor/site/code/parts/cart/demo'
 import { cls, settings } from './cart'
 
@@ -92,7 +92,7 @@ defineCodeComponent({
   describe: 'Reassurance badges (icon, title, line); the store\'s four by default.',
   render: props => {
     const s = settings(TrustBadgesProps, props)
-    return <TrustBadges items={s.items ?? DEFAULT_TRUST_BADGES} columns={s.columns} className={cls(props.className)} />
+    return <TrustBadges items={s.items} columns={s.columns} className={cls(props.className)} />
   },
 })
 

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import DocCheck, { reviewLine } from '@controller/components/admin/ecom/tabs/DocCheck'
 
 // Controller-local siblings pull server bits; stub them to plain spans. The real kit StatusBadge/humanize
@@ -27,12 +29,14 @@ const doc = (over: Partial<Doc> = {}): Doc =>
   ({ analysis: null, analysisStatus: null, current: true, ownerNote: null, ...over }) as unknown as Doc
 
 describe('reviewLine', () => {
+  const t = useTranslations('controller.console')
+  const f = createFormatters('en')
   it('returns the raw note when not yet reviewed', () => {
-    expect(reviewLine({ status: 'pending', reviewedAt: null, reviewedBy: null, reviewNote: 'hold' })).toBe('hold')
+    expect(reviewLine(t, f, { status: 'pending', reviewedAt: null, reviewedBy: null, reviewNote: 'hold' })).toBe('hold')
   })
   it('composes an approved/rejected line with reviewer, date and note', () => {
-    expect(reviewLine({ status: 'approved', reviewedAt: '2026-01-02', reviewedBy: 'Ann', reviewNote: 'ok' })).toBe('Approved by Ann on date:2026-01-02: ok')
-    expect(reviewLine({ status: 'rejected', reviewedAt: '2026-01-02', reviewedBy: null, reviewNote: null })).toBe('Rejected by an admin on date:2026-01-02')
+    expect(reviewLine(t, f, { status: 'approved', reviewedAt: '2026-01-02', reviewedBy: 'Ann', reviewNote: 'ok' })).toBe('Approved by Ann on 2 Jan 2026: ok')
+    expect(reviewLine(t, f, { status: 'rejected', reviewedAt: '2026-01-02', reviewedBy: null, reviewNote: null })).toBe('Rejected by an admin on 2 Jan 2026')
   })
 })
 

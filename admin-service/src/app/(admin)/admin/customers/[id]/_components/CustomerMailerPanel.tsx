@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Mail, Tag, Package, X, Wand2, LayoutTemplate } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
@@ -52,7 +54,7 @@ interface CustomerContext {
 }
 
 interface QuickTemplate {
-  label: string
+  id: string
   subject: string
   headline: string
   body: string
@@ -84,7 +86,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       ? `#${processingOrder.order_number}`
       : `placed on ${fmtDate(processingOrder.created_at)}`
     templates.push({
-      label: 'Order Processing',
+      id: 'orderProcessing',
       subject: `Your order ${ref} is being prepared`,
       headline: `We're working on your order!`,
       body: `Hi ${first}, your order ${ref} is currently being processed by our team. We're carefully preparing your items and will dispatch them as soon as possible. We'll send you a tracking update once your order is on its way. Thank you for your patience!`,
@@ -98,7 +100,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       : `placed on ${fmtDate(shippedOrder.created_at)}`
     const statusLabel = shippedOrder.status === 'out_for_delivery' ? 'out for delivery' : 'on its way'
     templates.push({
-      label: 'Order Shipped',
+      id: 'orderShipped',
       subject: `Great news — your order ${ref} is ${statusLabel}!`,
       headline: `Your order is heading your way`,
       body: `Hi ${first}, exciting news! Your order ${ref} is now ${statusLabel}. You should receive it soon. If you have any questions about your delivery, feel free to reply to this email and we'll help you out right away.`,
@@ -111,13 +113,13 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       ? `#${deliveredOrder.order_number}`
       : `placed on ${fmtDate(deliveredOrder.created_at)}`
     templates.push({
-      label: 'Post-Delivery',
+      id: 'postDelivery',
       subject: `How's your order ${ref} going?`,
       headline: `How are you enjoying your purchase?`,
       body: `Hi ${first}, we hope your order ${ref} arrived in perfect condition! We'd love to hear how you're getting on with your purchase. If you need any help, have questions, or just want to share feedback — we're always here for you.`,
     })
     templates.push({
-      label: 'Review Request',
+      id: 'reviewRequest',
       subject: `${first}, share your experience with us`,
       headline: `How did we do?`,
       body: `Hi ${first}, thank you for your recent order ${ref}! Your feedback helps us improve and helps other customers make better decisions. We'd love it if you could take a moment to share your experience. It means a lot to us!`,
@@ -132,7 +134,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       ? `#${pendingPaymentOrder.order_number}`
       : `placed on ${fmtDate(pendingPaymentOrder.created_at)}`
     templates.push({
-      label: 'Payment Pending',
+      id: 'paymentPending',
       subject: `Action needed — payment pending for order ${ref}`,
       headline: `Your payment is still pending`,
       body: `Hi ${first}, we noticed the payment for your order ${ref} (₹${Math.round(Number(pendingPaymentOrder.total_amount)).toLocaleString('en-IN')}) is still pending. Please complete your payment at your earliest convenience so we can process and dispatch your order without delay. Reply to this email if you need any help.`,
@@ -153,7 +155,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
           ? 'your return has been approved and we are arranging a pickup'
           : 'your return has been picked up and is on its way back to us'
     templates.push({
-      label: 'Return Update',
+      id: 'returnUpdate',
       subject: `Update on your return for order ${ref}`,
       headline: `Your return is in progress`,
       body: `Hi ${first}, just a quick update — ${statusMsg} for order ${ref}. We're working hard to make this as smooth as possible for you. Your refund or replacement will be processed as soon as we complete our inspection. Thank you for your patience!`,
@@ -166,7 +168,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       ? `#${cancelledOrder.order_number}`
       : `placed on ${fmtDate(cancelledOrder.created_at)}`
     templates.push({
-      label: 'Post-Cancellation',
+      id: 'postCancellation',
       subject: `${first}, we're sorry about order ${ref}`,
       headline: `We're sorry your order was cancelled`,
       body: `Hi ${first}, we understand cancellations can be frustrating and we're sorry if this caused any inconvenience. Your order ${ref} has been cancelled. If there's anything we can do to make this right, or if you'd like to re-order, please don't hesitate to reach out — we're here to help.`,
@@ -177,7 +179,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (codOrder) {
     const ref = codOrder.order_number ? `#${codOrder.order_number}` : `placed on ${fmtDate(codOrder.created_at)}`
     templates.push({
-      label: 'COD Reminder',
+      id: 'codReminder',
       subject: `Reminder — please keep ₹${Math.round(Number(codOrder.total_amount)).toLocaleString('en-IN')} ready for order ${ref}`,
       headline: `Your cash-on-delivery order is on its way`,
       body: `Hi ${first}, your order ${ref} is being dispatched with cash-on-delivery payment. Please keep ₹${Math.round(Number(codOrder.total_amount)).toLocaleString('en-IN')} ready at the time of delivery. If you have any questions before your delivery arrives, feel free to reply to this email!`,
@@ -188,7 +190,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('dormant')) {
     templates.push({
-      label: 'Win Back',
+      id: 'winBack',
       subject: `${first}, we miss you`,
       headline: `It's been a while, ${first}!`,
       body: `We noticed you haven't shopped with us in a while and we genuinely miss having you around. We'd love to welcome you back — there's a lot that's new since your last visit!`,
@@ -197,7 +199,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('at_risk')) {
     templates.push({
-      label: 'Re-engage',
+      id: 'reEngage',
       subject: `${first}, your exclusive offer is waiting`,
       headline: `Don't let this slip away, ${first}`,
       body: `It's been ${daysSinceLastOrder ?? 'a while'} days since your last order and we don't want to lose you. We've put together something exclusive just for you — check it out before it expires!`,
@@ -206,13 +208,13 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('vip') || segments.includes('loyal')) {
     templates.push({
-      label: 'VIP Reward',
+      id: 'vipReward',
       subject: `A personal thank you, ${first}`,
       headline: `You're one of our most valued customers!`,
       body: `With ₹${Math.round(lifetimeValue).toLocaleString('en-IN')} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
     })
     templates.push({
-      label: 'Early Access',
+      id: 'earlyAccess',
       subject: `${first}, you get early access to our new arrivals`,
       headline: `First look — just for you`,
       body: `As one of our best customers, you get exclusive early access to our latest products before they go live for everyone. We thought you'd appreciate the first pick!`,
@@ -221,13 +223,13 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('lead') || totalOrders === 0) {
     templates.push({
-      label: 'First Order',
+      id: 'firstOrder',
       subject: `${first}, ready to place your first order?`,
       headline: `Your first order offer is here`,
       body: `We're really glad you're with us, ${first}! To help you get started, we've put together a special welcome offer exclusively for new customers. Don't miss it — it won't last forever!`,
     })
     templates.push({
-      label: 'Welcome',
+      id: 'welcome',
       subject: `Welcome, ${first}!`,
       headline: `Welcome to the family!`,
       body: `Hi ${first}, welcome! We're your one-stop destination for quality products and service. Whether you're a professional or a DIY enthusiast, we've got exactly what you need. We're excited to have you with us!`,
@@ -236,13 +238,13 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('b2b')) {
     templates.push({
-      label: 'B2B Offer',
+      id: 'b2bOffer',
       subject: `Exclusive business pricing for ${first}`,
       headline: `Special B2B pricing inside`,
       body: `Hi ${first}, as a business customer you have access to our exclusive B2B pricing, bulk order discounts, and dedicated account support. Let us know what you need and we'll put together the best deal for your business.`,
     })
     templates.push({
-      label: 'Bulk Quote',
+      id: 'bulkQuote',
       subject: `${first}, let us quote your next bulk order`,
       headline: `Need a bulk order? We've got you covered`,
       body: `Hi ${first}, if you have upcoming bulk requirements, we'd love to put together a custom quote for you. Our B2B team is ready to offer the best pricing and fastest turnaround. Just reply to this email with your requirements and we'll get back to you quickly!`,
@@ -251,7 +253,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('repeat')) {
     templates.push({
-      label: 'Thank You',
+      id: 'thankYou',
       subject: `Thank you for coming back, ${first}!`,
       headline: `We love having you back`,
       body: `Hi ${first}, thank you for being a repeat customer — it really means a lot to us! We're always working to make your experience better. Here's a little something to say thank you for your continued trust in us.`,
@@ -260,7 +262,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('one_time')) {
     templates.push({
-      label: 'Second Order',
+      id: 'secondOrder',
       subject: `${first}, your second order deserves a reward`,
       headline: `Ready for round two?`,
       body: `Hi ${first}, we loved having you shop with us! We'd love to make your second order even more rewarding. Here's an exclusive offer just for returning customers — we hope to see you again soon!`,
@@ -269,7 +271,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (segments.includes('new')) {
     templates.push({
-      label: 'New Customer',
+      id: 'newCustomer',
       subject: `${first}, here's everything you need to get started`,
       headline: `Let's make your first experience great!`,
       body: `Hi ${first}, welcome aboard! As a new customer, we want to make sure your first experience with us is nothing short of excellent. Here's a quick guide on what we offer and a special new-customer discount just for you.`,
@@ -280,14 +282,14 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   if (healthScore !== null && healthScore < 30) {
     templates.push({
-      label: 'Critical Check-in',
+      id: 'criticalCheckIn',
       subject: `${first}, we really want to hear from you`,
       headline: `Is there anything we can do better?`,
       body: `Hi ${first}, we've noticed you haven't been engaging with us recently and we're concerned we may have let you down somewhere. Your satisfaction matters deeply to us. Please reply to this email and let us know if there's anything we can improve — we'd love the chance to make things right.`,
     })
   } else if (healthScore !== null && healthScore < 50) {
     templates.push({
-      label: 'Check In',
+      id: 'checkIn',
       subject: `${first}, just checking in`,
       headline: `How's everything going?`,
       body: `Hi ${first}, we wanted to reach out personally and check in. We always want to make sure you're getting the best from us. If there's anything on your mind — questions, feedback, or anything else — we're all ears!`,
@@ -297,35 +299,35 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   // ── Always-available universal templates ────────────────────────────────────
 
   templates.push({
-    label: 'Promotion',
+    id: 'promotion',
     subject: `${first}, a special offer just for you`,
     headline: `Something special just for you`,
     body: `Hi ${first}, we've put together an exclusive offer that we think you'll love. Don't miss out — this is only available for a limited time!`,
   })
 
   templates.push({
-    label: 'New Arrivals',
+    id: 'newArrivals',
     subject: `${first}, check out our latest arrivals`,
     headline: `New products just landed!`,
     body: `Hi ${first}, we've just added exciting new products to our range! From tools to hardware essentials, there's something for everyone. Come take a first look — we think you'll love what we've got in store.`,
   })
 
   templates.push({
-    label: 'Stock Alert',
+    id: 'stockAlert',
     subject: `${first}, items are going fast!`,
     headline: `Don't miss out — limited stock`,
     body: `Hi ${first}, some of our most popular items are selling out quickly. If there's something you've had your eye on, now's the time to grab it before it's gone!`,
   })
 
   templates.push({
-    label: 'Festival Offer',
+    id: 'festivalOffer',
     subject: `${first}, celebrate with exclusive festival deals`,
     headline: `Festival special — just for you!`,
     body: `Hi ${first}, it's the season to celebrate! We've put together some amazing festival deals on our best products. Whether it's for yourself or as a gift, we've got great options at unbeatable prices.`,
   })
 
   templates.push({
-    label: 'Follow Up',
+    id: 'followUp',
     subject: `${first}, is there anything we can help with?`,
     headline: `We're here to help`,
     body: `Hi ${first}, we just wanted to reach out and let you know we're always here if you need anything. Whether it's product advice, an order update, or anything else — don't hesitate to reply to this email. We're happy to help!`,
@@ -336,10 +338,9 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
 
-const EMAIL_TEMPLATES = [
-  { value: 'promotion', label: 'Promotion' },
-  { value: 'announcement', label: 'Announcement' },
-]
+// i18n-keys: admin.customers.customers.mailer.kind.*
+// i18n-keys: admin.customers.customers.mailer.quick.*
+const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
 
 const inputCls =
   'w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
@@ -355,7 +356,11 @@ export default function CustomerMailerPanel({
   daysSinceLastOrder,
   lastOrderAt,
   recentOrders,
-}: CustomerContext) {
+  displayName,
+}: CustomerContext & { displayName?: string }) {
+  const t = useTranslations('admin.customers')
+  // The name on screen; `customerName` is what goes into the message.
+  const shownName = displayName ?? customerName
   const ctx: CustomerContext = {
     customerId,
     customerName,
@@ -461,6 +466,7 @@ export default function CustomerMailerPanel({
       if (attachMode === 'product' && selectedProduct) {
         const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
         extra.push(
+          // i18n-ignore: goes into the mail
           `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `<br><a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}</p>`
         )
       }
@@ -476,6 +482,7 @@ export default function CustomerMailerPanel({
       const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
       data.body = [
         body,
+        // i18n-ignore: goes into the mail
         `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
       ]
         .filter(Boolean)
@@ -519,7 +526,7 @@ export default function CustomerMailerPanel({
   // An unsent message: a Messaging draft, finished later in the composer.
   async function handleSaveDraft() {
     if (!subject.trim()) {
-      setSendError('Add a subject to save a draft.')
+      setSendError(t('customers.mailer.needSubject'))
       return
     }
     setSendError(null)
@@ -532,7 +539,7 @@ export default function CustomerMailerPanel({
         body: JSON.stringify(messageBody()),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok || !j.id) return showToast(j.error || 'Could not save the draft.', 'error')
+      if (!res.ok || !j.id) return showToast(j.error || t('customers.mailer.draftFailed'), 'error')
       setSavedDraftId(j.id)
     } finally {
       setSavingDraft(false)
@@ -556,14 +563,14 @@ export default function CustomerMailerPanel({
 
   async function handleSend() {
     if (!ready) {
-      setSendError(storeLayout ? 'Subject and headline are required.' : 'Subject and message are required.')
+      setSendError(storeLayout ? t('customers.mailer.needSubjectHeadline') : t('customers.mailer.needSubjectMessage'))
       return
     }
     setSendError(null)
     const ok = await showConfirm({
-      title: 'Send message',
-      message: `Send a message to ${customerName} (${customerEmail})?`,
-      confirmText: 'Send',
+      title: t('customers.mailer.title'),
+      message: t('customers.mailer.confirm', { name: shownName, email: customerEmail }),
+      confirmText: t('customers.mailer.send'),
       type: 'info',
     })
     if (!ok) return
@@ -576,7 +583,7 @@ export default function CustomerMailerPanel({
         body: JSON.stringify(messageBody()),
       })
       if (!createRes.ok) {
-        showToast('Failed to create message.', 'error')
+        showToast(t('customers.mailer.createFailed'), 'error')
         return
       }
       const { id } = await createRes.json()
@@ -588,7 +595,7 @@ export default function CustomerMailerPanel({
         const result = await sendRes.json()
         setSendResult(result)
       } else {
-        showToast('Failed to send. Check the Messaging page.', 'error')
+        showToast(t('customers.mailer.sendFailed'), 'error')
       }
     } finally {
       setSending(false)
@@ -621,13 +628,13 @@ export default function CustomerMailerPanel({
         <div className="w-10 h-10 rounded-full bg-accent-500/10 flex items-center justify-center">
           <Mail className="w-5 h-5 text-accent-500" />
         </div>
-        <p className="text-sm font-semibold text-foreground">Draft saved</p>
-        <p className="text-xs text-foreground-muted">Nothing was sent. Finish it any time from Messaging → Drafts.</p>
+        <p className="text-sm font-semibold text-foreground">{t('customers.mailer.draftSaved')}</p>
+        <p className="text-xs text-foreground-muted">{t('customers.mailer.notSent')}</p>
         <Link
           href={ap(`/admin/marketing/messaging/new?draftId=${savedDraftId}`)}
           className="mt-1 px-3 h-control-sm whitespace-nowrap inline-flex items-center rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
         >
-          Continue in Messaging
+          {t('customers.mailer.continue')}
         </Link>
       </div>
     )
@@ -639,9 +646,9 @@ export default function CustomerMailerPanel({
         <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
           <Mail className="w-5 h-5 text-green-600 dark:text-green-400" />
         </div>
-        <p className="text-sm font-semibold text-foreground">Message sent!</p>
+        <p className="text-sm font-semibold text-foreground">{t('customers.mailer.sent')}</p>
         <p className="text-xs text-foreground-muted">
-          {sendResult.sent} delivered · {sendResult.failed} failed
+          {t('customers.mailer.result', { sent: String(sendResult.sent), failed: String(sendResult.failed) })}
         </p>
         <button
           type="button"
@@ -659,7 +666,7 @@ export default function CustomerMailerPanel({
           }}
           className="mt-1 px-3 h-control-sm rounded-lg border border-border-secondary text-xs font-semibold text-foreground-muted hover:text-foreground transition-colors"
         >
-          Send another
+          {t('customers.mailer.sendAnother')}
         </button>
       </div>
     )
@@ -669,16 +676,16 @@ export default function CustomerMailerPanel({
     <div className="flex flex-col gap-4">
       {/* Compose / Preview tabs */}
       <div className="flex items-center gap-1 bg-surface-secondary rounded-lg p-0.5 self-start">
-        {(['compose', 'preview'] as const).map(t => (
+        {(['compose', 'preview'] as const).map(view => (
           <button
-            key={t}
+            key={view}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(view)}
             className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-              tab === t ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
+              tab === view ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
-            {t === 'compose' ? 'Compose' : 'Preview'}
+            {view === 'compose' ? t('customers.mailer.compose') : t('customers.mailer.preview')}
           </button>
         ))}
       </div>
@@ -688,29 +695,29 @@ export default function CustomerMailerPanel({
           {storeTemplates.length > 0 && (
             <div>
               <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wide flex items-center gap-1.5">
-                <LayoutTemplate className="w-3 h-3" /> Your templates
+                <LayoutTemplate className="w-3 h-3" /> {t('customers.mailer.yourTemplates')}
               </label>
               <div className="flex gap-2 flex-wrap mt-2">
-                {storeTemplates.map(t => (
+                {storeTemplates.map(st => (
                   <button
-                    key={t.slug}
+                    key={st.slug}
                     type="button"
                     onClick={() => {
-                      setSubject(t.subject)
-                      setPreheader(t.preheader)
-                      setStoreLayout(t.layout !== 'none')
-                      if (t.layout === 'none') {
+                      setSubject(st.subject)
+                      setPreheader(st.preheader)
+                      setStoreLayout(st.layout !== 'none')
+                      if (st.layout === 'none') {
                         setHeadline('')
-                        setBody(t.body)
+                        setBody(st.body)
                         return
                       }
-                      const { headline, body } = splitHeadline(t.body)
+                      const { headline, body } = splitHeadline(st.body)
                       setHeadline(headline)
                       setBody(body)
                     }}
                     className="px-3 h-control-sm rounded-lg text-xs font-semibold border border-border-secondary bg-surface text-foreground-muted hover:text-foreground hover:border-accent-500 hover:bg-accent-500/5 transition-colors"
                   >
-                    {t.name}
+                    {st.name}
                   </button>
                 ))}
               </div>
@@ -720,12 +727,12 @@ export default function CustomerMailerPanel({
           {/* Quick templates */}
           <div>
             <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wide flex items-center gap-1.5">
-              <Wand2 className="w-3 h-3" /> Quick Templates
+              <Wand2 className="w-3 h-3" /> {t('customers.mailer.quickTemplates')}
             </label>
             <div className="flex gap-2 flex-wrap mt-2">
               {quickTemplates.map(tpl => (
                 <button
-                  key={tpl.label}
+                  key={tpl.id}
                   type="button"
                   onClick={() => {
                     setSubject(tpl.subject)
@@ -736,7 +743,7 @@ export default function CustomerMailerPanel({
                   }}
                   className="px-3 h-control-sm rounded-lg text-xs font-semibold border border-border-secondary bg-surface text-foreground-muted hover:text-foreground hover:border-accent-500 hover:bg-accent-500/5 transition-colors"
                 >
-                  {tpl.label}
+                  {t(`customers.mailer.quick.${tpl.id}`)}
                 </button>
               ))}
             </div>
@@ -750,30 +757,28 @@ export default function CustomerMailerPanel({
                 onChange={e => changeStoreLayout(e.target.checked)}
                 className="h-4 w-4 accent-accent-500"
               />
-              Store header &amp; footer
+              {t('customers.mailer.storeLayout')}
             </label>
             <p className="text-[11px] text-foreground-muted mt-1">
-              {storeLayout
-                ? "Your store's email layout frames the headline and message."
-                : 'Sent exactly as written, for a template that carries its own design.'}
+              {storeLayout ? t('customers.mailer.layoutOn') : t('customers.mailer.layoutOff')}
             </p>
           </div>
 
           {/* Email template type */}
           {storeLayout && (
             <div className="flex gap-2">
-              {EMAIL_TEMPLATES.map(t => (
+              {EMAIL_TEMPLATES.map(kind => (
                 <button
-                  key={t.value}
+                  key={kind}
                   type="button"
-                  onClick={() => setTemplateKey(t.value as 'promotion' | 'announcement')}
+                  onClick={() => setTemplateKey(kind)}
                   className={`px-3 h-control-sm rounded-lg text-xs font-semibold border transition-colors ${
-                    templateKey === t.value
+                    templateKey === kind
                       ? 'bg-accent-500 border-accent-500 text-white'
                       : 'bg-surface border-border-secondary text-foreground-muted hover:text-foreground'
                   }`}
                 >
-                  {t.label}
+                  {t(`customers.mailer.kind.${kind}`)}
                 </button>
               ))}
             </div>
@@ -782,7 +787,7 @@ export default function CustomerMailerPanel({
           {/* Subject */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Subject *
+              {t('customers.mailer.subject')}
             </label>
             <AIEnrichButton
               fieldLabel="Email Subject"
@@ -795,7 +800,7 @@ export default function CustomerMailerPanel({
                 type="text"
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
-                placeholder="e.g. A special offer just for you"
+                placeholder={t('customers.mailer.subjectPlaceholder')}
                 className={`${inputCls} pr-16`}
               />
             </AIEnrichButton>
@@ -805,7 +810,7 @@ export default function CustomerMailerPanel({
           {storeLayout && (
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Headline *
+                {t('customers.mailer.headline')}
               </label>
               <AIEnrichButton
                 fieldLabel="Email Headline"
@@ -818,7 +823,7 @@ export default function CustomerMailerPanel({
                   type="text"
                   value={headline}
                   onChange={e => setHeadline(e.target.value)}
-                  placeholder="e.g. We miss you! Here's something special"
+                  placeholder={t('customers.mailer.headlinePlaceholder')}
                   className={`${inputCls} pr-16`}
                 />
               </AIEnrichButton>
@@ -828,14 +833,14 @@ export default function CustomerMailerPanel({
           {!storeLayout && (
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                Preview text
+                {t('customers.mailer.previewText')}
               </label>
               <input
                 type="text"
                 value={preheader}
                 maxLength={200}
                 onChange={e => setPreheader(e.target.value)}
-                placeholder="Shown next to the subject in the inbox"
+                placeholder={t('customers.mailer.previewTextPlaceholder')}
                 className={inputCls}
               />
             </div>
@@ -844,10 +849,10 @@ export default function CustomerMailerPanel({
           {/* Body */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Message{storeLayout ? '' : ' *'}
+              {storeLayout ? t('customers.mailer.message') : t('customers.mailer.messageRequired')}
             </label>
             <div className="relative">
-              <EmailComposer value={body} onChange={setBody} placeholder="Optional message body…" minHeight={180} />
+              <EmailComposer value={body} onChange={setBody} placeholder={t('customers.mailer.bodyPlaceholder')} minHeight={180} />
               <AIEnrichButton
                 placement="in-field"
                 anchorClassName="absolute right-3 bottom-3 z-10"
@@ -862,21 +867,23 @@ export default function CustomerMailerPanel({
               />
             </div>
             <p className="text-[11px] text-foreground-muted mt-1.5">
-              Tokens like <code className="font-mono bg-surface-secondary px-1 rounded">{'{customer_first_name}'}</code>{' '}
-              are replaced with the actual customer details when the email is sent.
+              {t.rich('customers.mailer.tokens', {
+                token: '{customer_first_name}',
+                code: chunks => <code className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
+              })}
             </p>
           </div>
 
           {/* Attachment */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">
-              Attach (optional)
+              {t('customers.mailer.attach')}
             </label>
             <div className="flex gap-2 flex-wrap">
               {[
-                { mode: 'none' as AttachMode, icon: <X className="w-3.5 h-3.5" />, label: 'None' },
-                { mode: 'coupon' as AttachMode, icon: <Tag className="w-3.5 h-3.5" />, label: 'Coupon' },
-                { mode: 'product' as AttachMode, icon: <Package className="w-3.5 h-3.5" />, label: 'Product' },
+                { mode: 'none' as AttachMode, icon: <X className="w-3.5 h-3.5" />, label: t('customers.mailer.none') },
+                { mode: 'coupon' as AttachMode, icon: <Tag className="w-3.5 h-3.5" />, label: t('customers.mailer.coupon') },
+                { mode: 'product' as AttachMode, icon: <Package className="w-3.5 h-3.5" />, label: t('customers.mailer.product') },
               ].map(({ mode, icon, label }) => (
                 <button
                   key={mode}
@@ -906,10 +913,13 @@ export default function CustomerMailerPanel({
               value={selectedCoupon?.id ?? ''}
               onChange={v => setSelectedCoupon(coupons.find(c => c.id === v) ?? null)}
               disabled={couponsLoading || coupons.length === 0}
-              placeholder={couponsLoading ? 'Loading coupons…' : coupons.length ? 'Select a coupon…' : 'No active coupons found.'}
+              placeholder={couponsLoading ? t('customers.mailer.loadingCoupons') : coupons.length ? t('customers.mailer.selectCoupon') : t('customers.mailer.noCoupons')}
               options={coupons.map(c => ({
                 value: c.id,
-                label: `${c.code} — ${c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}`} off`,
+                label:
+                  c.discount_type === 'percentage'
+                    ? t('customers.mailer.couponPercent', { code: c.code, value: String(c.discount_value) })
+                    : t('customers.mailer.couponAmount', { code: c.code, value: String(c.discount_value) }),
                 hint: c.description || undefined,
               }))}
             />
@@ -925,7 +935,7 @@ export default function CustomerMailerPanel({
                   setSelectedProduct(null)
                   setProductQuery(e.target.value)
                 }}
-                placeholder="Search products…"
+                placeholder={t('customers.mailer.searchProducts')}
                 className={inputCls}
               />
               {selectedProduct ? (
@@ -949,7 +959,7 @@ export default function CustomerMailerPanel({
                       <LoadingLines lines={3} />
                     </div>
                   ) : products.length === 0 ? (
-                    <p className="text-xs text-foreground-muted px-3 py-2">No products found.</p>
+                    <p className="text-xs text-foreground-muted px-3 py-2">{t('customers.mailer.noProducts')}</p>
                   ) : (
                     products.map(p => (
                       <button
@@ -960,7 +970,7 @@ export default function CustomerMailerPanel({
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ml-2 text-foreground-muted">
-                          ₹{Math.round(p.base_price).toLocaleString('en-IN')}
+                          ₹{formatNumber(Math.round(p.base_price))}
                         </span>
                       </button>
                     ))
@@ -981,15 +991,15 @@ export default function CustomerMailerPanel({
           ) : (
             <>
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
-                <span className="text-foreground-muted">To:</span>{' '}
+                <span className="text-foreground-muted">{t('customers.mailer.to')}</span>{' '}
                 <span className="font-semibold text-foreground break-words">{customerEmail}</span>
               </div>
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
-                <span className="text-foreground-muted">Subject:</span>{' '}
-                <span className="font-semibold text-foreground">{subject || '(no subject)'}</span>
+                <span className="text-foreground-muted">{t('customers.mailer.subjectLabel')}</span>{' '}
+                <span className="font-semibold text-foreground">{subject || t('customers.mailer.noSubject')}</span>
               </div>
               {/* An iframe, so a template's own styles neither leak into nor borrow from the admin page. */}
-              <iframe srcDoc={previewHtml} className="w-full border-0 bg-white" style={{ height: 420 }} sandbox="allow-same-origin" title="Email preview" />
+              <iframe srcDoc={previewHtml} className="w-full border-0 bg-white" style={{ height: 420 }} sandbox="allow-same-origin" title={t('customers.mailer.previewFrame')} />
             </>
           )}
         </div>
@@ -1005,13 +1015,13 @@ export default function CustomerMailerPanel({
               disabled={savingDraft || sending || !subject.trim()}
               className="px-4 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary bg-surface text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-60"
             >
-              {savingDraft ? 'Saving…' : 'Save as Draft'}
+              {savingDraft ? t('customers.mailer.saving') : t('customers.mailer.saveDraft')}
             </button>
             <button
               type="button"
               onClick={handleSend}
               disabled={sending || !ready}
-              title={`Send to ${customerName}`}
+              title={t('customers.mailer.sendTo', { name: shownName })}
               className="flex max-w-full items-center gap-1.5 px-4 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
             >
               {sending ? (
@@ -1019,10 +1029,10 @@ export default function CustomerMailerPanel({
               ) : (
                 <Mail className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="min-w-0 truncate">{sending ? 'Sending…' : `Send to ${customerName}`}</span>
+              <span className="min-w-0 truncate">{sending ? t('customers.mailer.sending') : t('customers.mailer.sendTo', { name: shownName })}</span>
             </button>
           </RequireWrite>
-          <p className="text-[10px] text-foreground-muted">{storeLayout ? 'Subject and headline required.' : 'Subject and message required.'}</p>
+          <p className="text-[10px] text-foreground-muted">{storeLayout ? t('customers.mailer.headlineNote') : t('customers.mailer.messageNote')}</p>
         </div>
         {sendError && <p className="text-xs text-red-500">{sendError}</p>}
       </div>

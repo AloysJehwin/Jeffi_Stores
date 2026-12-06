@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shared packages · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html" aria-current="page">Shared packages</a></nav></header><main class="page">
+<h1>Shared packages</h1>
+<p class="lede">The libraries under <code>packages/</code> that more than one service uses: tenancy, service auth, the wallet, pricing, translations, resilience, telemetry and more. They are workspace packages in the monorepo, built into each service's image. None of them runs on its own. This page covers every package except store-core, which has <a href="../services/store-core.html">its own page</a>.</p>
+
+<section id="what">
+<h2>What they do and who uses them</h2>
+<p>"Directly" lists the services that import a package themselves. store-core is shared by the five Next apps (controller, storefront, admin, business and showcase), so a package store-core imports reaches those apps too.</p>
+<table>
+<thead><tr><th>Package</th><th>What it does</th><th>Used directly by</th></tr></thead>
+<tbody>
+<tr><td><code>@jeffi/tenancy</code></td><td>Which tenant a request belongs to, and the database pools for it: the control plane, the platform, and each store's own database. Also host parsing, the per-request tenant context, the store's S3 bucket, signed short links, readiness probes and graceful shutdown.</td><td>Every service: controller, storefront, admin, business, showcase, messaging, documents, public API, mobile, store-core</td></tr>
+<tr><td><code>@jeffi/service-auth</code></td><td>Short-lived HMAC tokens for calls between services, carrying the tenant id. Also the signed <code>x-jeffi-gateway</code> header for the admin API.</td><td>controller, messaging, documents, public API, store-core</td></tr>
+<tr><td><code>@jeffi/wallet</code></td><td>The control-plane wallet client for the services: balance, debit, true-up and spend, keyed so a retry never charges twice.</td><td>messaging, documents, public API, store-core</td></tr>
+<tr><td><code>@jeffi/pricing</code></td><td>Message, media and document prices in INR, the margin, and USD to INR. SMS and WhatsApp estimates are trued up later; email's estimate is its charge.</td><td>controller, messaging, documents, public API, store-core</td></tr>
+<tr><td><code>@jeffi/api-contracts</code></td><td>The request and response shapes (zod schemas) for <code>public.jeffistores.in</code>, and the API key scopes.</td><td>controller, messaging, documents, public API, store-core</td></tr>
+<tr><td><code>@jeffi/bulk</code></td><td>Async bulk jobs: create, list, cancel, retry, and a worker that claims items with <code>FOR UPDATE SKIP LOCKED</code>, safe across replicas.</td><td>messaging, documents</td></tr>
+<tr><td><code>@jeffi/push</code></td><td>A Firebase Cloud Messaging HTTP v1 client, with no SDK.</td><td>messaging, store-core</td></tr>
+<tr><td><code>@jeffi/resilience</code></td><td>Timeouts, retries, circuit breakers and bulkheads for outbound calls.</td><td>controller, messaging, documents, store-core</td></tr>
+<tr><td><code>@jeffi/telemetry</code></td><td>OpenTelemetry tracing, metrics and logging with redaction. Node services import <code>@jeffi/telemetry/register</code> first. Safe to call when telemetry is off.</td><td>messaging, documents, public API, mobile, store-core</td></tr>
+<tr><td><code>@jeffi/i18n</code></td><td>Translations and formatting for the web, the server and the mobile app. Message catalogues for English and eight Indian languages (Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Tamil, Telugu). Also picks a recipient's language.</td><td>controller, storefront, admin, business, showcase, messaging, documents, mobile, store-core. The voice service reads its catalogues too.</td></tr>
+<tr><td><code>@jeffi/mail-shell</code></td><td>The one layout every email uses: store name in the accent colour, title, content and footer.</td><td>admin, messaging, documents, store-core</td></tr>
+<tr><td><code>@jeffi/draft-locks</code></td><td>Per-admin draft locks: a draft belongs to the admin who started it until it is published or discarded, with a fence for stale browser tabs. Pure SQL.</td><td>admin, documents, store-core</td></tr>
+<tr><td><code>@jeffi/list-filters</code></td><td>Filter fields, URL helpers, search, sort and export for every admin list.</td><td>controller, admin, documents, store-core</td></tr>
+<tr><td><code>@jeffi/gst</code></td><td>Indian GST state codes.</td><td>documents, store-core</td></tr>
+<tr><td><code>@jeffi/site-blocks</code></td><td>The page document model for the site builder: blocks, slots, layouts, themes and templates. One definition per block drives validation, the editor's form, the AI's tool schema and the renderers. Editing operations are a separate entry, so pages that only render never load them.</td><td>controller, storefront, admin, showcase, store-core</td></tr>
+<tr><td><code>@jeffi/design-tokens</code></td><td>The storefront's colours and design tokens, the single source for the web's Tailwind setup and the mobile app's theme. Plain CommonJS, so both can load it without a build step.</td><td>store-core, and the mobile app's Tailwind config</td></tr>
+<tr><td><code>@jeffi_erp/cli</code></td><td>The <code>jeffi</code> command line for the admin and platform APIs. Its commands come from a manifest of the admin API (<code>packages/cli/manifest</code>), regenerated when routes change.</td><td>Developers and store admins, through the <a href="../services/public-api.html">public API</a>'s <code>/v1/admin</code></td></tr>
+</tbody>
+</table>
+<p><code>packages/graphify-out/</code> is a generated code graph, not a package.</p>
+</section>
+
+<section id="runs">
+<h2>Where they run</h2>
+<p>Nowhere on their own. Each package is compiled into the image of every service that imports it, so it runs in that service's pods: the platform pods in namespace <code>jeffi</code> and each store's pods in <code>tenant-{slug}</code>. There are no ports, domains or replicas for a package. A change to a package ships when the services that use it are rebuilt and released.</p>
+<p>The one exception is <code>@jeffi_erp/cli</code>, which runs on a developer's or store admin's own computer as the <code>jeffi</code> command.</p>
+</section>
+
+<section id="inside">
+<h2>Inside the main packages</h2>
+<h3><code>@jeffi/tenancy</code></h3>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>pools.ts</code></td><td><code>controlPlanePool()</code>, <code>platformPool()</code>, <code>tenantPool()</code> and <code>mainPool()</code>: cached Postgres pools, with optional IAM login. Also the shared secrets interface for AWS Secrets Manager or Azure Key Vault.</td></tr>
+<tr><td><code>registry.ts</code></td><td>Looks up a tenant by host, slug or id in the control plane, cached. The flagship is never a store context; its data lives in the platform pool.</td></tr>
+<tr><td><code>context.ts</code></td><td><code>runWithTenant()</code> and <code>runAsPlatform()</code>: the current tenant for the rest of a request, so queries reach the right database.</td></tr>
+<tr><td><code>db.ts</code></td><td><code>query()</code>, <code>queryOne()</code>, <code>withTransaction()</code> and friends, against the current tenant's database.</td></tr>
+<tr><td><code>service-scope.ts</code></td><td>Whether a service pod belongs to one store (<code>SERVICE_TENANT_SLUG</code>) or to the platform (<code>SERVICE_SKIP_STORE_TENANTS</code>), and the checks that keep a pod to its own tenants.</td></tr>
+<tr><td><code>hosts.ts</code></td><td>Reads a hostname: store slug, custom domain, which app (admin, invoice and so on), and document hosts.</td></tr>
+<tr><td><code>s3.ts</code></td><td>The current store's bucket, public and signed URLs, and invoice PDF upload.</td></tr>
+<tr><td><code>short-link.ts</code></td><td>Signed links that carry their own destination, so they need no database row.</td></tr>
+<tr><td><code>probes.ts</code>, <code>lifecycle.ts</code>, <code>node-shutdown.ts</code></td><td>Readiness checks with a 1-second timeout and a 2-second cache, and one shared drain on shutdown, used by both the Next apps and the Node services.</td></tr>
+</tbody>
+</table>
+<h3><code>@jeffi/service-auth</code></h3>
+<p>A token is <code>base64url(payload) + "." + base64url(HMAC-SHA256(secret, payload))</code>. The payload names the calling service and the tenant, and may carry the API key id, the admin's id, role and scopes, and a few flags. It expires after 60 seconds by default. <code>verifyServiceToken()</code> compares the signature in constant time and checks the expiry.</p>
+<h3><code>@jeffi/wallet</code></h3>
+<p>Uses the same tables and rules as store-core's wallet: <code>tenant_wallets</code> and <code>wallet_ledger</code> in the control plane, with an external reference unique per tenant. It reaches them through tenancy's control-plane pool.</p>
+</section>
+
+<section id="data">
+<h2>Data they own</h2>
+<p>None. No package has a <code>database/</code> folder, so no package owns a table. The packages read and write tables that services own: <code>@jeffi/wallet</code> works on the controller's <code>tenant_wallets</code> and <code>wallet_ledger</code>; <code>@jeffi/tenancy</code> reads the controller's <code>tenants</code>, <code>plans</code>, <code>tenant_infra</code> and <code>tenant_custom_domains</code>; <code>@jeffi/bulk</code> works on messaging's <code>bulk_jobs</code> and <code>bulk_job_items</code>; <code>@jeffi/draft-locks</code> works on the draft tables of the service that calls it.</p>
+</section>
+
+<section id="talks">
+<h2>How they talk to others</h2>
+<p>Packages make no calls of their own; they are how services call each other and reach data.</p>
+<ul>
+<li><strong>Between services:</strong> <code>@jeffi/service-auth</code> signs and checks the token, with <code>SERVICE_AUTH_SECRET</code>. <code>@jeffi/resilience</code> wraps the call with a time limit and a circuit breaker.</li>
+<li><strong>To data:</strong> <code>@jeffi/tenancy</code> turns the token's tenant id into the right database pool.</li>
+<li><strong>To money:</strong> <code>@jeffi/wallet</code> debits and trues up in the control plane, at prices from <code>@jeffi/pricing</code>.</li>
+<li><strong>Outside:</strong> <code>@jeffi/push</code> calls Firebase Cloud Messaging; <code>@jeffi/tenancy</code> calls S3 and the secret stores; <code>@jeffi/telemetry</code> exports traces and metrics.</li>
+</ul>
+<p><span class="tag">Firebase Cloud Messaging</span> <span class="tag">Amazon S3</span> <span class="tag">AWS Secrets Manager</span> <span class="tag">Azure Key Vault</span> <span class="tag">OpenTelemetry</span></p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart TB
+  subgraph Apps["Next apps via store-core"]
+    C["controller"]
+    SF["storefront"]
+    AD["admin"]
+    BU["business"]
+    SH["showcase"]
+  end
+  subgraph Svc["Node services"]
+    M["messaging"]
+    D["documents"]
+    PA["public API"]
+  end
+  T["@jeffi/tenancy"]
+  SA["@jeffi/service-auth"]
+  W["@jeffi/wallet"]
+  P["@jeffi/pricing"]
+  B["@jeffi/bulk"]
+  Apps --> T
+  Apps --> SA
+  Svc --> T
+  Svc --> SA
+  M --> W
+  D --> W
+  PA --> W
+  W --> P
+  M --> B
+  D --> B
+  T --> CP[("Control plane")]
+  T --> SDB[("Store databases")]
+  W --> CP
+</pre>
+<figcaption>The core packages and who depends on them. Translations, telemetry, resilience and the smaller packages are left out for clarity.</figcaption>
+</figure>
+</section>
+
+<section id="request">
+<h2>One request end to end: a service call that finds the store's data</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant A as Store admin, via store-core
+  participant SA as service-auth
+  participant M as Messaging service
+  participant T as tenancy
+  participant CP as Control plane
+  participant DB as Store database
+  participant W as wallet
+  A->>SA: signServiceToken with tenantId, 60 s
+  A->>M: POST /messages with Bearer token
+  M->>SA: verifyServiceToken
+  SA-->>M: Claims, or null if bad or expired
+  M->>T: Is this tenant in this pod's scope
+  M->>T: Pools for the tenant
+  T->>CP: Look up the tenant, cached
+  T-->>M: tenantPool for the store database
+  M->>DB: Read templates and Site Controls
+  M->>W: debit with a unique external reference
+  W->>CP: Ledger row and new balance
+  M-->>A: Result
+</pre>
+<figcaption>The same pattern serves the document service and the public API: the token says who, tenancy says where, the wallet says whether it is paid for.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. These are read by the service that imports the package.</p>
+<dl class="kv">
+<dt>@jeffi/service-auth</dt><dd><code>SERVICE_AUTH_SECRET</code>, <code>ADMIN_GATEWAY_SECRET</code></dd>
+<dt>@jeffi/tenancy</dt><dd><code>DATABASE_URL</code>, <code>CONTROL_PLANE_DATABASE_URL</code>, <code>CONTROL_PLANE_IAM_AUTH</code>, the <code>CONTROL_PLANE_RDS_*</code> settings, <code>DB_IAM_AUTH</code>, <code>SERVICE_TENANT_SLUG</code>, <code>SERVICE_SKIP_STORE_TENANTS</code>, <code>PLATFORM_ROOT_DOMAIN</code>, <code>PLATFORM_DOMAIN</code>, <code>S3_KEY_PREFIX</code>, <code>SM_SECRET_ID</code>, <code>READY_CHECK_TIMEOUT_MS</code>, <code>READY_CACHE_MS</code></dd>
+<dt>@jeffi/push</dt><dd><code>FCM_SERVICE_ACCOUNT_JSON</code></dd>
+<dt>@jeffi/telemetry</dt><dd><code>OTEL_*</code> settings, from ConfigMap <code>jeffi-telemetry</code> in Kubernetes</dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>They scale with their services.</strong> A package has no pods of its own.</li>
+<li><strong>Cached lookups.</strong> Tenant lookups and database pools are cached per process, so a request does not open a new connection or re-read the control plane.</li>
+<li><strong>Charged once.</strong> Wallet debits are keyed on an external reference unique per tenant, so retries are safe everywhere.</li>
+<li><strong>Bulk across replicas.</strong> The bulk worker claims items with <code>SKIP LOCKED</code>, so two pods never take the same item.</li>
+<li><strong>Calm probes.</strong> Readiness checks time out after one second and cache their result for two, so probes never hammer the database.</li>
+<li><strong>Clean shutdown.</strong> One shared drain: readiness turns off, new work stops, in-flight work finishes, then pools close.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages">packages/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/tenancy/src">packages/tenancy/src/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/service-auth/src/index.ts">packages/service-auth/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/wallet/src/index.ts">packages/wallet/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/pricing/src/index.ts">packages/pricing/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/api-contracts/src/index.ts">packages/api-contracts/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/bulk/src/index.ts">packages/bulk/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/i18n">packages/i18n/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/site-blocks/src">packages/site-blocks/src/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/telemetry/src">packages/telemetry/src/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/cli">packages/cli/</a></li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

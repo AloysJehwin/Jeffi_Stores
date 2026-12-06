@@ -1,4 +1,6 @@
 import { Package, Star } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { badgeCls } from '@/components/admin/kit'
@@ -17,6 +19,8 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function ProductMobileDetailBody({ product: p }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const images: any[] = p.product_images || []
   const primaryImg = images.find((i: any) => i.is_primary) || images[0]
   const stock = p.has_variants ? Number(p.variant_inventory_total ?? 0) : Number(p.inventory_quantity ?? 0)
@@ -40,38 +44,36 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
         <span
           className={badgeCls(p.is_active ? 'green' : 'muted')}
         >
-          {p.is_active ? 'Active' : 'Inactive'}
+          {p.is_active ? tc('status.active') : tc('status.inactive')}
         </span>
         {p.is_featured && (
           <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-            <Star className="w-3 h-3 fill-current" /> Featured
+            <Star className="w-3 h-3 fill-current" /> {t('products.stats.featured')}
           </span>
         )}
         <ProductWarningBadges fragile={p.fragile} hazardous={p.hazardous} flammable={p.flammable} size="xs" />
       </div>
 
       <div>
-        <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Price</p>
+        <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('products.columns.price')}</p>
         {p.has_variants ? (
           <p className="text-xl font-bold text-foreground">
-            From Rs.{' '}
-            {Number(p.variant_min_price || 0).toLocaleString('en-IN', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
+            {t('products.table.fromPrice', {
+              price: formatNumber(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
             })}
           </p>
         ) : (
           <div className="flex items-baseline gap-3">
             <p className="text-xl font-bold text-foreground">
               Rs.{' '}
-              {Number(p.base_price || 0).toLocaleString('en-IN', {
+              {formatNumber(Number(p.base_price || 0), {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}
             </p>
             {p.mrp && Number(p.mrp) > Number(p.base_price) && (
               <p className="text-sm text-foreground-muted line-through">
-                Rs. {Number(p.mrp).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                Rs. {formatNumber(Number(p.mrp), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             )}
           </div>
@@ -79,25 +81,25 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
-        <Field label="Category" value={p.categories?.name || '—'} />
-        <Field label="Brand" value={p.brands?.name || '—'} />
+        <Field label={t('products.columns.category')} value={p.categories?.name || '—'} />
+        <Field label={t('products.columns.brand')} value={p.brands?.name || '—'} />
         <Field
-          label="Inventory Stock"
+          label={t('products.detail.inventoryStock')}
           value={
             <>
               {stock}
-              {p.has_variants && <span className="ml-1 text-xs text-foreground-muted">(across variants)</span>}
+              {p.has_variants && <span className="ml-1 text-xs text-foreground-muted">{t('products.detail.acrossVariants')}</span>}
             </>
           }
         />
-        <Field label="Online Status" value={p.stock_status || '—'} />
-        <Field label="SKU" value={p.sku || '—'} />
-        <Field label="HSN Code" value={p.hsn_code || '—'} />
+        <Field label={t('products.detail.onlineStatus')} value={p.stock_status || '—'} />
+        <Field label={t('products.columns.sku')} value={p.sku || '—'} />
+        <Field label={t('products.detail.hsnCode')} value={p.hsn_code || '—'} />
       </div>
 
       {p.description && (
         <div className="border-t border-border-default pt-4">
-          <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Description</p>
+          <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('products.detail.description')}</p>
           <p className="text-sm text-foreground leading-relaxed line-clamp-6">{p.description}</p>
         </div>
       )}

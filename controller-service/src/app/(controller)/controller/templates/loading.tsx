@@ -1,9 +1,11 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading } from '@/components/admin/kit/skeleton'
 import TemplatesSkeleton from './TemplatesSkeleton'
 
 export default function Loading() {
+  const t = useTranslations('controller.console')
   return (
-    <PageLoading title="Templates" description="The standard email, SMS and WhatsApp templates every store uses. Publishing updates every store and the flagship at once.">
+    <PageLoading title={t('messageTemplates.title')} description={t('messageTemplates.description')}>
       <TemplatesSkeleton />
     </PageLoading>
   )

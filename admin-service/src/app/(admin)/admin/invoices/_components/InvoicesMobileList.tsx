@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { Check, Download, Eye, Mail, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -21,16 +23,11 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function fmtDate(s: string) {
-  if (!s) return ''
-  return new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function sourceLabel(source: string) {
-  return source === 'online' ? 'Online' : source === 'business' ? 'Business' : 'Offline'
+function sourceKey(source: string) {
+  return source === 'online' ? 'online' : source === 'business' ? 'business' : 'offline'
 }
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
@@ -50,12 +47,19 @@ export default function InvoicesMobileList({
   onSendEmail,
   onCancel,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  const fmtDate = (s: string) => (s ? f.date(s) : '')
+  // i18n-keys: admin.commerce.invoices.source.*
+  const sourceLabel = (source: string) => t(`invoices.source.${sourceKey(source)}`)
   const [selected, setSelected] = useState<Invoice | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const confirm = useConfirm()
 
   async function cancelInvoice(inv: Invoice) {
-    if (!(await confirm({ title: 'Cancel Invoice', message: `Cancel invoice ${inv.invoice_number}? This action cannot be undone.`, confirmLabel: 'Cancel Invoice', cancelLabel: 'Keep', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('invoices.cancelConfirm.title'), message: t('invoices.cancelConfirm.message', { number: inv.invoice_number }), confirmLabel: t('invoices.cancelConfirm.title'), cancelLabel: t('invoices.discard.keep'), variant: 'danger' }))) return
     onCancel(inv)
   }
 
@@ -71,7 +75,7 @@ export default function InvoicesMobileList({
     const actions: MobileAction[] = [
       {
         key: 'view',
-        label: inv.source === 'cash_sale' ? 'View sale' : 'View invoice',
+        label: inv.source === 'cash_sale' ? t('invoices.mobile.viewSale') : t('invoices.mobile.viewInvoice'),
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => window.open(viewHref(inv), '_self'),
       },
@@ -79,7 +83,7 @@ export default function InvoicesMobileList({
     if (!inv.ajio_invoice) {
       actions.push({
         key: 'pdf',
-        label: inv.source === 'cash_sale' ? 'Download receipt PDF' : 'Download invoice PDF',
+        label: inv.source === 'cash_sale' ? t('invoices.mobile.downloadReceiptPdf') : t('invoices.mobile.downloadInvoicePdf'),
         icon: <Download className="w-4 h-4" />,
         onSelect: () => window.open(pdfHref(inv), '_blank', 'noopener,noreferrer'),
       })
@@ -88,7 +92,7 @@ export default function InvoicesMobileList({
       if (inv.customer_email) {
         actions.push({
           key: 'email',
-          label: 'Send email',
+          label: t('invoices.mobile.sendEmail'),
           icon: <Mail className="w-4 h-4" />,
           disabled: sendingEmailId === inv.id,
           onSelect: () => onSendEmail(inv),
@@ -97,7 +101,7 @@ export default function InvoicesMobileList({
       if (inv.source === 'offline' && inv.status !== 'cancelled' && canWrite) {
         actions.push({
           key: 'cancel',
-          label: 'Cancel invoice',
+          label: t('invoices.mobile.cancelInvoice'),
           icon: <X className="w-4 h-4" />,
           danger: true,
           disabled: cancellingId === inv.id,
@@ -112,14 +116,14 @@ export default function InvoicesMobileList({
     <div className="md:hidden divide-y divide-border-default">
       {invoices.map(inv => (
         <div key={inv.id} className="py-3 first:pt-0 last:pb-0">
-          <MobileListCard ariaLabel={`Open invoice ${inv.invoice_number}`} onTap={() => setSelected(inv)}>
+          <MobileListCard ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} onTap={() => setSelected(inv)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-mono font-semibold text-sm text-foreground truncate">{inv.invoice_number}</div>
                 {inv.order_number && (
                   <div className="text-xs text-foreground-muted mt-0.5 font-mono truncate">{inv.order_number}</div>
                 )}
-                {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">AJIO invoice</div>}
+                {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">{t('invoices.badges.ajioInvoice')}</div>}
               </div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">
                 ₹{fmt(parseFloat(inv.total_amount))}
@@ -140,17 +144,18 @@ export default function InvoicesMobileList({
               </span>
               {inv.status === 'cancelled' && (
                 <span className={badgeCls('red')}>
-                  Cancelled
+                  {tc('status.cancelled')}
                 </span>
               )}
               {inv.irn && (
                 <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
                   {inv.irn_status === 'generated' ? (
                     <>
+                      {/* i18n-ignore */}
                       <Check className="w-3 h-3" /> IRN
                     </>
                   ) : (
-                    'IRN Stub'
+                    t('invoices.badges.irnStub')
                   )}
                 </span>
               )}
@@ -170,7 +175,7 @@ export default function InvoicesMobileList({
             onClick={() => setActionsOpen(true)}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
           >
-            Actions
+            {t('invoices.cols.actions')}
           </button>
         }
       >
@@ -189,25 +194,25 @@ export default function InvoicesMobileList({
               </span>
               {selected.status === 'cancelled' && (
                 <span className={badgeCls('red')}>
-                  Cancelled
+                  {tc('status.cancelled')}
                 </span>
               )}
             </div>
             <div>
-              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Total</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('invoices.list.total')}</p>
               <p className="text-xl font-bold text-primary-500">₹{fmt(parseFloat(selected.total_amount))}</p>
               {parseFloat(selected.taxable_amount) > 0 && (
                 <p className="text-xs text-foreground-muted mt-0.5">
-                  Taxable ₹{fmt(parseFloat(selected.taxable_amount))}
+                  {t('invoices.list.taxableAmount', { amount: `₹${fmt(parseFloat(selected.taxable_amount))}` })}
                 </p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
-              <Field label="Customer" value={selected.customer_name || '—'} />
-              <Field label="Phone" value={selected.customer_phone ? `+91 ${selected.customer_phone}` : '—'} />
-              <Field label="Order" value={selected.order_number || '—'} />
+              <Field label={t('invoices.cols.customer')} value={selected.customer_name || '—'} />
+              <Field label={t('invoices.cols.phone')} value={selected.customer_phone ? `+91 ${selected.customer_phone}` : '—'} />
+              <Field label={t('invoices.modal.order')} value={selected.order_number || '—'} />
               <Field label="GSTIN" value={selected.buyer_gstin || '—'} />
-              {selected.ajio_invoice && <Field label="AJIO invoice" value={selected.invoice_number} />}
+              {selected.ajio_invoice && <Field label={t('invoices.badges.ajioInvoice')} value={selected.invoice_number} />}
             </div>
           </div>
         )}

@@ -1,19 +1,31 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ media: vi.fn(), buttons: vi.fn(), attribute: vi.fn(), mail: vi.fn(), notify: vi.fn(), bell: vi.fn() }))
+const h = vi.hoisted(() => ({ lib: vi.fn(), media: vi.fn(), buttons: vi.fn(), attribute: vi.fn(), mail: vi.fn(), notify: vi.fn(), bell: vi.fn(), callTool: vi.fn(), sender: vi.fn(), aiChat: vi.fn(), query: vi.fn(), startRun: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/nodes/wa-send', () => ({ sendWaMedia: (...a: unknown[]) => h.media(...a), sendWaButtons: (...a: unknown[]) => h.buttons(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   actorOf: () => 'workflow:w1',
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
   attributeMessage: (...a: unknown[]) => h.attribute(...a),
+  callTool: (...a: unknown[]) => h.callTool(...a),
+  fromTool: (o: { ok: boolean }) => ({ kind: 'next', port: o.ok ? 'ok' : 'error', output: o }),
   errText: (e: any) => String(e?.message || 'error'),
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
 }))
 vi.mock('@controller/lib/outreach/workflows/nodes/send-once', () => ({ sendOnce: (_ctx: unknown, _o: unknown, send: () => Promise<unknown>) => send() }))
+vi.mock('@controller/lib/outreach/whatsapp', () => ({ withWaSender: (s: unknown, fn: () => unknown) => (h.sender(s), fn()), sendLibraryTemplate: (...a: unknown[]) => h.lib(...a) }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: (...a: unknown[]) => h.query(...a) }) }))
+vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a) }))
+vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => h.aiChat(...a) }))
+vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: () => false, sendQuota: async () => null }))
+vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: async () => null }))
+vi.mock('@controller/lib/outreach/agent/wa-lines', () => ({ transcript: async () => [] }))
+vi.mock('@controller/lib/outreach/prompt', () => ({ asLanguage: (l: string) => l || 'en', LINES: { en: { aiAnswer: 'AI' }, hi: { aiAnswer: 'AI' } } }))
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: (...a: unknown[]) => h.mail(...a) }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: (...a: unknown[]) => h.bell(...a) }))
 
 import { buttonLabels, emailSend, notifyStaff, pickButton, whatsappButtons, whatsappMedia } from '@controller/lib/outreach/workflows/nodes/channels'
+import { aiRespond, smsTemplate, whatsappTemplate, whatsappText } from '@controller/lib/outreach/workflows/nodes/messages'
+import { messageFromMatches, startMessageTriggeredRuns } from '@controller/lib/outreach/workflows/nodes/triggers'
 import { humanApproval } from '@controller/lib/outreach/workflows/nodes/people'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
@@ -25,15 +37,86 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.media.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm1' })
   h.buttons.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })
+  h.lib.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'lib1', providerMessageId: null })
 })
 afterEach(() => vi.unstubAllEnvs())
+
+describe('whatsapp.template and whatsapp.text: Send from', () => {
+  beforeEach(() => h.callTool.mockResolvedValue({ ok: true, data: {} }))
+
+  it('platform runs the send under the ecom number, store under the customer number', async () => {
+    await whatsappText.execute(ctx({ text: 'hi', from: 'platform' }))
+    await whatsappTemplate.execute(ctx({ template: 'site_live', from: 'store' }))
+    expect(h.sender.mock.calls.map(c => c[0])).toEqual(['ecom', 'customer'])
+    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'sendWhatsAppText', { text: 'hi' })
+  })
+
+  it('sends any library template with its {{n}} values; the tool keeps the few it fills, by contact', async () => {
+    const vars = { '1': 'Asha', '2': 'order JS-1' }
+    expect(await whatsappTemplate.execute(ctx({ template: 'chat/start', variables: vars }))).toMatchObject({ port: 'ok', output: { ok: true, data: { messageId: 'lib1', sent: true } } })
+    expect(h.lib).toHaveBeenLastCalledWith(expect.any(String), { channel: 'whatsapp', slug: 'chat/start', variables: vars, actor: 'workflow:w1' }, expect.any(Date))
+    await smsTemplate.execute(ctx({ template: 'order/shipped', variables: vars }))
+    expect(h.lib).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ channel: 'sms', slug: 'order/shipped' }), expect.any(Date))
+    h.lib.mockResolvedValueOnce({ ok: false, reason: 'no_consent' })
+    expect(await whatsappTemplate.execute(ctx({ template: 'chat/start' }))).toMatchObject({ port: 'error', output: { ok: false, error: 'no_consent' } })
+    expect(h.callTool).not.toHaveBeenCalled()
+    await whatsappTemplate.execute(ctx({ template: 'details_needed', variables: { missing: 'hours, menu' } }))
+    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'sendWhatsAppTemplate', { template: 'details_needed', missing: ['hours', 'menu'] })
+  })
+
+  it('auto, or no choice, leaves the default rule alone', async () => {
+    await whatsappText.execute(ctx({ text: 'hi', from: 'auto' }))
+    await whatsappText.execute(ctx({ text: 'hi' }))
+    expect(h.sender).not.toHaveBeenCalled()
+    expect(h.callTool).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ai.respond', () => {
+  const c = (trigger: Record<string, unknown>, config: Record<string, unknown> = { instruction: 'say hi' }) => {
+    const x = ctx(config)
+    x.run.context.trigger.data = trigger
+    x.contact = { id: 'c1', phone: '+919876543210', owner_name: null, language: 'hi' }
+    return x
+  }
+  beforeEach(() => {
+    h.aiChat.mockResolvedValue({ content: 'Namaste' })
+    h.callTool.mockResolvedValue({ ok: true, data: {} })
+  })
+
+  it('addresses the person named in the input, not a contact column, and uses the configured language', async () => {
+    await aiRespond.execute(c({ owner_name: 'Asha', business_name: 'Sweet House' }, { instruction: 'say hi', language: 'ta' }))
+    const system = h.aiChat.mock.calls[0][0].messages[0].content as string
+    expect(system).toContain('to Asha for a business')
+    expect(system).toContain('code "ta"')
+  })
+
+  it('falls back to the business name, then to a customer, and to the contact language', async () => {
+    await aiRespond.execute(c({ business_name: 'Sweet House' }))
+    expect(h.aiChat.mock.calls[0][0].messages[0].content).toContain('to Sweet House for a business')
+    await aiRespond.execute(c({}))
+    const system = h.aiChat.mock.calls[1][0].messages[0].content as string
+    expect(system).toContain('to a customer for a business')
+    expect(system).toContain('code "hi"')
+  })
+})
 
 describe('whatsapp.media', () => {
   it('sends the media with its caption and ties the message to the run', async () => {
     const r = await whatsappMedia.execute(ctx({ mediaKind: 'document', url: 'https://cdn.example.com/menu.pdf', caption: ' Our menu ', filename: 'menu.pdf' }))
-    expect(h.media).toHaveBeenCalledWith(expect.anything(), { kind: 'document', url: 'https://cdn.example.com/menu.pdf', caption: 'Our menu', filename: 'menu.pdf' }, 'workflow:w1', NOW)
+    expect(h.media).toHaveBeenCalledWith(expect.anything(), { kind: 'document', url: 'https://cdn.example.com/menu.pdf', caption: 'Our menu', filename: 'menu.pdf' }, 'workflow:w1', NOW, undefined)
     expect(h.attribute).toHaveBeenCalled()
     expect(r).toEqual({ kind: 'next', port: 'ok', output: { ok: true, sent: true, mode: 'sent', messageId: 'm1' } })
+  })
+
+  it('"Send from" picks the number: platform is ecom, store is customer, auto leaves the default', async () => {
+    const url = 'https://x.example.com/a.jpg'
+    await whatsappMedia.execute(ctx({ url, from: 'platform' }))
+    await whatsappMedia.execute(ctx({ url, from: 'store' }))
+    await whatsappMedia.execute(ctx({ url, from: 'auto' }))
+    expect(h.media.mock.calls.map(c => c[4])).toEqual(['ecom', 'customer', undefined])
+    await whatsappButtons.execute(ctx({ body: 'Q', buttons: ['Yes'], from: 'platform' }))
+    expect(h.buttons.mock.calls[0][5]).toBe('ecom')
   })
 
   it('anything but a document is an image', async () => {
@@ -61,7 +144,7 @@ describe('whatsapp.buttons', () => {
 
   it('asks the question and waits for a reply', async () => {
     const r = await whatsappButtons.execute(ctx({ body: 'Happy?', buttons: ['Yes', 'No'], timeoutMinutes: 30 }))
-    expect(h.buttons).toHaveBeenCalledWith(expect.anything(), 'Happy?', ['Yes', 'No'], 'workflow:w1', NOW)
+    expect(h.buttons).toHaveBeenCalledWith(expect.anything(), 'Happy?', ['Yes', 'No'], 'workflow:w1', NOW, undefined)
     expect(r).toEqual({
       kind: 'wait',
       wait: { event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T06:30:00.000Z' },
@@ -121,6 +204,18 @@ describe('email.send', () => {
     expect(h.mail.mock.calls[0][0].html).toBe('<p>Line 1<br>&lt;b&gt;2&lt;/b&gt; &amp; more</p>')
   })
 
+  it('sends to the typed address on a run with no recipient, tied to the run', async () => {
+    h.mail.mockResolvedValue({ messageId: 'msg-2' })
+    const c = ctx(cfg)
+    c.contact = { id: '', phone: '' }
+    expect(await emailSend.execute(c)).toMatchObject({ port: 'ok', output: { sent: true } })
+    expect(h.mail).toHaveBeenCalledWith(expect.objectContaining({ to: 'ravi@example.com', entityType: 'workflow_run', entityId: 'r1' }))
+  })
+
+  it('has no default recipient: an empty To is an invalid address', async () => {
+    expect(await emailSend.execute(ctx({ ...cfg, to: '' }))).toMatchObject({ port: 'error', output: { error: 'invalid_email' } })
+  })
+
   it('sends nothing while mail is switched off, and says so', async () => {
     vi.stubEnv('MAIL_DISABLED', 'true')
     expect(await emailSend.execute(ctx(cfg))).toEqual({ kind: 'next', port: 'ok', output: { ok: true, sent: false, skipped: 'mail_disabled' } })
@@ -146,6 +241,14 @@ describe('notify.staff', () => {
   it('puts a bell notification linking to the run', async () => {
     expect(await notifyStaff.execute(ctx({ title: ' Unhappy customer ', message: 'said no', severity: 'critical' }))).toEqual({ kind: 'next', port: 'ok', output: { ok: true } })
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unhappy customer', message: 'said no', severity: 'critical', link: '/workflows/runs/r1', entityType: 'workflow_run', entityId: 'r1:n:4' }))
+  })
+
+  it('works on a run with no subject: it never reads the contact', async () => {
+    const c = ctx({ title: 'Batch finished' })
+    c.contact = { id: '', phone: '' }
+    c.run.subject_id = null
+    expect(await notifyStaff.execute(c)).toEqual({ kind: 'next', port: 'ok', output: { ok: true } })
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Batch finished', link: '/workflows/runs/r1' }))
   })
 
   it('an unknown importance is info, an empty title is an error', async () => {
@@ -208,5 +311,28 @@ describe('human.approval', () => {
     expect(await humanApproval.resume!(ctx({}, { n: half }), event({ decision: 'reject', by: 'admin:a2' }))).toMatchObject({ port: 'rejected' })
     expect(await humanApproval.resume!(ctx({}, { n: half }), event({ decision: 'maybe', by: 'admin:a2' }))).toEqual({ keepWaiting: true })
     expect(await humanApproval.resume!(ctx({}, { n: half }), 'timeout')).toMatchObject({ port: 'timeout', output: { status: 'timeout', timedOut: true } })
+  })
+})
+
+describe('trigger.message: from', () => {
+  it('any, or no choice, accepts every sender; otherwise the sender kind must equal it', () => {
+    expect(messageFromMatches({}, 'owner')).toBe(true)
+    expect(messageFromMatches({ from: 'any' }, 'shopper')).toBe(true)
+    expect(messageFromMatches({ from: 'owner' }, 'owner')).toBe(true)
+    expect(messageFromMatches({ from: 'owner' }, 'lead')).toBe(false)
+    expect(messageFromMatches({ from: 'lead' }, undefined)).toBe(true)
+    expect(messageFromMatches({ from: 'shopper' }, 'lead')).toBe(false)
+  })
+
+  const graph = (config: Record<string, unknown>) => ({ nodes: [{ id: 't', type: 'trigger.message', config }] })
+
+  it('starts only the workflows whose filters accept the message and the sender, with no audience in the query', async () => {
+    h.query.mockResolvedValue({ rows: [{ id: 'wa', graph: graph({ from: 'owner' }) }, { id: 'wb', graph: graph({ from: 'lead', match: 'contains', pattern: 'hi' }) }, { id: 'wc', graph: graph({}) }] })
+    h.startRun.mockResolvedValue({ run: { id: 'run' } })
+    const n = await startMessageTriggeredRuns({ id: 'c1', phone: '+919876543210', kind: 'lead' } as any, { text: 'hi there', messageId: 'm1' })
+    expect(n).toBe(2)
+    expect(h.startRun.mock.calls.map(c => c[0].workflowId)).toEqual(['wb', 'wc'])
+    expect(h.startRun.mock.calls[0][0]).toMatchObject({ subject: { type: 'contact', id: 'c1' }, source: 'message', sourceRef: 'msg:m1', triggerData: { text: 'hi there', phone: '+919876543210' } })
+    expect(String(h.query.mock.calls[0][0])).not.toContain('audience')
   })
 })

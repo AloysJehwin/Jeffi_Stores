@@ -51,6 +51,27 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
     fields: [],
   },
 
+  'contact.consent': {
+    label: 'Record WhatsApp opt-in',
+    category: 'contact',
+    description:
+      'Saves a WhatsApp opt-in the person gave you elsewhere, such as a ticked box on your form, with what they agreed to and where, so WhatsApp may reach them. Only a clear yes from the run’s data counts; it never lifts an opt-out and never replaces an earlier opt-in.',
+    ports: ['yes', 'no', 'blocked'],
+    outputs: [
+      { key: 'consented', type: 'boolean', help: 'True when they have opted in (now or before).' },
+      { key: 'recorded', type: 'boolean', help: 'True when this node saved the opt-in.' },
+      { key: 'already', type: 'boolean', help: 'True when they had opted in before.' },
+      { key: 'reason', type: 'string', help: 'Why not: not_given, opted_out or store_customer.' },
+    ],
+    fields: [
+      { key: 'consent', label: 'Their answer', kind: 'text', required: true, help: 'From the run’s data, e.g. {{input.whatsapp_opt_in}}. Only true, yes, on or 1 counts as a yes.' },
+      { key: 'wording', label: 'What they agreed to', kind: 'textarea', required: true, help: 'The exact text next to the box, naming your business and WhatsApp. Kept with the opt-in.' },
+      { key: 'source', label: 'Where', kind: 'text', required: true, help: 'Where they agreed, e.g. Website signup form.' },
+      { key: 'proof', label: 'Reference', kind: 'text', help: 'Optional: the form submission id or page, kept with the opt-in.' },
+      { key: 'to', label: 'Phone', kind: 'phone', help: 'Empty: the number the run is about.' },
+    ],
+  },
+
   // Second wave: contact and store
   'contact.check': {
     label: 'Can we reach them?',
@@ -63,6 +84,7 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
       { key: 'reason', type: 'string', help: 'The first reason it is blocked.' },
     ],
     fields: [
+      { key: 'to', label: 'To (phone)', kind: 'phone', help: 'Empty: the number the run is about.' },
       {
         key: 'channel',
         label: 'For',

@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react'
 import { variantLabel } from '@/lib/catalog/product-label'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
-import { formatINR, formatDate } from '@/lib/shared/format'
 import { fmtQty } from '@/lib/shared/number-display'
 import {
   ActionButton,
@@ -37,6 +38,11 @@ import InvoiceDetailLoading from './view/loading'
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
 
 export default function InvoiceDetailClient({ id }: { id: string }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [qrLoading, setQrLoading] = useState(false)
@@ -121,7 +127,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
       if (res.ok && json.qrImageUrl) {
         setQrImageUrl(json.qrImageUrl)
         setQrModalOpen(true)
-      } else toast.error(json.error || 'Failed to generate QR')
+      } else toast.error(json.error || t('invoices.detail.qrFailed'))
     } finally {
       setQrLoading(false)
     }
@@ -136,12 +142,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
       })
       const json = await res.json()
       if (!res.ok) {
-        toast.error(json.error || 'Failed to finalize')
+        toast.error(json.error || t('invoices.toast.finalizeFailed'))
         return
       }
       await loadData()
     } catch {
-      toast.error('Failed to finalize invoice')
+      toast.error(t('invoices.detail.finalizeInvoiceFailed'))
     } finally {
       setFinalizing(false)
     }
@@ -157,13 +163,13 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
       const json = await res.json()
       // 409: the amendment draft already exists and is yours; 423: someone else holds it (read-only).
       if (!res.ok && !((res.status === 409 || res.status === 423) && json.draftId)) {
-        toast.error(json.error || 'Failed to create amendment draft')
+        toast.error(json.error || t('invoices.detail.amendFailed'))
         return
       }
       if (res.status === 423) toast.info(json.error)
       router.push(ap(`/admin/invoices/${json.draftId}/view`))
     } catch {
-      toast.error('Failed to create amendment draft')
+      toast.error(t('invoices.detail.amendFailed'))
     } finally {
       setAmending(false)
     }
@@ -172,7 +178,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   if (!loading && !data?.order) {
     return (
       <PageBody>
-        <EmptyState title="Invoice not found." action={{ label: 'Back to Invoices', href: ap('/admin/invoices') }} />
+        <EmptyState title={t('invoices.detail.notFound')} action={{ label: t('invoices.detail.backToList'), href: ap('/admin/invoices') }} />
       </PageBody>
     )
   }
@@ -188,19 +194,19 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   const showQrSection = o.payment_mode === 'upi_qr' && o.payment_status !== 'paid'
 
   const secondary: KitAction[] = []
-  if (o.status === 'draft' && o.source === 'offline') secondary.push({ key: 'edit', label: 'Edit', icon: Pencil, compact: true, href: ap(`/admin/invoices?view=edit&edit=${o.id}`) })
+  if (o.status === 'draft' && o.source === 'offline') secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/invoices?view=edit&edit=${o.id}`) })
   if (showQrSection && canWrite)
-    secondary.push({ key: 'qr', label: qrLoading ? 'Generating…' : 'QR', icon: QrCode, compact: true, busy: qrLoading, onClick: () => (qrImageUrl ? setQrModalOpen(true) : generateQr()) })
+    secondary.push({ key: 'qr', label: qrLoading ? t('invoices.detail.generating') : 'QR', icon: QrCode, compact: true, busy: qrLoading, onClick: () => (qrImageUrl ? setQrModalOpen(true) : generateQr()) })
   if (o.invoice_number && o.status !== 'draft' && o.source !== 'online' && !isVoided && amendDraft === null && canWrite)
-    secondary.push({ key: 'amend', label: amending ? 'Creating…' : 'Amend Invoice', busy: amending, onClick: createAmendmentDraft })
-  secondary.push({ key: 'order', label: 'View Order', icon: ExternalLink, compact: true, href: ap(`/admin/orders/${o.id}/view`) })
+    secondary.push({ key: 'amend', label: amending ? t('invoices.form.creating') : t('invoices.detail.amend'), busy: amending, onClick: createAmendmentDraft })
+  secondary.push({ key: 'order', label: t('invoices.detail.viewOrder'), icon: ExternalLink, compact: true, href: ap(`/admin/orders/${o.id}/view`) })
 
   const qty = (item: any) => {
     const orderedQty = Number(item.quantity)
     const isCount = item.sell_unit_dimension === 'count'
     const factor = item.sell_unit_factor ? Number(item.sell_unit_factor) : 1
     const unitLabel = item.buy_unit && item.buy_unit !== 'unit' ? item.buy_unit : null
-    if (isCount && unitLabel && factor > 1) return `${fmtQty(orderedQty)} ${unitLabel} (${fmtQty(orderedQty * factor)} pcs)`
+    if (isCount && unitLabel && factor > 1) return t('invoices.detail.qtyWithPcs', { qty: fmtQty(orderedQty), unit: unitLabel, pcs: fmtQty(orderedQty * factor) })
     if (unitLabel && !isCount) return `${fmtQty(orderedQty)} ${unitLabel}`
     return fmtQty(orderedQty)
   }
@@ -214,7 +220,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
 
   return (
     <>
-      <Dialog open={qrModalOpen} onClose={() => setQrModalOpen(false)} size="sm" title={`UPI QR — ${formatINR(parseFloat(o.total_amount))}`} description="Scan with any UPI app to pay">
+      <Dialog open={qrModalOpen} onClose={() => setQrModalOpen(false)} size="sm" title={`UPI QR — ${f.money(parseFloat(o.total_amount))}`} description={t('invoices.detail.qrHint')}>
         <div className="flex flex-col items-center gap-4">
           {qrLoading ? (
             <div className="flex h-52 w-52 items-center justify-center">
@@ -222,12 +228,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
             </div>
           ) : qrImageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qrImageUrl} alt="UPI QR Code" className="h-52 w-52 rounded-lg object-contain" />
+            <img src={qrImageUrl} alt={t('invoices.detail.qrAlt')} className="h-52 w-52 rounded-lg object-contain" />
           ) : (
-            <p className="text-sm text-foreground-secondary">No QR available.</p>
+            <p className="text-sm text-foreground-secondary">{t('invoices.detail.noQr')}</p>
           )}
           <button type="button" onClick={generateQr} disabled={qrLoading} className="text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-50">
-            {qrLoading ? 'Regenerating…' : 'Regenerate QR'}
+            {qrLoading ? t('invoices.detail.regenerating') : t('invoices.detail.regenerate')}
           </button>
         </div>
       </Dialog>
@@ -235,27 +241,27 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
       <EntityPage
         header={
           <DetailHeader
-            back={{ href: ap('/admin/invoices'), label: 'Invoices' }}
-            title={<span className="font-mono [overflow-wrap:anywhere]">{o.ajio_invoice ? 'AJIO invoice' : 'Invoice'} #{o.invoice_number}</span>}
+            back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }}
+            title={<span className="font-mono [overflow-wrap:anywhere]">{o.ajio_invoice ? t('invoices.detail.ajioTitle', { number: o.invoice_number || '' }) : t('invoices.detail.title', { number: o.invoice_number || '' })}</span>}
             status={
               <>
-                {isVoided && <Badge tone="red">{o.status}</Badge>}
+                {isVoided && <Badge tone="red">{o.status === 'cancelled' ? t('invoices.detail.statusCancelled') : t('invoices.detail.statusReturned')}</Badge>}
                 <StatusBadge status={o.payment_status} map={PAYMENT_STATUS} />
               </>
             }
             identifiers={[
-              { label: 'Order', value: o.order_number, copy: true },
-              { label: 'Date', value: formatDate(o.invoice_date || o.created_at) },
+              { label: t('invoices.modal.order'), value: o.order_number, copy: true },
+              { label: t('invoices.cols.date'), value: day(o.invoice_date || o.created_at) },
             ]}
             secondary={secondary}
             actions={
               <>
-                {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? 'Finalizing…' : 'Finalize Invoice', busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
+                {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? t('invoices.form.finalizing') : t('invoices.detail.finalizeInvoice'), busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
                 {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
                 {!o.ajio_invoice && (
-                  <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label="Download PDF" title="Download PDF" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
+                  <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label={t('invoices.detail.downloadPdf')} title={t('invoices.detail.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
                     <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
-                    Download PDF
+                    {t('invoices.detail.downloadPdf')}
                   </a>
                 )}
               </>
@@ -265,23 +271,23 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
         notices={
           amendDraft && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-500/40 bg-blue-500/5 px-4 py-3 text-sm text-foreground">
-              <span>An amendment draft is pending for this invoice.</span>
+              <span>{t('invoices.detail.amendPending')}</span>
               <a href={ap(`/admin/invoices/${amendDraft.id}/view`)} className="shrink-0 font-semibold text-accent-500 hover:underline">
-                View draft ({amendDraft.order_number})
+                {t('invoices.detail.viewDraft', { number: amendDraft.order_number })}
               </a>
             </div>
           )
         }
         main={
           <>
-            <Card title="Line items" flush>
+            <Card title={t('invoices.detail.lineItems')} flush>
               <div className="divide-y divide-border-default/60 md:hidden">
                 {items.map((item: any, idx: number) => (
                   <div key={idx} className="space-y-1 px-4 py-3 text-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="font-medium text-foreground break-words">{item.product_name}</div>
-                        {!item.product_id && <span className={badgeCls('amber')}>Custom – not in inventory</span>}
+                        {!item.product_id && <span className={badgeCls('amber')}>{t('invoices.detail.custom')}</span>}
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                         {item.product_sku && (
                           <div className="inline-flex items-center gap-1 font-mono text-xs text-foreground-muted">
@@ -290,10 +296,10 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                           </div>
                         )}
                       </div>
-                      <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{formatINR(parseFloat(item.total_price))}</span>
+                      <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-foreground-secondary">
-                      <span className="tabular-nums">Qty {qty(item)} × {formatINR(parseFloat(item.unit_price))}</span>
+                      <span className="tabular-nums">{t('invoices.detail.qtyPrice', { qty: qty(item), price: f.money(parseFloat(item.unit_price)) })}</span>
                       <span>GST {Number(item.gst_rate)}%</span>
                     </div>
                   </div>
@@ -303,15 +309,17 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50">
-                      <th className={`${th} text-left`}>Item</th>
+                      <th className={`${th} text-left`}>{t('invoices.detail.cols.item')}</th>
+                      {/* i18n-ignore */}
                       <th className={`${th} text-center`}>HSN</th>
+                      {/* i18n-ignore */}
                       <th className={`${th} text-right`}>GST%</th>
-                      <th className={`${th} text-right`}>Qty</th>
-                      <th className={`${th} text-right`}>Unit price</th>
-                      {hasItemDiscount && <th className={`${th} text-right`}>Disc.</th>}
-                      <th className={`${th} text-right`}>Taxable</th>
-                      <th className={`${th} text-right`}>Tax</th>
-                      <th className={`${th} text-right`}>Total</th>
+                      <th className={`${th} text-right`}>{t('invoices.detail.cols.qty')}</th>
+                      <th className={`${th} text-right`}>{t('invoices.detail.cols.unitPrice')}</th>
+                      {hasItemDiscount && <th className={`${th} text-right`}>{t('invoices.detail.cols.disc')}</th>}
+                      <th className={`${th} text-right`}>{t('invoices.modal.taxable')}</th>
+                      <th className={`${th} text-right`}>{t('invoices.detail.cols.tax')}</th>
+                      <th className={`${th} text-right`}>{t('invoices.list.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -319,7 +327,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                       <tr key={idx} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
                         <td className="px-4 py-3">
                           <div className="font-medium text-foreground">{item.product_name}</div>
-                          {!item.product_id && <span className={badgeCls('amber')}>Custom – not in inventory</span>}
+                          {!item.product_id && <span className={badgeCls('amber')}>{t('invoices.detail.custom')}</span>}
                           {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                           {item.product_sku && (
                             <div className="inline-flex items-center gap-1 font-mono text-xs text-foreground-muted">
@@ -331,15 +339,15 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                         <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
                         <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
                         <td className="px-4 py-3 text-right tabular-nums text-foreground">{qty(item)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(item.unit_price))}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
                         {hasItemDiscount && (
                           <td className="px-4 py-3 text-right text-xs tabular-nums text-green-700 dark:text-green-400">
-                            {parseFloat(item.discount_amount || '0') > 0 ? `−${formatINR(parseFloat(item.discount_amount))}` : '—'}
+                            {parseFloat(item.discount_amount || '0') > 0 ? `−${f.money(parseFloat(item.discount_amount))}` : '—'}
                           </td>
                         )}
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{formatINR(parseFloat(item.taxable_amount || '0'))}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{formatINR(parseFloat(item.tax_amount || '0'))}</td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{formatINR(parseFloat(item.total_price))}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.taxable_amount || '0'))}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.tax_amount || '0'))}</td>
+                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -347,27 +355,27 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
               </div>
               <div className="border-t border-border-default px-4 py-3">
                 <div className="ml-auto max-w-xs space-y-1.5 text-sm">
-                  {totalsRow('Subtotal', formatINR(parseFloat(o.subtotal)))}
-                  {parseFloat(o.discount_amount || '0') > 0 && totalsRow('Coupon discount', `−${formatINR(parseFloat(o.discount_amount))}`, 'text-green-700 dark:text-green-400')}
-                  {parseFloat(o.business_discount_amount || '0') > 0 && totalsRow('Business discount', `−${formatINR(parseFloat(o.business_discount_amount))}`, 'text-green-700 dark:text-green-400')}
-                  {parseFloat(o.shipping_amount || '0') > 0 && totalsRow('Shipping', formatINR(parseFloat(o.shipping_amount)))}
+                  {totalsRow(t('invoices.detail.subtotal'), f.money(parseFloat(o.subtotal)))}
+                  {parseFloat(o.discount_amount || '0') > 0 && totalsRow(t('invoices.detail.couponDiscount'), `−${f.money(parseFloat(o.discount_amount))}`, 'text-green-700 dark:text-green-400')}
+                  {parseFloat(o.business_discount_amount || '0') > 0 && totalsRow(t('invoices.detail.businessDiscount'), `−${f.money(parseFloat(o.business_discount_amount))}`, 'text-green-700 dark:text-green-400')}
+                  {parseFloat(o.shipping_amount || '0') > 0 && totalsRow(t('invoices.detail.shipping'), f.money(parseFloat(o.shipping_amount)))}
                   {o.is_igst ? (
-                    totalsRow('IGST', formatINR(parseFloat(o.igst_amount || '0')))
+                    totalsRow('IGST', f.money(parseFloat(o.igst_amount || '0')))
                   ) : (
                     <>
-                      {parseFloat(o.cgst_amount || '0') > 0 && totalsRow('CGST', formatINR(parseFloat(o.cgst_amount)))}
-                      {parseFloat(o.sgst_amount || '0') > 0 && totalsRow('SGST', formatINR(parseFloat(o.sgst_amount)))}
+                      {parseFloat(o.cgst_amount || '0') > 0 && totalsRow('CGST', f.money(parseFloat(o.cgst_amount)))}
+                      {parseFloat(o.sgst_amount || '0') > 0 && totalsRow('SGST', f.money(parseFloat(o.sgst_amount)))}
                     </>
                   )}
                   <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
-                    <span className="font-semibold text-foreground">Total</span>
-                    <span className="text-base font-bold tabular-nums text-foreground">{formatINR(parseFloat(o.total_amount))}</span>
+                    <span className="font-semibold text-foreground">{t('invoices.list.total')}</span>
+                    <span className="text-base font-bold tabular-nums text-foreground">{f.money(parseFloat(o.total_amount))}</span>
                   </div>
                 </div>
               </div>
             </Card>
             {o.notes && (
-              <Card title="Notes">
+              <Card title={t('invoices.form.notes')}>
                 <p className="text-sm text-foreground break-words">{o.notes}</p>
               </Card>
             )}
@@ -377,12 +385,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
         }
         aside={
           <>
-            <Card title="Invoice details">
+            <Card title={t('invoices.detail.invoiceDetails')}>
               <Fields cols={1}>
-                <Field label={o.ajio_invoice ? 'AJIO invoice #' : 'Invoice #'} value={o.invoice_number} mono copy={o.invoice_number || undefined} />
-                <Field label="Order #" value={o.order_number} mono />
-                <Field label="Date" value={formatDate(o.invoice_date || o.created_at)} />
-                <Field label="Source" value={<span className="capitalize">{o.source}</span>} />
+                <Field label={o.ajio_invoice ? t('invoices.detail.ajioHash') : t('invoices.detail.invoiceHash')} value={o.invoice_number} mono copy={o.invoice_number || undefined} />
+                <Field label={t('invoices.detail.orderHash')} value={o.order_number} mono />
+                <Field label={t('invoices.cols.date')} value={day(o.invoice_date || o.created_at)} />
+                <Field label={t('invoices.cols.source')} value={<span className="capitalize">{['online', 'offline', 'business'].includes(o.source) ? t(`invoices.source.${o.source}`) : o.source}</span>} />
                 {o.irn && (
                   <Field
                     label="IRN"
@@ -390,33 +398,33 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                       <span className={badgeCls(o.irn_status === 'generated' ? 'green' : 'amber')}>
                         {o.irn_status === 'generated' ? (
                           <span className="inline-flex items-center gap-1">
-                            <Check className="h-3 w-3" /> Generated
+                            <Check className="h-3 w-3" /> {t('invoices.detail.generated')}
                           </span>
                         ) : (
-                          'Stub'
+                          t('invoices.badges.stub')
                         )}
                       </span>
                     }
                   />
                 )}
-                {o.eway_bill_no && <Field label="E-Way Bill" value={o.eway_bill_no} mono />}
+                {o.eway_bill_no && <Field label={t('invoices.detail.ewayBill')} value={o.eway_bill_no} mono />}
               </Fields>
             </Card>
-            <Card title="Customer">
+            <Card title={t('invoices.cols.customer')}>
               <Fields cols={1}>
-                <Field label="Name" value={o.customer_name} />
-                <Field label="Phone" value={o.customer_phone} />
-                <Field label="Email" value={o.customer_email} />
+                <Field label={t('invoices.form.name')} value={o.customer_name} />
+                <Field label={t('invoices.cols.phone')} value={o.customer_phone} />
+                <Field label={t('invoices.detail.email')} value={o.customer_email} />
                 {o.buyer_gstin && <Field label="GSTIN" value={o.buyer_gstin} mono />}
-                {o.address_line1 && <Field label="Address" value={[o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ')} />}
+                {o.address_line1 && <Field label={t('invoices.detail.address')} value={[o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ')} />}
               </Fields>
             </Card>
             {(o.tracking_number || o.shipping_method || o.shipped_at) && (
-              <Card title="Shipping">
+              <Card title={t('invoices.detail.shipping')}>
                 <Fields cols={1}>
-                  {o.shipping_method && <Field label="Method" value={<span className="capitalize">{o.shipping_method}</span>} />}
-                  {o.tracking_number && <Field label="Tracking" value={o.tracking_number} mono copy={o.tracking_number} />}
-                  {o.shipped_at && <Field label="Shipped" value={formatDate(o.shipped_at)} />}
+                  {o.shipping_method && <Field label={t('invoices.detail.method')} value={<span className="capitalize">{o.shipping_method}</span>} />}
+                  {o.tracking_number && <Field label={t('invoices.detail.tracking')} value={o.tracking_number} mono copy={o.tracking_number} />}
+                  {o.shipped_at && <Field label={t('invoices.detail.shipped')} value={day(o.shipped_at)} />}
                 </Fields>
               </Card>
             )}

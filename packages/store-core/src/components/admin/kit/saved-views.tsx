@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   Bookmark,
   BookmarkPlus,
@@ -147,6 +148,8 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const toast = useActionToast()
   const confirm = useConfirm()
   const prompt = usePrompt()
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [views, setViews] = useState<View[] | null>(null)
   const [canShare, setCanShare] = useState(false)
@@ -173,8 +176,8 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const run = async (key: string, fn: () => Promise<{ ok: boolean; data: { error?: string } }>, ok?: string) => {
     setBusy(key)
     try {
-      const r = await fn().catch(() => ({ ok: false, data: { error: 'Network error' } }))
-      if (!r.ok) toast.error(r.data.error || 'Something went wrong.')
+      const r = await fn().catch(() => ({ ok: false, data: { error: t('savedViews.networkError') } }))
+      if (!r.ok) toast.error(r.data.error || t('actions.failed'))
       else {
         if (ok) toast.success(ok)
         await load()
@@ -186,20 +189,20 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
 
   const save = async () => {
     setOpen(false)
-    const name = await prompt({ title: 'Save view', message: 'Name this set of filters.', placeholder: 'e.g. COD to ship', confirmLabel: 'Save' })
-    if (name) await run('new', () => api('/api/admin/saved-views', { method: 'POST', json: { page: entity, name, query: current } }), `Saved "${name}"`)
+    const name = await prompt({ title: t('savedViews.saveTitle'), message: t('savedViews.saveMessage'), placeholder: t('savedViews.namePlaceholder'), confirmLabel: tc('actions.save') })
+    if (name) await run('new', () => api('/api/admin/saved-views', { method: 'POST', json: { page: entity, name, query: current } }), t('savedViews.saved', { name }))
   }
   const rename = async (v: View) => {
     setOpen(false)
-    const name = await prompt({ title: 'Rename view', message: 'New name', defaultValue: v.name, confirmLabel: 'Rename' })
+    const name = await prompt({ title: t('savedViews.renameTitle'), message: t('savedViews.newName'), defaultValue: v.name, confirmLabel: t('savedViews.rename') })
     if (name && name !== v.name) await run(v.id, () => api(`/api/admin/saved-views/${v.id}`, { method: 'PATCH', json: { name } }))
   }
   const patch = (v: View, json: Record<string, unknown>, ok: string) =>
     run(v.id, () => api(`/api/admin/saved-views/${v.id}`, { method: 'PATCH', json }), ok)
   const remove = async (v: View) => {
     setOpen(false)
-    if (await confirm({ title: 'Delete view', message: `Delete "${v.name}"?`, confirmLabel: 'Delete', variant: 'danger' })) {
-      await run(v.id, () => api(`/api/admin/saved-views/${v.id}`, { method: 'DELETE' }), 'View deleted')
+    if (await confirm({ title: t('savedViews.deleteTitle'), message: t('savedViews.deleteMessage', { name: v.name }), confirmLabel: tc('actions.delete'), variant: 'danger' })) {
+      await run(v.id, () => api(`/api/admin/saved-views/${v.id}`, { method: 'DELETE' }), t('savedViews.deleted'))
     }
   }
   const apply = (v: View) => {
@@ -211,7 +214,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
       () => true,
       () => false
     )
-    toast[ok ? 'success' : 'error'](ok ? 'Link copied' : 'Could not copy the link')
+    toast[ok ? 'success' : 'error'](ok ? t('savedViews.linkCopied') : t('savedViews.copyFailed'))
   }
 
   const mine = views?.filter(v => v.mine) ?? []
@@ -222,28 +225,28 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
       <li key={v.id} className={`flex items-center gap-1 rounded-lg pl-2 ${on ? 'bg-accent-500/10' : 'hover:bg-surface-secondary'}`}>
         <button type="button" onClick={() => apply(v)} className="min-w-0 flex-1 py-1.5 max-md:min-h-11 text-left text-sm">
           <span className={`block truncate ${on ? 'font-semibold text-accent-600' : 'text-foreground'}`}>{v.name}</span>
-          {!v.mine && v.ownerName && <span className="block truncate text-[11px] text-foreground-muted">by {v.ownerName}</span>}
-          {v.mine && v.isShared && <span className="block text-[11px] text-foreground-muted">Shared with the team</span>}
+          {!v.mine && v.ownerName && <span className="block truncate text-[11px] text-foreground-muted">{t('savedViews.by', { owner: v.ownerName })}</span>}
+          {v.mine && v.isShared && <span className="block text-[11px] text-foreground-muted">{t('savedViews.sharedWithTeam')}</span>}
         </button>
         {busy === v.id ? (
           <Loader2 className="mx-2 h-4 w-4 animate-spin text-foreground-muted" />
         ) : (
           <span className="flex shrink-0 items-center">
             {v.mine && current && !on && (v.isShared ? canShare : true) && (
-              <IconButton size="sm" icon={RefreshCw} label="Update to current filters" onClick={() => patch(v, { query: current }, 'View updated')} />
+              <IconButton size="sm" icon={RefreshCw} label={t('savedViews.updateToCurrent')} onClick={() => patch(v, { query: current }, t('savedViews.updated'))} />
             )}
-            {v.mine && (v.isShared ? canShare : true) && <IconButton size="sm" icon={Pencil} label="Rename" onClick={() => rename(v)} />}
+            {v.mine && (v.isShared ? canShare : true) && <IconButton size="sm" icon={Pencil} label={t('savedViews.rename')} onClick={() => rename(v)} />}
             {v.mine && (canShare || v.isShared) && (
               <IconButton
                 size="sm"
                 icon={Users}
                 variant={v.isShared ? 'accent' : 'default'}
-                label={v.isShared ? 'Stop sharing' : 'Share with the team'}
-                onClick={() => patch(v, { isShared: !v.isShared }, v.isShared ? 'No longer shared' : 'Shared with the team')}
+                label={v.isShared ? t('savedViews.stopSharing') : t('savedViews.shareWithTeam')}
+                onClick={() => patch(v, { isShared: !v.isShared }, v.isShared ? t('savedViews.unshared') : t('savedViews.sharedWithTeam'))}
               />
             )}
-            <IconButton size="sm" icon={Link2} label="Copy link" onClick={() => copy(v)} />
-            {v.mine && <IconButton size="sm" icon={Trash2} variant="danger" label="Delete" onClick={() => remove(v)} />}
+            <IconButton size="sm" icon={Link2} label={t('savedViews.copyLink')} onClick={() => copy(v)} />
+            {v.mine && <IconButton size="sm" icon={Trash2} variant="danger" label={tc('actions.delete')} onClick={() => remove(v)} />}
           </span>
         )}
       </li>
@@ -251,7 +254,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   }
 
   return (
-    <Popover icon={Bookmark} label={activeView?.name ?? 'Views'} active={!!activeView} open={open} setOpen={setOpen}>
+    <Popover icon={Bookmark} label={activeView?.name ?? t('savedViews.views')} active={!!activeView} open={open} setOpen={setOpen}>
       <button
         type="button"
         onClick={save}
@@ -259,23 +262,23 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
         className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-accent-600 hover:bg-surface-secondary disabled:opacity-40 disabled:hover:bg-transparent"
       >
         <BookmarkPlus className="h-4 w-4" />
-        Save current filters as a view
+        {t('savedViews.saveCurrent')}
       </button>
       {views === null ? (
-        <p className="px-2 py-3 text-xs text-foreground-muted">Loading…</p>
+        <p className="px-2 py-3 text-xs text-foreground-muted">{t('savedViews.loading')}</p>
       ) : !views.length ? (
-        <p className="px-2 py-3 text-xs text-foreground-muted">No saved views yet. Set filters, then save them here.</p>
+        <p className="px-2 py-3 text-xs text-foreground-muted">{t('savedViews.empty')}</p>
       ) : (
         <div className="max-h-[60vh] space-y-2 overflow-y-auto">
           {mine.length > 0 && (
             <div>
-              <p className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">My views</p>
+              <p className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('savedViews.mine')}</p>
               <ul>{mine.map(row)}</ul>
             </div>
           )}
           {shared.length > 0 && (
             <div>
-              <p className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">Shared</p>
+              <p className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('savedViews.shared')}</p>
               <ul>{shared.map(row)}</ul>
             </div>
           )}
@@ -289,6 +292,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
 export function ShareFilterLink({ fields, search, tab }: Omit<ListRef, 'entity'>) {
   const sp = useSearchParams()
   const toast = useActionToast()
+  const t = useTranslations('admin.kit')
   const share = async () => {
     const url = absolute(withTab(viewQueryOf(sp, fields, search), sp.get('tab') || tab))
     if (navigator.maxTouchPoints > 0 && typeof navigator.share === 'function') {
@@ -303,12 +307,12 @@ export function ShareFilterLink({ fields, search, tab }: Omit<ListRef, 'entity'>
       () => true,
       () => false
     )
-    toast[ok ? 'success' : 'error'](ok ? 'Link to these filters copied' : 'Could not copy the link')
+    toast[ok ? 'success' : 'error'](ok ? t('savedViews.filtersCopied') : t('savedViews.copyFailed'))
   }
   return (
-    <button type="button" onClick={share} className={btnCls(false)} aria-label="Share these filters">
+    <button type="button" onClick={share} className={btnCls(false)} aria-label={t('savedViews.shareFilters')}>
       <Share2 className="h-4 w-4" />
-      <span className="hidden md:inline">Share</span>
+      <span className="hidden md:inline">{t('savedViews.share')}</span>
     </button>
   )
 }

@@ -61,6 +61,8 @@ import type { ProductOffer } from '@/lib/catalog/product-offers-shared'
 import type { HomepageDraftState } from '@/lib/catalog/homepage-draft'
 import { publicProducts } from '@/lib/catalog/public-product'
 import { siteLayoutState } from '@/lib/site/store'
+import { cachedStoreRead } from '@/lib/cache/scope'
+import { SHELL, cachedProductRow } from '@/lib/catalog/catalog-cache'
 
 /** What each home section reads (SectionRenderer's data prop). */
 export interface SectionData {
@@ -352,15 +354,15 @@ export async function loadSectionData(
   const extrasPromise = loadSectionExtras(sections, gstEnabled)
   const [mainCategories, heroSlides, offers, categoryShowcase, topBrands, dealOfTheDay, freeShippingThreshold] =
     await Promise.all([
-      needs.mainCategories ? getMainCategories() : Promise.resolve([]),
+      needs.mainCategories ? cachedStoreRead('home.categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
       needs.heroSlides ? getHeroSlides(surface, audience, draft?.heroSlides) : Promise.resolve([]),
       needs.offerSlider
         ? pickedOfferIds.length > 0
           ? listOffersByIds(pickedOfferIds)
           : listActiveOffers()
         : Promise.resolve([]),
-      needs.categoryShowcase ? getCategoryShowcase() : Promise.resolve([]),
-      needs.topBrands ? getTopBrands() : Promise.resolve([]),
+      needs.categoryShowcase ? cachedStoreRead('home.showcase', {}, SHELL, getCategoryShowcase) : Promise.resolve([]),
+      needs.topBrands ? cachedStoreRead('home.brands', {}, SHELL, getTopBrands) : Promise.resolve([]),
       needs.dealOfTheDay ? getDealOfTheDay(gstEnabled) : Promise.resolve([]),
       needs.freeShippingThreshold ? getFreeShippingThreshold() : Promise.resolve(0),
     ])
@@ -368,7 +370,9 @@ export async function loadSectionData(
   // One query per distinct row config, fanned back out to the sections that share it.
   const rowResults = await Promise.all(
     [...rowPlan.entries()].map(async ([key, plan]) => {
-      const products = await getProductsForSource(plan.source, plan.limit, plan.categorySlug, gstEnabled)
+      const products = await cachedProductRow({ ...plan, gstEnabled }, () =>
+        getProductsForSource(plan.source, plan.limit, plan.categorySlug, gstEnabled)
+      )
       return [key, products] as const
     })
   )

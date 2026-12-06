@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { PageBody } from '@/components/admin/kit/layout'
 import { ListFilters } from '@/components/admin/kit/list-filters'
@@ -24,12 +25,13 @@ function paramsOf(sp: SP): URLSearchParams {
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const t = await getTranslations('controller.console')
   // Middleware and the layout already hold the controller gate; this also checks the audit:read scope.
   if (await requestAuditRefusal())
     return (
       <PageBody>
         <AuditHeader />
-        <EmptyState title="Not available" body="The platform audit trail is only open to controller members with audit access." />
+        <EmptyState title={t('audit.notAvailable')} body={t('audit.notAvailableBody')} />
       </PageBody>
     )
   const { q, window } = listWindow(PLATFORM_AUDIT_ENTITY, normalizeQuery(PLATFORM_AUDIT_ENTITY, paramsOf(await searchParams)))
@@ -38,8 +40,9 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <PageBody>
       <AuditHeader />
       <AuditPeriod />
-      <ListFilters entity={PLATFORM_AUDIT_KEY} fields={PLATFORM_AUDIT_FIELDS} search={PLATFORM_AUDIT_SEARCH} noun="Events" period exportable />
-      <Suspense key={query} fallback={<LoadingTable columns={AUDIT_COLUMNS} />}>
+      <ListFilters entity={PLATFORM_AUDIT_KEY} fields={PLATFORM_AUDIT_FIELDS} search={{ ...PLATFORM_AUDIT_SEARCH, placeholder: t('audit.searchPlaceholder') }} noun={t('audit.filterNoun')} period exportable />
+      {/* i18n-keys: controller.console.audit.columns.* */}
+      <Suspense key={query} fallback={<LoadingTable columns={AUDIT_COLUMNS.map(c => t(`audit.columns.${c.toLowerCase()}`))} />}>
         <AuditList query={query} q={q} windowDays={window?.days ?? null} />
       </Suspense>
     </PageBody>

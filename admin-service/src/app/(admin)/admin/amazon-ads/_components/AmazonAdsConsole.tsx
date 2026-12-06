@@ -3,11 +3,12 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Pause, Play, RefreshCw, Unplug } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import { ap } from '@/lib/shared/admin-path'
-import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
+import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -39,43 +40,40 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AadsTab } from '@/lib/amazon-ads/console'
 import { AmazonAdsBodyLoading, AmazonAdsTabLoading } from './skeletons'
 
-const TABS: { id: AadsTab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'keywords', label: 'Keywords' },
-  { id: 'searchterms', label: 'Search terms' },
-  { id: 'products', label: 'Products' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'changes', label: 'Change history' },
-  { id: 'runs', label: 'Job runs' },
-]
+type T = ReturnType<typeof useTranslations>
+
+const TABS: AadsTab[] = ['overview', 'campaigns', 'keywords', 'searchterms', 'products', 'alerts', 'changes', 'runs']
 const DATA_TABS = new Set<AadsTab>(['overview', 'campaigns', 'keywords', 'searchterms', 'products'])
 const ACTIONS = '/api/admin/amazon-ads/console/actions'
-const ALERT_PARAMS = {
-  maxAcos: 'max ACoS %',
-  minSpend: 'minimum spend',
-  days: 'days',
-  minClicks: 'minimum clicks',
-  hours: 'hours',
-}
+const ALERT_PARAMS = ['maxAcos', 'minSpend', 'days', 'minClicks', 'hours']
 
-const SERIES: SeriesDef[] = [
-  { key: 'cost', label: 'Spend', color: 'rgb(239 68 68)', kind: 'line', axis: 'money', on: true },
-  { key: 'sales', label: 'Ad sales', color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
-  { key: 'clicks', label: 'Clicks', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+const series = (t: T): SeriesDef[] => [
+  { key: 'cost', label: t('amazonAds.cols.spend'), color: 'rgb(239 68 68)', kind: 'line', axis: 'money', on: true },
+  { key: 'sales', label: t('amazonAds.overview.adSales'), color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
+  { key: 'clicks', label: t('amazonAds.cols.clicks'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
 ]
 
-const ERRORS: Record<string, string> = {
-  not_configured: 'Amazon Ads sign-in is not set up. Add your own app, or contact support.',
-  bad_state: 'The sign-in link expired. Try again.',
-  missing_params: 'Amazon returned without a code. Try again.',
+const ERRORS: Record<string, string> = { not_configured: 'notConfigured', bad_state: 'badState', missing_params: 'missingParams' }
+
+// Same cases as oauthFailureText, in the reader's language.
+function failureText(t: T, name: string, error: string | null) {
+  const e = error ?? ''
+  // i18n-keys: admin.marketing.amazonAds.errors.*
+  if (ERRORS[e]) return t('amazonAds.errors.failedReason', { name, reason: t(`amazonAds.errors.${ERRORS[e]}`) })
+  if (!e) return t('amazonAds.errors.failed', { name })
+  let text = e
+  try {
+    text = decodeURIComponent(e)
+  } catch {}
+  return t('amazonAds.errors.failedDetail', { name, error: text })
 }
 
 export default function AmazonAdsConsole() {
+  const t = useTranslations('admin.marketing')
   const router = useRouter()
   const sp = useSearchParams()
   const tabParam = sp.get('tab') as AadsTab | null
-  const [tab, setTabState] = useState<AadsTab>(tabParam && TABS.some(t => t.id === tabParam) ? tabParam : 'overview')
+  const [tab, setTabState] = useState<AadsTab>(tabParam && TABS.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState<any>(null)
   const [range, setRange] = useState(() => lastDays(30, 1))
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
@@ -92,8 +90,8 @@ export default function AmazonAdsConsole() {
   const loadStatus = useCallback(async () => {
     const r = await api('/api/admin/amazon-ads/connection')
     if (r.ok) setStatus(r.data)
-    else setError(r.data.error || 'Could not load')
-  }, [])
+    else setError(r.data.error || t('amazonAds.page.loadFailed'))
+  }, [t])
   useEffect(() => {
     loadStatus()
   }, [loadStatus])
@@ -105,21 +103,21 @@ export default function AmazonAdsConsole() {
   useEffect(() => {
     const c = sp.get('connected')
     if (!c) return
-    if (c === '0') setBanner({ ok: false, text: oauthFailureText(oauthNetworkName(sp.get('provider'), 'Amazon Ads'), sp.get('error'), ERRORS) })
-    else setBanner({ ok: true, text: 'Signed in with Amazon. Choose the advertising profile in the gear (top right).' })
+    if (c === '0') setBanner({ ok: false, text: failureText(t, oauthNetworkName(sp.get('provider'), 'Amazon Ads'), sp.get('error')) })
+    else setBanner({ ok: true, text: t('amazonAds.connect.signedIn') })
     if (c === '0' || sp.get('pick')) setGearOpen(true)
     const url = new URL(window.location.href)
     ;['connected', 'provider', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
     window.history.replaceState(null, '', url.toString())
-  }, [sp])
+  }, [sp, t])
 
   useEffect(() => {
     if (!status?.connected || !DATA_TABS.has(tab)) return
     setError(null)
     api(`/api/admin/amazon-ads/console?${new URLSearchParams({ tab, ...range })}`).then(r =>
-      r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || 'Failed to load')
+      r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('amazonAds.page.failedToLoad'))
     )
-  }, [tab, range, status?.connected, reloadKey])
+  }, [tab, range, status?.connected, reloadKey, t])
 
   function setTab(next: AadsTab) {
     setTabState(next)
@@ -135,13 +133,13 @@ export default function AmazonAdsConsole() {
     setBusy(null)
     setBanner(
       !r.ok
-        ? { ok: false, text: r.data.error || 'Sync failed' }
+        ? { ok: false, text: r.data.error || t('amazonAds.page.syncFailed') }
         : {
             ok: r.data.status !== 'error',
             text:
               r.data.status === 'success'
-                ? 'Synced campaigns. Reports are requested now and arrive with the next sync (Amazon builds them in a few minutes).'
-                : `Synced with problems: ${(r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ')}`,
+                ? t('amazonAds.page.synced')
+                : t('amazonAds.page.syncedWithProblems', { problems: (r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ') }),
           }
     )
     reload()
@@ -157,10 +155,11 @@ export default function AmazonAdsConsole() {
   return (
     <div className="space-y-5">
       <PageHeader
+        // i18n-ignore
         title="Amazon Ads"
-        description="Sponsored Products: spend, ACoS and TACoS, campaigns, keywords, search terms and products"
+        description={t('amazonAds.page.description')}
         actions={
-          <ConnectionsGear title="Amazon Ads connection" scope="amazon_ads" state={state} open={gearOpen} onOpenChange={setGearOpen}>
+          <ConnectionsGear title={t('amazonAds.connect.gearTitle')} scope="amazon_ads" state={state} open={gearOpen} onOpenChange={setGearOpen}>
             {status ? (
               <ConnectPanel status={status} canWrite={canWrite} onChanged={onChanged} />
             ) : error ? (
@@ -182,14 +181,15 @@ export default function AmazonAdsConsole() {
             <RangePresets value={range} onChange={setRange} endOffset={1} />
             <span className="flex-1 basis-40 min-w-0 truncate text-xs text-foreground-muted" title={`${status.profileName} (${status.countryCode})`}>
               {status.profileName} ({status.countryCode}) ·{' '}
-              {status.connectedVia === 'manual' ? 'entered manually' : 'Amazon sign-in'}
+              {status.connectedVia === 'manual' ? t('amazonAds.connect.viaManual') : t('amazonAds.connect.viaSignIn')}
             </span>
           </div>
+          {/* i18n-keys: admin.marketing.amazonAds.tabs.* */}
           <Tabs
-            tabs={TABS}
+            tabs={TABS.map(id => ({ id, label: t(`amazonAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
-            actions={canWrite && <IconButton icon={RefreshCw} label="Sync now" busy={busy === 'sync'} onClick={sync} />}
+            actions={canWrite && <IconButton icon={RefreshCw} label={t('amazonAds.page.syncNow')} busy={busy === 'sync'} onClick={sync} />}
           />
           {error ? (
             <ErrorState body={error} />
@@ -215,6 +215,7 @@ function ConnectPanel({
   canWrite: boolean
   onChanged: (msg?: string) => void
 }) {
+  const t = useTranslations('admin.marketing')
   const [manual, setManual] = useState({ clientId: '', clientSecret: '', refreshToken: '', profileId: '' })
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -227,13 +228,13 @@ function ConnectPanel({
     const r = await api('/api/admin/amazon-ads/connection', { method: 'POST', json: body })
     setBusy(false)
     if (r.ok) onChanged(done)
-    else setMsg(r.data.error || 'Could not connect')
+    else setMsg(r.data.error || t('amazonAds.connect.connectFailed'))
   }
   const disconnect = async () => {
     setBusy(true)
     await api('/api/admin/amazon-ads/connection', { method: 'DELETE' })
     setBusy(false)
-    onChanged('Amazon Ads disconnected. Synced data is kept.')
+    onChanged(t('amazonAds.connect.disconnected'))
   }
   const manualBody = () => {
     const b: Record<string, string> = { refreshToken: manual.refreshToken.trim() }
@@ -251,12 +252,15 @@ function ConnectPanel({
             {status.profileName} <span className="text-foreground-muted">({status.countryCode})</span>
           </p>
           <p className="text-xs text-foreground-muted break-words">
-            Profile {status.profileId} · {status.connectedVia === 'manual' ? 'entered manually' : 'Amazon sign-in'}
-            {status.ownApp ? ` · own app ${status.clientId}` : ' · platform app'}
+            {t(status.ownApp ? 'amazonAds.connect.profileOwnApp' : 'amazonAds.connect.profilePlatformApp', {
+              id: String(status.profileId),
+              via: status.connectedVia === 'manual' ? t('amazonAds.connect.viaManual') : t('amazonAds.connect.viaSignIn'),
+              clientId: String(status.clientId ?? ''),
+            })}
           </p>
           {canWrite && (
             <button type="button" className={`${btnGhost} mt-2 text-red-600`} disabled={busy} onClick={disconnect}>
-              <Unplug className="w-4 h-4" /> Disconnect
+              <Unplug className="w-4 h-4" /> {t('amazonAds.connect.disconnect')}
             </button>
           )}
         </div>
@@ -264,13 +268,10 @@ function ConnectPanel({
 
       {status.pending && (
         <div className="space-y-2">
-          <p className="text-sm">Choose the advertising profile for this store:</p>
+          <p className="text-sm">{t('amazonAds.connect.chooseProfile')}</p>
           {status.profileError && <p className="text-sm text-red-500">{status.profileError}</p>}
           {!status.profiles.length && !status.profileError && (
-            <p className="text-sm text-foreground-muted">
-              This Amazon sign-in has no advertising profiles. Sign in with the account that runs your Sponsored
-              Products.
-            </p>
+            <p className="text-sm text-foreground-muted">{t('amazonAds.connect.noProfiles')}</p>
           )}
           <div className="flex flex-col gap-2">
             {status.profiles.map((p: any) => (
@@ -279,7 +280,7 @@ function ConnectPanel({
                 type="button"
                 className={`${btnGhost} justify-between`}
                 disabled={!canWrite || busy}
-                onClick={() => post({ profileId: p.profileId }, 'Amazon Ads connected. Use Sync now to pull campaigns.')}
+                onClick={() => post({ profileId: p.profileId }, t('amazonAds.connect.connected'))}
               >
                 <span className="min-w-0 truncate" title={p.name}>
                   {p.name}{' '}
@@ -293,7 +294,7 @@ function ConnectPanel({
           </div>
           {canWrite && (
             <button type="button" className="text-xs underline" disabled={busy} onClick={disconnect}>
-              Start over
+              {t('amazonAds.connect.startOver')}
             </button>
           )}
         </div>
@@ -307,31 +308,31 @@ function ConnectPanel({
               href={envReady ? CONNECT_URL : undefined}
               aria-disabled={!envReady}
             >
-              {status.connected ? 'Sign in with a different Amazon account' : 'Connect with Amazon'}
+              {status.connected ? t('amazonAds.connect.signInDifferent') : t('amazonAds.connect.withAmazon')}
             </a>
             {!envReady && (
               <p className="text-xs text-foreground-muted">
-                Sign-in is not set up on this platform. Enter your own app below; its redirect URI is{' '}
-                <code className="break-all">{status.oauth?.redirectUri}</code>.
+                {t.rich('amazonAds.connect.notSetUp', { code: c => <code className="break-all">{c}</code>, uri: status.oauth?.redirectUri ?? '' })}
               </p>
             )}
           </div>
           <div className="space-y-2">
             <p className="text-xs font-medium text-foreground-secondary">
-              Or enter by hand{needApp ? ' (your own Amazon Ads API app)' : ''}
+              {needApp ? t('amazonAds.connect.byHandOwnApp') : t('amazonAds.connect.byHand')}
             </p>
             <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-2">
               <label className="text-xs text-foreground-muted">
-                App Client ID{needApp ? '' : ' (optional, your own app)'}
+                {needApp ? t('amazonAds.connect.clientId') : t('amazonAds.connect.clientIdOptional')}
                 <input
                   className={inputCls}
+                  // i18n-ignore
                   placeholder="amzn1.application-oa2-client..."
                   value={manual.clientId}
                   onChange={e => setManual(m => ({ ...m, clientId: e.target.value }))}
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                App Client Secret{needApp ? '' : ' (optional)'}
+                {needApp ? t('amazonAds.connect.clientSecret') : t('amazonAds.connect.clientSecretOptional')}
                 <input
                   className={inputCls}
                   type="password"
@@ -341,7 +342,7 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                Refresh token (issued to that app)
+                {t('amazonAds.connect.refreshToken')}
                 <input
                   className={inputCls}
                   type="password"
@@ -351,7 +352,7 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                Profile id (optional, or load the profiles)
+                {t('amazonAds.connect.profileId')}
                 <input
                   className={inputCls}
                   value={manual.profileId}
@@ -366,19 +367,17 @@ function ConnectPanel({
               onClick={() =>
                 post(
                   manualBody(),
-                  manual.profileId ? 'Amazon Ads connected. Use Sync now to pull campaigns.' : undefined
+                  manual.profileId ? t('amazonAds.connect.connected') : undefined
                 )
               }
             >
-              {manual.profileId ? 'Connect' : 'Load profiles'}
+              {manual.profileId ? t('amazonAds.connect.connect') : t('amazonAds.connect.loadProfiles')}
             </button>
           </div>
         </div>
       )}
       {!canWrite && !status.connected && (
-        <p className="text-sm text-foreground-muted">
-          Amazon Ads is not connected yet. An admin with Amazon Ads write access can connect it.
-        </p>
+        <p className="text-sm text-foreground-muted">{t('amazonAds.connect.readOnly')}</p>
       )}
       {msg && <p className="text-sm text-red-500">{msg}</p>}
       <OwnAppPanel family="amazon_ads" onChange={() => onChanged()} />
@@ -387,21 +386,24 @@ function ConnectPanel({
 }
 
 const stateTone = (s: string) => (s === 'ENABLED' ? 'green' : s === 'PAUSED' ? 'amber' : 'muted')
-const kpiCols = [
-  { key: 'cost', label: 'Spend', num: true, render: (r: any) => money(r.cost), sort: (r: any) => r.cost },
-  { key: 'sales', label: 'Sales', num: true, render: (r: any) => money(r.sales), sort: (r: any) => r.sales },
-  { key: 'acos', label: 'ACoS', num: true, render: (r: any) => pct(r.acos), sort: (r: any) => r.acos ?? 999 },
-  { key: 'clicks', label: 'Clicks', num: true, render: (r: any) => count(r.clicks), sort: (r: any) => r.clicks },
-  { key: 'cpc', label: 'CPC', num: true, render: (r: any) => money(r.cpc, 2), sort: (r: any) => r.cpc ?? 0 },
-  { key: 'orders', label: 'Orders', num: true, render: (r: any) => count(r.orders), sort: (r: any) => r.orders },
+const kpiCols = (t: T) => [
+  { key: 'cost', label: t('amazonAds.cols.spend'), num: true, render: (r: any) => money(r.cost), sort: (r: any) => r.cost },
+  { key: 'sales', label: t('amazonAds.cols.sales'), num: true, render: (r: any) => money(r.sales), sort: (r: any) => r.sales },
+  { key: 'acos', label: t('amazonAds.cols.acos'), num: true, render: (r: any) => pct(r.acos), sort: (r: any) => r.acos ?? 999 },
+  { key: 'clicks', label: t('amazonAds.cols.clicks'), num: true, render: (r: any) => count(r.clicks), sort: (r: any) => r.clicks },
+  { key: 'cpc', label: t('amazonAds.cols.cpc'), num: true, render: (r: any) => money(r.cpc, 2), sort: (r: any) => r.cpc ?? 0 },
+  { key: 'orders', label: t('amazonAds.cols.orders'), num: true, render: (r: any) => count(r.orders), sort: (r: any) => r.orders },
 ]
 
 function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { from: string; to: string }; onChanged: () => void }) {
+  const t = useTranslations('admin.marketing')
+  // i18n-keys: admin.marketing.amazonAds.alertParams.*
+  const alertParams = Object.fromEntries(ALERT_PARAMS.map(k => [k, t(`amazonAds.alertParams.${k}`)]))
   const canWrite = useCanWrite('amazon_ads')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
   const ask = (p: Record<string, unknown>) => setPending(p)
-  const prompt = (label: string, current: number | null, make: (v: number) => Record<string, unknown>) => (
-    <NumberEdit label={label} current={current} onSubmit={v => ask(make(v))} />
+  const prompt = (field: 'budget' | 'bid', current: number | null, make: (v: number) => Record<string, unknown>) => (
+    <NumberEdit field={field} current={current} onSubmit={v => ask(make(v))} />
   )
   const dialog = pending && (
     <PreviewApply
@@ -419,26 +421,26 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
       return (
         <div className="space-y-5">
           <KpiGrid>
-            <Kpi label="Spend" value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
-            <Kpi label="Ad sales" value={money(k.sales)} delta={change(k.sales, p.sales)} />
-            <Kpi label="ACoS" value={pct(k.acos)} sub="spend / ad sales" highlight />
+            <Kpi label={t('amazonAds.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
+            <Kpi label={t('amazonAds.overview.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />
+            <Kpi label={t('amazonAds.cols.acos')} value={pct(k.acos)} sub={t('amazonAds.overview.acosSub')} highlight />
             <Kpi
-              label="TACoS"
+              label={t('amazonAds.cols.tacos')}
               value={pct(d.tacos)}
-              sub={d.tacos == null ? 'needs the Amazon sales report' : `of ${money(d.totalSales)} total Amazon sales`}
+              sub={d.tacos == null ? t('amazonAds.overview.tacosNeedsReport') : t('amazonAds.overview.tacosOf', { total: money(d.totalSales) })}
             />
-            <Kpi label="ROAS" value={k.roas == null ? '-' : `${k.roas.toFixed(2)}x`} />
-            <Kpi label="Orders" value={count(k.orders)} sub={`${count(k.clicks)} clicks, CPC ${money(k.cpc, 2)}`} />
+            <Kpi label={t('amazonAds.cols.roas')} value={k.roas == null ? '-' : `${k.roas.toFixed(2)}x`} />
+            <Kpi label={t('amazonAds.cols.orders')} value={count(k.orders)} sub={t('amazonAds.overview.ordersSub', { clicks: count(k.clicks), cpc: money(k.cpc, 2) })} />
           </KpiGrid>
-          <Section title="By day">
+          <Section title={t('amazonAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart
                 points={d.daily.map((x: any) => ({ label: x.date, cost: x.cost, sales: x.sales, clicks: x.clicks }))}
-                series={SERIES}
-                ariaLabel="Amazon Ads spend and sales by day"
+                series={series(t)}
+                ariaLabel={t('amazonAds.overview.chartLabel')}
               />
             ) : (
-              <Empty msg="No report data yet. Reports arrive with the sync after they are requested." />
+              <Empty msg={t('amazonAds.overview.noReport')} />
             )}
           </Section>
         </div>
@@ -446,18 +448,18 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
     }
     case 'campaigns':
       return (
-        <Section title="Campaigns" action={<ExportButton exportKey="amazon-ads.campaigns" range={range} />}>
+        <Section title={t('amazonAds.tabs.campaigns')} action={<ExportButton exportKey="amazon-ads.campaigns" range={range} />}>
           <Table
             rows={d.rows}
             rowKey={(r: any) => r.campaignId}
-            empty="No campaigns. Sync first."
+            empty={t('amazonAds.campaigns.empty')}
             cols={[
-              { key: 'name', label: 'Campaign', render: (r: any) => r.name },
-              { key: 'state', label: 'State', render: (r: any) => <Badge tone={stateTone(r.state)}>{r.state}</Badge> },
-              { key: 'type', label: 'Targeting', render: (r: any) => r.targeting ?? '-' },
+              { key: 'name', label: t('amazonAds.cols.campaign'), render: (r: any) => r.name },
+              { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{r.state}</Badge> },
+              { key: 'type', label: t('amazonAds.cols.targeting'), render: (r: any) => r.targeting ?? '-' },
               {
                 key: 'budget',
-                label: 'Daily budget',
+                label: t('amazonAds.cols.dailyBudget'),
                 num: true,
                 render: (r: any) =>
                   canWrite
@@ -468,7 +470,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                       }))
                     : money(r.budget),
               },
-              ...kpiCols,
+              ...kpiCols(t),
               ...(canWrite
                 ? [
                     {
@@ -478,7 +480,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                         <span className="flex justify-end">
                           <IconButton
                             icon={r.state === 'ENABLED' ? Pause : Play}
-                            label={r.state === 'ENABLED' ? 'Pause' : 'Enable'}
+                            label={r.state === 'ENABLED' ? t('amazonAds.actions.pause') : t('amazonAds.actions.enable')}
                             size="sm"
                             onClick={() =>
                               ask({
@@ -500,35 +502,35 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
       )
     case 'keywords':
       return (
-        <Section title="Keywords" action={<ExportButton exportKey="amazon-ads.keywords" range={range} />}>
+        <Section title={t('amazonAds.tabs.keywords')} action={<ExportButton exportKey="amazon-ads.keywords" range={range} />}>
           <Table
             rows={d.rows}
             rowKey={(r: any) => r.keywordId}
-            empty="No keywords. Sync first."
+            empty={t('amazonAds.keywords.empty')}
             cols={[
               {
                 key: 'text',
-                label: 'Keyword',
+                label: t('amazonAds.cols.keyword'),
                 render: (r: any) => (
                   <span>
-                    {r.text} {r.negative && <Badge tone="red">negative</Badge>}
+                    {r.text} {r.negative && <Badge tone="red">{t('amazonAds.keywords.negative')}</Badge>}
                   </span>
                 ),
               },
-              { key: 'match', label: 'Match', render: (r: any) => r.matchType.toLowerCase().replace('negative_', '') },
+              { key: 'match', label: t('amazonAds.cols.match'), render: (r: any) => r.matchType.toLowerCase().replace('negative_', '') },
               {
                 key: 'where',
-                label: 'Campaign / ad group',
+                label: t('amazonAds.cols.campaignAdGroup'),
                 render: (r: any) => (
                   <span className="text-xs">
                     {r.campaign} / {r.adGroup}
                   </span>
                 ),
               },
-              { key: 'state', label: 'State', render: (r: any) => <Badge tone={stateTone(r.state)}>{r.state}</Badge> },
+              { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{r.state}</Badge> },
               {
                 key: 'bid',
-                label: 'Bid',
+                label: t('amazonAds.cols.bid'),
                 num: true,
                 render: (r: any) =>
                   r.negative
@@ -537,7 +539,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                       ? prompt('bid', r.bid, v => ({ action: 'keyword.bid', keywordId: r.keywordId, bid: v }))
                       : money(r.bid, 2),
               },
-              ...kpiCols,
+              ...kpiCols(t),
               ...(canWrite
                 ? [
                     {
@@ -548,7 +550,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                           <span className="flex justify-end">
                             <IconButton
                               icon={r.state === 'ENABLED' ? Pause : Play}
-                              label={r.state === 'ENABLED' ? 'Pause' : 'Enable'}
+                              label={r.state === 'ENABLED' ? t('amazonAds.actions.pause') : t('amazonAds.actions.enable')}
                               size="sm"
                               onClick={() =>
                                 ask({
@@ -570,36 +572,35 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
       )
     case 'searchterms':
       return (
-        <Section title="Search terms" action={<ExportButton exportKey="amazon-ads.search-terms" range={range} />}>
+        <Section title={t('amazonAds.tabs.searchterms')} action={<ExportButton exportKey="amazon-ads.search-terms" range={range} />}>
           <p className="text-xs text-foreground-muted mb-3">
-            What shoppers typed. Terms with {d.harvest}+ orders that are not yet an exact keyword can be added as one;
-            terms with {d.waste}+ clicks and no orders can be added as negatives.
+            {t('amazonAds.searchTerms.note', { harvest: String(d.harvest), waste: String(d.waste) })}
           </p>
           <Table
             rows={d.rows}
             rowKey={(r: any) => `${r.adGroupId}:${r.term}`}
-            empty="No search terms in this range."
+            empty={t('amazonAds.searchTerms.empty')}
             cols={[
-              { key: 'term', label: 'Search term', render: (r: any) => r.term },
+              { key: 'term', label: t('amazonAds.cols.searchTerm'), render: (r: any) => r.term },
               {
                 key: 'where',
-                label: 'Campaign / ad group',
+                label: t('amazonAds.cols.campaignAdGroup'),
                 render: (r: any) => (
                   <span className="text-xs">
                     {r.campaign} / {r.adGroup}
                   </span>
                 ),
               },
-              ...kpiCols,
+              ...kpiCols(t),
               {
                 key: 'do',
                 label: '',
                 render: (r: any) =>
                   !canWrite || !r.suggestion ? (
                     r.isNegative ? (
-                      <Badge>negative</Badge>
+                      <Badge>{t('amazonAds.keywords.negative')}</Badge>
                     ) : r.isExact ? (
-                      <Badge tone="green">exact keyword</Badge>
+                      <Badge tone="green">{t('amazonAds.searchTerms.exact')}</Badge>
                     ) : null
                   ) : r.suggestion === 'harvest' ? (
                     <button
@@ -616,7 +617,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                         })
                       }
                     >
-                      Add as exact
+                      {t('amazonAds.searchTerms.addExact')}
                     </button>
                   ) : (
                     <button
@@ -632,7 +633,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                         })
                       }
                     >
-                      Add negative
+                      {t('amazonAds.searchTerms.addNegative')}
                     </button>
                   ),
               },
@@ -643,16 +644,16 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
       )
     case 'products':
       return (
-        <Section title="Advertised products" action={<ExportButton exportKey="amazon-ads.products" range={range} />}>
+        <Section title={t('amazonAds.products.title')} action={<ExportButton exportKey="amazon-ads.products" range={range} />}>
           <Table
             rows={d.rows}
             rowKey={(r: any) => r.sku}
-            empty="No product data in this range."
+            empty={t('amazonAds.products.empty')}
             cols={[
-              { key: 'name', label: 'Product', render: (r: any) => r.name ?? r.sku },
+              { key: 'name', label: t('amazonAds.cols.product'), render: (r: any) => r.name ?? r.sku },
               {
                 key: 'stock',
-                label: 'Stock',
+                label: t('amazonAds.cols.stock'),
                 render: (r: any) =>
                   r.stockStatus ? (
                     <Badge tone={/out/i.test(r.stockStatus) ? 'red' : 'green'}>{r.stockStatus}</Badge>
@@ -660,21 +661,21 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                     '-'
                   ),
               },
-              ...kpiCols,
+              ...kpiCols(t),
               {
                 key: 'units',
-                label: 'Units',
+                label: t('amazonAds.cols.units'),
                 num: true,
                 render: (r: any) => count(r.units),
                 sort: (r: any) => r.units,
               },
               {
                 key: 'profit',
-                label: 'Profit after ads',
+                label: t('amazonAds.cols.profitAfterAds'),
                 num: true,
                 render: (r: any) =>
                   r.profitAfterAds == null ? (
-                    <span className="text-xs text-foreground-muted">no cost price</span>
+                    <span className="text-xs text-foreground-muted">{t('amazonAds.products.noCost')}</span>
                   ) : (
                     <span className={r.profitAfterAds < 0 ? 'text-red-500' : ''}>{money(r.profitAfterAds)}</span>
                   ),
@@ -685,7 +686,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
         </Section>
       )
     case 'alerts':
-      return <ChannelAlerts channel="amazon_ads" params={ALERT_PARAMS} />
+      return <ChannelAlerts channel="amazon_ads" params={alertParams} />
     case 'changes':
       return <ChangeHistory channel="amazon_ads" />
     case 'runs':
@@ -694,14 +695,15 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
 }
 
 function NumberEdit({
-  label,
+  field,
   current,
   onSubmit,
 }: {
-  label: string
+  field: 'budget' | 'bid'
   current: number | null
   onSubmit: (v: number) => void
 }) {
+  const t = useTranslations('admin.marketing')
   const [editing, setEditing] = useState(false)
   const [v, setV] = useState(String(current ?? ''))
   if (!editing)
@@ -709,7 +711,7 @@ function NumberEdit({
       <button
         type="button"
         className="underline decoration-dotted"
-        title={`Change ${label}`}
+        title={field === 'budget' ? t('amazonAds.edit.changeBudget') : t('amazonAds.edit.changeBid')}
         onClick={() => setEditing(true)}
       >
         {money(current, 2)}
@@ -722,7 +724,7 @@ function NumberEdit({
         type="number"
         min={0}
         value={v}
-        aria-label={label}
+        aria-label={field === 'budget' ? t('amazonAds.edit.budget') : t('amazonAds.edit.bid')}
         onChange={e => setV(e.target.value)}
       />
       <button
@@ -733,7 +735,7 @@ function NumberEdit({
           if (Number(v) > 0) onSubmit(Number(v))
         }}
       >
-        Preview
+        {t('amazonAds.edit.preview')}
       </button>
     </span>
   )

@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { z } from 'zod'
 import { defineCodeComponent, type RenderCtx } from '../registry'
 import { safeHref } from '../allow'
@@ -19,6 +20,18 @@ const href = z
   .max(500)
   .refine(v => safeHref(v) !== null, 'a /path or an https:// link')
 const link = z.object({ label: z.string().trim().min(1).max(40), href })
+
+const NAV_KEY: Record<string, string> = { '/': 'home', '/products': 'products', '/categories': 'categories', '/about': 'about', '/support': 'support', '/contact': 'contact', '/legal': 'policies', '/legal/privacy-policy': 'privacy' }
+
+// The default menu and footer in the visitor's language. A store's or a design's own words stay as written.
+async function builtIn() {
+  const t = await getTranslations('storefront.chrome')
+  const word = (l: { href: string; label: string }) => ({ href: l.href, label: t(`nav.${NAV_KEY[l.href]}`) })
+  return {
+    nav: () => DEFAULT_NAV.map(word),
+    columns: () => DEFAULT_FOOTER_COLUMNS.map(c => ({ title: t(`columns.${c.title.toLowerCase()}`), links: c.links.map(word) })),
+  }
+}
 
 const LogoProps = z.object({
   showName: z.boolean().default(true).describe('the store name beside the logo'),
@@ -62,7 +75,7 @@ defineCodeComponent({
   describe: "The menu links: the store's own menu once the owner sets one in Site Builder, else `links`; className styles the list, the optional render function each link.",
   render: async (props, ctx) => {
     const s = settings(NavLinksProps, props)
-    const links = (await storeMenu(ctx)) ?? s.links ?? DEFAULT_NAV
+    const links = (await storeMenu(ctx)) ?? s.links ?? (await builtIn()).nav()
     const items = ctx.renderItem ? links.map((l, i) => ctx.renderItem!({ label: l.label, href: l.href }, i)) : undefined
     return <NavList links={links} items={items} mobile={s.mobile} from={s.from} className={cls(props.className)} />
   },
@@ -137,8 +150,8 @@ defineCodeComponent({
   props: FooterLinksProps,
   binding: { title: 'column heading', links: 'array of { label, href }' },
   describe: 'Footer link columns; className styles the grid, the optional render function each column.',
-  render: (props, ctx) => {
-    const columns = settings(FooterLinksProps, props).columns ?? DEFAULT_FOOTER_COLUMNS
+  render: async (props, ctx) => {
+    const columns = settings(FooterLinksProps, props).columns ?? (await builtIn()).columns()
     const items = ctx.renderItem ? columns.map((c, i) => ctx.renderItem!({ title: c.title, links: c.links }, i)) : undefined
     return <FooterColumns columns={columns} items={items} className={cls(props.className)} />
   },

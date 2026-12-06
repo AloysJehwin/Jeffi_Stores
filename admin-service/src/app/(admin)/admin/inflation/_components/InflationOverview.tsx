@@ -1,5 +1,7 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Badge, Kpi, Section, count, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
@@ -38,6 +40,8 @@ interface InflationOverviewData {
 const percent = (v: number | null) => (v == null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`)
 
 export default function InflationOverview() {
+  const t = useTranslations('admin.commerce')
+  const formatters = createFormatters(useLocale())
   return (
     <OverviewTab<InflationOverviewData>
       endpoint="/api/admin/inflation/overview"
@@ -45,59 +49,54 @@ export default function InflationOverview() {
       kpis={d => (
         <>
           <Kpi
-            label="Price runs"
+            label={t('inflation.kpi.runs')}
             value={count(d.current.runs)}
             delta={delta(d.current.runs, d.previousStats.runs)}
-            sub={`${count(d.current.categories)} categories`}
+            sub={t('inflation.categoriesCount', { count: count(d.current.categories) })}
           />
           <Kpi
-            label="Products affected"
+            label={t('inflation.kpi.productsAffected')}
             value={count(d.current.products)}
             delta={delta(d.current.products, d.previousStats.products)}
             highlight
           />
-          <Kpi label="Average change" value={percent(d.current.avgChange)} sub="per product affected" />
-          <Kpi label="Rolled back" value={count(d.current.rollbacks)} />
+          <Kpi label={t('inflation.kpi.averageChange')} value={percent(d.current.avgChange)} sub={t('inflation.perProduct')} />
+          <Kpi label={t('inflation.rolledBack')} value={count(d.current.rollbacks)} />
           <Kpi
-            label="Last run"
+            label={t('inflation.kpi.lastRun')}
             value={
               d.lastRun?.at
-                ? new Date(d.lastRun.at).toLocaleDateString('en-IN', {
-                    timeZone: 'Asia/Kolkata',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : 'Never'
+                ? formatters.date(d.lastRun.at, { day: 'numeric', month: 'short', year: 'numeric' })
+                : t('inflation.never')
             }
             sub={d.lastRun ? `${d.lastRun.categoryName} ${percent(d.lastRun.percentage)}` : undefined}
           />
-          <Kpi label="Not repriced" value={count(d.staleCount)} sub="categories, 180 days" />
+          <Kpi label={t('inflation.kpi.notRepriced')} value={count(d.staleCount)} sub={t('inflation.staleSub')} />
         </>
       )}
       extra={d => (
-        <Section title="Recent runs">
+        <Section title={t('inflation.recentRuns')}>
           <Table
             rows={d.recent}
             rowKey={r => r.id}
-            empty="No bulk price changes yet"
+            empty={t('inflation.noRuns')}
             cols={[
-              { key: 'cat', label: 'Category', render: r => r.categoryName },
-              { key: 'pct', label: 'Change', num: true, render: r => percent(r.percentage) },
-              { key: 'n', label: 'Products', num: true, render: r => count(r.products) },
+              { key: 'cat', label: t('inflation.col.category'), render: r => r.categoryName },
+              { key: 'pct', label: t('inflation.col.change'), num: true, render: r => percent(r.percentage) },
+              { key: 'n', label: t('inflation.col.products'), num: true, render: r => count(r.products) },
               {
                 key: 'state',
-                label: 'State',
+                label: t('inflation.col.state'),
                 render: r =>
                   r.isRollback ? (
-                    <Badge tone="amber">Rollback</Badge>
+                    <Badge tone="amber">{t('inflation.rollback')}</Badge>
                   ) : r.rolledBackAt ? (
-                    <Badge>Rolled back</Badge>
+                    <Badge>{t('inflation.rolledBack')}</Badge>
                   ) : (
-                    <Badge tone="green">Applied</Badge>
+                    <Badge tone="green">{t('inflation.appliedState')}</Badge>
                   ),
               },
-              { key: 'at', label: 'When', render: r => when(r.at) },
+              { key: 'at', label: t('inflation.col.when'), render: r => when(r.at) },
             ]}
           />
         </Section>

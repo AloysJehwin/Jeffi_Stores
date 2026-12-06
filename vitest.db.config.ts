@@ -22,6 +22,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     fileParallelism: false,
+    setupFiles: ['./packages/store-core/integration-tests/db/setup.ts'],
     pool: 'forks',
     // @ts-expect-error poolOptions not yet in vitest v4 InlineConfig types
     poolOptions: {

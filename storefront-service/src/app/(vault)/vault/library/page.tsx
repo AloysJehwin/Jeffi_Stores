@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { requireVaultSession } from '@/lib/vault/request-guard'
 import { listEntitlements } from '@/lib/vault/entitled-files'
 import { storeBaseUrlAsync } from '@/lib/vault/links'
@@ -13,8 +14,9 @@ export default async function VaultLibraryPage({ searchParams }: { searchParams:
   const session = await requireVaultSession()
   if (!session) {
     // Middleware bounces an unauthenticated vault request to the store SSO handoff; defensive only.
+    const t = await getTranslations('account')
     return (
-      <main className="mx-auto max-w-7xl px-4 py-16 text-center text-neutral-400">Please sign in to view your library.</main>
+      <main className="mx-auto max-w-7xl px-4 py-16 text-center text-neutral-400">{t('vault.page.signInLibrary')}</main>
     )
   }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Lock, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
@@ -46,6 +47,8 @@ export default function OpsEmailCard({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [cfg, setCfg] = useState<OpsEmailConfig>(initial)
   const [extra, setExtra] = useState(initial.recipients.extra.join(', '))
   const [saved, setSaved] = useState(JSON.stringify(initial))
@@ -78,7 +81,7 @@ export default function OpsEmailCard({
   // Preview of the unsaved settings, refreshed shortly after each change.
   useEffect(() => {
     const id = ++seq.current
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setLoadingPreview(true)
       const res = await fetch('/api/admin/site-controls/ops-email/preview', {
         method: 'POST',
@@ -92,10 +95,10 @@ export default function OpsEmailCard({
       if (res?.ok && data) {
         setPreview(data)
         setPreviewError(null)
-      } else setPreviewError(data?.error || 'Could not build the preview')
+      } else setPreviewError(data?.error || t('siteControls.dailyEmail.previewFailed'))
     }, 700)
-    return () => clearTimeout(t)
-  }, [draftJson])
+    return () => clearTimeout(timer)
+  }, [draftJson, t])
 
   async function save() {
     setBusy('save')
@@ -109,8 +112,8 @@ export default function OpsEmailCard({
     setBusy(null)
     if (res?.ok) {
       setSaved(draftJson)
-      showToast('Daily email saved', 'success')
-    } else showToast(data?.error || 'Could not save', 'error')
+      showToast(t('siteControls.dailyEmail.saved'), 'success')
+    } else showToast(data?.error || t('siteControls.dailyEmail.saveFailed'), 'error')
   }
 
   async function test() {
@@ -123,8 +126,8 @@ export default function OpsEmailCard({
     }).catch(() => null)
     const data = await res?.json().catch(() => null)
     setBusy(null)
-    if (res?.ok) showToast(`Test sent to ${data.sentTo}`, 'success')
-    else showToast(data?.error || 'Could not send the test', 'error')
+    if (res?.ok) showToast(t('siteControls.dailyEmail.testSent', { email: data.sentTo }), 'success')
+    else showToast(data?.error || t('siteControls.dailyEmail.testFailed'), 'error')
   }
 
   const disabled = !canWrite
@@ -132,28 +135,25 @@ export default function OpsEmailCard({
     <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">Daily ops email</h2>
-          <p className="text-xs text-foreground-muted mt-1">
-            A morning summary for your team: yesterday&apos;s numbers, what needs shipping, and anything stuck. Choose the time, the people,
-            the sections and their order, and the documents to attach.
-          </p>
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">{t('siteControls.dailyEmail.heading')}</h2>
+          <p className="text-xs text-foreground-muted mt-1">{t('siteControls.dailyEmail.intro')}</p>
         </div>
-        <Toggle checked={cfg.enabled} onChange={v => set({ enabled: v })} disabled={disabled} label={cfg.enabled ? 'On' : 'Off'} />
+        <Toggle checked={cfg.enabled} onChange={v => set({ enabled: v })} disabled={disabled} label={cfg.enabled ? t('siteControls.dailyEmail.on') : t('siteControls.dailyEmail.off')} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="min-w-0 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AdminSelect sm label="Send at" value={String(cfg.hour)} onChange={v => set({ hour: Number(v) })} options={HOURS} disabled={disabled} />
+            <AdminSelect sm label={t('siteControls.dailyEmail.sendAt')} value={String(cfg.hour)} onChange={v => set({ hour: Number(v) })} options={HOURS} disabled={disabled} />
             <AdminSelect
               sm
-              label="Send to"
+              label={t('siteControls.dailyEmail.sendTo')}
               value={cfg.recipients.mode}
               onChange={v => set({ recipients: { ...cfg.recipients, mode: v as OpsEmailConfig['recipients']['mode'] } })}
               options={[
-                { value: 'all', label: 'Every active admin' },
-                { value: 'roles', label: 'Admins with these roles' },
-                { value: 'admins', label: 'Chosen admins' },
+                { value: 'all', label: t('siteControls.dailyEmail.recipients.all') },
+                { value: 'roles', label: t('siteControls.dailyEmail.recipients.roles') },
+                { value: 'admins', label: t('siteControls.dailyEmail.recipients.admins') },
               ]}
               disabled={disabled}
             />
@@ -201,31 +201,34 @@ export default function OpsEmailCard({
             </div>
           )}
           <label className="block">
-            <span className={fieldLabelCls}>Also send to (up to 10 addresses)</span>
+            <span className={fieldLabelCls}>{t('siteControls.dailyEmail.alsoSendTo')}</span>
+            {/* i18n-ignore */}
             <input className={inputCls} value={extra} onChange={e => setExtra(e.target.value)} placeholder="ops@yourstore.com, owner@yourstore.com" disabled={disabled} />
           </label>
           <label className="block">
-            <span className={fieldLabelCls}>Subject</span>
+            <span className={fieldLabelCls}>{t('siteControls.dailyEmail.subject')}</span>
             <input className={inputCls} value={cfg.subject} maxLength={150} onChange={e => set({ subject: e.target.value })} disabled={disabled} />
-            <span className="mt-1 block text-xs text-foreground-muted">Fills in {'{store}'}, {'{date}'}, {'{orders}'} and {'{revenue}'}.</span>
+            <span className="mt-1 block text-xs text-foreground-muted">{t('siteControls.dailyEmail.subjectHint', { store: '{store}', date: '{date}', orders: '{orders}', revenue: '{revenue}' })}</span>
           </label>
           <label className="block">
-            <span className={fieldLabelCls}>Opening note (optional)</span>
+            <span className={fieldLabelCls}>{t('siteControls.dailyEmail.note')}</span>
             <textarea
               className={`w-full py-2 resize-y ${fieldCls}`}
               rows={2}
               maxLength={1000}
               value={cfg.intro}
               onChange={e => set({ intro: e.target.value })}
-              placeholder="Shown above the sections, e.g. who to call about late orders."
+              placeholder={t('siteControls.dailyEmail.notePlaceholder')}
               disabled={disabled}
             />
           </label>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Sections, in order</p>
+            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.dailyEmail.sectionsHeading')}</p>
             {cfg.sections.map((s, i) => {
-              const meta = OPS_SECTIONS[s.id] as { label: string; hint: string; days?: string; limit?: string; threshold?: string }
+              // i18n-keys: admin.core.siteControls.dailyEmail.sections.*
+              const meta = OPS_SECTIONS[s.id] as { days?: string; limit?: string; threshold?: string }
+              const label = t(`siteControls.dailyEmail.sections.${s.id}.label`)
               const lock = lockedSections[s.id]
               return (
                 <div key={s.id} className={`rounded-lg border border-border-default p-3 ${lock ? 'opacity-60' : ''}`}>
@@ -236,24 +239,24 @@ export default function OpsEmailCard({
                       checked={s.on && !lock}
                       disabled={disabled || !!lock}
                       onChange={e => setSection(s.id, { on: e.target.checked })}
-                      aria-label={meta.label}
+                      aria-label={label}
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-foreground">
-                        {meta.label}
+                        {label}
                         {lock && (
                           <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-foreground-muted">
                             <Lock className="h-3 w-3" /> {lock}
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-foreground-muted">{meta.hint}</p>
+                      <p className="text-xs text-foreground-muted">{t(`siteControls.dailyEmail.sections.${s.id}.hint`)}</p>
                       {s.on && !lock && (meta.days || meta.limit || meta.threshold) && (
                         <div className="mt-2 flex flex-wrap gap-3">
                           {(['days', 'threshold', 'limit'] as const).map(k =>
                             meta[k] && s[k] !== undefined ? (
                               <label key={k} className="flex items-center gap-1.5 text-xs text-foreground-secondary">
-                                <span className="whitespace-nowrap">{meta[k]}</span>
+                                <span className="whitespace-nowrap">{t(`siteControls.dailyEmail.sections.${s.id}.${k}`)}</span>
                                 <input
                                   type="number"
                                   min={k === 'threshold' ? 0 : 1}
@@ -270,10 +273,10 @@ export default function OpsEmailCard({
                       )}
                     </div>
                     <div className="flex shrink-0 gap-1 max-md:flex-col">
-                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-11 max-md:w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={`Move ${meta.label} up`}>
+                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-11 max-md:w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
                         <ArrowUp className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-11 max-md:w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={`Move ${meta.label} down`}>
+                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-11 max-md:w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -284,7 +287,7 @@ export default function OpsEmailCard({
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Attach for the orders waiting to ship</p>
+            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.dailyEmail.attachHeading')}</p>
             <div className="flex flex-wrap gap-4">
               {(Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>).map(k => {
                 const lock = lockedAttachments[k]
@@ -297,7 +300,8 @@ export default function OpsEmailCard({
                       disabled={disabled || !!lock}
                       onChange={e => set({ attachments: { ...cfg.attachments, [k]: e.target.checked } })}
                     />
-                    {OPS_ATTACHMENTS[k].label}
+                    {/* i18n-keys: admin.core.siteControls.dailyEmail.attachments.* */}
+                    {t(`siteControls.dailyEmail.attachments.${k}`)}
                     {lock && <span className="text-xs text-foreground-muted">({lock})</span>}
                   </label>
                 )
@@ -306,17 +310,17 @@ export default function OpsEmailCard({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <AdminSelect
                 sm
-                label="Label size"
+                label={t('siteControls.dailyEmail.labelSize')}
                 value={cfg.attachments.labelSize}
                 onChange={v => set({ attachments: { ...cfg.attachments, labelSize: v as '4x6' | 'a4' } })}
                 options={[
-                  { value: '4x6', label: '4 × 6 in (thermal)' },
+                  { value: '4x6', label: t('siteControls.dailyEmail.labelThermal') },
                   { value: 'a4', label: 'A4' },
                 ]}
                 disabled={disabled || !cfg.attachments.labels}
               />
               <label className="block">
-                <span className={fieldLabelCls}>Largest attachment (MB)</span>
+                <span className={fieldLabelCls}>{t('siteControls.dailyEmail.maxAttachment')}</span>
                 <input
                   type="number"
                   min={1}
@@ -328,7 +332,7 @@ export default function OpsEmailCard({
                 />
               </label>
             </div>
-            <p className="text-xs text-foreground-muted">One PDF per email. When it would be larger, the email links to Packing slips instead.</p>
+            <p className="text-xs text-foreground-muted">{t('siteControls.dailyEmail.attachNote')}</p>
           </div>
 
           <div className="flex flex-wrap justify-end gap-2">
@@ -338,7 +342,7 @@ export default function OpsEmailCard({
               disabled={disabled || busy !== null}
               className="h-control whitespace-nowrap px-4 rounded-lg text-sm font-semibold border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
             >
-              {busy === 'test' ? 'Sending…' : 'Send me a test'}
+              {busy === 'test' ? t('siteControls.dailyEmail.sending') : t('siteControls.dailyEmail.sendTest')}
             </button>
             <button
               type="button"
@@ -346,23 +350,26 @@ export default function OpsEmailCard({
               disabled={disabled || busy !== null || !dirty}
               className="h-control whitespace-nowrap px-4 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
             >
-              {busy === 'save' ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+              {busy === 'save' ? t('siteControls.dailyEmail.saving') : dirty ? tc('actions.save') : tc('status.saved')}
             </button>
           </div>
         </div>
 
         <div className="min-w-0 space-y-2 xl:sticky xl:top-4 xl:self-start">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Preview</p>
+            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.dailyEmail.preview')}</p>
             {loadingPreview && <Loader2 className="h-4 w-4 animate-spin text-foreground-muted" />}
           </div>
           {previewError && <p className="text-xs text-red-600">{previewError}</p>}
           {preview && (
             <>
               <p className="text-sm text-foreground">
-                <span className="text-foreground-muted">Subject:</span> {preview.subject}
+                {t.rich('siteControls.dailyEmail.previewSubject', {
+                  subject: preview.subject,
+                  muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+                })}
               </p>
-              <iframe title="Daily email preview" sandbox="" srcDoc={preview.html} className="w-full h-[720px] rounded-lg border border-border-default bg-white" />
+              <iframe title={t('siteControls.dailyEmail.previewFrame')} sandbox="" srcDoc={preview.html} className="w-full h-[720px] rounded-lg border border-border-default bg-white" />
             </>
           )}
         </div>

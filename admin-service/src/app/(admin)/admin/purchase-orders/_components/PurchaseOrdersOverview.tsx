@@ -1,8 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { PURCHASE_ORDERS_INSIGHTS } from './purchase-orders-insights'
+import { purchaseOrdersInsights } from './purchase-orders-insights'
 import { useSearchParams } from 'next/navigation'
 import { PO_ALIASES, PO_FIELDS, PO_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
@@ -35,11 +37,6 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'raised', label: 'POs raised', color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
-  { key: 'received', label: 'Received', color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
-]
-
 const STATUS_COLOR: Record<string, string> = {
   draft: 'rgb(148 163 184)',
   sent: 'rgb(59 130 246)',
@@ -58,6 +55,17 @@ function draftHref(g: ReorderGroup) {
 }
 
 export default function PurchaseOrdersOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useMemo(() => purchaseOrdersInsights(t), [t])
+  const series: SeriesDef[] = [
+    { key: 'raised', label: t('purchaseOrders.overview.series.raised'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
+    { key: 'received', label: t('purchaseOrders.overview.series.received'), color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
+  ]
+  const statusLabels: Record<string, string> = {
+    draft: t('purchaseOrders.status.draft'),
+    sent: t('purchaseOrders.status.sent'),
+    partial: t('purchaseOrders.status.partial'),
+  }
   const [period, setPeriod] = usePeriod()
   const sp = useSearchParams()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to (the order date).
@@ -69,19 +77,19 @@ export default function PurchaseOrdersOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={PURCHASE_ORDERS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="purchase-orders"
         fields={PO_FIELDS}
         aliases={PO_ALIASES}
         search={PO_SEARCH}
         period
-        noun="Purchase orders"
+        noun={t('purchaseOrders.noun')}
         tab="overview"
       />
       {clamped && (
         <p className="text-xs text-foreground-muted">
-          The overview covers at most {MAX_SPAN_DAYS} days: showing {period.from} to {period.to}.
+          {t('purchaseOrders.overview.clamped', { max: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
       {error && <p className="text-sm text-red-500">{error}</p>}
@@ -102,44 +110,48 @@ export default function PurchaseOrdersOverview() {
             ))}
           </KpiGrid>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-          <Section title="Raised vs received">
+          <Section title={t('purchaseOrders.overview.raisedVsReceived')}>
             <TrendChart
               points={data.series}
               bucket={data.bucket}
-              series={SERIES}
-              ariaLabel="PO value raised and goods received"
+              series={series}
+              ariaLabel={t('purchaseOrders.overview.chartLabel')}
             />
           </Section>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Section title="Open POs by status">
+            <Section title={t('purchaseOrders.overview.openByStatus')}>
               {data.by_status.every(s => !s.count) ? (
-                <p className="text-sm text-foreground-muted">No open purchase orders.</p>
+                <p className="text-sm text-foreground-muted">{t('purchaseOrders.overview.noOpen')}</p>
               ) : (
                 <DonutSplit
                   segments={data.by_status.map(s => ({
-                    label: `${s.status[0].toUpperCase()}${s.status.slice(1)} (${count(s.count)}) ${money(s.value)}`,
+                    label: t('purchaseOrders.overview.donut', {
+                      status: statusLabels[s.status] ?? `${s.status[0].toUpperCase()}${s.status.slice(1)}`,
+                      count: count(s.count),
+                      value: money(s.value),
+                    }),
                     value: s.value,
                     color: STATUS_COLOR[s.status],
                   }))}
                   centerValue={money(data.by_status.reduce((a, s) => a + s.value, 0))}
-                  centerLabel="open value"
+                  centerLabel={t('purchaseOrders.overview.openValue')}
                 />
               )}
             </Section>
-            <Section title="Top suppliers by spend">
+            <Section title={t('purchaseOrders.overview.topBySpend')}>
               <RankedBars
                 items={data.top_suppliers.map(s => ({
                   name: s.name,
                   value: s.value,
-                  sub: `${money(s.value)} · ${count(s.pos)} PO${s.pos === 1 ? '' : 's'}`,
+                  sub: t('purchaseOrders.overview.spend', { value: money(s.value), count: Number(s.pos), shown: count(s.pos) }),
                 }))}
               />
             </Section>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Section title="Overdue deliveries">
+            <Section title={t('purchaseOrders.overview.overdueTitle')}>
               {data.overdue.length === 0 ? (
-                <p className="text-sm text-foreground-muted">No open PO is past its expected date.</p>
+                <p className="text-sm text-foreground-muted">{t('purchaseOrders.overview.noOverdue')}</p>
               ) : (
                 <ul className="divide-y divide-border-default">
                   {data.overdue.map(p => (
@@ -154,30 +166,31 @@ export default function PurchaseOrdersOverview() {
                             {p.supplier_name || '-'} · {money(p.total_amount)}
                           </span>
                         </span>
-                        <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{p.days_late} d late</Badge>
+                        <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{t('purchaseOrders.overview.daysLate', { days: p.days_late })}</Badge>
                       </Link>
                     </li>
                   ))}
                 </ul>
               )}
             </Section>
-            <Section title="Partially received">
+            <Section title={t('purchaseOrders.overview.partialTitle')}>
               {data.partial.length === 0 ? (
-                <p className="text-sm text-foreground-muted">No partly received PO.</p>
+                <p className="text-sm text-foreground-muted">{t('purchaseOrders.overview.noPartial')}</p>
               ) : (
                 <ul className="divide-y divide-border-default">
                   {data.partial.map(p => {
                     const pct = Math.round(p.received_share * 100)
+                    const supplier = p.supplier_name || '-'
+                    const delivery = p.last_grn ? t('purchaseOrders.overview.lastDelivery', { name: supplier, date: p.last_grn }) : supplier
                     return (
                       <li key={p.id}>
                         <Link href={poHref(p.id)} className="block py-2 text-sm hover:text-accent-500">
                           <span className="flex items-center justify-between gap-2">
                             <span className="font-mono text-xs">{p.po_number}</span>
-                            <span className="text-xs text-foreground-muted">{pct}% received</span>
+                            <span className="text-xs text-foreground-muted">{t('purchaseOrders.overview.pctReceived', { pct })}</span>
                           </span>
-                          <span className="block text-xs text-foreground-muted truncate" title={`${p.supplier_name || '-'}${p.last_grn ? ` · last delivery ${p.last_grn}` : ''}`}>
-                            {p.supplier_name || '-'}
-                            {p.last_grn ? ` · last delivery ${p.last_grn}` : ''}
+                          <span className="block text-xs text-foreground-muted truncate" title={delivery}>
+                            {delivery}
                           </span>
                           <span className="mt-1 block h-1.5 rounded-full bg-surface-secondary overflow-hidden">
                             <span className="block h-full bg-amber-500 rounded-full" style={{ width: `${pct}%` }} />
@@ -190,30 +203,30 @@ export default function PurchaseOrdersOverview() {
               )}
             </Section>
           </div>
-          <Section title="Reorder suggestions">
+          <Section title={t('purchaseOrders.overview.reorderTitle')}>
             {data.reorder.length === 0 ? (
               <p className="text-sm text-foreground-muted">
-                Nothing is running low against its sales rate, counting stock already on order.
+                {t('purchaseOrders.overview.nothingLow')}
               </p>
             ) : (
               <div className="space-y-5">
                 <p className="text-xs text-foreground-muted">
-                  Items with less cover than their supplier lead time (or 14 days), net of quantity due on open POs.
-                  Draft a PO per supplier with the suggested quantities; you can edit everything before saving.
+                  {t('purchaseOrders.overview.reorderHint')}
                 </p>
                 {data.reorder.map(g => (
                   <div key={g.supplier_id || 'none'} className="space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-foreground">
-                        {g.supplier_name || 'No supplier on record'}
+                        {g.supplier_name || t('purchaseOrders.overview.noSupplier')}
                         <span className="ml-2 text-xs font-normal text-foreground-muted">
-                          {count(g.lines.length)} item{g.lines.length === 1 ? '' : 's'}
-                          {g.value > 0 ? ` · approx ${money(g.value)} ex GST` : ''}
+                          {g.value > 0
+                            ? t('purchaseOrders.overview.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
+                            : t('purchaseOrders.overview.items', { count: g.lines.length, shown: count(g.lines.length) })}
                         </span>
                       </p>
                       <RequireWrite scope="inventory">
                         <Link href={draftHref(g)} className={btnGhost}>
-                          Draft PO
+                          {t('purchaseOrders.overview.draftPo')}
                         </Link>
                       </RequireWrite>
                     </div>
@@ -223,7 +236,7 @@ export default function PurchaseOrdersOverview() {
                       cols={[
                         {
                           key: 'item',
-                          label: 'Item',
+                          label: t('purchaseOrders.overview.cols.item'),
                           render: l => (
                             <span>
                               {l.name}
@@ -232,18 +245,18 @@ export default function PurchaseOrdersOverview() {
                             </span>
                           ),
                         },
-                        { key: 'qty', label: 'On hand', num: true, render: l => count(l.qty), sort: l => l.qty },
-                        { key: 'in', label: 'On order', num: true, render: l => count(l.inbound), sort: l => l.inbound },
+                        { key: 'qty', label: t('purchaseOrders.overview.cols.onHand'), num: true, render: l => count(l.qty), sort: l => l.qty },
+                        { key: 'in', label: t('purchaseOrders.overview.cols.onOrder'), num: true, render: l => count(l.inbound), sort: l => l.inbound },
                         {
                           key: 'cover',
-                          label: 'Cover',
+                          label: t('purchaseOrders.overview.cols.cover'),
                           num: true,
-                          render: l => `${l.daysOfCover.toFixed(0)} d`,
+                          render: l => t('purchaseOrders.overview.coverDays', { days: l.daysOfCover.toFixed(0) }),
                           sort: l => l.daysOfCover,
                         },
                         {
                           key: 'sugg',
-                          label: 'Suggested',
+                          label: t('purchaseOrders.overview.cols.suggested'),
                           num: true,
                           render: l => count(l.suggestedQty),
                           sort: l => l.suggestedQty,

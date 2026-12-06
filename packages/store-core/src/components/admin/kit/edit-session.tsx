@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import type { EditSessionStatus } from '@/hooks/useEditSession'
@@ -31,13 +32,15 @@ export function EditSessionActions({
   sessionStatus,
   onCancel,
   cancelHref = null,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   draft = false,
   disabled = false,
   restore,
   discard,
   readOnly = false,
 }: EditSessionActionsProps) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   const busy = sessionStatus === 'closing' || sessionStatus === 'opening' || disabled
@@ -63,7 +66,7 @@ export function EditSessionActions({
             onClick={discard}
             className="h-control whitespace-nowrap inline-flex items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:bg-surface-secondary"
           >
-            Discard
+            {t('drafts.discard')}
           </button>
         )}
       </div>
@@ -72,9 +75,7 @@ export function EditSessionActions({
 
   const localNewer = !!restore
   const showDiscardInline = localNewer || !!discard
-  const draftTooltip = localNewer
-    ? 'A newer local autosave exists for this draft.'
-    : 'Editing a draft. The live record is unchanged until you publish.'
+  const draftTooltip = localNewer ? t('drafts.localNewer') : t('drafts.editing')
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -86,7 +87,7 @@ export function EditSessionActions({
           title={draftTooltip}
           className="h-control whitespace-nowrap inline-flex items-center rounded-lg border border-accent-500/40 bg-accent-500/10 px-3 text-sm font-semibold text-accent-500 transition-colors hover:bg-accent-500/20"
         >
-          Restore
+          {t('drafts.restore')}
         </button>
       )}
       {showDiscardInline && (
@@ -96,7 +97,7 @@ export function EditSessionActions({
           title={draftTooltip}
           className="h-control whitespace-nowrap inline-flex items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:bg-surface-secondary"
         >
-          Discard
+          {t('drafts.discard')}
         </button>
       )}
       <button
@@ -109,7 +110,7 @@ export function EditSessionActions({
             : 'border-border-secondary bg-surface text-foreground hover:bg-surface-secondary'
         }`}
       >
-        {confirming ? 'Discard changes?' : cancelLabel}
+        {confirming ? t('drafts.discardChanges') : (cancelLabel ?? tc('actions.cancel'))}
       </button>
     </div>
   )

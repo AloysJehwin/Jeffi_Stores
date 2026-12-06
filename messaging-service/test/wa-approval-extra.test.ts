@@ -147,4 +147,17 @@ describe('syncAll / startApprovalSync', () => {
     process.env.WA_APPROVAL_SYNC_MS = '0'
     expect(startApprovalSync(() => {}, { tenantId: null, skipStoreTenants: false })).toBeUndefined()
   })
+
+  it('startApprovalSync runs nothing after its stop, and a stopped pass visits no store', async () => {
+    process.env.TWILIO_ACCOUNT_SID = 'AC1'
+    vi.useFakeTimers()
+    vi.mocked(db.query).mockClear()
+    startApprovalSync(() => {}, { tenantId: null, skipStoreTenants: false })!()
+    await vi.advanceTimersByTimeAsync(11 * 60_000)
+    expect(db.query).not.toHaveBeenCalled()
+    vi.useRealTimers()
+    vi.mocked(poolsForTenant).mockClear()
+    await syncAll(() => {}, { tenantId: 'ten1', skipStoreTenants: false }, () => true)
+    expect(poolsForTenant).not.toHaveBeenCalled()
+  })
 })

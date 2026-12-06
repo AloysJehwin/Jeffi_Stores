@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "Home",
+    "products": "Products",
+    "categories": "Categories",
+    "about": "About Us",
+    "support": "Support",
+    "contact": "Contact",
+    "policies": "Policies",
+    "privacy": "Privacy"
+  },
+  "columns": {
+    "shop": "Shop",
+    "help": "Help",
+    "policies": "Policies"
+  },
+  "header": {
+    "wishlist": "Wishlist",
+    "wishlistCount": "Wishlist, {count} items",
+    "openMenu": "Open menu",
+    "openMenuInCart": "Open menu, {count} in cart"
+  },
+  "cart": {
+    "label": "Cart",
+    "labelCount": "Cart, {count} items"
+  },
+  "menu": {
+    "title": "Menu",
+    "close": "Close menu",
+    "main": "Main",
+    "byCategory": "Shop by category",
+    "allCategories": "All categories"
+  },
+  "account": {
+    "login": "Login",
+    "signUp": "Sign Up",
+    "menu": "Account menu",
+    "account": "My Account",
+    "orders": "My Orders",
+    "logout": "Logout"
+  },
+  "footer": {
+    "links": "Links",
+    "rights": "© {year} {name}. All rights reserved.",
+    "cookieSettings": "Cookie settings"
+  }
+}

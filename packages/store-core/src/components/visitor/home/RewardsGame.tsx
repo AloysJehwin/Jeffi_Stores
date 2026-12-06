@@ -1,16 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/i18n/LocaleLink'
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
-import { cartCouponHref, couponTerms } from '@/components/visitor/coupons/terms'
-import { SECTION_COPY_DEFAULTS, type RewardsGamePublic } from '@/lib/catalog/homepage-sections'
+import { cartCouponHref } from '@/components/visitor/coupons/terms'
+import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
+import type { RewardsGamePublic } from '@/lib/catalog/homepage-sections'
 import type { GamePlay, GameState } from '@/lib/rewards/game'
-
-const COPY = SECTION_COPY_DEFAULTS.rewards_game
 
 export interface RewardsGameProps {
   game: RewardsGamePublic
@@ -23,26 +24,19 @@ type Status = 'loading' | 'signed-out' | 'gone' | 'ready' | 'playing' | 'result'
 type Prizes = RewardsGamePublic['prizes']
 type PlayResponse = { ok: boolean; play: GamePlay; repeated: boolean }
 
-const LIMIT_COPY: Record<RewardsGamePublic['playLimit'], string> = {
-  once: 'Play once',
-  daily: 'Play once a day',
-  weekly: 'Play once a week',
-}
-
 const CTA =
   'inline-flex items-center justify-center rounded-xl bg-primary-500 px-8 py-3 font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60'
 
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+const WHEN_FORMAT: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
 }
 
 export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsGameProps) {
+  const t = useTranslations('storefront.home.rewards')
   const { user, isLoading: authLoading } = useAuth()
   const userId = user?.id ?? null
   const { showToast } = useToast()
@@ -150,9 +144,9 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
       setAutoReveal(false)
       setResetKey(k => k + 1)
       setStatus('ready')
-      showToast('Could not play right now. Please try again.', 'error')
+      showToast(t('playError'), 'error')
     }
-  }, [url, reveal, showToast])
+  }, [url, reveal, showToast, t])
 
   const onLanded = useCallback(() => {
     if (pending) reveal(pending, true)
@@ -167,25 +161,25 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
     async (code: string) => {
       try {
         await navigator.clipboard.writeText(code)
-        showToast('Coupon code copied', 'success')
+        showToast(t('codeCopied'), 'success')
       } catch {
-        showToast('Could not copy the code', 'error')
+        showToast(t('copyFailed'), 'error')
       }
     },
-    [showToast]
+    [showToast, t]
   )
 
   useEffect(() => {
     if (!confetti) return
-    const t = window.setTimeout(() => setConfetti(null), 1300)
-    return () => window.clearTimeout(t)
+    const timer = window.setTimeout(() => setConfetti(null), 1300)
+    return () => window.clearTimeout(timer)
   }, [confetti])
 
   if (status === 'gone') return null
 
   const canPlay = status === 'ready' || status === 'playing'
   const playing = status === 'playing'
-  const heading = title ?? (game.mode === 'scratch' ? 'Scratch to win' : COPY.title)
+  const heading = title ?? (game.mode === 'scratch' ? t('scratchTitle') : t('title'))
 
   return (
     <section className="py-12 md:py-20 bg-surface-secondary overflow-x-clip">
@@ -193,26 +187,27 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
         <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
           <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('eyebrow')}
             </p>
             <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
             <p className="text-sm text-foreground-secondary">
-              {LIMIT_COPY[game.playLimit]}. Win a coupon and it lands straight in your account.
+              {/* i18n-keys: storefront.home.rewards.intro.* */}
+              {t(`intro.${game.playLimit}`)}
             </p>
 
             {status === 'loading' && <Skeleton />}
 
             {status === 'signed-out' && (
-              <p className="text-sm text-foreground-muted">Sign in to play — any coupon you win is saved for you.</p>
+              <p className="text-sm text-foreground-muted">{t('signInPrompt')}</p>
             )}
 
             {canPlay && (
               <div className="mt-2 flex flex-col items-center gap-2 md:items-start">
                 <button type="button" onClick={onCta} disabled={playing} aria-busy={playing} className={CTA}>
-                  {playing ? 'Playing…' : (ctaLabel ?? COPY.ctaLabel)}
+                  {playing ? t('playing') : (ctaLabel ?? t('cta'))}
                 </button>
                 {game.mode === 'scratch' && !reducedMotion && (
-                  <p className="text-xs text-foreground-muted">or scratch the card with your finger</p>
+                  <p className="text-xs text-foreground-muted">{t('scratchHint')}</p>
                 )}
               </div>
             )}
@@ -274,18 +269,19 @@ function Skeleton() {
 }
 
 function SignInOverlay({ round }: { round: boolean }) {
+  const t = useTranslations('storefront.home.rewards')
   return (
     <div
       className={`absolute inset-0 flex items-center justify-center bg-secondary-900/40 backdrop-blur-[1px] ${round ? 'rounded-full' : 'rounded-2xl'}`}
     >
       <div className="mx-4 rounded-2xl border border-border-default bg-surface-elevated px-5 py-4 text-center shadow-xl">
-        <p className="text-sm font-bold text-foreground">Sign in to play</p>
-        <p className="mt-0.5 text-xs text-foreground-muted">Your coupon is saved to your account.</p>
+        <p className="text-sm font-bold text-foreground">{t('signInTitle')}</p>
+        <p className="mt-0.5 text-xs text-foreground-muted">{t('signInSaved')}</p>
         <Link
           href="/login?redirect=/"
           className="mt-3 inline-flex items-center justify-center rounded-xl bg-primary-500 px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-600"
         >
-          Sign in
+          {t('signIn')}
         </Link>
       </div>
     </div>
@@ -305,21 +301,25 @@ function ResultCard({
   nextPlayAt: string | null
   onCopy: (code: string) => void
 }) {
+  const t = useTranslations('storefront.home.rewards')
+  const th = useTranslations('storefront.home')
+  const locale = useLocale()
+  const { couponTerms } = useCouponTerms()
   const { cartCount } = useCart()
   const coupon = play.coupon
   const status = coupon?.status ?? 'usable'
   const again =
     playLimit === 'once'
-      ? "You've played this one."
+      ? t('againOnce')
       : nextPlayAt
-        ? `Come back after ${formatWhen(nextPlayAt)}.`
+        ? t('againAfter', { when: formatDate(nextPlayAt, locale, WHEN_FORMAT) })
         : playLimit === 'daily'
-          ? 'Come back tomorrow.'
-          : 'Come back next week.'
+          ? t('againTomorrow')
+          : t('againWeek')
   return (
     <div className="mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-left shadow-sm">
       <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
-        {fresh ? (coupon ? 'You won' : 'This time') : 'Your last play'}
+        {fresh ? (coupon ? t('won') : t('thisTime')) : t('lastPlay')}
       </p>
       <p className="mt-1 text-xl font-black text-foreground">{play.prizeLabel}</p>
       {coupon ? (
@@ -336,18 +336,18 @@ function ResultCard({
                 onClick={() => onCopy(coupon.code)}
                 className="shrink-0 rounded-lg border border-border-default px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-accent-400 hover:text-accent-600 dark:hover:border-accent-500 dark:hover:text-accent-400"
               >
-                Copy
+                {t('copy')}
               </button>
             )}
           </div>
           <p className="text-xs text-foreground-muted">{couponTerms(coupon)}</p>
           {status !== 'usable' ? (
             <p className="text-xs font-semibold text-foreground-secondary">
-              {status === 'used' ? 'You have used this coupon.' : 'This coupon has expired.'}
+              {status === 'used' ? t('used') : t('expired')}
             </p>
           ) : cartCount === 0 ? (
             <p className="text-xs text-foreground-secondary">
-              Saved to your account. Add something to your cart and apply it there.
+              {t('saved')}
             </p>
           ) : null}
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -356,19 +356,19 @@ function ResultCard({
                 href={cartCount > 0 ? cartCouponHref(coupon.code) : '/products'}
                 className="inline-flex items-center justify-center rounded-xl bg-accent-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-accent-600"
               >
-                {cartCount > 0 ? 'Apply in cart' : 'Shop now'} &rarr;
+                {cartCount > 0 ? t('applyInCart') : th('shopNow')} &rarr;
               </Link>
             )}
             <Link
               href="/account/rewards#coupons"
               className="text-sm font-semibold text-accent-600 transition-colors hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
             >
-              Your coupons
+              {t('yourCoupons')}
             </Link>
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-foreground-secondary">No coupon this time — thanks for playing.</p>
+        <p className="mt-2 text-sm text-foreground-secondary">{t('noCoupon')}</p>
       )}
       <p className="mt-3 text-xs text-foreground-muted">{again}</p>
     </div>
@@ -413,6 +413,7 @@ function Wheel({
   reducedMotion: boolean
   onLanded: () => void
 }) {
+  const t = useTranslations('storefront.home.rewards')
   const n = prizes.length
   const seg = 360 / n
   const rotation = useMotionValue(0)
@@ -456,8 +457,8 @@ function Wheel({
     if (reducedMotion) {
       rotation.set(landing(i, 0))
       setHighlight(i)
-      const t = window.setTimeout(() => onLandedRef.current(), 600)
-      return () => window.clearTimeout(t)
+      const timer = window.setTimeout(() => onLandedRef.current(), 600)
+      return () => window.clearTimeout(timer)
     }
     setHighlight(null)
     const controls = animate(rotation, landing(i, 4 + Math.floor(Math.random() * 2)), {
@@ -476,7 +477,7 @@ function Wheel({
   return (
     <div
       role="img"
-      aria-label={`Prize wheel: ${prizes.map(p => p.label).join(', ')}`}
+      aria-label={t('wheelLabel', { prizes: prizes.map(p => p.label).join(', ') })}
       className="relative mx-auto aspect-square w-full max-w-[320px] select-none"
     >
       <motion.div style={{ rotate: rotation }} className="h-full w-full will-change-transform">
@@ -558,6 +559,7 @@ function ScratchCard({
   onReveal: () => void
   onLanded: () => void
 }) {
+  const t = useTranslations('storefront.home.rewards')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const swatchA = useRef<HTMLSpanElement>(null)
   const swatchB = useRef<HTMLSpanElement>(null)
@@ -639,8 +641,8 @@ function ScratchCard({
 
   useEffect(() => {
     if (!foilGone || !prize || revealed) return
-    const t = window.setTimeout(() => onLandedRef.current(), reducedMotion ? 220 : 520)
-    return () => window.clearTimeout(t)
+    const timer = window.setTimeout(() => onLandedRef.current(), reducedMotion ? 220 : 520)
+    return () => window.clearTimeout(timer)
   }, [foilGone, prize, revealed, reducedMotion])
 
   const toCanvas = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -712,7 +714,7 @@ function ScratchCard({
     <div className="relative mx-auto w-[320px] max-w-full">
       <div
         role="img"
-        aria-label={prize && foilGone ? `Scratch card: ${prize.prizeLabel}` : 'Scratch card'}
+        aria-label={prize && foilGone ? t('scratchCardPrize', { prize: prize.prizeLabel }) : t('scratchCard')}
         className="relative aspect-[8/5] w-full select-none overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-lg"
       >
         <span ref={swatchA} aria-hidden="true" className="absolute h-0 w-0 overflow-hidden text-accent-400" />
@@ -721,7 +723,7 @@ function ScratchCard({
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-6 text-center">
           {prize ? (
             <>
-              <span className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">You got</span>
+              <span className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">{t('youGot')}</span>
               <span className="text-2xl font-black leading-tight text-foreground">{prize.prizeLabel}</span>
             </>
           ) : (
@@ -747,7 +749,7 @@ function ScratchCard({
           />
           {!hintGone && !reducedMotion && (
             <span className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs font-bold uppercase tracking-wider text-white/90">
-              Scratch to reveal
+              {t('scratchToReveal')}
             </span>
           )}
         </motion.div>
@@ -758,7 +760,7 @@ function ScratchCard({
           onClick={onReveal}
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-default bg-surface-elevated px-5 py-2.5 text-sm font-bold text-foreground shadow-lg transition-colors hover:border-accent-400"
         >
-          Reveal
+          {t('reveal')}
         </button>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { sendByTemplate } from '@/lib/shared/send-by-template'
+import { resolveRecipientLocale } from '@jeffi/i18n'
 import { sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
@@ -51,6 +52,8 @@ export type StoreSendOutcome = { ok: true; mode: 'sent' | 'captured'; messageId:
 interface Meta {
   actor: string
   callId?: string | null
+  /** The call or chat's language; without one, the contact's saved language. */
+  language?: string | null
 }
 
 async function saveOut(contactId: string, slug: string | null, body: string, providerId: string | null, status: string): Promise<string> {
@@ -80,7 +83,8 @@ export async function sendStoreTemplate(contact: OutreachContact, input: StoreTe
   const hide = !!input.secretUrl && !(captureMode() && process.env.NODE_ENV !== 'production')
   const keep = (s: string) => (hide && input.secretUrl ? s.split(input.secretUrl.url).join(input.secretUrl.label) : s)
   const shown = input.buttonUrl ? keep(input.buttonUrl) : null
-  const base = { template: input.slug, slug: input.slug, to: contact.phone, language: 'en', variables: Object.fromEntries(Object.entries(input.variables).map(([k, v]) => [k, keep(v)])), button_url: shown }
+  const locale = resolveRecipientLocale({ preferred: meta.language ?? contact.language })
+  const base = { template: input.slug, slug: input.slug, to: contact.phone, language: locale, variables: Object.fromEntries(Object.entries(input.variables).map(([k, v]) => [k, keep(v)])), button_url: shown }
 
   if (captureMode()) {
     const head = `[${input.slug}] ${Object.entries(input.variables).map(([k, v]) => `{{${k}}}=${keep(v)}`).join(' · ')}`
@@ -91,7 +95,7 @@ export async function sendStoreTemplate(contact: OutreachContact, input: StoreTe
   }
 
   const res = await withFlagshipStore(() =>
-    sendByTemplate({ channel: 'whatsapp', slug: input.slug, to: contact.phone, variables: input.variables, buttonUrl: input.buttonUrl, audience: 'customer', reference: `outreach:${contact.id}` })
+    sendByTemplate({ channel: 'whatsapp', slug: input.slug, to: contact.phone, variables: input.variables, buttonUrl: input.buttonUrl, locale, audience: 'customer', reference: `outreach:${contact.id}` })
   )
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const full = res.body || `[${input.slug}]`
@@ -99,7 +103,7 @@ export async function sendStoreTemplate(contact: OutreachContact, input: StoreTe
   const messageId = await saveOut(contact.id, input.slug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
   await recordEvent(contact.id, 'whatsapp_out', {
     actor: meta.actor, callId: meta.callId,
-    data: { ...base, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status, audience: 'shopper' },
+    data: { ...base, language: res.locale ?? locale, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status, audience: 'shopper' },
   })
   return ok ? { ok: true, mode: 'sent', messageId } : { ok: false, reason: res.status === 'skipped' ? 'channel_off' : 'failed', error: res.error ?? res.status, messageId }
 }
@@ -124,18 +128,19 @@ export async function sendStoreText(contact: OutreachContact, text: string, meta
 export async function sendStoreSms(contact: OutreachContact, input: { slug: string; variables: Record<string, string> }, meta: Meta): Promise<StoreSendOutcome> {
   if (!E164.test(contact.phone)) return { ok: false, reason: 'invalid_phone' }
   const logSlug = `sms:${input.slug}`
-  const base = { channel: 'sms', template: input.slug, to: contact.phone, variables: input.variables, audience: 'shopper' }
+  const locale = resolveRecipientLocale({ preferred: meta.language ?? contact.language })
+  const base = { channel: 'sms', template: input.slug, to: contact.phone, language: locale, variables: input.variables, audience: 'shopper' }
   if (captureMode()) {
     const body = `[sms ${input.slug}] ${Object.entries(input.variables).map(([k, v]) => `${k}=${v}`).join(' · ')}`
     const messageId = await saveOut(contact.id, logSlug, body, null, 'captured')
     await recordEvent(contact.id, 'sms_out', { actor: meta.actor, callId: meta.callId, data: { ...base, body, message_id: messageId, mode: 'captured' } })
     return { ok: true, mode: 'captured', messageId }
   }
-  const res = await withFlagshipStore(() => sendByTemplate({ channel: 'sms', slug: input.slug, to: contact.phone, variables: input.variables, reference: `outreach:${contact.id}` }))
+  const res = await withFlagshipStore(() => sendByTemplate({ channel: 'sms', slug: input.slug, to: contact.phone, variables: input.variables, locale, reference: `outreach:${contact.id}` }))
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = res.body || `[sms ${input.slug}]`
   const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
-  await recordEvent(contact.id, 'sms_out', { actor: meta.actor, callId: meta.callId, data: { ...base, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status } })
+  await recordEvent(contact.id, 'sms_out', { actor: meta.actor, callId: meta.callId, data: { ...base, language: res.locale ?? locale, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status } })
   return ok ? { ok: true, mode: 'sent', messageId } : { ok: false, reason: res.status === 'skipped' ? 'channel_off' : 'failed', error: res.error ?? res.status, messageId }
 }
 

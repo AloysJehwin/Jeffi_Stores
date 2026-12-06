@@ -4,6 +4,8 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -35,15 +37,14 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function fmtDate(s: string) {
-  if (!s) return ''
-  return new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export default function CashSaleMobileList({ sales, canWrite, cancellingId, paymentColors, onCancel }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const fmtDate = (s: string) => (s ? f.date(s) : '')
   const [active, setActive] = useState<CashSale | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -51,14 +52,14 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
     const actions: MobileAction[] = [
       {
         key: 'pdf',
-        label: 'Download receipt PDF',
+        label: t('cashSale.mobile.downloadPdf'),
         onSelect: () => {
           window.open(`/api/admin/cash-sale/${sale.id}/receipt`, '_blank', 'noreferrer')
         },
       },
       {
         key: 'detail',
-        label: 'View detail',
+        label: t('cashSale.mobile.viewDetail'),
         onSelect: () => {
           window.location.href = ap(`/admin/cash-sale/${sale.id}/view`)
         },
@@ -67,7 +68,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
     if (sale.status !== 'cancelled' && canWrite) {
       actions.push({
         key: 'cancel',
-        label: cancellingId === sale.id ? 'Cancelling...' : 'Cancel sale',
+        label: cancellingId === sale.id ? t('cashSale.mobile.cancelling') : t('cashSale.mobile.cancelSale'),
         danger: true,
         disabled: cancellingId === sale.id,
         onSelect: () => {
@@ -84,7 +85,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
       {sales.map(sale => (
         <MobileListCard
           key={sale.id}
-          ariaLabel={`Open sale ${sale.invoice_number || sale.order_number}`}
+          ariaLabel={t('cashSale.mobile.openSale', { number: sale.invoice_number || sale.order_number })}
           onTap={() => setActive(sale)}
         >
           <div className="min-w-0 space-y-1.5">
@@ -100,7 +101,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-foreground">Walk-in Customer</span>
+              <span className="text-sm text-foreground">{t('cashSale.walkInCustomer')}</span>
               <span className="text-xs text-foreground-muted shrink-0">{fmtDate(sale.invoice_date)}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -111,7 +112,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               </span>
               {sale.status === 'cancelled' && (
                 <span className={badgeCls('red')}>
-                  Cancelled
+                  {tc('status.cancelled')}
                 </span>
               )}
             </div>
@@ -131,7 +132,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               onClick={() => setActionsOpen(true)}
               className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
             >
-              Actions
+              {t('cashSale.mobile.actions')}
             </button>
           )
         }
@@ -146,31 +147,31 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               </span>
               {active.status === 'cancelled' && (
                 <span className={badgeCls('red')}>
-                  Cancelled
+                  {tc('status.cancelled')}
                 </span>
               )}
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Order</span>
+              <span className="text-foreground-secondary">{t('cashSale.fields.order')}</span>
               <span className="text-foreground font-mono">{active.order_number}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Customer</span>
-              <span className="text-foreground font-medium">Walk-in Customer</span>
+              <span className="text-foreground-secondary">{t('cashSale.columns.customer')}</span>
+              <span className="text-foreground font-medium">{t('cashSale.walkInCustomer')}</span>
             </div>
             {parseFloat(active.taxable_amount) > 0 && (
               <div className="flex justify-between">
-                <span className="text-foreground-secondary">Taxable</span>
+                <span className="text-foreground-secondary">{t('cashSale.detail.taxable')}</span>
                 <span className="text-foreground">&#8377;{fmt(parseFloat(active.taxable_amount))}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Total</span>
+              <span className="text-foreground-secondary">{t('cashSale.fields.total')}</span>
               <span className="text-foreground font-semibold">&#8377;{fmt(parseFloat(active.total_amount))}</span>
             </div>
             {active.notes && (
               <div className="border-t border-border-default pt-3">
-                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Notes</p>
+                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('cashSale.fields.notes')}</p>
                 <p className="text-foreground break-words">{active.notes}</p>
               </div>
             )}

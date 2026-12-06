@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { createWorkflow, listFacets, listWorkflows, setWorkflowMeta } from '@controller/lib/outreach/workflows/store'
-import { AudienceSchema, failure, UUID } from './_shared'
+import { failure, UUID } from './_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,11 +44,10 @@ export async function PATCH(req: NextRequest) {
 const Create = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional(),
-  audience: AudienceSchema.optional(),
   templateKey: z.string().trim().min(1).max(64).optional(),
 })
 
-// POST { name, description?, audience?, templateKey? } → { workflow }
+// POST { name, description?, templateKey? } → { workflow } (an `audience` in the body is ignored)
 export async function POST(req: NextRequest) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin

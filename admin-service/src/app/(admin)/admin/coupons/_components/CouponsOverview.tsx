@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { COUPONS_INSIGHTS } from './coupons-insights'
+import { useCouponsInsights } from './coupons-insights'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { COUPON_ALIASES, COUPON_FIELDS, COUPON_SEARCH } from '@/lib/filters/fields/coupons'
 import {
@@ -41,14 +42,15 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'discount', label: 'Discount given', color: 'rgb(224 123 63)', kind: 'bar', axis: 'money', on: true },
-  { key: 'redemptions', label: 'Redemptions', color: 'rgb(59 130 246)', kind: 'line', axis: 'count', on: true },
-]
-
 const view = (id: string) => ap(`/admin/coupons/${id}/view`)
 
 export default function CouponsOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useCouponsInsights()
+  const series: SeriesDef[] = [
+    { key: 'discount', label: t('coupons.overview.discountGiven'), color: 'rgb(224 123 63)', kind: 'bar', axis: 'money', on: true },
+    { key: 'redemptions', label: t('coupons.overview.redemptions'), color: 'rgb(59 130 246)', kind: 'line', axis: 'count', on: true },
+  ]
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(COUPON_FIELDS, { aliases: COUPON_ALIASES, omit: ['from', 'to'] })
@@ -60,14 +62,14 @@ export default function CouponsOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={COUPONS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="coupons"
         fields={COUPON_FIELDS}
         aliases={COUPON_ALIASES}
         search={COUPON_SEARCH}
         period
-        noun="Coupons"
+        noun={t('coupons.title')}
         tab="overview"
       />
       {error && <Banner ok={false}>{error}</Banner>}
@@ -77,36 +79,36 @@ export default function CouponsOverview() {
         <>
           <KpiGrid>
             <Kpi
-              label="Redemptions"
+              label={t('coupons.overview.redemptions')}
               value={count(c.redemptions)}
               delta={delta(c.redemptions, p.redemptions)}
-              sub={`${count(c.customers)} customers`}
+              sub={t('coupons.overview.customersSub', { count: c.customers, shown: count(c.customers) })}
             />
-            <Kpi label="Discount given" value={money(c.discount)} delta={delta(c.discount, p.discount)} invert />
+            <Kpi label={t('coupons.overview.discountGiven')} value={money(c.discount)} delta={delta(c.discount, p.discount)} invert />
             <Kpi
-              label="Revenue with coupon"
+              label={t('coupons.overview.revenueWithCoupon')}
               value={money(c.coupon_revenue)}
               delta={delta(c.coupon_revenue, p.coupon_revenue)}
-              sub={`${count(c.coupon_orders)} orders`}
+              sub={t('coupons.overview.ordersSub', { count: c.coupon_orders, shown: count(c.coupon_orders) })}
               highlight
             />
             <Kpi
-              label="Discount rate"
+              label={t('coupons.overview.discountRate')}
               value={pct(c.discount_rate)}
               delta={delta(c.discount_rate, p.discount_rate)}
               invert
-              sub="of the price on coupon orders"
+              sub={t('coupons.overview.discountRateSub')}
             />
             <Kpi
-              label="Orders with coupon"
+              label={t('coupons.overview.ordersWithCoupon')}
               value={pct(c.order_share)}
               delta={delta(c.order_share, p.order_share)}
-              sub={`${pct(c.revenue_share)} of revenue`}
+              sub={t('coupons.overview.revenueShare', { share: pct(c.revenue_share) })}
             />
             <Kpi
-              label="Active coupons"
+              label={t('coupons.overview.activeCoupons')}
               value={count(data.state.active)}
-              sub={`${count(data.state.expiring)} expiring in 7 days`}
+              sub={t('coupons.overview.expiringSub', { count: data.state.expiring, shown: count(data.state.expiring) })}
             />
           </KpiGrid>
 
@@ -115,50 +117,50 @@ export default function CouponsOverview() {
           <SplitRow
             scroll="narrow"
             wide={
-              <Section title="Redemptions and discount">
+              <Section title={t('coupons.overview.redemptionsAndDiscount')}>
                 <TrendChart
                   points={data.series}
-                  series={SERIES}
+                  series={series}
                   bucket={data.bucket}
                   height={220}
-                  ariaLabel="Coupon redemptions and discount over time"
+                  ariaLabel={t('coupons.overview.chartLabel')}
                 />
               </Section>
             }
             narrow={
-              <Section title="By source">
+              <Section title={t('coupons.overview.bySource')}>
                 {data.sources.length ? (
                   <RankedBars
                     items={data.sources.map(s => ({
-                      name: s.source === 'manual' ? 'Manual' : s.source === 'auto' ? 'Auto-generated' : s.source,
+                      name: s.source === 'manual' ? t('coupons.overview.manual') : s.source === 'auto' ? t('coupons.overview.autoGenerated') : s.source,
                       value: s.redemptions,
                       sub: money(s.discount),
                     }))}
-                    unit="uses"
+                    unit={t('coupons.overview.usesUnit')}
                   />
                 ) : (
-                  <p className="text-sm text-foreground-muted">No redemptions in this period.</p>
+                  <p className="text-sm text-foreground-muted">{t('coupons.overview.noRedemptions')}</p>
                 )}
               </Section>
             }
           />
 
           <Section
-            title="Top coupons"
+            title={t('coupons.overview.topCoupons')}
             action={
               <Link href={ap('/admin/coupons?tab=list')} className="text-xs text-accent-500 hover:underline">
-                All coupons
+                {t('coupons.overview.allCoupons')}
               </Link>
             }
           >
             <Table
               rows={data.top}
               rowKey={r => r.id}
-              empty="No coupons used in this period."
+              empty={t('coupons.overview.noCouponsUsed')}
               cols={[
                 {
                   key: 'code',
-                  label: 'Code',
+                  label: t('coupons.columns.code'),
                   render: r => (
                     <Link href={view(r.id)} className="font-mono text-accent-500 hover:underline">
                       {r.code}
@@ -167,59 +169,59 @@ export default function CouponsOverview() {
                 },
                 {
                   key: 'source',
-                  label: 'Source',
+                  label: t('coupons.columns.source'),
                   render: r => <Badge tone={r.source === 'manual' ? 'muted' : 'blue'}>{r.source}</Badge>,
                 },
-                { key: 'uses', label: 'Uses', num: true, render: r => count(r.redemptions), sort: r => r.redemptions },
-                { key: 'cust', label: 'Customers', num: true, hideUnder: 'lg', render: r => count(r.customers), sort: r => r.customers },
-                { key: 'disc', label: 'Discount', num: true, render: r => money(r.discount), sort: r => r.discount },
-                { key: 'rev', label: 'Revenue', num: true, render: r => money(r.revenue), sort: r => r.revenue },
+                { key: 'uses', label: t('coupons.columns.uses'), num: true, render: r => count(r.redemptions), sort: r => r.redemptions },
+                { key: 'cust', label: t('coupons.columns.customers'), num: true, hideUnder: 'lg', render: r => count(r.customers), sort: r => r.customers },
+                { key: 'disc', label: t('coupons.columns.discount'), num: true, render: r => money(r.discount), sort: r => r.discount },
+                { key: 'rev', label: t('coupons.columns.revenue'), num: true, render: r => money(r.revenue), sort: r => r.revenue },
               ]}
             />
           </Section>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Section title="Expiring within 7 days">
+            <Section title={t('coupons.overview.expiringSoon')}>
               <Table
                 rows={data.expiring}
                 rowKey={r => r.id}
-                empty="Nothing expires this week."
+                empty={t('coupons.overview.nothingExpires')}
                 cols={[
                   {
                     key: 'code',
-                    label: 'Code',
+                    label: t('coupons.columns.code'),
                     render: r => (
                       <Link href={view(r.id)} className="font-mono text-accent-500 hover:underline">
                         {r.code}
                       </Link>
                     ),
                   },
-                  { key: 'until', label: 'Expires', render: r => when(r.valid_until) },
+                  { key: 'until', label: t('coupons.columns.expires'), render: r => when(r.valid_until) },
                   {
                     key: 'used',
-                    label: 'Used',
+                    label: t('coupons.columns.used'),
                     num: true,
                     render: r => `${count(r.times_used)}${r.usage_limit ? ` / ${count(r.usage_limit)}` : ''}`,
                   },
                 ]}
               />
             </Section>
-            <Section title="Never used (14+ days)">
+            <Section title={t('coupons.overview.neverUsed')}>
               <Table
                 rows={data.unused}
                 rowKey={r => r.id}
-                empty="Every active coupon has been used."
+                empty={t('coupons.overview.allUsed')}
                 cols={[
                   {
                     key: 'code',
-                    label: 'Code',
+                    label: t('coupons.columns.code'),
                     render: r => (
                       <Link href={view(r.id)} className="font-mono text-accent-500 hover:underline">
                         {r.code}
                       </Link>
                     ),
                   },
-                  { key: 'created', label: 'Created', render: r => when(r.created_at) },
+                  { key: 'created', label: t('coupons.columns.created'), render: r => when(r.created_at) },
                 ]}
               />
             </Section>

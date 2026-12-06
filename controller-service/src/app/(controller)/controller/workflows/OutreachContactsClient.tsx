@@ -3,19 +3,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useExportRows } from '@/components/admin/export/export-rows'
-import { api, Badge, btnGhost, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost } from '@/components/admin/kit/core'
 import { ListFilters } from '@/components/admin/kit/list-filters'
 import { OUTREACH_CONTACTS_FIELDS, OUTREACH_CONTACTS_KEY, OUTREACH_CONTACTS_SEARCH } from '@/lib/filters/fields/outreach-contacts'
 import type { ContactStatus, OutreachContact } from '@controller/lib/outreach/types'
-import { API, BASE, CONTACT_KINDS, LANGUAGE_LABEL, maskPhone, STATUS_LABEL, STATUS_TONE } from './shared'
+import { API, BASE, CONTACT_KINDS, LANGUAGE_LABEL, maskPhone, STATUS_TONE } from './shared'
+import { useOutreachText } from './outreach-text'
 
 type Page = { rows: OutreachContact[]; total: number; page: number; pageSize: number }
 const PAGE_SIZE = 50
 
-export const StatusChip = ({ status }: { status: ContactStatus }) => <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status] ?? status}</Badge>
+export const StatusChip = ({ status }: { status: ContactStatus }) => {
+  const text = useOutreachText()
+  return <Badge tone={STATUS_TONE[status]}>{text.status(status)}</Badge>
+}
 
 export default function OutreachContactsClient() {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const text = useOutreachText()
   const sp = useSearchParams()
   // The filter bar keeps its params in the URL; the API gets them all but the tab.
   const query = useMemo(() => {
@@ -43,21 +51,21 @@ export default function OutreachContactsClient() {
     if (program) p.set('program', program)
     api<Page>(`${API}/contacts?${p}`).then(({ ok, data: d }) => {
       if (!live) return
-      if (!ok) return setError(d.error || 'Could not load contacts')
+      if (!ok) return setError(d.error || t('outreach.contacts.loadFailed'))
       setError(null)
       setData(d)
     })
     return () => {
       live = false
     }
-  }, [query, page, program])
+  }, [query, page, program, t])
 
   useExportRows(OUTREACH_CONTACTS_KEY, data?.rows.map(r => r.id))
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
     <div className="space-y-4">
-      <div role="radiogroup" aria-label="Contact kind" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={t('outreach.contacts.kind')} className="flex flex-wrap gap-2">
         {CONTACT_KINDS.map(k => (
           <button
             key={k.value}
@@ -67,16 +75,17 @@ export default function OutreachContactsClient() {
             onClick={() => setKind(k.value)}
             className={`h-control rounded-lg border px-3 text-sm ${kind === k.value ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
           >
-            {k.label}
+            {/* i18n-keys: controller.console.outreach.audienceGroup.* */}
+            {t(`outreach.audienceGroup.${k.value}`)}
           </button>
         ))}
       </div>
-      <ListFilters entity={OUTREACH_CONTACTS_KEY} fields={OUTREACH_CONTACTS_FIELDS} search={OUTREACH_CONTACTS_SEARCH} noun="Contacts" tab="contacts" exportable />
+      <ListFilters entity={OUTREACH_CONTACTS_KEY} fields={OUTREACH_CONTACTS_FIELDS} search={{ ...OUTREACH_CONTACTS_SEARCH, placeholder: t('outreach.contacts.searchPlaceholder') }} noun={t('outreach.contacts.noun')} tab="contacts" exportable />
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!data && !error && <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
       {data && !data.rows.length && (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">No contacts match.</div>
+        <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{t('outreach.contacts.empty')}</div>
       )}
       {data && !!data.rows.length && (
         <>
@@ -91,7 +100,7 @@ export default function OutreachContactsClient() {
                   {maskPhone(c.phone)} · {c.city || '-'} · {(c.language && LANGUAGE_LABEL[c.language]) || '-'}
                 </div>
                 <div className="text-xs text-foreground-muted">
-                  {c.attempts} attempts{c.next_attempt_at ? ` · next ${when(c.next_attempt_at)}` : ''}
+                  {t('outreach.contacts.attemptCount', { count: String(c.attempts) })}{c.next_attempt_at ? ` · ${t('outreach.contacts.next', { date: text.when(c.next_attempt_at) })}` : ''}
                 </div>
               </Link>
             ))}
@@ -100,14 +109,14 @@ export default function OutreachContactsClient() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                  <th className="px-3 py-2">{kind === 'owner' ? 'Store' : 'Business'}</th>
-                  <th className="px-3 py-2">Phone</th>
-                  <th className="px-3 py-2">City</th>
-                  <th className="px-3 py-2">Language</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2 text-right">Attempts</th>
-                  <th className="px-3 py-2">Next attempt</th>
-                  <th className="px-3 py-2">Site</th>
+                  <th className="px-3 py-2">{kind === 'owner' ? t('outreach.contacts.store') : t('outreach.contacts.business')}</th>
+                  <th className="px-3 py-2">{t('outreach.contacts.phone')}</th>
+                  <th className="px-3 py-2">{t('outreach.contacts.city')}</th>
+                  <th className="px-3 py-2">{t('outreach.contacts.language')}</th>
+                  <th className="px-3 py-2">{t('outreach.contacts.status')}</th>
+                  <th className="px-3 py-2 text-right">{t('outreach.contacts.attempts')}</th>
+                  <th className="px-3 py-2">{t('outreach.contacts.nextAttempt')}</th>
+                  <th className="px-3 py-2">{t('outreach.contacts.site')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,11 +134,11 @@ export default function OutreachContactsClient() {
                       <StatusChip status={c.status} />
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{c.attempts}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{when(c.next_attempt_at)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{text.when(c.next_attempt_at)}</td>
                     <td className="px-3 py-2">
                       {c.showcase_site_id ? (
                         <Link href={`${BASE}/contacts/${c.id}#site`} className="text-accent-500 hover:underline">
-                          Site
+                          {t('outreach.contacts.site')}
                         </Link>
                       ) : (
                         '-'
@@ -141,16 +150,16 @@ export default function OutreachContactsClient() {
             </table>
           </div>
           <div className="flex items-center justify-between text-xs text-foreground-muted">
-            <span>{data.total.toLocaleString('en-IN')} contacts</span>
+            <span>{t('outreach.contacts.total', { count: data.total.toLocaleString('en-IN') })}</span>
             <div className="flex items-center gap-2">
               <button type="button" className={btnGhost} disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                Previous
+                {t('outreach.actions.previous')}
               </button>
               <span>
                 {page} / {pages}
               </span>
               <button type="button" className={btnGhost} disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                Next
+                {tc('actions.next')}
               </button>
             </div>
           </div>

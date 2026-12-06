@@ -2,6 +2,7 @@
 // owns provider order, fallback (incl. the Razer circuit breaker), queueing and caching. There is no direct path:
 // when the gateway or every provider fails, the call throws (vision reports ok: false).
 import { meterAiCost } from '@/lib/ai/cost-meter'
+import { isRejected, resilientFetch } from '@jeffi/resilience'
 
 export interface AiChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
@@ -144,15 +145,17 @@ async function gatewayPost(path: string, body: unknown, label: string, withBody:
   const t = setTimeout(() => ctrl.abort(), GATEWAY_TIMEOUT_MS)
   let res: Response
   try {
-    res = await fetch(`${GATEWAY_URL}${path}`, {
+    // One breaker per capability (/v1/<capability>/…): OCR being down must not stop chat.
+    res = await resilientFetch(`ai-gateway:${path.split('/')[2]}`, `${GATEWAY_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
       signal: ctrl.signal,
       body: JSON.stringify(body),
-    })
+    }, { signalIsTimeout: true })
   } catch (err) {
     clearTimeout(t)
-    if ((err as Error)?.name !== 'AbortError') downUntil = Date.now() + GATEWAY_DOWN_COOLDOWN_MS
+    // A refused call never reached the gateway, so it says nothing about reachability.
+    if ((err as Error)?.name !== 'AbortError' && !isRejected(err)) downUntil = Date.now() + GATEWAY_DOWN_COOLDOWN_MS
     throw new GatewayFailure(err instanceof Error ? err.message : 'AI gateway request failed', true, err)
   }
   try {
@@ -288,12 +291,12 @@ async function gatewayStream(req: AiChatRequest, onEvent: (e: AiChatStreamEvent)
   signal?.addEventListener('abort', onAbort)
   try {
     const body = { ...req, ...(await gatewayContext(req.cacheNamespace)) }
-    const res = await fetch(`${GATEWAY_URL}/v1/chat/stream`, {
+    const res = await resilientFetch('ai-gateway:chat', `${GATEWAY_URL}/v1/chat/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
       signal: ctrl.signal,
       body: JSON.stringify(body),
-    })
+    }, { timeoutScope: 'headers' })
     lastContactAt = Date.now()
     if (!res.ok || !res.body) {
       const detail = await res.text().catch(() => '')
@@ -337,7 +340,7 @@ export async function activeTextProvider(cacheNamespace?: string): Promise<'anth
       const ctrl = new AbortController()
       const t = setTimeout(() => ctrl.abort(), GATEWAY_CONNECT_TIMEOUT_MS)
       try {
-        const r = await fetch(`${GATEWAY_URL}/v1/providers`, { headers: aiGatewayHeaders(), signal: ctrl.signal })
+        const r = await resilientFetch('ai-gateway:providers', `${GATEWAY_URL}/v1/providers`, { headers: aiGatewayHeaders(), signal: ctrl.signal }, { signalIsTimeout: true })
         const d = await r.json()
         providersCache = { at: Date.now(), text: d.text ?? [], defaults: d.defaults?.text ?? [] }
       } finally {

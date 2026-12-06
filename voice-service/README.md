@@ -29,7 +29,12 @@ first; when it has no credentials or can't be built at call start, the other one
 Azure and only when it is not one for Sarvam. One usable engine (a Sarvam key or an Azure key) is enough to take calls.
 
 The persona, script, greeting and tools all come from the controller's session (`GET .../session`); nothing about
-what the agent says is hard-coded here, apart from a filler ("one moment") and the failure apology, per language.
+what the agent says is hard-coded here, apart from a filler ("one moment") and the failure apology.
+
+**Language.** The controller picks one per call (the contact's, else the workflow's, else English) and sends it as
+`session.language`: STT and TTS run in it (`ta` is sent as `ta-IN`) and the prompt asks for it. The filler and apology
+come from `packages/i18n/messages/<locale>/voice.json`, shared with the controller, English where a line is missing
+(`phrases.py`; the Dockerfile copies the catalogs in).
 
 ## Contract with the controller
 
@@ -41,7 +46,7 @@ what the agent says is hard-coded here, apart from a filler ("one moment") and t
 | voice → controller | `GET /api/internal/outreach/calls/{callId}/session` | fetched while the phone rings. Optional extras read: `testNumbers`, `fillers`, `apology`, `consentWhatsApp`. |
 | voice → controller | `POST .../calls/{callId}/tools/{tool} {args}` → `{ok, say, end?, redialLanguage?}` | |
 | voice → controller | `POST .../calls/{callId}/events {type, at, data}` | below. |
-| k8s → voice | `GET /healthz`, `GET /readyz` | liveness (always 200, with `ready`); readiness: 503 until the call path and the Silero VAD and Smart Turn models are preloaded at startup, so the first call after a deploy doesn't greet late. |
+| k8s → voice | `GET /healthz`, `GET /readyz` | liveness (always 200, with `ready` and `draining`); readiness: 503 until the call path and the Silero VAD and Smart Turn models are preloaded at startup, so the first call after a deploy doesn't greet late, and again while draining. |
 
 Auth both ways is the repo's service token (`packages/service-auth`, HMAC with `SERVICE_AUTH_SECRET`); outbound
 tokens carry `{service: "voice", tenantId: <platform>, internal: true, callId}`.
@@ -100,8 +105,10 @@ event goes out 30 s later with what is known (`durationSource: "local"`, `provid
   up straight away.
 - **Limits.** `maxDurationS` from the session (a polite goodbye), a hard `TimeLimit` at the provider
   (`VOICE_MAX_CALL_S`, 900 s), a 35 s ring timeout, and `MAX_CONCURRENT_CALLS`.
-- **Restarts.** In-flight call ids are kept in `VOICE_STATE_DIR` (an emptyDir in k8s). On SIGTERM every live call is
-  ended and reported as `error` (`reason: "restart"`); after a crash, the next process reports the ones it finds.
+- **Restarts.** In-flight call ids are kept in `VOICE_STATE_DIR` (an emptyDir in k8s). On SIGTERM `/readyz` turns 503
+  and `POST /calls` answers 503, live calls get `VOICE_DRAIN_S` seconds (default `SHUTDOWN_GRACE_MS`, 20 s) to end, and
+  what is left is ended and reported as `error` (`reason: "restart"`). A second signal stops at once. After a crash,
+  the next process reports the ones it finds.
 - **Logs.** JSON lines, phone numbers masked (`+91******3210`). Transcripts appear only at `LOG_LEVEL=DEBUG`. The
   voice-config response is never logged.
 
@@ -137,6 +144,7 @@ what is missing.
 | `S3_BUCKET` (or `S3_BUCKET_NAME`), `S3_KEY_PREFIX`, `AWS_REGION` | | recordings; unset bucket = no recording |
 | `VOICE_WS_KEY` | | if set, `/ws/exotel` requires `?k=<key>` |
 | `VOICE_STATE_DIR` | `/tmp/voice-service` | in-flight call ids, for restart reporting |
+| `VOICE_DRAIN_S` | `20` | on SIGTERM, how long live calls may run on (`0` = stop at once); unset, `SHUTDOWN_GRACE_MS` / 1000 |
 | `SM_SECRET_ID` | | optional: fill unset env keys from a JSON secret, like the Node services (`SM_SECRET_FALLBACK_ID` when it is missing) |
 | `SECRETS_BACKEND` | `aws` | where `SM_SECRET_ID` lives: `aws` (Secrets Manager) or `keyvault` (Azure Key Vault, `AZURE_KEY_VAULT_NAME`, dash name `jeffi-voice-production`; workload identity or the VM identity) |
 | `VOICE_LLM_FIRST_TOKEN_S` | `8` | no first token from the LLM by then: apologise and end (`llm_timeout`) |

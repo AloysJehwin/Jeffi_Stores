@@ -1,11 +1,16 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import type { TenantOption } from '@controller/lib/owner-support/types'
 
+// i18n-keys: controller.console.support.search.status.*
+const statusKey = (s: string) => `support.search.status.${s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`
+
 /** Inline store search: the field with an attached dropdown (recent stores on focus, then matches as you type). */
-export default function TenantSearch({ onPick, placeholder = 'Search stores by name, slug or owner email', autoFocus }: { onPick: (t: TenantOption) => void; placeholder?: string; autoFocus?: boolean }) {
+export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPick: (t: TenantOption) => void; placeholder?: string; autoFocus?: boolean }) {
+  const t = useTranslations('controller.console')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<TenantOption[]>([])
@@ -17,7 +22,7 @@ export default function TenantSearch({ onPick, placeholder = 'Search stores by n
   useEffect(() => {
     if (!open) return
     let dead = false
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setLoading(true)
       const r = await fetch(`/api/admin/ecom/support/tenants?q=${encodeURIComponent(q.trim())}`).catch(() => null)
       const d = r?.ok ? await r.json().catch(() => null) : null
@@ -28,7 +33,7 @@ export default function TenantSearch({ onPick, placeholder = 'Search stores by n
     }, q ? 300 : 0)
     return () => {
       dead = true
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [q, open])
 
@@ -41,10 +46,10 @@ export default function TenantSearch({ onPick, placeholder = 'Search stores by n
     return () => document.removeEventListener('mousedown', away)
   }, [open])
 
-  const choose = (t: TenantOption) => {
+  const choose = (store: TenantOption) => {
     setOpen(false)
     setQ('')
-    onPick(t)
+    onPick(store)
   }
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -69,7 +74,7 @@ export default function TenantSearch({ onPick, placeholder = 'Search stores by n
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
-        aria-label="Search stores"
+        aria-label={t('support.search.label')}
         autoFocus={autoFocus}
         value={q}
         onChange={e => {
@@ -78,27 +83,27 @@ export default function TenantSearch({ onPick, placeholder = 'Search stores by n
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKey}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('support.search.placeholder')}
         className="w-full h-9 pl-8 pr-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
       />
       {open && (
         <ul id={listId} role="listbox" className="absolute z-20 left-0 right-0 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated shadow-lg">
-          {loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">Searching...</li>}
-          {!loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">No stores found.</li>}
-          {items.map((t, i) => (
-            <li key={t.id} role="option" aria-selected={i === active}>
+          {loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.search.searching')}</li>}
+          {!loading && items.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.search.none')}</li>}
+          {items.map((store, i) => (
+            <li key={store.id} role="option" aria-selected={i === active}>
               <button
                 type="button"
                 onMouseEnter={() => setActive(i)}
-                onClick={() => choose(t)}
+                onClick={() => choose(store)}
                 className={`w-full text-left px-3 py-2 ${i === active ? 'bg-surface-secondary' : ''}`}
               >
                 <span className="flex items-center gap-2">
-                  <span title={t.name} className="truncate text-sm font-medium text-foreground">{t.name}</span>
-                  <span className="shrink-0 text-[11px] text-foreground-muted">{t.slug}</span>
-                  <span className="ml-auto shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] text-foreground-muted">{t.status}</span>
+                  <span title={store.name} className="truncate text-sm font-medium text-foreground">{store.name}</span>
+                  <span className="shrink-0 text-[11px] text-foreground-muted">{store.slug}</span>
+                  <span className="ml-auto shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] text-foreground-muted">{t.has(statusKey(store.status)) ? t(statusKey(store.status)) : store.status}</span>
                 </span>
-                {t.ownerEmail && <span title={t.ownerEmail} className="block truncate text-xs text-foreground-muted">{t.ownerEmail}</span>}
+                {store.ownerEmail && <span title={store.ownerEmail} className="block truncate text-xs text-foreground-muted">{store.ownerEmail}</span>}
               </button>
             </li>
           ))}

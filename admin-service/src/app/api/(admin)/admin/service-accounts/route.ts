@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, ALL_SCOPE_KEYS } from '@/lib/auth/scopes'
 import { assignableScopeKeys } from '@/lib/auth/scopes-server'
@@ -16,9 +17,13 @@ export const dynamic = 'force-dynamic'
 // Every caller, a service account's certificate included, through the principal (plan-narrowed scopes).
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'service_accounts:read')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   return NextResponse.json({ service_accounts: await listServiceAccounts() })
@@ -26,39 +31,53 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'service_accounts:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   let body: { name?: string; allowed_scopes?: string[] }
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidJson') }, { status: 400 })
   }
 
   const name = (body.name || '').trim()
   if (!name || name.length < 2 || name.length > 80) {
-    return NextResponse.json({ error: 'name must be 2–80 characters' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.serviceAccounts.nameLength') }, { status: 400 })
   }
   if (!/^[a-z0-9-_]+$/.test(name)) {
+    const t = await getTranslations('admin.core')
     return NextResponse.json(
-      { error: 'name may only contain lowercase letters, digits, hyphens and underscores' },
+      { error: t('api.serviceAccounts.nameCharacters') },
       { status: 400 }
     )
   }
 
   if (body.allowed_scopes != null && (!Array.isArray(body.allowed_scopes) || body.allowed_scopes.some(s => typeof s !== 'string'))) {
-    return NextResponse.json({ error: 'allowed_scopes must be an array of scope keys' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.serviceAccounts.scopesArray') }, { status: 400 })
   }
   const allowedScopes: string[] = [...new Set(body.allowed_scopes ?? [])]
   // Known, sold by this store's plan, and held by the creator: a service account is never wider than its maker.
   const assignable = await assignableScopeKeys(await resolveRequestTenantId())
   const unknown = allowedScopes.filter(s => !ALL_SCOPE_KEYS.includes(s) || !assignable.includes(s))
-  if (unknown.length) return NextResponse.json({ error: `Invalid scope: ${unknown.join(', ')}` }, { status: 400 })
+  if (unknown.length) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.serviceAccounts.invalidScope', { scopes: unknown.join(', ') }) }, { status: 400 })
+  }
   const beyond = allowedScopes.filter(s => !hasScope(admin.role, admin.scopes, s))
-  if (beyond.length) return NextResponse.json({ error: `You can't grant scopes you don't hold: ${beyond.join(', ')}` }, { status: 403 })
+  if (beyond.length) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.serviceAccounts.scopesNotHeld', { scopes: beyond.join(', ') }) }, { status: 403 })
+  }
 
   const cn = `svc-${name}`
 
@@ -80,7 +99,8 @@ export async function POST(request: NextRequest) {
       cert = await generateClientCertificate(cn, 'service-account')
     }
   } catch {
-    return NextResponse.json({ error: 'Certificate generation failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.serviceAccounts.certFailed') }, { status: 500 })
   }
 
   const { rows } = await query(

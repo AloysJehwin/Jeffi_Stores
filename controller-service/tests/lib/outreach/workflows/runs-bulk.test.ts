@@ -104,7 +104,7 @@ describe('bulk run actions', () => {
 
   it('starts from the trigger when the run has no failed step, and reports what could not be re-run', async () => {
     h.targets = [{ id: 'r1', failed_node: null }, { id: 'r2', failed_node: 'gone' }, { id: 'r3', failed_node: 'wa' }]
-    h.runs.set('r3', runRow('r3', { subject_type: 'none', subject_id: null }))
+    h.runs.set('r3', runRow('r3', { subject_type: 'order', subject_id: 'o9' }))
     const res = await bulkRunAction({}, { kind: 'rerun' }, actor)
     expect((inserts()[0][1] as unknown[])[3]).toBe('t')
     expect(res.done).toBe(1)

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
@@ -166,6 +167,8 @@ export default async function BusinessCategoryDetailPage({
     const next = await getCategoryProducts(categoryId, subIds, p, sort)
     return { rows: next.products.map((product: any) => categoryItem(product, next.gstEnabled)), total: next.total }
   }
+  const t = await getTranslations('business.categories')
+  const tn = await getTranslations('business.nav')
 
   return (
     <div className="bg-surface min-h-screen">
@@ -173,11 +176,11 @@ export default async function BusinessCategoryDetailPage({
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm mb-4">
             <Link href={bp('/business', host)} className="text-foreground-muted hover:text-accent-500">
-              Home
+              {tn('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link href={bp('/business/categories', host)} className="text-foreground-muted hover:text-accent-500">
-              Categories
+              {tn('categories')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <span className="text-foreground font-medium">{category.name}</span>
@@ -193,7 +196,7 @@ export default async function BusinessCategoryDetailPage({
       <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
         {subcategories.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">Subcategories</h2>
+            <h2 className="text-xl font-bold text-foreground mb-4">{t('subcategories')}</h2>
             <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-3">
               {subcategories.map(subcategory => (
                 <Link
@@ -221,11 +224,11 @@ export default async function BusinessCategoryDetailPage({
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <h2 className="text-xl font-bold text-foreground">Products ({total})</h2>
+            <h2 className="text-xl font-bold text-foreground">{t('productsHeading', { total })}</h2>
             <div className="flex items-center gap-3">
               {totalPages > 1 && (
                 <p className="text-sm text-foreground-muted">
-                  Page {page} of {totalPages}
+                  {t('pageOf', { page, totalPages })}
                 </p>
               )}
               {total > 1 && <SortDropdown basePath={bp('/business/categories/' + category.slug, host)} />}
@@ -239,7 +242,7 @@ export default async function BusinessCategoryDetailPage({
                 loadPage={loadPage}
                 page={page}
                 total={total}
-                noun="products"
+                noun={t('noun')}
                 wrap="div"
                 wrapClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6"
               />
@@ -259,15 +262,15 @@ export default async function BusinessCategoryDetailPage({
                   d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                 />
               </svg>
-              <h3 className="text-xl font-semibold text-foreground mb-2">No Products Yet</h3>
+              <h3 className="text-xl font-semibold text-foreground mb-2">{t('emptyTitle')}</h3>
               <p className="text-foreground-secondary mb-6">
-                We&apos;re working on adding products to this category. Check back soon!
+                {t('emptyBody')}
               </p>
               <Link
                 href={bp('/business/products', host)}
                 className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
               >
-                Browse All Products
+                {t('browseAll')}
               </Link>
             </div>
           )}

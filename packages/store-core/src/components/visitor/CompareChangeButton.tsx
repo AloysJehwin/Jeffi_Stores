@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 
 interface CompareChangeButtonProps {
   productId: string
@@ -23,11 +25,12 @@ interface SearchResult {
 }
 
 export default function CompareChangeButton({ productId, currentIds, categoryId }: CompareChangeButtonProps) {
+  const t = useTranslations('storefront.compare')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
+  const router = useLocaleRouter()
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -90,7 +93,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
         onClick={() => setOpen(v => !v)}
         className="inline-flex min-h-11 min-w-11 -my-3.5 items-center justify-center text-xs text-accent-500 hover:text-accent-600 hover:underline font-medium"
       >
-        Change
+        {t('change')}
       </button>
 
       {open && (
@@ -114,7 +117,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
               ref={inputRef}
               value={query}
               onChange={handleInput}
-              placeholder="Search product…"
+              placeholder={t('searchProduct')}
               className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
             />
             {loading && (
@@ -159,22 +162,22 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground line-clamp-1">{r.name}</p>
                     <p className="text-xs text-foreground-muted">
-                      {r.brand_name && <span>{r.brand_name} · </span>}₹
-                      {Number(r.price).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {r.brand_name && <span>{r.brand_name} · </span>}
+                      {formatMoney(Number(r.price))}
                     </p>
                   </div>
                   {r.category_id === categoryId && (
                     <span className="text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
-                      Same cat
+                      {t('sameCategory')}
                     </span>
                   )}
                 </button>
               ))}
             </div>
           ) : query.length >= 2 && !loading ? (
-            <p className="px-4 py-3 text-sm text-foreground-muted">No products found.</p>
+            <p className="px-4 py-3 text-sm text-foreground-muted">{t('noProducts')}</p>
           ) : query.length < 2 ? (
-            <p className="px-4 py-3 text-xs text-foreground-muted">Type at least 2 characters to search.</p>
+            <p className="px-4 py-3 text-xs text-foreground-muted">{t('typeMore')}</p>
           ) : null}
         </div>
       )}

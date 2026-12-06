@@ -6,6 +6,7 @@ import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import { verifyDraftToken } from '@/lib/orders/order-draft'
 import { commitDraftFromCapture } from '@/lib/payments/capture'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
+import { translateError } from '@storefront/lib/payment-messages'
 
 const Schema = z.object({
   razorpayOrderId: zNonEmpty,
@@ -19,8 +20,12 @@ const orderFor = (rzpOrderId: string) =>
     [rzpOrderId]
   )
 
-/** The checkout asks after a payment whose browser never reached verify; creates the order if it was paid. */
 export async function POST(request: NextRequest) {
+  return translateError(await handlePost(request))
+}
+
+/** The checkout asks after a payment whose browser never reached verify; creates the order if it was paid. */
+async function handlePost(request: NextRequest) {
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

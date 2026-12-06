@@ -2,6 +2,7 @@
 
 import { createElement, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 // <model-viewer> is a web component (three.js inside), imported only when a 3D item is shown.
 let loading: Promise<unknown> | null = null
@@ -23,6 +24,7 @@ export default function ModelViewer({
   ar?: boolean
   className?: string
 }) {
+  const t = useTranslations('ui.media')
   const [ready, setReady] = useState(false)
   useEffect(() => {
     let live = true
@@ -47,7 +49,7 @@ export default function ModelViewer({
       src,
       'ios-src': iosSrc || undefined,
       poster: poster || undefined,
-      alt: alt || '3D model',
+      alt: alt || t('kind.model_3d'),
       'camera-controls': '',
       'touch-action': 'pan-y',
       'shadow-intensity': '1',
@@ -65,7 +67,7 @@ export default function ModelViewer({
             className:
               'absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-2 text-xs font-semibold text-gray-900 shadow',
           },
-          'View in your space'
+          t('viewInYourSpace')
         )
       : null
   )

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import type { RfqStatus } from '../../api/business'
 import { useAuthStore } from '../../stores/authStore'
 import { numberFormat } from '../../lib/format'
+import { getTranslations } from '../../i18n'
 import { invoiceUrl } from '../orders/shared'
 import { useAccountUser, useBusiness } from '../account/hooks'
 import type { SelectOption, Tone } from '../../ui'
@@ -14,24 +15,16 @@ export const MAX_DISCOUNT_PCT = 30
 
 export const RFQ_STATUSES: RfqStatus[] = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted', 'rejected']
 
-/** The detail page's STATUS_LABEL. */
-export const RFQ_STATUS_LABEL: Record<RfqStatus, string> = {
-  pending: 'Pending Review',
-  reviewed: 'Under Review',
-  negotiating: 'Negotiating',
-  offer_accepted: 'Offer Accepted',
-  converted: 'Quotation Ready',
-  rejected: 'Rejected',
+/** The detail page's STATUS_LABEL. i18n-keys: mobile.quotes.status.* */
+export function rfqStatusLabel(status: string): string {
+  const tr = getTranslations('mobile.quotes')
+  return tr.has(`status.${status}`) ? tr(`status.${status}`) : status
 }
 
-/** The list's short labels (the web capitalises the status). */
-export const RFQ_STATUS_SHORT: Record<RfqStatus, string> = {
-  pending: 'Pending',
-  reviewed: 'Reviewed',
-  negotiating: 'Negotiating',
-  offer_accepted: 'Offer Accepted',
-  converted: 'Converted',
-  rejected: 'Rejected',
+/** The list's short labels (the web capitalises the status). i18n-keys: mobile.quotes.statusShort.* */
+export function rfqStatusShort(status: string): string {
+  const tr = getTranslations('mobile.quotes')
+  return tr.has(`statusShort.${status}`) ? tr(`statusShort.${status}`) : status
 }
 
 export const RFQ_STATUS_TONE: Record<RfqStatus, Tone> = {
@@ -46,7 +39,7 @@ export const RFQ_STATUS_TONE: Record<RfqStatus, Tone> = {
 export const rfqTone = (s: string): Tone => RFQ_STATUS_TONE[s as RfqStatus] ?? 'warning'
 
 /** Units offered on a quote line: 'Nos' (the web's default) and lib/catalog/units.ts. */
-export const RFQ_UNITS: SelectOption[] = [
+const RFQ_UNITS: [string, string][] = [
   ['Nos', 'Nos'],
   ['pc', 'pc / pcs'],
   ['pair', 'pair'],
@@ -81,11 +74,16 @@ export const RFQ_UNITS: SelectOption[] = [
   ['lb', 'lb'],
   ['oz', 'oz'],
   ['mt', 'mt (tonne)'],
-].map(([value, label]) => ({ value, label }))
+]
 
-/** RFQ_UNITS, plus `unit` first when it isn't one of them (a cart line's own unit label). */
+/**
+ * RFQ_UNITS, plus `unit` first when it isn't one of them (a cart line's own unit label). Units that are words are
+ * named in the app's language; symbols stay. i18n-keys: mobile.quotes.units.*
+ */
 export function unitOptions(unit?: string | null): SelectOption[] {
-  return unit && !RFQ_UNITS.some(o => o.value === unit) ? [{ value: unit, label: unit }, ...RFQ_UNITS] : RFQ_UNITS
+  const tr = getTranslations('mobile.quotes')
+  const units = RFQ_UNITS.map(([value, label]) => ({ value, label: tr.has(`units.${value}`) ? tr(`units.${value}`) : label }))
+  return unit && !RFQ_UNITS.some(([value]) => value === unit) ? [{ value: unit, label: unit }, ...units] : units
 }
 
 /** Whole rupees, as the web's toLocaleString('en-IN', { maximumFractionDigits: 0 }). */
@@ -103,7 +101,10 @@ export const cleanDecimal = (raw: string) => raw.replace(/[^0-9.]/g, '').replace
 /** The quotation document for a token; on the store's quotation host, beside the invoice one. */
 export const quotationUrl = (slug: string | null, token: string) => invoiceUrl(slug, encodeURIComponent(token)).replace('://invoice', '://quotation')
 
-export const paymentLabel = (s: string | null) => (s === 'paid' ? 'Paid' : s === 'partial' ? 'Partially paid' : 'Unpaid')
+export const paymentLabel = (s: string | null) => {
+  const tr = getTranslations('mobile.quotes')
+  return s === 'paid' ? tr('payment.paid') : s === 'partial' ? tr('payment.partial') : tr('payment.unpaid')
+}
 export const paymentTone = (s: string | null): Tone => (s === 'paid' ? 'success' : s === 'partial' ? 'progress' : 'warning')
 
 /** The web's guard on every business quote page: an approved business account, else back to the account. */

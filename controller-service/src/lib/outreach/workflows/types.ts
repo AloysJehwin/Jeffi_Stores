@@ -144,11 +144,13 @@ export interface WorkflowVersionRow {
   created_at: string
 }
 
-/** What a run can see: `{{contact.*}}`, `{{trigger.*}}`, `{{vars.*}}`, `{{nodes.<id>.*}}`. */
+/** What a run can see: `{{input.*}}`, `{{json.*}}`, `{{recipient.*}}`, `{{trigger.*}}`, `{{vars.*}}`, `{{nodes.<id>.*}}`. */
 export interface RunContext {
   trigger: { kind: string; data: Record<string, unknown> }
   vars: Record<string, unknown>
   nodes: Record<string, unknown>
+  /** The node whose exit led to the current one: `{{json.*}}` is its output. */
+  prev?: string | null
   /** What an End node handed back (`NodeResult` end `result`); the workflow.finished event carries it to a waiting parent. */
   result?: Record<string, unknown>
 }
@@ -282,7 +284,7 @@ export interface WorkflowEvent {
 export type NodeResult =
   | { kind: 'next'; port: string; output?: Record<string, unknown>; /** Merged into the run's {{vars.*}} (the Set node). */ vars?: Record<string, unknown> }
   | { kind: 'wait'; wait: Omit<WaitSpec, 'nodeId'>; output?: Record<string, unknown> }
-  | { kind: 'delay'; until: string; blocked?: boolean; reason?: string }
+  | { kind: 'delay'; until: string; blocked?: boolean; reason?: string; heldBy?: Record<string, unknown> }
   | { kind: 'end'; outcome: string; output?: Record<string, unknown>; /** Stored as the run's context.result. */ result?: Record<string, unknown> }
   | { kind: 'fail'; error: string }
 
@@ -291,9 +293,6 @@ export const MAX_STEPS_PER_ADVANCE = 25
 export const MAX_STEPS_PER_RUN = 200
 
 // ---- additions used by store.ts, runs.ts and the API ----
-
-export const WORKFLOW_AUDIENCES = ['lead', 'shopper', 'owner'] as const
-export type WorkflowAudience = (typeof WORKFLOW_AUDIENCES)[number]
 
 export const RUN_SOURCES = ['manual', 'list', 'event', 'webhook', 'test', 'schedule', 'message'] as const
 export type WorkflowRunSource = (typeof RUN_SOURCES)[number]
@@ -305,7 +304,5 @@ export interface WorkflowActor {
 }
 
 export interface WorkflowRowFull extends WorkflowRow {
-  /** Scope 'outreach' only; null for other scopes. */
-  audience: WorkflowAudience | null
   webhook_token_hash: string | null
 }

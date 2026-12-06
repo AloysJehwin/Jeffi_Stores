@@ -2,9 +2,13 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
-import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState, useRef, useCallback } from 'react'
-import Link from 'next/link'
+import { formatDate, formatMoney } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import { useLocaleRouter, useLocaleRouting } from '@/components/i18n/LocaleRouting'
+import { useOrderStatusLabel } from '../orders/_lib/useOrderStatusLabel'
 import { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BuyAgainRow from '@/components/visitor/account/BuyAgainRow'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
@@ -51,20 +55,6 @@ const statusColor: Record<string, string> = {
   returned: 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300',
 }
 
-const statusLabel: Record<string, string> = {
-  cancel_requested: 'Cancel Requested',
-  out_for_delivery: 'Out for Delivery',
-  granted: 'Access granted',
-  return_requested: 'Return Requested',
-  return_approved: 'Return Approved',
-  return_received: 'Return Received',
-  return_rejected: 'Return Rejected',
-}
-
-function getStatusLabel(s: string) {
-  return statusLabel[s] ?? s.charAt(0).toUpperCase() + s.slice(1)
-}
-
 function getStatusColor(s: string) {
   return statusColor[s] ?? 'bg-surface-secondary text-foreground'
 }
@@ -72,7 +62,14 @@ function getStatusColor(s: string) {
 export default function AccountClient() {
   const { user, isLoading, logout } = useAuth()
   const { showToast } = useToast()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('account')
+  const tCommon = useTranslations('common')
+  const locale = useLocale()
+  const hasLanguages = useLocaleRouting().enabled.length > 1
+  const orderStatusLabel = useOrderStatusLabel()
+  // This card words a cancel request differently from the orders list.
+  const getStatusLabel = (s: string) => (s === 'cancel_requested' ? t('home.orders.cancelRequested') : orderStatusLabel(s))
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [dashLoaded, setDashLoaded] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
@@ -128,11 +125,11 @@ export default function AccountClient() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (formData.phone && formData.phone.length !== 10) {
-      setMessage('Enter a valid 10-digit mobile number')
+      setMessage(t('home.errors.phone'))
       return
     }
     if (formData.dob && !isValidDob(formData.dob)) {
-      setMessage('Enter a valid date of birth')
+      setMessage(t('home.errors.dob'))
       return
     }
     const currentPhone = (user?.phone || '').replace(/^\+91/, '')
@@ -158,11 +155,11 @@ export default function AccountClient() {
         return
       }
 
-      showToast('Profile updated successfully!', 'success')
+      showToast(t('home.saved'), 'success')
       setIsEditing(false)
       window.location.reload()
     } catch {
-      showToast('Failed to update profile', 'error')
+      showToast(t('home.errors.update'), 'error')
     } finally {
       setIsSaving(false)
     }
@@ -172,7 +169,7 @@ export default function AccountClient() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 10 * 1024 * 1024) {
-      setMessage('Photo must be under 10 MB')
+      setMessage(t('home.errors.photoSize'))
       return
     }
     const url = URL.createObjectURL(file)
@@ -218,18 +215,18 @@ export default function AccountClient() {
       ctx.drawImage(img, offsetX, offsetY, scaledW, scaledH)
       ctx.restore()
       const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Canvas export failed'))), 'image/jpeg', 0.9)
+        canvas.toBlob(b => (b ? resolve(b) : reject(new Error(t('home.errors.canvas')))), 'image/jpeg', 0.9)
       })
       const fd = new FormData()
       fd.append('file', blob, 'avatar.jpg')
       const res = await fetch('/api/user/avatar', { method: 'POST', body: fd, credentials: 'include' })
-      if (!res.ok) throw new Error((await res.json()).error || 'Upload failed')
+      if (!res.ok) throw new Error((await res.json()).error || t('home.errors.upload'))
       const data = await res.json()
       setAvatarUrl(data.avatarUrl + `?t=${Date.now()}`)
       setCropSrc(null)
       document.body.style.overflow = ''
     } catch (err: any) {
-      showToast(err.message || 'Failed to upload photo', 'error')
+      showToast(err.message || t('home.errors.avatar'), 'error')
     } finally {
       setAvatarUploading(false)
     }
@@ -256,8 +253,8 @@ export default function AccountClient() {
 
   const handleCropTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 1) {
-      const t = e.touches[0]
-      cropDragRef.current = { startX: t.clientX, startY: t.clientY, startPosX: cropPos.x, startPosY: cropPos.y }
+      const touch = e.touches[0]
+      cropDragRef.current = { startX: touch.clientX, startY: touch.clientY, startPosX: cropPos.x, startPosY: cropPos.y }
       cropPinchRef.current = null
     } else if (e.touches.length === 2) {
       cropDragRef.current = null
@@ -270,10 +267,10 @@ export default function AccountClient() {
   const handleCropTouchMove = (e: React.TouchEvent) => {
     e.preventDefault()
     if (e.touches.length === 1 && cropDragRef.current) {
-      const t = e.touches[0]
+      const touch = e.touches[0]
       setCropPos({
-        x: cropDragRef.current.startPosX + (t.clientX - cropDragRef.current.startX),
-        y: cropDragRef.current.startPosY + (t.clientY - cropDragRef.current.startY),
+        x: cropDragRef.current.startPosX + (touch.clientX - cropDragRef.current.startX),
+        y: cropDragRef.current.startPosY + (touch.clientY - cropDragRef.current.startY),
       })
     } else if (e.touches.length === 2 && cropPinchRef.current) {
       const dx = e.touches[0].clientX - e.touches[1].clientX
@@ -313,10 +310,10 @@ export default function AccountClient() {
             onClick={() => fileInputRef.current?.click()}
             disabled={avatarUploading}
             className="relative w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 group"
-            aria-label="Change profile photo"
+            aria-label={t('home.changePhoto')}
           >
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+              <img src={avatarUrl} alt={t('home.photoAlt')} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full bg-white/20 flex items-center justify-center text-2xl font-bold text-white">
                 {user.firstName?.[0]?.toUpperCase() || 'U'}
@@ -352,7 +349,7 @@ export default function AccountClient() {
           <button
             onClick={logout}
             className="flex-shrink-0 p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
-            title="Sign out"
+            title={t('home.signOutTitle')}
           >
             <svg
               className="w-4 h-4 text-white/80"
@@ -373,21 +370,21 @@ export default function AccountClient() {
         <div className="grid grid-cols-3 gap-2 mt-5">
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats.total_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">Total Orders</p>
+            <p className="text-[10px] text-white/70 mt-0.5">{t('home.stats.totalOrders')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-sm font-bold text-white leading-tight">
               {!dashLoaded
                 ? heroSk
                 : dashboard
-                ? `₹${Number(dashboard.stats.total_spent).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                ? formatMoney(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
                 : '—'}
             </p>
-            <p className="text-[10px] text-white/70 mt-0.5">Total Spent</p>
+            <p className="text-[10px] text-white/70 mt-0.5">{t('home.stats.totalSpent')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats.active_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">Active</p>
+            <p className="text-[10px] text-white/70 mt-0.5">{t('home.stats.active')}</p>
           </div>
         </div>
       </div>
@@ -416,7 +413,7 @@ export default function AccountClient() {
                 <p className="text-xl font-bold text-foreground leading-none">
                   {dashLoaded ? (dashboard?.stats.total_orders ?? '—') : deskSk}
                 </p>
-                <p className="text-xs text-foreground-muted mt-0.5">Total Orders</p>
+                <p className="text-xs text-foreground-muted mt-0.5">{t('home.stats.totalOrders')}</p>
               </div>
             </div>
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
@@ -440,10 +437,10 @@ export default function AccountClient() {
                   {!dashLoaded
                     ? deskSk
                     : dashboard
-                    ? `₹${Number(dashboard.stats.total_spent).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                    ? formatMoney(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
                     : '—'}
                 </p>
-                <p className="text-xs text-foreground-muted mt-0.5">Total Spent</p>
+                <p className="text-xs text-foreground-muted mt-0.5">{t('home.stats.totalSpent')}</p>
               </div>
             </div>
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
@@ -466,7 +463,7 @@ export default function AccountClient() {
                 <p className="text-xl font-bold text-accent-600 dark:text-accent-400 leading-none">
                   {dashLoaded ? (dashboard?.stats.active_orders ?? '—') : deskSk}
                 </p>
-                <p className="text-xs text-foreground-muted mt-0.5">Active Orders</p>
+                <p className="text-xs text-foreground-muted mt-0.5">{t('home.stats.activeOrders')}</p>
               </div>
             </div>
           </div>
@@ -475,7 +472,7 @@ export default function AccountClient() {
           {searchHistory.length > 0 && (
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="ui-heading text-sm font-semibold text-foreground">Recent Searches</h2>
+                <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.searches.title')}</h2>
                 <button
                   onClick={() => {
                     fetch('/api/user/search-history', { method: 'DELETE', credentials: 'include' }).catch(() => {})
@@ -483,12 +480,12 @@ export default function AccountClient() {
                   }}
                   className="text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
-                  Clear all
+                  {t('home.searches.clear')}
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {searchHistory.map(q => (
-                  <Link
+                  <LocaleLink
                     key={q}
                     href={`/products?search=${encodeURIComponent(q)}`}
                     className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
@@ -502,7 +499,7 @@ export default function AccountClient() {
                       />
                     </svg>
                     {q}
-                  </Link>
+                  </LocaleLink>
                 ))}
               </div>
             </div>
@@ -512,13 +509,13 @@ export default function AccountClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="ui-heading text-sm font-semibold text-foreground">Profile</h2>
+                <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.profile.title')}</h2>
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
                     className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
-                    Edit
+                    {tCommon('actions.edit')}
                   </button>
                 )}
               </div>
@@ -526,7 +523,7 @@ export default function AccountClient() {
               {birthdayEnabled && !isEditing && user && !user.dateOfBirth && !dobNudgeDismissed && (
                 <div className="mb-3 p-2.5 rounded-lg text-xs bg-accent-50 dark:bg-accent-950/20 border border-accent-200 dark:border-accent-800 flex items-start justify-between gap-2">
                   <button onClick={() => setIsEditing(true)} className="text-left text-accent-700 dark:text-accent-300">
-                    Add your date of birth so we can send you a birthday treat.
+                    {t('home.profile.dobNudge')}
                   </button>
                   <button
                     onClick={() => {
@@ -535,10 +532,10 @@ export default function AccountClient() {
                         localStorage.setItem('dobNudgeDismissed', '1')
                       } catch {}
                     }}
-                    aria-label="Dismiss"
+                    aria-label={t('home.profile.dismiss')}
                     className="text-accent-500 hover:text-accent-700 font-medium shrink-0"
                   >
-                    Dismiss
+                    {t('home.profile.dismiss')}
                   </button>
                 </div>
               )}
@@ -558,10 +555,10 @@ export default function AccountClient() {
                       onClick={() => fileInputRef.current?.click()}
                       disabled={avatarUploading}
                       className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 group"
-                      aria-label="Change profile photo"
+                      aria-label={t('home.changePhoto')}
                     >
                       {avatarUrl ? (
-                        <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                        <img src={avatarUrl} alt={t('home.photoAlt')} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full bg-accent-100 dark:bg-accent-900/40 flex items-center justify-center text-lg font-bold text-accent-600 dark:text-accent-400">
                           {user.firstName?.[0]?.toUpperCase() || 'U'}
@@ -597,16 +594,16 @@ export default function AccountClient() {
                   </div>
                   <div className="pt-2 border-t border-border-default space-y-2">
                     <div className="flex justify-between">
-                      <span className="text-xs text-foreground-muted">Phone</span>
+                      <span className="text-xs text-foreground-muted">{t('home.profile.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
                         {user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-xs text-foreground-muted">Date of Birth</span>
+                      <span className="text-xs text-foreground-muted">{t('home.profile.dob')}</span>
                       <span className="text-xs font-medium text-foreground">
                         {user.dateOfBirth
-                          ? new Date(user.dateOfBirth).toLocaleDateString('en-IN', {
+                          ? formatDate(user.dateOfBirth, locale, {
                               day: 'numeric',
                               month: 'short',
                               year: 'numeric',
@@ -616,9 +613,9 @@ export default function AccountClient() {
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-xs text-foreground-muted">Member since</span>
+                      <span className="text-xs text-foreground-muted">{t('home.profile.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                        {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                   </div>
@@ -627,7 +624,7 @@ export default function AccountClient() {
                 <form onSubmit={handleSave} className="space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-foreground-secondary mb-1">First Name *</label>
+                      <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.firstName')}</label>
                       <input
                         type="text"
                         required
@@ -637,7 +634,7 @@ export default function AccountClient() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-foreground-secondary mb-1">Last Name</label>
+                      <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.lastName')}</label>
                       <input
                         type="text"
                         value={formData.lastName}
@@ -647,7 +644,7 @@ export default function AccountClient() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">Phone</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.phone')}</label>
                     <div className="flex">
                       <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
                         +91
@@ -664,7 +661,7 @@ export default function AccountClient() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">Date of Birth</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.dob')}</label>
                     <DatePicker
                       value={formData.dob}
                       onChange={val => setFormData({ ...formData, dob: val })}
@@ -673,7 +670,7 @@ export default function AccountClient() {
                       className="w-full"
                     />
                     {formData.dob.length > 0 && !isValidDob(formData.dob) && (
-                      <p className="mt-1 text-xs text-red-500">Enter a valid date of birth</p>
+                      <p className="mt-1 text-xs text-red-500">{t('home.errors.dob')}</p>
                     )}
                   </div>
                   <div className="flex gap-2 pt-1">
@@ -685,10 +682,10 @@ export default function AccountClient() {
                       {isSaving ? (
                         <>
                           <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full mr-1.5"></div>
-                          Saving...
+                          {tCommon('status.saving')}
                         </>
                       ) : (
-                        'Save'
+                        tCommon('actions.save')
                       )}
                     </button>
                     <button
@@ -705,23 +702,30 @@ export default function AccountClient() {
                       }}
                       className="flex-1 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
                     >
-                      Cancel
+                      {tCommon('actions.cancel')}
                     </button>
                   </div>
                 </form>
+              )}
+
+              {hasLanguages && (
+                <div className="mt-3 pt-3 border-t border-border-default">
+                  <LanguageSwitcher showLabel className="flex justify-between" />
+                  <p className="mt-1.5 text-xs text-foreground-muted">{t('language.hint')}</p>
+                </div>
               )}
             </div>
 
             {/* Default address */}
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="ui-heading text-sm font-semibold text-foreground">Default Address</h2>
-                <Link
+                <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.address.title')}</h2>
+                <LocaleLink
                   href="/account/addresses"
                   className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
-                  Manage
-                </Link>
+                  {t('home.address.manage')}
+                </LocaleLink>
               </div>
               {!dashLoaded ? (
                 <DefaultAddressSkeleton />
@@ -733,7 +737,7 @@ export default function AccountClient() {
                     <p className="text-xs">{dashboard.defaultAddress.address_line2}</p>
                   )}
                   {dashboard.defaultAddress.landmark && (
-                    <p className="text-xs text-foreground-muted">Near {dashboard.defaultAddress.landmark}</p>
+                    <p className="text-xs text-foreground-muted">{t('home.address.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
                     {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
@@ -743,13 +747,13 @@ export default function AccountClient() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-24 text-center">
-                  <p className="text-xs text-foreground-muted mb-2">No default address saved</p>
-                  <Link
+                  <p className="text-xs text-foreground-muted mb-2">{t('home.address.none')}</p>
+                  <LocaleLink
                     href="/account/addresses"
                     className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
                   >
-                    Add an address
-                  </Link>
+                    {t('home.address.add')}
+                  </LocaleLink>
                 </div>
               )}
             </div>
@@ -758,13 +762,13 @@ export default function AccountClient() {
           {/* Recent Orders */}
           <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="ui-heading text-sm font-semibold text-foreground">Recent Orders</h2>
-              <Link
+              <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.orders.title')}</h2>
+              <LocaleLink
                 href="/account/orders"
                 className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
               >
-                View all
-              </Link>
+                {tCommon('actions.viewAll')}
+              </LocaleLink>
             </div>
             {!dashLoaded ? (
               <div className="space-y-2">
@@ -774,18 +778,18 @@ export default function AccountClient() {
               </div>
             ) : dashboard?.recentOrders.length === 0 || !dashboard ? (
               <div className="text-center py-6">
-                <p className="text-sm text-foreground-muted mb-3">No orders yet</p>
-                <Link
+                <p className="text-sm text-foreground-muted mb-3">{t('home.orders.none')}</p>
+                <LocaleLink
                   href="/products"
                   className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
                 >
-                  Start shopping
-                </Link>
+                  {t('home.orders.start')}
+                </LocaleLink>
               </div>
             ) : (
               <div className="space-y-2">
                 {dashboard.recentOrders.map(order => (
-                  <Link
+                  <LocaleLink
                     key={order.id}
                     href={`/account/orders/${order.id}`}
                     className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface transition-colors group border border-transparent hover:border-border-default"
@@ -821,11 +825,11 @@ export default function AccountClient() {
                       <p className="text-sm font-medium text-foreground truncate">
                         {order.items[0]?.product_name}
                         {order.items.length > 1 && (
-                          <span className="text-foreground-muted"> +{order.items.length - 1} more</span>
+                          <span className="text-foreground-muted"> {t('home.orders.moreItems', { count: order.items.length - 1 })}</span>
                         )}
                       </p>
                       <p className="text-xs text-foreground-muted">
-                        {new Date(order.created_at).toLocaleDateString('en-IN', {
+                        {formatDate(order.created_at, locale, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -834,7 +838,9 @@ export default function AccountClient() {
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <span className="text-sm font-semibold text-foreground">
-                        ₹{Number(order.total_amount).toLocaleString('en-IN')}
+                        {formatMoney(Number(order.total_amount), {
+                          fractionDigits: Number.isInteger(Number(order.total_amount)) ? 0 : 2,
+                        })}
                       </span>
                       <span
                         className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${getStatusColor(order.status)}`}
@@ -842,7 +848,7 @@ export default function AccountClient() {
                         {getStatusLabel(order.status)}
                       </span>
                     </div>
-                  </Link>
+                  </LocaleLink>
                 ))}
               </div>
             )}
@@ -863,7 +869,7 @@ export default function AccountClient() {
                   d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
                 />
               </svg>
-              Sign Out
+              {t('home.signOut')}
             </button>
           </div>
         </div>
@@ -887,13 +893,13 @@ export default function AccountClient() {
                   document.body.style.overflow = ''
                 }}
                 className="text-foreground-muted hover:text-foreground transition-colors"
-                aria-label="Cancel"
+                aria-label={tCommon('actions.cancel')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-              <span className="font-semibold text-foreground text-sm">Adjust Photo</span>
+              <span className="font-semibold text-foreground text-sm">{t('home.crop.title')}</span>
               <button
                 onClick={handleCropConfirm}
                 disabled={avatarUploading}
@@ -902,10 +908,10 @@ export default function AccountClient() {
                 {avatarUploading ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Saving…
+                    {t('home.crop.saving')}
                   </>
                 ) : (
-                  'Save'
+                  tCommon('actions.save')
                 )}
               </button>
             </div>
@@ -921,8 +927,10 @@ export default function AccountClient() {
                 onWheel={handleCropWheel}
               >
                 <img
-                  src={cropSrc}
-                  alt="Crop preview"
+                  ref={el => {
+                    if (el && cropSrc.startsWith('blob:') && el.src !== cropSrc) el.src = cropSrc
+                  }}
+                  alt={t('home.crop.previewAlt')}
                   draggable={false}
                   style={
                     {
@@ -978,7 +986,7 @@ export default function AccountClient() {
                   </svg>
                 </div>
                 <p className="text-center text-xs text-foreground-muted">
-                  Drag to reposition · Scroll or pinch to zoom
+                  {t('home.crop.hint')}
                 </p>
               </div>
             </div>
@@ -988,7 +996,7 @@ export default function AccountClient() {
 
       {showPhoneVerify && (
         <PhoneVerifyModal
-          title="Verify Mobile Number"
+          title={t('home.verifyPhoneTitle')}
           initialPhone={formData.phone}
           onVerified={() => {
             setShowPhoneVerify(false)
@@ -997,7 +1005,7 @@ export default function AccountClient() {
           }}
           onCancel={() => {
             setShowPhoneVerify(false)
-            showToast('Mobile number not verified. Your name was saved.', 'info')
+            showToast(t('home.phoneNotVerified'), 'info')
           }}
         />
       )}

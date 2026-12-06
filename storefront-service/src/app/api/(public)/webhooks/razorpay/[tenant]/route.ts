@@ -5,6 +5,9 @@ import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { storedRazorpayKeys } from '@/lib/integrations/resolve'
 import { dispatchRazorpayEvent, TransientWebhookError, verifyRazorpaySignature } from '@/lib/payments/razorpay-events/dispatch'
 import { noteRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
+import { bodyEventId } from '@/lib/reliability/inbox'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
+import { startOutboxRelay } from '@/lib/reliability/relay'
 
 /**
  * Own-key stores' Razorpay webhook. Events are signed with the store's OWN webhook secret; the store is
@@ -45,21 +48,29 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ tena
       return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
     }
 
-    try {
-      await dispatchRazorpayEvent(event, {
-        source: 'own',
-        store: { tenantId: store.tenantId, slug: store.slug, ctx: store },
-        eventId: request.headers.get('x-razorpay-event-id'),
-        accountId: event?.account_id ?? null,
-      })
-    } catch (err) {
-      if (err instanceof TransientWebhookError) {
-        console.error('[webhook:razorpay/tenant] retryable failure', { slug, event: event?.event, err })
-        return NextResponse.json({ error: 'retry' }, { status: 503 })
+    startOutboxRelay()
+    const eventId = request.headers.get('x-razorpay-event-id')
+    const ok = (): NextResponse => NextResponse.json({ status: 'ok' })
+    const retry = (): NextResponse => NextResponse.json({ error: 'retry' }, { status: 503 })
+    const inbox = { provider: `razorpay:${store.slug}`, eventId: eventId || bodyEventId(rawBody), eventType: event?.event, payload: rawBody }
+    return inWebhookInbox(inbox, async failed => {
+      try {
+        await dispatchRazorpayEvent(event, {
+          source: 'own',
+          store: { tenantId: store.tenantId, slug: store.slug, ctx: store },
+          eventId,
+          accountId: event?.account_id ?? null,
+        })
+      } catch (err) {
+        if (err instanceof TransientWebhookError) {
+          console.error('[webhook:razorpay/tenant] retryable failure', { slug, event: event?.event, err })
+          return retry()
+        }
+        console.error('[webhook:razorpay/tenant] handler failed', { slug, event: event?.event, err })
+        failed(err)
       }
-      console.error('[webhook:razorpay/tenant] handler failed', { slug, event: event?.event, err })
-    }
-    return NextResponse.json({ status: 'ok' })
+      return ok()
+    }, { duplicate: ok, inFlight: retry })
   })
 }
 

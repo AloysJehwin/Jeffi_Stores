@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -21,12 +22,15 @@ interface TierRow {
   multiplier: string
 }
 
-function firstFieldError(body: { error?: string; fields?: Record<string, string> } | null): string {
+function firstFieldError(body: { error?: string; fields?: Record<string, string> } | null, fallback: string): string {
   const field = body?.fields ? Object.values(body.fields)[0] : null
-  return field || body?.error || 'Could not save the settings'
+  return field || body?.error || fallback
 }
 
 export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySettings }) {
+  const t = useTranslations('admin.customers')
+  // i18n-keys: admin.customers.programs.tiers.*
+  const tierLabel = (key: string) => t(`programs.tiers.${key}`)
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('campaigns')
@@ -74,13 +78,13 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
-        showToast(firstFieldError(body), 'error')
+        showToast(firstFieldError(body, t('programs.saveFailed')), 'error')
         return
       }
-      showToast('Loyalty settings saved', 'success')
+      showToast(t('programs.loyaltyForm.saved'), 'success')
       router.refresh()
     } catch {
-      showToast('Could not save the settings', 'error')
+      showToast(t('programs.saveFailed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -93,16 +97,21 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
       const res = await fetch('/api/admin/loyalty/recalculate', { method: 'POST' })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
-        showToast(body?.error || 'Recalculation failed', 'error')
+        showToast(body?.error || t('programs.loyaltyForm.recalcFailed'), 'error')
         return
       }
       showToast(
-        `Checked ${body.users} customers: ${body.earned} points added, ${body.reversed} taken back, ${body.upgrades} tier upgrades.`,
+        t('programs.loyaltyForm.recalcDone', {
+          users: String(body.users),
+          earned: String(body.earned),
+          reversed: String(body.reversed),
+          upgrades: String(body.upgrades),
+        }),
         'success'
       )
       router.refresh()
     } catch {
-      showToast('Recalculation failed', 'error')
+      showToast(t('programs.loyaltyForm.recalcFailed'), 'error')
     } finally {
       setRecalculating(false)
     }
@@ -111,10 +120,10 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
   return (
     <form onSubmit={save} className="space-y-6">
       <div className={cardClass}>
-        <h2 className={headingClass}>Earning and redeeming</h2>
+        <h2 className={headingClass}>{t('programs.loyaltyForm.earningTitle')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div>
-            <label className={labelClass}>Rupees per point</label>
+            <label className={labelClass}>{t('programs.loyaltyForm.rupeesPerPoint')}</label>
             <input
               type="number"
               min="1"
@@ -124,10 +133,10 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
               disabled={!canWrite}
               className={inputClass}
             />
-            <p className={hintClass}>Spend this much on products to earn 1 point.</p>
+            <p className={hintClass}>{t('programs.loyaltyForm.rupeesPerPointHint')}</p>
           </div>
           <div>
-            <label className={labelClass}>Value of 1 point (₹)</label>
+            <label className={labelClass}>{t('programs.loyaltyForm.pointValue')}</label>
             <input
               type="number"
               min="0.01"
@@ -137,10 +146,10 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
               disabled={!canWrite}
               className={inputClass}
             />
-            <p className={hintClass}>What a point is worth when redeemed.</p>
+            <p className={hintClass}>{t('programs.loyaltyForm.pointValueHint')}</p>
           </div>
           <div>
-            <label className={labelClass}>Minimum points to redeem</label>
+            <label className={labelClass}>{t('programs.loyaltyForm.minRedeem')}</label>
             <input
               type="number"
               min="1"
@@ -152,7 +161,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
             />
           </div>
           <div>
-            <label className={labelClass}>Days after delivery</label>
+            <label className={labelClass}>{t('programs.loyaltyForm.delayDays')}</label>
             <input
               type="number"
               min="0"
@@ -163,17 +172,17 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
               disabled={!canWrite}
               className={inputClass}
             />
-            <p className={hintClass}>Points are added this long after delivery, once returns are unlikely.</p>
+            <p className={hintClass}>{t('programs.loyaltyForm.delayDaysHint')}</p>
           </div>
         </div>
         <div className="max-w-xs">
-          <label className={labelClass}>Count orders delivered from</label>
-          <DatePicker value={countFrom} onChange={setCountFrom} disabled={!canWrite} placeholder="All past orders" />
+          <label className={labelClass}>{t('programs.loyaltyForm.countFrom')}</label>
+          <DatePicker value={countFrom} onChange={setCountFrom} disabled={!canWrite} placeholder={t('programs.loyaltyForm.allPastOrders')} />
           <p className={hintClass}>
-            Leave empty to count every past order.
+            {t('programs.loyaltyForm.countFromHint')}
             {countFrom && (
               <button type="button" onClick={() => setCountFrom('')} className="ml-2 text-accent-500 hover:underline">
-                Clear
+                {t('programs.loyaltyForm.clear')}
               </button>
             )}
           </p>
@@ -181,24 +190,23 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
       </div>
 
       <div className={cardClass}>
-        <h2 className={headingClass}>Tiers</h2>
+        <h2 className={headingClass}>{t('programs.loyaltyForm.tiersTitle')}</h2>
         <p className="text-sm text-foreground-secondary">
-          A customer moves up when the points they have ever earned reach the threshold, and never moves down. Everyone
-          starts at Bronze, earning 1x.
+          {t('programs.loyaltyForm.tiersHint')}
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-                <th className="py-2 pr-4 font-medium">Tier</th>
-                <th className="py-2 pr-4 font-medium">Points needed</th>
-                <th className="py-2 font-medium">Earning rate (x)</th>
+                <th className="py-2 pr-4 font-medium">{t('programs.tier')}</th>
+                <th className="py-2 pr-4 font-medium">{t('programs.loyaltyForm.pointsNeeded')}</th>
+                <th className="py-2 font-medium">{t('programs.loyaltyForm.earningRate')}</th>
               </tr>
             </thead>
             <tbody>
               {tiers.map(row => (
                 <tr key={row.key} className="border-t border-border-default">
-                  <td className="py-3 pr-4 font-medium text-foreground">{row.name}</td>
+                  <td className="py-3 pr-4 font-medium text-foreground">{tierLabel(row.key)}</td>
                   <td className="py-3 pr-4">
                     <input
                       type="number"
@@ -207,7 +215,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
                       value={row.minPoints}
                       onChange={e => patchTier(row.key, { minPoints: e.target.value })}
                       disabled={!canWrite}
-                      aria-label={`${row.name} points needed`}
+                      aria-label={t('programs.loyaltyForm.pointsNeededFor', { tier: tierLabel(row.key) })}
                       className={`${inputClass} max-w-[10rem]`}
                     />
                   </td>
@@ -220,7 +228,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
                       value={row.multiplier}
                       onChange={e => patchTier(row.key, { multiplier: e.target.value })}
                       disabled={!canWrite}
-                      aria-label={`${row.name} earning rate`}
+                      aria-label={t('programs.loyaltyForm.earningRateFor', { tier: tierLabel(row.key) })}
                       className={`${inputClass} max-w-[10rem]`}
                     />
                   </td>
@@ -238,7 +246,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
             disabled={saving}
             className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-60"
           >
-            {saving ? 'Saving' : 'Save settings'}
+            {saving ? t('programs.saving') : t('programs.saveSettings')}
           </button>
           <button
             type="button"
@@ -246,11 +254,11 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
             disabled={recalculating || !initial.enabled}
             className="control-md bg-surface border border-border-secondary hover:bg-surface-secondary text-foreground font-semibold transition-colors disabled:opacity-60"
           >
-            {recalculating ? 'Recalculating' : 'Recalculate now'}
+            {recalculating ? t('programs.loyaltyForm.recalculating') : t('programs.loyaltyForm.recalculate')}
           </button>
         </div>
       ) : (
-        <p className="text-xs text-foreground-muted">Read-only access: these settings cannot be changed.</p>
+        <p className="text-xs text-foreground-muted">{t('programs.readOnly')}</p>
       )}
     </form>
   )

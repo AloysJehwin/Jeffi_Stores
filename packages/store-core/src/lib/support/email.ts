@@ -4,6 +4,7 @@ import { sendAuditedMail, mailShell, escapeHtml } from '@/lib/email/shared'
 import { currentBrandNameAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { openReplyContextSafe } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
+import { mailFor } from '@/lib/email/recipient'
 import { payloadText } from './whatsapp'
 import { setMessageStatus } from './messages'
 import type { SessionRow } from './sessions'
@@ -35,17 +36,23 @@ export async function relayToEmail(s: SessionRow, m: SupportMessage, textForCust
     ),
   ])
   const text = [textForCustomer, extra].filter(Boolean).join('\n\n').trim()
+  const mail = await mailFor('email.supportRelay', { kind: 'customer', userId: s.user_id, email: to })
+  const ticket = s.ticket_number
+  const chat = base ? await mail.url(`${base}/support`) : '/support'
   const files = m.attachments.length
-    ? `<p class="muted">${m.attachments.length} attachment(s): <a href="${base}/support">open the chat</a> to view.</p>`
+    ? `<p class="muted">${mail.t.markup('attachments', { count: m.attachments.length, link: c => `<a href="${chat}">${c}</a>` })}</p>`
     : ''
   const html = mailShell({
     brand,
-    kicker: s.ticket_number ? `Support · ${s.ticket_number}` : 'Support',
-    title: `${m.senderName || brand} replied`,
-    content: `<p style="white-space:pre-wrap;">${escapeHtml(text || 'You have a new message from support.')}</p>${files}
-      <p class="muted">Reply to this email to continue the conversation.</p>`,
+    ...mail.frame,
+    kicker: ticket ? mail.t('kickerTicket', { ticket }) : mail.t('kicker'),
+    title: mail.t('title', { name: m.senderName || brand }),
+    content: `<p style="white-space:pre-wrap;">${escapeHtml(text || mail.t('newMessage'))}</p>${files}
+      <p class="muted">${mail.t('replyToContinue')}</p>`,
   })
-  const subject = s.email_subject ? (/^re:/i.test(s.email_subject) ? s.email_subject : `Re: ${s.email_subject}`) : `${brand} support${s.ticket_number ? ` · ${s.ticket_number}` : ''}`
+  const subject = s.email_subject
+    ? /^re:/i.test(s.email_subject) ? s.email_subject : `Re: ${s.email_subject}`
+    : ticket ? mail.t('subjectTicket', { brand, ticket }) : mail.t('subject', { brand })
   const opened = await openReplyContextSafe({ scenario: 'support', entityType: 'support_sessions', entityId: s.id, userId: s.user_id, email: to })
   const scope = opened ? { contextId: opened.context.id, replyTo: opened.replyTo, entityType: 'support_sessions', entityId: s.id } : null
   try {
@@ -59,6 +66,7 @@ export async function relayToEmail(s: SessionRow, m: SupportMessage, textForCust
         entityType: 'support_sessions',
         entityId: s.id,
         userId: s.user_id,
+        locale: mail.locale,
         inReplyTo: last?.email_message_id ? `<${last.email_message_id}>` : undefined,
       })
     )

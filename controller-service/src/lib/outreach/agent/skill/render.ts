@@ -1,4 +1,5 @@
-import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, isLanguage, istStamp, knownLines } from '../../prompt'
+import { resolveRecipientLocale } from '@jeffi/i18n'
+import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
 import type { OutreachLanguage } from '../../types'
 import type { AgentChannel, AgentTrigger, InputSpec, ParsedSkill, RenderContext } from '../types'
 import { moduleBlocks } from './modules'
@@ -86,6 +87,16 @@ export function skillLanguage(skill: ParsedSkill, preferred: unknown): OutreachL
   return isLanguage(l) && skill.meta.languages.includes(l) ? l : skill.meta.defaultLanguage
 }
 
+/** A call's or run's language: the contact's, else the workflow's, else the skill's default; held to what the skill speaks. */
+export function callLanguage(skill: ParsedSkill, contact: string | null | undefined, override?: string | null): OutreachLanguage {
+  const set = contact?.trim() || override?.trim()
+  return skillLanguage(skill, set ? resolveRecipientLocale({ preferred: contact, storeDefault: override }) : null)
+}
+
+/** Added after the language rule of a non-English prompt. */
+const naturally = (language: OutreachLanguage): string =>
+  language === 'en' ? '' : ` Use it the way people really talk, mixing in everyday English where they do, not a formal or bookish ${LANGUAGE_NAMES[language].english}. Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them.`
+
 /** Fills {{placeholders}}; unknown ones are left as written (validation warns). */
 function fill(text: string, ctx: RenderContext, skill: ParsedSkill): string {
   const L = LINES[ctx.language]
@@ -161,7 +172,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     ? `You are ${ctx.personaName}, phoning on behalf of ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. This is an outbound call to ${ctx.owner || 'a customer'}.`
     : `You are ${ctx.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${ctx.business}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}` : ''}.`
   const languageBlock =
-    `Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine. ` +
+    `Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine.${naturally(ctx.language)} ` +
     (canSwitch
       ? `If the person clearly prefers another language you support (${others}), call switchLanguage; do not switch mid-call yourself.`
       : `If the person prefers another language, say you can only continue in ${lang.english} and offer a call back.`) +
@@ -232,7 +243,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   if (ownerAud(ctx)) {
     return [
       `You are the WhatsApp assistant of the platform team of Jeffi Stores, chatting with ${ctx.owner || 'the owner'}, ${ownerWho(ctx)}.`,
-      `Reply in ${LANGUAGE_NAMES[ctx.language].english}.`,
+      `Reply in ${LANGUAGE_NAMES[ctx.language].english}.${naturally(ctx.language)}`,
       ...safetyLines(ctx),
       '',
       skillText(skill, 'whatsapp', ctx),
@@ -243,7 +254,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   if (shopper(ctx)) {
     return [
       `You are the WhatsApp assistant of ${storeOf(ctx)}, chatting with ${who(ctx)} ${shopperSubject(ctx)}.`,
-      `Reply in ${LANGUAGE_NAMES[ctx.language].english}.`,
+      `Reply in ${LANGUAGE_NAMES[ctx.language].english}.${naturally(ctx.language)}`,
       ...safetyLines(ctx),
       '',
       skillText(skill, 'whatsapp', ctx),
@@ -258,7 +269,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   return [
     `You are the WhatsApp assistant of Jeffi Stores, chatting with ${who(ctx)}.`,
     stage,
-    `Reply in ${LANGUAGE_NAMES[ctx.language].english}.`,
+    `Reply in ${LANGUAGE_NAMES[ctx.language].english}.${naturally(ctx.language)}`,
     ...safetyLines(ctx),
     '',
     skillText(skill, 'whatsapp', ctx),
@@ -272,7 +283,7 @@ function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
     ownerAud(ctx) ? `You are the assistant of the platform team of Jeffi Stores, deciding the next step for ${ctx.owner || 'the owner'}, ${ownerWho(ctx)}.` : shopper(ctx) ? `You are the customer assistant of ${storeOf(ctx)}, deciding the next step for ${who(ctx)} ${shopperSubject(ctx)}.` : `You are the outreach assistant of Jeffi Stores, deciding the next step for ${who(ctx)}.`,
     'You are not in a conversation: act only through tools; nothing you write is sent.',
     triggerLine(ctx.trigger),
-    `It is now ${istStamp(ctx.now)} IST. Anything you send goes out in ${LANGUAGE_NAMES[ctx.language].english}.`,
+    `It is now ${istStamp(ctx.now)} IST. Anything you send goes out in ${LANGUAGE_NAMES[ctx.language].english}.${naturally(ctx.language)}`,
     ...safetyLines(ctx),
     '',
     skillText(skill, 'follow_up', ctx),
@@ -283,7 +294,7 @@ function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
 
 /** The system prompt for one channel: code supplies identity, language, safety and state; the skill fills the middle. */
 export function renderSystemPrompt(skill: ParsedSkill, ctx: RenderContext): string {
-  if (ctx.channel === 'voice') return voicePrompt(skill, ctx)
-  if (ctx.channel === 'whatsapp') return whatsappPrompt(skill, ctx)
-  return followUpPrompt(skill, ctx)
+  const base = ctx.channel === 'voice' ? voicePrompt(skill, ctx) : ctx.channel === 'whatsapp' ? whatsappPrompt(skill, ctx) : followUpPrompt(skill, ctx)
+  const extra = factsBlock(ctx.facts, ctx.instruction)
+  return extra ? `${base}\n\n${extra}` : base
 }

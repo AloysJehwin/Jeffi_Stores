@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
@@ -52,18 +54,21 @@ export default function UnitsManager({
   readOnly = false,
   roleNote,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const { showToast, showConfirm } = useToast()
 
-  const scopeNoun = subVariantId ? 'sub-variant' : variantId ? 'variant' : 'product'
+  const scope = subVariantId ? 'subVariant' : variantId ? 'variant' : 'product'
 
   // On a 409 the unit change was blocked by existing stock. Offer to wipe stock on
   // publish (serials, shelf, batches -> 0) and retry the same request with override.
   async function confirmOverride(reason: string): Promise<boolean> {
     return showConfirm({
-      title: 'Existing stock blocks this change',
-      message: `${reason}\n\nOverride: set stock to 0 and delete all serials, shelf locations and batches for this ${scopeNoun} (and anything inheriting it) when you publish. Sold or reserved serials are kept. This cannot be undone after publishing. Continue?`,
-      confirmText: 'Override on publish',
-      cancelText: 'Keep current unit',
+      title: t('units.override.title'),
+      message: t(`units.override.message.${scope}`, { reason }),
+      confirmText: t('units.override.confirm'),
+      cancelText: t('units.override.keep'),
       type: 'danger',
     })
   }
@@ -126,11 +131,11 @@ export default function UnitsManager({
   const [isCustomExtra, setIsCustomExtra] = useState(false)
 
   // Names an additional unit can't reuse in this scope: the default unit and the other extras.
-  function takenUnitNames(): Map<string, string> {
-    const taken = new Map<string, string>()
-    if (!inherited) for (const u of allUnits) if (!u.is_base && u.id !== editingExtraId) taken.set(u.unit.toLowerCase(), 'Already added')
+  function takenUnitNames(): Map<string, 'added' | 'default'> {
+    const taken = new Map<string, 'added' | 'default'>()
+    if (!inherited) for (const u of allUnits) if (!u.is_base && u.id !== editingExtraId) taken.set(u.unit.toLowerCase(), 'added')
     const base = allUnits.find(u => u.is_base) ?? (isVariantScope || isSubVariantScope ? null : allUnits[0] ?? null)
-    if (base) taken.set(base.unit.toLowerCase(), 'The default unit')
+    if (base) taken.set(base.unit.toLowerCase(), 'default')
     return taken
   }
 
@@ -312,8 +317,8 @@ export default function UnitsManager({
   async function handleResetBase() {
     const base = allUnits.find(u => u.is_base) ?? allUnits[0]
     if (!base) return
-    const parent = subVariantId ? 'variant' : 'product'
-    if (!(await showConfirm({ title: `Reset to the ${parent} default?`, message: `The unit set on this ${scopeNoun} is removed.`, confirmText: 'Reset', type: 'danger' }))) return
+    const title = subVariantId ? t('units.reset.titleVariant') : t('units.reset.titleProduct')
+    if (!(await showConfirm({ title, message: t(`units.reset.message.${scope}`), confirmText: t('units.reset.confirm'), type: 'danger' }))) return
     const withOverride = (url: string, override: boolean) =>
       override ? `${url}${url.includes('?') ? '&' : '?'}override=true` : url
     setSaving(true)
@@ -326,7 +331,7 @@ export default function UnitsManager({
         data = await res.json().catch(() => ({}))
       }
       if (!res.ok) {
-        showToast(data.error || 'Failed to reset', 'error')
+        showToast(data.error || t('units.errors.reset'), 'error')
         return
       }
       await load()
@@ -345,10 +350,10 @@ export default function UnitsManager({
         body: JSON.stringify({ is_base: true }),
       })
       if (!res.ok) {
-        showToast((await res.json().catch(() => ({}))).error || 'Could not change the default unit', 'error')
+        showToast((await res.json().catch(() => ({}))).error || t('units.errors.changeDefault'), 'error')
         return
       }
-      showToast(`${u.display_label || u.unit} is now the default selling unit`, 'success')
+      showToast(t('units.nowDefault', { name: u.display_label || u.unit }), 'success')
       await load()
     } finally {
       setDeletingId(null)
@@ -356,12 +361,13 @@ export default function UnitsManager({
   }
 
   async function handleDeleteExtra(u: ProductUnit) {
-    if (!(await showConfirm({ title: 'Delete this unit?', message: `${u.display_label || u.unit} is removed from this ${scopeNoun}.`, confirmText: 'Delete', type: 'danger' }))) return
+    const message = t(`units.delete.message.${scope}`, { name: u.display_label || u.unit })
+    if (!(await showConfirm({ title: t('units.delete.title'), message, confirmText: tc('actions.delete'), type: 'danger' }))) return
     setDeletingId(u.id)
     try {
       const res = await fetch(unitUrl(u.id), { method: 'DELETE', credentials: 'include' })
       if (!res.ok) {
-        showToast((await res.json().catch(() => ({}))).error || 'Failed to delete', 'error')
+        showToast((await res.json().catch(() => ({}))).error || t('units.errors.delete'), 'error')
         return
       }
       await load()
@@ -373,7 +379,7 @@ export default function UnitsManager({
   async function handleSaveBase() {
     const key = draftUnit.trim()
     if (!key) {
-      showToast('Unit name is required', 'error')
+      showToast(t('units.errors.nameRequired'), 'error')
       return
     }
 
@@ -385,7 +391,7 @@ export default function UnitsManager({
     if (isCustomUnit && draftDimension !== 'count') {
       const result = computeCustomFactor()
       if (!result) {
-        showToast('Enter valid measurement values', 'error')
+        showToast(t('units.errors.measurements'), 'error')
         return
       }
       factorNum = result.factor
@@ -393,7 +399,7 @@ export default function UnitsManager({
     } else if (draftDimension === 'count') {
       factorNum = parseFloat(draftFactor)
       if (!Number.isFinite(factorNum) || factorNum <= 0) {
-        showToast('Enter a valid factor (e.g. 12 for dozen)', 'error')
+        showToast(t('units.errors.factor'), 'error')
         return
       }
     } else {
@@ -404,15 +410,15 @@ export default function UnitsManager({
     const maxQty = draftMaxQty.trim() ? parseFloat(draftMaxQty) : null
     const qtyStep = draftDimension === 'count' ? 1 : parseFloat(draftQtyStep)
     if (!Number.isFinite(minQty) || minQty <= 0) {
-      showToast('Min qty must be a positive number', 'error')
+      showToast(t('units.errors.minQty'), 'error')
       return
     }
     if (maxQty !== null && (!Number.isFinite(maxQty) || maxQty < minQty)) {
-      showToast('Max qty must be ≥ min qty', 'error')
+      showToast(t('units.errors.maxQty'), 'error')
       return
     }
     if (!Number.isFinite(qtyStep) || qtyStep <= 0) {
-      showToast('Qty step must be a positive number', 'error')
+      showToast(t('units.errors.qtyStep'), 'error')
       return
     }
 
@@ -452,7 +458,7 @@ export default function UnitsManager({
         data = await res.json()
       }
       if (!res.ok) {
-        showToast(data.error || 'Failed to save', 'error')
+        showToast(data.error || t('units.errors.save'), 'error')
         return
       }
       setFormMode(null)
@@ -465,28 +471,28 @@ export default function UnitsManager({
   async function handleSaveExtra() {
     const key = extraUnit.trim()
     if (!key) {
-      showToast('Unit name is required', 'error')
+      showToast(t('units.errors.nameRequired'), 'error')
       return
     }
     const clash = takenUnitNames().get(key.toLowerCase())
     if (clash) {
-      showToast(`${key} is already ${clash === 'The default unit' ? 'the default unit' : 'added'} here`, 'error')
+      showToast(clash === 'default' ? t('units.errors.alreadyDefault', { unit: key }) : t('units.errors.alreadyAdded', { unit: key }), 'error')
       return
     }
 
     const factorNum = parseFloat(extraFactor)
     if (!Number.isFinite(factorNum) || factorNum <= 0) {
-      showToast('Enter a valid pcs count (e.g. 12 for dozen)', 'error')
+      showToast(t('units.errors.pcsCount'), 'error')
       return
     }
     const minQty = parseFloat(extraMinQty)
     const maxQty = extraMaxQty.trim() ? parseFloat(extraMaxQty) : null
     if (!Number.isFinite(minQty) || minQty <= 0) {
-      showToast('Min qty must be a positive number', 'error')
+      showToast(t('units.errors.minQty'), 'error')
       return
     }
     if (maxQty !== null && (!Number.isFinite(maxQty) || maxQty < minQty)) {
-      showToast('Max qty must be ≥ min qty', 'error')
+      showToast(t('units.errors.maxQty'), 'error')
       return
     }
 
@@ -517,7 +523,7 @@ export default function UnitsManager({
           })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Failed to save', 'error')
+        showToast(data.error || t('units.errors.save'), 'error')
         return
       }
       setFormMode(null)
@@ -538,7 +544,7 @@ export default function UnitsManager({
   if (readOnly || !canWrite) {
     const baseUnit = allUnits.find(u => u.is_base) ?? (isVariantScope || isSubVariantScope ? null : allUnits[0] ?? null)
     const extras = allUnits.filter(u => !u.is_base)
-    if (!baseUnit) return <p className="text-xs text-foreground-muted py-2">No selling unit configured.</p>
+    if (!baseUnit) return <p className="text-xs text-foreground-muted py-2">{t('units.noneConfigured')}</p>
     return (
       <div className="space-y-1 text-sm">
         <div className="flex items-center gap-2">
@@ -548,7 +554,7 @@ export default function UnitsManager({
             <span className="text-xs text-foreground-muted">× {baseUnit.factor}</span>
           )}
           <span className="text-[10px] px-1.5 py-0.5 bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 rounded">
-            Base
+            {t('units.base')}
           </span>
         </div>
         {extras.map((u, i) => (
@@ -567,11 +573,13 @@ export default function UnitsManager({
   // Inherited units belong to the parent; this scope's own extras are only listed when it has rows of its own.
   const extraCountUnits = inherited ? [] : allUnits.filter(u => !u.is_base && u.dimension === 'count')
   const showExtraSection = !baseUnit || baseUnit.dimension === 'count'
-  const extraDimension = DIMENSION_LABEL[(baseUnit?.dimension as Dimension) || 'count'] ?? 'Count / Pieces'
+  const extraDimension = DIMENSION_LABEL[(baseUnit?.dimension as Dimension) || 'count'] ?? DIMENSION_LABEL.count
   const takenNames = takenUnitNames()
+  const takenHint = (kind?: 'added' | 'default') =>
+    kind === 'default' ? t('units.defaultUnit') : kind === 'added' ? t('units.alreadyAdded') : undefined
   const extraUnitOptions = [
-    ...UNITS.count.map(d => ({ value: d.key, label: d.label, disabled: takenNames.has(d.key), hint: takenNames.get(d.key) })),
-    { value: '__custom', label: 'Custom…' },
+    ...UNITS.count.map(d => ({ value: d.key, label: d.label, disabled: takenNames.has(d.key), hint: takenHint(takenNames.get(d.key)) })),
+    { value: '__custom', label: t('units.custom') },
   ]
   const extraPredefined = !isCustomExtra && UNITS.count.find(u => u.key === extraUnit)?.multiplier != null
 
@@ -588,10 +596,10 @@ export default function UnitsManager({
     <div className="border-t border-border-default pt-4 mt-4 space-y-3">
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-bold uppercase tracking-wide text-foreground-secondary flex items-center gap-2">
-          {isSubVariantScope ? 'Sub-variant Unit' : isVariantScope ? 'Variant Unit' : 'Selling Unit'}
+          {isSubVariantScope ? t('units.heading.subVariant') : isVariantScope ? t('units.heading.variant') : t('units.heading.product')}
           {(isVariantScope || isSubVariantScope) && inherited && (
             <span className={`${badgeCls('muted')} normal-case`}>
-              inherited from {isSubVariantScope ? 'variant' : 'product'}
+              {isSubVariantScope ? t('units.inheritedFrom.variant') : t('units.inheritedFrom.product')}
             </span>
           )}
         </h4>
@@ -600,13 +608,13 @@ export default function UnitsManager({
             {roleNote ??
               (isSubVariantScope
                 ? inherited
-                  ? 'Click Override to set a sub-variant-specific unit.'
-                  : 'Sub-variant-specific unit.'
+                  ? t('units.note.subVariantInherited')
+                  : t('units.note.subVariantOwn')
                 : isVariantScope
                   ? inherited
-                    ? 'Click Override to set a variant-specific unit.'
-                    : 'Variant-specific unit.'
-                  : 'The unit stock and base price are measured in.')}
+                    ? t('units.note.variantInherited')
+                    : t('units.note.variantOwn')
+                  : t('units.note.product'))}
           </span>
         )}
       </div>
@@ -678,15 +686,15 @@ export default function UnitsManager({
       ) : (
         <div className="flex items-center justify-between bg-surface border border-dashed border-border-default rounded-lg px-4 py-3">
           <div>
-            <span className="text-xs text-foreground-muted italic">No unit set</span>
+            <span className="text-xs text-foreground-muted italic">{t('units.noUnit')}</span>
             {(isVariantScope || isSubVariantScope) && (
               <span className="ml-2 text-xs text-foreground-muted">
-                — inherits from {isSubVariantScope ? 'variant' : 'product'}
+                {isSubVariantScope ? t('units.inheritsFrom.variant') : t('units.inheritsFrom.product')}
               </span>
             )}
           </div>
           <button type="button" onClick={() => openBaseEdit()} className="text-xs text-accent-600 hover:underline">
-            Set unit
+            {t('units.setUnit')}
           </button>
         </div>
       )}
@@ -696,9 +704,9 @@ export default function UnitsManager({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h5 className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">
-              Additional selling units
+              {t('units.additional')}
               <span className="ml-1.5 text-[10px] font-normal normal-case text-foreground-muted/70">
-                (e.g. box=100 pcs, dozen=12 pcs)
+                {t('units.additionalExample')}
               </span>
             </h5>
             {formMode !== 'extra' && (
@@ -707,7 +715,7 @@ export default function UnitsManager({
                 onClick={() => openExtraEdit()}
                 className="text-xs text-accent-600 hover:underline flex items-center gap-1"
               >
-                <span className="text-base leading-none">+</span> Add unit
+                <span className="text-base leading-none">+</span> {t('units.addUnit')}
               </button>
             )}
           </div>
@@ -723,7 +731,7 @@ export default function UnitsManager({
                     <span className="font-semibold text-foreground text-sm">{u.unit}</span>
                     <span className="text-border-secondary">·</span>
                     <span className="text-foreground-muted">
-                      {Number(u.factor).toLocaleString('en-IN', { maximumFractionDigits: 4 })} pcs
+                      {t('units.pcs', { count: f.number(Number(u.factor), { maximumFractionDigits: 4 }) })}
                     </span>
                     {u.display_label && (
                       <>
@@ -734,13 +742,13 @@ export default function UnitsManager({
                     {u.min_qty != null && Number(u.min_qty) !== 1 && (
                       <>
                         <span className="text-border-secondary">·</span>
-                        <span className="text-foreground-muted">min {Number(u.min_qty)}</span>
+                        <span className="text-foreground-muted">{t('units.min', { value: Number(u.min_qty) })}</span>
                       </>
                     )}
                     {u.max_qty != null && (
                       <>
                         <span className="text-border-secondary">·</span>
-                        <span className="text-foreground-muted">max {Number(u.max_qty)}</span>
+                        <span className="text-foreground-muted">{t('units.max', { value: Number(u.max_qty) })}</span>
                       </>
                     )}
                   </div>
@@ -750,15 +758,15 @@ export default function UnitsManager({
                         type="button"
                         onClick={() => makeDefault(u)}
                         disabled={deletingId === u.id}
-                        title="Customers buy in the default unit; the others are for invoices and quotations"
+                        title={t('units.makeDefaultTitle')}
                         className="text-xs text-foreground-secondary hover:text-accent-600 hover:underline disabled:opacity-50"
                       >
-                        Make default
+                        {t('units.makeDefault')}
                       </button>
                     )}
                     <IconButton
                       icon={Pencil}
-                      label="Edit"
+                      label={tc('actions.edit')}
                       size="sm"
                       onClick={() => {
                         setFormMode(null)
@@ -767,7 +775,7 @@ export default function UnitsManager({
                     />
                     <IconButton
                       icon={Trash2}
-                      label="Delete"
+                      label={tc('actions.delete')}
                       variant="danger"
                       size="sm"
                       busy={deletingId === u.id}
@@ -781,37 +789,36 @@ export default function UnitsManager({
 
           {extraCountUnits.length === 0 && formMode !== 'extra' && (
             <p className="text-[11px] text-foreground-muted italic px-1">
-              No additional units. Add a box, carton, dozen, etc. — customers buy in the default unit; staff can
-              pick any unit on invoices, quotations and cash sales.
+              {t('units.noAdditional')}
             </p>
           )}
 
           {formMode === 'extra' && (
             <div className="bg-surface border border-border-default rounded-lg p-3 space-y-3">
               <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
-                {editingExtraId ? 'Edit selling unit' : 'Add selling unit'}
+                {editingExtraId ? t('units.editSellingUnit') : t('units.addSellingUnit')}
               </p>
               <div>
-                <label className="block text-[10px] text-foreground-muted mb-0.5">Dimension</label>
-                <div className={lockedCls} title="Same as the default selling unit">{extraDimension}</div>
+                <label className="block text-[10px] text-foreground-muted mb-0.5">{t('units.dimension')}</label>
+                <div className={lockedCls} title={t('units.sameAsDefault')}>{extraDimension}</div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-2 items-end">
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">Unit name *</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('units.unitName')}</label>
                   {isCustomExtra ? (
                     <div className="flex gap-1">
                       <input
                         value={extraUnit}
                         onChange={e => setExtraUnit(e.target.value)}
                         className={`${inputCls} flex-1`}
-                        placeholder="e.g. carton, pallet"
+                        placeholder={t('units.unitNamePlaceholder')}
                         autoFocus
                       />
                       <button
                         type="button"
                         onClick={() => handleExtraUnitChange('')}
                         className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded shrink-0"
-                        title="Pick from list"
+                        title={t('units.pickFromList')}
                       >
                         &#x25C4;
                       </button>
@@ -820,7 +827,7 @@ export default function UnitsManager({
                     <AdminSelect
                       value={extraUnit}
                       onChange={handleExtraUnitChange}
-                      placeholder="— pick —"
+                      placeholder={t('units.pick')}
                       options={extraUnitOptions}
                       sm
                     />
@@ -828,12 +835,12 @@ export default function UnitsManager({
                 </div>
                 <div>
                   <label className="block text-[10px] text-foreground-muted mb-0.5">
-                    {extraPredefined ? 'Pcs per unit (locked)' : 'Pcs per unit *'}
+                    {extraPredefined ? t('units.pcsPerUnitLocked') : t('units.pcsPerUnit')}
                   </label>
                   {extraPredefined ? (
-                    <div className={lockedCls} title="Predefined — value is fixed">
+                    <div className={lockedCls} title={t('units.predefinedTitle')}>
                       <span className="text-foreground font-mono">{extraFactor}</span>
-                      <span className="ml-2 text-[10px] text-foreground-muted">(fixed)</span>
+                      <span className="ml-2 text-[10px] text-foreground-muted">{t('units.fixed')}</span>
                     </div>
                   ) : (
                     <input
@@ -843,24 +850,24 @@ export default function UnitsManager({
                       value={extraFactor}
                       onChange={e => setExtraFactor(e.target.value)}
                       className={inputCls}
-                      placeholder="e.g. 100"
+                      placeholder={t('units.factorPlaceholder')}
                     />
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">Label (UI)</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('units.labelUi')}</label>
                   <input
                     value={extraLabel}
                     onChange={e => setExtraLabel(e.target.value)}
                     className={inputCls}
-                    placeholder="e.g. Box of 100"
+                    placeholder={t('units.labelPlaceholder')}
                   />
                 </div>
                 <div className="invisible" aria-hidden />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-2 gap-y-2 items-end">
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">Min qty *</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('units.minQtyReq')}</label>
                   <input
                     type="number"
                     step="1"
@@ -873,7 +880,7 @@ export default function UnitsManager({
                 </div>
                 <div>
                   <label className="block text-[10px] text-foreground-muted mb-0.5">
-                    Max qty (blank = stock limit)
+                    {t('units.maxQtyLabel')}
                   </label>
                   <input
                     type="number"
@@ -882,14 +889,14 @@ export default function UnitsManager({
                     value={extraMaxQty}
                     onChange={e => setExtraMaxQty(e.target.value)}
                     className={inputCls}
-                    placeholder="e.g. 50"
+                    placeholder={t('units.maxQtyPlaceholder')}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">Qty step (locked to 1)</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('units.qtyStepLocked')}</label>
                   <div className={lockedCls}>
                     <span className="text-foreground font-mono">1</span>
-                    <span className="ml-2 text-[10px] text-foreground-muted">(fixed)</span>
+                    <span className="ml-2 text-[10px] text-foreground-muted">{t('units.fixed')}</span>
                   </div>
                 </div>
               </div>
@@ -902,7 +909,7 @@ export default function UnitsManager({
                   }}
                   className="px-3 h-control-sm text-xs text-foreground-muted hover:text-foreground border border-border-secondary rounded"
                 >
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
                 <button
                   type="button"
@@ -910,7 +917,7 @@ export default function UnitsManager({
                   disabled={saving}
                   className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : editingExtraId ? 'Update' : 'Add unit'}
+                  {saving ? t('units.saving') : editingExtraId ? t('units.update') : t('units.addUnit')}
                 </button>
               </div>
             </div>

@@ -1,10 +1,11 @@
 import 'server-only'
+import type { PoolClient } from 'pg'
 import { queryOne, queryMany, query, withTransaction } from '@/lib/shared/db'
 import { sendOrderConfirmationEmail, sendNewOrderNotification, sendPaymentStatusUpdate } from '@/lib/email'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
 import { hashCartItems, verifyDraftToken } from '@/lib/orders/order-draft'
-import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validateCouponForUser, commitOrder } from '@/lib/orders/order-commit'
+import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validateCouponForUser, commitOrder, type CommitHooks } from '@/lib/orders/order-commit'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -17,6 +18,9 @@ import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { isCentralAccount } from '@/lib/payments/account-kind'
+import { enqueueOutbox, outboxEnabled } from '@/lib/reliability/outbox'
+import { orderEffectEvents } from '@/lib/reliability/order-effects'
+import { dispatchOutboxSoon } from '@/lib/reliability/relay'
 
 /**
  * One path for a captured Razorpay payment, used by the webhooks, verify, check-pending and the sweep.
@@ -173,6 +177,8 @@ export async function markOrderPaid(opts: {
   // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
   const placed = await placedOrderStatus()
   let flipped = false
+  let queued = false
+  const booking = { store: opts.store, paymentId, totalAmountInr: parseFloat(record.total_amount), orderId, orderRef: record.order_number }
   await withTransaction(async client => {
     const upd = await client.query(
       `UPDATE orders SET payment_status = 'paid',
@@ -197,21 +203,29 @@ export async function markOrderPaid(opts: {
       )
     }
     if (record.user_id) await client.query(CLEAR_CART, [record.user_id])
+    // With EVENT_OUTBOX on, what follows is committed with the order, so a crash after this loses nothing.
+    // A gateway's own booking is a function, which a row can't hold: it stays inline.
+    if (flipped && outboxEnabled()) {
+      queued = await enqueueOutbox(client, orderEffectEvents({
+        orderId, ref: paymentId, userId: record.user_id, mails: 'paid', attribution: true, advance: true, chat: true,
+        settle: opts.gw?.book ? null : booking,
+      }))
+    }
   })
   await queueAdsConversion(orderId, record)
+  // A call that didn't flip the order leaves the effects to the rows of the one that did.
+  if (outboxEnabled() && (queued || !flipped)) {
+    if (queued) {
+      await dispatchOutboxSoon()
+      if (opts.gw?.book) opts.gw.book(booking).catch(() => {})
+    }
+    return 'paid'
+  }
   await notifyOrderPaid(record.user_id, orderId)
 
   if (flipped) void afterOrderPlaced(orderId)
   if (flipped) notifyChatPaid(orderId)
-  if (flipped) {
-    bookOf(opts.gw)({
-      store: opts.store,
-      paymentId,
-      totalAmountInr: parseFloat(record.total_amount),
-      orderId,
-      orderRef: record.order_number,
-    }).catch(() => {})
-  }
+  if (flipped) bookOf(opts.gw)(booking).catch(() => {})
   return 'paid'
 }
 
@@ -281,6 +295,7 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
 
   const placed = await placedOrderStatus()
   let flipped = false
+  let queued = false
   await withTransaction(async client => {
     const upd = await client.query(
       `UPDATE orders SET
@@ -299,8 +314,18 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
       [order.id, paymentId || linkId, parseFloat(order.total_amount), JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
     )
     if (order.user_id) await client.query(CLEAR_CART, [order.user_id])
+    if (flipped && outboxEnabled()) {
+      queued = await enqueueOutbox(client, orderEffectEvents({
+        orderId: order.id, ref: paymentId || linkId, userId: order.user_id, mails: 'paid', advance: true, chat: true,
+        settle: paymentId ? { store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number } : null,
+      }))
+    }
   })
   await queueAdsConversion(order.id, order)
+  if (outboxEnabled() && (queued || !flipped)) {
+    if (queued) await dispatchOutboxSoon()
+    return 'paid'
+  }
 
   if (order.user_id) {
     const user = await queryOne('SELECT * FROM users WHERE id = $1', [order.user_id])
@@ -477,11 +502,26 @@ export async function commitDraftFromCapture(
     businessDiscountAmount: draft.businessDiscountAmount,
     paymentRecord,
   }
+  let queued = false
+  // Moving on to processing is commitOrder's own step, so it isn't one of these.
+  const outbox: [CommitHooks?] = outboxEnabled()
+    ? [{
+        inTransaction: async (client: PoolClient, o) => {
+          queued = await enqueueOutbox(client, orderEffectEvents({
+            orderId: o.id, ref: paymentId, userId: intent.user_id, mails: paid ? 'paid' : 'placed', attribution: true,
+            accessGranted: o.status === 'granted' ? o.order_number : null,
+            settle: paid && !opts.gw?.book
+              ? { store, paymentId, totalAmountInr: parseFloat(o.total_amount), orderId: o.id, orderRef: o.order_number }
+              : null,
+          }))
+        },
+      }]
+    : []
   let created: Awaited<ReturnType<typeof commitOrder>>
   try {
     created =
       draft.mode === 'cart'
-        ? await commitOrder({ mode: 'cart', ...common, cartItems })
+        ? await commitOrder({ mode: 'cart', ...common, cartItems }, ...outbox)
         : await commitOrder({
             mode: 'buyNow',
             ...common,
@@ -489,7 +529,7 @@ export async function commitDraftFromCapture(
             product: buyNowSnapshot!.product,
             variant: buyNowSnapshot!.variant,
             subVariant: buyNowSnapshot!.subVariant,
-          })
+          }, ...outbox)
   } catch (e: any) {
     return manual('Payment captured but the order failed', `Creating the order failed: ${e?.message || e}.`)
   }
@@ -499,10 +539,11 @@ export async function commitDraftFromCapture(
   const draftInvoice = createDraftInvoice(created.id).catch(() => {})
   if (created.status === 'granted') {
     draftInvoice.then(() => generateOrderInvoice(created.id)).catch(() => {})
-    notifyAccessGranted(intent.user_id, created.order_number).catch(() => {})
+    if (!queued) notifyAccessGranted(intent.user_id, created.order_number).catch(() => {})
   }
   const fullOrder = await queryOne('SELECT * FROM orders WHERE id = $1', [created.id])
-  if (paid) sendPaidNotifications(user, fullOrder || created, orderItems || [])
+  if (queued) await dispatchOutboxSoon()
+  else if (paid) sendPaidNotifications(user, fullOrder || created, orderItems || [])
   else {
     sendOrderConfirmationEmail(user.email, fullOrder || created, orderItems || []).catch(() => {})
     sendNewOrderNotification(fullOrder || created, orderItems || [], user).catch(() => {})
@@ -520,9 +561,10 @@ export async function commitDraftFromCapture(
     (orderItems || []).map((i: any) => i.product_id),
     'purchased'
   ).catch(() => {})
-  attributeConversion(intent.user_id, created.id).catch(() => {})
+  if (!queued) attributeConversion(intent.user_id, created.id).catch(() => {})
 
-  if (paid) {
+  // Queued rows carry the Razorpay booking; a gateway's own still runs here.
+  if (paid && (!queued || opts.gw?.book)) {
     bookOf(opts.gw)({
       store,
       paymentId,

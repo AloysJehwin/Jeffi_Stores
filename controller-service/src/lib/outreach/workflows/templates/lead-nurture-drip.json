@@ -1,0 +1,464 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "lead-nurture-drip",
+    "name": "Lead nurture drip",
+    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs the approved lead/intro and lead/nurture_followup WhatsApp templates; send the lead's email to include email follow-ups.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "lead/intro"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "lead/nurture_followup"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Lead nurture drip",
+    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs the approved lead/intro and lead/nurture_followup WhatsApp templates; send the lead's email to include email follow-ups.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "business",
+                "label": "Business name",
+                "type": "text",
+                "required": true
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email"
+              },
+              {
+                "name": "category",
+                "label": "What the business does",
+                "type": "text"
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text"
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "intro",
+          "type": "whatsapp.template",
+          "label": "WhatsApp intro",
+          "config": {
+            "to": "{{input.phone}}",
+            "template": "lead/intro",
+            "variables": {
+              "1": "{{input.business}}"
+            }
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for a reply",
+          "config": {
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "classify",
+          "type": "ai.classify",
+          "label": "Interested?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}",
+            "labels": [
+              "interested",
+              "not_interested",
+              "later"
+            ],
+            "instruction": "Is this lead interested in what we offered, not interested, or asking to be contacted later?"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "hot",
+          "type": "contact.tag",
+          "label": "Tag hot",
+          "config": {
+            "tags": [
+              "hot"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Call the hot lead",
+          "config": {
+            "title": "Hot lead: {{input.business}} ({{input.category}}, {{input.city}})",
+            "details": "Said: {{nodes.last_reply.text}}",
+            "assignee": "Sales",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "sales",
+          "type": "end",
+          "label": "Handed to sales",
+          "config": {
+            "outcome": "handed_to_sales"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "slow",
+          "type": "end",
+          "label": "Sales did not act",
+          "config": {
+            "outcome": "sales_no_action"
+          },
+          "position": {
+            "x": 1680,
+            "y": 120
+          }
+        },
+        {
+          "id": "pause",
+          "type": "delay",
+          "label": "Wait three days",
+          "config": {
+            "minutes": 4320,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "follow",
+          "type": "message.send",
+          "label": "Follow up",
+          "config": {
+            "order": "whatsapp,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "lead/nurture_followup",
+            "variables": {
+              "1": "{{input.business}}"
+            },
+            "subject": "Following up",
+            "text": "Hi {{input.business}}, just following up. Reply here if you would like to go ahead or have any questions."
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "second",
+          "type": "wait.reply",
+          "label": "Wait for a reply",
+          "config": {
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "again",
+          "type": "ai.classify",
+          "label": "Interested now?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}",
+            "labels": [
+              "interested",
+              "not_interested"
+            ],
+            "instruction": "Is this lead interested in going ahead?"
+          },
+          "position": {
+            "x": 1960,
+            "y": 300
+          }
+        },
+        {
+          "id": "cold",
+          "type": "contact.tag",
+          "label": "Tag cold",
+          "config": {
+            "tags": [
+              "cold"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1960,
+            "y": 450
+          }
+        },
+        {
+          "id": "cooled",
+          "type": "end",
+          "label": "Cold",
+          "config": {
+            "outcome": "cold"
+          },
+          "position": {
+            "x": 2240,
+            "y": 450
+          }
+        },
+        {
+          "id": "no",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "person",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "Lead nurture: the reply needs a person"
+          },
+          "position": {
+            "x": 1120,
+            "y": 450
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1400,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The intro message was not sent: {{nodes.intro.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>intro",
+          "from": "start",
+          "fromPort": "out",
+          "to": "intro"
+        },
+        {
+          "id": "intro.ok>reply",
+          "from": "intro",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "intro.error>unsent",
+          "from": "intro",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "reply.reply>classify",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "classify"
+        },
+        {
+          "id": "reply.timeout>follow",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "follow"
+        },
+        {
+          "id": "classify.interested>hot",
+          "from": "classify",
+          "fromPort": "interested",
+          "to": "hot"
+        },
+        {
+          "id": "classify.not_interested>no",
+          "from": "classify",
+          "fromPort": "not_interested",
+          "to": "no"
+        },
+        {
+          "id": "classify.later>pause",
+          "from": "classify",
+          "fromPort": "later",
+          "to": "pause"
+        },
+        {
+          "id": "classify.other>person",
+          "from": "classify",
+          "fromPort": "other",
+          "to": "person"
+        },
+        {
+          "id": "hot.ok>task",
+          "from": "hot",
+          "fromPort": "ok",
+          "to": "task"
+        },
+        {
+          "id": "hot.error>task",
+          "from": "hot",
+          "fromPort": "error",
+          "to": "task"
+        },
+        {
+          "id": "task.done>sales",
+          "from": "task",
+          "fromPort": "done",
+          "to": "sales"
+        },
+        {
+          "id": "task.timeout>slow",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "slow"
+        },
+        {
+          "id": "pause.out>follow",
+          "from": "pause",
+          "fromPort": "out",
+          "to": "follow"
+        },
+        {
+          "id": "follow.ok>second",
+          "from": "follow",
+          "fromPort": "ok",
+          "to": "second"
+        },
+        {
+          "id": "follow.error>cold",
+          "from": "follow",
+          "fromPort": "error",
+          "to": "cold"
+        },
+        {
+          "id": "second.reply>again",
+          "from": "second",
+          "fromPort": "reply",
+          "to": "again"
+        },
+        {
+          "id": "second.timeout>cold",
+          "from": "second",
+          "fromPort": "timeout",
+          "to": "cold"
+        },
+        {
+          "id": "again.interested>hot",
+          "from": "again",
+          "fromPort": "interested",
+          "to": "hot"
+        },
+        {
+          "id": "again.not_interested>no",
+          "from": "again",
+          "fromPort": "not_interested",
+          "to": "no"
+        },
+        {
+          "id": "again.other>cold",
+          "from": "again",
+          "fromPort": "other",
+          "to": "cold"
+        },
+        {
+          "id": "cold.ok>cooled",
+          "from": "cold",
+          "fromPort": "ok",
+          "to": "cooled"
+        },
+        {
+          "id": "cold.error>cooled",
+          "from": "cold",
+          "fromPort": "error",
+          "to": "cooled"
+        },
+        {
+          "id": "person.out>handed",
+          "from": "person",
+          "fromPort": "out",
+          "to": "handed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "lead/intro",
+      "lead/nurture_followup"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

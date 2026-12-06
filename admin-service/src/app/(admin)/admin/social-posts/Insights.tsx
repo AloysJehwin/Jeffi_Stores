@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit'
 import { Kpi, KpiGrid, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
@@ -41,6 +42,7 @@ interface TopRow {
 }
 
 export default function Insights({ onSynced }: { onSynced: () => void }) {
+  const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite('social')
   const [days, setDays] = useState(30)
   const [d, setD] = useState<{ totals: Totals; byNetwork: NetRow[]; top: TopRow[] } | null>(null)
@@ -54,9 +56,9 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
     setD(null)
     setError(null)
     api(`/api/admin/social/insights?days=${days}`).then(r =>
-      r.ok ? setD(r.data) : setError(r.data.error || 'Could not load insights')
+      r.ok ? setD(r.data) : setError(r.data.error || t('socialPosts.insights.loadFailed'))
     )
-  }, [days, tick])
+  }, [days, tick, t])
 
   async function sync() {
     setSyncing(true)
@@ -68,17 +70,17 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
       method: 'POST',
     })
     setSyncing(false)
-    if (!r.ok) return setBanner({ ok: false, text: r.data.error || 'Refresh failed' })
+    if (!r.ok) return setBanner({ ok: false, text: r.data.error || t('socialPosts.insights.refreshFailed') })
     const errors = [
       ...Object.entries(r.data.insights?.networks ?? {}),
       ...Object.entries(r.data.inbox?.networks ?? {}),
     ].filter(([, v]) => typeof v === 'string')
     setBanner(
       errors.length
-        ? { ok: false, text: `Refreshed with problems: ${errors.map(([k, v]) => `${k}: ${v}`).join('; ')}` }
-        : { ok: true, text: 'Metrics and inbox refreshed.' }
+        ? { ok: false, text: t('socialPosts.insights.refreshedWithProblems', { errors: errors.map(([k, v]) => `${k}: ${v}`).join('; ') }) }
+        : { ok: true, text: t('socialPosts.insights.refreshed') }
     )
-    setTick(t => t + 1)
+    setTick(n => n + 1)
     onSynced()
   }
 
@@ -93,14 +95,14 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
               onClick={() => setDays(n)}
               className={`h-full px-3 text-xs font-medium rounded-md ${days === n ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
             >
-              {n}d
+              {t('socialPosts.insights.days', { count: n })}
             </button>
           ))}
         </div>
         {canWrite && (
           <button type="button" className={btnGhost} disabled={syncing} onClick={sync}>
             <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />{' '}
-            {syncing ? 'Refreshing...' : 'Refresh now'}
+            {syncing ? t('socialPosts.insights.refreshing') : t('socialPosts.insights.refreshNow')}
           </button>
         )}
       </div>
@@ -111,53 +113,52 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
       ) : (
         <>
           <KpiGrid>
-            <Kpi label="Posts" value={count(d.totals.posts)} />
-            <Kpi label="Impressions" value={count(d.totals.impressions)} />
-            <Kpi label="Reach" value={count(d.totals.reach)} />
-            <Kpi label="Engagement" value={count(d.totals.engagement)} sub="likes, comments, shares, saves" />
-            <Kpi label="Clicks" value={count(d.totals.clicks)} />
-            <Kpi label="Revenue" value={money(d.totals.revenue)} sub={`${count(d.totals.orders)} orders`} highlight />
+            <Kpi label={t('socialPosts.insights.posts')} value={count(d.totals.posts)} />
+            <Kpi label={t('socialPosts.insights.impressions')} value={count(d.totals.impressions)} />
+            <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach)} />
+            <Kpi label={t('socialPosts.insights.engagement')} value={count(d.totals.engagement)} sub={t('socialPosts.insights.engagementSub')} />
+            <Kpi label={t('socialPosts.insights.clicks')} value={count(d.totals.clicks)} />
+            <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders) })} highlight />
           </KpiGrid>
           <p className="text-xs text-foreground-muted">
-            Orders and revenue come from your own orders whose UTM campaign is social_ plus the post (or its group of
-            networks), so a post sent to several networks is counted once.
+            {t('socialPosts.insights.attribution')}
           </p>
-          <Section title="By network">
+          <Section title={t('socialPosts.insights.byNetwork')}>
             <Table
               rows={d.byNetwork}
               rowKey={r => r.network}
-              empty="No posted content in this period."
+              empty={t('socialPosts.insights.noContent')}
               cols={[
-                { key: 'n', label: 'Network', render: r => r.network, sort: r => r.network },
-                { key: 'posts', label: 'Posts', num: true, render: r => count(r.posts), sort: r => r.posts },
+                { key: 'n', label: t('socialPosts.insights.network'), render: r => r.network, sort: r => r.network },
+                { key: 'posts', label: t('socialPosts.insights.posts'), num: true, render: r => count(r.posts), sort: r => r.posts },
                 {
                   key: 'imp',
-                  label: 'Impressions',
+                  label: t('socialPosts.insights.impressions'),
                   num: true,
                   render: r => count(r.impressions),
                   sort: r => r.impressions,
                 },
-                { key: 'reach', label: 'Reach', num: true, render: r => count(r.reach), sort: r => r.reach },
+                { key: 'reach', label: t('socialPosts.insights.reach'), num: true, render: r => count(r.reach), sort: r => r.reach },
                 {
                   key: 'eng',
-                  label: 'Engagement',
+                  label: t('socialPosts.insights.engagement'),
                   num: true,
                   render: r => count(r.engagement),
                   sort: r => r.engagement,
                 },
-                { key: 'clicks', label: 'Clicks', num: true, render: r => count(r.clicks), sort: r => r.clicks },
+                { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks), sort: r => r.clicks },
               ]}
             />
           </Section>
-          <Section title="Top posts">
+          <Section title={t('socialPosts.insights.topPosts')}>
             <Table
               rows={d.top}
               rowKey={r => r.id}
-              empty="No posted content in this period."
+              empty={t('socialPosts.insights.noContent')}
               cols={[
                 {
                   key: 'post',
-                  label: 'Post',
+                  label: t('socialPosts.insights.post'),
                   sort: r => (r.title || r.caption || '').toLowerCase(),
                   render: r => (
                     <div className="max-w-md">
@@ -171,7 +172,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                             rel="noopener noreferrer"
                             className="ml-1 text-accent-500 hover:underline"
                           >
-                            view
+                            {t('socialPosts.insights.view')}
                           </a>
                         )}
                       </p>
@@ -180,21 +181,21 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                 },
                 {
                   key: 'imp',
-                  label: 'Impressions',
+                  label: t('socialPosts.insights.impressions'),
                   num: true,
                   render: r => count(r.impressions),
                   sort: r => r.impressions ?? 0,
                 },
                 {
                   key: 'eng',
-                  label: 'Engagement',
+                  label: t('socialPosts.insights.engagement'),
                   num: true,
                   render: r => count(r.engagement),
                   sort: r => r.engagement,
                 },
-                { key: 'clicks', label: 'Clicks', num: true, render: r => count(r.clicks), sort: r => r.clicks ?? 0 },
-                { key: 'orders', label: 'Orders', num: true, render: r => count(r.orders), sort: r => r.orders },
-                { key: 'rev', label: 'Revenue', num: true, render: r => money(r.revenue), sort: r => r.revenue },
+                { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks), sort: r => r.clicks ?? 0 },
+                { key: 'orders', label: t('socialPosts.insights.orders'), num: true, render: r => count(r.orders), sort: r => r.orders },
+                { key: 'rev', label: t('socialPosts.insights.revenue'), num: true, render: r => money(r.revenue), sort: r => r.revenue },
               ]}
             />
           </Section>

@@ -1,40 +1,48 @@
+import { useTranslations } from 'next-intl'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import type { CapacityView } from '@controller/lib/infrastructure/load'
 import UsageBar from './UsageBar'
-import { CLOUD_LABEL, cores, gib } from './format'
+import { cloudLabel, cores, gib } from './format'
 
 /** Headroom per cloud: the vCPU quota (where known) against the cluster's servers there, and what pods reserve. */
 export default function CapacityPanel({ capacity, connected }: { capacity: CapacityView; connected: boolean }) {
+  const t = useTranslations('controller.console')
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {capacity.clouds.map(c => {
           const q = c.quota
           return (
-            <Card key={c.cloud} title={CLOUD_LABEL[c.cloud]} hint={q.source ? `Quota from ${q.source}` : 'No quota recorded'}>
+            <Card key={c.cloud} title={cloudLabel(t, c.cloud)} hint={q.source ? t('infrastructure.capacity.quotaFrom', { source: q.source }) : t('infrastructure.capacity.noQuota')}>
               <div className="space-y-4">
                 <div>
                   <p className="mb-1.5 text-xs text-foreground-muted">{q.label}</p>
                   {q.limit == null ? (
                     <p className="text-sm text-foreground">
-                      Unknown <span className="text-foreground-muted">· {q.used == null ? 'cluster not connected' : `${cores(q.used)} in use by the cluster's servers`}</span>
+                      {q.used == null
+                        ? t.rich('infrastructure.capacity.unknownNotConnected', { muted: chunks => <span className="text-foreground-muted">{chunks}</span> })
+                        : t.rich('infrastructure.capacity.unknownInUse', { used: cores(q.used), muted: chunks => <span className="text-foreground-muted">{chunks}</span> })}
                     </p>
                   ) : (
                     <UsageBar
                       part={q.used}
                       whole={q.limit}
-                      label={q.used == null ? `${q.limit} allowed · use unknown (cluster not connected)` : `${cores(q.used)} of ${q.limit} used · ${cores(q.headroom)} left`}
+                      label={
+                        q.used == null
+                          ? t('infrastructure.capacity.allowedUseUnknown', { limit: String(q.limit) })
+                          : t('infrastructure.capacity.usedOfLimit', { used: cores(q.used), limit: String(q.limit), left: cores(q.headroom) })
+                      }
                     />
                   )}
                 </div>
                 <Fields cols={2}>
                   <Field
-                    label="CPU reserved by pods"
-                    value={c.cpu ? <UsageBar part={c.cpu.requested} whole={c.cpu.allocatable} label={`${cores(c.cpu.requested)} of ${cores(c.cpu.allocatable)} cores`} /> : '—'}
+                    label={t('infrastructure.capacity.cpuReserved')}
+                    value={c.cpu ? <UsageBar part={c.cpu.requested} whole={c.cpu.allocatable} label={t('infrastructure.capacity.coresOf', { requested: cores(c.cpu.requested), allocatable: cores(c.cpu.allocatable) })} /> : '—'}
                   />
                   <Field
-                    label="Memory reserved by pods"
-                    value={c.memory ? <UsageBar part={c.memory.requested} whole={c.memory.allocatable} label={`${gib(c.memory.requested)} of ${gib(c.memory.allocatable)}`} /> : '—'}
+                    label={t('infrastructure.capacity.memoryReserved')}
+                    value={c.memory ? <UsageBar part={c.memory.requested} whole={c.memory.allocatable} label={t('infrastructure.capacity.memoryOf', { requested: gib(c.memory.requested), allocatable: gib(c.memory.allocatable) })} /> : '—'}
                   />
                 </Fields>
               </div>
@@ -42,15 +50,15 @@ export default function CapacityPanel({ capacity, connected }: { capacity: Capac
           )
         })}
       </div>
-      <Card title="Shared pool" hint="Basic stores share pool servers; each server holds a fixed number of stores.">
+      <Card title={t('infrastructure.capacity.sharedPool')} hint={t('infrastructure.capacity.sharedPoolHint')}>
         {capacity.pool ? (
           <Fields cols={3}>
-            <Field label="Pool servers ready" value={`${capacity.pool.ready} of ${capacity.pool.nodes}`} />
-            <Field label="Stores on the pool" value={<UsageBar part={capacity.pool.stores} whole={capacity.pool.capacity} label={`${capacity.pool.stores} of ${capacity.pool.capacity} seats`} />} />
-            <Field label="Seats left" value={String(Math.max(0, capacity.pool.capacity - capacity.pool.stores))} />
+            <Field label={t('infrastructure.capacity.poolReady')} value={t('infrastructure.capacity.readyOf', { ready: capacity.pool.ready, total: capacity.pool.nodes })} />
+            <Field label={t('infrastructure.capacity.storesOnPool')} value={<UsageBar part={capacity.pool.stores} whole={capacity.pool.capacity} label={t('infrastructure.capacity.seatsOf', { stores: capacity.pool.stores, capacity: capacity.pool.capacity })} />} />
+            <Field label={t('infrastructure.capacity.seatsLeft')} value={String(Math.max(0, capacity.pool.capacity - capacity.pool.stores))} />
           </Fields>
         ) : (
-          <p className="text-sm text-foreground-muted">{connected ? 'No pool servers.' : 'Unknown: the cluster is not connected.'}</p>
+          <p className="text-sm text-foreground-muted">{connected ? t('infrastructure.capacity.noPoolServers') : t('infrastructure.capacity.poolUnknown')}</p>
         )}
       </Card>
     </div>

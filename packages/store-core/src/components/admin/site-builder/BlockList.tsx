@@ -19,6 +19,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, type SortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Trash2 } from 'lucide-react'
 import { blockPlace, type Block, type PageDoc } from '@jeffi/site-blocks'
 import { isSectionBlock, siteRegistry } from '@/lib/site/blocks'
@@ -56,8 +57,22 @@ function listsOf(doc: PageDoc | undefined): Lists {
   return out
 }
 
-export const blockLabel = (b: Block) =>
-  String((b.props as { title?: unknown }).title || (b.type === 'code_section' && b.props.label) || siteRegistry.get(b.type)?.label || b.type)
+export type Translator = ReturnType<typeof useTranslations>
+
+/** A block type's name or description in the admin's language; sections share the homepage editor's words. */
+// i18n-keys: admin.core.siteBuilder.blocks.*
+// i18n-keys: admin.core.homepage.sections.*
+export function blockText(t: Translator, type: string, part: 'name' | 'description') {
+  const own = `siteBuilder.blocks.${type}.${part}`
+  const section = `homepage.sections.${type}.${part === 'name' ? 'label' : 'description'}`
+  if (t.has(own)) return t(own)
+  if (t.has(section)) return t(section)
+  const def = siteRegistry.get(type)
+  return part === 'name' ? (def?.label ?? type) : (def?.description ?? '')
+}
+
+export const blockLabel = (b: Block, t?: Translator) =>
+  String((b.props as { title?: unknown }).title || (b.type === 'code_section' && b.props.label) || (t ? blockText(t, b.type, 'name') : siteRegistry.get(b.type)?.label || b.type))
 
 // While a library entry drags, the lists' own items stay put (its placeholder takes the room).
 const sorting: SortingStrategy = args => (args.activeIndex < 0 ? null : verticalListSortingStrategy(args))
@@ -68,6 +83,7 @@ export function useBlockDnd(
   doc: PageDoc | undefined,
   opts: { onMove: (id: string, at: number, parent?: Parent) => void; onInsert: (item: NewItem, at: number, parent?: Parent) => void }
 ) {
+  const t = useTranslations('admin.core')
   const [drag, setDrag] = useState<{ item: DragItem; lists: Lists } | null>(null)
   // Just after a row changed lists the layout shifts under the pointer; one frame passes before it may move again.
   const settling = useRef(false)
@@ -158,7 +174,7 @@ export function useBlockDnd(
   }
 
   const dragging = drag?.item
-  const label = dragging ? (dragging.kind === 'new' ? dragging.label : doc?.blocks[dragging.id] ? blockLabel(doc.blocks[dragging.id]) : '') : ''
+  const label = dragging ? (dragging.kind === 'new' ? dragging.label : doc?.blocks[dragging.id] ? blockLabel(doc.blocks[dragging.id], t) : '') : ''
   return { sensors, collision, lists, dragging, label, onDragStart, onDragOver, onDragEnd, onDragCancel: () => setDrag(null) }
 }
 
@@ -189,13 +205,15 @@ function Row({
   actions: RowActions
   children?: ReactNode
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
     data: { item: { kind: 'block', id: block.id } satisfies DragItem },
     disabled: !canWrite || disabled,
   })
   const def = siteRegistry.get(block.type)
-  const label = blockLabel(block)
+  const label = blockLabel(block, t)
   const hidden = !!block.visibility?.hidden
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className="relative">
@@ -211,8 +229,8 @@ function Row({
             {...attributes}
             {...listeners}
             className="shrink-0 cursor-grab touch-none rounded p-0.5 text-foreground-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500"
-            aria-label={`Drag to move ${label}`}
-            title="Drag to move (or focus and use Space, then the arrow keys)"
+            aria-label={t('siteBuilder.row.dragToMove', { label })}
+            title={t('siteBuilder.row.dragHint')}
           >
             <GripVertical className="w-3.5 h-3.5" />
           </button>
@@ -222,26 +240,26 @@ function Row({
         <button type="button" className="flex-1 min-w-0 text-left truncate" title={label} onClick={() => actions.select(block.id)}>
           {label}
         </button>
-        {hidden && <EyeOff className="w-3.5 h-3.5 shrink-0 text-foreground-muted" aria-label="Hidden" />}
-        {canWrite && def?.locked && <span className="text-[10px] uppercase tracking-wide text-foreground-muted">Core</span>}
+        {hidden && <EyeOff className="w-3.5 h-3.5 shrink-0 text-foreground-muted" aria-label={t('siteBuilder.row.hidden')} />}
+        {canWrite && def?.locked && <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('siteBuilder.row.core')}</span>}
         {canWrite && !isDragging && (
           <span className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
-            <button type="button" className="p-0.5 disabled:opacity-30" disabled={index === 0} onClick={() => actions.move(block.id, -1)} aria-label="Move up">
+            <button type="button" className="p-0.5 disabled:opacity-30" disabled={index === 0} onClick={() => actions.move(block.id, -1)} aria-label={t('siteBuilder.row.moveUp')}>
               <ArrowUp className="w-3.5 h-3.5" />
             </button>
-            <button type="button" className="p-0.5 disabled:opacity-30" disabled={index === count - 1} onClick={() => actions.move(block.id, 1)} aria-label="Move down">
+            <button type="button" className="p-0.5 disabled:opacity-30" disabled={index === count - 1} onClick={() => actions.move(block.id, 1)} aria-label={t('siteBuilder.row.moveDown')}>
               <ArrowDown className="w-3.5 h-3.5" />
             </button>
-            <button type="button" className="p-0.5" onClick={() => actions.toggleHidden(block.id)} aria-label={hidden ? 'Show' : 'Hide'}>
+            <button type="button" className="p-0.5" onClick={() => actions.toggleHidden(block.id)} aria-label={hidden ? t('siteBuilder.row.show') : t('siteBuilder.row.hide')}>
               {hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             </button>
             {!def?.locked && (
-              <button type="button" className="p-0.5" onClick={() => actions.duplicate(block.id)} aria-label="Duplicate">
+              <button type="button" className="p-0.5" onClick={() => actions.duplicate(block.id)} aria-label={t('siteBuilder.row.duplicate')}>
                 <Copy className="w-3.5 h-3.5" />
               </button>
             )}
             {!def?.locked && (
-              <button type="button" className="p-0.5 text-red-600" onClick={() => actions.remove(block.id)} aria-label="Remove">
+              <button type="button" className="p-0.5 text-red-600" onClick={() => actions.remove(block.id)} aria-label={tc('actions.remove')}>
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
@@ -254,19 +272,21 @@ function Row({
 }
 
 function Placeholder({ label }: { label: string }) {
+  const t = useTranslations('admin.core')
   return (
     <li className="flex h-9 whitespace-nowrap items-center rounded-lg border-2 border-dashed border-accent-500 bg-accent-500/10 px-2 text-xs font-medium text-accent-600" aria-hidden>
-      Drop “{label}” here
+      {t('siteBuilder.row.dropHere', { label })}
     </li>
   )
 }
 
 function Slot({ hostId, ids, doc, ...rest }: { hostId: string; ids: string[]; doc: PageDoc; selected: string | null; canWrite: boolean; disabled: boolean; label: string; actions: RowActions }) {
+  const t = useTranslations('admin.core')
   const { setNodeRef } = useDroppable({ id: LIST + SLOT + hostId, disabled: rest.disabled })
   const shown = ids.filter(id => id === NEW_ID || doc.blocks[id])
   return (
     <div ref={setNodeRef} className="ml-3 mt-1 space-y-1 border-l-2 border-dashed border-border-secondary pb-1 pl-2">
-      <p className="text-[11px] uppercase tracking-wide text-foreground-muted">Between products</p>
+      <p className="text-[11px] uppercase tracking-wide text-foreground-muted">{t('siteBuilder.row.betweenTitle')}</p>
       <SortableContext id={SLOT + hostId} items={shown.filter(id => id !== NEW_ID)} strategy={sorting}>
         <ul className="space-y-1">
           {shown.map((id, i) =>
@@ -278,7 +298,7 @@ function Slot({ hostId, ids, doc, ...rest }: { hostId: string; ids: string[]; do
           )}
         </ul>
       </SortableContext>
-      {!shown.length && <p className="text-xs text-foreground-muted">Drag a section here, or select Products and add one, to show it between the products.</p>}
+      {!shown.length && <p className="text-xs text-foreground-muted">{t('siteBuilder.row.betweenEmpty')}</p>}
     </div>
   )
 }

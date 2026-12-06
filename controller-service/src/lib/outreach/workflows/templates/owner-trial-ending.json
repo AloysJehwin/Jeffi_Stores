@@ -17,7 +17,6 @@
   "workflow": {
     "name": "Trial ending → convert",
     "description": "A few days before a store’s trial ends, the trial agent explains the plans and helps the owner continue; no answer, one more try a day later, then your team hears.",
-    "audience": "owner",
     "settings": {},
     "graph": {
       "nodes": [
@@ -81,7 +80,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Trial ending: owner needs a person",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} needs a person. Open the run for the conversation.",
+            "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
           },
           "position": {
@@ -95,7 +94,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Trial ending: no answer from the owner",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} has not answered two messages. Open the run for what was said.",
+            "message": "{{input.owner_name}} of {{input.store_name}} has not answered two messages. Open the run for what was said.",
             "severity": "info"
           },
           "position": {

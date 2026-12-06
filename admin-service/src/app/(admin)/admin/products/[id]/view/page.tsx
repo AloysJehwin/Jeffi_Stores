@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { verifyToken } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -15,6 +16,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function ProductViewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const t = await getTranslations('admin.commerce')
   const host = await getHost()
   const cookieStore = await cookies()
   const token = cookieStore.get(await adminCookieName())
@@ -41,7 +43,7 @@ export default async function ProductViewPage({ params }: { params: Promise<{ id
   // Drafts are edit surfaces: a read-only member sees neither the panel nor a link into someone's draft.
   const panel =
     drafts.length > 0 ? (
-      <EntityDrafts drafts={drafts} start={openProductDraft.bind(null, id)} back={`/admin/products/${id}`} me={me} noun="product" />
+      <EntityDrafts drafts={drafts} start={openProductDraft.bind(null, id)} back={`/admin/products/${id}`} me={me} noun={t('products.drafts.entity')} />
     ) : null
   return <ProductViewClient id={id} hasInventory={hasInventory} heldDraft={held} draftsPanel={panel} />
 }

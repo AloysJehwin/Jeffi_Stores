@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { isOTPVerified, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
 import { sendWelcomeEmail } from '@/lib/email'
 import { query, queryOne } from '@/lib/shared/db'
@@ -16,26 +17,27 @@ if (!process.env.JWT_SECRET) {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const body = await request.json()
     const { email, firstName, lastName, phone, channel, dateOfBirth } = body
 
     if (!email || !firstName) {
-      return NextResponse.json({ error: 'Email and first name are required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.emailNameRequired') }, { status: 400 })
     }
 
     if (!phone) {
-      return NextResponse.json({ error: 'Mobile number is required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.mobileRequired') }, { status: 400 })
     }
 
     const normalizedDob = normalizeDob(dateOfBirth)
     if (!normalizedDob) {
-      return NextResponse.json({ error: 'Enter a valid date of birth' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 
     const otpValid = await isOTPVerified(email)
     if (!otpValid) {
-      return NextResponse.json({ error: 'Please verify your OTP first' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.verifyOtpFirst') }, { status: 400 })
     }
 
     let normalizedPhone = null
@@ -43,7 +45,7 @@ export async function POST(request: NextRequest) {
       const digits = phone.replace(/\D/g, '')
       const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
       if (cleaned.length !== 10) {
-        return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+        return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
       }
       normalizedPhone = cleaned
     }
@@ -54,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     if (existingUser) {
       await deleteOTP(email)
-      return NextResponse.json({ error: 'Email already registered' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.emailRegistered') }, { status: 400 })
     }
 
     const newUser = await queryOne(
@@ -75,7 +77,7 @@ export async function POST(request: NextRequest) {
     )
 
     if (!newUser) {
-      return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
+      return NextResponse.json({ error: t('errors.createFailed') }, { status: 500 })
     }
 
     // The guest's cart and wishlist come along to the new account, as they do on sign-in.
@@ -135,6 +137,6 @@ export async function POST(request: NextRequest) {
     if (referralCode) clearReferralCookie(res.cookies)
     return res
   } catch {
-    return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.createFailed') }, { status: 500 })
   }
 }

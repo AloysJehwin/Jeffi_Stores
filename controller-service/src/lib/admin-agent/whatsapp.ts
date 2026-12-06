@@ -20,6 +20,8 @@ import { approveAgentAction, rejectAgentAction } from '@/lib/admin-agent/actions
 import { storeTarget, withApproveTarget } from '@/lib/admin-agent/actions/shared'
 import { whatsappAdminGate } from '@controller/lib/admin-agent/whatsapp-auth'
 import { getTenantSender, PLATFORM_TENANT_ID } from '@/lib/messaging/tenant-senders'
+import { getTranslator } from '@jeffi/i18n/load'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 
 // The admin assistant on WhatsApp. A message from a number an admin verified (admin_mobiles in the
 // control plane) goes to the assistant of that admin's store when the store switched it on, its plan
@@ -119,12 +121,14 @@ async function staffOnly(m: AdminWhatsAppMessage): Promise<true> {
   const from = m.from.replace(/^whatsapp:/i, '')
   const once = await redis.set(`adminwa:staffonly:${from.replace(/\D/g, '')}`, '1', 'EX', 86400, 'NX').catch(() => null)
   if (!once) return true
-  const brand = await currentBrandNameAsync().catch(() => 'the store')
+  const locale = await recipientLocale({ phone: from })
+  const t = await getTranslator(locale, 'messaging')
+  const brand = await currentBrandNameAsync().catch(() => t('staffOnly.theStore'))
   const tenantId = await billingTenantId()
   const customer = (await getTenantSender(tenantId, 'whatsapp', 'customer').catch(() => null))?.sender ?? (tenantId === PLATFORM_TENANT_ID ? process.env.TWILIO_WHATSAPP_FROM : '') ?? ''
   const digits = customer.replace(/\D/g, '')
-  const where = digits ? `https://wa.me/${digits}` : 'the number on our website'
-  await sendWhatsAppDirect({ phone: from, text: `This number is for ${brand} staff only. For orders and help, message us at ${where}.`, kind: 'admin_agent', audience: 'admin' })
+  const where = digits ? `https://wa.me/${digits}` : t('staffOnly.ourNumber')
+  await sendWhatsAppDirect({ phone: from, text: t('staffOnly.reply', { brand, where }), kind: 'admin_agent', audience: 'admin', locale })
   return true
 }
 

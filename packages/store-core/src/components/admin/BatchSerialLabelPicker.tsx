@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { ScanBarcode } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useToast } from '@/contexts/ToastContext'
@@ -85,6 +86,8 @@ export default function BatchSerialLabelPicker({
   lockProduct,
   compact = false,
 }: BatchSerialLabelPickerProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const printableSizes = labelSizes.filter(s => s.size !== 'shelf-card')
   const [selectedSize, setSelectedSize] = useState<LabelSize>('40x60')
@@ -176,11 +179,11 @@ export default function BatchSerialLabelPicker({
             prev.includes(data.serial.serial_number) ? prev : [...prev, data.serial.serial_number]
           )
           setResolvedProduct({ id: data.serial.product_id, name: data.serial.product_name })
-          showToast(`Added serial ${data.serial.serial_number}`, 'success')
+          showToast(t('batchLabels.addedSerial', { serial: String(data.serial.serial_number) }), 'success')
           return
         }
         if (!data.item) {
-          showToast(`Not found: ${trimmed}`, 'error')
+          showToast(t('batchLabels.notFound', { code: trimmed }), 'error')
           return
         }
         const pid = data.item.product_id
@@ -191,12 +194,12 @@ export default function BatchSerialLabelPicker({
         )
         const sdata = await sres.json().catch(() => ({}))
         setSerials(sdata.serials || [])
-        if (!(sdata.serials || []).length) showToast('No in-stock serials for this product', 'info')
+        if (!(sdata.serials || []).length) showToast(t('batchLabels.noSerials'), 'info')
       } catch {
-        showToast('Lookup failed', 'error')
+        showToast(t('batchLabels.lookupFailed'), 'error')
       }
     },
-    [showToast]
+    [showToast, t]
   )
 
   // Serial mode with lockProduct: load that product's serials on mount.
@@ -267,7 +270,7 @@ export default function BatchSerialLabelPicker({
   // Camera reads answer null once something is selected, else why not (the camera stays open on that).
   async function selectBatchFromCamera(raw: string): Promise<string | null> {
     const code = raw.trim()
-    if (parseLabelUrl(code)) return 'That is the product code. Scan the lot barcode.'
+    if (parseLabelUrl(code)) return t('batchLabels.productCodeScanLot')
     const matches = (b: BatchRow) => (b.lot_number || '').toLowerCase() === code.toLowerCase() || code === `BATCH:${b.id}`
     let batch = batches.find(matches)
     if (!batch && !lockProduct) {
@@ -277,29 +280,29 @@ export default function BatchSerialLabelPicker({
       batch = (data.batches as BatchRow[] | undefined)?.find(matches)
       if (batch) setQuery(code)
     }
-    if (!batch) return `No batch matches ${code}`
+    if (!batch) return t('batchLabels.noBatchMatches', { code })
     const { id, lot_number } = batch
     ensureBatchCount(batch)
     setSelectedBatchIds(prev => (prev.includes(id) ? prev : [...prev, id]))
-    showToast(`Selected lot ${lot_number || id.slice(0, 6)}`, 'success')
+    showToast(t('batchLabels.selectedLot', { lot: lot_number || id.slice(0, 6) }), 'success')
     return null
   }
 
   async function selectSerialFromCamera(raw: string): Promise<string | null> {
     const code = raw.trim()
-    if (parseLabelUrl(code)) return 'That is the product code. Scan the serial number barcode.'
+    if (parseLabelUrl(code)) return t('batchLabels.productCodeScanSerial')
     let serial = serials.find(s => s.serial_number.toLowerCase() === code.toLowerCase())?.serial_number
     if (!serial) {
-      if (lockProduct || chosenProduct) return `${code} is not an in-stock serial for this product`
+      if (lockProduct || chosenProduct) return t('batchLabels.notInStockSerial', { code })
       const res = await fetch('/api/admin/scan/resolve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ code }),
       })
-      if (res.status === 403) return 'You do not have permission to look up codes. Choose the product first.'
+      if (res.status === 403) return t('batchLabels.noLookupPermission')
       const data = await res.json().catch(() => ({}))
-      if (data.kind !== 'serial') return `No serial number ${code} found`
+      if (data.kind !== 'serial') return t('batchLabels.noSerialFound', { code })
       const s = data.serial
       serial = s.serial_number as string
       // Open the serial's product so what was selected is on screen.
@@ -314,7 +317,7 @@ export default function BatchSerialLabelPicker({
     }
     const sn = serial
     setSelectedSerials(prev => (prev.includes(sn) ? prev : [...prev, sn]))
-    showToast(`Added serial ${sn}`, 'success')
+    showToast(t('batchLabels.addedSerial', { serial: sn }), 'success')
     return null
   }
 
@@ -325,7 +328,7 @@ export default function BatchSerialLabelPicker({
       className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-orange-500 text-sm font-semibold text-orange-500"
     >
       <ScanBarcode className="h-5 w-5" aria-hidden />
-      Scan with camera
+      {t('batchLabels.scanWithCamera')}
     </button>
   )
 
@@ -364,13 +367,13 @@ export default function BatchSerialLabelPicker({
     }
     if (mode === 'batch') {
       if (!selectedBatchIds.length) {
-        showToast('Select at least one batch', 'error')
+        showToast(t('batchLabels.selectOneBatch'), 'error')
         return
       }
       payload.batches = selectedBatchIds.map(id => ({ id, count: batchCounts[id] ?? 1 }))
     } else {
       if (!selectedSerials.length) {
-        showToast('Select at least one serial', 'error')
+        showToast(t('batchLabels.selectOneSerial'), 'error')
         return
       }
       payload.serial_numbers = selectedSerials
@@ -385,7 +388,7 @@ export default function BatchSerialLabelPicker({
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
-        throw new Error(d.error || 'Failed')
+        throw new Error(d.error || tc('status.failed'))
       }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -395,7 +398,7 @@ export default function BatchSerialLabelPicker({
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      showToast(e.message || 'Download failed', 'error')
+      showToast(e.message || t('labelPreview.downloadFailed'), 'error')
     } finally {
       setDownloading(false)
     }
@@ -414,7 +417,7 @@ export default function BatchSerialLabelPicker({
       <div className="space-y-4 min-w-0">
         {/* Label Size */}
         <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Label Size</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('labelPreview.labelSize')}</h2>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
             {printableSizes.map(spec => {
               const isActive = spec.size === selectedSize
@@ -464,12 +467,12 @@ export default function BatchSerialLabelPicker({
                 onClick={() => setOutputMode(m)}
                 className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors ${outputMode === m ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
               >
-                {m === 'thermal' ? 'Thermal (1/page)' : 'A4 sheet'}
+                {m === 'thermal' ? t('labelPreview.thermalPerPage') : t('labelPreview.a4Sheet')}
               </button>
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-            Copies
+            {t('labelPreview.copies')}
             <input
               type="number"
               min={1}
@@ -482,19 +485,19 @@ export default function BatchSerialLabelPicker({
           <button
             type="button"
             onClick={() => setShowPrice(v => !v)}
-            title="Print price on label"
+            title={t('labelPreview.printPriceTitle')}
             className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors ${showPrice ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
           >
-            Print Price: {showPrice ? 'On' : 'Off'}
+            {showPrice ? t('labelPreview.printPriceOn') : t('labelPreview.printPriceOff')}
           </button>
           <button
             type="button"
             onClick={() => setQrAction(v => !v)}
             disabled={codes === 'barcode'}
-            title="QR opens quick actions when scanned"
+            title={t('labelPreview.qrActionTitle')}
             className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${actionOn ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
           >
-            QR Action: {actionOn ? 'On' : 'Off'}
+            {actionOn ? t('labelPreview.qrActionOn') : t('labelPreview.qrActionOff')}
           </button>
           <button
             type="button"
@@ -502,14 +505,14 @@ export default function BatchSerialLabelPicker({
             disabled={downloading || selectedCount === 0}
             className="w-full sm:w-auto sm:ml-auto px-4 h-control whitespace-nowrap rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {downloading ? 'Generating…' : `Download PDF — ${totalLabels} label${totalLabels === 1 ? '' : 's'}`}
+            {downloading ? t('labelPreview.generating') : t('labelPreview.downloadCount', { count: totalLabels })}
           </button>
         </div>
 
         {/* Picker */}
         {mode === 'batch' ? (
           <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Select batches</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('batchLabels.selectBatches')}</h2>
             {cameraButton}
             {!lockProduct && (
               <div className="mb-3">
@@ -521,7 +524,7 @@ export default function BatchSerialLabelPicker({
                     const parts = item.id.split('\x1f')
                     setQuery(parts[3] || parts[1] || '')
                   }}
-                  placeholder="Search by lot number, product name or SKU…"
+                  placeholder={t('batchLabels.batchSearchPlaceholder')}
                   inputClassName="w-full px-3 py-1.5 pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
@@ -529,7 +532,7 @@ export default function BatchSerialLabelPicker({
             {loading ? (
               <RowsLoading />
             ) : batches.length === 0 ? (
-              <p className="text-sm text-foreground-muted py-4 text-center">No batches found.</p>
+              <p className="text-sm text-foreground-muted py-4 text-center">{t('batchLabels.noBatches')}</p>
             ) : (
               <div className="space-y-1.5 max-h-96 overflow-y-auto">
                 {batches.map(b => {
@@ -569,13 +572,16 @@ export default function BatchSerialLabelPicker({
                             {b.variant_name ? ` — ${b.variant_name}` : ''}
                           </p>
                           <p className="text-[11px] text-foreground-muted">
-                            LOT {b.lot_number || '—'} · EXP {fmtDate(b.expiry_date)} · Qty{' '}
-                            {Number(b.quantity_remaining)}
+                            {t('batchLabels.batchLine', {
+                              lot: b.lot_number || '—',
+                              expiry: fmtDate(b.expiry_date),
+                              qty: String(Number(b.quantity_remaining)),
+                            })}
                           </p>
                         </div>
                       </button>
                       {sel && (
-                        <div className="flex items-center gap-1 shrink-0" title="Labels to print for this batch">
+                        <div className="flex items-center gap-1 shrink-0" title={t('batchLabels.labelsForBatch')}>
                           <button
                             type="button"
                             onClick={() => updateBatchCount(b.id, cnt - 1)}
@@ -607,15 +613,14 @@ export default function BatchSerialLabelPicker({
           </div>
         ) : (
           <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">Select serials</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">{t('batchLabels.selectSerials')}</h2>
             {cameraButton}
             {/* Product picker: pick a serialized product, then its in-stock serials load.
                 Skipped when the popup locks a single product, or once a product is chosen. */}
             {!lockProduct && !chosenProduct ? (
               <>
                 <p className="text-[11px] text-foreground-muted mb-3">
-                  Pick a serialized product to print its serial stickers. You can also scan a product/serial with a
-                  hardware scanner.
+                  {t('batchLabels.serialHint')}
                 </p>
                 <div className="mb-3">
                   <AdminTypeahead
@@ -641,7 +646,7 @@ export default function BatchSerialLabelPicker({
                           in_stock_count: 0,
                         })
                     }}
-                    placeholder="Search serialized products by name or SKU…"
+                    placeholder={t('batchLabels.serialSearchPlaceholder')}
                     inputClassName="w-full px-3 py-1.5 pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
@@ -649,7 +654,7 @@ export default function BatchSerialLabelPicker({
                   <RowsLoading />
                 ) : serialProducts.length === 0 ? (
                   <p className="text-sm text-foreground-muted py-4 text-center">
-                    No serialized products with in-stock serials.
+                    {t('batchLabels.noSerialProducts')}
                   </p>
                 ) : (
                   <div className="space-y-1.5 max-h-96 overflow-y-auto">
@@ -675,7 +680,7 @@ export default function BatchSerialLabelPicker({
                             </span>
                           </p>
                         </div>
-                        <span className="text-[11px] text-foreground-muted shrink-0">{p.in_stock_count} in stock</span>
+                        <span className="text-[11px] text-foreground-muted shrink-0">{t('batchLabels.inStock', { count: String(p.in_stock_count) })}</span>
                         <svg
                           className="w-4 h-4 text-foreground-muted shrink-0"
                           fill="none"
@@ -695,7 +700,10 @@ export default function BatchSerialLabelPicker({
                 {resolvedProduct && (
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs text-foreground-secondary">
-                      Product: <span className="font-medium text-foreground">{resolvedProduct.name}</span>
+                      {t.rich('batchLabels.productName', {
+                        name: resolvedProduct.name,
+                        b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                      })}
                     </p>
                     {!lockProduct && (
                       <button
@@ -708,7 +716,7 @@ export default function BatchSerialLabelPicker({
                         }}
                         className="text-xs text-orange-500 hover:text-orange-600 font-medium"
                       >
-                        Change product
+                        {t('batchLabels.changeProduct')}
                       </button>
                     )}
                   </div>
@@ -720,7 +728,7 @@ export default function BatchSerialLabelPicker({
                       onClick={() => setSelectedSerials(serials.map(s => s.serial_number))}
                       className="text-xs text-orange-500 hover:text-orange-600 font-medium"
                     >
-                      Select all ({serials.length})
+                      {t('batchLabels.selectAll', { count: serials.length })}
                     </button>
                     {selectedSerials.length > 0 && (
                       <button
@@ -728,7 +736,7 @@ export default function BatchSerialLabelPicker({
                         onClick={() => setSelectedSerials([])}
                         className="text-xs text-foreground-muted hover:text-foreground"
                       >
-                        Clear
+                        {tc('actions.clear')}
                       </button>
                     )}
                   </div>
@@ -760,7 +768,7 @@ export default function BatchSerialLabelPicker({
                         </div>
                         <span className="text-sm font-mono text-foreground truncate" title={s.serial_number}>{s.serial_number}</span>
                         {s.lot_number && (
-                          <span className="text-[10px] text-foreground-muted ml-auto shrink-0">LOT {s.lot_number}</span>
+                          <span className="text-[10px] text-foreground-muted ml-auto shrink-0">{t('batchLabels.lot', { lot: s.lot_number })}</span>
                         )}
                       </button>
                     )
@@ -776,7 +784,7 @@ export default function BatchSerialLabelPicker({
       <div className={compact ? '' : 'admin-sticky-pane self-start'}>
         <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Preview</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('labelPreview.preview')}</h3>
             <span className="text-[11px] text-foreground-muted">{activeSize.label}</span>
           </div>
           <div className="flex items-center justify-center bg-surface-secondary rounded-lg p-4 min-h-[120px]">
@@ -808,25 +816,25 @@ export default function BatchSerialLabelPicker({
             />
           </div>
           <p className="mt-2 text-[11px] text-foreground-muted">
-            {stock ? `Sheet stock: ${stock.name}. ` : ''}
-            Print at actual size (100%), not fit to page.
-            {showPrice ? ' The price prints on the label but is left out of this preview.' : ''}
+            {stock ? `${t('labelPreview.sheetStock', { name: stock.name })} ` : ''}
+            {t('labelPreview.actualSize')}
+            {showPrice ? ` ${t('batchLabels.priceNotShown')}` : ''}
           </p>
           <div className="mt-3 space-y-1 text-[11px]">
             <div className="flex justify-between">
-              <span className="text-foreground-muted">Size</span>
+              <span className="text-foreground-muted">{t('labelPreview.size')}</span>
               <span className="text-foreground">{activeSize.label}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-muted">Format</span>
-              <span className="text-foreground">{outputMode === 'sheet' ? 'A4 Sheet' : 'Thermal'}</span>
+              <span className="text-foreground-muted">{t('labelPreview.format')}</span>
+              <span className="text-foreground">{outputMode === 'sheet' ? t('batchLabels.a4SheetFormat') : t('labelPreview.thermal')}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-muted">Items</span>
+              <span className="text-foreground-muted">{t('labelPreview.items')}</span>
               <span className="text-foreground">{selectedCount}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-muted">Total labels</span>
+              <span className="text-foreground-muted">{t('labelPreview.totalLabels')}</span>
               <span className="text-foreground font-semibold">{totalLabels || '—'}</span>
             </div>
           </div>
@@ -836,7 +844,7 @@ export default function BatchSerialLabelPicker({
         open={cameraOpen}
         onClose={() => setCameraOpen(false)}
         onCode={mode === 'batch' ? selectBatchFromCamera : selectSerialFromCamera}
-        title={mode === 'batch' ? 'Scan a lot label' : 'Scan a serial number'}
+        title={mode === 'batch' ? t('batchLabels.scanLotTitle') : t('batchLabels.scanSerialTitle')}
       />
     </div>
   )

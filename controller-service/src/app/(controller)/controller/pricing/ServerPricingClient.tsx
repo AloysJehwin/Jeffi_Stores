@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { PRESETS, presetSpec, withDedicatedDb } from '@/lib/compute/presets'
 import { monthlyTotal, quoteSpec } from '@controller/lib/compute/pricing'
+import type { Translate } from '@controller/components/controller/infrastructure/format'
 import type { Catalog, ComputeSpec, PresetKey, PriceRow, PricingSettings } from '@/lib/compute/spec'
 import { PricingLoading, SETTINGS } from './PricingLoading'
 import LiveUsdInr, { type FxRate } from './LiveUsdInr'
@@ -33,8 +35,11 @@ type View = {
 const ctl = `${inputCls} h-control py-0`
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
+// i18n-keys: controller.console.pricing.server.sizes.*, controller.console.pricing.server.sizeKeys.*, controller.console.pricing.settings.*
+const sizeText = (t: Translate, key: string, label: string) => (t.has(`pricing.server.sizes.${key}`) ? t(`pricing.server.sizes.${key}`) : label)
 
 export default function ComputePricingClient() {
+  const t = useTranslations('controller.console')
   const canWrite = useCanWrite('ecom_billing:write')
   const toast = useActionToast()
   const [view, setView] = useState<View | null>(null)
@@ -51,9 +56,9 @@ export default function ComputePricingClient() {
 
   async function save(json: unknown) {
     const { ok, data } = await api<View & { error?: string }>('/api/admin/ecom/compute-pricing', { method: 'PATCH', json })
-    if (!ok) return toast.result({ ok: false, text: data.error || 'Could not save' })
+    if (!ok) return toast.result({ ok: false, text: data.error || t('pricing.server.saveFailed') })
     load(data)
-    toast.result({ ok: true, text: 'Saved' })
+    toast.result({ ok: true, text: t('pricing.server.saved') })
   }
 
   if (!view) return <PricingLoading />
@@ -66,17 +71,17 @@ export default function ComputePricingClient() {
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">Size</th>
-              <th className="px-4 py-3 text-right font-medium">AWS cost / month</th>
+              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.size')}</th>
+              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.awsCostMonth')}</th>
               {view.plans.map(pl => (
-                <th key={pl.slug} className="px-4 py-3 text-right font-medium">{pl.name} / month</th>
+                <th key={pl.slug} className="px-4 py-3 text-right font-medium">{t('pricing.server.planPerMonth', { plan: pl.name })}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
             {view.presets.map(p => (
               <tr key={p.key}>
-                <td className="px-4 py-2.5 text-foreground">{p.label}</td>
+                <td className="px-4 py-2.5 text-foreground">{sizeText(t, p.key, p.label)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{p.awsInrMonth == null ? '—' : inr(p.awsInrMonth)}</td>
                 {view.plans.map(pl => {
                   const price = p.plans[pl.slug]
@@ -85,7 +90,7 @@ export default function ComputePricingClient() {
                       {price ? (
                         <>
                           <span className="text-foreground">{inr(price.totalInrMonth)}</span>
-                          <span className="block text-xs text-foreground-muted">infra {inr(price.infraInrMonth)} + GST + fee</span>
+                          <span className="block text-xs text-foreground-muted">{t('pricing.server.infraNote', { amount: inr(price.infraInrMonth) })}</span>
                         </>
                       ) : (
                         <span className="text-foreground-muted">—</span>
@@ -103,9 +108,9 @@ export default function ComputePricingClient() {
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">Plan</th>
-              <th className="px-4 py-3 text-left font-medium">Minimum size</th>
-              <th className="px-4 py-3 text-right font-medium">Plan fee / month (incl. GST)</th>
+              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.plan')}</th>
+              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.minimumSize')}</th>
+              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.planFeeMonth')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -115,7 +120,7 @@ export default function ComputePricingClient() {
                   {p.name}
                   <span className="block font-mono text-xs text-foreground-muted">{p.slug}</span>
                 </td>
-                <td className="px-4 py-2.5 text-foreground-muted">{p.minPreset ?? '—'}</td>
+                <td className="px-4 py-2.5 text-foreground-muted">{p.minPreset ? (t.has(`pricing.server.sizeKeys.${p.minPreset}`) ? t(`pricing.server.sizeKeys.${p.minPreset}`) : p.minPreset) : '—'}</td>
                 <td className="px-4 py-2.5 text-right">
                   <FeeCell value={p.monthlyPriceInr} editable={canWrite} onSave={v => save({ plan: p.slug, monthlyPriceInr: v })} />
                 </td>
@@ -130,7 +135,7 @@ export default function ComputePricingClient() {
           <LiveUsdInr fx={view.fx} />
           {SETTINGS.map(s => (
             <label key={s.key} className="block">
-              <span className="mb-1 block text-xs text-foreground-muted">{s.label}</span>
+              <span className="mb-1 block text-xs text-foreground-muted">{t(`pricing.settings.${s.key}`)}</span>
               <input
                 className={ctl}
                 type="number"
@@ -148,7 +153,7 @@ export default function ComputePricingClient() {
             className={`${btnPrimary} mt-4 h-control py-0`}
             onClick={() => save({ settings: Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, Number(v)])) })}
           >
-            Save settings
+            {t('pricing.server.saveSettings')}
           </button>
         )}
       </section>
@@ -157,12 +162,12 @@ export default function ComputePricingClient() {
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary text-foreground-muted">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">Resource</th>
-              <th className="px-4 py-3 text-right font-medium">USD / hour</th>
-              <th className="px-4 py-3 text-right font-medium">Multi-AZ / hour</th>
-              <th className="px-4 py-3 text-right font-medium">USD / GB-month</th>
-              <th className="px-4 py-3 text-right font-medium">Multi-AZ / GB-month</th>
-              <th className="px-4 py-3 text-center font-medium">Offered</th>
+              <th className="px-4 py-3 text-left font-medium">{t('pricing.server.resource')}</th>
+              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.usdHour')}</th>
+              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.multiAzHour')}</th>
+              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.usdGbMonth')}</th>
+              <th className="px-4 py-3 text-right font-medium">{t('pricing.server.multiAzGbMonth')}</th>
+              <th className="px-4 py-3 text-center font-medium">{t('pricing.server.offered')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -186,7 +191,7 @@ export default function ComputePricingClient() {
                   </td>
                 ))}
                 <td className="px-4 py-2.5 text-center">
-                  <input type="checkbox" aria-label="Offered" checked={p.sellable} disabled={!canWrite} onChange={e => save({ code: p.code, sellable: e.target.checked })} />
+                  <input type="checkbox" aria-label={t('pricing.server.offered')} checked={p.sellable} disabled={!canWrite} onChange={e => save({ code: p.code, sellable: e.target.checked })} />
                 </td>
               </tr>
             ))}
@@ -221,6 +226,7 @@ function UsdCell({ value, editable, onSave }: { value: number; editable: boolean
 }
 
 function FeeCell({ value, editable, onSave }: { value: number; editable: boolean; onSave: (v: number) => void }) {
+  const t = useTranslations('controller.console')
   const [v, setV] = useState(String(value))
   useEffect(() => setV(String(value)), [value])
   if (!editable) return <span className="tabular-nums">{inr(value)}</span>
@@ -235,7 +241,7 @@ function FeeCell({ value, editable, onSave }: { value: number; editable: boolean
       type="number"
       min="0"
       step="1"
-      aria-label="Plan fee per month"
+      aria-label={t('pricing.server.planFeeLabel')}
       value={v}
       onChange={e => setV(e.target.value)}
       onBlur={commit}
@@ -253,6 +259,7 @@ const fromPct = (v: string) => (v.trim() === '' ? null : Number(v) / 100)
  * of an example size at the typed (not yet saved) margin.
  */
 function MarginsSection({ view, editable, save }: { view: View; editable: boolean; save: (json: unknown) => void }) {
+  const t = useTranslations('controller.console')
   const [globalPct, setGlobalPct] = useState(toPct(view.settings.margin))
   const [drafts, setDrafts] = useState<Record<string, { infra: string; rds: string }>>({})
   useEffect(() => {
@@ -274,19 +281,18 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
 
   return (
     <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Margins</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.server.margins')}</h2>
       <p className="mt-0.5 text-xs text-foreground-muted">
-        Markup on the AWS cost of a store&apos;s whole infrastructure. Its plan&apos;s server margin applies with the database on its own
-        server, the RDS margin with RDS (blank: the server margin). Examples are the monthly price with GST and the plan fee.
+        {t('pricing.server.marginsHint')}
       </p>
 
       <div className="mt-4 grid grid-cols-1 gap-3 border-b border-border-default pb-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="min-w-0">
-          <div className="text-sm text-foreground">Default margin</div>
-          <div className="text-xs text-foreground-muted">For plans without a margin of their own</div>
+          <div className="text-sm text-foreground">{t('pricing.server.defaultMargin')}</div>
+          <div className="text-xs text-foreground-muted">{t('pricing.server.defaultMarginHint')}</div>
         </div>
         <MarginField
-          label="All plans"
+          label={t('pricing.server.allPlans')}
           value={globalPct}
           editable={editable}
           invalid={!valid(globalPct, false)}
@@ -296,7 +302,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
             if (m == null || !valid(globalPct, false) || m > 3) return setGlobalPct(toPct(view.settings.margin))
             if (m !== view.settings.margin) save({ settings: { margin: m } })
           }}
-          example={`Small, on its own server: ${priceOf(smallOnServer, {}, 0)}/mo before a plan fee`}
+          example={t('pricing.server.smallExample', { price: priceOf(smallOnServer, {}, 0) })}
         />
       </div>
 
@@ -306,7 +312,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
           const set = (k: 'infra' | 'rds', v: string) => setDrafts({ ...drafts, [p.slug]: { ...d, [k]: v } })
           const margins = { infraMargin: fromPct(d.infra) ?? p.infraMargin, rdsMargin: valid(d.rds, true) ? fromPct(d.rds) : p.rdsMargin }
           const key = exampleOf(p)
-          const label = PRESETS[key]?.label ?? key
+          const label = sizeText(t, key, PRESETS[key]?.label ?? key)
           const onServer = presetSpec(key)
           const withRds = withDedicatedDb(presetSpec(key), key)
           return (
@@ -316,7 +322,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
                 <div className="font-mono text-xs text-foreground-muted">{p.slug}</div>
               </div>
               <MarginField
-                label="On its own server"
+                label={t('pricing.server.ownServer')}
                 value={d.infra}
                 editable={editable}
                 invalid={!valid(d.infra, false)}
@@ -326,10 +332,10 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
                   if (m == null || !valid(d.infra, false)) return set('infra', toPct(p.infraMargin))
                   if (m !== p.infraMargin) save({ plan: p.slug, infraMargin: m })
                 }}
-                example={`${label}: ${priceOf(onServer, margins, p.monthlyPriceInr)}/mo`}
+                example={t('pricing.server.example', { label, price: priceOf(onServer, margins, p.monthlyPriceInr) })}
               />
               <MarginField
-                label="With RDS"
+                label={t('pricing.server.withRds')}
                 value={d.rds}
                 placeholder={d.infra || '0'}
                 editable={editable}
@@ -340,7 +346,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
                   const m = fromPct(d.rds)
                   if (m !== p.rdsMargin) save({ plan: p.slug, rdsMargin: m })
                 }}
-                example={`${label} with RDS: ${priceOf(withRds, margins, p.monthlyPriceInr)}/mo`}
+                example={t('pricing.server.exampleRds', { label, price: priceOf(withRds, margins, p.monthlyPriceInr) })}
               />
             </div>
           )

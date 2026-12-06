@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { timeAgo } from '@/lib/client/draft-lock-client'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -33,6 +34,7 @@ interface Props {
 
 /** Wizards left part-way (json-drafts), with Resume / Discard. Hidden when there are none. */
 export default function WizardDrafts({ endpoint, heading, icon, writeScope, label, detail, resumeHref, onResume, discardMessage }: Props) {
+  const t = useTranslations('admin.core')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite(writeScope)
@@ -49,10 +51,10 @@ export default function WizardDrafts({ endpoint, heading, icon, writeScope, labe
 
   async function discard(d: WizardDraftRow) {
     const ok = await confirm({
-      title: 'Discard draft',
-      message: `Discard "${label(d)}"? ${discardMessage}`,
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep',
+      title: t('drafts.wizard.discardTitle'),
+      message: t('drafts.wizard.discardMessage', { name: label(d), detail: discardMessage }),
+      confirmLabel: t('drafts.discard'),
+      cancelLabel: t('drafts.keep'),
       variant: 'danger',
     })
     if (!ok) return
@@ -60,8 +62,8 @@ export default function WizardDrafts({ endpoint, heading, icon, writeScope, labe
     try {
       const res = await fetch(`${endpoint}/${d.id}`, { method: 'DELETE', credentials: 'include' })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) return showToast(j.error || 'Could not discard the draft', 'error')
-      showToast('Draft discarded', 'success')
+      if (!res.ok) return showToast(j.error || t('drafts.wizard.discardFailed'), 'error')
+      showToast(t('drafts.wizard.discarded'), 'success')
       load()
     } finally {
       setBusyId(null)
@@ -84,8 +86,8 @@ export default function WizardDrafts({ endpoint, heading, icon, writeScope, labe
                 <div className="min-w-0">
                   <p title={label(d)} className="truncate text-sm font-medium text-foreground">{label(d)}</p>
                   <p className="text-xs text-foreground-muted">
-                    {pre ? `${pre} · ` : ''}started by {d.admin_name || 'someone'} · {timeAgo(d.updated_at)}
-                    {d.lock && !d.lock.mine && ` · being edited by ${d.lock.ownerName || 'another admin'}`}
+                    {pre ? `${pre} · ` : ''}{t('drafts.wizard.startedBy', { name: d.admin_name || t('drafts.wizard.someone'), ago: timeAgo(d.updated_at) })}
+                    {d.lock && !d.lock.mine && ` · ${t('drafts.wizard.editedBy', { name: d.lock.ownerName || t('drafts.anotherAdmin') })}`}
                   </p>
                 </div>
               </div>
@@ -97,16 +99,16 @@ export default function WizardDrafts({ endpoint, heading, icon, writeScope, labe
                     disabled={busyId === d.id}
                     className="control-sm inline-flex items-center border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                   >
-                    Discard
+                    {t('drafts.discard')}
                   </button>
                 )}
                 {onResume ? (
                   <button type="button" onClick={() => onResume(d.id)} className={resumeCls}>
-                    Resume
+                    {t('drafts.wizard.resume')}
                   </button>
                 ) : resumeHref ? (
                   <Link href={resumeHref(d.id)} className={resumeCls}>
-                    Resume
+                    {t('drafts.wizard.resume')}
                   </Link>
                 ) : null}
               </div>

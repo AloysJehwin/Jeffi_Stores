@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import MediaItemView, { KIND_LABEL, MediaThumb } from './MediaItemView'
 import type { ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
@@ -16,6 +17,9 @@ export default function ProductMediaGallery({
   aspect?: string
   emptyNode?: React.ReactNode
 }) {
+  const t = useTranslations('ui.media')
+  // i18n-keys: ui.media.kind.*
+  const kindLabel = (kind: ProductMediaItem['kind']) => (KIND_LABEL[kind] ? t(`kind.${kind}`) : kind)
   const shown = useMemo(() => items.filter(m => m.kind !== 'document'), [items])
   const [sel, setSel] = useState(0)
   // A new selection (variant switch) starts at its first item.
@@ -35,8 +39,8 @@ export default function ProductMediaGallery({
             <button
               key={m.id}
               type="button"
-              title={KIND_LABEL[m.kind]}
-              aria-label={`${KIND_LABEL[m.kind]} ${i + 1}`}
+              title={kindLabel(m.kind)}
+              aria-label={t('itemLabel', { kind: kindLabel(m.kind), number: i + 1 })}
               aria-pressed={i === sel}
               onClick={() => setSel(i)}
               className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition-colors ${i === sel ? 'border-accent-500' : 'border-border-default hover:border-border-secondary'}`}

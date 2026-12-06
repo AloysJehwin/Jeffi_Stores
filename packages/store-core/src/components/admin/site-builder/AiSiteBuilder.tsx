@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, CloudOff, Loader2, Minus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { api } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -40,6 +41,7 @@ const SITE_AI = '/api/admin/site-builder/ai/site'
  */
 export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) => void }) {
   // On every plan: the first full generation is free, later ones are charged to the AI wallet.
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('settings:write')
   const [quote, setQuote] = useState<Quote | null>(null)
   const [current, setCurrent] = useState<Current | null>(null)
@@ -84,7 +86,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
   useEffect(() => {
     if (!draft || !polling) return
     let after = 0
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const { ok, data } = await api<{ ai: Build | null; code?: string }>(`${SITE_AI}?draft=${draft}`)
       // The draft was deleted: its build stops with it.
       if (data.code === 'no_draft') {
@@ -101,7 +103,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
         void api<Overview>(SITE_AI).then(r => r.ok && take(r.data))
       }
     }, 4000)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [draft, polling, take])
 
   const running = build?.status === 'running'
@@ -119,20 +121,20 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
     setStarting(false)
     if (data.code === 'ai_unavailable') {
       setAvailable(false)
-      return setError(data.error || 'AI site generation isn’t available right now.')
+      return setError(data.error || t('siteBuilder.redesign.unavailable'))
     }
     if (data.code === 'wallet_low' && quote) return setQuote({ ...quote, free: false, balanceInr: data.balanceInr ?? 0, shortInr: data.neededInr ?? 0 })
     if (data.code === 'price_changed') void checkAi()
     // Another redesign is running: show its progress.
     if (data.code === 'busy' && data.draftId) {
       setDraft(data.draftId)
-      setBuild({ status: 'running', step: 'A redesign is already running' })
+      setBuild({ status: 'running', step: t('siteBuilder.redesign.alreadyRunning') })
       setPolling(true)
       return
     }
-    if (!ok || !data.draftId) return setError(data.error || 'The AI could not start; try again shortly')
+    if (!ok || !data.draftId) return setError(data.error || t('siteBuilder.redesign.startFailed'))
     setDraft(data.draftId)
-    setBuild({ status: 'running', step: resume ? 'Carrying on with the remaining pages' : 'Reading your store' })
+    setBuild({ status: 'running', step: resume ? t('siteBuilder.redesign.carryingOn') : t('siteBuilder.redesign.readingStore') })
     setPolling(true)
   }
 
@@ -143,6 +145,8 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
     setError(null)
   }
 
+  // i18n-keys: admin.core.siteBuilder.uiStyles.*
+  const styleWord = (s: (typeof UI_STYLES)[number], part: 'name' | 'blurb') => (t.has(`siteBuilder.uiStyles.${s.id}.${part}`) ? t(`siteBuilder.uiStyles.${s.id}.${part}`) : s[part])
   const pages = build?.pages ?? []
   const built = pages.filter(p => p.status === 'done').length
   const left = pages.filter(p => p.status !== 'done')
@@ -155,10 +159,10 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
     <div className="rounded-xl border border-accent-500/40 bg-surface-elevated p-4 sm:p-5 space-y-4">
       <div>
         <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-          <Sparkles className="w-4 h-4 text-accent-600" /> Redesign my whole site with AI
+          <Sparkles className="w-4 h-4 text-accent-600" /> {t('siteBuilder.redesignTitle')}
         </p>
         <p className="text-xs text-foreground-muted mt-1">
-          The AI Site Studio designs every page again (home, listings, product, cart, checkout, the account pages, header and footer) and your product card, in one style, with your own products and photos. It all goes into a new draft: nothing changes for customers until you publish it.
+          {t('siteBuilder.redesign.intro')}
         </p>
       </div>
 
@@ -166,10 +170,10 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
         <div role="status" className="flex flex-col gap-3 rounded-lg border border-border-secondary bg-surface p-3 sm:flex-row sm:items-center">
           <CloudOff className="w-4 h-4 shrink-0 text-foreground-muted" aria-hidden />
           <p className="min-w-0 flex-1 text-sm text-foreground-secondary">
-            <span className="font-medium text-foreground">AI site generation isn’t available right now.</span> You can carry on and build your pages by hand below.
+            {t.rich('siteBuilder.redesign.unavailableNote', { b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}
           </p>
           <button type="button" disabled={checking} onClick={() => void checkAi(true)} className={secondary}>
-            {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />} Check again
+            {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />} {t('siteBuilder.redesign.checkAgain')}
           </button>
         </div>
       ) : running ? (
@@ -177,39 +181,39 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
           <div className="flex items-center gap-2 text-sm text-foreground">
             <Loader2 className="w-4 h-4 animate-spin text-accent-600" />
             <span>
-              {build?.step ?? 'Working'}
+              {build?.step ?? t('siteBuilder.redesign.working')}
               {build?.style ? ` · ${build.style}` : ''}
             </span>
           </div>
           {pages.length > 0 && <Progress pages={pages} built={built} />}
-          <p className="text-xs text-foreground-muted">Every page takes a minute or two, so the whole site takes a while. You can leave this page; the build carries on and shows here when you come back.</p>
+          <p className="text-xs text-foreground-muted">{t('siteBuilder.redesign.runningNote')}</p>
         </div>
       ) : finished ? (
         <div className="space-y-3">
           {build?.status === 'done' && (
             <p className="text-sm text-foreground">
-              Your {build.style ? `${build.style} ` : ''}redesign is ready: {built} of {pages.length} pages designed.
+              {build.style ? t('siteBuilder.redesign.readyStyled', { style: build.style, built, total: pages.length }) : t('siteBuilder.redesign.ready', { built, total: pages.length })}
             </p>
           )}
           {build?.status === 'stopped' && (
             <p className="text-sm text-foreground">
-              The build stopped before it finished. {built} of {pages.length} pages are in the draft.
+              {t('siteBuilder.redesign.stopped', { built, total: pages.length })}
             </p>
           )}
-          {build?.status === 'failed' && <p className="text-sm text-red-600">{build.error || 'The AI could not finish.'}</p>}
+          {build?.status === 'failed' && <p className="text-sm text-red-600">{build.error || t('siteBuilder.redesign.failed')}</p>}
           {build?.note && <p className="text-xs text-foreground-secondary">{build.note}</p>}
           {pages.length > 0 && <Progress pages={pages} built={built} />}
           {!build?.note && left.some(p => p.status === 'failed') && (
             <p className="text-xs text-foreground-secondary">
-              Not designed: {left.filter(p => p.status === 'failed').map(p => p.label).join(', ')}. They keep their current design; open the draft and use “Design this page again” on any of them.
+              {t('siteBuilder.redesign.notDesigned', { pages: left.filter(p => p.status === 'failed').map(p => p.label).join(', ') })}
             </p>
           )}
-          {build?.charge && <p className="text-xs text-foreground-secondary">{chargeNote(build.charge)}</p>}
-          {build?.resumable && (build.resumeFree ? <p className="text-xs text-foreground-secondary">Carrying on is free: what is left of your free generation.</p> : quote && <GenerationCost quote={quote} onRecheck={() => void checkAi()} />)}
+          {build?.charge && <p className="text-xs text-foreground-secondary">{chargeNote(t, build.charge)}</p>}
+          {build?.resumable && (build.resumeFree ? <p className="text-xs text-foreground-secondary">{t('siteBuilder.redesign.resumeFree')}</p> : quote && <GenerationCost quote={quote} onRecheck={() => void checkAi()} />)}
           <div className="flex flex-wrap items-center gap-2">
             {built > 0 && (
               <button type="button" onClick={() => draft && onOpen(draft)} className={primary}>
-                Open the draft
+                {t('siteBuilder.redesign.openDraft')}
               </button>
             )}
             {build?.resumable && (
@@ -219,11 +223,11 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
                 onClick={() => draft && void start(draft)}
                 className={built > 0 ? secondary : primary}
               >
-                <Sparkles className="w-4 h-4" /> {starting ? 'Starting…' : `Design the ${left.length} remaining page${left.length === 1 ? '' : 's'}`}
+                <Sparkles className="w-4 h-4" /> {starting ? t('siteBuilder.redesign.starting') : t('siteBuilder.redesign.designRemaining', { count: left.length })}
               </button>
             )}
             <button type="button" onClick={again} className="px-2 h-control whitespace-nowrap text-sm text-foreground-muted hover:text-foreground">
-              Start a new redesign
+              {t('siteBuilder.redesign.startNew')}
             </button>
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
@@ -231,13 +235,13 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
       ) : (
         <>
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-foreground-secondary">Design</legend>
-            <div role="radiogroup" aria-label="Design" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              <Choice on={design === 'keep'} onClick={() => setDesign('keep')} title="Keep my design" blurb={current ? (current.studio ? `${current.name}, laid out afresh` : 'Your theme, laid out afresh') : 'Your theme, laid out afresh'}>
+            <legend className="text-xs font-medium text-foreground-secondary">{t('siteBuilder.redesign.design')}</legend>
+            <div role="radiogroup" aria-label={t('siteBuilder.redesign.design')} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              <Choice on={design === 'keep'} onClick={() => setDesign('keep')} title={t('siteBuilder.redesign.keepDesign')} blurb={current?.studio ? t('siteBuilder.redesign.namedAfresh', { name: current.name }) : t('siteBuilder.redesign.themeAfresh')}>
                 {current && <Swatches colours={[current.colours.primary, current.colours.accent, current.colours.neutral]} />}
               </Choice>
               {UI_STYLES.map(s => (
-                <Choice key={s.id} on={design === s.id} onClick={() => setDesign(s.id)} title={s.name} blurb={s.blurb}>
+                <Choice key={s.id} on={design === s.id} onClick={() => setDesign(s.id)} title={styleWord(s, 'name')} blurb={styleWord(s, 'blurb')}>
                   <span className="flex h-7 w-full items-center gap-1.5 rounded-md border border-border-default px-2" style={{ background: s.sample.bg }}>
                     <span className="h-2.5 w-7 rounded-sm" style={{ background: s.sample.primary }} />
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.sample.accent }} />
@@ -249,23 +253,23 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
           </fieldset>
           {design !== 'keep' && (
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-foreground-secondary">A site you like (optional; the AI takes its colours, type and feel, never its words)</span>
+              <span className="text-xs font-medium text-foreground-secondary">{t('siteBuilder.redesign.reference')}</span>
               <input type="url" className={input} placeholder="https://" value={reference} maxLength={500} onChange={e => setReference(e.target.value)} />
             </label>
           )}
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-foreground-secondary">Colours</legend>
-            <div role="radiogroup" aria-label="Colours" className="flex flex-wrap gap-2">
-              <Choice on={colours === 'keep'} onClick={() => setColours('keep')} title="Keep my colours" inline>
+            <legend className="text-xs font-medium text-foreground-secondary">{t('siteBuilder.redesign.colours')}</legend>
+            <div role="radiogroup" aria-label={t('siteBuilder.redesign.colours')} className="flex flex-wrap gap-2">
+              <Choice on={colours === 'keep'} onClick={() => setColours('keep')} title={t('siteBuilder.redesign.keepColours')} inline>
                 {current && <Swatches colours={[current.colours.primary, current.colours.accent, current.colours.neutral]} />}
               </Choice>
-              <Choice on={colours === 'new'} onClick={() => setColours('new')} title={design !== 'keep' && reference.trim() ? 'From the site I like' : 'New colours'} inline />
+              <Choice on={colours === 'new'} onClick={() => setColours('new')} title={design !== 'keep' && reference.trim() ? t('siteBuilder.redesign.fromSite') : t('siteBuilder.redesign.newColours')} inline />
             </div>
           </fieldset>
           {quote && <GenerationCost quote={quote} onRecheck={() => void checkAi()} />}
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={starting || (!!quote && !quote.free && quote.shortInr > 0)} onClick={() => void start()} className={primary}>
-              <Sparkles className="w-4 h-4" /> {starting ? 'Starting…' : 'Redesign my site'}
+              <Sparkles className="w-4 h-4" /> {starting ? t('siteBuilder.redesign.starting') : t('siteBuilder.redesign.start')}
             </button>
             {error && <p className="text-xs text-red-600">{error}</p>}
           </div>
@@ -312,6 +316,7 @@ const ICON: Record<PageRow['status'], React.ReactNode> = {
 
 /** Every page of the build with how far it got. */
 function Progress({ pages, built }: { pages: PageRow[]; built: number }) {
+  const t = useTranslations('admin.core')
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -319,7 +324,7 @@ function Progress({ pages, built }: { pages: PageRow[]; built: number }) {
           <div className="h-full rounded-full bg-accent-500 transition-all" style={{ width: `${Math.round((built / Math.max(1, pages.length)) * 100)}%` }} />
         </div>
         <span className="text-xs text-foreground-muted">
-          {built} of {pages.length} pages
+          {t('siteBuilder.redesign.progress', { built, total: pages.length })}
         </span>
       </div>
       <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -339,28 +344,33 @@ function Progress({ pages, built }: { pages: PageRow[]; built: number }) {
   )
 }
 
-function chargeNote(c: Charge): string {
-  if (c.free) return 'Free: your store’s first full AI generation.'
-  if (!c.chargedInr) return 'No charge: the whole hold went back to your AI wallet.'
-  return `Charged ₹${c.chargedInr.toFixed(2)} to your AI wallet; the rest of the ₹${c.capInr} hold went back.`
+function chargeNote(t: ReturnType<typeof useTranslations>, c: Charge): string {
+  if (c.free) return t('siteBuilder.redesign.free')
+  if (!c.chargedInr) return t('siteBuilder.redesign.noCharge')
+  return t('siteBuilder.redesign.charged', { amount: c.chargedInr.toFixed(2), cap: String(c.capInr ?? '') })
 }
 
 /** Before a build: free, or about what it costs from the AI wallet, with a top-up link when the wallet can't hold the cap. */
 function GenerationCost({ quote, onRecheck }: { quote: Quote; onRecheck: () => void }) {
-  if (quote.free) return <p className="text-xs text-foreground-secondary">Free: your store’s first full AI generation.</p>
+  const t = useTranslations('admin.core')
+  if (quote.free) return <p className="text-xs text-foreground-secondary">{t('siteBuilder.redesign.free')}</p>
   const r = quote.range
   return (
     <div className="space-y-2">
       <p className="text-xs text-foreground-secondary">
-        About ₹{r.lowInr}–₹{r.highInr} from your AI wallet, at most ₹{quote.capInr}: what the AI uses, never more. The ₹{quote.capInr} is held while it works and what it doesn’t use goes back. Balance ₹{quote.balanceInr.toFixed(2)}.
+        {t('siteBuilder.redesign.quote', { low: r.lowInr, high: r.highInr, cap: quote.capInr, balance: quote.balanceInr.toFixed(2) })}
       </p>
       {quote.shortInr > 0 && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-          Add ₹{quote.shortInr.toFixed(2)} to your AI wallet to start. <a href={ap('/admin/wallet')} className="underline">Top up</a>, then{' '}
-          <button type="button" onClick={onRecheck} className="underline">
-            check again
-          </button>
-          .
+          {t.rich('siteBuilder.redesign.short', {
+            amount: quote.shortInr.toFixed(2),
+            link: chunks => <a href={ap('/admin/wallet')} className="underline">{chunks}</a>,
+            again: chunks => (
+              <button type="button" onClick={onRecheck} className="underline">
+                {chunks}
+              </button>
+            ),
+          })}
         </div>
       )}
     </div>

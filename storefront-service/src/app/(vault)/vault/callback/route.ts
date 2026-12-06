@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { createSession } from '@/lib/auth/auth-sessions'
 import { USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
@@ -19,9 +20,10 @@ export async function GET(request: NextRequest) {
   )
   if (!ticket) {
     // No redirect back into the handoff: a persistently failing consume must not loop.
+    const t = await getTranslations('account')
     return new NextResponse(
-      '<!doctype html><meta name="robots" content="noindex"><title>Link expired</title>' +
-        '<p>This sign-in link has expired or was already used. <a href="/library">Try again</a>.</p>',
+      `<!doctype html><meta name="robots" content="noindex"><title>${t('vault.callback.title')}</title>` +
+        `<p>${t.markup('vault.callback.body', { link: chunks => `<a href="/library">${chunks}</a>` })}</p>`,
       { status: 400, headers: { ...NO_STORE, 'Content-Type': 'text/html; charset=utf-8' } }
     )
   }

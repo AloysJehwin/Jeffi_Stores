@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp } from '@/lib/auth/account-security'
 import { createAdminUser } from '@/lib/auth/auth'
@@ -18,7 +19,8 @@ export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
     if (!admin || !isPlatformOwner(admin.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }
     const stepUp = await requireStepUp(request, admin, 'team')
     if (stepUp) return stepUp
@@ -27,15 +29,18 @@ export async function POST(request: NextRequest) {
     const { email, first_name, last_name, role, scopes } = body
 
     if (!email || !first_name || !last_name) {
-      return NextResponse.json({ error: 'Missing required fields: email, first_name, last_name' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.users.missingFields') }, { status: 400 })
     }
 
     if (role && !(TEAM_ROLES as readonly string[]).includes(role)) {
-      return NextResponse.json({ error: 'Invalid role. Must be admin or moderator.' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.users.roleAdminOrModerator') }, { status: 400 })
     }
 
     if (scopes && !Array.isArray(scopes)) {
-      return NextResponse.json({ error: 'Scopes must be an array' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.users.scopesArray') }, { status: 400 })
     }
     if (scopes) {
       // Not ALL_SCOPE_KEYS: a tenant owner is super_admin, so validating against the platform's
@@ -43,7 +48,8 @@ export async function POST(request: NextRequest) {
       const allowed = await assignableScopeKeys(await resolveRequestTenantId())
       for (const scope of scopes) {
         if (!allowed.includes(scope)) {
-          return NextResponse.json({ error: `Invalid scope: ${scope}` }, { status: 400 })
+          const t = await getTranslations('admin.core')
+          return NextResponse.json({ error: t('api.users.invalidScope', { scope }) }, { status: 400 })
         }
       }
     }
@@ -146,6 +152,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

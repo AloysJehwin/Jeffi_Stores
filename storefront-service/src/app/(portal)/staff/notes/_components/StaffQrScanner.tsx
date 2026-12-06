@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 interface Props {
   onResult: (text: string) => void
@@ -10,8 +11,10 @@ interface Props {
 // Scans an invoice / order QR or barcode with the device camera and hands back the decoded text
 // (an order number), which the form uses as the customer search. Camera-only, no image upload.
 export default function StaffQrScanner({ onResult, onClose }: Props) {
+  const t = useTranslations('portal.staffNotes.scanner')
+  const tc = useTranslations('common')
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let stop: (() => void) | null = null
@@ -30,7 +33,7 @@ export default function StaffQrScanner({ onResult, onClose }: Props) {
         })
         stop = () => controls.stop()
       } catch {
-        if (!cancelled) setError('Camera is unavailable or permission was denied.')
+        if (!cancelled) setFailed(true)
       }
     })()
     return () => {
@@ -42,13 +45,13 @@ export default function StaffQrScanner({ onResult, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-[100] bg-black flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 text-white">
-        <p className="text-sm font-medium">Scan order QR / barcode</p>
+        <p className="text-sm font-medium">{t('title')}</p>
         <button type="button" onClick={onClose} className="text-sm px-3 py-1.5 rounded-lg bg-white/15">
-          Close
+          {tc('actions.close')}
         </button>
       </div>
       <video ref={videoRef} className="flex-1 w-full object-cover" muted playsInline />
-      {error && <p className="text-center text-sm text-red-300 py-3">{error}</p>}
+      {failed && <p className="text-center text-sm text-red-300 py-3">{t('cameraError')}</p>}
     </div>
   )
 }

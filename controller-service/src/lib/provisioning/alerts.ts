@@ -1,6 +1,7 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { stoppedSql } from '@/lib/tenant-registry/provisioning'
 import { mailShell } from '@/lib/shared/mail-template'
+import type { Mail } from '@/lib/email/recipient'
 import { STEP_CATALOG, indexOfStep, pipelineOf, type StepId, type StoredPipeline } from './pipeline'
 
 /**
@@ -14,24 +15,30 @@ async function send(subject: string, body: string): Promise<void> {
   await sendPlatformAlert(subject, body)
 }
 
+/** Which kicker and footer an alert wears, in the admin's language. Subjects and bodies are the caller's. */
+export type AlertChrome = 'provisioning' | 'aiHealth' | 'walletHolds' | 'licenceReview'
+
 /** Mail the platform admin through the audited mail service (shared by other platform monitors). */
 export async function sendPlatformAlert(
   subject: string,
   body: string,
-  opts: { kind?: string; kicker?: string; footer?: string } = {}
+  opts: { kind?: string; chrome?: AlertChrome } = {}
 ): Promise<void> {
   const { platformAdminEmail, adminMailFrom, platformBrandName } = await import('@/lib/catalog/brand')
   const to = platformAdminEmail()
   if (!to) return
   try {
     const { sendAuditedMail } = await import('@/lib/shared/mail-audit')
+    const { mailFor } = await import('@/lib/email/recipient')
+    const m = await mailFor(`email.controllerStaff.alerts.${opts.chrome ?? 'provisioning'}`, { kind: 'controller', email: to })
     await sendAuditedMail({
       to,
       from: adminMailFrom(),
       subject,
       text: body,
-      html: alertHtml(subject, body, platformBrandName(), opts.kicker, opts.footer),
+      html: alertHtml(m, subject, body, platformBrandName()),
       kind: opts.kind ?? 'provisioning_alert',
+      locale: m.locale,
     })
   } catch (e: any) {
     console.error('[provisioning-alert] send failed:', e?.message || e)
@@ -39,20 +46,15 @@ export async function sendPlatformAlert(
 }
 
 /** Operational alert: monospaced body so step names, ids and errors stay readable. */
-function alertHtml(
-  subject: string,
-  body: string,
-  brand: string,
-  kicker = 'Provisioning Alert',
-  footer = 'Automated provisioning alert.'
-): string {
+function alertHtml(m: Mail, subject: string, body: string, brand: string): string {
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   return mailShell({
     brand,
-    kicker,
+    ...m.frame,
+    kicker: m.t('kicker'),
     title: subject,
     content: `<div class="danger"><pre class="alert-body mono">${esc(body)}</pre></div>`,
-    footerLines: [footer],
+    footerLines: [m.t('footer')],
     extraCss: `
   .alert-body { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.55; }
 `,

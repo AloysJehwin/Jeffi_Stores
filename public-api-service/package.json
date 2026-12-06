@@ -18,6 +18,7 @@
     "@jeffi/api-contracts": "*",
     "@jeffi/pricing": "*",
     "@jeffi/service-auth": "*",
+    "@jeffi/telemetry": "*",
     "@jeffi/tenancy": "*",
     "@jeffi/wallet": "*",
     "@scalar/fastify-api-reference": "~1.75.1",

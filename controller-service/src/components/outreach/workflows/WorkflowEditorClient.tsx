@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import {
   applyEdgeChanges, applyNodeChanges, Background, Controls, MarkerType, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow,
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
@@ -11,17 +13,19 @@ import { Activity, Copy, FlaskConical, History, KeyRound, LayoutGrid, Maximize, 
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
-import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { TextInput } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
+import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import type { WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { changedNodeIds, connectEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, pruneEdges, removeNode, snap, triggerOf } from './graph-utils'
+import { changedNodeIds, connectEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, snap, triggerOf } from './graph-utils'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
 import { NODE_WIDTH, COL_GAP, nodeHeight, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
@@ -30,6 +34,8 @@ import { isTextTarget, matchShortcut } from './canvas/shortcuts'
 import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
 import { useHistory } from './canvas/useHistory'
 import Inspector, { type NodePatch } from './Inspector'
+import { useNodeText } from './node-text'
+import { fallbackInput } from './ndv/data'
 import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
 import { RunsTable, RunView, runHighlights } from './RunsPanel'
@@ -37,10 +43,11 @@ import TestRunForm from './TestRunForm'
 import VersionsPanel from './VersionsPanel'
 import WfNode, { type WfNodeData } from './WfNode'
 import WorkflowSettingsPanel from './WorkflowSettingsPanel'
-import { NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
-import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Audience, type Options, type WorkflowDetail } from './types'
+import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Options, type WorkflowDetail } from './types'
 
 const nodeTypes = { wf: WfNode, note: StickyNoteNode }
+// workflowState's label -> its message key.
+const STATE_KEYS: Record<string, string> = { Draft: 'draft', Active: 'active', Paused: 'paused', 'Not active': 'notActive' }
 /** React Flow ids of sticky notes: kept apart from node ids. */
 const NOTE_PREFIX = 'note:'
 const MAX_NOTES = 100
@@ -66,6 +73,21 @@ function Editor({ workflowId }: { workflowId: string }) {
   const canWrite = useCanWrite('ecom_outreach:write')
   const isMobile = useIsMobile()
   const toast = useActionToast()
+  const tw = useTranslations('controller.workflows')
+  const words = useNodeText()
+  const fmt = createFormatters(useLocale())
+  // React Flow's own accessible names.
+  const flowLabels = useMemo(() => ({
+    'node.a11yDescription.default': tw('editor.flow.nodeHelp'),
+    'node.a11yDescription.keyboardDisabled': tw('editor.flow.nodeMoveHelp'),
+    'edge.a11yDescription.default': tw('editor.flow.edgeHelp'),
+    'controls.ariaLabel': tw('editor.flow.controls'),
+    'controls.zoomIn.ariaLabel': tw('editor.flow.zoomIn'),
+    'controls.zoomOut.ariaLabel': tw('editor.flow.zoomOut'),
+    'controls.fitView.ariaLabel': tw('editor.flow.fitView'),
+    'minimap.ariaLabel': tw('editor.flow.miniMap'),
+    'handle.ariaLabel': tw('editor.flow.handle'),
+  }), [tw])
   const router = useRouter()
   const pathname = usePathname()
   const runId = useSearchParams().get('run')
@@ -113,11 +135,10 @@ function Editor({ workflowId }: { workflowId: string }) {
   useEffect(() => {
     if (wf) draftRev.current = revOf(wf)
   }, [wf])
-  const audience: Audience = wf?.audience === 'shopper' ? 'shopper' : wf?.audience === 'owner' ? 'owner' : 'lead'
 
   const load = useCallback(async () => {
     const { ok, data } = await api<WorkflowDetail>(`${WF_API}/${workflowId}`)
-    if (!ok) return setError(data.error || 'Could not load the workflow')
+    if (!ok) return setError(data.error || tw('editor.loadFailed'))
     setError(null)
     setDetail(data)
     draftRev.current = revOf(data.workflow)
@@ -228,7 +249,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     setRfEdges(cur =>
       graph.edges.map(e => {
         const taken = takenEdges?.has(e.id)
-        const label = [e.fromPort === 'out' ? '' : e.fromPort, showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
+        const label = [e.fromPort === 'out' ? '' : portName(graphRef.current.nodes.find(n => n.id === e.from), e.fromPort, tw), showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
         return {
           id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in',
           label: label || undefined, markerEnd: { type: MarkerType.ArrowClosed },
@@ -237,7 +258,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         }
       })
     )
-  }, [graph.edges, overlay.counts, takenEdges, showCounts])
+  }, [graph.edges, overlay.counts, takenEdges, showCounts, tw])
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -287,7 +308,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   function addNode(type: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
     if (!canWrite) return
-    if (isTrigger({ type }) && triggerOf(graph)) return toast.error('A workflow has exactly one trigger')
+    if (isTrigger({ type }) && triggerOf(graph)) return toast.error(tw('editor.oneTrigger'))
     let pos = at
     const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
     if (!pos && after) pos = { x: after.position.x + NODE_WIDTH + COL_GAP, y: after.position.y }
@@ -299,7 +320,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     const node = makeNode(type, graph.nodes.map(n => n.id), pos)
     pendingSelect.current = new Set([node.id])
     if (via?.edgeId) {
-      if (isTrigger(node)) return toast.error('A trigger cannot go in the middle of a workflow')
+      if (isTrigger(node)) return toast.error(tw('editor.triggerMiddle'))
       return edit(g => insertOnEdge(g, via.edgeId!, node))
     }
     const port = after && !isTrigger(node) ? freePort(graph, after.id) : null
@@ -308,7 +329,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   function addNote() {
     if (!canWrite) return
-    if ((graph.notes?.length ?? 0) >= MAX_NOTES) return toast.error(`At most ${MAX_NOTES} notes`)
+    if ((graph.notes?.length ?? 0) >= MAX_NOTES) return toast.error(tw('editor.tooManyNotes', { count: MAX_NOTES }))
     const c = viewCentre()
     const n = newNote((graph.notes ?? []).map(x => x.id), { x: snap(c.x - DEFAULT_NOTE_SIZE.width / 2), y: snap(c.y - DEFAULT_NOTE_SIZE.height / 2) })
     pendingSelect.current = new Set([`${NOTE_PREFIX}${n.id}`])
@@ -378,8 +399,8 @@ function Editor({ workflowId }: { workflowId: string }) {
       off = { x: c.x - Math.min(...xs) - NODE_WIDTH / 2, y: c.y - Math.min(...ys) - 40 }
     }
     const r = pasteFragment(graphRef.current, frag, off)
-    if (!r.nodeIds.length && !r.noteIds.length) return toast.error('Nothing to paste: a workflow has exactly one trigger')
-    if ((r.graph.notes?.length ?? 0) > MAX_NOTES) return toast.error(`At most ${MAX_NOTES} notes`)
+    if (!r.nodeIds.length && !r.noteIds.length) return toast.error(tw('editor.nothingToPaste'))
+    if ((r.graph.notes?.length ?? 0) > MAX_NOTES) return toast.error(tw('editor.tooManyNotes', { count: MAX_NOTES }))
     pendingSelect.current = new Set([...r.nodeIds, ...r.noteIds.map(i => `${NOTE_PREFIX}${i}`)])
     edit(() => r.graph)
   }
@@ -508,7 +529,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         setConflict(data.conflict)
         return false
       }
-      if (failures.current++ === 0) toast.error(data.error || 'Could not save the draft')
+      if (failures.current++ === 0) toast.error(data.error || tw('editor.draftSaveFailed'))
       return false
     }
     failures.current = 0
@@ -530,6 +551,11 @@ function Editor({ workflowId }: { workflowId: string }) {
     const t = setTimeout(() => void saveNow(), AUTOSAVE_MS)
     return () => clearTimeout(t)
   }, [save, graph, canWrite, saveNow])
+  // A test runs the saved draft, so opening the test panel saves pending edits first.
+  useEffect(() => {
+    if (panel === 'test' && canWrite && save === 'dirty') void saveNow()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel])
   // Leaving with edits that have not reached the server asks first.
   useEffect(() => {
     if (save === 'saved' || !canWrite) return
@@ -543,7 +569,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   async function patchMeta(body: Record<string, unknown>) {
     const { ok, data } = await api<Partial<WorkflowDetail>>(`${WF_API}/${workflowId}`, { method: 'PATCH', json: body })
-    if (!ok) return toast.error(data.error || 'Could not save')
+    if (!ok) return toast.error(data.error || tw('editor.saveFailed'))
     if (data.workflow) draftRev.current = revOf(data.workflow)
     if (data.workflow) setDetail(d => (d ? { ...d, workflow: { ...d.workflow, ...data.workflow! } } : d))
   }
@@ -553,9 +579,9 @@ function Editor({ workflowId }: { workflowId: string }) {
     if (save !== 'saved' && !(await saveNow())) return setBusy(null)
     const { ok, data } = await api<{ unchanged?: boolean; version?: { version: number } }>(`${WF_API}/${workflowId}/publish`, { method: 'POST', json: note.trim() ? { note: note.trim() } : {} })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not publish')
+    if (!ok) return toast.error(data.error || tw('editor.publishFailed'))
     setNote('')
-    toast.success(data.unchanged ? `Nothing new: v${data.version?.version ?? ''} already matches the draft` : 'Published')
+    toast.success(data.unchanged ? tw('editor.nothingNew', { version: data.version?.version ?? '' }) : tw('editor.published'))
     await load()
   }
 
@@ -563,8 +589,8 @@ function Editor({ workflowId }: { workflowId: string }) {
     setBusy('status')
     const { ok, data } = await api(`${WF_API}/${workflowId}/status`, { method: 'POST', json: { status } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || `Could not ${status === 'active' ? 'activate' : 'pause'}`)
-    toast.success(status === 'active' ? 'Workflow active' : 'Workflow paused')
+    if (!ok) return toast.error(data.error || (status === 'active' ? tw('editor.activateFailed') : tw('editor.pauseFailed')))
+    toast.success(status === 'active' ? tw('editor.activated') : tw('editor.paused'))
     await load()
   }
 
@@ -572,7 +598,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     setBusy('webhook')
     const { ok, data } = await api<{ token: string; url: string }>(`${WF_API}/${workflowId}/webhook`, { method: 'POST' })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not rotate the secret')
+    if (!ok) return toast.error(data.error || tw('editor.webhook.rotateFailed'))
     setHook({ token: data.token, url: data.url })
   }
 
@@ -597,10 +623,20 @@ function Editor({ workflowId }: { workflowId: string }) {
     rev.current = 0
     await load()
     setSave('saved')
-    toast.success('Restored to the draft')
+    toast.success(tw('editor.restored'))
   }
 
-  const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success('Copied'), () => toast.error('Could not copy'))
+  // The test form's pinned data lives on the trigger's config.sample and goes out through the draft's own save.
+  const triggerNode = triggerOf(graph)
+  const testSample = Array.isArray(triggerNode?.config?.sample) ? (triggerNode!.config!.sample as Record<string, unknown>[]) : undefined
+  function saveSample(rows: Record<string, unknown>[]) {
+    const t = triggerOf(graphRef.current)
+    if (!t || !canWrite) return
+    patchNode(t.id, { config: { ...t.config, sample: rows } })
+    void saveNow()
+  }
+
+  const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success(tw('editor.webhook.copied')), () => toast.error(tw('editor.webhook.copyFailed')))
 
   const closeRun = () => {
     setSelectedRunId(null)
@@ -616,20 +652,22 @@ function Editor({ workflowId }: { workflowId: string }) {
   // The saved draft against the published version (both as the server stores them); an unsaved edit is a change too.
   const changed = published && (save !== 'saved' || stableJson(wf.draft_graph) !== stableJson(current!.graph))
   const state = workflowState(wf.status, published)
-  const hasWebhook = graph.nodes.some(n => n.type === 'trigger.webhook')
+  // i18n-keys: controller.workflows.editor.state.*
+  const stateLabel = tw(`editor.state.${STATE_KEYS[state.label]}`)
+  const hasWebhook = graph.nodes.some(n => isWebhookTrigger(n.type))
   const issues = [...validation.errors.map(i => ({ ...i, level: 'error' as const })), ...validation.warnings.map(i => ({ ...i, level: 'warning' as const }))]
-  const saveText = !canWrite ? 'Read only' : save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved changes' : save === 'error' ? 'Save failed' : 'Saved'
+  const saveText = !canWrite ? tw('editor.save.readOnly') : save === 'saving' ? tw('editor.save.saving') : save === 'dirty' ? tw('editor.save.unsaved') : save === 'error' ? tw('editor.save.failed') : tw('editor.save.saved')
   const dis = !canWrite
 
   const activeToggle = (
     <Toggle
-      label="Active"
+      label={tw('editor.active')}
       checked={wf.status === 'active'}
       disabled={dis || !!busy || (!published && wf.status !== 'active')}
       onChange={on => setStatus(on ? 'active' : 'paused')}
     />
   )
-  const publishedBadge = published && <Badge tone={changed ? 'amber' : 'green'}>{`Published v${current!.version}${changed ? ' · unpublished changes' : ''}`}</Badge>
+  const publishedBadge = published && <Badge tone={changed ? 'amber' : 'green'}>{changed ? tw('editor.publishedChanged', { version: current!.version }) : tw('editor.publishedVersion', { version: current!.version })}</Badge>
   const runs = (
     <>
       {runId && <RunView runId={runId} graphFor={graphFor} onClose={closeRun} />}
@@ -643,11 +681,11 @@ function Editor({ workflowId }: { workflowId: string }) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="w-full break-words text-lg font-bold text-foreground">{name}</h1>
-          <Badge tone={state.tone}>{state.label}</Badge>
+          <Badge tone={state.tone}>{stateLabel}</Badge>
           {publishedBadge}
           <div className="ml-auto">{activeToggle}</div>
         </div>
-        <DesktopOnlyNotice title="Edit this workflow on a computer" message="The builder needs a larger screen. Here you can pause or resume it and follow its runs." />
+        <DesktopOnlyNotice title={tw('editor.mobileTitle')} message={tw('editor.mobileMessage')} />
         {runs}
       </div>
     )
@@ -655,69 +693,83 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <input aria-label="Workflow name" className={`${inputCls} !w-64`} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
-        <AdminSelect ariaLabel="Audience" className="w-36" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[...NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label })), ...(audience === 'shopper' ? [{ value: 'shopper', label: 'Shoppers' }] : [])]} />
-        <Badge tone={state.tone}>{state.label}</Badge>
-        {publishedBadge}
-        <span className={`text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
-          {saveText}
-          {save === 'error' && canWrite && (
-            <button type="button" className="ml-1.5 underline" onClick={() => void saveNow()}>
-              Retry
+      {/* TextInput always carries w-full, so widths go on a wrapper; groups wrap whole, never mid-group. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="editor-header">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="w-64 shrink-0">
+            <TextInput aria-label={tw('editor.name')} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
+          </div>
+          <Badge tone={state.tone}>{stateLabel}</Badge>
+          {publishedBadge}
+          <span className={`whitespace-nowrap text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
+            {saveText}
+            {save === 'error' && canWrite && (
+              <button type="button" className="ml-1.5 underline" onClick={() => void saveNow()}>
+                {tw('editor.retry')}
+              </button>
+            )}
+          </span>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <div className="flex items-center gap-2">
+            {activeToggle}
+            <IconButton icon={Save} label={tw('editor.saveDraft')} disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-52 shrink-0">
+              <TextInput aria-label={tw('editor.versionNote')} disabled={dis} maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder={tw('editor.versionNotePlaceholder')} />
+            </div>
+            <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
+              <Upload size={14} aria-hidden /> {tw('editor.publish')}
             </button>
-          )}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {activeToggle}
-          <IconButton icon={Save} label="Save draft" disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
-          <input aria-label="Version note" className={`${inputCls} !w-40`} disabled={dis} maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder="Version note (optional)" />
-          <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
-            <Upload size={14} aria-hidden /> Publish
-          </button>
-          <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
-          <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
-          <span title={published ? undefined : 'Publish the workflow to test it'}><IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} /></span>
-          {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
+          </div>
+          <div className="flex items-center gap-1">
+            <IconButton icon={Settings} label={tw('workflowSettings.title')} onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
+            <IconButton icon={History} label={tw('versions.title')} onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
+            <IconButton icon={FlaskConical} label={tw('editor.testRun')} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
+            {hasWebhook && <IconButton icon={Webhook} label={tw('editor.webhook.title')} onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
+          </div>
         </div>
       </div>
 
       {conflict && canWrite && (
         <div role="alert" data-testid="draft-conflict" className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
           <span>
-            {conflict.saved_by ?? 'Someone'} saved this draft at {new Date(conflict.saved_at).toLocaleTimeString()}, after you opened it.
+            {tw('editor.conflict.savedElsewhere', { name: conflict.saved_by ?? tw('editor.conflict.someone'), time: fmt.date(conflict.saved_at, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}
           </span>
           <span className="ml-auto flex gap-2">
             <button type="button" className={btnGhost} onClick={() => void reloadTheirs()}>
-              Reload theirs
+              {tw('editor.conflict.reload')}
             </button>
             <button type="button" className={btnPrimary} onClick={keepMine}>
-              Keep mine
+              {tw('editor.conflict.keep')}
             </button>
           </span>
         </div>
       )}
 
-      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} changed={changed} publishedVersion={current?.version} onStarted={() => setRunsKey(k => k + 1)} />}
+      {panel === 'test' && (
+        <TestRunForm workflowId={workflowId} disabled={dis} inputs={workflowInputs(graph)} subject={subjectInput(graph)} sample={testSample} onSaveSample={saveSample} onStarted={() => setRunsKey(k => k + 1)} />
+      )}
       {panel === 'webhook' && hasWebhook && (
         <Card
-          title="Webhook"
-          hint="Your system POSTs { phone, name?, businessName?, data? } to the URL with the secret in the x-workflow-token header."
-          action={<IconButton icon={KeyRound} label={hook ? 'Rotate again' : 'Create or rotate secret'} disabled={dis || busy === 'webhook'} onClick={rotate} />}
+          title={tw('editor.webhook.title')}
+          hint={tw('editor.webhook.hint')}
+          action={<IconButton icon={KeyRound} label={hook ? tw('editor.webhook.rotateAgain') : tw('editor.webhook.rotate')} disabled={dis || busy === 'webhook'} onClick={rotate} />}
         >
           {hook ? (
             <div className="space-y-2 text-sm">
-              <p className="text-xs text-amber-700 dark:text-amber-400">Shown once. Copy both now; rotating again replaces the secret.</p>
-              {([['URL', hook.url], ['Secret', hook.token]] as const).map(([k, v]) => (
+              <p className="text-xs text-amber-700 dark:text-amber-400">{tw('editor.webhook.shownOnce')}</p>
+              {([[tw('editor.webhook.url'), tw('editor.webhook.copyUrl'), hook.url], [tw('editor.webhook.secret'), tw('editor.webhook.copySecret'), hook.token]] as const).map(([k, copyLabel, v]) => (
                 <div key={k} className="flex items-center gap-2">
                   <span className="w-14 text-xs text-foreground-muted">{k}</span>
                   <code className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs" title={v}>{v}</code>
-                  <IconButton icon={Copy} label={`Copy ${k.toLowerCase()}`} size="sm" onClick={() => copy(v)} />
+                  <IconButton icon={Copy} label={copyLabel} onClick={() => copy(v)} />
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-foreground-muted">The secret is stored hashed, so it can only be shown once. Create or rotate it to get the URL and a new secret.</p>
+            <p className="text-sm text-foreground-muted">{tw('editor.webhook.hidden')}</p>
           )}
         </Card>
       )}
@@ -762,28 +814,29 @@ function Editor({ workflowId }: { workflowId: string }) {
             fitViewOptions={{ maxZoom: 1 }}
             minZoom={0.2}
             proOptions={{ hideAttribution: true }}
+            ariaLabelConfig={flowLabels}
           >
             <Background gap={GRID} />
             <Controls showInteractive={false} />
             <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : '#94a3b8')} />
           </ReactFlow>
-          <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label="Canvas tools">
-            <IconButton icon={Plus} label="Add a node (/)" size="sm" disabled={dis} onClick={() => setSearch({})} />
-            <IconButton icon={StickyNoteIcon} label="Add a sticky note" size="sm" disabled={dis} onClick={addNote} />
-            <IconButton icon={Undo2} label="Undo" size="sm" disabled={dis || !history.canUndo} onClick={undo} />
-            <IconButton icon={Redo2} label="Redo" size="sm" disabled={dis || !history.canRedo} onClick={redo} />
-            <IconButton icon={LayoutGrid} label="Tidy up" size="sm" disabled={dis || !graph.nodes.length} onClick={tidy} />
-            <IconButton icon={Maximize} label="Fit to view" size="sm" onClick={fit} />
-            <IconButton icon={Activity} label="Executions" size="sm" onClick={() => setExecOpen(o => !o)} />
+          <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
+            <IconButton icon={Plus} label={tw('editor.addNode')} disabled={dis} onClick={() => setSearch({})} />
+            <IconButton icon={StickyNoteIcon} label={tw('editor.addNote')} disabled={dis} onClick={addNote} />
+            <IconButton icon={Undo2} label={tw('editor.undo')} disabled={dis || !history.canUndo} onClick={undo} />
+            <IconButton icon={Redo2} label={tw('editor.redo')} disabled={dis || !history.canRedo} onClick={redo} />
+            <IconButton icon={LayoutGrid} label={tw('editor.tidy')} disabled={dis || !graph.nodes.length} onClick={tidy} />
+            <IconButton icon={Maximize} label={tw('editor.fit')} onClick={fit} />
+            <IconButton icon={Activity} label={tw('canvas.executions.title')} onClick={() => setExecOpen(o => !o)} />
             {selectedEdgeId && !dis && (
-              <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
-                Insert node here
+              <button type="button" className={btnGhost} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
+                {tw('editor.insertHere')}
               </button>
             )}
           </div>
           {search && (
             <NodeSearch
-              where={search.edgeId ? 'Insert on this connection' : 'Add a node'}
+              where={search.edgeId ? tw('editor.insertOnConnection') : tw('canvas.search.addNode')}
               skip={search.edgeId ? type => isTrigger({ type }) : triggerOf(graph) ? type => isTrigger({ type }) : undefined}
               onClose={() => setSearch(null)}
               onPick={type => {
@@ -798,25 +851,25 @@ function Editor({ workflowId }: { workflowId: string }) {
             <RunOverlay detail={overlay.detail} error={overlay.error} showCounts={showCounts} countsReady={!!overlay.counts} onToggleCounts={setShowCounts} onDebug={pinFromRun} onClose={() => setSelectedRunId(null)} canWrite={canWrite} />
           )}
         </div>
-        <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label="Inspector">
+        <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label={tw('editor.inspector')}>
           {side === 'settings' ? (
             <WorkflowSettingsPanel workflowId={workflowId} settings={wf.settings} workflows={options.workflows ?? []} disabled={dis} onSaved={w => setDetail(d => (d ? { ...d, workflow: { ...d.workflow, ...w } } : d))} onClose={() => setSide(null)} />
           ) : side === 'versions' ? (
             <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : (
-            <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, press / to search for one, drag from a port to connect, Delete removes the selection.</p>
+            <p className="text-sm text-foreground-muted">{tw('editor.emptyInspector')}</p>
           )}
         </aside>
       </div>
 
       {issues.length > 0 && (
-        <Card title={`Issues (${validation.errors.length} errors, ${validation.warnings.length} warnings)`} hint="Click an issue to jump to its node.">
+        <Card title={tw('editor.issues', { errors: validation.errors.length, warnings: validation.warnings.length })} hint={tw('editor.issuesHint')}>
           <ul className="space-y-1.5" data-testid="issues">
             {issues.map((i, n) => {
               const node = graph.nodes.find(x => x.id === i.nodeId)
-              const label = node ? (node.label?.trim() || nodeSpec(node.type)?.label || node.id) : null
+              const label = node ? (node.label?.trim() || nodeSpec(node.type) ? words.name(node.type, node.label) : node.id) : null
               return (
                 <li key={n} className="flex items-start gap-2 text-sm">
                   <TriangleAlert size={14} className={`mt-0.5 shrink-0 ${i.level === 'error' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`} aria-hidden />

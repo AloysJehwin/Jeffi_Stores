@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatMoney, formatNumber } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
@@ -33,7 +35,7 @@ export function trackRecentlyViewed(product: RecentProduct) {
 export default function RecentlyViewed({
   excludeId,
   basePath = '/products',
-  title = 'Recently Viewed',
+  title,
   limit = 6,
   minItems = 6,
   className = 'mt-10',
@@ -46,6 +48,7 @@ export default function RecentlyViewed({
   className?: string
 }) {
   const { user } = useAuth()
+  const t = useTranslations('storefront')
   const [products, setProducts] = useState<RecentProduct[]>([])
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -85,7 +88,7 @@ export default function RecentlyViewed({
   return (
     <>
       <div className={className}>
-        <h2 className="text-2xl font-bold text-foreground mb-6">{title}</h2>
+        <h2 className="text-2xl font-bold text-foreground mb-6">{title ?? t('discovery.recentlyViewed')}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {products.map(product => {
             const discountPct = product.categoryId ? (user?.businessDiscountMap?.[product.categoryId] ?? 0) : 0
@@ -138,12 +141,12 @@ export default function RecentlyViewed({
                     )}
                     {discountPct > 0 && (
                       <div className="absolute top-5 right-[-28px] w-28 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[9px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10">
-                        Business offer
+                        {t('card.businessOffer')}
                       </div>
                     )}
                     {discount > 0 && discountPct <= 0 && (
                       <div className="absolute top-1.5 left-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
-                        {discount}% off
+                        {t('product.price.off', { percent: discount })}
                       </div>
                     )}
                   </div>
@@ -158,15 +161,15 @@ export default function RecentlyViewed({
                     </p>
                     <div className="flex items-baseline gap-1 mt-0.5">
                       <span className="text-xs font-bold text-primary-600 dark:text-primary-400">
-                        ₹{shownPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatMoney(shownPrice)}
                       </span>
                       {businessPrice ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
-                          ₹{product.price.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
+                          ₹{formatNumber(product.price, { minimumFractionDigits: 0 })}
                         </span>
                       ) : product.mrp && product.mrp > product.price ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
-                          ₹{product.mrp.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
+                          ₹{formatNumber(product.mrp, { minimumFractionDigits: 0 })}
                         </span>
                       ) : null}
                     </div>
@@ -228,7 +231,7 @@ export default function RecentlyViewed({
 
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                ₹{quickView.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {formatMoney(quickView.price)}
               </span>
               {quickView.mrp &&
                 quickView.mrp > quickView.price &&
@@ -237,11 +240,11 @@ export default function RecentlyViewed({
                   return (
                     <>
                       <span className="text-sm text-foreground-muted line-through">
-                        ₹{quickView.mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatMoney(quickView.mrp)}
                       </span>
                       {d > 0 && (
                         <span className="text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
-                          {d}% off
+                          {t('product.price.off', { percent: d })}
                         </span>
                       )}
                     </>
@@ -249,14 +252,14 @@ export default function RecentlyViewed({
                 })()}
             </div>
 
-            <p className="text-xs text-foreground-muted mb-5">Incl. all taxes</p>
+            <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>
 
             <Link
               href={`${basePath}/${quickView.slug}`}
               onClick={() => setQuickView(null)}
               className="block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
             >
-              View Full Details
+              {t('discovery.viewFullDetails')}
             </Link>
           </div>
         </div>

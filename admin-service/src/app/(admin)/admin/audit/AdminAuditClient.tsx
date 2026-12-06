@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import {
   ShieldCheck,
   Boxes,
@@ -130,13 +132,16 @@ const ENTITY_META: Record<string, { Icon: any; color: string }> = {
   customer_tag_definitions: { Icon: Tag, color: 'bg-cyan-500' },
 }
 
-function relTime(iso: string) {
+/** `t` is admin.core. */
+type Translator = ReturnType<typeof useTranslations>
+
+function relTime(iso: string, t: Translator, locale: string) {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
-  if (sec < 60) return 'just now'
-  if (sec < 3600) return `${Math.round(sec / 60)}m ago`
-  if (sec < 86400) return `${Math.round(sec / 3600)}h ago`
-  if (sec < 86400 * 30) return `${Math.round(sec / 86400)}d ago`
-  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (sec < 60) return t('audit.time.justNow')
+  if (sec < 3600) return t('audit.time.minutes', { count: Math.round(sec / 60) })
+  if (sec < 86400) return t('audit.time.hours', { count: Math.round(sec / 3600) })
+  if (sec < 86400 * 30) return t('audit.time.days', { count: Math.round(sec / 86400) })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 /** What page 1 of a log reports: the default date window it used, and whether the count stopped at the cap. */
@@ -144,24 +149,23 @@ type LogMeta = { window: { from: string; days: number } | null; capped: boolean 
 
 const metaOf = (json: any): LogMeta => ({ window: json?.window ?? null, capped: !!json?.capped })
 
-function LogWindowNote({ meta, noun }: { meta: LogMeta; noun: string }) {
+function LogWindowNote({ meta, kind }: { meta: LogMeta; kind: 'emails' | 'messages' | 'events' }) {
+  const t = useTranslations('admin.core')
   if (!meta?.window && !meta?.capped) return null
   return (
     <p className="text-xs text-foreground-muted mb-3">
-      {meta.window ? `Showing the last ${meta.window.days} days. Pick dates to see older ${noun}.` : ''}
-      {meta.capped
-        ? ` Over ${LOG_COUNT_CAP.toLocaleString('en-IN')} ${noun} match; narrow the filters to count them all.`
-        : ''}
+      {meta.window ? t('audit.window.showing', { days: meta.window.days, kind }) : ''}
+      {meta.capped ? ` ${t('audit.window.capped', { limit: LOG_COUNT_CAP.toLocaleString('en-IN'), kind })}` : ''}
     </p>
   )
 }
 
 /** Empty-list text: filters set, or the default window, or nothing logged at all. */
-const emptyText = (filters: string, meta: LogMeta, noun: string, none: string) =>
+const emptyText = (t: Translator, filters: string, meta: LogMeta, kind: 'email' | 'sms' | 'whatsapp' | 'events', none: string) =>
   filters
-    ? `No ${noun} match these filters.`
+    ? t('audit.empty.noMatch', { kind })
     : meta?.window
-      ? `No ${noun} in the last ${meta.window.days} days.`
+      ? t('audit.empty.noneInWindow', { kind, days: meta.window.days })
       : none
 
 /** Page 1's meta goes to `setMeta`; the list rows and total are returned. */
@@ -195,6 +199,8 @@ interface CronJob {
 type PageTab = 'audit' | 'mail_log' | 'sms_log' | 'whatsapp_log' | 'cron'
 
 export default function AdminAuditClient() {
+  const t = useTranslations('admin.core')
+  const locale = useLocale()
   const toast = useActionToast()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -212,11 +218,11 @@ export default function AdminAuditClient() {
   const [waMeta, setWaMeta] = useState<LogMeta>(null)
 
   const initialTab = (): PageTab => {
-    const t = searchParams?.get('tab')
-    if (t === 'cron') return t
-    if (t === 'mail_log') return t
-    if (t === 'sms_log') return t
-    if (t === 'whatsapp_log') return t
+    const tab = searchParams?.get('tab')
+    if (tab === 'cron') return tab
+    if (tab === 'mail_log') return tab
+    if (tab === 'sms_log') return tab
+    if (tab === 'whatsapp_log') return tab
     return 'audit'
   }
   const [pageTab, setPageTabState] = useState<PageTab>(initialTab)
@@ -400,7 +406,7 @@ export default function AdminAuditClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId, enabled }),
       })
-      toast.result({ ok: res.ok }, { success: enabled ? 'Job enabled' : 'Job disabled', error: 'Could not update the job' })
+      toast.result({ ok: res.ok }, { success: enabled ? t('audit.cron.jobEnabled') : t('audit.cron.jobDisabled'), error: t('audit.cron.updateFailed') })
       setCronJobs(prev => prev.map(j => (j.id === jobId ? { ...j, enabled } : j)))
     } finally {
       setCronTogglingId(null)
@@ -416,7 +422,7 @@ export default function AdminAuditClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId }),
       })
-      toast.result({ ok: res.ok }, { success: 'Job triggered', error: 'Could not trigger the job' })
+      toast.result({ ok: res.ok }, { success: t('audit.cron.triggered'), error: t('audit.cron.triggerFailed') })
       await loadCronJobs()
     } finally {
       setCronTriggeringId(null)
@@ -431,7 +437,7 @@ export default function AdminAuditClient() {
   function actorLabel(e: AuditEvent) {
     const f = e.admin_first_name || ''
     const l = e.admin_last_name || ''
-    return `${f} ${l}`.trim() || e.admin_username || (e.admin_id ? 'Admin' : 'System')
+    return `${f} ${l}`.trim() || e.admin_username || (e.admin_id ? t('audit.actor.admin') : t('audit.actor.system'))
   }
 
   function ActorChip({ e }: { e: AuditEvent }) {
@@ -645,23 +651,23 @@ export default function AdminAuditClient() {
       <div className="mb-5">
         <Tabs
           tabs={[
-            { id: 'audit' as const, label: 'Audit Events', icon: <ScrollText className="w-3.5 h-3.5" /> },
-            { id: 'mail_log' as const, label: 'Mail Log', icon: <Mail className="w-3.5 h-3.5" /> },
-            { id: 'sms_log' as const, label: 'SMS Log', icon: <MessageSquare className="w-3.5 h-3.5" /> },
-            { id: 'whatsapp_log' as const, label: 'WhatsApp Log', icon: <MessageCircle className="w-3.5 h-3.5" /> },
-            { id: 'cron' as const, label: 'Cron Jobs', icon: <Clock className="w-3.5 h-3.5" /> },
+            { id: 'audit' as const, label: t('audit.tabs.events'), icon: <ScrollText className="w-3.5 h-3.5" /> },
+            { id: 'mail_log' as const, label: t('audit.tabs.mail'), icon: <Mail className="w-3.5 h-3.5" /> },
+            { id: 'sms_log' as const, label: t('audit.tabs.sms'), icon: <MessageSquare className="w-3.5 h-3.5" /> },
+            { id: 'whatsapp_log' as const, label: t('audit.tabs.whatsapp'), icon: <MessageCircle className="w-3.5 h-3.5" /> },
+            { id: 'cron' as const, label: t('audit.tabs.cron'), icon: <Clock className="w-3.5 h-3.5" /> },
           ]}
           value={pageTab}
           onChange={setPageTab}
           actions={
             pageTab === 'mail_log' ? (
-              <IconButton icon={RefreshCw} label="Refresh" busy={mailLoading} onClick={loadMailLog} />
+              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={mailLoading} onClick={loadMailLog} />
             ) : pageTab === 'sms_log' ? (
-              <IconButton icon={RefreshCw} label="Refresh" busy={smsLoading} onClick={loadSmsLog} />
+              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={smsLoading} onClick={loadSmsLog} />
             ) : pageTab === 'whatsapp_log' ? (
-              <IconButton icon={RefreshCw} label="Refresh" busy={waLoading} onClick={loadWaLog} />
+              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={waLoading} onClick={loadWaLog} />
             ) : pageTab === 'cron' ? (
-              <IconButton icon={RefreshCw} label="Refresh" busy={cronLoading} onClick={loadCronJobs} />
+              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={cronLoading} onClick={loadCronJobs} />
             ) : null
           }
         />
@@ -671,8 +677,7 @@ export default function AdminAuditClient() {
         <div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">
-              Every outbound email — transactional, automation, business, and broadcasts. Click a row to see the full
-              HTML body.
+              {t('audit.mail.intro')}
             </p>
           </div>
 
@@ -682,16 +687,16 @@ export default function AdminAuditClient() {
               fields={EMAIL_LOG_FIELDS}
               aliases={EMAIL_LOG_ALIASES}
               search={EMAIL_LOG_SEARCH}
-              noun="Emails"
+              noun={t('audit.nouns.emailsTitle')}
               exportable={canExport}
             />
           </div>
-          <LogWindowNote meta={mailMeta} noun="emails" />
+          <LogWindowNote meta={mailMeta} kind="emails" />
 
           {mailLoading && mailRows.length === 0 ? (
             <LogRowsSkeleton />
           ) : mailRows.length === 0 ? (
-            <EmptyState title={emptyText(mailFilters, mailMeta, 'emails', 'No emails found.')} />
+            <EmptyState title={emptyText(t, mailFilters, mailMeta, 'email', t('audit.empty.email'))} />
           ) : (
             <div className="space-y-2">
               {mailRows.map(row => {
@@ -715,7 +720,7 @@ export default function AdminAuditClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span title={row.subject || undefined} className="text-sm font-semibold text-foreground truncate">
-                            {row.subject || '(no subject)'}
+                            {row.subject || t('audit.mail.noSubject')}
                           </span>
                           {row.kind && (
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
@@ -724,15 +729,15 @@ export default function AdminAuditClient() {
                           )}
                         </div>
                         <p
-                          title={`To: ${row.email}${row.from_email ? ` From: ${row.from_email}` : ''}`}
+                          title={row.from_email ? t('audit.fields.toFromLine', { to: row.email, from: row.from_email }) : t('audit.fields.toLine', { value: row.email })}
                           className="text-xs text-foreground-muted mt-0.5 truncate"
                         >
-                          To: {row.email}
-                          {row.from_email ? <span className="ml-2">From: {row.from_email}</span> : null}
+                          {t('audit.fields.toLine', { value: row.email })}
+                          {row.from_email ? <span className="ml-2">{t('audit.fields.fromLine', { value: row.from_email })}</span> : null}
                         </p>
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
-                            {new Date(row.sent_at).toLocaleString('en-IN', {
+                            {formatDate(row.sent_at, locale, {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -769,33 +774,33 @@ export default function AdminAuditClient() {
                         <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-0 md:gap-4 text-xs">
                           <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">From</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
                               <dd className="text-foreground break-all">{row.from_email || '—'}</dd>
                             </div>
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">To</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
                               <dd className="text-foreground break-all">{row.email}</dd>
                             </div>
                             {row.cc && (
                               <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">Cc</dt>
+                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.cc')}</dt>
                                 <dd className="text-foreground break-all">{row.cc}</dd>
                               </div>
                             )}
                             {row.bcc && (
                               <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">Bcc</dt>
+                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.bcc')}</dt>
                                 <dd className="text-foreground break-all">{row.bcc}</dd>
                               </div>
                             )}
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">Subject</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.subject')}</dt>
                               <dd className="text-foreground">{row.subject}</dd>
                             </div>
                             {row.message_id && (
                               <div>
                                 <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">
-                                  Message-ID
+                                  {t('audit.fields.messageId')}
                                 </dt>
                                 <dd className="text-foreground font-mono text-[10px] break-all">{row.message_id}</dd>
                               </div>
@@ -804,7 +809,7 @@ export default function AdminAuditClient() {
                           <div className="p-3 sm:p-4">
                             {row.kind === 'otp' ? (
                               <p className="text-xs text-foreground-muted italic">
-                                Body redacted — OTP emails are not stored for security.
+                                {t('audit.mail.redacted')}
                               </p>
                             ) : body?.loading ? (
                               <Sk className="h-40 w-full rounded-lg" />
@@ -820,7 +825,7 @@ export default function AdminAuditClient() {
                                 {body.text}
                               </pre>
                             ) : (
-                              <p className="text-xs text-foreground-muted italic">No body recorded for this email.</p>
+                              <p className="text-xs text-foreground-muted italic">{t('audit.mail.noBody')}</p>
                             )}
                           </div>
                         </div>
@@ -832,14 +837,14 @@ export default function AdminAuditClient() {
             </div>
           )}
 
-          {!mailList.loading && <InfiniteFooter shown={mailRows.length} control={mailList} noun="emails" className="mt-4" />}
+          {!mailList.loading && <InfiniteFooter shown={mailRows.length} control={mailList} noun={t('audit.nouns.emails')} className="mt-4" />}
         </div>
       )}
 
       {pageTab === 'sms_log' && (
         <div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-            <p className="text-sm text-foreground-muted">Every outbound SMS notification (OTP is not logged).</p>
+            <p className="text-sm text-foreground-muted">{t('audit.message.smsIntro')}</p>
           </div>
 
           <div className="mb-4">
@@ -848,16 +853,16 @@ export default function AdminAuditClient() {
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
-              noun="Messages"
+              noun={t('audit.nouns.messagesTitle')}
               exportable={canExport}
             />
           </div>
-          <LogWindowNote meta={smsMeta} noun="messages" />
+          <LogWindowNote meta={smsMeta} kind="messages" />
 
           {smsLoading && smsRows.length === 0 ? (
             <LogRowsSkeleton />
           ) : smsRows.length === 0 ? (
-            <EmptyState title={emptyText(messageFilters, smsMeta, 'SMS messages', 'No SMS messages found.')} />
+            <EmptyState title={emptyText(t, messageFilters, smsMeta, 'sms', t('audit.empty.sms'))} />
           ) : (
             <div className="space-y-2">
               {smsRows.map(row => {
@@ -886,7 +891,7 @@ export default function AdminAuditClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-semibold text-foreground truncate">
-                            {row.to_number || '(no number)'}
+                            {row.to_number || t('audit.message.noNumber')}
                           </span>
                           {row.kind && (
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
@@ -897,7 +902,7 @@ export default function AdminAuditClient() {
                         {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
-                            {new Date(row.sent_at).toLocaleString('en-IN', {
+                            {formatDate(row.sent_at, locale, {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -906,7 +911,7 @@ export default function AdminAuditClient() {
                             })}
                           </span>
                           {row.from_number && (
-                            <span className="text-[11px] text-foreground-muted">From: {row.from_number}</span>
+                            <span className="text-[11px] text-foreground-muted">{t('audit.fields.fromLine', { value: row.from_number })}</span>
                           )}
                         </div>
                       </div>
@@ -929,23 +934,23 @@ export default function AdminAuditClient() {
                         <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-0 md:gap-4 text-xs">
                           <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">To</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
                               <dd className="text-foreground break-all">{row.to_number}</dd>
                             </div>
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">From</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
                               <dd className="text-foreground break-all">{row.from_number || '—'}</dd>
                             </div>
                             {row.kind && (
                               <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">Kind</dt>
+                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.kind')}</dt>
                                 <dd className="text-foreground">{row.kind}</dd>
                               </div>
                             )}
                             {row.provider_sid && (
                               <div>
                                 <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">
-                                  Provider SID
+                                  {t('audit.fields.providerSid')}
                                 </dt>
                                 <dd className="text-foreground font-mono text-[10px] break-all">{row.provider_sid}</dd>
                               </div>
@@ -957,7 +962,7 @@ export default function AdminAuditClient() {
                                 {row.body}
                               </pre>
                             ) : (
-                              <p className="text-xs text-foreground-muted italic">No body recorded for this message.</p>
+                              <p className="text-xs text-foreground-muted italic">{t('audit.message.noBody')}</p>
                             )}
                           </div>
                         </div>
@@ -969,14 +974,14 @@ export default function AdminAuditClient() {
             </div>
           )}
 
-          {!smsList.loading && <InfiniteFooter shown={smsRows.length} control={smsList} noun="messages" className="mt-4" />}
+          {!smsList.loading && <InfiniteFooter shown={smsRows.length} control={smsList} noun={t('audit.nouns.messages')} className="mt-4" />}
         </div>
       )}
 
       {pageTab === 'whatsapp_log' && (
         <div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-            <p className="text-sm text-foreground-muted">Every outbound WhatsApp notification (OTP is not logged).</p>
+            <p className="text-sm text-foreground-muted">{t('audit.message.whatsappIntro')}</p>
           </div>
 
           <div className="mb-4">
@@ -985,16 +990,16 @@ export default function AdminAuditClient() {
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
-              noun="Messages"
+              noun={t('audit.nouns.messagesTitle')}
               exportable={canExport}
             />
           </div>
-          <LogWindowNote meta={waMeta} noun="messages" />
+          <LogWindowNote meta={waMeta} kind="messages" />
 
           {waLoading && waRows.length === 0 ? (
             <LogRowsSkeleton />
           ) : waRows.length === 0 ? (
-            <EmptyState title={emptyText(messageFilters, waMeta, 'WhatsApp messages', 'No WhatsApp messages found.')} />
+            <EmptyState title={emptyText(t, messageFilters, waMeta, 'whatsapp', t('audit.empty.whatsapp'))} />
           ) : (
             <div className="space-y-2">
               {waRows.map(row => {
@@ -1023,7 +1028,7 @@ export default function AdminAuditClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-semibold text-foreground truncate">
-                            {row.to_number || '(no number)'}
+                            {row.to_number || t('audit.message.noNumber')}
                           </span>
                           {row.kind && (
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
@@ -1034,7 +1039,7 @@ export default function AdminAuditClient() {
                         {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
-                            {new Date(row.sent_at).toLocaleString('en-IN', {
+                            {formatDate(row.sent_at, locale, {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -1043,7 +1048,7 @@ export default function AdminAuditClient() {
                             })}
                           </span>
                           {row.from_number && (
-                            <span className="text-[11px] text-foreground-muted">From: {row.from_number}</span>
+                            <span className="text-[11px] text-foreground-muted">{t('audit.fields.fromLine', { value: row.from_number })}</span>
                           )}
                         </div>
                       </div>
@@ -1066,23 +1071,23 @@ export default function AdminAuditClient() {
                         <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-0 md:gap-4 text-xs">
                           <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">To</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
                               <dd className="text-foreground break-all">{row.to_number}</dd>
                             </div>
                             <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">From</dt>
+                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
                               <dd className="text-foreground break-all">{row.from_number || '—'}</dd>
                             </div>
                             {row.kind && (
                               <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">Kind</dt>
+                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.kind')}</dt>
                                 <dd className="text-foreground">{row.kind}</dd>
                               </div>
                             )}
                             {row.provider_sid && (
                               <div>
                                 <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">
-                                  Provider SID
+                                  {t('audit.fields.providerSid')}
                                 </dt>
                                 <dd className="text-foreground font-mono text-[10px] break-all">{row.provider_sid}</dd>
                               </div>
@@ -1094,7 +1099,7 @@ export default function AdminAuditClient() {
                                 {row.body}
                               </pre>
                             ) : (
-                              <p className="text-xs text-foreground-muted italic">No body recorded for this message.</p>
+                              <p className="text-xs text-foreground-muted italic">{t('audit.message.noBody')}</p>
                             )}
                           </div>
                         </div>
@@ -1106,7 +1111,7 @@ export default function AdminAuditClient() {
             </div>
           )}
 
-          {!waList.loading && <InfiniteFooter shown={waRows.length} control={waList} noun="messages" className="mt-4" />}
+          {!waList.loading && <InfiniteFooter shown={waRows.length} control={waList} noun={t('audit.nouns.messages')} className="mt-4" />}
         </div>
       )}
 
@@ -1114,8 +1119,7 @@ export default function AdminAuditClient() {
         <div>
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm text-foreground-muted">
-              Background jobs running in the server process. Toggle to enable/disable; last run status reflects current
-              deployment.
+              {t('audit.cron.intro')}
             </p>
           </div>
           {cronLoading && cronJobs.length === 0 ? (
@@ -1140,29 +1144,29 @@ export default function AdminAuditClient() {
                           </span>
                           {!job.inPlan && (
                             <span className="flex items-center gap-0.5 text-[10px] text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              <Lock className="w-3 h-3" /> not in your plan
+                              <Lock className="w-3 h-3" /> {t('audit.cron.notInPlan')}
                             </span>
                           )}
                           {job.inPlan && job.lastStatus === 'ok' && (
                             <span className="flex items-center gap-0.5 text-[10px] text-green-700 dark:text-green-400">
-                              <CheckCircle2 className="w-3 h-3" /> last run ok
+                              <CheckCircle2 className="w-3 h-3" /> {t('audit.cron.lastOk')}
                             </span>
                           )}
                           {job.inPlan && job.lastStatus === 'error' && (
                             <span className="flex items-center gap-0.5 text-[10px] text-red-500">
-                              <XCircle className="w-3 h-3" /> last run failed
+                              <XCircle className="w-3 h-3" /> {t('audit.cron.lastFailed')}
                             </span>
                           )}
                         </div>
                         <p className="text-[11px] text-foreground-muted mt-0.5 font-mono break-all">{job.path}</p>
                         {job.inPlan && job.lastRun && (
                           <p className="text-[11px] text-foreground-muted mt-0.5">
-                            Last run: {new Date(job.lastRun).toLocaleString('en-IN')}
+                            {t('audit.cron.lastRun', { date: new Date(job.lastRun).toLocaleString('en-IN') })}
                             {job.lastError ? ` — ${job.lastError}` : ''}
                           </p>
                         )}
                         {job.inPlan && !job.lastRun && (
-                          <p className="text-[11px] text-foreground-muted mt-0.5 italic">No runs recorded yet</p>
+                          <p className="text-[11px] text-foreground-muted mt-0.5 italic">{t('audit.cron.noRuns')}</p>
                         )}
                       </div>
                       {job.inPlan && (
@@ -1178,7 +1182,7 @@ export default function AdminAuditClient() {
                           ) : (
                             <Play className="w-3 h-3" />
                           )}
-                          Trigger now
+                          {t('audit.cron.trigger')}
                         </button>
                         {job.log.length > 0 && (
                           <button
@@ -1186,7 +1190,7 @@ export default function AdminAuditClient() {
                             onClick={() => setExpandedCronId(isExpanded ? null : job.id)}
                             className="px-3 h-control-sm rounded text-xs font-semibold bg-surface-secondary text-foreground-muted hover:bg-surface-elevated transition-colors"
                           >
-                            {isExpanded ? 'Hide' : `Logs (${job.log.length})`}
+                            {isExpanded ? t('audit.cron.hide') : t('audit.cron.logs', { count: job.log.length })}
                           </button>
                         )}
                         <button
@@ -1199,7 +1203,7 @@ export default function AdminAuditClient() {
                               : 'bg-surface-secondary text-foreground-muted hover:bg-green-500/10 hover:text-green-600'
                           }`}
                         >
-                          {cronTogglingId === job.id ? '...' : job.enabled ? 'Enabled' : 'Disabled'}
+                          {cronTogglingId === job.id ? '...' : job.enabled ? t('audit.cron.enabled') : t('audit.cron.disabled')}
                         </button>
                       </div>
                       )}
@@ -1248,16 +1252,16 @@ export default function AdminAuditClient() {
               entity="audit"
               fields={AUDIT_FIELDS}
               search={AUDIT_SEARCH}
-              noun="Events"
+              noun={t('audit.nouns.eventsTitle')}
               exportable={canExport}
             />
           </div>
-          <LogWindowNote meta={auditMeta} noun="events" />
+          <LogWindowNote meta={auditMeta} kind="events" />
 
           {loading ? (
             <LogRowsSkeleton />
           ) : events.length === 0 ? (
-            <EmptyState title={emptyText(auditFilters, auditMeta, 'audit events', 'No audit events yet.')} />
+            <EmptyState title={emptyText(t, auditFilters, auditMeta, 'events', t('audit.empty.events'))} />
           ) : (
             <div className="space-y-2">
               {rows.map(r => {
@@ -1265,14 +1269,15 @@ export default function AdminAuditClient() {
                   const repr = r.representative
                   const meta = ENTITY_META.product_images
                   const Icon = meta.Icon
+                  const name = r.productName || t('audit.image.product')
                   const summary =
                     r.operation === 'replace'
-                      ? `Replaced image for "${r.productName || 'product'}"`
+                      ? t('audit.image.replaced', { name })
                       : r.operation === 'create'
-                        ? `Uploaded image for "${r.productName || 'product'}"`
+                        ? t('audit.image.uploaded', { name })
                         : r.operation === 'delete'
-                          ? `Deleted image from "${r.productName || 'product'}"`
-                          : `Reordered images for "${r.productName || 'product'}"`
+                          ? t('audit.image.deleted', { name })
+                          : t('audit.image.reordered', { name })
                   const sideEffects = r.children.filter(c => c.id !== repr.id).length
                   const isExpanded = expandedGroupId === r.id
 
@@ -1287,7 +1292,7 @@ export default function AdminAuditClient() {
                       return (
                         <div
                           className={`shrink-0 w-14 h-14 rounded border ${ringColor} bg-surface-secondary flex items-center justify-center`}
-                          title="No image"
+                          title={t('audit.image.none')}
                         >
                           <ImageIcon className="w-5 h-5 text-foreground-muted opacity-50" />
                         </div>
@@ -1299,7 +1304,7 @@ export default function AdminAuditClient() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`shrink-0 block w-14 h-14 rounded overflow-hidden border ${ringColor} bg-surface-secondary`}
-                        title={img.name || 'View full image'}
+                        title={img.name || t('audit.image.viewFull')}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={img.thumb} alt={img.name || ''} className="w-full h-full object-cover" />
@@ -1321,7 +1326,7 @@ export default function AdminAuditClient() {
                               <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                                 product_images.{r.operation}
                               </span>
-                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at)}</span>
+                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, locale)}</span>
                               {sideEffects > 0 && (
                                 <button
                                   type="button"
@@ -1329,13 +1334,13 @@ export default function AdminAuditClient() {
                                   className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center gap-1"
                                 >
                                   {isExpanded ? '−' : '+'}
-                                  {sideEffects} cascading update{sideEffects !== 1 ? 's' : ''}
+                                  {t('audit.diff.cascading', { count: sideEffects })}
                                 </button>
                               )}
                             </div>
                             <p className="text-sm text-foreground mt-1 break-words">{summary}</p>
                             <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span className="text-foreground-muted">Changed by</span>
+                              <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
                               <ActorChip e={repr} />
                               {repr.ip_address ? (
                                 <span className="text-foreground-muted">· {repr.ip_address}</span>
@@ -1368,7 +1373,7 @@ export default function AdminAuditClient() {
                             {r.operation === 'reorder' && (
                               <>
                                 {renderThumb(r.newImage, 'new')}
-                                <span className="text-[11px] text-foreground-muted">image order changed</span>
+                                <span className="text-[11px] text-foreground-muted">{t('audit.image.orderChanged')}</span>
                               </>
                             )}
                           </div>
@@ -1380,7 +1385,7 @@ export default function AdminAuditClient() {
                             const childRender = (raw: unknown, label: string | undefined) => {
                               if (label) return <>&quot;{label}&quot;</>
                               if (raw === null || raw === undefined)
-                                return <span className="text-foreground-muted italic">none</span>
+                                return <span className="text-foreground-muted italic">{t('audit.diff.none')}</span>
                               if (typeof raw === 'boolean') return raw ? 'true' : 'false'
                               if (typeof raw === 'string' && raw.length > 40)
                                 return JSON.stringify(raw.slice(0, 40) + '…')
@@ -1392,7 +1397,7 @@ export default function AdminAuditClient() {
                                   <span className="font-mono uppercase text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded break-all">
                                     {child.entity_type}.{child.action}
                                   </span>
-                                  <span className="text-foreground-muted">{relTime(child.created_at)}</span>
+                                  <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
                                 </div>
                                 <div className="mt-0.5 font-mono text-foreground-muted break-all">
                                   {child.diff &&
@@ -1409,7 +1414,7 @@ export default function AdminAuditClient() {
                                         </span>
                                       )
                                     })}
-                                  {!child.diff && <span className="italic">no field-level diff</span>}
+                                  {!child.diff && <span className="italic">{t('audit.diff.noFieldDiffInline')}</span>}
                                 </div>
                               </div>
                             )
@@ -1437,16 +1442,15 @@ export default function AdminAuditClient() {
                         </>
                       )
                     if (raw === null || raw === undefined)
-                      return <span className="text-foreground-muted italic">none</span>
+                      return <span className="text-foreground-muted italic">{t('audit.diff.none')}</span>
                     if (typeof raw === 'boolean') return raw ? 'true' : 'false'
                     if (typeof raw === 'string' && raw.length > 60) return JSON.stringify(raw.slice(0, 60) + '…')
                     return JSON.stringify(raw)
                   }
                   const tally: string[] = []
-                  if (r.variantCount) tally.push(`${r.variantCount} variant${r.variantCount !== 1 ? 's' : ''}`)
-                  if (r.subVariantCount)
-                    tally.push(`${r.subVariantCount} sub-variant${r.subVariantCount !== 1 ? 's' : ''}`)
-                  if (r.imageCount) tally.push(`${r.imageCount} image${r.imageCount !== 1 ? 's' : ''}`)
+                  if (r.variantCount) tally.push(t('audit.diff.variants', { count: r.variantCount }))
+                  if (r.subVariantCount) tally.push(t('audit.diff.subVariants', { count: r.subVariantCount }))
+                  if (r.imageCount) tally.push(t('audit.diff.images', { count: r.imageCount }))
                   if (r.parentTable) {
                     const childCounts = r.children.reduce<Record<string, number>>((acc, c) => {
                       if (c.entity_type !== r.parentTable) acc[c.entity_type] = (acc[c.entity_type] || 0) + 1
@@ -1468,7 +1472,7 @@ export default function AdminAuditClient() {
                               <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                                 {reprActionTag}
                               </span>
-                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at)}</span>
+                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, locale)}</span>
                               {sideEffects > 0 && (
                                 <button
                                   type="button"
@@ -1476,18 +1480,18 @@ export default function AdminAuditClient() {
                                   className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center gap-1"
                                 >
                                   {isExpanded ? '−' : '+'}
-                                  {sideEffects} cascading update{sideEffects !== 1 ? 's' : ''}
+                                  {t('audit.diff.cascading', { count: sideEffects })}
                                 </button>
                               )}
                             </div>
                             <p className="text-sm text-foreground mt-1 break-words">{repr.summary}</p>
                             {tally.length > 0 && (
                               <p className="text-[11px] text-foreground-muted mt-0.5">
-                                also touched: {tally.join(' · ')}
+                                {t('audit.diff.alsoTouched', { list: tally.join(' · ') })}
                               </p>
                             )}
                             <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span className="text-foreground-muted">Changed by</span>
+                              <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
                               <ActorChip e={repr} />
                               {repr.ip_address ? (
                                 <span className="text-foreground-muted">· {repr.ip_address}</span>
@@ -1514,10 +1518,10 @@ export default function AdminAuditClient() {
                           ) : (
                             <div className="text-[11px] text-foreground-muted italic self-center">
                               {repr.action === 'create'
-                                ? 'New product created'
+                                ? t('audit.diff.productCreated')
                                 : repr.action === 'delete'
-                                  ? 'Product deleted'
-                                  : 'No direct fields changed on parent'}
+                                  ? t('audit.diff.productDeleted')
+                                  : t('audit.diff.noParentFields')}
                             </div>
                           )}
                         </div>
@@ -1532,7 +1536,7 @@ export default function AdminAuditClient() {
                                   <span className="font-mono uppercase text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded break-all">
                                     {child.entity_type}.{child.action}
                                   </span>
-                                  <span className="text-foreground-muted">{relTime(child.created_at)}</span>
+                                  <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
                                 </div>
                                 <p className="text-sm text-foreground mt-0.5">{child.summary}</p>
                                 {child.diff && (
@@ -1573,7 +1577,7 @@ export default function AdminAuditClient() {
                       </>
                     )
                   if (raw === null || raw === undefined)
-                    return <span className="text-foreground-muted italic">none</span>
+                    return <span className="text-foreground-muted italic">{t('audit.diff.none')}</span>
                   if (typeof raw === 'boolean') return raw ? 'true' : 'false'
                   if (typeof raw === 'string' && raw.length > 60) return JSON.stringify(raw.slice(0, 60) + '…')
                   return JSON.stringify(raw)
@@ -1592,11 +1596,11 @@ export default function AdminAuditClient() {
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                               {e.entity_type}.{e.action}
                             </span>
-                            <span className="text-[10px] text-foreground-muted">{relTime(e.created_at)}</span>
+                            <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, locale)}</span>
                           </div>
                           <p className="text-sm text-foreground mt-1 break-words">{e.summary}</p>
                           <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
-                            <span className="text-foreground-muted">Changed by</span>
+                            <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
                             <ActorChip e={e} />
                             {e.ip_address ? <span className="text-foreground-muted">· {e.ip_address}</span> : null}
                           </p>
@@ -1611,7 +1615,7 @@ export default function AdminAuditClient() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="float-right ml-2 mb-1 block w-12 h-12 rounded overflow-hidden border border-border-default bg-surface"
-                                  title={e.metadata.file_name || 'View full image'}
+                                  title={e.metadata.file_name || t('audit.image.viewFull')}
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
                                   <img
@@ -1643,7 +1647,7 @@ export default function AdminAuditClient() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="shrink-0 block w-14 h-14 rounded overflow-hidden border border-border-default bg-surface"
-                              title={e.metadata.file_name || 'View full image'}
+                              title={e.metadata.file_name || t('audit.image.viewFull')}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
@@ -1654,19 +1658,19 @@ export default function AdminAuditClient() {
                             </a>
                             <span className="text-[11px] text-foreground-muted italic">
                               {e.action === 'create'
-                                ? 'New image uploaded'
+                                ? t('audit.image.newUploaded')
                                 : e.action === 'delete'
-                                  ? 'Image removed'
-                                  : 'Image updated'}
+                                  ? t('audit.image.removed')
+                                  : t('audit.image.updated')}
                             </span>
                           </div>
                         ) : (
                           <div className="text-[11px] text-foreground-muted italic self-center">
                             {e.action === 'create'
-                              ? 'New record created'
+                              ? t('audit.diff.recordCreated')
                               : e.action === 'delete'
-                                ? 'Record deleted'
-                                : 'No field-level diff'}
+                                ? t('audit.diff.recordDeleted')
+                                : t('audit.diff.noFieldDiff')}
                           </div>
                         )}
                       </div>
@@ -1677,7 +1681,7 @@ export default function AdminAuditClient() {
             </div>
           )}
 
-          {!loading && <InfiniteFooter shown={events.length} control={auditList} noun="events" className="mt-4" />}
+          {!loading && <InfiniteFooter shown={events.length} control={auditList} noun={t('audit.nouns.events')} className="mt-4" />}
         </>
       )}
     </div>

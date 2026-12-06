@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { Heart, ImageIcon } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import QuickAddButton from './QuickAddButton'
 import { openQuickAdd } from '../../stores/quickAddStore'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
@@ -28,6 +29,7 @@ const PRESS_DELAY = 80
 function ProductCard({ product, handlingDays = 2, imageAspect }: { product: CardProduct; handlingDays?: number; imageAspect?: number | null }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.productCard')
   const user = useAuthStore(s => s.user)
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalProductsEnabled && product.isDigital
@@ -46,7 +48,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
   const price = bizPct > 0 ? applyDiscount(product.displayPrice, bizPct) : product.displayPrice
   const strike = bizPct > 0 ? (product.mrp && product.mrp > price ? product.mrp : product.displayPrice) : product.mrp
   const offPct = bizPct > 0 ? (strike && strike > price ? Math.round(((strike - price) / strike) * 100) : 0) : product.mrpDiscount
-  const stock = digital ? 'Digital, instant access' : inStock ? 'In stock' : 'Out of stock'
+  const stock = digital ? tr('digitalStock') : inStock ? tr('spokenInStock') : tr('spokenOutOfStock')
   const label = productLabel({
     name: product.name,
     price,
@@ -54,12 +56,12 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
     mrp: strike,
     discountPct: offPct || undefined,
     stock,
-    extra: [!product.mrpDiscount && product.discountPct > 0 && 'On sale', product.badge, edd && !digital && inStock && `Deliver by ${shortDate(edd)}`],
+    extra: [!product.mrpDiscount && product.discountPct > 0 && tr('onSale'), product.badge, edd && !digital && inStock && tr('deliverByText', { date: shortDate(edd) })],
   })
   // The "+" and heart sit inside the card, so screen readers reach them as actions on it too.
   const actions = [
-    ...(inStock ? [{ name: 'quickAdd', label: product.hasVariants ? 'Choose options' : 'Quick add to cart' }] : []),
-    ...(pending ? [] : [{ name: 'wishlist', label: inWishlist ? 'Remove from wishlist' : 'Add to wishlist' }]),
+    ...(inStock ? [{ name: 'quickAdd', label: product.hasVariants ? tr('chooseOptions') : tr('quickAddToCart') }] : []),
+    ...(pending ? [] : [{ name: 'wishlist', label: inWishlist ? tr('removeFromWishlist') : tr('addToWishlist') }]),
   ]
   const onAction = (e: AccessibilityActionEvent) => {
     if (e.nativeEvent.actionName === 'quickAdd') openQuickAdd(product)
@@ -135,13 +137,13 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
               <View pointerEvents="none" className="absolute left-2 top-2 items-start gap-1">
                 {/* A business offer is the only offer label, as on the web. */}
                 {bizPct > 0 ? (
-                  <Pill label="Business offer" tone="brand" />
+                  <Pill label={tr('businessOffer')} tone="brand" />
                 ) : offPct > 0 ? (
-                  <Pill label={`${offPct}% off`} tone="accent" />
+                  <Pill label={tr('percentOff', { percent: offPct })} tone="accent" />
                 ) : product.discountPct > 0 ? (
-                  <Pill label="Sale" tone="danger" />
+                  <Pill label={tr('sale')} tone="danger" />
                 ) : null}
-                {digital && <Pill label="Digital" tone="digital" />}
+                {digital && <Pill label={tr('digital')} tone="digital" />}
                 {product.badge ? <Pill label={product.badge} tone="brand" /> : null}
               </View>
             )}
@@ -157,7 +159,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
               <QuickAddButton product={product} inStock={inStock} />
               <IconButton
                 icon={Heart}
-                label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                label={inWishlist ? tr('removeFromWishlist') : tr('addToWishlist')}
                 size="xs"
                 variant="tinted"
                 filled={inWishlist}
@@ -171,12 +173,12 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
           <View className="mb-2 gap-0.5">
             {product.brandName ? (
               <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-                Brand: {product.brandName}
+                {tr('brand', { name: product.brandName })}
               </Text>
             ) : null}
             {product.categoryName ? (
               <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-                Category: {product.categoryName}
+                {tr('category', { name: product.categoryName })}
               </Text>
             ) : null}
           </View>
@@ -184,22 +186,22 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
           <View className="mt-auto">
             <View className="mb-0.5">
               <Text className="text-base font-bold leading-tight text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? 'From ' : ''}₹{inr(price)}
+                {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
               </Text>
               {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">₹{inr(strike)}</Text> : null}
             </View>
-            {gstEnabled ? <Text className="mb-2 text-[11px] text-foreground-muted">Inclusive of all taxes</Text> : null}
+            {gstEnabled ? <Text className="mb-2 text-[11px] text-foreground-muted">{tr('inclTaxes')}</Text> : null}
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} numberOfLines={1}>
-                {digital ? 'Instant access' : inStock ? 'In Stock' : 'Out of Stock'}
+                {digital ? tr('instantAccess') : inStock ? tr('inStock') : tr('outOfStock')}
               </Text>
               <Text className="text-xs font-semibold text-accent-500" numberOfLines={1}>
-                View Details →
+                {tr('viewDetails')}
               </Text>
             </View>
             {edd && !digital && inStock ? (
               <Text className="mt-0.5 text-[11px] text-foreground-muted">
-                Deliver by <Text className="font-medium text-foreground">{shortDate(edd)}</Text>
+                {tr.rich('deliverBy', { date: shortDate(edd), b: chunks => <Text className="font-medium text-foreground">{chunks}</Text> })}
               </Text>
             ) : null}
           </View>

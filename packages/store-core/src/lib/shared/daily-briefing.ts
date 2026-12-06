@@ -1,8 +1,10 @@
+import type { MessageValues, Translate } from '@jeffi/i18n'
+import type { Mail } from '@/lib/email/recipient'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { mailShell, escapeHtml } from '@/lib/shared/mail-template'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
-import { defaultOpsEmail, OPS_SECTIONS, sectionOn, type OpsEmailConfig, type OpsSection } from '@/lib/shared/ops-email-config'
+import { DEFAULT_OPS_SUBJECT, defaultOpsEmail, OPS_SECTIONS, sectionOn, type OpsEmailConfig, type OpsSection } from '@/lib/shared/ops-email-config'
 
 export interface OrderSummary {
   count: number
@@ -408,86 +410,114 @@ export interface BriefingContext {
   adminUrl?: string
   /** A line about the attached documents, or why they were left out. */
   attachmentNote?: string
+  words?: BriefingWords
 }
 
+// i18n-keys: email.briefing.*
+/** The words for one recipient's language; without them the briefing reads in English. */
+export type BriefingWords = Pick<Mail, 't' | 'frame'>
+
+const say = (t: Translate | undefined, key: string, english: string, values?: MessageValues) => (t ? t(key, values) : english)
+
 /** Fills {store} {date} {orders} {revenue} in the configured subject. */
-export function briefingSubject(template: string, data: BriefingData, brand: string): string {
+export function briefingSubject(template: string, data: BriefingData, brand: string, t?: Translate): string {
   const v: Record<string, string> = { store: brand, date: data.briefing_date, orders: String(data.yesterday.count), revenue: fmtINR(data.yesterday.revenue) }
+  // A subject the store wrote stays as written; the built-in one is translated.
+  if (t && template === DEFAULT_OPS_SUBJECT) return t('subject', v)
   return template.replace(/\{(store|date|orders|revenue)\}/g, (_, k: string) => v[k]).replace(/\s+/g, ' ').trim()
 }
 
 const table = (head: string, rows: string) => `<table class="rows"><tr>${head}</tr>${rows}</table>`
 const heading = (text: string, color?: string) => `<h3 class="section"${color ? ` style="color:${color};"` : ''}>${text}</h3>`
+const th = (label: string, attr = '') => `<th${attr}>${label}</th>`
+const num = ' class="num"'
 
-function section(s: OpsSection, data: BriefingData, narration: string, link: (path: string) => string): string {
+function section(s: OpsSection, data: BriefingData, narration: string, link: (path: string) => string, t?: Translate): string {
+  const orderHead = () => th(say(t, 'order', 'Order')) + th(say(t, 'customer', 'Customer'))
+  const product = () => th(say(t, 'product', 'Product'))
+  const days = (n: number) => say(t, 'daysShort', `${n}d`, { days: n })
   switch (s.id) {
     case 'ai_headline':
       return narration ? `<div class="info"><p style="margin:0;">${e(narration)}</p></div>` : ''
-    case 'kpis':
-      return `${heading('Yesterday')}
+    case 'kpis': {
+      const y = data.yesterday
+      return `${heading(say(t, 'yesterday', 'Yesterday'))}
       <div class="card">
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr>
             <td style="padding:0 12px 0 0;width:50%;">
-              <div class="kpi-label">Revenue</div>
-              <div class="kpi-value">${fmtINR(data.yesterday.revenue)}${deltaBadge(data.delta_vs_avg.revenue_pct)}</div>
+              <div class="kpi-label">${say(t, 'revenue', 'Revenue')}</div>
+              <div class="kpi-value">${fmtINR(y.revenue)}${deltaBadge(data.delta_vs_avg.revenue_pct)}</div>
             </td>
             <td style="padding:0 0 0 12px;width:50%;">
-              <div class="kpi-label">Orders</div>
-              <div class="kpi-value">${data.yesterday.count}${deltaBadge(data.delta_vs_avg.orders_pct)}</div>
+              <div class="kpi-label">${say(t, 'orders', 'Orders')}</div>
+              <div class="kpi-value">${y.count}${deltaBadge(data.delta_vs_avg.orders_pct)}</div>
             </td>
           </tr>
           <tr>
             <td class="kpi-note" style="padding:14px 12px 0 0;">
-              <span style="color:#16a34a;font-weight:600;">${data.yesterday.paid_count} paid</span> ·
-              <span style="color:#dc2626;">${data.yesterday.cancelled_count} cancelled</span> ·
-              <span>${data.yesterday.pending_count} pending</span>
+              <span style="color:#16a34a;font-weight:600;">${say(t, 'paid', `${y.paid_count} paid`, { count: y.paid_count })}</span> ·
+              <span style="color:#dc2626;">${say(t, 'cancelled', `${y.cancelled_count} cancelled`, { count: y.cancelled_count })}</span> ·
+              <span>${say(t, 'pending', `${y.pending_count} pending`, { count: y.pending_count })}</span>
             </td>
             <td class="kpi-note" style="padding:14px 0 0 12px;">
-              AOV: <span style="font-weight:600;color:#111827;">${fmtINR(data.yesterday.avg_order_value)}</span>
+              ${say(t, 'aov', 'AOV:')} <span style="font-weight:600;color:#111827;">${fmtINR(y.avg_order_value)}</span>
             </td>
           </tr>
         </table>
       </div>`
+    }
     case 'to_ship': {
-      const t = data.to_ship
-      if (!t?.count) return ''
-      const rows = t.orders
+      const ts = data.to_ship
+      if (!ts?.count) return ''
+      const rows = ts.orders
         .slice(0, 20)
-        .map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="${o.age_days >= t.late_days ? 'red' : 'grey'}">${o.age_days}d</td><td class="num">${fmtINR(o.total_amount)}</td></tr>`)
+        .map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="${o.age_days >= ts.late_days ? 'red' : 'grey'}">${days(o.age_days)}</td><td class="num">${fmtINR(o.total_amount)}</td></tr>`)
         .join('')
-      const more = t.count > 20 ? `<p class="muted">and ${t.count - 20} more. <a href="${link('/packing-slips')}">Open Packing slips</a></p>` : ''
-      return `${heading(`To ship (${t.count}${t.late ? `, ${t.late} late` : ''})`, t.late ? '#dc2626' : undefined)}${table('<th>Order</th><th>Customer</th><th>Waiting</th><th class="num">Total</th>', rows)}${more}`
+      const rest = ts.count - 20
+      const moreText = t
+        ? t.markup('andMore', { count: rest, link: c => `<a href="${link('/packing-slips')}">${c}</a>` })
+        : `and ${rest} more. <a href="${link('/packing-slips')}">Open Packing slips</a>`
+      const more = rest > 0 ? `<p class="muted">${moreText}</p>` : ''
+      const title = ts.late
+        ? say(t, 'toShipLate', `To ship (${ts.count}, ${ts.late} late)`, { count: ts.count, late: ts.late })
+        : say(t, 'toShip', `To ship (${ts.count})`, { count: ts.count })
+      return `${heading(title, ts.late ? '#dc2626' : undefined)}${table(orderHead() + th(say(t, 'waiting', 'Waiting')) + th(say(t, 'total', 'Total'), num), rows)}${more}`
     }
     case 'stuck': {
-      if (!data.stuck_shipments.length) return ''
+      const count = data.stuck_shipments.length
+      if (!count) return ''
       const rows = data.stuck_shipments
-        .map(x => `<tr><td class="mono">${e(x.order_number)}</td><td>${e(x.customer_name || '—')}</td><td class="red">${x.days_since_shipped}d</td><td class="num">${fmtINR(x.total_amount)}</td></tr>`)
+        .map(x => `<tr><td class="mono">${e(x.order_number)}</td><td>${e(x.customer_name || '—')}</td><td class="red">${days(x.days_since_shipped)}</td><td class="num">${fmtINR(x.total_amount)}</td></tr>`)
         .join('')
-      return `${heading(`Stuck shipments (${data.stuck_shipments.length})`, '#dc2626')}${table('<th>Order</th><th>Customer</th><th>Stuck</th><th class="num">Total</th>', rows)}`
+      return `${heading(say(t, 'stuckTitle', `Stuck shipments (${count})`, { count }), '#dc2626')}${table(orderHead() + th(say(t, 'stuck', 'Stuck')) + th(say(t, 'total', 'Total'), num), rows)}`
     }
     case 'pending_payments': {
       const p = data.pending_payments ?? []
       if (!p.length) return ''
-      const rows = p.map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="grey">${o.age_days}d</td><td class="num">${fmtINR(o.total_amount)}</td></tr>`).join('')
-      return `${heading(`Pending payments (${p.length})`, '#ea580c')}${table('<th>Order</th><th>Customer</th><th>Age</th><th class="num">Total</th>', rows)}`
+      const rows = p.map(o => `<tr><td class="mono">${e(o.order_number)}</td><td>${e(o.customer_name || '—')}</td><td class="grey">${days(o.age_days)}</td><td class="num">${fmtINR(o.total_amount)}</td></tr>`).join('')
+      return `${heading(say(t, 'pendingPayments', `Pending payments (${p.length})`, { count: p.length }), '#ea580c')}${table(orderHead() + th(say(t, 'age', 'Age')) + th(say(t, 'total', 'Total'), num), rows)}`
     }
     case 'top_products': {
       if (!data.top_products.length) return ''
       const rows = data.top_products
         .map((p, i) => `<tr><td class="grey" style="width:24px;">${i + 1}</td><td>${e(p.product_name)}</td><td class="num grey">${p.qty}</td><td class="num" style="font-weight:600;">${fmtINR(p.revenue)}</td></tr>`)
         .join('')
-      return `${heading('Top products yesterday')}${table('<th style="width:24px;"></th><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th>', rows)}`
+      return `${heading(say(t, 'topProducts', 'Top products yesterday'))}${table(th('', ' style="width:24px;"') + product() + th(say(t, 'qty', 'Qty'), num) + th(say(t, 'revenue', 'Revenue'), num), rows)}`
     }
     case 'low_stock': {
-      if (!data.low_stock.length) return ''
+      const count = data.low_stock.length
+      if (!count) return ''
       const rows = data.low_stock
         .map(p => `<tr><td>${e(p.name)}</td><td class="mono grey" style="font-size:12px;">${e(p.sku || '—')}</td><td class="num" style="color:${p.inventory_quantity === 0 ? '#dc2626' : '#ea580c'};font-weight:600;">${p.inventory_quantity}</td></tr>`)
         .join('')
-      return `${heading(`Low stock (${data.low_stock.length})`, '#ea580c')}${table('<th>Product</th><th>SKU</th><th class="num">Stock</th>', rows)}`
+      return `${heading(say(t, 'lowStock', `Low stock (${count})`, { count }), '#ea580c')}${table(product() + th(say(t, 'sku', 'SKU')) + th(say(t, 'stock', 'Stock'), num), rows)}`
     }
-    case 'abandoned':
-      return `<p class="muted">Abandoned checkouts (24h): <span style="color:#1f2937;font-weight:600;">${data.abandoned_checkouts_24h}</span></p>`
+    case 'abandoned': {
+      const count = data.abandoned_checkouts_24h
+      const value = (c: string) => `<span style="color:#1f2937;font-weight:600;">${c}</span>`
+      return `<p class="muted">${t ? t.markup('abandoned', { count, value }) : `Abandoned checkouts (24h): ${value(String(count))}`}</p>`
+    }
     case 'campaigns': {
       if (!data.campaign_perf_24h.length) return ''
       const rows = data.campaign_perf_24h
@@ -497,12 +527,15 @@ function section(s: OpsSection, data: BriefingData, narration: string, link: (pa
           return `<tr><td>${e(c.campaign_kind)}</td><td class="num">${c.sent}</td><td class="num grey">${openRate}%</td><td class="num grey">${clickRate}%</td><td class="num green">${c.converted}</td></tr>`
         })
         .join('')
-      return `${heading('Campaigns (last 24h)')}${table('<th>Campaign</th><th class="num">Sent</th><th class="num">Open%</th><th class="num">Click%</th><th class="num">Conv</th>', rows)}`
+      const head = th(say(t, 'campaign', 'Campaign')) + th(say(t, 'sent', 'Sent'), num) + th(say(t, 'openRate', 'Open%'), num) + th(say(t, 'clickRate', 'Click%'), num) + th(say(t, 'converted', 'Conv'), num)
+      return `${heading(say(t, 'campaigns', 'Campaigns (last 24h)'))}${table(head, rows)}`
     }
     case 'support': {
       const s2 = data.support
       if (!s2 || (!s2.open && !s2.awaiting_admin)) return ''
-      return `${heading('Support')}<p>${s2.open} open chat${s2.open === 1 ? '' : 's'} · ${s2.awaiting_admin} customer repl${s2.awaiting_admin === 1 ? 'y' : 'ies'} waiting for an admin. <a href="${link('/support')}">Open Support</a></p>`
+      const open = say(t, 'openChats', `${s2.open} open chat${s2.open === 1 ? '' : 's'}`, { count: s2.open })
+      const waiting = say(t, 'waitingReplies', `${s2.awaiting_admin} customer repl${s2.awaiting_admin === 1 ? 'y' : 'ies'} waiting for an admin.`, { count: s2.awaiting_admin })
+      return `${heading(say(t, 'support', 'Support'))}<p>${open} · ${waiting} <a href="${link('/support')}">${say(t, 'openSupport', 'Open Support')}</a></p>`
     }
   }
 }
@@ -513,16 +546,18 @@ export function renderBriefingEmail(data: BriefingData, narration: string, ctx: 
   // The admin host serves its pages at the root, so a base ending in /admin must lose it.
   const base = (ctx.adminUrl || '').replace(/\/admin\/?$/, '').replace(/\/$/, '')
   const link = (path: string) => e(`${base}${path}`)
-  const subject = briefingSubject(cfg.subject, data, brand)
+  const t = ctx.words?.t
+  const subject = briefingSubject(cfg.subject, data, brand, t)
   const body = cfg.sections
     .filter(s => s.on && s.id in OPS_SECTIONS)
-    .map(s => section(s, data, narration, link))
+    .map(s => section(s, data, narration, link, t))
     .filter(Boolean)
     .join('\n')
 
   const html = mailShell({
     brand,
-    kicker: 'Daily Ops Briefing',
+    ...ctx.words?.frame,
+    kicker: say(t, 'kicker', 'Daily Ops Briefing'),
     title: data.briefing_date,
     documentTitle: subject,
     extraCss: BRIEFING_CSS,
@@ -530,7 +565,7 @@ export function renderBriefingEmail(data: BriefingData, narration: string, ctx: 
       ${cfg.intro ? `<p>${e(cfg.intro).replace(/\n/g, '<br>')}</p>` : ''}
       ${body}
       ${ctx.attachmentNote ? `<p class="muted">${e(ctx.attachmentNote)}</p>` : ''}
-      ${base ? `<p class="muted" style="text-align:center;margin-top:24px;"><a href="${link('/')}" style="color:#2563eb;text-decoration:none;">Open admin →</a></p>` : ''}`,
+      ${base ? `<p class="muted" style="text-align:center;margin-top:24px;"><a href="${link('/')}" style="color:#2563eb;text-decoration:none;">${say(t, 'openAdmin', 'Open admin →')}</a></p>` : ''}`,
   })
 
   return { subject, html }

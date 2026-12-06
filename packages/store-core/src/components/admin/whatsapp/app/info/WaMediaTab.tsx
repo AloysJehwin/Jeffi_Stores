@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Download, ExternalLink, File as FileIcon, Link2, Play } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { fileSize } from '@/components/chat/format'
 import type { SupportAttachment, WaMediaItem } from '@/lib/support/types'
 import { waApi } from '../api'
@@ -17,11 +19,14 @@ interface Page {
   error: string | null
 }
 const EMPTY: Page = { items: [], next: null, loaded: false, busy: false, error: null }
-const TABS: Array<[Kind, string]> = [['media', 'Media'], ['docs', 'Docs'], ['links', 'Links']]
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+// i18n-keys: admin.customers.waApp.media.tab.*
+const TABS: Kind[] = ['media', 'docs', 'links']
+const day = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Shared media, documents and links of the chat, newest first, a page at a time. Key it by chat. */
 export default function WaMediaTab({ chatId }: { chatId: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [kind, setKind] = useState<Kind>('media')
   const [pages, setPages] = useState<Record<Kind, Page>>({ media: EMPTY, docs: EMPTY, links: EMPTY })
   const [view, setView] = useState<MediaView | null>(null)
@@ -32,10 +37,10 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
       const r = await waApi<{ items?: WaMediaItem[]; nextBefore?: string | null }>(`chats/${chatId}/media?kind=${k}&limit=30${before ? `&before=${encodeURIComponent(before)}` : ''}`)
       setPages(p => ({
         ...p,
-        [k]: r.ok ? { items: [...(before ? p[k].items : []), ...(r.data.items ?? [])], next: r.data.nextBefore ?? null, loaded: true, busy: false, error: null } : { ...p[k], loaded: true, busy: false, error: r.error ?? 'Could not load' },
+        [k]: r.ok ? { items: [...(before ? p[k].items : []), ...(r.data.items ?? [])], next: r.data.nextBefore ?? null, loaded: true, busy: false, error: null } : { ...p[k], loaded: true, busy: false, error: r.error ?? t('waApp.media.failed') },
       }))
     },
-    [chatId]
+    [chatId, t]
   )
 
   useEffect(() => {
@@ -48,10 +53,10 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Shared items" className="mb-2 inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
-        {TABS.map(([k, label]) => (
+      <div role="tablist" aria-label={t('waApp.media.shared')} className="mb-2 inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+        {TABS.map(k => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)} className={`px-3 h-6 rounded-md ${kind === k ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}>
-            {label}
+            {t(`waApp.media.tab.${k}`)}
           </button>
         ))}
       </div>
@@ -65,7 +70,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
             return (
               <li key={`${i.messageId}:${a.id}`} className="relative aspect-square overflow-hidden rounded-md bg-surface-secondary">
                 {video ? (
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" aria-label={`Open video ${a.name}`} className="flex h-full w-full items-center justify-center">
+                  <a href={a.url} target="_blank" rel="noopener noreferrer" aria-label={t('waApp.media.openVideo', { name: a.name })} className="flex h-full w-full items-center justify-center">
                     {a.thumbUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={a.thumbUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -73,7 +78,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
                     <Play className="relative h-6 w-6 text-white drop-shadow" />
                   </a>
                 ) : (
-                  <button type="button" onClick={() => open(a)} aria-label={`View ${a.name}`} className="h-full w-full">
+                  <button type="button" onClick={() => open(a)} aria-label={t('waApp.media.view', { name: a.name })} className="h-full w-full">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={a.thumbUrl ?? a.url} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
                   </button>
@@ -94,9 +99,9 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
                 <FileIcon className="h-5 w-5 shrink-0 text-foreground-muted" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground" title={a.name}>{a.name}</span>
-                  <span className="block text-[10px] text-foreground-muted">{fileSize(a.size)} · {day(i.at)}</span>
+                  <span className="block text-[10px] text-foreground-muted">{fileSize(a.size)} · {day(i.at, locale)}</span>
                 </span>
-                <a href={downloadHref(a.url)} download aria-label={`Download ${a.name}`} title="Download" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
+                <a href={downloadHref(a.url)} download aria-label={t('waApp.media.downloadName', { name: a.name })} title={t('waApp.media.download')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
                   <Download className="h-4 w-4" />
                 </a>
               </li>
@@ -113,7 +118,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
                 <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />
                 <span className="min-w-0 flex-1">
                   <a href={i.link} target="_blank" rel="noopener noreferrer" className="block truncate text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">{i.link}</a>
-                  <span className="block text-[10px] text-foreground-muted">{day(i.at)}</span>
+                  <span className="block text-[10px] text-foreground-muted">{day(i.at, locale)}</span>
                 </span>
                 <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-foreground-muted" />
               </li>
@@ -122,12 +127,12 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
         </ul>
       )}
 
-      {page.loaded && !page.items.length && !page.error && <p className="text-xs text-foreground-muted">{kind === 'media' ? 'No photos or videos yet.' : kind === 'docs' ? 'No documents yet.' : 'No links yet.'}</p>}
+      {page.loaded && !page.items.length && !page.error && <p className="text-xs text-foreground-muted">{kind === 'media' ? t('waApp.media.noMedia') : kind === 'docs' ? t('waApp.media.noDocs') : t('waApp.media.noLinks')}</p>}
       {page.error && <p role="alert" className="text-xs text-red-500">{page.error}</p>}
-      {page.busy && <p className="text-xs text-foreground-muted">Loading…</p>}
+      {page.busy && <p className="text-xs text-foreground-muted">{t('waApp.loading')}</p>}
       {page.next && !page.busy && (
         <button type="button" onClick={() => load(kind, page.next)} className="mt-2 h-8 w-full rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary">
-          Load more
+          {t('waApp.loadMore')}
         </button>
       )}
       {view && <MediaViewer view={view} onClose={() => setView(null)} onChange={setView} />}

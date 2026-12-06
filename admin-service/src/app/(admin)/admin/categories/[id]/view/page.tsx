@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -103,7 +105,10 @@ export default async function CategoryViewPage({
   const effReplaceAllowed = category.replacement_allowed ?? parent?.replacement_allowed ?? true
   const effReplaceDays = category.replacement_window_days ?? parent?.replacement_window_days ?? 7
 
-  const created = new Date(category.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
+  const f = createFormatters(await getLocale())
+  const created = f.date(new Date(category.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
   const th = 'px-3 py-2.5 text-left font-medium'
   const statusChip = (active: boolean) => <StatusBadge status={String(active)} map={ACTIVE_STATUS} />
 
@@ -111,23 +116,23 @@ export default async function CategoryViewPage({
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap(backUrl, host), label: 'Categories' }}
+          back={{ href: ap(backUrl, host), label: t('categories.title') }}
           title={category.name}
           status={
             <>
-              <StatusBadge status={String(category.is_active)} map={{ true: { label: 'Active', tone: 'green' }, false: { label: 'Inactive', tone: 'red' } }} />
-              <Badge tone="blue">{category.parent_category_id ? 'Subcategory' : 'Main'}</Badge>
-              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? 'Draft pending' : `${drafts.length} drafts`}</Badge>}
+              <StatusBadge status={String(category.is_active)} map={{ true: { label: tc('status.active'), tone: 'green' }, false: { label: tc('status.inactive'), tone: 'red' } }} />
+              <Badge tone="blue">{category.parent_category_id ? t('categories.view.subcategory') : t('categories.view.main')}</Badge>
+              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? t('categories.edit.draftPending') : t('categories.view.draftCount', { count: drafts.length })}</Badge>}
             </>
           }
           subtitle={category.description || undefined}
-          identifiers={[{ label: 'Created', value: created }]}
+          identifiers={[{ label: t('categories.view.created'), value: created }]}
           actions={
             <RequireWrite scope="categories">
             <form action={startCategoryDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {myDraft ? 'Edit my draft' : 'Edit'}
+                {myDraft ? t('categories.view.editMyDraft') : tc('actions.edit')}
               </button>
             </form>
             </RequireWrite>
@@ -136,28 +141,28 @@ export default async function CategoryViewPage({
       }
       notices={drafts.length > 0 && (
         <RequireWrite scope="categories">
-          <EntityDrafts drafts={drafts} start={startCategoryDraft.bind(null, id)} back={backUrl} me={me} noun="category" />
+          <EntityDrafts drafts={drafts} start={startCategoryDraft.bind(null, id)} back={backUrl} me={me} noun={t('categories.drafts.entity')} />
         </RequireWrite>
       )}
       kpis={
         <KpiGrid>
-          <Kpi label="Total products" value={totalProducts.toLocaleString('en-IN')} />
-          <Kpi label="Subcategories" value={subcategories.length.toLocaleString('en-IN')} />
-          <Kpi label="Display order" value={String(category.display_order)} />
+          <Kpi label={t('categories.view.totalProducts')} value={f.number(totalProducts)} />
+          <Kpi label={t('categories.labels.subcategories')} value={f.number(subcategories.length)} />
+          <Kpi label={t('categories.view.displayOrder')} value={String(category.display_order)} />
         </KpiGrid>
       }
       main={
         <>
           {subcategories.length > 0 && (
-            <Card title="Subcategories" hint={`${subcategories.length}`} flush>
+            <Card title={t('categories.labels.subcategories')} hint={`${subcategories.length}`} flush>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className={`${th} pl-4 sm:pl-5`}>Name</th>
-                      <th className={th}>Slug</th>
-                      <th className={`${th} text-right`}>Order</th>
-                      <th className={`${th} pr-4 sm:pr-5`}>Status</th>
+                      <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.name')}</th>
+                      <th className={th}>{t('categories.labels.slug')}</th>
+                      <th className={`${th} text-right`}>{t('categories.labels.order')}</th>
+                      <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -180,21 +185,22 @@ export default async function CategoryViewPage({
           )}
 
           <Card
-            title="Products"
-            hint={totalProducts > 20 ? `Showing 20 of ${totalProducts}` : `${totalProducts} product${totalProducts !== 1 ? 's' : ''}`}
+            title={t('categories.labels.products')}
+            hint={totalProducts > 20 ? t('categories.view.showing', { total: totalProducts }) : t('categories.view.productCount', { count: totalProducts })}
             flush
           >
             {products.length === 0 ? (
-              <EmptyState bare title="No products assigned to this category." />
+              <EmptyState bare title={t('categories.view.noProducts')} />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className={`${th} pl-4 sm:pl-5`}>Product</th>
+                      <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.product')}</th>
+                      {/* i18n-ignore */}
                       <th className={th}>SKU</th>
-                      <th className={`${th} text-right`}>Price</th>
-                      <th className={`${th} pr-4 sm:pr-5`}>Status</th>
+                      <th className={`${th} text-right`}>{t('categories.view.price')}</th>
+                      <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -211,7 +217,7 @@ export default async function CategoryViewPage({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{Number(p.base_price).toLocaleString('en-IN')}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(p.base_price))}</td>
                         <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(p.is_active)}</td>
                       </tr>
                     ))}
@@ -224,27 +230,27 @@ export default async function CategoryViewPage({
       }
       aside={
         <>
-        <Card title="Category details">
+        <Card title={t('categories.view.details')}>
           <Fields cols={1}>
-            <Field label="Slug" value={category.slug} mono copy={category.slug} />
+            <Field label={t('categories.labels.slug')} value={category.slug} mono copy={category.slug} />
             <Field
-              label="Parent"
+              label={t('categories.labels.parent')}
               value={
                 parent ? (
                   <Link href={ap(`/admin/categories/${parent.id}`, host)} className="text-accent-500 hover:underline">
                     {parent.name}
                   </Link>
                 ) : (
-                  '- (top level)'
+                  t('categories.view.topLevel')
                 )
               }
             />
-            <Field label="SKU Prefix" value={category.sku_prefix || null} />
-            <Field label="Google Category" value={category.google_product_category || null} />
-            <Field label="Icon" value={category.icon_name || null} />
-            <Field label="Policy Source" value={isInherited ? <Badge tone="blue">Inherited from {parent?.name ?? 'parent'}</Badge> : 'Overridden'} />
-            <Field label="Returns" value={effReturnAllowed ? `${effReturnDays} days` : 'Not allowed'} />
-            <Field label="Replacement" value={effReplaceAllowed ? `${effReplaceDays} days` : 'Not allowed'} />
+            <Field label={t('categories.view.skuPrefix')} value={category.sku_prefix || null} />
+            <Field label={t('categories.view.googleCategory')} value={category.google_product_category || null} />
+            <Field label={t('categories.view.icon')} value={category.icon_name || null} />
+            <Field label={t('categories.view.policySource')} value={isInherited ? <Badge tone="blue">{parent?.name != null ? t('categories.policy.inheritedFromName', { name: parent.name }) : t('categories.policy.inheritedFromParent')}</Badge> : t('categories.view.overridden')} />
+            <Field label={t('categories.policy.returns')} value={effReturnAllowed ? t('categories.policy.nDays', { days: effReturnDays }) : t('categories.policy.notAllowed')} />
+            <Field label={t('categories.policy.replacement')} value={effReplaceAllowed ? t('categories.policy.nDays', { days: effReplaceDays }) : t('categories.policy.notAllowed')} />
           </Fields>
         </Card>
         <ChangeLog kind="category" id={id} variant="compact" />

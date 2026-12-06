@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
@@ -22,14 +23,20 @@ export async function GET(request: NextRequest) {
     kind: request.nextUrl.searchParams.get('kind') ?? undefined,
     feature: request.nextUrl.searchParams.get('feature') ?? undefined,
   })
-  if (!q.success) return NextResponse.json({ error: q.error.issues[0]?.message || 'Invalid query' }, { status: 400 })
+  if (!q.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: q.error.issues[0]?.message || t('api.ai.invalidQuery') }, { status: 400 })
+  }
 
   const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
 
   try {
     const presets = await readPresets({ kind: q.data.kind, feature: q.data.feature ?? null })
@@ -63,10 +70,16 @@ export async function POST(request: NextRequest) {
   const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
 
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid body' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.ai.invalidBody') }, { status: 400 })
+  }
 
   try {
     const { id } = await writeTenantPreset({
@@ -80,6 +93,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ id })
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message || 'Save failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: (err as Error).message || t('api.ai.saveFailed') }, { status: 500 })
   }
 }

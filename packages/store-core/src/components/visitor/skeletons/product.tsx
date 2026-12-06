@@ -1,17 +1,19 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default'
 
 /** /products/[slug]: breadcrumb, gallery and info columns, then the description card. */
 export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' | 'business' }) {
+  const t = useTranslations('storefront')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading product">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('skeleton.product.loading')}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm" aria-hidden>
-            <span className="text-foreground-muted">Home</span>
+            <span className="text-foreground-muted">{t('product.breadcrumb.home')}</span>
             <span className="text-foreground-muted">/</span>
-            <span className="text-foreground-muted">Products</span>
+            <span className="text-foreground-muted">{t('product.breadcrumb.products')}</span>
             <span className="text-foreground-muted">/</span>
             <Sk className="h-4 w-20" />
             <span className="text-foreground-muted hidden sm:inline">/</span>
@@ -42,13 +44,13 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
                   ))}
                 </div>
                 <div className="p-3 rounded-xl border border-border-default bg-surface-elevated">
-                  <p className="text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">Check Delivery</p>
+                  <p className="text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('product.delivery.checkTitle')}</p>
                   <div className="flex gap-2">
                     <div className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground-muted">
-                      Enter pincode
+                      {t('product.delivery.pincodePlaceholder')}
                     </div>
                     <span className="shrink-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface text-foreground">
-                      Check
+                      {t('product.delivery.check')}
                     </span>
                   </div>
                 </div>
@@ -69,7 +71,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
               <Sk className="h-10 w-40 mb-2" />
               <Sk className="h-3.5 w-44 mb-6" />
               <div className="flex items-center justify-between gap-4 mb-2">
-                <span className="text-sm font-medium text-foreground-secondary">Quantity</span>
+                <span className="text-sm font-medium text-foreground-secondary">{t('product.quantity.label')}</span>
                 <Sk className="h-4 w-20" />
               </div>
               <Sk className="h-11 w-36 rounded-lg mb-6" />
@@ -81,7 +83,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
           </div>
         </div>
         <div className={`${CARD} p-6 sm:p-8 mb-8`}>
-          <h2 className="text-2xl font-bold text-foreground mb-4">Product Description</h2>
+          <h2 className="text-2xl font-bold text-foreground mb-4">{t('product.description.title')}</h2>
           <div className="space-y-2.5">
             {['w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-2/3'].map((w, i) => (
               <Sk key={i} className={`h-4 ${w}`} />

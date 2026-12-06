@@ -1,6 +1,7 @@
 'use client'
 
 import { Box } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 export interface InsightsButtonProps {
   onClick: () => void
@@ -13,7 +14,9 @@ export interface InsightsButtonProps {
 }
 
 /** Opens a page's insights drawer; the drawer hands focus back to it on close. */
-export function InsightsButton({ onClick, expanded, label = 'Insights', iconOnly = false, className = '' }: InsightsButtonProps) {
+export function InsightsButton({ onClick, expanded, label: given, iconOnly = false, className = '' }: InsightsButtonProps) {
+  const t = useTranslations('admin.marketing')
+  const label = given ?? t('insights.button')
   return (
     <button
       type="button"

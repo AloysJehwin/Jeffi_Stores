@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 
@@ -17,11 +19,13 @@ interface HealthBreakdown {
   last_computed_at: string
 }
 
-const RISK_LABEL: Record<string, { label: string; tone: Tone }> = {
-  healthy: { label: 'Healthy', tone: 'green' },
-  rising_concern: { label: 'Rising concern', tone: 'amber' },
-  high: { label: 'High risk', tone: 'red' },
+const RISK: Record<string, { key: 'healthy' | 'risingConcern' | 'highRisk'; tone: Tone }> = {
+  healthy: { key: 'healthy', tone: 'green' },
+  rising_concern: { key: 'risingConcern', tone: 'amber' },
+  high: { key: 'highRisk', tone: 'red' },
 }
+
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`
 
 function scoreColor(score: number) {
   if (score >= 70) return { ring: 'stroke-green-500', text: 'text-green-600 dark:text-green-400' }
@@ -54,6 +58,8 @@ export default function HealthScoreCard({
   customerId: string
   initial: HealthBreakdown | null
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
 
@@ -76,8 +82,8 @@ export default function HealthScoreCard({
   if (!health) {
     return (
       <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Health Score</h2>
-        <p className="text-sm text-foreground-muted">No score computed yet.</p>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('customers.health.title')}</h2>
+        <p className="text-sm text-foreground-muted">{t('customers.health.none')}</p>
         <RequireWrite scope="customers:write">
           <button
             type="button"
@@ -85,7 +91,7 @@ export default function HealthScoreCard({
             disabled={busy}
             className="mt-3 px-3 h-control-sm whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
           >
-            {busy ? 'Computing…' : 'Compute now'}
+            {busy ? t('customers.health.computing') : t('customers.health.compute')}
           </button>
         </RequireWrite>
       </div>
@@ -93,7 +99,7 @@ export default function HealthScoreCard({
   }
 
   const sc = scoreColor(health.score)
-  const risk = RISK_LABEL[health.churn_risk] ?? RISK_LABEL.healthy
+  const risk = RISK[health.churn_risk] ?? RISK.healthy
   const circumference = 2 * Math.PI * 36
   const offset = circumference - (health.score / 100) * circumference
 
@@ -108,7 +114,7 @@ export default function HealthScoreCard({
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Health Score</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.health.title')}</h2>
         <RequireWrite scope="customers:write">
           <button
             type="button"
@@ -116,7 +122,7 @@ export default function HealthScoreCard({
             disabled={busy}
             className="text-[10px] font-semibold text-accent-500 hover:text-accent-600 transition-colors disabled:opacity-50"
           >
-            {busy ? 'Recomputing…' : 'Recompute'}
+            {busy ? t('customers.health.recomputing') : t('customers.health.recompute')}
           </button>
         </RequireWrite>
       </div>
@@ -144,27 +150,24 @@ export default function HealthScoreCard({
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <span className={badgeCls(risk.tone)}>{risk.label}</span>
+          <span className={badgeCls(risk.tone)}>{t(`customers.health.${risk.key}`)}</span>
           <p className={`mt-2 text-xs ${arrowColor}`}>
-            <span className="font-bold">{arrow}</span> {health.trend_delta_30d > 0 ? '+' : ''}
-            {health.trend_delta_30d} (30d)
+            <span className="font-bold">{arrow}</span> {t('customers.health.days30', { delta: signed(health.trend_delta_30d) })}
             {' · '}
-            {health.trend_delta_7d > 0 ? '+' : ''}
-            {health.trend_delta_7d} (7d)
+            {t('customers.health.days7', { delta: signed(health.trend_delta_7d) })}
           </p>
           <p className="text-[10px] text-foreground-muted mt-1">
-            Updated{' '}
-            {new Date(health.last_computed_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+            {t('customers.health.updated', { date: formatDate(health.last_computed_at, locale, { dateStyle: 'medium', timeStyle: 'short' }) })}
           </p>
         </div>
       </div>
 
       <div className="space-y-2">
-        <Bar label="Recency" value={health.recency_score} weight={40} />
-        <Bar label="Frequency" value={health.frequency_score} weight={30} />
-        <Bar label="Monetary" value={health.monetary_score} weight={20} />
-        <Bar label="Engagement" value={health.engagement_score} weight={5} />
-        <Bar label="Satisfaction" value={health.satisfaction_score} weight={5} />
+        <Bar label={t('customers.health.recency')} value={health.recency_score} weight={40} />
+        <Bar label={t('customers.health.frequency')} value={health.frequency_score} weight={30} />
+        <Bar label={t('customers.health.monetary')} value={health.monetary_score} weight={20} />
+        <Bar label={t('customers.health.engagement')} value={health.engagement_score} weight={5} />
+        <Bar label={t('customers.health.satisfaction')} value={health.satisfaction_score} weight={5} />
       </div>
     </div>
   )

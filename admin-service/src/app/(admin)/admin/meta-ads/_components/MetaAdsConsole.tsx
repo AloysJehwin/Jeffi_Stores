@@ -3,12 +3,13 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Image as ImageIcon, Pause, Play, Plus, RefreshCw, Send, Unplug, Wallet } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import MetaAppCard from '@/components/admin/MetaAppCard'
 import { ap } from '@/lib/shared/admin-path'
-import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
+import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -46,37 +47,39 @@ import { MetaAdsBodyLoading, MetaAdsTabLoading } from './skeletons'
 // 'brands' is rendered here, not loaded from the console API.
 type Tab = MadsTab | 'brands'
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'adsets', label: 'Ad sets' },
-  { id: 'ads', label: 'Ads' },
-  { id: 'breakdowns', label: 'Audience & placement' },
-  { id: 'capi', label: 'Conversions API' },
-  { id: 'brands', label: 'Catalogue brands' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'changes', label: 'Change history' },
-  { id: 'runs', label: 'Job runs' },
-]
+type T = ReturnType<typeof useTranslations>
+
+const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs']
 const DATA_TABS = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi'])
 const ACTIONS = '/api/admin/meta-ads/console/actions'
-const ALERT_PARAMS = { minRoas: 'min ROAS', minSpend: 'minimum spend', days: 'days' }
-const SERIES: SeriesDef[] = [
-  { key: 'spend', label: 'Spend', color: 'rgb(239 68 68)', kind: 'line', axis: 'money', on: true },
-  { key: 'value', label: 'Purchase value', color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
-  { key: 'linkClicks', label: 'Link clicks', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+const ALERT_PARAMS = ['minRoas', 'minSpend', 'days']
+const series = (t: T): SeriesDef[] => [
+  { key: 'spend', label: t('metaAds.cols.spend'), color: 'rgb(239 68 68)', kind: 'line', axis: 'money', on: true },
+  { key: 'value', label: t('metaAds.overview.purchaseValue'), color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
+  { key: 'linkClicks', label: t('metaAds.cols.linkClicks'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
 ]
-const ERRORS: Record<string, string> = {
-  not_configured: 'Facebook sign-in is not set up. Add your own Meta app in the gear, or contact support.',
-  bad_state: 'The sign-in link expired. Try again.',
-  invalid_app_id: 'The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app in the gear, or contact support.',
+const ERRORS: Record<string, string> = { not_configured: 'notConfigured', bad_state: 'badState', invalid_app_id: 'invalidAppId' }
+
+// Same cases as oauthFailureText, in the reader's language.
+function failureText(t: T, name: string, error: string | null) {
+  const e = error ?? ''
+  // i18n-keys: admin.marketing.metaAds.errors.*
+  if (ERRORS[e]) return t('metaAds.errors.failedReason', { name, reason: t(`metaAds.errors.${ERRORS[e]}`) })
+  if (!e) return t('metaAds.errors.failed', { name })
+  let text = e
+  try {
+    text = decodeURIComponent(e)
+  } catch {}
+  return t('metaAds.errors.failedDetail', { name, error: text })
 }
 
 export default function MetaAdsConsole() {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const router = useRouter()
   const sp = useSearchParams()
   const tabParam = sp.get('tab') as Tab | null
-  const [tab, setTabState] = useState<Tab>(tabParam && TABS.some(t => t.id === tabParam) ? tabParam : 'overview')
+  const [tab, setTabState] = useState<Tab>(tabParam && TABS.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState<any>(null)
   const [range, setRange] = useState(() => lastDays(30))
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
@@ -95,8 +98,8 @@ export default function MetaAdsConsole() {
   const loadStatus = useCallback(async () => {
     const r = await api('/api/admin/meta-ads/connection')
     if (r.ok) setStatus(r.data)
-    else setError(r.data.error || 'Could not load')
-  }, [])
+    else setError(r.data.error || t('metaAds.page.loadFailed'))
+  }, [t])
   useEffect(() => {
     loadStatus()
   }, [loadStatus])
@@ -108,21 +111,21 @@ export default function MetaAdsConsole() {
   useEffect(() => {
     const c = sp.get('connected')
     if (!c) return
-    if (c === '0') setBanner({ ok: false, text: oauthFailureText(oauthNetworkName(sp.get('provider'), 'Meta Ads'), sp.get('error'), ERRORS) })
-    else setBanner({ ok: true, text: 'Signed in with Facebook. Choose the ad account in the gear (top right).' })
+    if (c === '0') setBanner({ ok: false, text: failureText(t, oauthNetworkName(sp.get('provider'), 'Meta Ads'), sp.get('error')) })
+    else setBanner({ ok: true, text: t('metaAds.connect.signedIn') })
     if (c === '0' || sp.get('pick')) setGearOpen(true)
     const url = new URL(window.location.href)
     ;['connected', 'provider', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
     window.history.replaceState(null, '', url.toString())
-  }, [sp])
+  }, [sp, t])
 
   useEffect(() => {
     if (!status?.connected || !DATA_TABS.has(tab)) return
     setError(null)
     api(`/api/admin/meta-ads/console?${new URLSearchParams({ tab, ...range })}`).then(r =>
-      r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || 'Failed to load')
+      r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('metaAds.page.failedToLoad'))
     )
-  }, [tab, range, status?.connected, reloadKey])
+  }, [tab, range, status?.connected, reloadKey, t])
 
   function setTab(next: Tab) {
     setTabState(next)
@@ -138,15 +141,15 @@ export default function MetaAdsConsole() {
     setBusy(null)
     setBanner(
       !r.ok
-        ? { ok: false, text: r.data.error || 'Failed' }
+        ? { ok: false, text: r.data.error || tc('status.failed') }
         : {
             ok: r.data.status !== 'error',
             text:
               r.data.status === 'success'
                 ? kind === 'capi'
-                  ? `Sent ${r.data.counts?.sent ?? 0} purchases to Meta.`
-                  : 'Synced the last 30 days from Meta.'
-                : `Finished with problems: ${(r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ')}`,
+                  ? t('metaAds.page.sentPurchases', { count: String(r.data.counts?.sent ?? 0) })
+                  : t('metaAds.page.synced')
+                : t('metaAds.page.problems', { problems: (r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ') }),
           }
     )
     reload()
@@ -162,10 +165,11 @@ export default function MetaAdsConsole() {
   return (
     <div className="space-y-5">
       <PageHeader
+        // i18n-ignore
         title="Meta Ads"
-        description="Facebook and Instagram ads: spend, purchases, true ROAS from your orders, and the Conversions API"
+        description={t('metaAds.page.description')}
         actions={
-          <ConnectionsGear title="Meta Ads connection" scope="meta_ads" state={state} open={gearOpen} onOpenChange={setGearOpen}>
+          <ConnectionsGear title={t('metaAds.connect.gearTitle')} scope="meta_ads" state={state} open={gearOpen} onOpenChange={setGearOpen}>
             {status ? (
               <ConnectPanel status={status} canWrite={canWrite} onChanged={onConnChanged} />
             ) : error ? (
@@ -188,24 +192,25 @@ export default function MetaAdsConsole() {
               <RangePresets value={range} onChange={setRange} />
               <span className="flex-1 basis-40 min-w-0 truncate text-xs text-foreground-muted" title={`${status.adAccountName} (${status.adAccountId})`}>
                 {status.adAccountName} ({status.adAccountId}) ·{' '}
-                {status.connectedVia === 'manual' ? 'system user token' : 'Facebook sign-in'}
+                {status.connectedVia === 'manual' ? t('metaAds.connect.systemToken') : t('metaAds.connect.viaSignIn')}
               </span>
             </div>
             {status.tokenExpiresAt && (
-              <p className="text-xs text-foreground-muted">sign-in valid until {when(status.tokenExpiresAt)}</p>
+              <p className="text-xs text-foreground-muted">{t('metaAds.connect.signInValidUntil', { date: when(status.tokenExpiresAt) })}</p>
             )}
           </div>
+          {/* i18n-keys: admin.marketing.metaAds.tabs.* */}
           <Tabs
-            tabs={TABS}
+            tabs={TABS.map(id => ({ id, label: t(`metaAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
             actions={
               <>
-                {canManage && tab === 'ads' && <TabAction icon={<Plus className="w-4 h-4" />} label="New ad" onClick={() => setNewAd(true)} />}
+                {canManage && tab === 'ads' && <TabAction icon={<Plus className="w-4 h-4" />} label={t('metaAds.page.newAd')} onClick={() => setNewAd(true)} />}
                 {canWrite && (
                   <>
-                    <IconButton icon={RefreshCw} label="Sync now" busy={busy === 'sync'} onClick={() => run('sync')} />
-                    <IconButton icon={Send} label="Send purchases to Meta now" busy={busy === 'capi'} onClick={() => run('capi')} />
+                    <IconButton icon={RefreshCw} label={t('metaAds.page.syncNow')} busy={busy === 'sync'} onClick={() => run('sync')} />
+                    <IconButton icon={Send} label={t('metaAds.page.sendPurchases')} busy={busy === 'capi'} onClick={() => run('capi')} />
                   </>
                 )}
               </>
@@ -215,7 +220,7 @@ export default function MetaAdsConsole() {
             <NewAdDialog
               onClose={() => setNewAd(false)}
               onDone={() => {
-                setBanner({ ok: true, text: 'Ad created (paused). Activate it from the Ads tab when ready.' })
+                setBanner({ ok: true, text: t('metaAds.page.adCreated') })
                 reload()
               }}
             />
@@ -255,6 +260,7 @@ function ConnectPanel({
   canWrite: boolean
   onChanged: (msg?: string) => void
 }) {
+  const t = useTranslations('admin.marketing')
   const [manual, setManual] = useState({ accessToken: '', adAccountId: '' })
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -266,13 +272,13 @@ function ConnectPanel({
     const r = await api('/api/admin/meta-ads/connection', { method: 'POST', json: body })
     setBusy(false)
     if (r.ok) onChanged(done)
-    else setMsg(r.data.error || 'Could not connect')
+    else setMsg(r.data.error || t('metaAds.connect.connectFailed'))
   }
   const disconnect = async () => {
     setBusy(true)
     await api('/api/admin/meta-ads/connection', { method: 'DELETE' })
     setBusy(false)
-    onChanged('Meta Ads disconnected. Synced data is kept.')
+    onChanged(t('metaAds.connect.disconnected'))
   }
 
   return (
@@ -283,13 +289,13 @@ function ConnectPanel({
             {status.adAccountName} <span className="text-foreground-muted">({status.adAccountId})</span>
           </p>
           <p className="text-xs text-foreground-muted">
-            {status.connectedVia === 'manual' ? 'System user token, entered by hand' : 'Facebook sign-in'}
-            {status.tokenExpiresAt ? ` · valid until ${when(status.tokenExpiresAt)}` : ''}
-            {` · pixel ${status.pixelId ?? 'not set'}`}
+            {status.connectedVia === 'manual' ? t('metaAds.connect.systemTokenByHand') : t('metaAds.connect.viaSignIn')}
+            {status.tokenExpiresAt ? ` · ${t('metaAds.connect.validUntil', { date: when(status.tokenExpiresAt) })}` : ''}
+            {` · ${status.pixelId != null ? t('metaAds.connect.pixel', { pixel: String(status.pixelId) }) : t('metaAds.connect.pixelNotSet')}`}
           </p>
           {canWrite && (
             <button type="button" className={`${btnGhost} mt-2 text-red-600`} disabled={busy} onClick={disconnect}>
-              <Unplug className="w-4 h-4" /> Disconnect
+              <Unplug className="w-4 h-4" /> {t('metaAds.connect.disconnect')}
             </button>
           )}
         </div>
@@ -297,10 +303,10 @@ function ConnectPanel({
 
       {status.pending && (
         <div className="space-y-2">
-          <p className="text-sm">Choose the ad account for this store:</p>
+          <p className="text-sm">{t('metaAds.connect.chooseAccount')}</p>
           {status.accountError && <p className="text-sm text-red-500">{status.accountError}</p>}
           {!status.accounts.length && !status.accountError && (
-            <p className="text-sm text-foreground-muted">This Facebook user has no ad accounts.</p>
+            <p className="text-sm text-foreground-muted">{t('metaAds.connect.noAccounts')}</p>
           )}
           {status.accounts.map((a: any) => (
             <button
@@ -308,7 +314,7 @@ function ConnectPanel({
               type="button"
               className={`${btnGhost} w-full justify-between`}
               disabled={!canWrite || busy}
-              onClick={() => post({ adAccountId: a.id }, 'Meta Ads connected. Use Sync now to pull the last 30 days.')}
+              onClick={() => post({ adAccountId: a.id }, t('metaAds.connect.connected'))}
             >
               <span className="min-w-0 truncate" title={a.name}>{a.name}</span>
               <span className="shrink-0 text-xs text-foreground-muted">
@@ -318,7 +324,7 @@ function ConnectPanel({
           ))}
           {canWrite && (
             <button type="button" className="text-xs underline" disabled={busy} onClick={disconnect}>
-              Start over
+              {t('metaAds.connect.startOver')}
             </button>
           )}
         </div>
@@ -332,19 +338,18 @@ function ConnectPanel({
               href={oauthOk ? CONNECT_URL : undefined}
               aria-disabled={!oauthOk}
             >
-              {status.connected ? 'Sign in with a different Facebook user' : 'Connect with Facebook'}
+              {status.connected ? t('metaAds.connect.signInDifferent') : t('metaAds.connect.withFacebook')}
             </a>
             {!oauthOk && (
               <p className="text-xs text-foreground-muted">
-                Sign-in is not set up on this platform. Use your own Meta app (below), with redirect URI{' '}
-                <code className="break-all">{status.oauth?.redirectUri}</code>. A system user token works without it.
+                {t.rich('metaAds.connect.notSetUp', { code: c => <code className="break-all">{c}</code>, uri: status.oauth?.redirectUri ?? '' })}
               </p>
             )}
           </div>
           <div className="space-y-2">
             <div className="grid grid-cols-1 gap-2 md:grid-cols-3 items-end">
               <label className="text-xs text-foreground-muted md:col-span-2">
-                Or a system user access token (Business Settings, does not expire)
+                {t('metaAds.connect.tokenLabel')}
                 <input
                   className={inputCls}
                   type="password"
@@ -354,9 +359,10 @@ function ConnectPanel({
                 />
               </label>
               <label className="text-xs text-foreground-muted">
-                Ad account id
+                {t('metaAds.connect.accountId')}
                 <input
                   className={inputCls}
+                  // i18n-ignore
                   placeholder="act_123..."
                   value={manual.adAccountId}
                   onChange={e => setManual(m => ({ ...m, adAccountId: e.target.value.trim() }))}
@@ -367,17 +373,15 @@ function ConnectPanel({
               type="button"
               className={btnPrimary}
               disabled={busy || !manual.accessToken || !manual.adAccountId}
-              onClick={() => post(manual, 'Meta Ads connected. Use Sync now to pull the last 30 days.')}
+              onClick={() => post(manual, t('metaAds.connect.connected'))}
             >
-              Connect
+              {t('metaAds.connect.connect')}
             </button>
           </div>
         </div>
       )}
       {!canWrite && !status.connected && (
-        <p className="text-sm text-foreground-muted">
-          Meta Ads is not connected yet. An admin with Meta Ads write access can connect it.
-        </p>
+        <p className="text-sm text-foreground-muted">{t('metaAds.connect.readOnly')}</p>
       )}
       {msg && <p className="text-sm text-red-500">{msg}</p>}
       {canWrite && !status.oauth?.platformOwner && <MetaAppCard own={!!status.oauth?.ownApp} canWrite={canWrite} onChanged={() => onChanged()} />}
@@ -393,41 +397,42 @@ const statusTone = (s: string | null) =>
       : s === 'DISAPPROVED'
         ? 'red'
         : 'muted'
-const kpiCols = [
-  { key: 'spend', label: 'Spend', num: true, render: (r: any) => money(r.spend), sort: (r: any) => r.spend },
+const kpiCols = (t: T) => [
+  { key: 'spend', label: t('metaAds.cols.spend'), num: true, render: (r: any) => money(r.spend), sort: (r: any) => r.spend },
   {
     key: 'purchases',
-    label: 'Purchases',
+    label: t('metaAds.cols.purchases'),
     num: true,
     render: (r: any) => count(r.purchases),
     sort: (r: any) => r.purchases,
   },
-  { key: 'value', label: 'Value', num: true, render: (r: any) => money(r.value), sort: (r: any) => r.value },
+  { key: 'value', label: t('metaAds.cols.value'), num: true, render: (r: any) => money(r.value), sort: (r: any) => r.value },
   {
     key: 'roas',
-    label: 'ROAS',
+    label: t('metaAds.cols.roas'),
     num: true,
     render: (r: any) => (r.roas == null ? '-' : `${r.roas.toFixed(2)}x`),
     sort: (r: any) => r.roas ?? 0,
   },
   {
     key: 'cpa',
-    label: 'Cost / purchase',
+    label: t('metaAds.cols.costPerPurchase'),
     num: true,
     render: (r: any) => money(r.cpa),
     sort: (r: any) => r.cpa ?? 1e12,
   },
   {
     key: 'clicks',
-    label: 'Link clicks',
+    label: t('metaAds.cols.linkClicks'),
     num: true,
     render: (r: any) => count(r.linkClicks),
     sort: (r: any) => r.linkClicks,
   },
-  { key: 'ctr', label: 'CTR', num: true, render: (r: any) => pct(r.ctr, 2), sort: (r: any) => r.ctr ?? 0 },
+  { key: 'ctr', label: t('metaAds.cols.ctr'), num: true, render: (r: any) => pct(r.ctr, 2), sort: (r: any) => r.ctr ?? 0 },
 ]
 
 function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; status: any; range: { from: string; to: string }; onChanged: () => void }) {
+  const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('meta_ads_campaigns')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
   const [imageAd, setImageAd] = useState<{ id: string; name: string; thumbnail: string | null } | null>(null)
@@ -447,24 +452,24 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
       return (
         <div className="space-y-5">
           <KpiGrid>
-            <Kpi label="Spend" value={money(k.spend)} delta={change(k.spend, p.spend)} invert />
+            <Kpi label={t('metaAds.cols.spend')} value={money(k.spend)} delta={change(k.spend, p.spend)} invert />
             <Kpi
-              label="Purchases (Meta)"
+              label={t('metaAds.overview.purchasesMeta')}
               value={count(k.purchases)}
               delta={change(k.purchases, p.purchases)}
               sub={money(k.value)}
             />
-            <Kpi label="ROAS (Meta)" value={k.roas == null ? '-' : `${k.roas.toFixed(2)}x`} />
+            <Kpi label={t('metaAds.overview.roasMeta')} value={k.roas == null ? '-' : `${k.roas.toFixed(2)}x`} />
             <Kpi
-              label="True ROAS"
+              label={t('metaAds.overview.trueRoas')}
               value={d.trueRoas == null ? '-' : `${d.trueRoas.toFixed(2)}x`}
-              sub={`${count(d.ours.orders)} orders, ${money(d.ours.revenue)} in your store from Meta`}
+              sub={t('metaAds.overview.trueRoasSub', { orders: count(d.ours.orders), revenue: money(d.ours.revenue) })}
               highlight
             />
-            <Kpi label="Reach" value={count(k.reach)} sub={`${count(k.impressions)} impressions`} />
-            <Kpi label="Cost / purchase" value={money(k.cpa)} sub={`CPC ${money(k.cpc, 2)}`} />
+            <Kpi label={t('metaAds.overview.reach')} value={count(k.reach)} sub={t('metaAds.overview.impressionsSub', { impressions: count(k.impressions) })} />
+            <Kpi label={t('metaAds.cols.costPerPurchase')} value={money(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
           </KpiGrid>
-          <Section title="By day">
+          <Section title={t('metaAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart
                 points={d.daily.map((x: any) => ({
@@ -473,17 +478,14 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                   value: x.value,
                   linkClicks: x.linkClicks,
                 }))}
-                series={SERIES}
-                ariaLabel="Meta spend and purchase value by day"
+                series={series(t)}
+                ariaLabel={t('metaAds.overview.chartLabel')}
               />
             ) : (
-              <Empty msg="No data yet. Sync now (top right)." />
+              <Empty msg={t('metaAds.overview.noData')} />
             )}
           </Section>
-          <p className="text-xs text-foreground-muted">
-            True ROAS counts your own orders that came from Meta (a Meta click id or a facebook/instagram UTM source),
-            so it does not depend on Meta&apos;s attribution.
-          </p>
+          <p className="text-xs text-foreground-muted">{t('metaAds.overview.trueRoasNote')}</p>
         </div>
       )
     }
@@ -492,15 +494,16 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
     case 'ads': {
       const level = tab === 'campaigns' ? 'campaign' : tab === 'adsets' ? 'adset' : 'ad'
       return (
-        <Section title={TABS.find(t => t.id === tab)!.label} action={<ExportButton exportKey={`meta-ads.${tab}`} range={range} />}>
+        // i18n-keys: admin.marketing.metaAds.tabs.*
+        <Section title={t(`metaAds.tabs.${tab}`)} action={<ExportButton exportKey={`meta-ads.${tab}`} range={range} />}>
           <Table
             rows={d.rows}
             rowKey={(r: any) => r.id}
-            empty="Nothing synced yet."
+            empty={t('metaAds.list.empty')}
             cols={[
               {
                 key: 'name',
-                label: 'Name',
+                label: t('metaAds.cols.name'),
                 render: (r: any) => (
                   <span className="flex items-center gap-2">
                     {r.thumbnail && <img src={r.thumbnail} alt="" className="w-8 h-8 shrink-0 rounded object-cover" />}
@@ -510,13 +513,13 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
               },
               {
                 key: 'status',
-                label: 'Status',
+                label: t('metaAds.cols.status'),
                 render: (r: any) => <Badge tone={statusTone(r.effective ?? r.status)}>{r.effective ?? r.status}</Badge>,
               },
               ...(level !== 'ad'
-                ? [{ key: 'budget', label: 'Daily budget', num: true, render: (r: any) => money(r.dailyBudget) }]
+                ? [{ key: 'budget', label: t('metaAds.cols.dailyBudget'), num: true, render: (r: any) => money(r.dailyBudget) }]
                 : []),
-              ...kpiCols,
+              ...kpiCols(t),
               ...(canManage
                 ? [
                     {
@@ -526,7 +529,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                         <span className="flex items-center justify-end gap-1 text-xs">
                           <IconButton
                             icon={r.status === 'ACTIVE' ? Pause : Play}
-                            label={r.status === 'ACTIVE' ? 'Pause' : 'Activate'}
+                            label={r.status === 'ACTIVE' ? t('metaAds.actions.pause') : t('metaAds.actions.activate')}
                             size="sm"
                             onClick={() =>
                               setPending({
@@ -538,7 +541,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                             }
                           />
                           {level === 'ad' && (
-                            <IconButton icon={ImageIcon} label="Change image" size="sm" onClick={() => setImageAd({ id: r.id, name: r.name, thumbnail: r.thumbnail })} />
+                            <IconButton icon={ImageIcon} label={t('metaAds.actions.changeImage')} size="sm" onClick={() => setImageAd({ id: r.id, name: r.name, thumbnail: r.thumbnail })} />
                           )}
                           {level !== 'ad' && r.dailyBudget != null && (
                             <BudgetEdit
@@ -559,16 +562,16 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
       )
     }
     case 'breakdowns': {
-      const titles: Record<string, string> = { age_gender: 'Age and gender', placement: 'Placement', region: 'Region' }
+      const titles: Record<string, string> = { age_gender: t('metaAds.breakdowns.ageGender'), placement: t('metaAds.breakdowns.placement'), region: t('metaAds.breakdowns.region') }
       return (
         <div className="space-y-5">
           {Object.keys(titles).map(dim => (
-            <Section key={dim} title={`${titles[dim]} (last 30 days)`}>
+            <Section key={dim} title={t('metaAds.breakdowns.title', { breakdown: titles[dim] })}>
               <Table
                 rows={d.breakdowns[dim] ?? []}
                 rowKey={(r: any) => r.key}
-                empty="No data yet."
-                cols={[{ key: 'key', label: titles[dim], render: (r: any) => r.key }, ...kpiCols]}
+                empty={t('metaAds.breakdowns.empty')}
+                cols={[{ key: 'key', label: titles[dim], render: (r: any) => r.key }, ...kpiCols(t)]}
               />
             </Section>
           ))}
@@ -578,15 +581,20 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
     case 'capi':
       return <CapiView d={d} status={status} onChanged={onChanged} />
     case 'alerts':
-      return <ChannelAlerts channel="meta_ads" params={ALERT_PARAMS} />
+      // i18n-keys: admin.marketing.metaAds.alertParams.*
+      return <ChannelAlerts channel="meta_ads" params={Object.fromEntries(ALERT_PARAMS.map(k => [k, t(`metaAds.alertParams.${k}`)]))} />
     case 'changes':
       return <ChangeHistory channel="meta_ads" />
     case 'runs':
-      return <JobRuns channel="meta_ads" labels={{ sync: 'Account sync', capi: 'Conversions API' }} />
+      return <JobRuns channel="meta_ads" labels={{ sync: t('metaAds.runs.sync'), capi: t('metaAds.runs.capi') }} />
   }
 }
 
 function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: () => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  // i18n-keys: admin.marketing.metaAds.capi.status.*
+  const sendState = (s: string) => (t.has(`metaAds.capi.status.${s}`) ? t(`metaAds.capi.status.${s}`) : s)
   const canWrite = useCanWrite('meta_ads')
   const [pixel, setPixel] = useState(status.pixelId ?? '')
   const [token, setToken] = useState('')
@@ -597,35 +605,31 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Sent, 30 days" value={count(sent)} highlight />
-        <Kpi label="Failed" value={count(Number(c.failed ?? 0))} />
+        <Kpi label={t('metaAds.capi.sent30')} value={count(sent)} highlight />
+        <Kpi label={t('metaAds.capi.failed')} value={count(Number(c.failed ?? 0))} />
         <Kpi
-          label="Not sent"
+          label={t('metaAds.capi.notSent')}
           value={count(Number(c.skipped ?? 0))}
-          sub="buyer refused ad cookies, or nothing to match on"
+          sub={t('metaAds.capi.notSentSub')}
         />
         <Kpi
-          label="With email or phone"
+          label={t('metaAds.capi.withContact')}
           value={pct(sent ? Math.max(keys.em ?? 0, keys.ph ?? 0) / sent : null, 0)}
-          sub="better matching in Meta"
+          sub={t('metaAds.capi.betterMatching')}
         />
-        <Kpi label="With a Meta click id" value={pct(sent ? (keys.fbc ?? 0) / sent : null, 0)} />
-        <Kpi label="Last sent" value={c.last_sent ? when(c.last_sent) : '-'} />
+        <Kpi label={t('metaAds.capi.withClickId')} value={pct(sent ? (keys.fbc ?? 0) / sent : null, 0)} />
+        <Kpi label={t('metaAds.capi.lastSent')} value={c.last_sent ? when(c.last_sent) : '-'} />
       </KpiGrid>
-      <Section title="Setup">
-        <p className="text-xs text-foreground-muted mb-3">
-          Each paid order (cash on delivery once delivered) is sent to Meta as a Purchase within 15 minutes, with the
-          order id as the event id. Email and phone are hashed and only sent when the buyer accepted advertising
-          cookies.
-        </p>
+      <Section title={t('metaAds.capi.setup')}>
+        <p className="text-xs text-foreground-muted mb-3">{t('metaAds.capi.setupNote')}</p>
         {canWrite ? (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3 items-end">
             <label className="text-xs text-foreground-muted">
-              Pixel (dataset) id
+              {t('metaAds.capi.pixelId')}
               <input className={inputCls} value={pixel} onChange={e => setPixel(e.target.value.trim())} />
             </label>
             <label className="text-xs text-foreground-muted">
-              Conversions API token {status.capiToken ? '(set; leave blank to keep)' : '(optional)'}
+              {status.capiToken ? t('metaAds.capi.tokenSet') : t('metaAds.capi.tokenOptional')}
               <input className={inputCls} type="password" value={token} onChange={e => setToken(e.target.value)} />
             </label>
             <button
@@ -636,34 +640,34 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
                   method: 'POST',
                   json: { pixelId: pixel || null, ...(token ? { capiToken: token } : {}) },
                 })
-                toast.result({ ok: r.ok, text: r.ok ? 'Saved.' : r.data.error || 'Could not save' })
+                toast.result({ ok: r.ok, text: r.ok ? t('metaAds.capi.saved') : r.data.error || t('metaAds.capi.saveFailed') })
                 if (r.ok) onChanged()
               }}
             >
-              Save
+              {tc('actions.save')}
             </button>
           </div>
         ) : (
-          <p className="text-sm">Pixel: {status.pixelId ?? 'not set'}</p>
+          <p className="text-sm">{t('metaAds.capi.pixelValue', { pixel: String(status.pixelId ?? t('metaAds.capi.notSet')) })}</p>
         )}
       </Section>
-      <Section title="Recent events">
+      <Section title={t('metaAds.capi.recent')}>
         <Table
           rows={d.recent ?? []}
           rowKey={(r: any) => `${r.order_id}:${r.event_name}`}
-          empty="Nothing sent yet."
+          empty={t('metaAds.capi.empty')}
           cols={[
-            { key: 'when', label: 'When', render: (r: any) => when(r.sent_at ?? r.created_at) },
-            { key: 'order', label: 'Order', render: (r: any) => r.order_number ?? r.order_id },
-            { key: 'value', label: 'Value', num: true, render: (r: any) => money(Number(r.value), 2) },
-            { key: 'keys', label: 'Matched on', render: (r: any) => (r.matched_keys ?? []).join(', ') || '-' },
+            { key: 'when', label: t('metaAds.cols.when'), render: (r: any) => when(r.sent_at ?? r.created_at) },
+            { key: 'order', label: t('metaAds.cols.order'), render: (r: any) => r.order_number ?? r.order_id },
+            { key: 'value', label: t('metaAds.cols.value'), num: true, render: (r: any) => money(Number(r.value), 2) },
+            { key: 'keys', label: t('metaAds.cols.matchedOn'), render: (r: any) => (r.matched_keys ?? []).join(', ') || '-' },
             {
               key: 'status',
-              label: 'Status',
+              label: t('metaAds.cols.status'),
               render: (r: any) => (
                 <span title={r.error ?? undefined}>
                   <Badge tone={r.status === 'sent' ? 'green' : r.status === 'failed' ? 'red' : 'muted'}>
-                    {r.status}
+                    {sendState(r.status)}
                   </Badge>
                 </span>
               ),
@@ -676,10 +680,12 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
 }
 
 function BudgetEdit({ current, onSubmit }: { current: number; onSubmit: (v: number) => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const [editing, setEditing] = useState(false)
   const [v, setV] = useState(String(current))
   if (!editing) {
-    return <IconButton icon={Wallet} label="Change daily budget" size="sm" onClick={() => { setV(String(current)); setEditing(true) }} />
+    return <IconButton icon={Wallet} label={t('metaAds.budget.change')} size="sm" onClick={() => { setV(String(current)); setEditing(true) }} />
   }
   return (
     <span className="inline-flex gap-1 items-center">
@@ -688,7 +694,7 @@ function BudgetEdit({ current, onSubmit }: { current: number; onSubmit: (v: numb
         type="number"
         min={0}
         value={v}
-        aria-label="New daily budget"
+        aria-label={t('metaAds.budget.new')}
         onChange={e => setV(e.target.value)}
       />
       <button
@@ -699,10 +705,10 @@ function BudgetEdit({ current, onSubmit }: { current: number; onSubmit: (v: numb
           if (Number(v) > 0) onSubmit(Number(v))
         }}
       >
-        Preview
+        {t('metaAds.budget.preview')}
       </button>
       <button type="button" className="text-xs text-foreground-muted" onClick={() => setEditing(false)}>
-        Cancel
+        {tc('actions.cancel')}
       </button>
     </span>
   )

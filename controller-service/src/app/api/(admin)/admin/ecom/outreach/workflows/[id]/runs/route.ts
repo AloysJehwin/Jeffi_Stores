@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
-import { listRuns, startRunsForContacts, startRunsForList } from '@controller/lib/outreach/workflows/runs'
+import { createExecution, ExecutionInputError, ROWS_MAX } from '@controller/lib/outreach/workflows/executions'
+import { listRuns } from '@controller/lib/outreach/workflows/runs'
 import { failure, UUID, type IdCtx } from '../../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -26,12 +27,9 @@ export async function GET(req: NextRequest, { params }: IdCtx) {
   }
 }
 
-const Body = z.object({
-  contactIds: z.array(z.string().uuid()).min(1).max(500).optional(),
-  listId: z.string().uuid().optional(),
-})
+const Body = z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(ROWS_MAX) })
 
-// POST { contactIds? | listId? } → starts runs for existing contacts. Tests and inputs-carrying starts are executions.
+// POST { rows } → 201 ExecutionRow: an alias of a production execution of typed rows (see /executions).
 export async function POST(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
@@ -39,12 +37,11 @@ export async function POST(req: NextRequest, { params }: IdCtx) {
   if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
-  const { contactIds, listId } = parsed.data
-  if ([contactIds, listId].filter(Boolean).length !== 1) return NextResponse.json({ error: 'Give exactly one of contactIds or listId' }, { status: 400 })
   try {
-    if (contactIds) return NextResponse.json(await startRunsForContacts(id, contactIds, admin), { status: 201 })
-    return NextResponse.json(await startRunsForList(id, listId!, admin), { status: 201 })
+    const execution = await createExecution({ workflowId: id, mode: 'production', source: { kind: 'rows', rows: parsed.data.rows } }, admin)
+    return NextResponse.json({ ...execution, execution }, { status: 201 })
   } catch (e) {
+    if (e instanceof ExecutionInputError) return NextResponse.json({ error: e.message, ...(e.missing ? { missing: e.missing } : {}), ...(e.rows ? { rows: e.rows } : {}) }, { status: 400 })
     return failure(e)
   }
 }

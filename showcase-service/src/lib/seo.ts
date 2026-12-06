@@ -7,12 +7,15 @@ import { SHARE_SIZE, shareVersion } from '@showcase/lib/share-image'
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 
-export function siteMetadata(site: ShowcaseSiteRow, origin: string): Metadata {
+/** The `showcase` translator. */
+type Words = (key: string, values?: Record<string, string>) => string
+
+export function siteMetadata(site: ShowcaseSiteRow, origin: string, t: Words): Metadata {
   const b = businessView(site.business)
   const lead = b.tagline || b.profession
   const title = lead ? `${b.name} – ${lead}` : b.name
-  const where = b.location ? ` in ${b.location}` : ''
-  const description = clip(b.about || [b.tagline, b.profession && `${b.profession}${where}`].filter(Boolean).join('. ') || `${b.name}${where}.`, 160)
+  const placed = (what: string) => (b.location ? t('seo.inPlace', { what, place: b.location }) : what)
+  const description = clip(b.about || [b.tagline, b.profession && placed(b.profession)].filter(Boolean).join('. ') || `${placed(b.name)}.`, 160)
   // The page's first picture (a work photo, else one made for the page) is the card; with none, the generated card
   // (/og.png: name, line and area on the site's colours), so a link always shows a large image.
   const abs = (u: string) => (u.startsWith('/') ? `${origin}${u}` : u)
@@ -31,10 +34,10 @@ export function siteMetadata(site: ShowcaseSiteRow, origin: string): Metadata {
 }
 
 /** The preview page's tags: never indexed, and a card with the name, tagline and area only (the token is in the image address). */
-export function previewMetadata(site: ShowcaseSiteRow, token: string, origin: string): Metadata {
+export function previewMetadata(site: ShowcaseSiteRow, token: string, origin: string, t: Words): Metadata {
   const b = businessView(site.business)
-  const title = `${b.name} (preview)`
-  const description = clip(`Your new website, made while we talked.${b.tagline ? ` ${b.tagline}` : ''}`, 160)
+  const title = t('seo.previewTitle', { name: b.name })
+  const description = clip([t('seo.previewDescription'), b.tagline].filter(Boolean).join(' '), 160)
   const image = { url: `${origin}/preview/og.png?t=${encodeURIComponent(token)}&v=${shareVersion(site)}`, ...SHARE_SIZE, alt: b.name }
   return {
     metadataBase: new URL(origin),

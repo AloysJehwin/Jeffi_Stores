@@ -1,8 +1,9 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { PageInsights } from '@/components/admin/insights'
-import { CASH_SALE_INSIGHTS } from './cash-sale-insights'
+import { useCashSaleInsights } from './cash-sale-insights'
 import { Kpi, KpiGrid, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta } from '@/lib/overview/period'
@@ -12,13 +13,11 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import CashSaleOverviewSkeleton from './CashSaleOverviewSkeleton'
 
-const SERIES: SeriesDef[] = [
-  { key: 'sales', label: 'Sales', color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
-  { key: 'bills', label: 'Bills', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
-]
 const MODE_COLORS = ['rgb(16 185 129)', 'rgb(59 130 246)', 'rgb(168 85 247)', 'rgb(234 179 8)', 'rgb(236 72 153)']
 
 export default function CashSaleOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useCashSaleInsights()
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the sales list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(CASH_SALE_FIELDS, { aliases: CASH_SALE_ALIASES, omit: ['from', 'to'] })
@@ -28,14 +27,14 @@ export default function CashSaleOverview() {
 
   return (
     <div className="space-y-5">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={CASH_SALE_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="cash_sale"
         fields={CASH_SALE_FIELDS}
         aliases={CASH_SALE_ALIASES}
         search={CASH_SALE_SEARCH}
         period
-        noun="Cash sales"
+        noun={t('cashSale.list.noun')}
         tab="overview"
         exportable
       />
@@ -46,6 +45,11 @@ export default function CashSaleOverview() {
 }
 
 function Body({ d }: { d: Data }) {
+  const t = useTranslations('admin.commerce')
+  const series: SeriesDef[] = [
+    { key: 'sales', label: t('cashSale.overview.sales'), color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
+    { key: 'bills', label: t('cashSale.overview.bills'), color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
+  ]
   const c = d.kpis.current
   const p = d.kpis.previous
   const peak = Math.max(1, ...d.byHour.map(h => h.amount))
@@ -57,39 +61,39 @@ function Body({ d }: { d: Data }) {
     <>
       <KpiGrid>
         <Kpi
-          label="Sales today"
+          label={t('cashSale.overview.salesToday')}
           value={money(d.today.sales)}
           delta={delta(d.today.sales, d.today.lastWeekSales)}
-          sub={`${count(d.today.bills)} bills; delta vs same day last week`}
+          sub={t('cashSale.overview.todaySub', { bills: count(d.today.bills) })}
           highlight
         />
-        <Kpi label="Sales in period" value={money(c.sales)} delta={delta(c.sales, p.sales)} />
-        <Kpi label="Bills" value={count(c.bills)} delta={delta(c.bills, p.bills)} />
-        <Kpi label="Average bill" value={money(c.avgBill)} delta={delta(c.avgBill, p.avgBill)} />
+        <Kpi label={t('cashSale.overview.salesInPeriod')} value={money(c.sales)} delta={delta(c.sales, p.sales)} />
+        <Kpi label={t('cashSale.overview.bills')} value={count(c.bills)} delta={delta(c.bills, p.bills)} />
+        <Kpi label={t('cashSale.overview.averageBill')} value={money(c.avgBill)} delta={delta(c.avgBill, p.avgBill)} />
         <Kpi
-          label="Per trading day"
+          label={t('cashSale.overview.perTradingDay')}
           value={money(c.perDay)}
           delta={delta(c.perDay, p.perDay)}
-          sub={`${count(c.tradingDays)} days with sales`}
+          sub={t('cashSale.overview.tradingDays', { days: count(c.tradingDays) })}
         />
         <Kpi
-          label="Units sold"
+          label={t('cashSale.overview.unitsSold')}
           value={count(d.units.current.units)}
           delta={delta(d.units.current.units, d.units.previous.units)}
         />
-        <Kpi label="GST collected" value={money(c.gst)} delta={delta(c.gst, p.gst)} />
+        <Kpi label={t('cashSale.overview.gstCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />
         <Kpi
-          label="Cancelled"
+          label={t('cashSale.overview.cancelled')}
           value={count(c.cancelled)}
           invert
           delta={delta(c.cancelled, p.cancelled)}
-          sub={`${money(c.cancelledValue)}, ${pct(c.cancelRate)} of bills`}
+          sub={t('cashSale.overview.cancelledSub', { value: money(c.cancelledValue), rate: pct(c.cancelRate) })}
         />
       </KpiGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-        <Section title="By payment mode">
+        <Section title={t('cashSale.overview.byPaymentMode')}>
           {d.byMode.length ? (
             <DonutSplit
               segments={d.byMode.map((m, i) => ({
@@ -97,27 +101,27 @@ function Body({ d }: { d: Data }) {
                 value: m.amount,
                 color: MODE_COLORS[i % MODE_COLORS.length],
               }))}
-              centerLabel="Sales"
+              centerLabel={t('cashSale.overview.sales')}
               centerValue={money(c.sales)}
             />
           ) : (
-            <p className="text-sm text-foreground-muted">No sales in this period.</p>
+            <p className="text-sm text-foreground-muted">{t('cashSale.overview.noSales')}</p>
           )}
         </Section>
       </div>
 
-      <Section title="Sales over time">
-        <TrendChart points={d.series} bucket={d.bucket} series={SERIES} ariaLabel="Cash sales over time" />
+      <Section title={t('cashSale.overview.salesOverTime')}>
+        <TrendChart points={d.series} bucket={d.bucket} series={series} ariaLabel={t('cashSale.overview.chartAria')} />
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title="By hour of day (IST)">
-          <div className="flex items-end gap-0.5 h-32" role="img" aria-label="Sales by hour of day">
+        <Section title={t('cashSale.overview.byHour')}>
+          <div className="flex items-end gap-0.5 h-32" role="img" aria-label={t('cashSale.overview.hourAria')}>
             {d.byHour.map(h => (
               <div
                 key={h.hour}
                 className="flex-1 h-full flex flex-col justify-end"
-                title={`${String(h.hour).padStart(2, '0')}:00 - ${money(h.amount)}, ${h.count} bills`}
+                title={t('cashSale.overview.hourTitle', { hour: String(h.hour).padStart(2, '0'), amount: money(h.amount), bills: String(h.count) })}
               >
                 <div
                   className="bg-accent-500/80 rounded-t"
@@ -135,27 +139,26 @@ function Body({ d }: { d: Data }) {
           </div>
           {busiest.amount > 0 && (
             <p className="text-xs text-foreground-muted mt-2">
-              Busiest hour: {String(busiest.hour).padStart(2, '0')}:00 with {money(busiest.amount)} across{' '}
-              {count(busiest.count)} bills
+              {t('cashSale.overview.busiest', { hour: String(busiest.hour).padStart(2, '0'), amount: money(busiest.amount), bills: count(busiest.count) })}
             </p>
           )}
         </Section>
-        <Section title="Top items">
+        <Section title={t('cashSale.overview.topItems')}>
           <Table
             rows={d.topItems}
             rowKey={r => `${r.productId}-${r.name}`}
-            empty="No items sold in this period"
+            empty={t('cashSale.overview.noItems')}
             cols={[
-              { key: 'name', label: 'Item', render: r => <span className="line-clamp-2" title={r.name}>{r.name}</span> },
-              { key: 'units', label: 'Units', num: true, sort: r => r.units, render: r => count(r.units) },
-              { key: 'bills', label: 'Bills', num: true, sort: r => r.bills, render: r => count(r.bills) },
-              { key: 'amount', label: 'Sales', num: true, sort: r => r.amount, render: r => money(r.amount) },
+              { key: 'name', label: t('cashSale.overview.item'), render: r => <span className="line-clamp-2" title={r.name}>{r.name}</span> },
+              { key: 'units', label: t('cashSale.overview.units'), num: true, sort: r => r.units, render: r => count(r.units) },
+              { key: 'bills', label: t('cashSale.overview.bills'), num: true, sort: r => r.bills, render: r => count(r.bills) },
+              { key: 'amount', label: t('cashSale.overview.sales'), num: true, sort: r => r.amount, render: r => money(r.amount) },
             ]}
           />
         </Section>
       </div>
       <p className="text-[11px] text-foreground-muted">
-        Cash sales do not record the cashier, so there is no per-cashier split.
+        {t('cashSale.overview.noCashier')}
       </p>
     </>
   )

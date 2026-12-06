@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 const MIN_WIDTH_CLASS = {
   none: '',
@@ -27,12 +28,6 @@ interface ResponsiveListProps<T> {
   mobileList?: ReactNode
 }
 
-const DEFAULT_EMPTY = (
-  <div className="bg-surface-elevated rounded-lg border border-border-default p-8 text-center text-foreground-muted">
-    No results found.
-  </div>
-)
-
 export default function ResponsiveList<T>({
   items,
   getKey,
@@ -46,7 +41,13 @@ export default function ResponsiveList<T>({
   className = '',
   mobileList,
 }: ResponsiveListProps<T>) {
+  const t = useTranslations('admin.core')
   const isEmpty = items.length === 0
+  const defaultEmpty = (
+    <div className="bg-surface-elevated rounded-lg border border-border-default p-8 text-center text-foreground-muted">
+      {t('shell.noResultsFound')}
+    </div>
+  )
 
   return (
     <>
@@ -54,7 +55,7 @@ export default function ResponsiveList<T>({
         {!isEmpty ? (
           mobileList ?? items.map(item => <Fragment key={getKey(item)}>{renderCard(item)}</Fragment>)
         ) : (
-          !hasOwnEmptyState && (emptyState ?? DEFAULT_EMPTY)
+          !hasOwnEmptyState && (emptyState ?? defaultEmpty)
         )}
         {pagination}
       </div>

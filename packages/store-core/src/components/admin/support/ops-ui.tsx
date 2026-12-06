@@ -2,6 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
+import type { useTranslations } from 'next-intl'
+
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 /** A collapsible block of the operations panel. */
 export function Section({ title, count, children, defaultOpen = true, action }: { title: string; count?: number; children: ReactNode; defaultOpen?: boolean; action?: ReactNode }) {
@@ -53,4 +56,15 @@ export function Pill({ tone = 'muted', children }: { tone?: keyof typeof TONES; 
 }
 
 export const stockTone = (status: string): keyof typeof TONES => (/out/i.test(status) ? 'red' : /low/i.test(status) ? 'amber' : 'green')
-export const stockText = (status: string, qty: number | null) => (/out/i.test(status) ? 'Out of stock' : /low/i.test(status) ? `Low stock${qty != null ? ` · ${qty}` : ''}` : qty != null ? `In stock · ${qty}` : 'In stock')
+/** English without a translator. */
+export const stockText = (status: string, qty: number | null, t?: T) => {
+  if (/out/i.test(status)) return t ? t('support.stock.out') : 'Out of stock'
+  const low = /low/i.test(status)
+  if (qty == null) return low ? (t ? t('support.stock.low') : 'Low stock') : t ? t('support.stock.in') : 'In stock'
+  if (low) return t ? t('support.stock.lowQty', { qty: String(qty) }) : `Low stock · ${qty}`
+  return t ? t('support.stock.inQty', { qty: String(qty) }) : `In stock · ${qty}`
+}
+
+/** A server status or payment word in the viewer's language; unknown ones show as sent. */
+// i18n-keys: admin.customers.support.value.*
+export const statusWord = (s: string | null | undefined, t: T) => (s && t.has(`support.value.${s}`) ? t(`support.value.${s}`) : (s ?? '').replace(/_/g, ' '))

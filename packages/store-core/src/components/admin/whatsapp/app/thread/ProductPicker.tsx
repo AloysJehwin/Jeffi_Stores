@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, FileText, Loader2, Search, SendHorizontal, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { inr } from '@/components/admin/support/ops-api'
@@ -44,6 +46,7 @@ export function useProductSearch(q: string, delay = 250) {
 }
 
 export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch; selected?: boolean; onToggle: () => void; disabled?: boolean }) {
+  const t = useTranslations('admin.customers')
   const out = m.inStock === false
   return (
     <li>
@@ -63,7 +66,7 @@ export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch
           <span className="block text-xs font-medium text-foreground truncate">{m.name}</span>
           <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
             <span className="text-[11px] tabular-nums text-foreground-secondary">{inr(m.price)}</span>
-            <Pill tone={out ? 'red' : stockTone(m.stockStatus)}>{out ? 'Out of stock' : stockText(m.stockStatus, m.stockQty)}</Pill>
+            <Pill tone={out ? 'red' : stockTone(m.stockStatus)}>{out ? t('waThread.picker.outOfStock') : stockText(m.stockStatus, m.stockQty)}</Pill>
           </span>
         </span>
         <span className={`shrink-0 h-5 w-5 rounded-full border flex items-center justify-center ${selected ? 'bg-primary-500 border-primary-500 text-white' : 'border-border-default'}`}>{selected && <Check className="w-3 h-3" />}</span>
@@ -73,7 +76,9 @@ export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch
 }
 
 /** A search field with an attached dropdown of catalog products; `onPick` gets the chosen one. */
-export function ProductSearchBox({ onPick, placeholder = 'Search products', autoFocus }: { onPick: (m: CatalogMatch) => void; placeholder?: string; autoFocus?: boolean }) {
+export function ProductSearchBox({ onPick, placeholder, autoFocus }: { onPick: (m: CatalogMatch) => void; placeholder?: string; autoFocus?: boolean }) {
+  const t = useTranslations('admin.customers')
+  const label = placeholder ?? t('waThread.picker.searchProducts')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const { results, busy } = useProductSearch(q)
@@ -95,8 +100,8 @@ export function ProductSearchBox({ onPick, placeholder = 'Search products', auto
           setQ(e.target.value)
           setOpen(true)
         }}
-        placeholder={placeholder}
-        aria-label={placeholder}
+        placeholder={label}
+        aria-label={label}
         role="combobox"
         aria-controls="wa-product-results"
         aria-expanded={open}
@@ -105,7 +110,7 @@ export function ProductSearchBox({ onPick, placeholder = 'Search products', auto
       {busy && <Loader2 className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       {open && q.trim().length >= 2 && (
         <ul id="wa-product-results" role="listbox" className="absolute top-full mt-1 left-0 right-0 z-20 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-1">
-          {!busy && results.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">No product matches.</li>}
+          {!busy && results.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('waThread.picker.noMatch')}</li>}
           {results.map(m => (
             <ProductRow
               key={matchKey(m)}
@@ -138,6 +143,7 @@ type Tab = 'products' | 'links'
 
 /** Inline panel above the composer: products (search, multi-select, link cards or a brochure PDF, stock and "notify when back") and Links (offers, collections). */
 export default function ProductPicker({ chatId, windowOpen, suggested = [], onClose, onSent, onUseTemplate }: Props) {
+  const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const canWrite = useCanWrite('whatsapp')
   const [tab, setTab] = useState<Tab>('products')
@@ -177,9 +183,9 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
     setSending('cards')
     const r = await wa.api<{ messages: SupportMessage[] }>(chatPath(chatId, 'products'), 'POST', { items: picked.map(m => ({ productId: m.productId, variantId: m.variantId })) })
     setSending(null)
-    if (r.ok) sent(r.data.messages ?? [], picked.length === 1 ? 'Product sent' : `${picked.length} products sent`)
+    if (r.ok) sent(r.data.messages ?? [], t('waThread.picker.productsSent', { count: picked.length, n: formatNumber(picked.length) }))
     else if (isWindowClosed(r)) setClosedNote(true)
-    else toast.error(r.error ?? 'Could not send the products')
+    else toast.error(r.error ?? t('waThread.picker.sendFailed'))
   }
 
   const sendBrochure = async () => {
@@ -187,9 +193,9 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
     setSending('brochure')
     const r = await wa.api<{ message: SupportMessage }>(chatPath(chatId, 'brochure'), 'POST', { productIds: [...new Set(picked.map(m => m.productId))], showPrices: withPrices })
     setSending(null)
-    if (r.ok) sent(r.data.message ? [r.data.message] : [], 'Brochure sent')
+    if (r.ok) sent(r.data.message ? [r.data.message] : [], t('waThread.picker.brochureSent'))
     else if (isWindowClosed(r)) setClosedNote(true)
-    else toast.error(r.error ?? 'Could not send the brochure')
+    else toast.error(r.error ?? t('waThread.picker.brochureFailed'))
   }
 
   const notify = async (productId: string, variantId: string | null) => {
@@ -200,8 +206,8 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
     setNotifying(null)
     if (r.ok) {
       setPending(p => new Set(p).add(k))
-      toast.success('They will be messaged when it is back in stock')
-    } else toast.error(r.error ?? 'Could not set up the notification')
+      toast.success(t('waThread.picker.notifySet'))
+    } else toast.error(r.error ?? t('waThread.picker.notifyFailed'))
   }
 
   const resultList = (items: PickerMatch[], label: string) => (
@@ -218,44 +224,44 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
   )
 
   return (
-    <div role="region" aria-label="Products" className="shrink-0 border-t border-border-default bg-surface px-3 py-2.5 space-y-2 max-h-[55vh] overflow-y-auto">
+    <div role="region" aria-label={t('waThread.picker.region')} className="shrink-0 border-t border-border-default bg-surface px-3 py-2.5 space-y-2 max-h-[55vh] overflow-y-auto">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="Send" className="flex-1 min-w-0 flex gap-1">
-          {(['products', 'links'] as const).map(t => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`h-7 px-3 rounded-full text-xs font-semibold whitespace-nowrap ${tab === t ? 'bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200' : 'text-foreground-secondary hover:bg-surface-secondary'}`}>
-              {t === 'products' ? 'Products' : 'Links'}
+        <div role="tablist" aria-label={t('waThread.picker.tabs')} className="flex-1 min-w-0 flex gap-1">
+          {(['products', 'links'] as const).map(v => (
+            <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)} className={`h-7 px-3 rounded-full text-xs font-semibold whitespace-nowrap ${tab === v ? 'bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200' : 'text-foreground-secondary hover:bg-surface-secondary'}`}>
+              {v === 'products' ? t('waThread.picker.products') : t('waThread.picker.links')}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close products" className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.picker.close')} className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>
       {closedNote && (
         <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 space-y-1">
-          <p>The 24-hour window is closed, so products cannot go as chat messages. Send an approved template first, or wait for the customer to reply.</p>
+          <p>{t('waThread.picker.windowClosed')}</p>
           {onUseTemplate && (
             <button type="button" onClick={onUseTemplate} className="font-semibold underline">
-              Send a template
+              {t('waThread.picker.sendTemplate')}
             </button>
           )}
         </div>
       )}
       {tab === 'links' ? (
-        <LinksTab chatId={chatId} canWrite={canWrite} onSent={m => sent(m, 'Link sent')} onWindowClosed={() => setClosedNote(true)} />
+        <LinksTab chatId={chatId} canWrite={canWrite} onSent={m => sent(m, t('waThread.picker.linkSent'))} onWindowClosed={() => setClosedNote(true)} />
       ) : (
         <>
           <div className="relative">
             <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search products" aria-label="Search products" className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('waThread.picker.searchProducts')} aria-label={t('waThread.picker.searchProducts')} className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400" />
             {busy && <Loader2 className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
           </div>
           {picked.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" aria-label="Selected products">
+            <div className="flex flex-wrap gap-1.5" aria-label={t('waThread.picker.selected')}>
               {picked.map(m => (
                 <span key={matchKey(m)} className="inline-flex items-center gap-1 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-800 dark:text-primary-200 pl-2.5 pr-1 py-0.5 text-[11px] font-medium max-w-full">
                   <span className="truncate">{m.name}</span>
-                  <button type="button" onClick={() => toggle(m)} aria-label={`Remove ${m.name}`} className="h-4 w-4 rounded-full flex items-center justify-center hover:bg-primary-200 dark:hover:bg-primary-800">
+                  <button type="button" onClick={() => toggle(m)} aria-label={t('waThread.picker.remove', { name: m.name })} className="h-4 w-4 rounded-full flex items-center justify-center hover:bg-primary-200 dark:hover:bg-primary-800">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -264,34 +270,34 @@ export default function ProductPicker({ chatId, windowOpen, suggested = [], onCl
           )}
           {sugg.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold text-violet-600 dark:text-violet-400 mb-0.5">Suggested</p>
-              {resultList(sugg, 'Suggested products')}
+              <p className="text-[11px] font-semibold text-violet-600 dark:text-violet-400 mb-0.5">{t('waThread.picker.suggested')}</p>
+              {resultList(sugg, t('waThread.picker.suggestedList'))}
             </div>
           )}
           {q.trim().length >= 2 && (
             <div>
-              <p className="text-[11px] font-semibold text-foreground-muted mb-0.5">Results</p>
-              {!busy && results.length === 0 && <p className="px-2 py-1.5 text-xs text-foreground-muted">No product matches.</p>}
-              {resultList(results, 'Search results')}
+              <p className="text-[11px] font-semibold text-foreground-muted mb-0.5">{t('waThread.picker.results')}</p>
+              {!busy && results.length === 0 && <p className="px-2 py-1.5 text-xs text-foreground-muted">{t('waThread.picker.noMatch')}</p>}
+              {resultList(results, t('waThread.picker.resultsList'))}
             </div>
           )}
           {canWrite ? (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="flex-1 min-w-[10rem] text-[11px] text-foreground-muted">{picked.length >= MAX ? `Up to ${MAX} at a time.` : 'Cards carry the image, name, price and storefront link; a brochure is one PDF.'}</p>
+              <p className="flex-1 min-w-[10rem] text-[11px] text-foreground-muted">{picked.length >= MAX ? t('waThread.picker.max', { max: MAX }) : t('waThread.picker.hint')}</p>
               <label className="shrink-0 inline-flex items-center gap-1 text-[11px] text-foreground-secondary whitespace-nowrap">
-                <input type="checkbox" checked={withPrices} onChange={e => setWithPrices(e.target.checked)} className="accent-primary-500" /> Prices in PDF
+                <input type="checkbox" checked={withPrices} onChange={e => setWithPrices(e.target.checked)} className="accent-primary-500" /> {t('waThread.picker.pricesInPdf')}
               </label>
               <button type="button" onClick={() => void sendBrochure()} disabled={!picked.length || !!sending} className="shrink-0 h-9 px-3 rounded-lg border border-border-default text-foreground text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                 {sending === 'brochure' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-                Send as brochure PDF
+                {t('waThread.picker.brochure')}
               </button>
               <button type="button" onClick={() => void send()} disabled={!picked.length || !!sending} className="shrink-0 h-9 px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                 {sending === 'cards' ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
-                Send{picked.length ? ` ${picked.length}` : ''}
+                {picked.length ? t('waThread.picker.sendCount', { n: formatNumber(picked.length) }) : t('waThread.picker.send')}
               </button>
             </div>
           ) : (
-            <p className="text-[11px] text-foreground-muted">You have read-only access.</p>
+            <p className="text-[11px] text-foreground-muted">{t('waThread.picker.readOnly')}</p>
           )}
         </>
       )}

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
@@ -24,6 +26,8 @@ export default function PhoneVerifyModal({
   onVerified,
   onCancel,
 }: PhoneVerifyModalProps) {
+  const t = useTranslations('auth')
+  const localize = useLocalizedHref()
   const { refreshUser } = useAuth()
   const [stage, setStage] = useState<'phone' | 'otp'>('phone')
   const [phone, setPhone] = useState(initialPhone.replace(/\D/g, '').slice(-10))
@@ -38,8 +42,8 @@ export default function PhoneVerifyModal({
 
   useEffect(() => {
     if (cooldown <= 0) return
-    const t = setTimeout(() => setCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setCooldown(c => c - 1), 1000)
+    return () => clearTimeout(timer)
   }, [cooldown])
 
   async function handleCancel() {
@@ -55,15 +59,15 @@ export default function PhoneVerifyModal({
     e?.preventDefault()
     setError('')
     if (phone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(t('phone.invalidPhone'))
       return
     }
     if (requiresPolicy && !policyAccepted) {
-      setError('Please accept the Privacy Policy and Terms & Conditions')
+      setError(t('phone.acceptRequired'))
       return
     }
     if (requiresDob && !isValidDob(dob)) {
-      setError('Enter a valid date of birth')
+      setError(t('phone.invalidDob'))
       return
     }
     setLoading(true)
@@ -77,7 +81,7 @@ export default function PhoneVerifyModal({
       const data = await res.json()
       if (!res.ok) {
         if (res.status === 429 && typeof data.retryAfter === 'number') setCooldown(data.retryAfter)
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || t('phone.sendFailed'))
       }
       if (data.channel === 'sms' || data.channel === 'email') setSentVia(data.channel)
       else setSentVia('whatsapp')
@@ -94,7 +98,7 @@ export default function PhoneVerifyModal({
     e?.preventDefault()
     setError('')
     if (otp.length !== 6) {
-      setError('Enter the 6-digit OTP')
+      setError(t('phone.otpLength'))
       return
     }
     setLoading(true)
@@ -106,7 +110,7 @@ export default function PhoneVerifyModal({
         body: JSON.stringify({ phone, otp }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to verify OTP')
+      if (!res.ok) throw new Error(data.error || t('phone.verifyFailed'))
 
       if (requiresPolicy && policyAccepted) {
         await fetch('/api/user/accept-policies', {
@@ -126,7 +130,7 @@ export default function PhoneVerifyModal({
         })
         if (!dobRes.ok) {
           const dobData = await dobRes.json().catch(() => ({}))
-          throw new Error(dobData.error || 'Failed to save date of birth')
+          throw new Error(dobData.error || t('phone.dobSaveFailed'))
         }
       }
 
@@ -143,14 +147,18 @@ export default function PhoneVerifyModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
       <div className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 w-full max-w-sm">
         <h3 className="ui-heading text-lg font-semibold text-foreground mb-2">
-          {title || (stage === 'otp' ? 'Verify Mobile Number' : 'Add Mobile Number')}
+          {title || (stage === 'otp' ? t('phone.titleVerify') : t('phone.titleAdd'))}
         </h3>
         <p className="text-sm text-foreground-secondary mb-6">
           {stage === 'otp'
             ? sentVia === 'email'
-              ? `Enter the 6-digit code we emailed you to verify +91 ${phone}.`
-              : `Enter the 6-digit code sent ${sentVia === 'whatsapp' ? 'on WhatsApp' : 'by SMS'} to +91 ${phone}.`
-            : `Add your mobile number${requiresPolicy ? ' and accept our policies' : ''} so we can keep you updated on your orders.`}
+              ? t('phone.codeEmail', { phone })
+              : sentVia === 'whatsapp'
+                ? t('phone.codeWhatsapp', { phone })
+                : t('phone.codeSms', { phone })
+            : requiresPolicy
+              ? t('phone.addPolicy')
+              : t('phone.add')}
         </p>
 
         {error && (
@@ -163,7 +171,7 @@ export default function PhoneVerifyModal({
           <form onSubmit={sendOtp} className="space-y-4">
             <div>
               <label htmlFor="pv-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-                Mobile Number *
+                {t('phone.mobileLabel')}
               </label>
               <div className="flex">
                 <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
@@ -183,24 +191,25 @@ export default function PhoneVerifyModal({
                 />
               </div>
               {phone.length > 0 && phone.length !== 10 && (
-                <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
               )}
             </div>
 
             {requiresDob && (
               <div>
                 <label htmlFor="pv-dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Date of Birth *
+                  {t('phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
+                  // i18n-ignore: a date format
                   placeholder="dd/mm/yyyy"
                   className="w-full"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
-                  <p className="mt-1 text-xs text-red-500">Enter a valid date of birth</p>
+                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidDob')}</p>
                 )}
               </div>
             )}
@@ -214,25 +223,28 @@ export default function PhoneVerifyModal({
                   className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                 />
                 <span>
-                  I agree to the{' '}
-                  <a
-                    href="/legal/privacy-policy"
-                    target="_blank"
-                    rel="noopener"
-                    className="text-accent-500 hover:underline font-medium"
-                  >
-                    Privacy Policy
-                  </a>{' '}
-                  and{' '}
-                  <a
-                    href="/legal/terms-and-conditions"
-                    target="_blank"
-                    rel="noopener"
-                    className="text-accent-500 hover:underline font-medium"
-                  >
-                    Terms &amp; Conditions
-                  </a>
-                  .
+                  {t.rich('phone.agree', {
+                    privacy: chunks => (
+                      <a
+                        href={localize('/legal/privacy-policy')}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-accent-500 hover:underline font-medium"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                    terms: chunks => (
+                      <a
+                        href={localize('/legal/terms-and-conditions')}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-accent-500 hover:underline font-medium"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
                 </span>
               </label>
             )}
@@ -250,10 +262,10 @@ export default function PhoneVerifyModal({
               {loading ? (
                 <>
                   <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                  Sending...
+                  {t('phone.sending')}
                 </>
               ) : (
-                'Send OTP'
+                t('phone.sendOtp')
               )}
             </button>
           </form>
@@ -261,7 +273,7 @@ export default function PhoneVerifyModal({
           <form onSubmit={verifyOtp} className="space-y-4">
             <div>
               <label htmlFor="pv-otp" className="block text-sm font-medium text-foreground-secondary mb-2">
-                Enter OTP *
+                {t('phone.otpLabel')}
               </label>
               <input
                 id="pv-otp"
@@ -285,10 +297,10 @@ export default function PhoneVerifyModal({
               {loading ? (
                 <>
                   <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                  Verifying...
+                  {t('phone.verifying')}
                 </>
               ) : (
-                'Verify & Continue'
+                t('phone.verifyContinue')
               )}
             </button>
 
@@ -298,7 +310,7 @@ export default function PhoneVerifyModal({
               disabled={cooldown > 0 || loading}
               className="w-full text-sm text-accent-600 hover:underline disabled:text-foreground-muted disabled:no-underline disabled:cursor-not-allowed"
             >
-              {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+              {cooldown > 0 ? t('phone.resendIn', { seconds: cooldown }) : t('phone.resend')}
             </button>
 
             <button
@@ -310,7 +322,7 @@ export default function PhoneVerifyModal({
               }}
               className="w-full text-sm text-foreground-muted hover:text-foreground"
             >
-              Change number
+              {t('phone.changeNumber')}
             </button>
           </form>
         )}
@@ -321,7 +333,7 @@ export default function PhoneVerifyModal({
           disabled={loading}
           className="w-full mt-4 text-sm text-foreground-muted hover:text-foreground"
         >
-          Cancel and sign out
+          {t('phone.cancelSignOut')}
         </button>
       </div>
     </div>

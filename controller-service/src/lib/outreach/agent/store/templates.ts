@@ -56,7 +56,7 @@ const done = (ctx: ToolContext, r: m.StoreSendOutcome, extra: Record<string, unk
   r.ok ? { ok: true, data: { sent: true, mode: r.mode, ...extra }, detail: { messageId: r.messageId } } : { ...refusal(r.reason, ctx), detail: { send: r.reason, error: r.error ?? null } }
 
 export async function sendShopperTemplate(ctx: ToolContext, slug: ShopperTemplate): Promise<ToolResult> {
-  const { contact, job, limits, now, actor, call } = ctx
+  const { contact, job, limits, now, actor, call, language } = ctx
   return m.withFlagshipStore(async () => {
     const q = await sendQuota(contact.id, 'template', limits, now)
     if (q) return refusal(q, ctx)
@@ -64,12 +64,12 @@ export async function sendShopperTemplate(ctx: ToolContext, slug: ShopperTemplat
     if (gate) return refusal(gate, ctx)
     const v = await build(slug, ctx)
     if (typeof v === 'string') return refusal(v, ctx)
-    return done(ctx, await m.sendStoreTemplate(contact, { slug, variables: v.wa, buttonUrl: v.buttonUrl }, { actor, callId: call?.id ?? null }), { template: slug })
+    return done(ctx, await m.sendStoreTemplate(contact, { slug, variables: v.wa, buttonUrl: v.buttonUrl }, { actor, callId: call?.id ?? null, language }), { template: slug })
   })
 }
 
 export async function sendShopperSms(ctx: ToolContext, slug: ShopperTemplate): Promise<ToolResult> {
-  const { contact, job, limits, now, actor, call } = ctx
+  const { contact, job, limits, now, actor, call, language } = ctx
   return m.withFlagshipStore(async () => {
     const q = await sendQuota(contact.id, 'template', limits, now)
     if (q) return refusal(q, ctx)
@@ -78,6 +78,6 @@ export async function sendShopperSms(ctx: ToolContext, slug: ShopperTemplate): P
     const v = await build(slug, ctx)
     if (typeof v === 'string') return refusal(v, ctx)
     const store_name = await m.storeName()
-    return done(ctx, await m.sendStoreSms(contact, { slug, variables: { store_name, ...v.sms } }, { actor, callId: call?.id ?? null }), { template: slug, channel: 'sms' })
+    return done(ctx, await m.sendStoreSms(contact, { slug, variables: { store_name, ...v.sms } }, { actor, callId: call?.id ?? null, language }), { template: slug, channel: 'sms' })
   })
 }

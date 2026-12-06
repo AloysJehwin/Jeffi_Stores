@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { Gradient } from './Gradient'
 import { PagerDots, type PagerDotsProps } from './PagerDots'
@@ -109,10 +110,6 @@ export function PeekPager<T>({ peek = 0.72, aspect = 4 / 5, fade, width, ...rest
   return <Track {...rest} aspect={aspect} itemWidth={itemWidth} pad={(viewport - itemWidth) / 2} peek fade={fade === false ? undefined : (fade ?? t.surface)} />
 }
 
-const NEXT_PREV = [
-  { name: 'next', label: 'Next slide' },
-  { name: 'previous', label: 'Previous slide' },
-]
 const INC_DEC = [{ name: 'increment' }, { name: 'decrement' }]
 
 // Built on the JS side and captured: worklets can't call plain functions.
@@ -150,6 +147,7 @@ function pageA11y({
   many,
   extra,
   step,
+  nav,
 }: {
   label?: string
   position?: string
@@ -157,8 +155,11 @@ function pageA11y({
   many: boolean
   extra: PageAction[]
   step: (d: 1 | -1) => void
+  /** Spoken names of the next / previous actions. */
+  nav: { next: string; previous: string }
 }): A11yProps {
-  const actions = [...(many ? (pressable ? NEXT_PREV : INC_DEC) : []), ...extra.map(a => ({ name: a.name, label: a.label }))]
+  const nextPrev = [{ name: 'next', label: nav.next }, { name: 'previous', label: nav.previous }]
+  const actions = [...(many ? (pressable ? nextPrev : INC_DEC) : []), ...extra.map(a => ({ name: a.name, label: a.label }))]
   return {
     accessible: true,
     accessibilityLabel: label ? [label, position].filter(Boolean).join(', ') : undefined,
@@ -208,6 +209,8 @@ function Track<T>({
   fade,
 }: Omit<PagerBaseProps<T>, 'width'> & { itemWidth: number; pad: number; peek?: boolean; fade?: string }) {
   const { animate, reduced } = useMotion()
+  const tr = useTranslations('mobile.ui')
+  const nav = { next: tr('pager.next'), previous: tr('pager.previous') }
   const count = data.length
   const page = itemWidth + gap
   const itemHeight = typeof height === 'function' ? height(itemWidth) : (height ?? Math.round(itemWidth / aspect))
@@ -242,7 +245,7 @@ function Track<T>({
 
   if (count === 0) return null
   const label = (i: number) => itemLabel?.(data[i], i)
-  const position = (i: number) => (count > 1 ? `Slide ${i + 1} of ${count}` : undefined)
+  const position = (i: number) => (count > 1 ? tr('pager.position', { number: i + 1, count }) : undefined)
   // Screen-reader next / previous: scroll there and say where we landed.
   const step = (from: number, d: 1 | -1) => {
     const to = (from + d + count) % count
@@ -289,6 +292,7 @@ function Track<T>({
                   many: count > 1,
                   extra: itemActions?.(item, i) ?? [],
                   step: d => step(i, d),
+                  nav,
                 })}
               >
                 {renderItem(item, { index: i, x, page, width: itemWidth, height: itemHeight })}
@@ -365,6 +369,8 @@ export function FadePager<T>({
   inset = GUTTER,
 }: FadePagerProps<T>) {
   const win = useWindowDimensions().width
+  const tr = useTranslations('mobile.ui')
+  const nav = { next: tr('pager.next'), previous: tr('pager.previous') }
   const itemWidth = (width ?? win) - inset * 2
   const itemHeight = typeof height === 'function' ? height(itemWidth) : (height ?? Math.round(itemWidth / aspect))
   const count = data.length
@@ -388,7 +394,7 @@ export function FadePager<T>({
 
   if (count === 0) return null
   const label = (i: number) => itemLabel?.(data[i], i)
-  const position = (i: number) => (count > 1 ? `Slide ${i + 1} of ${count}` : undefined)
+  const position = (i: number) => (count > 1 ? tr('pager.position', { number: i + 1, count }) : undefined)
   const step = (from: number, d: 1 | -1) => {
     const to = (from + d + count) % count
     go(to)
@@ -418,6 +424,7 @@ export function FadePager<T>({
                   many: count > 1,
                   extra: itemActions?.(item, i) ?? [],
                   step: d => step(i, d),
+                  nav,
                 })}
               >
                 {renderItem(item, { index: i, active: i === index, width: itemWidth, height: itemHeight })}

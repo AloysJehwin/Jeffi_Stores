@@ -2,6 +2,7 @@ import type { WorkflowNode } from './types'
 import type { NodeSpec } from './node-manifest/types'
 import { AI_NODES } from './node-manifest/ai'
 import { CALLABLE_NODES } from './node-manifest/callable'
+import { CONNECTOR_NODES } from './node-manifest/connectors'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
 import { FLOW_NODES } from './node-manifest/flow'
@@ -44,6 +45,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...SHOWCASE_NODES,
   ...CONTACT_NODES,
   ...INTEGRATION_NODES,
+  ...CONNECTOR_NODES,
   ...CALLABLE_NODES,
   ...WEBHOOK_NODES,
   ...RUN_META_NODES,

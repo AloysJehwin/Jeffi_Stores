@@ -1,4 +1,19 @@
+import { DEFAULT_LOCALE, formatDate } from '@jeffi/i18n'
 import type { Product, Order, ActivityRow, Metrics } from './store'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** The demo's fixed dates ('05 Sep 2026', '05 Sep, 12:04'): kept as written in English, reformatted elsewhere. */
+export function demoDate(stored: string, locale: string): string {
+  const m = /^(\d{2}) (\w{3})(?: (\d{4})|, (\d{2}):(\d{2}))$/.exec(stored)
+  if (locale === DEFAULT_LOCALE || !m) return stored
+  const [, day, month, year, hour, minute] = m
+  const at = Date.UTC(Number(year ?? 2026), MONTHS.indexOf(month), Number(day), Number(hour ?? 0), Number(minute ?? 0))
+  const options: Intl.DateTimeFormatOptions = year
+    ? { day: '2-digit', month: 'short', year: 'numeric' }
+    : { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+  return formatDate(at, locale, options, 'UTC')
+}
 
 export const CATEGORIES = ['Electronics', 'Fashion', 'Kitchen', 'Sports', 'Home', 'Beauty'] as const
 
@@ -123,10 +138,10 @@ export const SEED_ORDERS: Order[] = [
 export const SEED_METRICS: Metrics = { revenue: 384250, orderCount: 342, todayCount: 12 }
 
 export const SEED_ACTIVITY: ActivityRow[] = [
-  { id: 'a1', label: 'Order #1040 moved to processing', at: '2m ago', kind: 'order' },
-  { id: 'a2', label: 'Payment received from Jordan Lee', at: '18m ago', kind: 'payment' },
-  { id: 'a3', label: 'Order #1037 shipped to Riya Nair', at: '40m ago', kind: 'shipment' },
-  { id: 'a4', label: 'New customer Taylor Reed signed up', at: '2h ago', kind: 'customer' },
+  { id: 'a1', message: 'processing', values: { number: '1040' }, minutesAgo: 2, kind: 'order' },
+  { id: 'a2', message: 'payment', values: { name: 'Jordan Lee' }, minutesAgo: 18, kind: 'payment' },
+  { id: 'a3', message: 'shippedTo', values: { number: '1037', name: 'Riya Nair' }, minutesAgo: 40, kind: 'shipment' },
+  { id: 'a4', message: 'signedUp', values: { name: 'Taylor Reed' }, minutesAgo: 120, kind: 'customer' },
 ]
 
 export interface DemoCustomer {
@@ -152,12 +167,12 @@ export interface DemoCampaign {
 }
 export const CAMPAIGN = {
   name: 'Festive Picks',
-  audience: 'Repeat buyers (last 90 days)',
+  audienceDays: 90,
   reach: 1284,
   openRate: 41,
   orders: 76,
 }
-export const COUPON = { code: 'FESTIVE15', off: '15% off', minCart: 999, used: 132, cap: 500 }
+export const COUPON = { code: 'FESTIVE15', pctOff: 15, minCart: 999, used: 132, cap: 500 }
 
 // Inventory & catalogue (stock levels, low-stock, PO/GRN)
 export interface StockRow {

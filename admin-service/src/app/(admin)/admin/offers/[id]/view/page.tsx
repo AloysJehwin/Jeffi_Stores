@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -22,7 +23,7 @@ interface CategoryRow {
 }
 
 // Counts roll up active subcategories so each option matches what a bulk add by that category assigns.
-function categoryOptions(rows: CategoryRow[], direct: Map<string, number>): AssignOption[] {
+function categoryOptions(rows: CategoryRow[], direct: Map<string, number>, allLabel: (name: string) => string): AssignOption[] {
   const ids = new Set(rows.map(r => r.id))
   const children = new Map<string | null, CategoryRow[]>()
   for (const row of rows) {
@@ -40,7 +41,7 @@ function categoryOptions(rows: CategoryRow[], direct: Map<string, number>): Assi
   const walk = (node: CategoryRow, group: string, path: string[]) => {
     const n = count(node.id, new Set())
     if (n > 0) {
-      const label = path.length ? path.join(' › ') : `All ${node.name}`
+      const label = path.length ? path.join(' › ') : allLabel(node.name)
       options.push({ value: node.id, label: `${label} · ${n}`, group, name: node.name, count: n })
     }
     for (const child of children.get(node.id) ?? []) walk(child, group, [...path, child.name])
@@ -50,6 +51,7 @@ function categoryOptions(rows: CategoryRow[], direct: Map<string, number>): Assi
 }
 
 async function loadAssignOptions() {
+  const t = await getTranslations('admin.commerce')
   const [categories, counts, brands] = await Promise.all([
     queryMany<CategoryRow>(`SELECT id, name, parent_category_id FROM categories WHERE is_active = true ORDER BY name`),
     queryMany<{ category_id: string; n: number }>(
@@ -64,7 +66,7 @@ async function loadAssignOptions() {
     ),
   ])
   return {
-    categories: categoryOptions(categories, new Map(counts.map(c => [c.category_id, c.n]))),
+    categories: categoryOptions(categories, new Map(counts.map(c => [c.category_id, c.n])), name => t('offers.allInCategory', { name })),
     brands: brands.map(b => ({ value: b.id, label: `${b.name} · ${b.n}`, name: b.name, count: b.n })),
   }
 }
@@ -81,6 +83,7 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
   const [host, options, drafts] = await Promise.all([getHost(), loadAssignOptions(), draftsForView(offerDrafts, id, me)])
   const back = '/admin/offers?tab=offers'
   const start = startOfferDraft.bind(null, id)
+  const [t, tc] = await Promise.all([getTranslations('admin.commerce'), getTranslations('common')])
   return (
     <OfferDetailClient
       offer={offer}
@@ -93,14 +96,14 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
           <form action={start}>
             <input type="hidden" name="_back" value={back} />
             <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-              {drafts.some(d => d.authorId === me) ? 'Edit my draft' : 'Edit'}
+              {drafts.some(d => d.authorId === me) ? t('offers.detail.editMyDraft') : tc('actions.edit')}
             </button>
           </form>
         </RequireWrite>
       }
       notices={drafts.length > 0 && (
         <RequireWrite scope="coupons">
-          <EntityDrafts drafts={drafts} start={start} back={back} me={me} noun="offer" />
+          <EntityDrafts drafts={drafts} start={start} back={back} me={me} noun={t('offers.noun')} />
         </RequireWrite>
       )}
     />

@@ -2,8 +2,9 @@ import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { sendBillingEmail } from '@/lib/shared/ecom-emails'
+import { mailFor } from '@/lib/email/recipient'
 
-// Owner emails about the workspace's subscription. Lines are HTML.
+// Owner emails about the workspace's subscription, in the owner's language. Lines are HTML.
 
 export type BillingNotice =
   | { kind: 'payment_pending'; amountInr: number; payUrl: string | null }
@@ -16,7 +17,7 @@ export type BillingNotice =
 
 const CONSOLE = `https://ecom.${ROOT_DOMAIN}/dashboard`
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
-export const day = (d: Date | string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }
 const esc = (s: string) => s.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 async function ownerOf(tenantId: string): Promise<{ email: string; name: string | null; slug: string } | null> {
@@ -31,69 +32,64 @@ async function ownerOf(tenantId: string): Promise<{ email: string; name: string 
 export async function notifyBilling(tenantId: string, n: BillingNotice): Promise<void> {
   const owner = await ownerOf(tenantId)
   if (!owner?.email) return
+  const m = await mailFor('email.owner.billing', { kind: 'owner', email: owner.email })
+  const day = (d: Date | string) => m.f.date(d, DAY)
+  const strong = (chunks: string) => `<strong>${chunks}</strong>`
   const q = `?tenant=${encodeURIComponent(owner.slug)}`
-  const billing = { href: `${CONSOLE}/billing${q}`, label: 'Open billing' }
-  const subscribe = { href: `${CONSOLE}/billing/subscribe${q}`, label: 'Set up your subscription' }
-  const to = { email: owner.email, name: owner.name }
+  const billing = { href: `${CONSOLE}/billing${q}`, label: m.t('openBilling') }
+  const subscribe = { href: `${CONSOLE}/billing/subscribe${q}`, label: m.t('setUp') }
   const list = (items: string[]) => `<ul style="margin:0 0 14px;padding-left:18px;">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+  const send = (mail: Omit<Parameters<typeof sendBillingEmail>[1], 'locale'>) =>
+    sendBillingEmail({ email: owner.email, name: owner.name }, { ...mail, locale: m.locale })
 
   switch (n.kind) {
     case 'payment_pending':
-      return sendBillingEmail(to, {
-        subject: 'Your Jeffi payment did not go through',
-        title: 'Update your payment method',
-        lines: [`We couldn't collect ${inr(n.amountInr)} for your subscription. Razorpay will try again; everything keeps running meanwhile.`],
-        cta: n.payUrl ? { href: n.payUrl, label: 'Update payment' } : billing,
+      return send({
+        subject: m.t('paymentPending.subject'),
+        title: m.t('paymentPending.title'),
+        lines: [m.t('paymentPending.line', { amount: inr(n.amountInr) })],
+        cta: n.payUrl ? { href: n.payUrl, label: m.t('paymentPending.cta') } : billing,
       })
     case 'halted':
-      return sendBillingEmail(to, {
-        subject: 'Your Jeffi subscription is on hold',
-        title: 'Your subscription is on hold',
-        lines: [
-          'Razorpay stopped retrying the payment for your subscription.',
-          n.store ? 'Your store is suspended until it is paid.' : 'Everything keeps running for now.',
-        ],
-        warn: `Sites go offline and add-ons stop on ${day(n.graceUntil)} unless it is paid. Pay now from Billing.`,
+      return send({
+        subject: m.t('halted.subject'),
+        title: m.t('halted.title'),
+        lines: [m.t('halted.stopped'), n.store ? m.t('halted.suspended') : m.t('halted.running')],
+        warn: m.t('halted.warn', { date: day(n.graceUntil) }),
         cta: billing,
       })
     case 'trial_ending':
-      return sendBillingEmail(to, {
-        subject: `${n.site}: your free trial ends on ${day(n.endsAt)}`,
-        title: 'Your free trial ends soon',
-        lines: [`The free trial of <strong>${esc(n.site)}</strong> ends on <strong>${day(n.endsAt)}</strong>. Set up autopay to keep it online.`],
+      return send({
+        subject: m.t('trialEnding.subject', { site: n.site, date: day(n.endsAt) }),
+        title: m.t('trialEnding.title'),
+        lines: [m.t.markup('trialEnding.line', { site: esc(n.site), date: day(n.endsAt), strong })],
         cta: billing,
       })
     case 'trial_ended':
     case 'site_paused':
-      return sendBillingEmail(to, {
-        subject: `${n.site} is offline`,
-        title: 'Your site is offline',
+      return send({
+        subject: m.t('offline.subject', { site: n.site }),
+        title: m.t('offline.title'),
         lines: [
-          n.kind === 'trial_ended'
-            ? `The free trial of <strong>${esc(n.site)}</strong> ended without a subscription, so we paused it. Your page and its enquiries are kept.`
-            : `We paused <strong>${esc(n.site)}</strong> because its hosting isn't paid. Your page and its enquiries are kept.`,
-          'Add it to your subscription to bring it back.',
+          m.t.markup(n.kind === 'trial_ended' ? 'offline.trialEnded' : 'offline.unpaid', { site: esc(n.site), strong }),
+          m.t('offline.bringBack'),
         ],
         cta: billing,
       })
     case 'migrate_announce':
     case 'migrate_remind':
-      return sendBillingEmail(to, {
-        subject: n.kind === 'migrate_announce' ? 'Jeffi is moving to one monthly subscription' : `Set up your subscription before ${day(n.deadline)}`,
-        title: 'One monthly subscription',
-        lines: [
-          'Monthly charges no longer come out of your wallet. They move to one Razorpay subscription with one monthly payment:',
-          list(n.items),
-          'Any time you already paid for from the wallet is credited back to it. The wallet stays for usage (messages, documents, AI).',
-        ],
-        warn: `Set it up by ${day(n.deadline)} to keep everything running.`,
+      return send({
+        subject: n.kind === 'migrate_announce' ? m.t('migrate.announceSubject') : m.t('migrate.remindSubject', { date: day(n.deadline) }),
+        title: m.t('migrate.title'),
+        lines: [m.t('migrate.moving'), list(n.items), m.t('migrate.credited')],
+        warn: m.t('migrate.warn', { date: day(n.deadline) }),
         cta: subscribe,
       })
     case 'migrate_ended':
-      return sendBillingEmail(to, {
-        subject: 'Some Jeffi services have stopped',
-        title: 'Some services have stopped',
-        lines: ['These were paid from the wallet and were not moved to a subscription in time:', list(n.items), 'Set up your subscription to bring them back.'],
+      return send({
+        subject: m.t('migrateEnded.subject'),
+        title: m.t('migrateEnded.title'),
+        lines: [m.t('migrateEnded.notMoved'), list(n.items), m.t('migrateEnded.bringBack')],
         cta: subscribe,
       })
   }

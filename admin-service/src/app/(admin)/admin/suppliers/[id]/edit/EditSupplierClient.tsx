@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
@@ -93,6 +94,7 @@ export default function EditSupplierClient({
   /** Server-rendered "live changed since you started" banner. */
   notice?: ReactNode
 }) {
+  const t = useTranslations('admin.commerce')
   const router = useRouter()
   const [form, setForm] = useState<SupplierForm>(emptyForm)
   const [loading, setLoading] = useState(true)
@@ -151,7 +153,7 @@ export default function EditSupplierClient({
       ])
       const s = supplierJson.supplier
       if (!s) {
-        setLoadError('Supplier not found')
+        setLoadError(t('suppliers.edit.notFound'))
         return
       }
       const live = liveToForm(s)
@@ -164,7 +166,7 @@ export default function EditSupplierClient({
         setForm(live)
       }
     } catch {
-      setLoadError('Failed to load supplier')
+      setLoadError(t('suppliers.edit.loadFailed'))
     } finally {
       setLoading(false)
     }
@@ -202,7 +204,7 @@ export default function EditSupplierClient({
 
   async function saveDraft() {
     if (!form.name.trim()) {
-      setError('Supplier name is required')
+      setError(t('suppliers.form.nameRequired'))
       return
     }
     setError('')
@@ -214,14 +216,14 @@ export default function EditSupplierClient({
       await resnapshotSupplierSession(draftId)
       router.push(listHref)
     } catch (e: any) {
-      setError(e?.message || 'Failed to save draft')
+      setError(e?.message || t('suppliers.edit.saveDraftFailed'))
       setSaving(false)
     }
   }
 
   async function publish() {
     if (!form.name.trim()) {
-      setError('Supplier name is required')
+      setError(t('suppliers.form.nameRequired'))
       return
     }
     setError('')
@@ -242,14 +244,14 @@ export default function EditSupplierClient({
           setConflicts(j.conflicts ?? [])
           return
         }
-        setError(j.error || 'Failed to publish')
+        setError(j.error || t('suppliers.edit.publishFailed'))
         return
       }
       // Draft row is deleted on publish — close the open session, redirect to the list.
       await edit.save().catch(() => undefined)
       router.push(listHref)
     } catch (e: any) {
-      setError(e?.message || 'Failed to publish')
+      setError(e?.message || t('suppliers.edit.publishFailed'))
       setPublishing(false)
     }
   }
@@ -262,14 +264,14 @@ export default function EditSupplierClient({
       if (!r.ok) {
         if (r.status === 423) lock.markLocked()
         const j = await r.json().catch(() => ({}))
-        setError(j.error || 'Failed to discard draft')
+        setError(j.error || t('suppliers.edit.discardFailed'))
         autosaveBlockedRef.current = false
         return
       }
       await edit.save().catch(() => undefined)
       router.push(viewHref)
     } catch (e: any) {
-      setError(e?.message || 'Failed to discard draft')
+      setError(e?.message || t('suppliers.edit.discardFailed'))
       autosaveBlockedRef.current = false
     }
   }
@@ -294,7 +296,7 @@ export default function EditSupplierClient({
           title={loadError}
           actionNode={
             <Link href={listHref} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-              Back to Suppliers
+              {t('suppliers.detail.backToList')}
             </Link>
           }
         />
@@ -312,17 +314,17 @@ export default function EditSupplierClient({
         <FormPage
           header={
             <PageHeader
-              back={{ href: listHref, label: 'Suppliers' }}
-              title={hasDraft ? (draftTitle ? `Edit Draft · ${draftTitle}` : 'Edit Draft') : 'Edit Supplier'}
-              description={hasDraft ? 'Changes are saved to the draft only' : 'Update supplier information'}
-              badges={hasDraft ? <Badge tone="amber">Draft pending</Badge> : undefined}
+              back={{ href: listHref, label: t('suppliers.page.title') }}
+              title={hasDraft ? (draftTitle ? t('suppliers.edit.editDraftNamed', { title: draftTitle }) : t('suppliers.edit.editDraft')) : t('suppliers.edit.title')}
+              description={hasDraft ? t('suppliers.form.draftDescription') : t('suppliers.edit.description')}
+              badges={hasDraft ? <Badge tone="amber">{t('suppliers.draftPending')}</Badge> : undefined}
             />
           }
           footer={
             <FormFooter
               lock={lock}
               autosave={<AutosaveStatusPill status={autosave.status} />}
-              draftBadge={hasDraft ? <Badge tone="amber">Draft pending</Badge> : undefined}
+              draftBadge={hasDraft ? <Badge tone="amber">{t('suppliers.draftPending')}</Badge> : undefined}
               discard={hasDraft ? discardDraft : undefined}
               cancel={edit.sessionId ? cancelEdit : undefined}
               cancelHref={edit.sessionId ? undefined : listHref}
@@ -334,18 +336,18 @@ export default function EditSupplierClient({
                   onClick={() => void saveDraft()}
                   disabled={saving || !form.name.trim()}
                   pending={saving}
-                  pendingLabel="Saving…"
+                  pendingLabel={t('suppliers.edit.saving')}
                 >
-                  Save as Draft
+                  {t('suppliers.edit.saveAsDraft')}
                 </FormButton>
                 <FormButton
                   type="button"
                   onClick={() => void publish()}
                   disabled={publishing || !form.name.trim()}
                   pending={publishing}
-                  pendingLabel="Publishing…"
+                  pendingLabel={t('suppliers.edit.publishing')}
                 >
-                  Update &amp; Publish
+                  {t('suppliers.edit.updatePublish')}
                 </FormButton>
               </RequireWrite>
             </FormFooter>
@@ -354,10 +356,10 @@ export default function EditSupplierClient({
           {notice}
           <DraftLockBanner lock={lock} scope="inventory:write" />
           <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
-            <FormSection title="Basic Information">
+            <FormSection title={t('suppliers.form.basicInfo')}>
               <FormGrid cols={3}>
-                <FormField label="Name" htmlFor="sup-name" required>
-                  <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Supplier or company name" />
+                <FormField label={t('suppliers.form.name')} htmlFor="sup-name" required>
+                  <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={t('suppliers.form.namePlaceholder')} />
                 </FormField>
                 <FormField label="GSTIN" htmlFor="sup-gstin">
                   <TextInput
@@ -365,17 +367,18 @@ export default function EditSupplierClient({
                     className="font-mono"
                     value={form.gstin}
                     onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
+                    // i18n-ignore
                     placeholder="00XXXXX0000X0Z0"
                     maxLength={15}
                   />
                 </FormField>
-                <FormField label="Payment Terms (days)" htmlFor="sup-terms">
+                <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">
                   <NumberInput id="sup-terms" min="0" value={form.payment_terms} onChange={e => setForm(f => ({ ...f, payment_terms: e.target.value }))} placeholder="30" />
                 </FormField>
-                <FormField label="Contact Name" htmlFor="sup-contact">
+                <FormField label={t('suppliers.form.contactName')} htmlFor="sup-contact">
                   <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
                 </FormField>
-                <FormField label="Phone" htmlFor="sup-phone">
+                <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
                   <div className="flex">
                     <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                     <TextInput
@@ -386,25 +389,26 @@ export default function EditSupplierClient({
                       className="rounded-l-none"
                       value={form.phone}
                       onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                      // i18n-ignore
                       placeholder="XXXXXXXXXX"
                     />
                   </div>
                 </FormField>
-                <FormField label="Email" htmlFor="sup-email">
+                <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
                   <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
                 </FormField>
-                <FormField label="Address" htmlFor="sup-address" span={3}>
+                <FormField label={t('suppliers.form.address')} htmlFor="sup-address" span={3}>
                   <TextArea id="sup-address" rows={2} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
                 </FormField>
-                <FormField label="Notes" htmlFor="sup-notes" span={3}>
+                <FormField label={t('suppliers.form.notes')} htmlFor="sup-notes" span={3}>
                   <TextArea id="sup-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
                 </FormField>
               </FormGrid>
             </FormSection>
 
-            <FormSection title="Bank & Payment Details">
+            <FormSection title={t('suppliers.form.bankDetails')}>
               <FormGrid cols={2}>
-                <FormField label="IFSC Code" htmlFor="sup-ifsc">
+                <FormField label={t('suppliers.form.ifscCode')} htmlFor="sup-ifsc">
                   <div className="relative">
                     <TextInput
                       id="sup-ifsc"
@@ -414,7 +418,7 @@ export default function EditSupplierClient({
                         setIfscLookup('idle')
                       }}
                       onBlur={e => lookupIfsc(e.target.value)}
-                      placeholder="e.g. HDFC0001234"
+                      placeholder={t('suppliers.form.ifscPlaceholder')}
                       maxLength={11}
                     />
                     {ifscLookup === 'loading' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
@@ -422,14 +426,14 @@ export default function EditSupplierClient({
                     {ifscLookup === 'error' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
                   </div>
                 </FormField>
-                <FormField label="Bank Name" htmlFor="sup-bank">
-                  <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder="Auto-filled from IFSC" />
+                <FormField label={t('suppliers.form.bankName')} htmlFor="sup-bank">
+                  <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder={t('suppliers.form.bankNamePlaceholder')} />
                 </FormField>
-                <FormField label="Account Number" htmlFor="sup-account">
+                <FormField label={t('suppliers.form.accountNumber')} htmlFor="sup-account">
                   <TextInput id="sup-account" value={form.account_number} onChange={e => setForm(f => ({ ...f, account_number: e.target.value }))} />
                 </FormField>
-                <FormField label="UPI ID" htmlFor="sup-upi">
-                  <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" />
+                <FormField label={t('suppliers.form.upiId')} htmlFor="sup-upi">
+                  <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" /* i18n-ignore */ />
                 </FormField>
               </FormGrid>
             </FormSection>

@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Building2,
   Check,
@@ -46,7 +47,7 @@ export default function OnboardShell({
   subheading,
   steps,
   current,
-  groupTitle = 'Store setup',
+  groupTitle,
   onSelect,
   reachable,
   saving = false,
@@ -65,6 +66,7 @@ export default function OnboardShell({
   saving?: boolean
   children: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
   const total = steps.length
   const at = Math.min(current, total - 1)
 
@@ -83,8 +85,8 @@ export default function OnboardShell({
         </span>
       </div>
 
-      <nav aria-label="Onboarding steps" className="-mx-1 flex-1 overflow-y-auto px-1 py-1">
-        <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">{groupTitle}</div>
+      <nav aria-label={t('onboard.shell.stepsAria')} className="-mx-1 flex-1 overflow-y-auto px-1 py-1">
+        <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">{groupTitle ?? t('onboard.shell.storeSetup')}</div>
         <ol className="space-y-0.5">
           {steps.map((s, i) => {
             const done = i < current
@@ -129,7 +131,7 @@ export default function OnboardShell({
       </nav>
 
       <div className="mt-6 pt-4 border-t border-border-default space-y-2">
-        {saving && <p className="px-1 text-xs text-foreground-muted">Saving draft…</p>}
+        {saving && <p className="px-1 text-xs text-foreground-muted">{t('onboard.shell.savingDraft')}</p>}
         <ConsoleOwner owner={owner} />
       </div>
     </div>

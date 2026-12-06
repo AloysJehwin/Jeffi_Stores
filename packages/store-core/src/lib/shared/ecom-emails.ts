@@ -2,6 +2,9 @@ import nodemailer from 'nodemailer'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { platformAdminEmail, tenantNoReplyAddress, tenantCampaignAddress } from '@/lib/catalog/brand'
 import { mailShell } from '@/lib/shared/mail-template'
+import { mailFor, type Mail } from '@/lib/email/recipient'
+import { getTranslator } from '@jeffi/i18n/load'
+import type { Locale, Translate } from '@jeffi/i18n'
 
 // Ecom onboarding transactional email.
 // Platform sender: ecommerce@jeffistores.in — every platform/tenant communication.
@@ -10,6 +13,8 @@ import { mailShell } from '@/lib/shared/mail-template'
 //
 // The SES domain identity for jeffistores.in covers all *@jeffistores.in addresses,
 // so no per-tenant SES identity registration is needed.
+//
+// Each mail goes out in the owner's saved language; mails to the platform inbox in that controller account's.
 
 const transporter = nodemailer.createTransport({
   host: 'email-smtp.us-east-1.amazonaws.com',
@@ -68,19 +73,32 @@ function notice(text: string, tone: 'info' | 'warn' = 'info'): string {
   return `<div class="${tone === 'warn' ? 'danger' : 'info'}">${text}</div>`
 }
 
-const FOOTER_LINES = [
-  `<a href="https://ecom.jeffistores.in" style="color:#666;">ecom.jeffistores.in</a>`,
-  `Questions? Reply to this email or write to <a href="mailto:${SUPPORT_ADDRESS}" style="color:#666;">${SUPPORT_ADDRESS}</a>.`,
-]
+const SITE_LINE = `<a href="https://ecom.jeffistores.in" style="color:#666;">ecom.jeffistores.in</a>`
+const mailTo = (address: string) => (chunks: string) => `<a href="mailto:${address}" style="color:#666;">${chunks}</a>`
+const strong = (chunks: string) => `<strong>${chunks}</strong>`
+
+/** A mail's own words (`m.t`) and the ones these mails share, both in the recipient's language. */
+type Words = { m: Mail; chrome: Translate }
+
+async function wordsFor(namespace: string, kind: 'owner' | 'controller', email: string, preferred?: Locale): Promise<Words> {
+  const m = await mailFor(namespace, { kind, email, preferred })
+  return { m, chrome: await getTranslator(m.locale, 'email.platform') }
+}
+
+const greeting = ({ chrome }: Words, name: string | null) => (name == null ? chrome('greetingThere') : chrome('greeting', { name }))
+
+// English keeps the server's own clock format.
+const received = (m: Mail) => (m.locale === 'en' ? new Date().toLocaleString('en-IN') : m.f.dateTime(new Date()))
 
 /** Preheader = the preview line clients show next to the subject. */
-function baseHtml(preheader: string, title: string, body: string): string {
+function baseHtml({ m, chrome }: Words, preheader: string, title: string, body: string): string {
   return mailShell({
     brand: PLATFORM_BRAND,
-    kicker: 'Merchant Onboarding',
+    ...m.frame,
+    kicker: chrome('kicker'),
     title,
     content: body,
-    footerLines: FOOTER_LINES,
+    footerLines: [SITE_LINE, chrome.markup('footerReply', { email: SUPPORT_ADDRESS, link: mailTo(SUPPORT_ADDRESS) })],
     preheader,
   })
 }
@@ -113,6 +131,7 @@ function toText(html: string): string {
 }
 
 async function send(
+  { locale }: Mail,
   to: string,
   subject: string,
   html: string,
@@ -130,6 +149,7 @@ async function send(
     subject,
     html,
     text: toText(html),
+    locale,
     ...(attachments?.length ? { attachments } : {}),
   }).catch(e => {
     process.stderr.write(`[ecom-email] failed to send to ${to}: ${e?.message}\n`)
@@ -139,41 +159,42 @@ async function send(
 /** A store owner's sign-up or sign-in code for the ecom portal, greeting them by name when there is one. */
 export async function sendOwnerOTPEmail(email: string, otp: string, name?: string | null) {
   const who = name?.trim() || null
+  const { m, chrome } = await wordsFor('email.owner.otp', 'owner', email)
+  const values = { brand: PLATFORM_BRAND, code: otp }
   const html = mailShell({
     brand: PLATFORM_BRAND,
-    kicker: 'Verification Code',
-    title: 'Your verification code',
-    preheader: `Your ${PLATFORM_BRAND} code is ${otp}. It expires in 10 minutes. Do not share it.`,
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title'),
+    preheader: m.t('preheader', values),
     content: `
-      <p>Hi ${who ? escHtml(who) : 'there'}, your ${PLATFORM_BRAND} verification code is:</p>
+      <p>${who ? m.t('intro', { ...values, name: escHtml(who) }) : m.t('introThere', values)}</p>
 
       <div class="code-box">${otp}</div>
 
-      <p>Enter it on ecom.jeffistores.in to continue.</p>
+      <p>${m.t('enterIt', { host: 'ecom.jeffistores.in' })}</p>
 
       <div class="warning">
-        <strong>This code expires in 10 minutes.</strong>
+        <strong>${m.t('expires')}</strong>
         <br>
-        <small>Do not share it with anyone.</small>
+        <small>${m.t('keepPrivate')}</small>
       </div>
 
-      <p>If you didn't ask for this code, you can ignore this email.</p>
+      <p>${m.t('ignore')}</p>
     `,
-    footerLines: [
-      `<a href="https://ecom.jeffistores.in" style="color:#666;">ecom.jeffistores.in</a>`,
-      `Questions? Write to <a href="mailto:${PLATFORM_ADDRESS}" style="color:#666;">${PLATFORM_ADDRESS}</a>.`,
-    ],
+    footerLines: [SITE_LINE, chrome.markup('footerWrite', { email: PLATFORM_ADDRESS, link: mailTo(PLATFORM_ADDRESS) })],
   })
   try {
     const info = await sendAuditedMail({
       from: PLATFORM_FROM,
       to: email,
-      subject: `${otp} is your ${PLATFORM_BRAND} verification code`,
+      subject: m.t('subject', values),
       html,
       // The code alone on its own line helps mail clients offer "Copy code".
-      text: `Hi ${who ?? 'there'}, your ${PLATFORM_BRAND} verification code is ${otp}.\n\n${otp}\n\nIt expires in 10 minutes. Do not share this code with anyone.`,
+      text: `${who ? m.t('textIntro', { ...values, name: who }) : m.t('textIntroThere', values)}\n\n${otp}\n\n${m.t('textExpiry')}`,
       kind: 'otp',
       templateName: 'owner_otp',
+      locale: m.locale,
       // The code stays out of the mail log.
       redactBody: true,
       entityType: null,
@@ -187,34 +208,35 @@ export async function sendOwnerOTPEmail(email: string, otp: string, name?: strin
 
 // Sent before approval, so it assumes payment: the administrator picks Mandatory or Optional at approval.
 export async function sendKycSubmittedEmail(owner: { email: string; name: string | null }) {
-  const name = owner.name ?? 'there'
+  const w = await wordsFor('email.owner.kycSubmitted', 'owner', owner.email)
   const html = baseHtml(
-    'We have received your application and started the review.',
-    'Your application is under review',
+    w,
+    w.m.t('preheader'),
+    w.m.t('title'),
     `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    <p style="margin:0 0 14px;">Thank you for applying to Jeffi Commerce. We have received your business details, licences and certificates, and our team has started the verification.</p>
-    ${notice(
-      'Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, you will complete your subscription payment and your store will be provisioned automatically.'
-    )}
-    <p style="margin:0;">We will email you as soon as there is an update. No action is needed from you in the meantime.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${w.m.t('thanks', { brand: PLATFORM_BRAND })}</p>
+    ${notice(w.m.t.markup('timing', { strong }))}
+    <p style="margin:0;">${w.m.t('next')}</p>
   `
   )
-  await send(owner.email, 'Your Jeffi Commerce application is under review', html)
+  await send(w.m, owner.email, w.m.t('subject', { brand: PLATFORM_BRAND }), html)
 
+  const a = await wordsFor('email.controllerStaff.merchantApplication', 'controller', PLATFORM_ADMIN)
   const adminHtml = baseHtml(
-    'A new merchant application needs review.',
-    'New merchant application',
+    a,
+    a.m.t('preheader'),
+    a.m.t('title'),
     `
     ${detailTable([
-      { label: 'Applicant', value: owner.name ?? '—' },
-      { label: 'Email', value: owner.email },
-      { label: 'Received', value: new Date().toLocaleString('en-IN') },
+      { label: a.chrome('row.applicant'), value: owner.name ?? '—' },
+      { label: a.chrome('row.email'), value: owner.email },
+      { label: a.chrome('row.received'), value: received(a.m) },
     ])}
-    <p style="margin:0;">Review it in the Ecom Store section of the admin panel.</p>
+    <p style="margin:0;">${a.m.t('review')}</p>
   `
   )
-  await send(PLATFORM_ADMIN, `New merchant application: ${owner.email}`, adminHtml)
+  await send(a.m, PLATFORM_ADMIN, a.m.t('subject', { email: owner.email }), adminHtml)
 }
 
 /** checkoutUrl null = an Optional store: approval starts the build directly. */
@@ -223,108 +245,114 @@ export async function sendKycApprovedEmail(
   tenant: { display_name: string; slug: string },
   checkoutUrl: string | null
 ) {
-  const name = owner.name ?? 'there'
+  const w = await wordsFor('email.owner.kycApproved', 'owner', owner.email)
+  const verified = w.m.t.markup('verified', { store: tenant.display_name, strong })
+  const storeRows = [
+    { label: w.chrome('row.storeName'), value: tenant.display_name },
+    { label: w.chrome('row.storeAddress'), value: `${tenant.slug}.jeffistores.in` },
+  ]
   if (!checkoutUrl) {
     const html = baseHtml(
-      "Your application is approved. We're building your store now.",
-      'Your application has been approved',
+      w,
+      w.m.t('building.preheader'),
+      w.m.t('title'),
       `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    <p style="margin:0 0 14px;">Your business details and licences have been verified and your application for <strong>${tenant.display_name}</strong> is approved.</p>
-    ${detailTable([
-      { label: 'Store name', value: tenant.display_name },
-      { label: 'Store address', value: `${tenant.slug}.jeffistores.in` },
-      { label: 'Status', value: 'Setting up' },
-    ])}
-    <p style="margin:0 0 14px;">We have started building your store. No payment is needed now; billing starts later.</p>
-    <p class="muted" style="margin:0;">We will email you the moment it is live, usually within a few minutes.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${verified}</p>
+    ${detailTable([...storeRows, { label: w.chrome('row.status'), value: w.chrome('status.settingUp') }])}
+    <p style="margin:0 0 14px;">${w.m.t('building.noPayment')}</p>
+    <p class="muted" style="margin:0;">${w.m.t('building.whenLive')}</p>
   `
     )
-    await send(owner.email, "Approved: we're building your store", html)
+    await send(w.m, owner.email, w.m.t('building.subject'), html)
     return
   }
   const html = baseHtml(
-    'Your application is approved. Complete payment to launch your store.',
-    'Your application has been approved',
+    w,
+    w.m.t('payment.preheader'),
+    w.m.t('title'),
     `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    <p style="margin:0 0 14px;">Your business details and licences have been verified and your application for <strong>${tenant.display_name}</strong> is approved.</p>
-    ${detailTable([
-      { label: 'Store name', value: tenant.display_name },
-      { label: 'Store address', value: `${tenant.slug}.jeffistores.in` },
-    ])}
-    <p style="margin:0 0 14px;">Complete your subscription payment to launch. You will be taken to Razorpay's secure checkout.</p>
-    ${button(checkoutUrl, 'Complete payment')}
-    <p class="muted" style="margin:0;">Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${verified}</p>
+    ${detailTable(storeRows)}
+    <p style="margin:0 0 14px;">${w.m.t('payment.instructions')}</p>
+    ${button(checkoutUrl, w.m.t('payment.cta'))}
+    <p class="muted" style="margin:0;">${w.m.t('payment.afterwards')}</p>
   `
   )
-  await send(owner.email, 'Approved: complete your payment to launch your store', html)
+  await send(w.m, owner.email, w.m.t('payment.subject'), html)
 }
 
 export async function sendKycRejectedEmail(owner: { email: string; name: string | null }, reason: string) {
-  const name = owner.name ?? 'there'
+  const w = await wordsFor('email.owner.kycRejected', 'owner', owner.email)
   const html = baseHtml(
-    'We could not verify your application. Action is required.',
-    'We could not verify your application',
+    w,
+    w.m.t('preheader'),
+    w.m.t('title'),
     `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    <p style="margin:0 0 14px;">We were unable to verify the details submitted with your application.</p>
-    ${notice(`<strong>Reason:</strong> ${reason}`, 'warn')}
-    <p style="margin:0 0 14px;">This is usually straightforward to resolve. Reply to this email with corrected details and we will re-review your application.</p>
-    <p style="margin:0;">No payment has been taken.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${w.m.t('unable')}</p>
+    ${notice(w.chrome.markup('reason', { reason, strong }), 'warn')}
+    <p style="margin:0 0 14px;">${w.m.t('fix')}</p>
+    <p style="margin:0;">${w.m.t('noPayment')}</p>
   `
   )
-  await send(owner.email, 'Action required: we could not verify your application', html)
+  await send(w.m, owner.email, w.m.t('subject'), html)
 }
 
 export async function sendPaymentConfirmedEmail(
   owner: { email: string; name: string | null },
   tenant: { display_name: string; slug: string; plan: string | null; billing_interval: string }
 ) {
-  const name = owner.name ?? 'there'
+  const w = await wordsFor('email.owner.paymentConfirmed', 'owner', owner.email)
+  const code = `interval.${tenant.billing_interval}`
+  const interval = w.chrome.has(code) ? w.chrome(code) : tenant.billing_interval
   const html = baseHtml(
-    'Payment confirmed. Your store is being provisioned.',
-    'Payment confirmed',
+    w,
+    w.m.t('preheader'),
+    w.m.t('title'),
     `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    <p style="margin:0 0 14px;">We have received your subscription payment for <strong>${tenant.display_name}</strong>. Your store is being provisioned now.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${w.m.t.markup('received', { store: tenant.display_name, strong })}</p>
     ${detailTable([
-      { label: 'Store', value: tenant.display_name },
-      { label: 'Store address', value: `${tenant.slug}.jeffistores.in` },
-      { label: 'Plan', value: `${tenant.plan ?? 'Basic'} (${tenant.billing_interval})` },
-      { label: 'Status', value: 'Provisioning' },
+      { label: w.chrome('row.store'), value: tenant.display_name },
+      { label: w.chrome('row.storeAddress'), value: `${tenant.slug}.jeffistores.in` },
+      { label: w.chrome('row.plan'), value: `${tenant.plan ?? 'Basic'} (${interval})` },
+      { label: w.chrome('row.status'), value: w.chrome('status.provisioning') },
     ])}
-    <p style="margin:0;">Provisioning sets up your database, storage and store addresses. We will email you the moment it is live, usually within a few minutes.</p>
+    <p style="margin:0;">${w.m.t('next')}</p>
   `
   )
-  await send(owner.email, `Payment confirmed for ${tenant.display_name}`, html)
+  await send(w.m, owner.email, w.m.t('subject', { store: tenant.display_name }), html)
 }
 
 export async function sendStoreLiveEmail(
   owner: { email: string; name: string | null },
   tenant: { display_name: string; slug: string; plan: string | null }
 ) {
-  const name = owner.name ?? 'there'
+  const w = await wordsFor('email.owner.storeLive', 'owner', owner.email)
+  const store = tenant.display_name
   const adminUrl = `https://admin-${tenant.slug}.jeffistores.in`
   const storeUrl = `https://${tenant.slug}.jeffistores.in`
   const html = baseHtml(
-    `${tenant.display_name} is live. Here are your store links.`,
-    `${tenant.display_name} is now live`,
+    w,
+    w.m.t('preheader', { store }),
+    w.m.t('title', { store }),
     `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    <p style="margin:0 0 14px;">Your store has been provisioned and is ready to use.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${w.m.t('ready')}</p>
     ${detailTable([
-      { label: 'Storefront', value: `<a href="${storeUrl}" style="color:#2563eb;">${storeUrl}</a>` },
-      { label: 'Admin panel', value: `<a href="${adminUrl}" style="color:#2563eb;">${adminUrl}</a>` },
-      { label: 'Plan', value: tenant.plan ?? 'Basic' },
-      { label: 'Sign-in email', value: owner.email },
+      { label: w.chrome('row.storefront'), value: `<a href="${storeUrl}" style="color:#2563eb;">${storeUrl}</a>` },
+      { label: w.chrome('row.adminPanel'), value: `<a href="${adminUrl}" style="color:#2563eb;">${adminUrl}</a>` },
+      { label: w.chrome('row.plan'), value: tenant.plan ?? 'Basic' },
+      { label: w.chrome('row.signInEmail'), value: owner.email },
     ])}
-    ${button(adminUrl, 'Open your admin panel')}
-    <p style="margin:0 0 14px;">Sign in with <strong>${owner.email}</strong> using the same one-time code or Google sign-in you used during onboarding.</p>
-    ${notice('Your admin panel is protected by a client certificate, sent separately. Install it on each device you use to manage the store.')}
+    ${button(adminUrl, w.m.t('cta'))}
+    <p style="margin:0 0 14px;">${w.m.t.markup('signIn', { email: owner.email, strong })}</p>
+    ${notice(w.m.t('certificate'))}
   `
   )
-  await send(owner.email, `${tenant.display_name} is live`, html)
+  await send(w.m, owner.email, w.m.t('subject', { store }), html)
 }
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -335,76 +363,86 @@ export async function sendPlatformInvoiceEmail(
   inv: { kind: 'subscription' | 'wallet_topup'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string },
   pdf: Buffer
 ) {
-  const what = inv.kind === 'wallet_topup' ? 'wallet top-up' : 'subscription'
+  const w = await wordsFor('email.owner.platformInvoice', 'owner', to)
+  const values = { number: inv.number, store: inv.store }
   const html = baseHtml(
-    `Tax invoice ${inv.number} for your ${what}.`,
-    'Tax invoice',
+    w,
+    w.m.t(inv.kind === 'wallet_topup' ? 'preheaderTopup' : 'preheaderSubscription', values),
+    w.m.t('title'),
     `
-    <p style="margin:0 0 14px;">Thanks for your payment. Your tax invoice for <strong>${inv.store}</strong> is attached.</p>
+    <p style="margin:0 0 14px;">${w.m.t.markup('thanks', { store: inv.store, strong })}</p>
     ${detailTable([
-      { label: 'Invoice', value: inv.number },
-      { label: 'For', value: inv.description },
-      ...(inv.credited != null ? [{ label: 'Wallet credit', value: inr(inv.credited) }] : []),
-      { label: 'Taxable value', value: inr(inv.taxable) },
-      { label: 'GST (18%)', value: inr(inv.gst) },
-      { label: 'Total paid', value: inr(inv.total) },
+      { label: w.chrome('row.invoice'), value: inv.number },
+      { label: w.chrome('row.invoiceFor'), value: inv.description },
+      ...(inv.credited != null ? [{ label: w.chrome('row.walletCredit'), value: inr(inv.credited) }] : []),
+      { label: w.chrome('row.taxableValue'), value: inr(inv.taxable) },
+      { label: w.chrome('row.gst'), value: inr(inv.gst) },
+      { label: w.chrome('row.totalPaid'), value: inr(inv.total) },
     ])}
-    ${button(inv.viewUrl, 'View invoice')}
+    ${button(inv.viewUrl, w.m.t('cta'))}
   `
   )
-  await send(to, `Tax invoice ${inv.number} — ${inv.store}`, html, [{ filename: `${inv.number.replace(/\//g, '-')}.pdf`, content: pdf, contentType: 'application/pdf' }])
+  await send(w.m, to, w.m.t('subject', values), html, [{ filename: `${inv.number.replace(/\//g, '-')}.pdf`, content: pdf, contentType: 'application/pdf' }])
 }
 
-const serviceLabel = (services: string[]) => services.map(x => (x === 'messaging' ? 'Messaging API' : 'Documents API')).join(' and ')
+const serviceLabel = (m: Mail, services: string[]) => m.f.list(services.map(x => (x === 'messaging' ? 'Messaging API' : 'Documents API')))
 const CONSOLE_URL = `https://ecom.${process.env.PLATFORM_DOMAIN || 'jeffistores.in'}/dashboard`
 
 /** Messaging/Documents access requested (sign-up or an extra service): owner + platform admin. */
 export async function sendServicesRequestedEmail(owner: { email: string; name: string | null }, workspace: string, services: string[]) {
-  const what = serviceLabel(services)
-  await send(owner.email, `We're reviewing your ${what} request`, baseHtml(
-    `Your ${what} request is under review.`,
-    'Your request is under review',
+  const w = await wordsFor('email.owner.servicesRequested', 'owner', owner.email)
+  const what = serviceLabel(w.m, services)
+  await send(w.m, owner.email, w.m.t('subject', { services: what }), baseHtml(
+    w,
+    w.m.t('preheader', { services: what }),
+    w.m.t('title'),
     `
-    <p style="margin:0 0 14px;">Hi ${owner.name ?? 'there'},</p>
-    <p style="margin:0 0 14px;">Thanks for choosing Jeffi. We have received your request for the <strong>${what}</strong> for <strong>${workspace}</strong>.</p>
-    ${notice('Reviews usually finish within <strong>1–2 business days</strong>. Meanwhile you can explore the console, set up templates and create API keys — sending starts as soon as we approve.')}
-    ${button(CONSOLE_URL, 'Open the console')}
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${w.m.t.markup('thanks', { services: what, workspace, strong })}</p>
+    ${notice(w.m.t.markup('timing', { strong }))}
+    ${button(CONSOLE_URL, w.chrome('openConsole'))}
   `))
-  await send(PLATFORM_ADMIN, `Service request: ${what} — ${workspace}`, baseHtml(
-    'A Messaging/Documents request needs review.',
-    'New service request',
+  const a = await wordsFor('email.controllerStaff.serviceRequest', 'controller', PLATFORM_ADMIN)
+  const requested = serviceLabel(a.m, services)
+  await send(a.m, PLATFORM_ADMIN, a.m.t('subject', { services: requested, workspace }), baseHtml(
+    a,
+    a.m.t('preheader'),
+    a.m.t('title'),
     `
     ${detailTable([
-      { label: 'Workspace', value: workspace },
-      { label: 'Requested', value: what },
-      { label: 'Owner', value: `${owner.name ?? '—'} · ${owner.email}` },
-      { label: 'Received', value: new Date().toLocaleString('en-IN') },
+      { label: a.chrome('row.workspace'), value: workspace },
+      { label: a.chrome('row.requested'), value: requested },
+      { label: a.chrome('row.owner'), value: `${owner.name ?? '—'} · ${owner.email}` },
+      { label: a.chrome('row.received'), value: received(a.m) },
     ])}
-    <p style="margin:0;">Approve or reject it from Admin → Ecom → Customers → the workspace → KYC.</p>
+    <p style="margin:0;">${a.m.t('review')}</p>
   `))
 }
 
 export async function sendServicesReviewedEmail(owner: { email: string; name: string | null }, workspace: string, services: string[], decision: 'approved' | 'rejected', note?: string | null) {
-  const what = serviceLabel(services)
+  const w = await wordsFor('email.owner.servicesReviewed', 'owner', owner.email)
+  const what = serviceLabel(w.m, services)
   if (decision === 'approved') {
-    await send(owner.email, `Approved: your ${what} is ready`, baseHtml(
-      `Your ${what} is approved — you can start sending.`,
-      'You are approved',
+    await send(w.m, owner.email, w.m.t('approved.subject', { services: what }), baseHtml(
+      w,
+      w.m.t('approved.preheader', { services: what }),
+      w.m.t('approved.title'),
       `
-      <p style="margin:0 0 14px;">Hi ${owner.name ?? 'there'},</p>
-      <p style="margin:0 0 14px;">The <strong>${what}</strong> for <strong>${workspace}</strong> is approved. Your API keys and the console can now send and render.</p>
-      ${button(CONSOLE_URL, 'Open the console')}
+      <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+      <p style="margin:0 0 14px;">${w.m.t.markup('approved.body', { services: what, workspace, strong })}</p>
+      ${button(CONSOLE_URL, w.chrome('openConsole'))}
     `))
     return
   }
-  await send(owner.email, `Update on your ${what} request`, baseHtml(
-    `We could not approve your ${what} request.`,
-    'We could not approve your request',
+  await send(w.m, owner.email, w.m.t('rejected.subject', { services: what }), baseHtml(
+    w,
+    w.m.t('rejected.preheader', { services: what }),
+    w.m.t('rejected.title'),
     `
-    <p style="margin:0 0 14px;">Hi ${owner.name ?? 'there'},</p>
-    <p style="margin:0 0 14px;">We were unable to approve the <strong>${what}</strong> for <strong>${workspace}</strong>.</p>
-    ${note ? notice(`<strong>Reason:</strong> ${note}`, 'warn') : ''}
-    <p style="margin:0;">Reply to this email with any corrections and we will review it again.</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    <p style="margin:0 0 14px;">${w.m.t.markup('rejected.body', { services: what, workspace, strong })}</p>
+    ${note ? notice(w.chrome.markup('reason', { reason: note, strong }), 'warn') : ''}
+    <p style="margin:0;">${w.m.t('rejected.next')}</p>
   `))
 }
 
@@ -422,45 +460,30 @@ export async function sendInfraBalanceEmail(
   dailyInr: number,
   n: InfraBalanceNotice
 ) {
-  const name = owner.name ?? 'there'
+  const w = await wordsFor('email.owner.infraBalance', 'owner', owner.email)
   const wallet = `https://ecom.jeffistores.in/dashboard/wallet?tenant=${encodeURIComponent(tenant.slug)}`
-  const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })
-  const copy = {
-    low: {
-      subject: `${tenant.display_name}: about ${n.kind === 'low' ? n.daysLeft : 0} days of servers left`,
-      lead: `Your wallet covers about <strong>${n.kind === 'low' ? n.daysLeft : 0} more days</strong> of servers for ${tenant.display_name}. Top up to keep the store running.`,
-      tone: 'info' as const,
-    },
-    negative: {
-      subject: `${tenant.display_name}: your wallet is below zero`,
-      lead: `Your wallet no longer covers the servers for ${tenant.display_name}. The store keeps running until <strong>${n.kind === 'negative' ? day(n.pauseOn) : ''}</strong>; if the wallet is still below zero then, the store is paused until you top up.`,
-      tone: 'warn' as const,
-    },
-    paused: {
-      subject: `${tenant.display_name} is paused`,
-      lead: `${tenant.display_name} has been paused because its wallet stayed below zero. Your data is kept. Top up and the store starts again within a few minutes.`,
-      tone: 'warn' as const,
-    },
-    resumed: {
-      subject: `${tenant.display_name} is running again`,
-      lead: `Thanks for topping up. ${tenant.display_name} is running again.`,
-      tone: 'info' as const,
-    },
-  }[n.kind]
+  const day = (d: Date) => w.m.f.date(d, { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })
+  const store = tenant.display_name
+  const days = n.kind === 'low' ? n.daysLeft : 0
+  const values = { store, count: days, days: String(days), date: n.kind === 'negative' ? day(n.pauseOn) : '' }
+  const subject = w.m.t(`${n.kind}.subject`, values)
+  const lead = w.m.t.markup(`${n.kind}.lead`, { ...values, strong })
+  const tone = n.kind === 'negative' || n.kind === 'paused' ? 'warn' : 'info'
   const html = baseHtml(
-    copy.subject,
-    copy.subject,
+    w,
+    subject,
+    subject,
     `
-    <p style="margin:0 0 14px;">Hi ${name},</p>
-    ${notice(copy.lead, copy.tone)}
+    <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
+    ${notice(lead, tone)}
     ${detailTable([
-      { label: 'Wallet balance', value: inr(balance) },
-      { label: 'Servers per day', value: `${inr(dailyInr)} + GST on top-up` },
+      { label: w.chrome('row.walletBalance'), value: inr(balance) },
+      { label: w.chrome('row.serversPerDay'), value: w.m.t('perDay', { amount: inr(dailyInr) }) },
     ])}
-    ${n.kind === 'resumed' ? '' : button(wallet, 'Top up the wallet')}
+    ${n.kind === 'resumed' ? '' : button(wallet, w.m.t('cta'))}
   `
   )
-  await send(owner.email, copy.subject, html)
+  await send(w.m, owner.email, subject, html)
 }
 
 const escHtml = (s: string) => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!)
@@ -468,20 +491,23 @@ const escHtml = (s: string) => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&
 /** A notice about a domain the owner bought through the platform (registered, failed, renewal, expiry). */
 export async function sendDomainEmail(
   owner: { email: string; name: string | null },
-  mail: { subject: string; title: string; lines: string[]; rows?: Row[]; cta?: { href: string; label: string }; warn?: string }
+  mail: { subject: string; title: string; lines: string[]; rows?: Row[]; cta?: { href: string; label: string }; warn?: string; locale?: Locale }
 ) {
+  // The caller wrote the words: `locale` is the language it wrote them in.
+  const w = await wordsFor('email.platform', 'owner', owner.email, mail.locale)
   const html = baseHtml(
+    w,
     mail.lines[0] ?? mail.title,
     mail.title,
     `
-    <p style="margin:0 0 14px;">Hi ${escHtml(owner.name ?? 'there')},</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name == null ? null : escHtml(owner.name))}</p>
     ${mail.lines.map(l => `<p style="margin:0 0 14px;">${l}</p>`).join('')}
     ${mail.rows?.length ? detailTable(mail.rows) : ''}
     ${mail.warn ? notice(mail.warn, 'warn') : ''}
     ${mail.cta ? button(mail.cta.href, mail.cta.label) : ''}
   `
   )
-  await send(owner.email, mail.subject, html)
+  await send(w.m, owner.email, mail.subject, html)
 }
 
 /** A notice about the owner's Showcase site (renewal, short wallet, paused). Lines and rows are HTML. */
@@ -493,22 +519,24 @@ export const sendShowcaseEmail = sendDomainEmail
  */
 export async function sendShowcaseLeadEmail(
   owner: { email: string; name: string | null },
-  mail: { subject: string; preheader: string; title: string; lines: string[]; rows: Row[]; cta: { href: string; label: string }; replyTo?: string | null }
+  mail: { subject: string; preheader: string; title: string; lines: string[]; rows: Row[]; cta: { href: string; label: string }; replyTo?: string | null; locale?: Locale }
 ) {
+  const w = await wordsFor('email.platform', 'owner', owner.email, mail.locale)
   const html = mailShell({
     brand: PLATFORM_BRAND,
+    ...w.m.frame,
     kicker: 'Showcase',
     title: mail.title,
     preheader: mail.preheader,
-    footerLines: [FOOTER_LINES[0], `Questions about your site? Write to <a href="mailto:${SUPPORT_ADDRESS}" style="color:#666;">${SUPPORT_ADDRESS}</a>.`],
+    footerLines: [SITE_LINE, w.chrome.markup('footerSite', { email: SUPPORT_ADDRESS, link: mailTo(SUPPORT_ADDRESS) })],
     content: `
-    <p style="margin:0 0 14px;">Hi ${escHtml(owner.name ?? 'there')},</p>
+    <p style="margin:0 0 14px;">${greeting(w, owner.name == null ? null : escHtml(owner.name))}</p>
     ${mail.lines.map(l => `<p style="margin:0 0 14px;">${l}</p>`).join('')}
     ${detailTable(mail.rows)}
     ${button(mail.cta.href, mail.cta.label)}
   `,
   })
-  await send(owner.email, mail.subject, html, undefined, { to: mail.replyTo, hint: false })
+  await send(w.m, owner.email, mail.subject, html, undefined, { to: mail.replyTo, hint: false })
 }
 
 /** A notice about one of the store's licences (not accepted, expiring, expired). Lines and rows are HTML. */

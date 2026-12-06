@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Braces, ImageIcon, Link2, MessageCircle } from 'lucide-react'
 import { BUILTIN_TEMPLATE_VARIABLES } from '@/lib/templates/variables-shared'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
@@ -36,19 +37,23 @@ export function waParams(body: string, blocks: any): WaParams {
   return {
     body: slots.map(n => ({ n, sample: samples[n] ?? '', context: context(n) })),
     media: mSlot ? { slot: mSlot, prefix: media.slice(0, media.search(PH)), sample: samples[mSlot] ?? '' } : null,
-    button: bSlot ? { slot: bSlot, prefix: btn.value.slice(0, btn.value.search(PH)), label: btn.label || 'Button' } : null,
+    button: bSlot ? { slot: bSlot, prefix: btn.value.slice(0, btn.value.search(PH)), label: btn.label || '' } : null,
   }
 }
 
 // Values the campaign send resolves per customer: its own scenario vars + the registered ones.
-const VARS: Array<{ token: string; label: string; group: string }> = [
-  { token: '{firstName}', label: 'First name', group: 'Customer' },
-  { token: '{couponCode}', label: 'Coupon code', group: 'Offer' },
-  { token: '{discountPercent}', label: 'Discount %', group: 'Offer' },
-  ...BUILTIN_TEMPLATE_VARIABLES.filter(v => v.key !== 'customer_first_name').map(v => ({ token: `{{${v.key}}}`, label: v.label, group: v.group[0].toUpperCase() + v.group.slice(1) })),
+// i18n-keys: admin.customers.campaignEditors.wa.var.*
+// i18n-keys: admin.customers.campaignEditors.wa.group.*
+const VARS: Array<{ token: string; key: string; label?: string; group: string }> = [
+  { token: '{firstName}', key: 'firstName', group: 'customer' },
+  { token: '{couponCode}', key: 'couponCode', group: 'offer' },
+  { token: '{discountPercent}', key: 'discountPercent', group: 'offer' },
+  ...BUILTIN_TEMPLATE_VARIABLES.filter(v => v.key !== 'customer_first_name').map(v => ({ token: `{{${v.key}}}`, key: v.key, label: v.label, group: v.group })),
 ]
 
 export function InsertVariable({ onInsert, compact }: { onInsert: (token: string) => void; compact?: boolean }) {
+  const t = useTranslations('admin.customers')
+  const named = (key: string, raw: string) => (t.has(key) ? t(key) : raw)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -60,21 +65,21 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
   const groups = [...new Set(VARS.map(v => v.group))]
   return (
     <div ref={ref} className={`relative shrink-0 ${open ? 'z-40' : ''}`}>
-      <button type="button" onClick={() => setOpen(o => !o)} title="Insert variable"
+      <button type="button" onClick={() => setOpen(o => !o)} title={t('campaignEditors.wa.insertVariable')}
         className={compact
           ? 'inline-flex h-6 w-6 items-center justify-center rounded text-violet-500 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-800/40'
           : 'inline-flex h-full items-center gap-1 rounded-lg border border-border-default px-2.5 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-900/30'}>
-        <Braces className="w-3.5 h-3.5" />{!compact && ' Insert variable'}
+        <Braces className="w-3.5 h-3.5" />{!compact && ` ${t('campaignEditors.wa.insertVariable')}`}
       </button>
       {open && (
         <div className="absolute right-0 z-40 mt-1 max-h-72 w-64 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated p-1 shadow-lg">
           {groups.map(g => (
             <div key={g}>
-              <p className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-muted">{g}</p>
+              <p className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-muted">{named(`campaignEditors.wa.group.${g}`, g[0].toUpperCase() + g.slice(1))}</p>
               {VARS.filter(v => v.group === g).map(v => (
                 <button key={v.token} type="button" onClick={() => { onInsert(v.token); setOpen(false) }}
                   className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary">
-                  <span>{v.label}</span><code className="text-[10px] text-foreground-muted">{v.token}</code>
+                  <span>{named(`campaignEditors.wa.var.${v.key}`, v.label ?? v.key)}</span><code className="text-[10px] text-foreground-muted">{v.token}</code>
                 </button>
               ))}
             </div>
@@ -122,33 +127,35 @@ export default function WaParamsForm({ params, vars, setVars, mediaUrl, setMedia
   setLinkUrl: (v: string) => void
   inputClass: string
 }) {
+  const t = useTranslations('admin.customers')
   const badImage = !!params.media && !!mediaUrl && !mediaUrl.startsWith(params.media.prefix)
   if (!params.body.length && !params.media && !params.button) return null
   return (
     <div className="space-y-4 rounded-lg border border-border-default p-4">
-      <p className="text-xs font-semibold text-foreground-secondary flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp — fill in the template</p>
+      <p className="text-xs font-semibold text-foreground-secondary flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> {t('campaignEditors.wa.fillTitle')}</p>
       {params.body.map((s, i) => (
         <div key={s.n}>
-          <label className="block text-sm font-medium text-foreground">Text {i + 1} <code className="ml-1 text-[11px] font-normal text-foreground-muted">{`{{${s.n}}}`}</code></label>
-          <p className="mb-1.5 text-[11px] text-foreground-muted">Goes here: “{s.context}”</p>
+          <label className="block text-sm font-medium text-foreground">{t('campaignEditors.wa.textSlot', { n: i + 1 })} <code className="ml-1 text-[11px] font-normal text-foreground-muted">{`{{${s.n}}}`}</code></label>
+          <p className="mb-1.5 text-[11px] text-foreground-muted">{t('campaignEditors.wa.goesHere', { context: s.context })}</p>
           <VarInput className={inputClass} value={vars[s.n] ?? ''} onChange={v => setVars(p => ({ ...p, [s.n]: v }))}
-            placeholder={s.sample ? `e.g. ${s.sample}` : 'Fixed text, or insert a variable'}
+            placeholder={s.sample ? t('campaignEditors.wa.example', { sample: s.sample }) : t('campaignEditors.wa.fixedOrInsert')}
             ai={{ label: `WhatsApp slot {{${s.n}}}`, context: `A short value for the slot in this approved WhatsApp message: "${s.context}"${s.sample ? ` (example: ${s.sample})` : ''}. A few words, no line breaks.`, maxLength: 120 }} />
         </div>
       ))}
       {params.media && (
         <div>
-          <label className="flex items-center gap-1.5 text-sm font-medium text-foreground"><ImageIcon className="w-3.5 h-3.5" /> Header image</label>
-          <p className="mb-1.5 text-[11px] text-foreground-muted">Upload an image, or paste a URL starting with <code>{params.media.prefix}</code> (any product or banner image from your store). Leave empty to use your store logo.</p>
+          <label className="flex items-center gap-1.5 text-sm font-medium text-foreground"><ImageIcon className="w-3.5 h-3.5" /> {t('campaignEditors.wa.headerImage')}</label>
+          <p className="mb-1.5 text-[11px] text-foreground-muted">{t.rich('campaignEditors.wa.imageHint', { prefix: params.media.prefix, code: c => <code>{c}</code> })}</p>
           <ImageUrlInput value={mediaUrl} onChange={v => setMediaUrl(v.trim())} placeholder={`${params.media.prefix}${params.media.sample || 'products/…/photo.jpg'}`} className={inputClass}
             ai={{ feature: 'campaign_image', size: ['landscape', 'square'] }} />
-          {badImage && <p className="mt-1 text-xs text-red-600">WhatsApp only accepts images under {params.media.prefix} for this template.</p>}
+          {badImage && <p className="mt-1 text-xs text-red-600">{t('campaignEditors.wa.imageOnly', { prefix: params.media.prefix })}</p>}
         </div>
       )}
       {params.button && (
         <div>
-          <label className="flex items-center gap-1.5 text-sm font-medium text-foreground"><Link2 className="w-3.5 h-3.5" /> “{params.button.label}” button link</label>
-          <p className="mb-1.5 text-[11px] text-foreground-muted">Where the button opens — any page of your store. Sent as a short {params.button.prefix}… link. Leave empty for your homepage.</p>
+          <label className="flex items-center gap-1.5 text-sm font-medium text-foreground"><Link2 className="w-3.5 h-3.5" /> {t('campaignEditors.wa.buttonLink', { label: params.button.label || t('campaignEditors.wa.button') })}</label>
+          <p className="mb-1.5 text-[11px] text-foreground-muted">{t('campaignEditors.wa.buttonHint', { prefix: params.button.prefix })}</p>
+          {/* i18n-ignore */}
           <input value={linkUrl} onChange={e => setLinkUrl(e.target.value.trim())} placeholder="https://your-store/products/…" className={inputClass} />
         </div>
       )}

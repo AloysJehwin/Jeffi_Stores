@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 
 // The operator and address as published in the legal pages (lib/legals/policies.ts, Grievance Redressal).
@@ -7,14 +8,15 @@ const ADDRESS = 'Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092'
 const SUPPORT_EMAIL = 'support@jeffistores.in'
 
 // /legal is served on this host by the storefront app, so these are plain links, not client-side routes.
-const LEGAL: [string, string][] = [
-  ['Privacy policy', '/legal/privacy-policy'],
-  ['Terms & conditions', '/legal/terms-and-conditions'],
-  ['Refund policy', '/legal/return-refund-policy'],
-  ['Shipping policy', '/legal/shipping-policy'],
-  ['Merchant agreement', '/legal/merchant-agreement'],
-  ['Grievance redressal', '/legal/grievance-redressal'],
-]
+// i18n-keys: controller.ecom.site.footer.*
+const LEGAL = [
+  ['privacy', '/legal/privacy-policy'],
+  ['terms', '/legal/terms-and-conditions'],
+  ['refund', '/legal/return-refund-policy'],
+  ['shipping', '/legal/shipping-policy'],
+  ['merchant', '/legal/merchant-agreement'],
+  ['grievance', '/legal/grievance-redressal'],
+] as const
 
 function phoneParts(raw: string | null | undefined): { label: string; tel: string } | null {
   const d = (raw || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
@@ -24,21 +26,22 @@ function phoneParts(raw: string | null | undefined): { label: string; tel: strin
 
 export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
+  const t = await getTranslations('controller.ecom')
   const link = 'hover:text-foreground hover:underline'
   return (
     <footer className="border-t border-border-default/60 bg-surface text-sm text-foreground-secondary">
       <div className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <div className="font-display font-black text-lg text-foreground">Jeffi Commerce</div>
-          <p className="mt-2 max-w-xs">Online stores, Showcase sites and business messaging, run by {OPERATOR}.</p>
-          <nav aria-label="Product" className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/pricing" className={link}>Pricing</Link>
-            <Link href="/apps" className={link}>Apps</Link>
-            <Link href="/signup" className={link}>Start your store</Link>
+          <p className="mt-2 max-w-xs">{t('site.footer.tagline', { operator: OPERATOR })}</p>
+          <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
+            <Link href="/apps" className={link}>{t('site.footer.apps')}</Link>
+            <Link href="/signup" className={link}>{t('site.footer.startStore')}</Link>
           </nav>
         </div>
         <div>
-          <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">Contact</div>
+          <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('site.footer.contact')}</div>
           <ul className="mt-3 space-y-2">
             <li><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{SUPPORT_EMAIL}</a></li>
             {phone && <li><a href={`tel:${phone.tel}`} className={link}>{phone.label}</a></li>}
@@ -46,16 +49,16 @@ export default async function EcomFooter() {
           </ul>
         </div>
         <div>
-          <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">Policies</div>
+          <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('site.footer.policies')}</div>
           <ul className="mt-3 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-1">
-            {LEGAL.map(([label, href]) => (
-              <li key={href}><a href={href} className={link}>{label}</a></li>
+            {LEGAL.map(([key, href]) => (
+              <li key={href}><a href={href} className={link}>{t(`site.footer.${key}`)}</a></li>
             ))}
           </ul>
         </div>
       </div>
       <div className="w-full px-4 sm:px-6 lg:px-12 py-5 border-t border-border-default/60 text-xs text-foreground-muted">
-        © {new Date().getFullYear()} {OPERATOR}. All rights reserved.
+        {t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}
       </div>
     </footer>
   )

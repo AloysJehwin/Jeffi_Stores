@@ -9,6 +9,7 @@ import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUp
 import Link from 'next/link'
 import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import CopySku from '@/components/ui/CopySku'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
@@ -40,6 +41,8 @@ export default function CheckoutPageWrapper() {
 }
 
 function CheckoutPage() {
+  const t = useTranslations('business.checkout')
+  const tpay = useTranslations('checkout.checkoutScreen')
   const { cartItems, cartCount, getCartTotal, getCartTax, clearCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -176,13 +179,13 @@ function CheckoutPage() {
                 sessionStorage.removeItem('rzp_pending_biz')
               } catch {}
               clearCart()
-              showToast('Payment confirmed!', 'success')
+              showToast(t('toast.paymentConfirmed'), 'success')
               window.location.href = bp(`/business/account/orders/${data.order.id}`)
             } else if (data.status === 'pending' && attempts < maxAttempts) {
               attempts++
               setTimeout(poll, 3000)
             } else {
-              setError(data.error || 'Could not confirm payment. Check My Orders or contact support.')
+              setError(data.error || t('errors.notConfirmed'))
               setIsSubmitting(false)
               setPendingVerify(null)
             }
@@ -192,7 +195,7 @@ function CheckoutPage() {
               attempts++
               setTimeout(poll, 3000)
             } else {
-              setError('Could not confirm payment. Check My Orders or contact support.')
+              setError(t('errors.notConfirmed'))
               setIsSubmitting(false)
               setPendingVerify(null)
             }
@@ -343,9 +346,9 @@ function CheckoutPage() {
     script.src = 'https://checkout.razorpay.com/v1/checkout.js'
     script.async = true
     script.onload = () => setRazorpayLoaded(true)
-    script.onerror = () => setError('Failed to load payment gateway. Please try manual payment.')
+    script.onerror = () => setError(t('errors.gateway'))
     document.body.appendChild(script)
-  }, [paymentMethod, razorpayLoaded])
+  }, [paymentMethod, razorpayLoaded, t])
 
   // If online payments get disabled while on this page, fall back to manual so
   // we never submit a Razorpay order the server will reject.
@@ -474,18 +477,18 @@ function CheckoutPage() {
         body: JSON.stringify({ razorpay_order_id, razorpay_payment_id, razorpay_signature, ...payload }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Payment verification failed')
+      if (!response.ok) throw new Error(data.error || t('errors.verification'))
 
       try {
         sessionStorage.removeItem('rzp_pending_biz')
       } catch {}
       clearCart()
-      showToast('Payment successful!', 'success')
+      showToast(t('toast.paymentSuccessful'), 'success')
       window.location.href = bp(`/business/account/orders/${data.order.id}`)
     } catch (err: any) {
       const msg = razorpay_payment_id
-        ? `Payment received but confirmation failed. Check My Orders — if no order appears in 2 minutes, contact support with payment ID: ${razorpay_payment_id}`
-        : err?.message || 'Payment verification failed. Please contact support.'
+        ? t('errors.receivedUnconfirmed', { paymentId: razorpay_payment_id })
+        : err?.message || t('errors.verificationSupport')
       setError(msg)
       setIsSubmitting(false)
     }
@@ -507,7 +510,7 @@ function CheckoutPage() {
         amount: rzpData.amount,
         currency: rzpData.currency,
         name: storeIdentity.name,
-        description: 'Order Payment',
+        description: tpay('razorpayDescription'),
         order_id: rzpData.razorpayOrderId,
         handler: async function (response: any) {
           if (payload.draftToken) {
@@ -558,7 +561,7 @@ function CheckoutPage() {
               }).catch(() => {})
             }
             setIsSubmitting(false)
-            showToast('Payment cancelled — your cart is still here.', 'info')
+            showToast(t('toast.paymentCancelled'), 'info')
           },
         },
       }
@@ -578,7 +581,7 @@ function CheckoutPage() {
           }).catch(() => {})
           window.location.href = bp(`/business/account/orders/${payload.orderId}`)
         } else {
-          setError(response.error?.description || 'Payment failed. Please try again.')
+          setError(response.error?.description || t('errors.paymentFailed'))
           setIsSubmitting(false)
         }
       })
@@ -619,7 +622,8 @@ function CheckoutPage() {
         }).catch(() => {})
         window.location.href = bp(`/business/account/orders/${payload.orderId}`)
       } else {
-        setError(err?.message || 'Failed to start payment')
+        // err.message also goes to the server as errorDescription, so it is thrown in English.
+        setError(err?.message === 'Failed to initiate payment' ? t('errors.initiate') : err?.message || t('errors.startPayment'))
         setIsSubmitting(false)
       }
     }
@@ -635,10 +639,10 @@ function CheckoutPage() {
         headers: { 'X-Auth-Portal': 'business' },
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Failed to cancel order')
+      if (!response.ok) throw new Error(data.error || t('errors.cancelOrder'))
       setExistingOrder(null)
       setError('')
-      showToast('Previous order cancelled. You can now place a new order.', 'success')
+      showToast(t('toast.previousCancelled'), 'success')
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -652,13 +656,13 @@ function CheckoutPage() {
     setIsSubmitting(true)
 
     if (!address) {
-      setError('Please select a delivery address')
+      setError(t('errors.selectAddress'))
       setIsSubmitting(false)
       return
     }
 
     if (!serviceable) {
-      setError('This pincode is not serviceable for delivery. Please use a different address.')
+      setError(t('errors.notServiceable'))
       setIsSubmitting(false)
       return
     }
@@ -699,7 +703,7 @@ function CheckoutPage() {
           setIsSubmitting(false)
           return
         }
-        if (!draftRes.ok) throw new Error(draftData.error || 'Failed to start payment')
+        if (!draftRes.ok) throw new Error(draftData.error || t('errors.startPayment'))
 
         if (paymentMethod === 'upi') {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
@@ -760,7 +764,7 @@ function CheckoutPage() {
       }
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create order')
+        throw new Error(data.error || t('errors.createOrder'))
       }
 
       if (!isBuyNow) clearCart()
@@ -781,9 +785,9 @@ function CheckoutPage() {
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-foreground">Confirming your payment…</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('confirming.title')}</h2>
           <p className="text-sm text-foreground-secondary">
-            Your payment was received. We&apos;re confirming your order — please don&apos;t close this page.
+            {t('confirming.body')}
           </p>
           <button
             type="button"
@@ -798,7 +802,7 @@ function CheckoutPage() {
               ).finally(() => setPendingVerify(null))
             }}
           >
-            Retry confirmation
+            {t('confirming.retry')}
           </button>
         </div>
       </div>
@@ -818,7 +822,7 @@ function CheckoutPage() {
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">Place Order</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('title')}</h1>
 
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
@@ -829,7 +833,7 @@ function CheckoutPage() {
                   href={bp(`/business/account/orders/${existingOrder.id}`)}
                   className="inline-flex items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
                 >
-                  Go to Order #{existingOrder.orderNumber}
+                  {t('previous.goTo', { number: existingOrder.orderNumber })}
                 </Link>
                 <button
                   type="button"
@@ -837,7 +841,7 @@ function CheckoutPage() {
                   disabled={isCancellingPrevious}
                   className="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
                 >
-                  {isCancellingPrevious ? 'Cancelling...' : 'Cancel Previous Order'}
+                  {isCancellingPrevious ? t('previous.cancelling') : t('previous.cancel')}
                 </button>
               </div>
             )}
@@ -849,7 +853,7 @@ function CheckoutPage() {
             <div className="lg:col-span-2">
               {/* Order Items Summary */}
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
-                <h2 className="text-xl font-bold text-foreground mb-6">Order Items</h2>
+                <h2 className="text-xl font-bold text-foreground mb-6">{t('items.title')}</h2>
                 <div className="space-y-4">
                   {isBuyNow && buyNowItem ? (
                     <div className="flex gap-4 pb-4">
@@ -952,7 +956,7 @@ function CheckoutPage() {
                                       })}
                                     </span>{' '}
                                     <span className="text-accent-600 dark:text-accent-400 font-semibold">
-                                      {mrpDiscountPct(buyNowItem.mrp, buyNowItem.price)}% off
+                                      {t('items.percentOff', { percent: mrpDiscountPct(buyNowItem.mrp, buyNowItem.price) })}
                                     </span>
                                   </>
                                 )}
@@ -979,8 +983,10 @@ function CheckoutPage() {
                             const gst = lineTotal - lineTotal / (1 + buyNowItem.gstPercentage / 100)
                             return (
                               <p className="text-[11px] text-foreground-muted mt-0.5">
-                                incl. ₹{gst.toLocaleString('en-IN', { minimumFractionDigits: 3 })} GST @{' '}
-                                {buyNowItem.gstPercentage}%
+                                {t('items.inclGst', {
+                                  amount: gst.toLocaleString('en-IN', { minimumFractionDigits: 3 }),
+                                  percent: buyNowItem.gstPercentage,
+                                })}
                               </p>
                             )
                           })()}
@@ -1122,7 +1128,7 @@ function CheckoutPage() {
                                     })}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
-                                    {discountPct}% off
+                                    {t('items.percentOff', { percent: discountPct })}
                                   </span>
                                 </>
                               )}
@@ -1145,12 +1151,12 @@ function CheckoutPage() {
               {/* Delivery Address */}
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-xl font-bold text-foreground">Delivery Address</h2>
+                  <h2 className="text-xl font-bold text-foreground">{t('address.title')}</h2>
                   <Link
                     href={bp('/business/checkout/review')}
                     className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
                   >
-                    Change
+                    {t('address.change')}
                   </Link>
                 </div>
                 <div className="bg-surface p-4 rounded-lg">
@@ -1158,24 +1164,24 @@ function CheckoutPage() {
                   <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
                   {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
                   {address.landmark && (
-                    <p className="text-foreground-secondary text-sm">Landmark: {address.landmark}</p>
+                    <p className="text-foreground-secondary text-sm">{t('address.landmark', { landmark: address.landmark })}</p>
                   )}
                   <p className="text-foreground-secondary">
                     {address.city}, {address.state} {address.postal_code}
                   </p>
-                  <p className="text-foreground-secondary mt-2">Phone: {address.phone}</p>
+                  <p className="text-foreground-secondary mt-2">{t('address.phone', { phone: address.phone })}</p>
                 </div>
               </div>
 
               {/* Order Notes */}
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
-                <h2 className="text-xl font-bold text-foreground mb-4">Order Notes (Optional)</h2>
+                <h2 className="text-xl font-bold text-foreground mb-4">{t('notes.title')}</h2>
                 <textarea
                   rows={4}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  placeholder="Any special instructions or requests..."
+                  placeholder={t('notes.placeholder')}
                 />
               </div>
 
@@ -1185,17 +1191,17 @@ function CheckoutPage() {
               {
                 <>
                   <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
-                    <h2 className="text-xl font-bold text-foreground mb-4">Payment Method</h2>
+                    <h2 className="text-xl font-bold text-foreground mb-4">{t('payment.title')}</h2>
                     {!serviceable && (
                       <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-800 dark:text-red-300">
-                        This pincode is not serviceable for delivery. Please use a different address.
+                        {t('errors.notServiceable')}
                       </div>
                     )}
                     <PaymentSections
                       amountInr={finalTotal}
                       upi={upiEnabled}
                       razorpay={isRazorpayEnabled}
-                      manual={hasDigital ? false : { title: 'Request Manual Payment', description: 'Our team will contact you for payment details' }}
+                      manual={hasDigital ? false : { title: t('payment.manualTitle'), description: t('payment.manualDescription') }}
                       value={paymentMethod}
                       onChange={v => {
                         payTouched.current = true
@@ -1222,10 +1228,10 @@ function CheckoutPage() {
                         </svg>
                         <div>
                           <h3 className="text-lg font-bold text-blue-900 dark:text-blue-300 mb-2">
-                            Order Confirmation
+                            {t('payment.confirmTitle')}
                           </h3>
                           <p className="text-blue-800 dark:text-blue-300">
-                            Our team will contact you shortly to confirm your order and provide payment details.
+                            {t('payment.confirmBody')}
                           </p>
                         </div>
                       </div>
@@ -1252,8 +1258,8 @@ function CheckoutPage() {
                       />
                     </svg>
                     <div>
-                      <p className="text-xs font-semibold text-foreground">Secure Checkout</p>
-                      <p className="text-xs text-foreground-muted">256-bit SSL encryption</p>
+                      <p className="text-xs font-semibold text-foreground">{t('trust.secure')}</p>
+                      <p className="text-xs text-foreground-muted">{t('trust.ssl')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -1271,8 +1277,8 @@ function CheckoutPage() {
                       />
                     </svg>
                     <div>
-                      <p className="text-xs font-semibold text-foreground">Easy Returns</p>
-                      <p className="text-xs text-foreground-muted">7-day return policy</p>
+                      <p className="text-xs font-semibold text-foreground">{t('trust.returns')}</p>
+                      <p className="text-xs text-foreground-muted">{t('trust.returnPolicy')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -1290,8 +1296,8 @@ function CheckoutPage() {
                       />
                     </svg>
                     <div>
-                      <p className="text-xs font-semibold text-foreground">Genuine Products</p>
-                      <p className="text-xs text-foreground-muted">100% authentic items</p>
+                      <p className="text-xs font-semibold text-foreground">{t('trust.genuine')}</p>
+                      <p className="text-xs text-foreground-muted">{t('trust.authentic')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -1309,8 +1315,8 @@ function CheckoutPage() {
                       />
                     </svg>
                     <div>
-                      <p className="text-xs font-semibold text-foreground">24×7 Support</p>
-                      <p className="text-xs text-foreground-muted">Always here to help</p>
+                      <p className="text-xs font-semibold text-foreground">{t('trust.support')}</p>
+                      <p className="text-xs text-foreground-muted">{t('trust.alwaysHelp')}</p>
                     </div>
                   </div>
                 </div>
@@ -1320,18 +1326,18 @@ function CheckoutPage() {
             {/* Order Summary & Contact */}
             <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-                <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+                <h2 className="text-xl font-bold text-foreground mb-6">{t('summary.title')}</h2>
 
                 <div className="space-y-3 mb-6">
                   <div className="flex justify-between text-foreground-secondary">
-                    <span>Subtotal{!isBuyNow ? ` (${cartCount} items)` : ''}</span>
+                    <span>{!isBuyNow ? t('summary.subtotalItems', { count: cartCount }) : t('summary.subtotal')}</span>
                     <span>
                       ₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   {!isBuyNow && gstEnabled && (
                     <div className="flex justify-between text-foreground-muted text-sm">
-                      <span>Incl. GST</span>
+                      <span>{t('summary.inclGst')}</span>
                       <span>
                         ₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
@@ -1339,7 +1345,7 @@ function CheckoutPage() {
                   )}
                   {couponCode && discountAmount > 0 && (
                     <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                      <span>Coupon ({couponCode})</span>
+                      <span>{t('summary.coupon', { code: couponCode })}</span>
                       <span>
                         −₹
                         {discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1348,7 +1354,7 @@ function CheckoutPage() {
                   )}
                   {effectiveBusinessDiscount > 0 && (
                     <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                      <span>Business Discount</span>
+                      <span>{t('summary.businessDiscount')}</span>
                       <span>
                         −₹
                         {effectiveBusinessDiscount.toLocaleString('en-IN', {
@@ -1360,28 +1366,28 @@ function CheckoutPage() {
                   )}
                   {shippingCharge != null && (
                     <div className="flex justify-between text-foreground-secondary text-sm">
-                      <span>Delivery</span>
+                      <span>{t('summary.delivery')}</span>
                       <span>
                         {shippingCharge === 0
-                          ? 'Free'
+                          ? t('summary.free')
                           : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </span>
                     </div>
                   )}
                   <div className="border-t border-border-default pt-3">
                     <div className="flex justify-between text-lg font-bold text-foreground">
-                      <span>Total</span>
+                      <span>{t('summary.total')}</span>
                       <span>
                         ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
-                    <p className="text-xs text-foreground-muted mt-1">Price inclusive of all taxes</p>
+                    <p className="text-xs text-foreground-muted mt-1">{t('summary.taxNote')}</p>
                   </div>
                 </div>
 
                 {/* Contact Information */}
                 <div className="border-t border-border-default pt-6 mb-6">
-                  <h3 className="font-semibold text-foreground mb-4">Contact Us</h3>
+                  <h3 className="font-semibold text-foreground mb-4">{t('summary.contact')}</h3>
                   <div className="space-y-3 text-sm">
                     <a
                       href={`tel:${storeIdentity.phone}`}
@@ -1428,7 +1434,7 @@ function CheckoutPage() {
                   {isSubmitting ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                      {paymentMethod === 'manual' ? 'Placing Order...' : 'Processing...'}
+                      {paymentMethod === 'manual' ? t('summary.placing') : t('summary.processing')}
                     </>
                   ) : paymentMethod !== 'manual' ? (
                     <>
@@ -1440,11 +1446,13 @@ function CheckoutPage() {
                           d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                         />
                       </svg>
-                      Pay ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {t('summary.pay', {
+                        amount: finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                      })}
                     </>
                   ) : (
                     <>
-                      Place Order
+                      {t('summary.placeOrder')}
                       <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
@@ -1456,7 +1464,7 @@ function CheckoutPage() {
                   href={bp('/business/checkout/review')}
                   className="block w-full text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
-                  ← Back to Review
+                  {t('summary.backToReview')}
                 </Link>
               </div>
             </div>

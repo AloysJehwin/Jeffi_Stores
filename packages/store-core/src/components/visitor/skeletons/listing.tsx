@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // Loading screens for the product listings: the real headings and labels, shimmer where data goes.
@@ -11,6 +12,7 @@ export const LISTING_GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2
 export const LISTING_GRID_WIDE = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
 
 export function ProductCardSkeleton() {
+  const t = useTranslations('storefront')
   return (
     <div className="bg-surface-elevated rounded-[20px] sm:rounded-lg shadow sm:shadow-sm border border-transparent dark:border-border-default sm:border-border-default overflow-hidden h-full flex flex-col">
       <div className="aspect-[5/3] border-2 border-gray-300 dark:border-gray-600 overflow-hidden rounded-lg mx-3 mt-3">
@@ -27,10 +29,10 @@ export function ProductCardSkeleton() {
         </div>
         <div className="mt-auto">
           <Sk className="h-5 sm:h-6 w-24 mb-1" />
-          <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">Inclusive of all taxes</p>
+          <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
           <div className="flex items-center justify-between gap-1 mt-1 sm:mt-0">
             <Sk className="h-3 w-14" />
-            <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">View Details &#x2192;</span>
+            <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">{t('card.viewDetails')} &#x2192;</span>
           </div>
         </div>
       </div>
@@ -77,9 +79,10 @@ const sortIcon = (
 
 /** The "Sort by:" control with its value shimmering. */
 export function SortDropdownSkeleton() {
+  const t = useTranslations('storefront.listing.sort')
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-foreground-secondary whitespace-nowrap">Sort by:</span>
+      <span className="text-sm text-foreground-secondary whitespace-nowrap">{t('label')}</span>
       <div className="px-3 py-1.5 h-9 bg-surface-elevated border border-border-default rounded-lg flex items-center w-44">
         <Sk className="h-3.5 w-24" />
       </div>
@@ -89,15 +92,16 @@ export function SortDropdownSkeleton() {
 
 /** ProductGrid's control bar: Filters and Sort (phones), Group, view toggle, and the desktop sort. */
 export function ListingToolbarSkeleton() {
+  const t = useTranslations('storefront.listing')
   return (
     <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 py-2 mb-4 bg-surface border-b border-border-default flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:static lg:mx-0 lg:px-0 lg:py-0 lg:mb-6 lg:bg-transparent lg:border-0 lg:overflow-visible lg:flex-wrap">
       <span className={`lg:hidden ${CHIP}`}>
         {funnel}
-        Filters
+        {t('filters')}
       </span>
       <span className={`lg:hidden ${CHIP}`}>
         {sortIcon}
-        Sort
+        {t('sort.button')}
       </span>
       <span className={CHIP}>
         <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
@@ -106,8 +110,8 @@ export function ListingToolbarSkeleton() {
           <rect x="1" y="9" width="6" height="6" rx="1" />
           <rect x="9" y="9" width="6" height="6" rx="1" />
         </svg>
-        <span className="sm:hidden">Group</span>
-        <span className="hidden sm:inline">Group by Category</span>
+        <span className="sm:hidden">{t('group')}</span>
+        <span className="hidden sm:inline">{t('groupByCategory')}</span>
       </span>
       <span className="shrink-0 flex items-center h-11 lg:h-9 w-[5.5rem] lg:w-[4.5rem] border border-border-default rounded-lg overflow-hidden">
         <span className="flex-1 h-full bg-accent-50 dark:bg-accent-900/20" />
@@ -142,13 +146,14 @@ function CheckRow({ label }: { label?: string }) {
 
 /** The desktop FilterSidebar: real section titles, shimmering options. */
 export function FilterSidebarSkeleton({ categories = true }: { categories?: boolean }) {
+  const t = useTranslations('storefront.listing')
   return (
     <div className={`${CARD} p-4 sm:p-6`}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-bold text-lg text-foreground">Filters</h2>
+        <h2 className="font-bold text-lg text-foreground">{t('filters')}</h2>
       </div>
       {categories && (
-        <FilterSection title="Categories">
+        <FilterSection title={t('sections.categories')}>
           <div className="space-y-2">
             {['w-1/3', 'w-3/4', 'w-1/2', 'w-2/3', 'w-3/5'].map((w, i) => (
               <Sk key={i} className={`h-4 ${w}`} />
@@ -156,25 +161,25 @@ export function FilterSidebarSkeleton({ categories = true }: { categories?: bool
           </div>
         </FilterSection>
       )}
-      <FilterSection title="Price Range">
+      <FilterSection title={t('sections.priceRange')}>
         <Sk className="h-4 w-32 mb-3" />
         <div className="flex items-center gap-2 mb-3">
           <Sk className="h-8 flex-1 rounded-lg" />
           <span className="text-foreground-muted text-sm">–</span>
           <Sk className="h-8 flex-1 rounded-lg" />
-          <span className="shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 text-white rounded-lg">Go</span>
+          <span className="shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 text-white rounded-lg">{t('go')}</span>
         </div>
       </FilterSection>
-      <FilterSection title="Availability">
-        <CheckRow label="In Stock" />
-        <CheckRow label="Include Out of Stock" />
+      <FilterSection title={t('sections.availability')}>
+        <CheckRow label={t('inStock')} />
+        <CheckRow label={t('includeOutOfStock')} />
       </FilterSection>
-      <FilterSection title="Offers">
+      <FilterSection title={t('sections.offers')}>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border border-border-default text-foreground-secondary">
-          On Sale
+          {t('onSale')}
         </span>
       </FilterSection>
-      <FilterSection title="Brand">
+      <FilterSection title={t('sections.brand')}>
         <CheckRow />
         <CheckRow />
         <CheckRow />
@@ -194,24 +199,26 @@ export function ProductsListingSkeleton({
   /** The card grid with the listing's sections spliced in (sections.tsx listingInserts). */
   grid?: { count: number; inserts: GridInsert[] }
 }) {
+  const t = useTranslations('storefront')
+  const tc = useTranslations('common')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading products">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('skeleton.listing.loadingProducts')}>
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
           <aside className="hidden lg:block lg:col-span-1 py-6">
             {search && (
               <div className={`${CARD} p-4 mb-4`}>
                 <div className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
-                  Search products...
+                  {t('search.placeholder')}
                 </div>
-                <div className="mt-2 w-full bg-accent-500 text-white px-4 py-2 rounded-lg font-medium text-center">Search</div>
+                <div className="mt-2 w-full bg-accent-500 text-white px-4 py-2 rounded-lg font-medium text-center">{tc('actions.search')}</div>
               </div>
             )}
             <FilterSidebarSkeleton />
           </aside>
           <div className="lg:col-span-3 py-6">
             <div className="mb-4">
-              <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">All Products</h1>
+              <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">{t('listing.allProducts')}</h1>
               {subtitle && <p className="text-foreground-secondary text-sm mt-1">{subtitle}</p>}
             </div>
             <ListingToolbarSkeleton />
@@ -225,8 +232,9 @@ export function ProductsListingSkeleton({
 
 /** /categories and /brands: header band and the card grid. */
 export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string; subtitle: string; kind: 'category' | 'brand' }) {
+  const t = useTranslations('storefront')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={`Loading ${title}`}>
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('skeleton.loadingNamed', { title })}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">{title}</h1>
@@ -251,7 +259,7 @@ export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string
               <Sk className="h-4 w-11/12 mb-4" />
               {kind === 'category' && (
                 <div className="border-t border-border-default pt-4">
-                  <p className="text-xs font-medium text-foreground-muted mb-2">Subcategories:</p>
+                  <p className="text-xs font-medium text-foreground-muted mb-2">{t('categories.subcategoriesLabel')}</p>
                   <div className="flex flex-wrap gap-2">
                     {['w-16', 'w-20', 'w-14'].map(w => (
                       <Sk key={w} className={`h-6 ${w}`} />
@@ -260,7 +268,7 @@ export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string
                 </div>
               )}
               <div className="mt-4 flex items-center text-accent-500 font-semibold text-sm">
-                Browse Products
+                {t('listing.browseProducts')}
                 <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -277,9 +285,9 @@ export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string
 export function BreadcrumbSkeleton({ trail }: { trail: string[] }) {
   return (
     <nav className="flex items-center gap-2 text-sm mb-4" aria-hidden>
-      {trail.map(t => (
-        <span key={t} className="contents">
-          <span className="text-foreground-muted">{t}</span>
+      {trail.map(crumb => (
+        <span key={crumb} className="contents">
+          <span className="text-foreground-muted">{crumb}</span>
           <span className="text-foreground-muted">/</span>
         </span>
       ))}
@@ -304,11 +312,12 @@ export function TaxonomyDetailSkeleton({
   /** The card grid with the listing's sections spliced in (sections.tsx listingInserts). */
   grid?: { count: number; inserts: GridInsert[] }
 }) {
+  const t = useTranslations('storefront')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading products">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('skeleton.listing.loadingProducts')}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
-          <BreadcrumbSkeleton trail={['Home', kind === 'category' ? 'Categories' : 'Brands']} />
+          <BreadcrumbSkeleton trail={[t('listing.home'), kind === 'category' ? t('categories.breadcrumb') : t('brands.breadcrumb')]} />
           <div className="flex items-center gap-4">
             {kind === 'brand' && <Sk className="w-16 h-16 rounded-lg flex-shrink-0" />}
             <div className="flex-1">
@@ -321,7 +330,7 @@ export function TaxonomyDetailSkeleton({
       <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
         {kind === 'category' && (
           <div className="mb-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">Subcategories</h2>
+            <h2 className="text-xl font-bold text-foreground mb-4">{t('categories.subcategories')}</h2>
             <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-3">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="bg-surface-elevated rounded-xl shadow-sm border border-border-default p-2 sm:p-3 flex flex-col items-center gap-1.5">
@@ -336,7 +345,7 @@ export function TaxonomyDetailSkeleton({
         )}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <h2 className="flex items-center gap-1 text-xl font-bold text-foreground">
-            Products (<Sk className="inline-block h-5 w-8" />)
+            {t.rich('skeleton.listing.productsCount', { count: () => <Sk className="inline-block h-5 w-8" /> })}
           </h2>
           {!toolbar && <SortDropdownSkeleton />}
         </div>

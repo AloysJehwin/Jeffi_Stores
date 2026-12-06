@@ -1,3 +1,4 @@
+import '@jeffi/telemetry/register'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import apiReference from '@scalar/fastify-api-reference'
@@ -13,12 +14,20 @@ import { cp, lookupKey, touchKey, type ApiKeyRow } from './keys.js'
 import { buildOpenApi } from './openapi.js'
 import { classifyHost, registerAdminGateway, requestHost, storeLookup, tokenLookup } from './admin-gateway.js'
 import { specFor } from './admin-docs.js'
+import { onClose } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
+import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
+import { dedupeKeyFor, idempotencyHooks, idempotencyKey, idempotencyStore } from './idempotency.js'
+import { addCacheHeaders } from './cache-headers.js'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')
 const redis = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : null
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID() })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID(), keepAliveTimeout: 95_000 })
+addCacheHeaders(app)
 
 // Accept an empty JSON body (DELETE / body-less POST with Content-Type: application/json).
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
@@ -37,7 +46,7 @@ const resolveStore = storeLookup(cpQuery)
 const ADMIN_RATE_PER_MIN = Number(process.env.ADMIN_GATEWAY_RATE_PER_MIN || 120)
 
 // A store's own host (public-{slug}) serves only its admin API and its docs; everything else is the flagship's.
-const STORE_HOST_PATHS = /^\/(v1\/admin\/|openapi\.json(\?|$)|docs(\/|\?|$)|healthz$|$|\?)/
+const STORE_HOST_PATHS = /^\/(v1\/admin\/|openapi\.json(\?|$)|docs(\/|\?|$)|healthz$|readyz$|$|\?)/
 app.addHook('onRequest', async (req, reply) => {
   if (classifyHost(requestHost(req.headers)).kind === 'store' && !STORE_HOST_PATHS.test(req.url)) {
     return reply.code(404).send({ error: 'not_found', message: 'No such endpoint — see /docs' })
@@ -46,6 +55,13 @@ app.addHook('onRequest', async (req, reply) => {
 
 // ── public, unauthenticated ──
 app.get('/healthz', async () => ({ ok: true, service: 'public-api' }))
+// API keys are looked up in the control plane; Redis holds rate limits and idempotency keys.
+const dbReady = probe('db', () => pingPool(cp()))
+const redisReady = redis ? probe('redis', () => pingRedis(redis)) : null
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady, ...(redisReady ? { redis: redisReady } : {}) })
+  return reply.code(r.status).send(r.body)
+})
 const openapi = buildOpenApi()
 // Per host: a store's host documents that store's admin API; public. the full API.
 app.get('/openapi.json', async (req, reply) => {
@@ -150,22 +166,16 @@ const need =
     }
   }
 
-// Idempotency: replay the stored response for a repeated POST with the same key within 24 h.
-async function idempotent(req: FastifyRequest, reply: FastifyReply) {
-  if (!redis || req.method !== 'POST') return
-  const k = req.headers['idempotency-key']
-  if (!k || typeof k !== 'string') return
-  const cached = await redis.get(`idem:${req.key.id}:${k}`)
-  if (cached) {
-    const { status, body } = JSON.parse(cached)
-    reply.header('idempotent-replayed', 'true')
-    return reply.code(status).send(body)
-  }
-}
-async function remember(req: FastifyRequest, status: number, body: unknown) {
-  if (!redis || req.method !== 'POST') return
-  const k = req.headers['idempotency-key']
-  if (k && typeof k === 'string') await redis.set(`idem:${req.key.id}:${k}`, JSON.stringify({ status, body }), 'EX', 86400)
+// Idempotency-Key on POST/PATCH: the stored response is replayed for 24 h (idempotency.ts).
+const idem = idempotencyHooks(idempotencyStore(cpQuery), req => req.key.id)
+
+// A keyed send carries its dedupe key to messaging, so a re-run after a lost answer doesn't send twice.
+function forwardBody(req: FastifyRequest, path: string): unknown {
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const key = path === '/messages' ? idempotencyKey(req) : null
+  const meta = body.metadata ?? {}
+  if (!key || typeof meta !== 'object' || Array.isArray(meta)) return body
+  return { ...body, metadata: { ...meta, dedupe_key: dedupeKeyFor(req.key.id, key) } }
 }
 
 /** Forward to a service with a short-lived HMAC token carrying the tenant. */
@@ -174,7 +184,7 @@ async function proxy(req: FastifyRequest, reply: FastifyReply, base: string, pat
   const res = await undici(base + path, {
     method: req.method as 'GET' | 'POST' | 'PUT' | 'DELETE',
     headers: { authorization: `Bearer ${token}`, 'x-request-id': req.id, ...(req.method === 'POST' || req.method === 'PUT' ? { 'content-type': 'application/json' } : {}) },
-    body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body ?? {}) : undefined,
+    body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(forwardBody(req, path)) : undefined,
   })
   const ctype = String(res.headers['content-type'] ?? '')
   if (!ctype.includes('json')) {
@@ -191,7 +201,6 @@ async function proxy(req: FastifyRequest, reply: FastifyReply, base: string, pat
   const spend = res.statusCode === 200 && kind ? toPaise(Number(body?.charged_inr ?? body?.price_inr ?? 0)) : 0
   touchKey(req.key.id, res.statusCode === 200 ? kind : null, spend)
   if (map && res.statusCode === 200) body = map(body)
-  await remember(req, res.statusCode, body)
   return reply.code(res.statusCode).send(body)
 }
 
@@ -205,7 +214,8 @@ const qs = (req: FastifyRequest) => {
 app.register(async v1 => {
   v1.addHook('preHandler', auth)
   v1.addHook('preHandler', v1.rateLimit())
-  v1.addHook('preHandler', idempotent)
+  v1.addHook('preHandler', idem.preHandler)
+  v1.addHook('onSend', idem.onSend)
 
   v1.post('/messages', { preHandler: need('messages:send', 'messaging') }, (req, reply) => proxy(req, reply, MESSAGING_URL, '/messages', 'messages'))
   v1.post('/media', { preHandler: need('messages:send', 'messaging'), bodyLimit: 22_000_000 }, (req, reply) => proxy(req, reply, MESSAGING_URL, '/media', null))
@@ -315,3 +325,10 @@ app.setErrorHandler((err: any, req, reply) => {
 
 const port = Number(process.env.PORT || 3100)
 await app.listen({ port, host: '0.0.0.0' })
+
+if (!process.env.VITEST) {
+  onClose(() => cp().end())
+  onClose(() => redis?.quit())
+  onClose(shutdownTelemetry)
+  shutdownOnSignals(app)
+}

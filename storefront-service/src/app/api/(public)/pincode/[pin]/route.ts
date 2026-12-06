@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import https from 'https'
 
 function httpsGet(url: string): Promise<string> {
@@ -17,9 +18,10 @@ function httpsGet(url: string): Promise<string> {
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ pin: string }> }) {
   const { pin } = await params
+  const t = await getTranslations('checkout')
 
   if (!/^\d{6}$/.test(pin)) {
-    return NextResponse.json({ error: 'Invalid PIN code' }, { status: 400 })
+    return NextResponse.json({ error: t('errors.shipping.invalidPin') }, { status: 400 })
   }
 
   try {
@@ -28,7 +30,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const entry = data?.[0]
 
     if (!entry || entry.Status !== 'Success' || !entry.PostOffice?.length) {
-      return NextResponse.json({ error: 'PIN code not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.shipping.pinCodeNotFound') }, { status: 404 })
     }
 
     const postOffices: string[] = [...new Set<string>(entry.PostOffice.map((po: any) => po.Name as string))]
@@ -41,6 +43,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Lookup failed' }, { status: 502 })
+    return NextResponse.json({ error: t('errors.shipping.lookupFailed') }, { status: 502 })
   }
 }

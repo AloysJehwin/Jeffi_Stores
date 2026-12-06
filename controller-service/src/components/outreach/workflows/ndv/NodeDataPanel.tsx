@@ -1,9 +1,14 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { btnGhost } from '@/components/admin/kit/core'
-import type { NodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
+import { NODE_MANIFEST, type NodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { portName } from '../graph-utils'
+import { useNodeText } from '../node-text'
 import DataTree from './DataTree'
+import { enumText } from './enum-text'
 import JsonView from './JsonView'
 import RunPicker from './RunPicker'
 import SchemaView from './SchemaView'
@@ -26,13 +31,14 @@ function requestOf(step: SampleStep): { method: string; url: string; status: num
 }
 
 function ErrorView({ nodeId, step }: { nodeId: string; step: SampleStep }) {
+  const t = useTranslations('controller.workflows')
   const out = (step.output ?? {}) as Record<string, unknown>
   const code = typeof out.error === 'string' ? out.error : step.error
   const req = requestOf(step)
   const copy = () => void navigator.clipboard?.writeText(JSON.stringify({ node: nodeId, status: step.status, error: step.error, code, request: req, output: step.output }, null, 2))
   return (
     <div className="space-y-1.5 rounded-lg border border-red-300 bg-red-50 p-2 text-xs dark:border-red-900 dark:bg-red-950/30" role="alert" data-testid="ndv-error">
-      <p className="font-medium text-red-700 dark:text-red-400">{code ?? 'The step failed'}</p>
+      <p className="font-medium text-red-700 dark:text-red-400">{code ?? t('ndv.stepFailed')}</p>
       {step.error && step.error !== code && <p className="text-foreground-secondary">{step.error}</p>}
       {req && (
         <dl className="space-y-0.5 font-mono text-[11px] text-foreground-secondary" data-testid="ndv-error-request">
@@ -40,14 +46,15 @@ function ErrorView({ nodeId, step }: { nodeId: string; step: SampleStep }) {
           {req.body && <div className="whitespace-pre-wrap break-all">{req.body}</div>}
         </dl>
       )}
-      <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={copy}>
-        Copy as JSON
+      <button type="button" className={btnGhost} onClick={copy}>
+        {t('ndv.copyAsJson')}
       </button>
     </div>
   )
 }
 
 function Shown({ value, root, prefix, view, onPick }: { value: unknown; root: string; prefix?: (string | number)[]; view: View; onPick: (root: string, segments: (string | number)[]) => void }) {
+  const t = useTranslations('controller.workflows')
   const [forced, setForced] = useState(false)
   const bytes = bytesOf(value)
   const truncated = !!value && typeof value === 'object' && (value as { truncated?: unknown }).truncated === true && typeof (value as { bytes?: unknown }).bytes === 'number'
@@ -55,10 +62,10 @@ function Shown({ value, root, prefix, view, onPick }: { value: unknown; root: st
     const size = truncated ? (value as { bytes: number }).bytes : bytes
     return (
       <p className="text-[11px] text-foreground-muted">
-        Large output ({Math.round(size / 1024)} KB){' '}
+        {t('ndv.largeOutput', { size: Math.round(size / 1024) })}{' '}
         {!truncated && (
           <button type="button" className="underline" onClick={() => setForced(true)}>
-            show
+            {t('ndv.show')}
           </button>
         )}
       </p>
@@ -67,7 +74,7 @@ function Shown({ value, root, prefix, view, onPick }: { value: unknown; root: st
   if (view === 'json') return <JsonView value={value} root={root} prefix={prefix} onPick={onPick} />
   const rows = view === 'table' ? tableRowsOf(value) : null
   if (rows) return <TableView rows={rows} />
-  return <SchemaView rows={schemaRows(value)} root={root} prefix={prefix} onPick={onPick} empty="The step gave no output." />
+  return <SchemaView rows={schemaRows(value)} root={root} prefix={prefix} onPick={onPick} empty={t('ndv.noOutput')} />
 }
 
 /**
@@ -89,6 +96,9 @@ export default function NodeDataPanel({ nodeId, spec, nodeIds, nodeTypes, workfl
   actions?: ReactNode
   onPick: (root: string, segments: (string | number)[]) => void
 }) {
+  const t = useTranslations('controller.workflows')
+  const text = useNodeText()
+  const nodeType = nodeTypes?.[nodeId] ?? Object.keys(NODE_MANIFEST).find(type => NODE_MANIFEST[type] === spec)
   const [pane, setPane] = useState<Pane>('output')
   const [view, setView] = useState<View>('schema')
   const steps = (sample?.steps ?? []).filter(s => s.node_id === nodeId)
@@ -96,30 +106,18 @@ export default function NodeDataPanel({ nodeId, spec, nodeIds, nodeTypes, workfl
   const out = step ? step.output : sample?.context?.nodes?.[nodeId]
   const failed = !!step && (step.status === 'error' || !!step.error)
   const tableOk = pane === 'output' && !!tableRowsOf(out)
-  const tabs: [Pane, string][] = [['input', 'Input'], ['output', 'Output']]
-  const views: [View, string][] = [['schema', 'Schema'], ['json', 'JSON'], ...(tableOk ? ([['table', 'Table']] as [View, string][]) : [])]
+  const tabs: [Pane, string][] = [['input', t('ndv.input')], ['output', t('ndv.output')]]
+  const views: [View, string][] = [['schema', t('ndv.schema')], ['json', 'JSON'], ...(tableOk ? ([['table', t('ndv.table')]] as [View, string][]) : [])]
   const shown: View = view === 'table' && !tableOk ? 'schema' : view
   return (
     <div className="space-y-2 rounded-lg border border-border-default p-2" data-testid="node-data-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Data" className="flex gap-1">
-          {tabs.map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={pane === k} className={`rounded px-2 py-0.5 text-xs ${pane === k ? 'bg-surface-secondary font-semibold text-foreground' : 'text-foreground-muted hover:text-foreground'}`} onClick={() => setPane(k)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl ariaLabel={t('ndv.data')} value={pane} onChange={setPane} options={tabs.map(([k, label]) => ({ value: k, label }))} />
         {actions}
       </div>
       {workflowId && <RunPicker workflowId={workflowId} runId={runId} onChange={onRunChange} />}
-      <div role="group" aria-label="View" className="flex gap-1">
-        {views.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={shown === k} className={`rounded border px-1.5 py-0.5 text-[11px] ${shown === k ? 'border-foreground text-foreground' : 'border-border-default text-foreground-muted'}`} onClick={() => setView(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {loading && <p className="text-[11px] text-foreground-muted">Reading the run…</p>}
+      <SegmentedControl ariaLabel={t('ndv.view')} value={shown} onChange={setView} options={views.map(([k, label]) => ({ value: k, label }))} />
+      {loading && <p className="text-[11px] text-foreground-muted">{t('ndv.readingRun')}</p>}
       {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{error}</p>}
       {pane === 'input' ? (
         <DataTree sample={sample} selfId={nodeId} nodeIds={nodeIds} nodeTypes={nodeTypes} view={shown === 'json' ? 'json' : 'schema'} onPick={onPick} />
@@ -127,7 +125,7 @@ export default function NodeDataPanel({ nodeId, spec, nodeIds, nodeTypes, workfl
         <div className="space-y-1.5" data-testid="ndv-output">
           {step && (
             <p className="text-[11px] text-foreground-muted">
-              {step.status}{step.port ? ` · exit ${step.port}` : ''}{steps.length > 1 ? ` · attempt ${step.attempt} of ${steps.length}` : ''}
+              {enumText(t, 'ndv.stepStatus', step.status)}{step.port ? ` · ${t('ndv.stepPort', { port: typeof spec.ports === 'function' ? step.port : portName(undefined, step.port, t) })}` : ''}{steps.length > 1 ? ` · ${t('ndv.stepAttempt', { attempt: step.attempt, total: steps.length })}` : ''}
             </p>
           )}
           {failed && step && <ErrorView nodeId={nodeId} step={step} />}
@@ -135,8 +133,8 @@ export default function NodeDataPanel({ nodeId, spec, nodeIds, nodeTypes, workfl
             <Shown value={out} root="nodes" prefix={[nodeId]} view={shown} onPick={onPick} />
           ) : (
             <>
-              <p className="text-[11px] text-foreground-muted">{sample?.run ? 'This node has no output in the run.' : 'Not run yet. Its type gives these fields:'}</p>
-              <SchemaView rows={specRows(spec)} root="nodes" prefix={[nodeId]} onPick={onPick} empty="This node type does not list its output fields." />
+              <p className="text-[11px] text-foreground-muted">{sample?.run ? t('ndv.nodeNoOutput') : t('ndv.notRunFields')}</p>
+              <SchemaView rows={specRows(spec, nodeType ? o => text.outputHelp(nodeType, o) : undefined)} root="nodes" prefix={[nodeId]} onPick={onPick} empty={t('ndv.noOutputFields')} />
             </>
           )}
         </div>

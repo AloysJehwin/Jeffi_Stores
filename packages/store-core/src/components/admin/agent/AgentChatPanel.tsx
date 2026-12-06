@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import {
   CheckCircle,
   XCircle,
@@ -54,16 +56,17 @@ interface Props {
   empty: ReactNode
 }
 
-/** A chat's display name: its title without attachment markers, or a control message's label. */
-export function chatTitle(title: string | null | undefined): string {
-  const label = internalMessageLabel(title)
+/** A chat's display name: its title without attachment markers, or a control message's label. English without `t`. */
+export function chatTitle(title: string | null | undefined, t?: (key: string, values?: Record<string, number>) => string): string {
+  const label = internalMessageLabel(title, t)
   if (label) return label
   // A long title can cut its attachment note off half way.
   const { text, files } = splitAttachmentNotes((title ?? '').replace(/\s*\[attachment_id=[^\]]*$/, ''))
-  return text || files[0] || 'Untitled chat'
+  return text || files[0] || (t ? t('agent.untitledChat') : 'Untitled chat')
 }
 
 export default function AgentChatPanel({ chat, variant, showHistory, onConversationPicked, approveWrapper, empty }: Props) {
+  const t = useTranslations('admin.core')
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { turns, loading } = chat
@@ -74,8 +77,8 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
   }, [turns, loading])
 
   useEffect(() => {
-    const t = setTimeout(() => inputRef.current?.focus(), 50)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => inputRef.current?.focus(), 50)
+    return () => clearTimeout(timer)
   }, [])
 
   const page = variant === 'page'
@@ -87,25 +90,25 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
           className={`${page ? 'flex w-full md:w-56 lg:w-64 md:border-r' : 'flex w-full'} border-border-default bg-surface-secondary/50 flex-col shrink-0`}
         >
           <div className="px-3 py-2 border-b border-border-default flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">Your chats</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('agent.yourChats')}</p>
             <button
               onClick={chat.loadConversations}
               disabled={chat.loadingHistory}
               className="text-[10px] text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
             >
-              {chat.loadingHistory ? '...' : 'refresh'}
+              {chat.loadingHistory ? '...' : t('agent.chat.refresh')}
             </button>
           </div>
           <div className="overflow-y-auto flex-1 p-2 space-y-1">
             {chat.conversations.length === 0 && !chat.loadingHistory && (
-              <p className="text-[11px] text-foreground-muted p-2">No past conversations.</p>
+              <p className="text-[11px] text-foreground-muted p-2">{t('agent.chat.noPast')}</p>
             )}
             {chat.conversations.map(c => (
               <HistoryItem key={c.id} item={c} chat={chat} page={page} onPicked={onConversationPicked} />
             ))}
           </div>
           <p className="px-3 py-2 border-t border-border-default text-[10px] text-foreground-muted">
-            Only you can see your chats unless you share one.
+            {t('agent.chat.privacy')}
           </p>
         </aside>
       )}
@@ -142,37 +145,40 @@ function HistoryItem({
   page: boolean
   onPicked?: () => void
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const confirm = useConfirm()
   const prompt = usePrompt()
   const { showToast } = useToast()
   const host = useAdminHost()
-  const title = chatTitle(c.title || c.preview)
+  const title = chatTitle(c.title || c.preview, t)
 
   async function share() {
     if (c.shared) {
-      if (await chat.patchConversation(c.id, { shared: false })) showToast('Chat is private again', 'success')
+      if (await chat.patchConversation(c.id, { shared: false })) showToast(t('agent.chat.privateAgain'), 'success')
       return
     }
     if (!(await chat.patchConversation(c.id, { shared: true }))) return
     const url = `${window.location.origin}${ap(`/admin/agent?c=${c.id}`, host)}`
     try {
       await navigator.clipboard.writeText(url)
-      showToast('Shared read-only with other admins · link copied', 'success')
+      showToast(t('agent.chat.sharedCopied'), 'success')
     } catch {
-      showToast('Shared read-only with other admins', 'success')
+      showToast(t('agent.chat.sharedReadOnly'), 'success')
     }
   }
 
   async function rename() {
-    const next = await prompt({ title: 'Rename chat', message: 'A name for this chat', defaultValue: title, confirmLabel: 'Save' })
+    const next = await prompt({ title: t('agent.chat.renameTitle'), message: t('agent.chat.renameMessage'), defaultValue: title, confirmLabel: tc('actions.save') })
     if (next?.trim()) await chat.patchConversation(c.id, { title: next.trim() })
   }
 
   async function remove() {
     const ok = await confirm({
-      title: 'Delete chat',
-      message: `Delete "${title}"? Its messages are removed for good${c.shared ? ' and the shared link stops working' : ''}.`,
-      confirmLabel: 'Delete',
+      title: t('agent.chat.deleteTitle'),
+      message: c.shared ? t('agent.chat.deleteSharedMessage', { title }) : t('agent.chat.deleteMessage', { title }),
+      confirmLabel: tc('actions.delete'),
       variant: 'danger',
     })
     if (ok) await chat.deleteConversation(c.id)
@@ -193,19 +199,19 @@ function HistoryItem({
       >
         <p title={title} className="font-medium text-foreground truncate">{title}</p>
         <p className="flex items-center gap-1 text-[10px] text-foreground-muted">
-          {c.shared && <Users className="w-3 h-3 text-accent-500" aria-label="Shared" />}
+          {c.shared && <Users className="w-3 h-3 text-accent-500" aria-label={t('agent.chat.sharedBadge')} />}
           {c.channel === 'whatsapp' && <MessageCircle className="w-3 h-3 text-emerald-600" aria-label="WhatsApp" />}
-          {new Date(c.last_message_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · {c.message_count} msg
+          {formatDate(c.last_message_at, locale, { dateStyle: 'medium', timeStyle: 'short' })} · {t('agent.chat.messageCount', { count: c.message_count })}
         </p>
       </button>
       <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center rounded bg-surface-elevated/95 shadow-sm opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none transition-opacity">
-        <button onClick={share} className={action} title={c.shared ? 'Stop sharing' : 'Share read-only with other admins'}>
+        <button onClick={share} className={action} title={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')}>
           <Link2 className={`w-3.5 h-3.5 ${c.shared ? 'text-accent-500' : ''}`} />
         </button>
-        <button onClick={rename} className={action} title="Rename">
+        <button onClick={rename} className={action} title={t('agent.chat.rename')}>
           <Pencil className="w-3.5 h-3.5" />
         </button>
-        <button onClick={remove} className={action} title="Delete">
+        <button onClick={remove} className={action} title={tc('actions.delete')}>
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -215,6 +221,7 @@ function HistoryItem({
 
 /** In place of the composer on another admin's shared chat. */
 function ReadOnlyBar({ chat, page }: { chat: AdminAgentChat; page: boolean }) {
+  const t = useTranslations('admin.core')
   const { ownerName, title } = chat.info
   return (
     <div
@@ -222,16 +229,16 @@ function ReadOnlyBar({ chat, page }: { chat: AdminAgentChat; page: boolean }) {
     >
       <Lock className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
       <span className="flex-1 min-w-0 text-foreground-muted">
-        Shared by {ownerName || 'another admin'} · read-only
+        {t('agent.sharedBy', { name: ownerName || t('agent.anotherAdmin') })}
       </span>
       <button
         onClick={() => {
           chat.reset()
-          chat.setInput(`Following up on "${chatTitle(title)}": `)
+          chat.setInput(t('agent.chat.followUp', { title: chatTitle(title, t) }))
         }}
         className="px-2.5 py-1.5 max-md:py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
       >
-        Continue in a new chat
+        {t('agent.chat.continueNew')}
       </button>
     </div>
   )
@@ -246,6 +253,7 @@ function TurnView({
   chat: AdminAgentChat
   approveWrapper?: (node: ReactNode) => ReactNode
 }) {
+  const t = useTranslations('admin.core')
   const { rest: blocks, byAction } = useMemo(
     () => splitProposalBlocks<UiBlock, ProposedAction>(turn.uiBlocks, turn.proposedActions),
     [turn.uiBlocks, turn.proposedActions]
@@ -277,7 +285,7 @@ function TurnView({
         )}
         {waiting && (
           <p className="flex items-center gap-2 text-foreground-muted">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Thinking
+            <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('agent.thinking')}
           </p>
         )}
         {text && (
@@ -315,7 +323,7 @@ function TurnView({
                 disabled={chat.loading}
                 className="flex items-center gap-1 font-semibold hover:underline disabled:opacity-50 shrink-0 max-md:-my-2 max-md:py-2"
               >
-                <RotateCcw className="w-3 h-3" /> Retry
+                <RotateCcw className="w-3 h-3" /> {t('agent.retry')}
               </button>
             )}
           </div>
@@ -406,6 +414,7 @@ function BatchBar({
   chat: AdminAgentChat
   approveWrapper?: (node: ReactNode) => ReactNode
 }) {
+  const t = useTranslations('admin.core')
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null)
   const pending = turn.proposedActions?.filter(a => a.status === 'proposed').length ?? 0
   if (pending < 2 && !busy) return null
@@ -416,20 +425,20 @@ function BatchBar({
   }
   const bar = (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent-500/40 bg-accent-500/5 px-3 py-2 text-xs">
-      <span className="flex-1 min-w-0 font-medium text-foreground">{busy ? 'Working through the changes…' : `${pending} changes waiting`}</span>
+      <span className="flex-1 min-w-0 font-medium text-foreground">{busy ? t('agent.batch.working') : t('agent.batch.waiting', { count: pending })}</span>
       <button
         onClick={() => run('reject')}
         disabled={!!busy}
         className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
       >
-        {busy === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reject all'}
+        {busy === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('agent.batch.rejectAll')}
       </button>
       <button
         onClick={() => run('approve')}
         disabled={!!busy}
         className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
       >
-        {busy === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : `Approve all (${pending})`}
+        {busy === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('agent.batch.approveAll', { count: pending })}
       </button>
     </div>
   )
@@ -437,9 +446,10 @@ function BatchBar({
 }
 
 function TurnMeta({ turn }: { turn: ChatTurn }) {
+  const t = useTranslations('admin.core')
   const [copied, setCopied] = useState(false)
   const u = turn.usage
-  const tokens = u && (u.promptTokens || u.completionTokens) ? `${fmtK(u.promptTokens)} in · ${fmtK(u.completionTokens)} out` : ''
+  const tokens = u && (u.promptTokens || u.completionTokens) ? t('agent.meta.tokens', { input: fmtK(u.promptTokens), output: fmtK(u.completionTokens) }) : ''
   const cost = u?.priceInr != null && u.priceInr > 0 ? `₹${u.priceInr.toFixed(2)}` : ''
   const meta = [turn.provider === 'anthropic' ? 'Claude' : turn.provider, turn.model, tokens, cost].filter(Boolean).join(' · ')
   return (
@@ -456,8 +466,8 @@ function TurnMeta({ turn }: { turn: ChatTurn }) {
             }
           }}
           className="flex items-center gap-1 hover:text-foreground"
-          title="Copy message"
-          aria-label="Copy message"
+          title={t('agent.meta.copyMessage')}
+          aria-label={t('agent.meta.copyMessage')}
         >
           {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
         </button>
@@ -473,6 +483,7 @@ function fmtK(n?: number): string {
 }
 
 function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean }) {
+  const t = useTranslations('admin.core')
   const [open, setOpen] = useState(live)
   useEffect(() => setOpen(live), [live])
   const steps = items.filter((i): i is { kind: 'tool'; step: ToolStep } => i.kind === 'tool')
@@ -486,9 +497,9 @@ function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean })
       >
         <ChevronRight className={`w-3 h-3 transition-transform ${open ? 'rotate-90' : ''}`} />
         <Wrench className="w-3 h-3" />
-        {steps.length} tool call{steps.length === 1 ? '' : 's'}
+        {t('agent.meta.toolCalls', { count: steps.length })}
         {ms > 0 && ` · ${(ms / 1000).toFixed(1)}s`}
-        {errors > 0 && <span className="text-red-500"> · {errors} failed</span>}
+        {errors > 0 && <span className="text-red-500"> · {t('agent.meta.failed', { count: errors })}</span>}
       </button>
       {open && (
         <ol className="mt-1 ml-1 border-l border-border-default pl-2 space-y-1">
@@ -570,11 +581,12 @@ function Composer({
   inputRef: React.RefObject<HTMLTextAreaElement>
   page: boolean
 }) {
+  const t = useTranslations('admin.core')
   const { pendingFile, uploading, attachmentId, loading, input } = chat
   const canDrive = useHasScope('drive:read')
   const drive = useDrivePicker()
   const fromDrive = async () => {
-    const f = (await drive.pick({ title: 'Attach from Drive', multiple: false, kinds: ['image', 'pdf', 'doc', 'other'], maxBytes: MAX_ATTACHMENT_BYTES }))?.[0]
+    const f = (await drive.pick({ title: t('agent.composer.attachDrive'), multiple: false, kinds: ['image', 'pdf', 'doc', 'other'], maxBytes: MAX_ATTACHMENT_BYTES }))?.[0]
     if (f) chat.attachFromDrive(f)
   }
   return (
@@ -592,7 +604,7 @@ function Composer({
             type="button"
             onClick={chat.clearAttachment}
             className="p-0.5 max-md:-m-2 max-md:p-2.5 text-foreground-muted hover:text-foreground"
-            aria-label="Remove attachment"
+            aria-label={t('agent.composer.removeAttachment')}
           >
             <X className="w-3 h-3" />
           </button>
@@ -619,7 +631,7 @@ function Composer({
           }}
           maxLength={2000}
           disabled={loading}
-          placeholder={pendingFile ? 'Add an instruction (optional)' : 'Ask anything about the store'}
+          placeholder={pendingFile ? t('agent.composer.addInstruction') : t('agent.composer.askAnything')}
           className="flex-1 min-w-0 px-3 py-[7px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         <button
@@ -627,8 +639,8 @@ function Composer({
           onClick={() => chat.fileInputRef.current?.click()}
           disabled={loading || uploading}
           className="w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary rounded-lg disabled:opacity-50 shrink-0"
-          aria-label="Attach file"
-          title="Attach image or PDF (max 5MB)"
+          aria-label={t('agent.composer.attachFile')}
+          title={t('agent.composer.attachHint')}
         >
           <Paperclip className="w-4 h-4" />
         </button>
@@ -638,8 +650,8 @@ function Composer({
             onClick={fromDrive}
             disabled={loading || uploading}
             className="w-9 h-9 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-secondary rounded-lg disabled:opacity-50 shrink-0"
-            aria-label="Attach from Drive"
-            title="Attach from Drive"
+            aria-label={t('agent.composer.attachDrive')}
+            title={t('agent.composer.attachDrive')}
           >
             <HardDrive className="w-4 h-4" />
           </button>
@@ -649,8 +661,8 @@ function Composer({
           <button
             onClick={chat.stop}
             className="w-9 h-9 flex items-center justify-center bg-surface-secondary hover:bg-surface text-foreground rounded-lg border border-border-default shrink-0"
-            aria-label="Stop"
-            title="Stop"
+            aria-label={t('agent.composer.stop')}
+            title={t('agent.composer.stop')}
           >
             <Square className="w-3.5 h-3.5 fill-current" />
           </button>
@@ -659,7 +671,7 @@ function Composer({
             onClick={() => chat.sendMessage(input)}
             disabled={uploading || (!pendingFile && input.trim().length < 2)}
             className="w-9 h-9 flex items-center justify-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 shrink-0"
-            aria-label="Send"
+            aria-label={t('agent.composer.send')}
           >
             <Send className="w-4 h-4" />
           </button>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { Block, PageRef } from '@jeffi/site-blocks'
 import { api } from '@/components/admin/kit/core'
 import { useToast } from '@/contexts/ToastContext'
@@ -8,13 +9,36 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { INPUT_CLASS } from '@/components/admin/homepage/editors/fields'
 import { cleanTree, updateNode, walkTree, type ComposedNode } from '@/lib/site/composed'
 
-const DATA_LABEL: Record<string, (n: any) => string> = {
-  products: n =>
-    `Products: ${[n.query.category && `in ${n.query.category}`, n.query.brand && `by ${n.query.brand}`, n.query.search && `matching "${n.query.search}"`, n.query.onSale && 'on sale', n.query.slugs?.length && `${n.query.slugs.length} picked`].filter(Boolean).join(', ') || 'all'}, ${n.query.sort.replace('_', ' ')}, up to ${n.query.limit}`,
-  categories: n => `Categories: ${n.query.slugs?.length ? n.query.slugs.join(', ') : n.query.parent ? `under ${n.query.parent}` : 'top level'}, up to ${n.query.limit}`,
-  brands: n => `Brands: ${n.query.slugs?.length ? n.query.slugs.join(', ') : n.query.featured ? 'featured' : 'all'}, up to ${n.query.limit}`,
-  review: n => `Reviews: ${n.query.minRating}★ and up${n.query.productSlug ? ` for ${n.query.productSlug}` : ''}, up to ${n.query.limit}`,
-  offers: n => `Live offers, up to ${n.query.limit}`,
+type Translator = ReturnType<typeof useTranslations>
+
+/** What a data part shows, in words. */
+// i18n-keys: admin.core.siteBuilder.composed.sort.*
+const DATA_LABEL: Record<string, (t: Translator, n: any) => string> = {
+  products: (t, n) => {
+    const filter = [
+      n.query.category && t('siteBuilder.composed.data.inCategory', { name: n.query.category }),
+      n.query.brand && t('siteBuilder.composed.data.byBrand', { name: n.query.brand }),
+      n.query.search && t('siteBuilder.composed.data.matching', { search: n.query.search }),
+      n.query.onSale && t('siteBuilder.composed.data.onSale'),
+      n.query.slugs?.length && t('siteBuilder.composed.data.picked', { count: n.query.slugs.length }),
+    ].filter(Boolean).join(', ') || t('siteBuilder.composed.data.all')
+    return t('siteBuilder.composed.data.products', { filter, sort: t(`siteBuilder.composed.sort.${n.query.sort}`), limit: n.query.limit })
+  },
+  categories: (t, n) =>
+    t('siteBuilder.composed.data.categories', {
+      filter: n.query.slugs?.length ? n.query.slugs.join(', ') : n.query.parent ? t('siteBuilder.composed.data.under', { name: n.query.parent }) : t('siteBuilder.composed.data.topLevel'),
+      limit: n.query.limit,
+    }),
+  brands: (t, n) =>
+    t('siteBuilder.composed.data.brands', {
+      filter: n.query.slugs?.length ? n.query.slugs.join(', ') : n.query.featured ? t('siteBuilder.composed.data.featured') : t('siteBuilder.composed.data.all'),
+      limit: n.query.limit,
+    }),
+  review: (t, n) =>
+    n.query.productSlug
+      ? t('siteBuilder.composed.data.reviewsFor', { rating: n.query.minRating, product: n.query.productSlug, limit: n.query.limit })
+      : t('siteBuilder.composed.data.reviews', { rating: n.query.minRating, limit: n.query.limit }),
+  offers: (t, n) => t('siteBuilder.composed.data.offers', { limit: n.query.limit }),
 }
 
 /**
@@ -32,13 +56,14 @@ export default function ComposedEditor({
   onChange: (next: Block) => void
   onSaved?: () => void
 }) {
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('settings:write')
   const { showToast } = useToast()
   const [saving, setSaving] = useState(false)
   // The raw tree while editing (a field cleared mid-typing must not vanish); it is cleaned when saved and rendered.
   const raw = block.props.tree
   const tree = raw && typeof raw === 'object' && (raw as ComposedNode).kind ? (raw as ComposedNode) : cleanTree(raw).tree
-  if (!tree) return <p className="text-sm text-foreground-muted">This block is empty. Ask the AI on the AI tab to build it.</p>
+  if (!tree) return <p className="text-sm text-foreground-muted">{t('siteBuilder.composed.empty')}</p>
 
   const set = (path: string, patch: Record<string, unknown>) =>
     onChange({ ...block, props: { ...block.props, tree: updateNode(tree, path, n => ({ ...n, ...patch }) as ComposedNode) } })
@@ -69,36 +94,36 @@ export default function ComposedEditor({
     })
     setSaving(false)
     if (ok) onSaved?.()
-    showToast(ok ? 'Saved to My blocks (Add → My blocks)' : data.error || 'Could not save the block', ok ? 'success' : 'error')
+    showToast(ok ? t('siteBuilder.composed.saved') : data.error || t('siteBuilder.composed.saveFailed'), ok ? 'success' : 'error')
   }
 
   return (
     <div className="space-y-3">
       <div className="rounded-lg border border-border-default p-3 space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Words, links and pictures</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('siteBuilder.wordsLinksPictures')}</p>
         {rows.map(({ path, node: n }) => {
           switch (n.kind) {
             case 'heading':
-              return field(path, `Heading ${n.level}`, 'text', n.text)
+              return field(path, t('siteBuilder.composed.heading', { level: n.level }), 'text', n.text)
             case 'text':
-              return field(path, 'Text', 'text', n.text, true)
+              return field(path, t('siteBuilder.composed.text'), 'text', n.text, true)
             case 'button':
               return (
                 <div key={path} className="grid grid-cols-2 gap-2">
-                  {field(path, 'Button', 'label', n.label)}
-                  {field(path, 'Link', 'href', n.href)}
+                  {field(path, t('siteBuilder.composed.button'), 'label', n.label)}
+                  {field(path, t('siteBuilder.composed.link'), 'href', n.href)}
                 </div>
               )
             case 'badge':
-              return field(path, 'Badge', 'text', n.text)
+              return field(path, t('siteBuilder.composed.badge'), 'text', n.text)
             case 'image':
-              return field(path, 'Image URL', 'src', n.src)
+              return field(path, t('siteBuilder.composed.imageUrl'), 'src', n.src)
             case 'countdown':
-              return field(path, 'Countdown ends (date and time)', 'endsAt', n.endsAt)
+              return field(path, t('siteBuilder.composed.countdownEnds'), 'endsAt', n.endsAt)
             case 'marquee':
               return (
                 <label key={path} className="block space-y-1">
-                  <span className="text-xs text-foreground-muted">Scrolling text (one per line)</span>
+                  <span className="text-xs text-foreground-muted">{t('siteBuilder.composed.scrollingText')}</span>
                   <textarea className={`${INPUT_CLASS} min-h-20`} disabled={!canWrite} value={n.items.join('\n')} onChange={e => set(path, { items: e.target.value.split('\n').filter(Boolean).slice(0, 12) })} />
                 </label>
               )
@@ -109,20 +134,20 @@ export default function ComposedEditor({
       </div>
       {rows.some(r => DATA_LABEL[r.node.kind]) && (
         <div className="rounded-lg border border-border-default p-3 space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Live from your store</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('siteBuilder.composed.liveTitle')}</p>
           {rows
             .filter(r => DATA_LABEL[r.node.kind])
             .map(r => (
               <p key={r.path} className="text-xs text-foreground-secondary">
-                {DATA_LABEL[r.node.kind](r.node)}
+                {DATA_LABEL[r.node.kind](t, r.node)}
               </p>
             ))}
-          <p className="text-[11px] text-foreground-muted">These update as your catalogue changes. To change what they show, ask the AI.</p>
+          <p className="text-[11px] text-foreground-muted">{t('siteBuilder.composed.liveNote')}</p>
         </div>
       )}
       {canWrite && (
         <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50">
-          {saving ? 'Saving…' : 'Save to my blocks'}
+          {saving ? t('siteBuilder.composed.saving') : t('siteBuilder.composed.save')}
         </button>
       )}
     </div>

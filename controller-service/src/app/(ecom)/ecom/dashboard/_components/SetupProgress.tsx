@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, CheckCircle2, Circle, Clock, Loader2, MinusCircle, XCircle } from 'lucide-react'
 import type { OwnerPipelineView, StepStatus } from '@controller/lib/provisioning/pipeline-view'
 import type { SetupOutcome } from '@/lib/tenant-registry/provisioning'
@@ -17,10 +18,12 @@ const ICON: Record<StepStatus, { icon: typeof Circle; cls: string }> = {
   warning: { icon: AlertTriangle, cls: 'text-[var(--console-terracotta)]' },
 }
 
-const minutes = (ms: number | null) => (ms == null ? '' : ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))}s` : `${Math.round(ms / 60_000)} min`)
+const minutes = (t: ReturnType<typeof useTranslations>, ms: number | null) =>
+  ms == null ? '' : ms < 60_000 ? t('console.setup.seconds', { count: Math.max(1, Math.round(ms / 1000)) }) : t('console.setup.minutes', { count: Math.round(ms / 60_000) })
 
 /** The owner's live view of their store being set up. Polls until it is done, stopped or closed, then refreshes the page. */
 export default function SetupProgress({ tenantId, slug }: { tenantId: string; slug: string }) {
+  const t = useTranslations('controller.ecom')
   const router = useRouter()
   const [p, setP] = useState<OwnerPipelineView | null>(null)
   const [outcome, setOutcome] = useState<SetupOutcome | null>(null)
@@ -65,7 +68,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
     return (
       <div className="flex items-center gap-2 text-sm text-foreground-secondary">
         <span className="w-4 h-4 shrink-0 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full animate-spin" />
-        {loaded ? 'Provisioning in progress…' : 'Checking progress…'}
+        {loaded ? t('console.setup.provisioning') : t('console.setup.checking')}
       </div>
     )
   }
@@ -76,7 +79,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
       <div>
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <span className="min-w-0 truncate font-medium text-foreground">
-            {p.failed ? 'Setup paused — our team has been notified' : p.status === 'success' ? 'Your store is ready' : (p.current ?? 'Starting…')}
+            {p.failed ? t('console.setup.paused') : p.status === 'success' ? t('console.setup.ready') : (p.current ?? t('console.setup.starting'))}
           </span>
           <span className="shrink-0 text-xs tabular-nums text-foreground-muted">
             {p.progress.done}/{p.progress.total}
@@ -93,7 +96,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
             <li key={j.id} className="flex items-center gap-2 text-sm min-w-0">
               <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
               <span className={`min-w-0 flex-1 truncate ${j.status === 'queued' ? 'text-foreground-muted' : 'text-foreground'}`}>{j.label}</span>
-              {j.durationMs != null && j.status !== 'queued' && <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{minutes(j.durationMs)}</span>}
+              {j.durationMs != null && j.status !== 'queued' && <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{minutes(t, j.durationMs)}</span>}
             </li>
           )
         })}

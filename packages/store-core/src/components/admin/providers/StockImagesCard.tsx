@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Check, CircleAlert } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { api, btnGhost } from '@/components/admin/kit/core'
 import { Panel, StatusLine } from './parts'
 
@@ -29,6 +30,7 @@ function Outcome({ r }: { r: Result | null }) {
 }
 
 function Library({ lib, set, canWrite }: { lib: (typeof LIBS)[number]; set: boolean; canWrite: boolean }) {
+  const t = useTranslations('admin.kit')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
 
@@ -37,30 +39,33 @@ function Library({ lib, set, canWrite }: { lib: (typeof LIBS)[number]; set: bool
     setResult(null)
     const { ok, data } = await api(STOCK_URL, { method: 'POST', json: { action: 'test', provider: lib.id } })
     setBusy(false)
-    setResult({ ok: ok && data.ok !== false, message: data.message || data.error || (ok ? 'Done.' : 'Something went wrong.') })
+    setResult({ ok: ok && data.ok !== false, message: data.message || data.error || (ok ? t('providers.stock.done') : t('providers.stock.failed')) })
   }
 
   return (
     <li className="space-y-2 px-3 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium text-foreground">{lib.label}</span>
-        <StatusLine ok={set}>{set ? 'Key set' : 'No key: stock search skips it'}</StatusLine>
+        <StatusLine ok={set}>{set ? t('providers.stock.keySet') : t('providers.stock.noKey')}</StatusLine>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <code className="text-xs text-foreground-muted">{lib.env}</code>
         {set && canWrite && (
           <button type="button" className={btnGhost} disabled={busy} onClick={test}>
-            {busy ? 'Testing…' : 'Test'}
+            {busy ? t('providers.test.testing') : t('providers.test.button')}
           </button>
         )}
       </div>
       {!set && (
         <p className="text-xs text-foreground-muted">
-          Add it to the platform&apos;s secrets, then rebuild the AI gateway&apos;s secret and restart it. Get a key at{' '}
-          <a className="underline" href={lib.getKey} target="_blank" rel="noreferrer">
-            {lib.getKey.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}
-          </a>
-          .
+          {t.rich('providers.stock.addKey', {
+            host: lib.getKey.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''),
+            link: chunks => (
+              <a className="underline" href={lib.getKey} target="_blank" rel="noreferrer">
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       )}
       <Outcome r={result} />
@@ -69,27 +74,28 @@ function Library({ lib, set, canWrite }: { lib: (typeof LIBS)[number]; set: bool
 }
 
 export default function StockImagesCard({ canWrite }: { canWrite: boolean }) {
+  const t = useTranslations('admin.kit')
   const [keys, setKeys] = useState<Record<Name, boolean> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(async () => {
     const { ok, data } = await api<{ keys: Record<Name, boolean> }>(STOCK_URL)
     if (ok) setKeys(data.keys)
-    else setError(data.error || 'Could not load the stock image keys')
-  }, [])
+    else setError(data.error || t('providers.stock.loadFailed'))
+  }, [t])
   useEffect(() => {
     load()
   }, [load])
 
   return (
-    <Panel id="providers-stock" title="Stock images" description="The photo libraries searched before AI generation, for every store. The AI gateway holds their keys, from the platform's secrets.">
+    <Panel id="providers-stock" title={t('providers.stock.title')} description={t('providers.stock.description')}>
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : !keys ? (
         <p role="status" className="text-sm text-foreground-muted">
-          Loading…
+          {t('providers.stock.loading')}
         </p>
       ) : (
-        <ul aria-label="Stock photo libraries" className="divide-y divide-border-default rounded-lg border border-border-default">
+        <ul aria-label={t('providers.stock.libraries')} className="divide-y divide-border-default rounded-lg border border-border-default">
           {LIBS.map(lib => (
             <Library key={lib.id} lib={lib} set={keys[lib.id]} canWrite={canWrite} />
           ))}

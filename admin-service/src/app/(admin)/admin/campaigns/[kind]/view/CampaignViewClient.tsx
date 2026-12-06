@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Pencil } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -85,6 +87,8 @@ export default function CampaignViewClient({
   /** Another admin holds the draft: open it read-only instead of starting one. */
   heldDraft?: { ownerName: string; href: string } | null
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [c, setC] = useState<ViewCampaign | null>(null)
@@ -114,11 +118,12 @@ export default function CampaignViewClient({
         const df = data.campaign?.draft_fields
         setHasDraft(!!df && typeof df === 'object' && Object.keys(df).length > 0)
       } catch (e: any) {
-        setError(e?.message || 'Failed to load campaign')
+        setError(e?.message || t('campaigns.view.loadFailed'))
       } finally {
         setLoading(false)
       }
     })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind])
 
   // SMS body can come from a linked library template (slug) instead of an inline template.
@@ -135,7 +140,7 @@ export default function CampaignViewClient({
   }, [c?.sms_template_slug])
 
   if (loading) return <CampaignViewLoading />
-  if (error || !c) return <div className="p-6 text-sm text-red-600">{error || 'Not found'}</div>
+  if (error || !c) return <div className="p-6 text-sm text-red-600">{error || t('campaigns.view.notFound')}</div>
 
   const vars = { ...sampleVariableMap(), ...SAMPLE_VARS }
   const bodySource = c.template_mode === 'blocks' && c.blocks?.length ? renderBlocks(c.blocks) : c.body_template
@@ -164,14 +169,14 @@ export default function CampaignViewClient({
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="min-w-0 break-words text-xl font-bold text-foreground">{c.name}</h2>
                   <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
-                    {c.enabled ? 'Active' : 'Paused'}
+                    {c.enabled ? t('campaigns.status.active') : t('campaigns.status.paused')}
                   </span>
                   {getChannels(kind, c.parameters, c.scenario_kind, msg).map(ch => (
                     <ChannelChip key={ch} channel={ch} />
                   ))}
                   {hasDraft && (
                     <span className={badgeCls('amber')}>
-                      Draft pending
+                      {t('campaigns.draftPending')}
                     </span>
                   )}
                 </div>
@@ -187,7 +192,7 @@ export default function CampaignViewClient({
                     href={ap(`/admin/campaigns/${kind}/edit`)}
                     className="hidden md:inline-flex items-center gap-1.5 h-control-sm whitespace-nowrap px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold"
                   >
-                    <Pencil className="w-3.5 h-3.5" /> Edit Draft
+                    <Pencil className="w-3.5 h-3.5" /> {t('campaigns.view.editDraft')}
                   </Link>
                 ) : (
                   <form action={startCampaignDraft.bind(null, kind)} className="hidden md:block">
@@ -195,27 +200,30 @@ export default function CampaignViewClient({
                       type="submit"
                       className="inline-flex items-center gap-1.5 h-control-sm whitespace-nowrap px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold"
                     >
-                      <Pencil className="w-3.5 h-3.5" /> Edit
+                      <Pencil className="w-3.5 h-3.5" /> {t('campaigns.actions.edit')}
                     </button>
                   </form>
                 ))}
             </div>
 
             <div className="mt-4">
-              <Row label="Delay" value={`${c.delay_hours}h after trigger`} />
-              <Row label="Discount" value={c.discount_percent ? `${c.discount_percent}%` : '—'} />
-              <Row label="Email template" value={layoutLabel} />
-              <Row label="Body mode" value={c.template_mode === 'blocks' ? 'Block builder' : 'Rich text'} />
-              <Row label="Last run" value={c.last_run_at ? new Date(c.last_run_at).toLocaleString('en-IN') : 'never'} />
+              <Row label={t('campaigns.view.delay')} value={t('campaigns.view.afterTrigger', { hours: c.delay_hours })} />
+              <Row label={t('campaigns.view.discount')} value={c.discount_percent ? `${c.discount_percent}%` : '—'} />
+              <Row label={t('campaigns.form.emailTemplate')} value={layoutLabel} />
+              <Row label={t('campaigns.view.bodyMode')} value={c.template_mode === 'blocks' ? t('campaigns.form.blockBuilder') : t('campaigns.form.richText')} />
+              <Row
+                label={t('campaigns.view.lastRun')}
+                value={c.last_run_at ? formatDate(c.last_run_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : t('campaigns.never')}
+              />
             </div>
           </div>
 
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Performance</h3>
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.view.performance')}</h3>
             <CampaignStatsGrid c={c} onOpen={(metric, label) => setOpenMetric({ metric, label })} />
             {(pushEnabled || pushHistory) && (
               <div className="mt-4 pt-4 border-t border-border-default">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted mb-2">App push</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted mb-2">{t('campaigns.channel.push')}</p>
                 <CampaignPushStats c={c} onOpen={(metric, label) => setOpenMetric({ metric, label })} />
               </div>
             )}
@@ -237,14 +245,14 @@ export default function CampaignViewClient({
         {/* Right: previews; stays in view beside the summary once the columns sit side by side (xl). */}
         <div className="min-w-0 space-y-5 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Email</h3>
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.email')}</h3>
             <div className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
-                <span className="text-foreground-muted">Subject:</span>{' '}
+                <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>
               </div>
               <iframe
-                title="Email preview"
+                title={t('campaigns.form.emailPreview')}
                 srcDoc={previewDoc}
                 className="w-full rounded-b-lg border-0 bg-surface-elevated"
                 style={{ height: 520 }}
@@ -255,6 +263,7 @@ export default function CampaignViewClient({
 
           {smsPreview && (
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+              {/* i18n-ignore */}
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">SMS</h3>
               <div className="rounded-lg bg-surface-secondary p-3 text-sm text-foreground whitespace-pre-line break-words">
                 {smsPreview}
@@ -264,6 +273,7 @@ export default function CampaignViewClient({
 
           {waEnabled && (
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+              {/* i18n-ignore */}
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">WhatsApp</h3>
               <WhatsAppPreview
                 value={{ slug: c.wa_template_slug ?? null, variables: c.wa_variables ?? {} }}
@@ -274,7 +284,7 @@ export default function CampaignViewClient({
 
           {pushEnabled && (
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-              <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">App push</h3>
+              <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.push')}</h3>
               <PushPreview
                 title={pushCopy.title}
                 body={pushCopy.body}

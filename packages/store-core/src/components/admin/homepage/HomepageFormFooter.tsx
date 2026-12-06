@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useEditSession } from '@/hooks/useEditSession'
@@ -32,6 +33,8 @@ interface Props {
 // Cancel (rolls the draft back to the session snapshot), Save as Draft (resnapshots so Cancel
 // reverts here) and Publish (merges the draft into live; overlapping edits open the merge dialog).
 export default function HomepageFormFooter({ draftId, initialSummary, cancelHref, liveHref, resnapshotAction }: Props) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   // The session opens only for the lock holder (or on an unclaimed draft, which claims it).
@@ -74,9 +77,9 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
 
   async function handleDiscard() {
     const ok = await showConfirm({
-      title: 'Discard this draft?',
-      message: 'Its unpublished homepage changes will be thrown away. The live homepage and other drafts stay as they are.',
-      confirmText: 'Discard',
+      title: t('homepage.footer.discardTitle'),
+      message: t('homepage.footer.discardMessage'),
+      confirmText: t('homepage.footer.discard'),
       type: 'danger',
     })
     if (!ok) return
@@ -86,7 +89,7 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
       const res = await fetch('/api/admin/homepage-draft', { method: 'DELETE', credentials: 'include', headers: homepage.headers() })
       if (!res.ok) {
         autosaveBlockedRef.current = false
-        if (!(await homepage.locked(res))) showToast('Failed to discard the draft', 'error')
+        if (!(await homepage.locked(res))) showToast(t('homepage.footer.discardFailed'), 'error')
         setBusy(null)
         return
       }
@@ -96,7 +99,7 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
       router.refresh()
     } catch {
       autosaveBlockedRef.current = false
-      showToast('Failed to discard the draft', 'error')
+      showToast(t('homepage.footer.discardFailed'), 'error')
       setBusy(null)
     }
   }
@@ -104,16 +107,16 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
   async function published() {
     // The draft is merged and gone: close the session and show the live homepage.
     if (edit.sessionId) await edit.save()
-    showToast('Published - the homepage is live', 'success')
+    showToast(t('homepage.footer.published'), 'success')
     router.push(liveHref)
     router.refresh()
   }
 
   async function handlePublish() {
     const ok = await showConfirm({
-      title: 'Publish this draft?',
-      message: 'Its changes go live at once. Changes others published meanwhile are kept.',
-      confirmText: 'Publish',
+      title: t('homepage.footer.publishTitle'),
+      message: t('homepage.footer.publishMessage'),
+      confirmText: t('homepage.footer.publish'),
       type: 'info',
     })
     if (!ok) return
@@ -140,14 +143,14 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
       }
       if (!res.ok) {
         autosaveBlockedRef.current = false
-        showToast(data.error || 'Publish failed', 'error')
+        showToast(data.error || t('homepage.footer.publishFailed'), 'error')
         setBusy(null)
         return
       }
       await published()
     } catch {
       autosaveBlockedRef.current = false
-      showToast('Publish failed', 'error')
+      showToast(t('homepage.footer.publishFailed'), 'error')
       setBusy(null)
     }
   }
@@ -158,9 +161,9 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
       // The draft row is already live via section/slide autosaves. Resnapshot the
       // open session so Cancel reverts to this exact state (A2), not A1.
       await resnapshotAction(draftId)
-      showToast('Draft saved - Cancel will revert to this point', 'success')
+      showToast(t('homepage.footer.draftSaved'), 'success')
     } catch {
-      showToast('Failed to save draft', 'error')
+      showToast(t('homepage.footer.saveDraftFailed'), 'error')
     }
     setBusy(null)
   }
@@ -170,7 +173,7 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
     const ok = await edit.cancel()
     if (!ok) {
       autosaveBlockedRef.current = false
-      showToast('Failed to cancel', 'error')
+      showToast(t('homepage.footer.cancelFailed'), 'error')
       return
     }
     router.push(cancelHref)
@@ -195,7 +198,7 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
       sticky
       lock={homepage.lock}
       autosave={autosave !== 'idle' ? <AutosaveStatusPill status={autosave} /> : null}
-      draftBadge={pending ? <Badge tone="amber">Draft pending</Badge> : null}
+      draftBadge={pending ? <Badge tone="amber">{t('homepage.footer.draftPending')}</Badge> : null}
       discard={pending ? handleDiscard : undefined}
       cancel={edit.sessionId ? handleCancel : undefined}
       cancelHref={edit.sessionId ? undefined : cancelHref}
@@ -208,10 +211,10 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
           disabled={busy !== null || !pending}
           onClick={handleSaveAsDraft}
         >
-          {busy === 'draft' ? 'Saving...' : 'Save as Draft'}
+          {busy === 'draft' ? tc('status.saving') : t('homepage.footer.saveAsDraft')}
         </FormButton>
         <FormButton type="button" icon={Rocket} disabled={busy !== null || !pending} onClick={handlePublish}>
-          {busy === 'publish' ? 'Publishing...' : 'Publish'}
+          {busy === 'publish' ? t('homepage.footer.publishing') : t('homepage.footer.publish')}
         </FormButton>
       </RequireWrite>
     </FormFooter>

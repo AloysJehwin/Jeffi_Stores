@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { portalRoot } from '@/lib/shared/portal-root'
 
 // Shared Select / MultiSelect — trigger matches DatePicker (same height, border, radius, focus
@@ -132,13 +133,15 @@ export default function Select<T extends string | number>({
   value,
   onChange,
   options,
-  placeholder = 'Select...',
+  placeholder: placeholderProp,
   disabled,
   className = '',
   triggerClassName,
   size = 'md',
   'aria-label': ariaLabel,
 }: SelectProps<T>) {
+  const t = useTranslations('ui.select')
+  const placeholder = placeholderProp ?? t('placeholder')
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(-1)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -284,13 +287,15 @@ export function MultiSelect<T extends string | number>({
   value,
   onChange,
   options,
-  placeholder = 'Select...',
+  placeholder: placeholderProp,
   disabled,
   className = '',
   triggerClassName,
   size = 'md',
   'aria-label': ariaLabel,
 }: MultiSelectProps<T>) {
+  const t = useTranslations('ui.select')
+  const placeholder = placeholderProp ?? t('placeholder')
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(-1)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -385,7 +390,7 @@ export function MultiSelect<T extends string | number>({
               <span
                 role="button"
                 tabIndex={-1}
-                aria-label={`Remove ${opt.label}`}
+                aria-label={t('removeOption', { label: opt.label })}
                 onClick={e => {
                   e.stopPropagation()
                   if (disabled) return

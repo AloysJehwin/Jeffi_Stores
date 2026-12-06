@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { ghostBtn, primaryBtn } from '../onboard/ui'
 import { Card } from './_components/Card'
@@ -14,6 +15,7 @@ export default function DeliveryAccount({
   ownDelhivery: boolean
   tokenConnected: boolean
 }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [connected, setConnected] = useState(tokenConnected)
   const [open, setOpen] = useState(false)
@@ -29,11 +31,11 @@ export default function DeliveryAccount({
         body: JSON.stringify({ tenantId, token: token.trim() }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not save the token')
+      if (!res.ok) throw new Error(data.error || t('delivery.saveError'))
       setConnected(true)
       setToken('')
       setOpen(false)
-      showToast('Delhivery token verified and saved. New shipments use it right away.', 'success')
+      showToast(t('delivery.saved'), 'success')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
@@ -43,33 +45,34 @@ export default function DeliveryAccount({
 
   const badge = ownDelhivery && (
     <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${connected ? 'org-sage org-sage-text' : 'bg-[#f2d4cd] text-[#8a2e1f]'}`}>
-      {connected ? 'Token connected' : 'Token missing'}
+      {connected ? t('delivery.tokenConnected') : t('delivery.tokenMissing')}
     </span>
   )
 
   return (
-    <Card title="Delivery account" action={badge || undefined}>
+    <Card title={t('delivery.account')} action={badge || undefined}>
       {!ownDelhivery ? (
         <p className="text-sm text-foreground-secondary">
-          Orders ship on our Delhivery account, and courier charges are paid from your wallet. To ship on your own
-          Delhivery account instead,{' '}
-          <a href="mailto:support@jeffistores.in" className="font-semibold ecom-accent-text hover:underline">
-            contact support
-          </a>
-          .
+          {t.rich('delivery.ourAccount', {
+            link: chunks => (
+              <a href="mailto:support@jeffistores.in" className="font-semibold ecom-accent-text hover:underline">
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       ) : (
         <>
           <p className="text-sm text-foreground-secondary">
-            Orders ship on your own Delhivery account, and Delhivery bills you directly.
-            {!connected && ' No API token is on file, so shipments cannot be created until you add one.'}
+            {t('delivery.ownAccount')}
+            {!connected && ` ${t('delivery.noToken')}`}
           </p>
 
           {open ? (
             <div className="mt-4 space-y-3">
               <div>
                 <label htmlFor="delhivery-token" className="block text-xs font-medium text-foreground-secondary mb-1">
-                  Delhivery API token
+                  {t('delivery.tokenLabel')}
                 </label>
                 <input
                   id="delhivery-token"
@@ -77,13 +80,12 @@ export default function DeliveryAccount({
                   autoComplete="off"
                   value={token}
                   onChange={e => setToken(e.target.value)}
-                  placeholder="Paste your Delhivery API token"
+                  placeholder={t('delivery.tokenPlaceholder')}
                   disabled={busy}
                   className="w-full px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground text-sm ecom-field"
                 />
                 <p className="text-xs text-foreground-secondary mt-1.5">
-                  Use a token from the same Delhivery account. Shipments already created stay tied to the account that
-                  created them. The token is checked with Delhivery before it is saved.
+                  {t('delivery.tokenHint')}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -93,7 +95,7 @@ export default function DeliveryAccount({
                   disabled={busy || token.trim().length < 8}
                   className={primaryBtn}
                 >
-                  {busy ? 'Verifying...' : 'Verify and save'}
+                  {busy ? t('delivery.verifying') : t('delivery.verifySave')}
                 </button>
                 <button
                   type="button"
@@ -104,7 +106,7 @@ export default function DeliveryAccount({
                   disabled={busy}
                   className={ghostBtn}
                 >
-                  Cancel
+                  {t('delivery.cancel')}
                 </button>
               </div>
             </div>
@@ -114,7 +116,7 @@ export default function DeliveryAccount({
               onClick={() => setOpen(true)}
               className="mt-3 text-sm font-medium text-accent-600 hover:underline"
             >
-              {connected ? 'Replace token' : 'Add token'}
+              {connected ? t('delivery.replaceToken') : t('delivery.addToken')}
             </button>
           )}
         </>

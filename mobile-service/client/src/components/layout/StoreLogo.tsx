@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Image } from 'expo-image'
+import { useTranslations } from 'use-intl'
 import { Text } from '../../ui'
 
 export function initials(name: string) {
@@ -9,6 +10,7 @@ export function initials(name: string) {
 
 /** `<img className="h-N w-auto">` — the store logo, round, initials when there is none. */
 export function StoreLogo({ uri, name, size }: { uri: string | null; name: string; size: number }) {
+  const tr = useTranslations('mobile.nav')
   const [aspect, setAspect] = useState(1)
   if (!uri) {
     if (!name) return null
@@ -22,7 +24,7 @@ export function StoreLogo({ uri, name, size }: { uri: string | null; name: strin
   return (
     <Image
       source={{ uri }}
-      accessibilityLabel={`${name} Logo`}
+      accessibilityLabel={tr('logo', { name })}
       contentFit="contain"
       onLoad={e => e.source.height && setAspect(e.source.width / e.source.height)}
       style={{ height: size, width: size * aspect, borderRadius: round ? size / 2 : 0 }}

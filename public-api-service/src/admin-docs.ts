@@ -144,7 +144,7 @@ export function publicOrigin(ph: PublicHost, store: StoreRef): string {
 
 const ADMIN_NOTES = [
   '**Auth** — `Authorization: Bearer <token>`: a service-account key (`jsa_…`) or a CLI token (`jfc_…`, `jeffi login`). A token works only on its own store\'s host and never beyond its holder\'s current permissions.',
-  '**Idempotency** — send `Idempotency-Key: <uuid>` on POSTs to make retries safe for 24 h.',
+  '**Idempotency** — send `Idempotency-Key: <uuid>` on POSTs and PATCHes to make retries safe for 24 h.',
   '**Rate limits** — per token; see `X-RateLimit-*` headers.',
 ]
 

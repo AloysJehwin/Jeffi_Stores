@@ -1,10 +1,17 @@
 import { vi, beforeEach, afterEach } from 'vitest'
+import { resetResilience } from '../../resilience/src'
 
 // Reset all mocks between tests
 beforeEach(() => {
   vi.clearAllMocks()
+  // Circuit breakers are per process: one test's failures must not refuse the next test's calls.
+  resetResilience()
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
+
+// next-intl answers in English without a provider (see next-intl.ts).
+vi.mock('next-intl', async () => (await import('./helpers/next-intl')).client)
+vi.mock('next-intl/server', async () => (await import('./helpers/next-intl')).server)

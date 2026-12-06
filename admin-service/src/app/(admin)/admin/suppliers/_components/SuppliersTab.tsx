@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { canonicalQuery } from '@jeffi/list-filters/client'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters } from '@/components/admin/kit/list-filters'
@@ -16,6 +17,8 @@ import SuppliersMobileList from './SuppliersMobileList'
 import { PAGE_SIZE, type Supplier } from '@/components/admin/purchasing/shared'
 
 export default function SuppliersTab() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const canWriteSuppliers = useCanWrite('inventory')
   // The list's filters from the URL; all=true so no Status choice means every supplier.
   const sp = useSearchParams()
@@ -59,7 +62,7 @@ export default function SuppliersTab() {
   const cols: DataCol<Supplier>[] = [
     {
       key: 'name',
-      label: 'Name',
+      label: t('suppliers.list.name'),
       sortParam: 'name',
       render: s => (
         <span className="inline-flex flex-wrap items-center gap-2">
@@ -71,16 +74,21 @@ export default function SuppliersTab() {
       ),
     },
     { key: 'gstin', label: 'GSTIN', sortParam: 'gstin', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.gstin || '—'}</span> },
-    { key: 'contact', label: 'Contact', hideBelow: 'sm', sortParam: 'contact', render: s => <span className="text-foreground-secondary">{s.contact_name || '—'}</span> },
-    { key: 'phone', label: 'Phone', hideBelow: 'md', sortParam: 'phone', render: s => <span className="text-foreground-secondary">{s.phone ? `+91 ${s.phone}` : '—'}</span> },
-    { key: 'terms', label: 'Terms', num: true, hideBelow: 'lg', sortParam: 'terms', render: s => <span className="text-foreground-secondary">{s.payment_terms}d</span> },
-    { key: 'pos', label: 'POs', num: true, sortParam: 'pos', render: s => <span className="text-foreground-secondary">{s.po_count}</span> },
-    { key: 'status', label: 'Status', sortParam: 'status', render: s => <StatusBadge status={String(s.is_active)} map={ACTIVE_STATUS} /> },
+    { key: 'contact', label: t('suppliers.list.contact'), hideBelow: 'sm', sortParam: 'contact', render: s => <span className="text-foreground-secondary">{s.contact_name || '—'}</span> },
+    { key: 'phone', label: t('suppliers.list.phone'), hideBelow: 'md', sortParam: 'phone', render: s => <span className="text-foreground-secondary">{s.phone ? `+91 ${s.phone}` : '—'}</span> },
+    { key: 'terms', label: t('suppliers.list.terms'), num: true, hideBelow: 'lg', sortParam: 'terms', render: s => <span className="text-foreground-secondary">{t('suppliers.list.days', { days: s.payment_terms })}</span> },
+    { key: 'pos', label: t('suppliers.list.pos'), num: true, sortParam: 'pos', render: s => <span className="text-foreground-secondary">{s.po_count}</span> },
+    {
+      key: 'status',
+      label: t('suppliers.list.status'),
+      sortParam: 'status',
+      render: s => <StatusBadge status={String(s.is_active)} map={ACTIVE_STATUS} label={s.is_active ? tc('status.active') : tc('status.inactive')} />,
+    },
   ]
 
   return (
     <div className="space-y-5">
-      <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun="Suppliers" tab="suppliers" exportable />
+      <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun={t('suppliers.list.noun')} tab="suppliers" exportable />
 
       {/* Pages of PAGE_SIZE load on scroll; column sort is server-side (?sort&dir). */}
       <DataTable<Supplier>
@@ -89,14 +97,14 @@ export default function SuppliersTab() {
         rowKey={s => s.id}
         exportKey="suppliers"
         infinite={list}
-        empty={search ? `No suppliers matching "${search}"` : 'No suppliers yet'}
+        empty={search ? t('suppliers.list.emptySearch', { search }) : t('suppliers.list.empty')}
         mobile={rows => <SuppliersMobileList suppliers={rows} canWrite={canWriteSuppliers} onToggleActive={toggleActive} />}
         rowActions={s => [
-          { key: 'edit', kind: 'edit', label: 'Edit supplier', href: ap(`/admin/suppliers/${s.id}/edit`), scope: 'inventory' },
+          { key: 'edit', kind: 'edit', label: t('suppliers.list.edit'), href: ap(`/admin/suppliers/${s.id}/edit`), scope: 'inventory' },
           {
             key: 'toggle',
             kind: 'toggle',
-            label: s.is_active ? 'Deactivate supplier' : 'Activate supplier',
+            label: s.is_active ? t('suppliers.list.deactivate') : t('suppliers.list.activate'),
             onSelect: () => toggleActive(s),
             scope: 'inventory',
           },

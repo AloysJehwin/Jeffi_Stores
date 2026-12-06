@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { getRedisClient } from '@/lib/shared/redis'
@@ -7,6 +8,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { briefingFromAsync } from '@/lib/shared/daily-briefing'
 import { parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { buildOpsEmail, loadOpsEmail } from '@/lib/shared/ops-email'
+import { mailFor } from '@/lib/email/recipient'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 180
@@ -24,24 +26,34 @@ export async function POST(request: NextRequest) {
     `SELECT u.email FROM admins a LEFT JOIN users u ON u.id = a.user_id WHERE a.id = $1`,
     [admin.adminId]
   )
-  if (!me?.email) return NextResponse.json({ error: 'Your account has no email address' }, { status: 400 })
+  if (!me?.email) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteControls.noAccountEmail') }, { status: 400 })
+  }
   const key = `opsemail:test:${getCurrentTenantId() ?? 'platform'}:${admin.adminId}`
   const free = await getRedisClient().set(key, '1', 'EX', 60, 'NX').catch(() => 'OK')
-  if (!free) return NextResponse.json({ error: 'Wait a minute before sending another test.' }, { status: 429 })
+  if (!free) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteControls.waitBeforeTest') }, { status: 429 })
+  }
 
   const { planHas } = await loadOpsEmail()
   const mail = await buildOpsEmail({ cfg: parsed.value, planHas }, { ai: planHas('agent:read'), attachments: true })
+  const m = await mailFor('email.briefing', { kind: 'staff', email: me.email })
+  const { subject, html } = m.locale === 'en' ? mail : mail.render(m)
   try {
     await sendAuditedMail({
       from: await briefingFromAsync(),
       to: me.email,
-      subject: `[Test] ${mail.subject}`,
-      html: mail.html,
+      subject: `[Test] ${subject}`,
+      html,
       attachments: mail.attachments,
       kind: 'daily_briefing',
+      locale: m.locale,
     })
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not send the test' }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err instanceof Error ? err.message : t('api.siteControls.testSendFailed') }, { status: 502 })
   }
   return NextResponse.json({ sentTo: me.email, note: mail.note })
 }

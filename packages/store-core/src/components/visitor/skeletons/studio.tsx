@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { blockVisible, topBlocks, type PageDoc, type PageKey } from '@jeffi/site-blocks'
 import CodeSectionSkeleton from '@/components/visitor/site/code/CodeSectionSkeleton'
 import type { SectionType } from '@/lib/catalog/homepage-sections'
@@ -15,9 +16,10 @@ const isCode = (type: string) => type === 'code_section'
 
 /** A page's blocks as their skeletons; `core` stands in for the page's own working part where its block sits. */
 export function StudioPageSkeleton({ doc, page, core = null }: { doc: PageDoc; page: PageKey; core?: ReactNode }) {
+  const t = useTranslations('storefront.skeleton')
   const now = Date.now()
   return (
-    <div className="bg-surface" role="status" aria-busy="true" aria-label="Loading">
+    <div className="bg-surface" role="status" aria-busy="true" aria-label={t('loading')}>
       {topBlocks(doc)
         .filter(b => blockVisible(b, now))
         .map(b =>

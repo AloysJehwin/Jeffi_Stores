@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('../src/db.js', () => ({ db: { query: vi.fn() } }))
 vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
+vi.mock('../src/leader.js', () => ({ onlyLeader: (run: () => unknown) => run }))
 vi.mock('../src/providers/policy.js', () => ({ messagingProvider: vi.fn(async () => 'twilio') }))
 vi.mock('../src/providers/senders.js', () => ({ tenantSender: vi.fn() }))
 vi.mock('../src/providers/meta.js', () => ({ createTemplate: vi.fn(), listTemplates: vi.fn(), uploadTemplateSample: vi.fn() }))
@@ -202,6 +203,13 @@ describe('startMetaTemplateSync', () => {
     expect(log).toHaveBeenCalledWith('meta template sync a: bad creds')
     expect(log).toHaveBeenCalledWith('meta template sync: 3 store(s)')
     expect(poolsForTenant).toHaveBeenCalledTimes(2)
+  })
+
+  it('runs nothing after its stop', async () => {
+    const stop = startMetaTemplateSync(vi.fn(), { tenantId: null, skipStoreTenants: false } as any)
+    stop!()
+    await vi.advanceTimersByTimeAsync(11 * 60_000)
+    expect(db.query).not.toHaveBeenCalled()
   })
 
   it('only touches the scoped tenant and logs a failed sweep', async () => {

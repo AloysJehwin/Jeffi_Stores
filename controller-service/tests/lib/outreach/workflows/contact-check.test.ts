@@ -73,6 +73,12 @@ describe('contact.check', () => {
       expect(await contactCheck.execute(ctx({ channel: 'whatsapp' }, { kind: 'shopper' }))).toMatchObject({ port: 'blocked', output: { reason: 'no_whatsapp_consent' } })
     })
 
+    it('looks any recipient up among the store’s customers when the check is for the store number', async () => {
+      h.consent.mockResolvedValueOnce({ userId: 'u1', marketingOptOut: false, whatsappOptIn: true })
+      expect(await contactCheck.execute(ctx({ channel: 'whatsapp', from: 'store' }))).toMatchObject({ port: 'ok' })
+      expect(h.consent).toHaveBeenCalledWith('+919876543210')
+    })
+
     it('does not look a lead up among the store’s customers', async () => {
       await contactCheck.execute(ctx({ channel: 'whatsapp' }))
       expect(h.consent).not.toHaveBeenCalled()

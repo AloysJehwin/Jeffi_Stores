@@ -1,25 +1,15 @@
-import { evalMath } from './nodes/math'
+import { INPUT_FIELD_TYPES, INPUT_NAME, parseInputs, SCHEMA_TRIGGERS, subjectInput } from './inputs'
+import { CHECKS, empty, hasTemplate } from './library/checks'
+import { hooksOf, keepsSecrets, secretFieldsOf } from './library/hooks'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
-import { CONDITION_OPS } from './node-manifest/lists'
-import { CALLABLE_INPUT_TYPES, INPUT_NAME } from './node-manifest/callable'
 import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
 import { checkExpression, collectExpressions } from './expr'
 import { NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
 
-// Static checks on a graph, shared by the editor (live) and the server (publish, activate). Import-free apart from
-// types and the manifest.
-
-const empty = (v: unknown): boolean => {
-  if (v == null) return true
-  if (typeof v === 'string') return v.trim() === ''
-  if (Array.isArray(v)) return v.length === 0 || v.every(x => typeof x === 'string' && x.trim() === '')
-  if (typeof v === 'object') return Object.keys(v as object).length === 0
-  return false
-}
-
-const hasTemplate = (v: unknown) => typeof v === 'string' && /\{\{/.test(v)
+// Static checks on a graph, shared by the editor (live) and the server (publish, activate). Generic: per-type rules
+// live in library/checks.
 
 function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts: { toolNames?: string[] }) {
   const v = node.config?.[f.key]
@@ -51,19 +41,10 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
     case 'workflow_inputs':
       if (typeof v !== 'object' || Array.isArray(v)) err(`${f.label} must be name and value pairs`)
       break
-    case 'inputs': {
-      // WP2.4: a callable workflow's declared inputs.
-      if (!Array.isArray(v)) return err(`${f.label} must be a list`)
-      const seen = new Set<string>()
-      for (const x of v as { name?: unknown; type?: unknown }[]) {
-        const name = typeof x?.name === 'string' ? x.name.trim() : ''
-        if (!INPUT_NAME.test(name)) err(`An input name uses letters, numbers and _, and starts with a letter (got "${name}")`)
-        else if (seen.has(name)) err(`The input "${name}" is listed twice`)
-        else if (!CALLABLE_INPUT_TYPES.includes(x?.type as (typeof CALLABLE_INPUT_TYPES)[number])) err(`The input "${name}" has an unknown type`)
-        seen.add(name)
-      }
+    case 'inputs':
+      // The schema itself is checked in inputsIssues.
+      if (!Array.isArray(v)) err(`${f.label} must be a list`)
       break
-    }
     case 'agents':
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of agents`)
       break
@@ -74,7 +55,7 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
       if (typeof v !== 'string') err(`${f.label} must be a connection`)
       break
     case 'conditions':
-      // WP2.2: rows of { field, op, value }; checkNode checks each row.
+      // WP2.2: rows of { field, op, value }; library/checks checks each row.
       if (!Array.isArray(v) && !hasTemplate(v)) err(`${f.label} must be a list of conditions`)
       break
     case 'multiselect':
@@ -91,13 +72,6 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
       if (typeof v !== 'string') err(`${f.label} must be text`)
   }
 }
-
-const VAR_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/
-const EVENT_NAME = /^[A-Za-z0-9_.-]{1,60}$/
-const EVENT_NAME_HELP = 'An event name uses letters, numbers, dots, dashes and underscores'
-const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/
-const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim()).filter(Boolean) : [])
 
 /** Retry, time limit, turned off and pinned output (docs/plans/WORKFLOWS_UPGRADE.md). */
 function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]) {
@@ -126,184 +100,42 @@ function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue
   if (n.disabled) warnings.push({ nodeId: n.id, message: 'This node is turned off: runs skip it' })
 }
 
-/** Checks for the newer nodes whose config can be wrong in ways a field kind cannot say. */
-function checkNode(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]) {
-  const c = n.config ?? {}
+/** A trigger's input schema: names, types, select options, and the phone the run is about. */
+function inputsIssues(n: WorkflowNode, errors: GraphIssue[]) {
   const err = (field: string, message: string) => errors.push({ nodeId: n.id, field, message })
-  const dupes = (list: string[], field: string, ci = false) => {
+  const list = n.config?.inputs
+  if (Array.isArray(list)) {
     const seen = new Set<string>()
-    for (const t of list) {
-      const k = ci ? t.toLowerCase() : t
-      if (seen.has(k)) err(field, `"${t}" is listed twice`)
-      seen.add(k)
+    for (const x of list as { name?: unknown; type?: unknown; options?: unknown; description?: unknown }[]) {
+      const name = typeof x?.name === 'string' ? x.name.trim() : ''
+      if (!INPUT_NAME.test(name)) err('inputs', `An input name uses letters, numbers and _, and starts with a letter (got "${name}")`)
+      else if (seen.has(name)) err('inputs', `The input "${name}" is listed twice`)
+      else if (!(INPUT_FIELD_TYPES as readonly string[]).includes(x?.type as string)) err('inputs', `The input "${name}" has an unknown type`)
+      else if (x.type === 'select' && (!Array.isArray(x.options) || x.options.filter(o => typeof o === 'string' && o.trim()).length === 0 || x.options.length > 50)) err('inputs', `The input "${name}" needs 1 to 50 choices`)
+      if (typeof x?.description === 'string' && x.description.length > 200) err('inputs', `The description of "${name}" is at most 200 characters`)
+      seen.add(name)
     }
+    const subject = n.config?.subject
+    if (typeof subject === 'string' && subject.trim() && !(list as { name?: unknown; type?: unknown }[]).some(x => x?.name === subject.trim() && x?.type === 'phone')) err('subject', 'Run is about must be one of the phone inputs')
   }
-  switch (n.type) {
-    case 'agent.router': {
-      const a = strings(c.agents)
-      dupes(a, 'agents')
-      if (a.length > 8) err('agents', 'A supervisor picks from up to 8 agents')
-      if (a.length === 1) warnings.push({ nodeId: n.id, field: 'agents', message: 'One agent leaves nothing to choose; use an AI agent node' })
-      break
-    }
-    case 'agent.team': {
-      const a = strings(c.agents)
-      dupes(a, 'agents')
-      if (a.length > 5) err('agents', 'A team has up to 5 agents')
-      if (a.length === 1) warnings.push({ nodeId: n.id, field: 'agents', message: 'A team of one: use an AI agent node' })
-      break
-    }
-    case 'whatsapp.buttons': {
-      const b = strings(c.buttons)
-      if (b.length > 3) err('buttons', 'WhatsApp allows up to 3 buttons')
-      if (b.some(x => x.length > 20)) err('buttons', 'A button label is at most 20 characters')
-      dupes(b, 'buttons', true)
-      if (typeof c.body === 'string' && c.body.length > 1024) err('body', 'The question is at most 1024 characters')
-      break
-    }
-    case 'whatsapp.media': {
-      const u = c.url
-      if (typeof u === 'string' && u.trim() && !hasTemplate(u) && !/^https:\/\//i.test(u.trim())) err('url', 'Only https links are allowed')
-      break
-    }
-    case 'flow.split': {
-      const p = c.percent
-      if (p !== undefined && p !== '' && (!Number.isFinite(Number(p)) || Number(p) < 0 || Number(p) > 100)) err('percent', 'Percent must be between 0 and 100')
-      break
-    }
-    case 'flow.wait_until': {
-      if (c.mode === 'date') {
-        if (empty(c.date)) err('date', 'Date and time is required')
-      } else if (typeof c.time === 'string' && c.time.trim() && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(c.time.trim())) err('time', 'Time of day must look like 09:30')
-      break
-    }
-    case 'email.send': {
-      const to = c.to
-      if (typeof to === 'string' && to.trim() && !hasTemplate(to) && !EMAIL.test(to.trim())) err('to', 'That is not an email address')
-      break
-    }
-    case 'human.approval': {
-      const a = c.approvals
-      if (a !== undefined && a !== '' && (!Number.isFinite(Number(a)) || Number(a) < 1 || Number(a) > 5)) err('approvals', 'Approvals needed is 1 to 5')
-      break
-    }
-    case 'ai.extract': {
-      const f = strings(c.fields)
-      if (f.some(x => !VAR_NAME.test(x))) err('fields', 'Field names use letters, numbers and underscores, like order_number')
-      if (f.length > 12) err('fields', 'Extract up to 12 fields')
-      dupes(f, 'fields')
-      break
-    }
-    case 'data.transform': {
-      const v = c.values
-      if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some(k => !VAR_NAME.test(k.trim()))) err('values', 'Names use letters, numbers and underscores')
-      break
-    }
-    case 'data.date': {
-      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
-      break
-    }
-    case 'contact.tag':
-      if (strings(c.tags).length > 10) err('tags', 'Up to 10 tags at a time')
-      break
-    case 'wait.event':
-      if (c.event === 'custom' && empty(c.name)) err('name', 'A custom event needs a name')
-      else if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
-      break
-    case 'wait.any': {
-      const e = strings(c.events)
-      if (Array.isArray(c.events) && e.length === 0) err('events', 'Pick at least one event')
-      if (e.length > 6) err('events', 'Wait for up to 6 events at once')
-      if (e.includes('custom') && empty(c.name)) err('name', 'A custom event needs a name')
-      else if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
-      if (e.length === 1) warnings.push({ nodeId: n.id, field: 'events', message: 'One event is the same as a Wait for event node' })
-      break
-    }
-    case 'event.emit':
-      if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
-      break
-    case 'list.filter':
-    case 'list.find': {
-      const rows = c.conditions
-      if (Array.isArray(rows)) {
-        if (rows.length === 0) err('conditions', 'Add at least one condition')
-        else if (rows.some(r => !r || typeof r !== 'object' || !CONDITION_OPS.some(o => o.value === (r as { op?: unknown }).op))) err('conditions', 'Each condition needs an operator')
-        else if (rows.some(r => typeof (r as { field?: unknown }).field !== 'string' || !(r as { field: string }).field.trim())) err('conditions', 'Each condition needs a field')
-      }
-      break
-    }
-    case 'flow.for_each_run': {
-      const p = c.perMinute
-      if (p !== undefined && p !== '' && !hasTemplate(p) && (!Number.isFinite(Number(p)) || Number(p) < 1 || Number(p) > 600)) err('perMinute', 'Runs a minute is 1 to 600')
-      if (typeof c.phoneField === 'string' && hasTemplate(c.phoneField)) err('phoneField', 'Give a path into each item, like customer.phone, not a template')
-      break
-    }
-    case 'flow.dedupe':
-      if (typeof c.key === 'string' && c.key.length > 200) err('key', 'The key is at most 200 characters')
-      break
-    case 'flow.business_hours': {
-      const t = (v: unknown) => (typeof v === 'string' && TIME.test(v.trim()) ? Number(v.trim().split(':')[0]) * 60 + Number(v.trim().split(':')[1]) : null)
-      const start = typeof c.start === 'string' && c.start.trim() ? t(c.start) : 600
-      const end = typeof c.end === 'string' && c.end.trim() ? t(c.end) : 1140
-      if (start === null) err('start', 'Opening time must look like 09:30')
-      if (end === null) err('end', 'Closing time must look like 18:00')
-      if (start !== null && end !== null && end <= start) err('end', 'Closing time must be later than the opening time')
-      if (Array.isArray(c.days) && strings(c.days).length === 0) err('days', 'Pick at least one day')
-      dupes(strings(c.days), 'days')
-      break
-    }
-    case 'data.math': {
-      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
-      const x = c.expression
-      if (typeof x === 'string' && x.trim() && !hasTemplate(x)) {
-        const r = evalMath(x)
-        if (!r.ok) err('expression', `That is not a sum: ${r.error.replace(/_/g, ' ')}`)
-      }
-      if (c.decimals !== undefined && c.decimals !== '' && (!Number.isInteger(Number(c.decimals)) || Number(c.decimals) > 10)) err('decimals', 'Round to a whole number of decimals, up to 10')
-      break
-    }
-    case 'data.random': {
-      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
-      if (c.mode === 'integer') {
-        const lo = c.min === undefined || c.min === '' ? 1 : Number(c.min)
-        const hi = c.max === undefined || c.max === '' ? 100 : Number(c.max)
-        if (!Number.isInteger(lo) || !Number.isInteger(hi)) err('min', 'The range uses whole numbers')
-        else if (hi < lo) err('max', 'To must not be below From')
-      } else {
-        if (strings(c.values).length === 0) err('values', 'Add at least one value to pick from')
-        if (strings(c.values).length > 50) err('values', 'Up to 50 values')
-      }
-      break
-    }
-    case 'data.json': {
-      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
-      if (c.mode === 'stringify') {
-        if (empty(c.variable)) err('variable', 'Name the run value to turn into JSON')
-      } else if (empty(c.source)) err('source', 'The JSON text is required')
-      break
-    }
-    case 'ai.score': {
-      const hot = c.hot === undefined || c.hot === '' ? 70 : Number(c.hot)
-      const warm = c.warm === undefined || c.warm === '' ? 40 : Number(c.warm)
-      if (!Number.isFinite(hot) || hot < 0 || hot > 100) err('hot', 'Hot from is 0 to 100')
-      else if (!Number.isFinite(warm) || warm < 0 || warm > 100) err('warm', 'Warm from is 0 to 100')
-      else if (warm >= hot) err('warm', 'Warm must start below hot')
-      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
-      break
-    }
-    case 'ai.answer': {
-      const m = c.minConfidence
-      if (m !== undefined && m !== '' && (!Number.isFinite(Number(m)) || Number(m) < 0 || Number(m) > 100)) err('minConfidence', 'Confidence is 0 to 100')
-      break
-    }
-    case 'store.track_shipment':
-    case 'store.product_search': {
-      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
-      const l = c.limit
-      if (n.type === 'store.product_search' && l !== undefined && l !== '' && (!Number.isInteger(Number(l)) || Number(l) < 1 || Number(l) > 8)) err('limit', 'Products is 1 to 8')
-      break
-    }
+}
+
+/** Reads the path after `input.` or `trigger.data.` of every template in a node's config. */
+function usedInputs(config: Record<string, unknown> | undefined): Set<string> {
+  const out = new Set<string>()
+  for (const p of templatePaths(config ?? {})) {
+    const seg = p.split('.')
+    if (seg[0] === 'input' && seg[1]) out.add(seg[1])
+    else if (seg[0] === 'trigger' && seg[1] === 'data' && seg[2]) out.add(seg[2])
   }
+  return out
+}
+
+/** `{{contact.…}}` and `$contact` still work as an alias of the input; new graphs should use input. */
+function usesContact(config: Record<string, unknown> | undefined): boolean {
+  for (const p of templatePaths(config ?? {})) if (p.split('.')[0] === 'contact') return true
+  for (const [key, v] of Object.entries(config ?? {})) for (const { expr } of collectExpressions(v, key)) if (/\$contact\b/.test(expr)) return true
+  return false
 }
 
 export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[] } = {}): GraphValidation {
@@ -329,24 +161,8 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       continue
     }
     for (const f of spec.fields) checkField(n, f, errors, opts)
-    if (n.type === 'http.request') {
-      const url = n.config?.url
-      if (typeof url === 'string' && url.trim() && !hasTemplate(url) && !/^https:\/\//i.test(url.trim())) errors.push({ nodeId: n.id, field: 'url', message: 'Only https URLs are allowed' })
-    }
-    checkNode(n, errors, warnings)
+    for (const i of CHECKS[n.type]?.(n, { nodes, edges }) ?? []) (i.level === 'error' ? errors : warnings).push({ nodeId: n.id, ...(i.field ? { field: i.field } : {}), message: i.message })
     checkExtras(n, errors, warnings)
-    if (n.type === 'logic.switch' || n.type === 'ai.classify') {
-      const key = n.type === 'logic.switch' ? 'cases' : 'labels'
-      const list = n.config?.[key]
-      if (Array.isArray(list)) {
-        const seen = new Set<string>()
-        for (const x of list) {
-          const t = typeof x === 'string' ? x.trim() : ''
-          if (t && seen.has(t)) errors.push({ nodeId: n.id, field: key, message: `"${t}" is listed twice` })
-          seen.add(t)
-        }
-      }
-    }
   }
 
   const out = new Map<string, WorkflowGraph['edges']>()
@@ -372,13 +188,33 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     out.set(e.from, list)
   }
 
-  // A trigger flagged needsContact: false can start runs without a contact; nodes that read one would fail them (no_contact).
-  if (triggers.length === 1 && nodeSpec(triggers[0].type)?.needsContact === false) {
-    for (const n of nodes) {
-      const spec = nodeSpec(n.type)
-      if (spec && specNeedsContact(spec)) errors.push({ nodeId: n.id, message: `${spec.label} needs a contact, but ${nodeSpec(triggers[0].type)!.label} can start runs without one` })
+  // The trigger's input schema (checks a), and who the run is about (b).
+  for (const t of triggers) if ((SCHEMA_TRIGGERS as readonly string[]).includes(t.type)) inputsIssues(t, errors)
+  if (triggers.length === 1) {
+    const t = triggers[0]
+    const tspec = nodeSpec(t.type)!
+    // A trigger flagged needsContact: false has no run phone unless it declares one; manual and webhook fall back to the suggested phone input.
+    const declaredPhone = parseInputs(t.config?.inputs).some(i => i.type === 'phone')
+    const named = typeof t.config?.phonePath === 'string' && t.config.phonePath.trim() !== ''
+    const subject = tspec.needsContact === false ? declaredPhone : hooksOf(t.type).noSubject ? named || subjectInput({ nodes, edges }) !== null : true
+    if (!subject) {
+      for (const n of nodes) {
+        const spec = nodeSpec(n.type)
+        if (spec && specNeedsContact(spec) && empty(n.config?.to)) errors.push({ nodeId: n.id, field: 'to', message: `${n.label?.trim() || spec.label}: set To, or add a phone input to the trigger and pick it under 'Run is about'` })
+      }
+    }
+    // (c) an input the trigger does not declare reads empty.
+    const declared = Array.isArray(t.config?.inputs) ? (t.config!.inputs as { name?: unknown }[]).map(x => String(x?.name ?? '').trim()).filter(Boolean) : []
+    if (declared.length) {
+      for (const n of nodes) {
+        if (n.id === t.id || !nodeSpec(n.type)) continue
+        for (const x of usedInputs(n.config)) if (!declared.includes(x)) warnings.push({ nodeId: n.id, message: `{{input.${x}}} is not an input of this workflow, so it will be empty` })
+      }
     }
   }
+
+  // (d) contact.* is the old name of the input.
+  for (const n of nodes) if (nodeSpec(n.type) && usesContact(n.config)) warnings.push({ nodeId: n.id, message: 'contact.* is deprecated: use input.*' })
 
   // Do at once / Merge: structured fork and join, nothing crossing between branches.
   errors.push(...parallelIssues({ nodes, edges }))
@@ -418,11 +254,11 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       for (const p of templatePaths(v)) {
         const [root, id] = p.split('.')
         if (root === 'nodes' && id && id !== 'last_reply' && !byId.has(id)) gone.add(id)
-        if (root === 'secrets' && !(n.type === 'http.request' && key === 'headers')) secretHere = true
+        if (root === 'secrets' && !(keepsSecrets(n.type) && (key === 'headers' || secretFieldsOf(n.type).includes(key)))) secretHere = true
       }
     }
     for (const id of gone) warnings.push({ nodeId: n.id, message: `{{nodes.${id}}} is not a node in this workflow, so it will be empty` })
-    if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers; here it will be empty' })
+    if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers and the secret fields of the Slack, Discord, Teams, Telegram and Sheets nodes; here it will be empty' })
   }
 
   // {{= }} expressions: a syntax error or an unknown $name stops publishing; reported with the field.
@@ -441,7 +277,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
   }
 
   // A cycle is fine only when it passes a node that waits or a For each (which ends after its items); any other would spin.
-  const free = new Set(nodes.filter(n => nodeSpec(n.type) && !nodeSpec(n.type)!.waits && n.type !== 'flow.loop').map(n => n.id))
+  const free = new Set(nodes.filter(n => nodeSpec(n.type) && !nodeSpec(n.type)!.waits && !hooksOf(n.type).bounded).map(n => n.id))
   const color = new Map<string, 0 | 1 | 2>()
   let reported = false
   const visit = (id: string): void => {

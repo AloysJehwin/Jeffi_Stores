@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import type { BreakdownSlice } from '@/lib/queries'
 
@@ -8,10 +10,14 @@ import type { BreakdownSlice } from '@/lib/queries'
 // house style / ProductBreakdownChart). A selector switches between engagement segments and
 // notification-channel preference. Both datasets are passed in, so switching is instant.
 
-const VIEWS: { value: string; label: string }[] = [
-  { value: 'segments', label: 'Engagement' },
-  { value: 'channel', label: 'Channel' },
-]
+// i18n-keys: admin.customers.engagement.chart.view.*
+const VIEWS = ['segments', 'channel']
+
+// The queries return English slice labels; the built-in ones are translated, brand names stay as sent.
+// i18n-keys: admin.customers.engagement.chart.slice.*
+const SLICE_KEYS: Record<string, string> = {
+  Loyal: 'loyal', Repeat: 'repeat', 'One-time': 'oneTime', New: 'new', 'At risk': 'atRisk', Dormant: 'dormant', Lead: 'lead', Email: 'email', // i18n-ignore
+}
 
 export default function CustomerEngagementChart({
   segments,
@@ -20,6 +26,8 @@ export default function CustomerEngagementChart({
   segments: BreakdownSlice[]
   channelMix: BreakdownSlice[]
 }) {
+  const t = useTranslations('admin.customers')
+  const sliceLabel = (label: string) => (SLICE_KEYS[label] ? t(`engagement.chart.slice.${SLICE_KEYS[label]}`) : label)
   const [view, setView] = useState('segments')
   const data = view === 'channel' ? channelMix : segments
   const rows = data.filter(d => d.value > 0)
@@ -29,12 +37,12 @@ export default function CustomerEngagementChart({
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full min-h-[220px] flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">Customer Engagement</p>
-        <AdminSelect xs value={view} options={VIEWS} onChange={setView} className="w-32" />
+        <p className="text-sm font-semibold text-foreground">{t('engagement.chart.title')}</p>
+        <AdminSelect xs value={view} options={VIEWS.map(v => ({ value: v, label: t(`engagement.chart.view.${v}`) }))} onChange={setView} className="w-32" />
       </div>
 
       {rows.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center text-sm text-foreground-muted">No data</div>
+        <div className="flex-1 flex items-center justify-center text-sm text-foreground-muted">{t('engagement.chart.empty')}</div>
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
           {rows.map(row => {
@@ -43,9 +51,9 @@ export default function CustomerEngagementChart({
             return (
               <div key={row.label} className="group">
                 <div className="flex items-center justify-between text-xs mb-0.5">
-                  <span title={row.label} className="text-foreground-secondary truncate mr-2">{row.label}</span>
+                  <span title={sliceLabel(row.label)} className="text-foreground-secondary truncate mr-2">{sliceLabel(row.label)}</span>
                   <span className="text-foreground-muted flex-shrink-0">
-                    {row.value.toLocaleString('en-IN')}
+                    {formatNumber(row.value)}
                     <span className="ml-1 text-[10px]">({share}%)</span>
                   </span>
                 </div>

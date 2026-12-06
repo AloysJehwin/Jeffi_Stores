@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function UserMenu() {
   const { user, logout } = useAuth()
+  const t = useTranslations('storefront.chrome')
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -27,9 +29,9 @@ export default function UserMenu() {
 
   if (!user) {
     return (
-      <Link
+      <LocaleLink
         href="/login"
-        aria-label="Login"
+        aria-label={t('account.login')}
         className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-2.5 sm:min-h-0 sm:px-4 sm:py-2 text-foreground-secondary hover:text-accent-500 transition-colors"
       >
         <svg className="w-6 h-6 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -40,8 +42,8 @@ export default function UserMenu() {
             d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
           />
         </svg>
-        <span className="hidden lg:inline font-medium">Login</span>
-      </Link>
+        <span className="hidden lg:inline font-medium">{t('account.login')}</span>
+      </LocaleLink>
     )
   }
 
@@ -51,7 +53,7 @@ export default function UserMenu() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Account menu"
+        aria-label={t('account.menu')}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] p-1.5 sm:p-2 hover:bg-surface-secondary rounded-lg transition-colors"
@@ -98,7 +100,7 @@ export default function UserMenu() {
             </div>
           </div>
 
-          <Link
+          <LocaleLink
             href="/account"
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
@@ -111,10 +113,10 @@ export default function UserMenu() {
                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
               />
             </svg>
-            My Account
-          </Link>
+            {t('account.account')}
+          </LocaleLink>
 
-          <Link
+          <LocaleLink
             href="/account/orders"
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
@@ -127,10 +129,10 @@ export default function UserMenu() {
                 d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
               />
             </svg>
-            My Orders
-          </Link>
+            {t('account.orders')}
+          </LocaleLink>
 
-          <Link
+          <LocaleLink
             href="/wishlist"
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 px-4 py-3 sm:py-2 text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
@@ -143,8 +145,8 @@ export default function UserMenu() {
                 d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
               />
             </svg>
-            Wishlist
-          </Link>
+            {t('header.wishlist')}
+          </LocaleLink>
 
           <div className="border-t border-border-default my-2"></div>
 
@@ -163,7 +165,7 @@ export default function UserMenu() {
                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
               />
             </svg>
-            Logout
+            {t('account.logout')}
           </button>
         </div>
       )}

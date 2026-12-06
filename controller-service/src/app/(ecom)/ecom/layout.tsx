@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { appIcons } from '@/lib/shared/app-icons'
 import { cookies, headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
+import IntlProvider from '@/components/i18n/IntlProvider'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import AttributionCapture from './AttributionCapture'
@@ -15,11 +17,14 @@ const display = Fraunces({ subsets: ['latin'], weight: 'variable', axes: ['SOFT'
 export const dynamic = 'force-dynamic'
 
 // Overrides the root layout's store title and description (the flagship's on this host); pages set their own title.
-export const metadata: Metadata = {
-  title: { default: 'Jeffi Commerce', template: '%s · Jeffi Commerce' },
-  description: 'Launch and run your online store, Showcase site and business messaging with Jeffi Commerce.',
-  appleWebApp: { capable: true, title: 'Jeffi Commerce', statusBarStyle: 'default' },
-  icons: appIcons('commerce'),
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('controller.ecom')
+  return {
+    title: { default: 'Jeffi Commerce', template: '%s · Jeffi Commerce' },
+    description: t('meta.description'),
+    appleWebApp: { capable: true, title: 'Jeffi Commerce', statusBarStyle: 'default' },
+    icons: appIcons('commerce'),
+  }
 }
 
 // Layout for the ecom control-plane surface. Reads the owner session server-side
@@ -37,10 +42,12 @@ export default async function EcomLayout({ children }: { children: React.ReactNo
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
 
   return (
-    <div className={`ecom-scope ${display.variable} min-h-screen bg-surface flex flex-col`}>
-      <AttributionCapture />
-      <EcomNav owner={owner ? { email: owner.email, name: owner.name } : null} />
-      <EcomMain footer={<EcomFooter />}>{children}</EcomMain>
-    </div>
+    <IntlProvider namespaces={['controller.ecom']}>
+      <div className={`ecom-scope ${display.variable} min-h-screen bg-surface flex flex-col`}>
+        <AttributionCapture />
+        <EcomNav owner={owner ? { email: owner.email, name: owner.name } : null} />
+        <EcomMain footer={<EcomFooter />}>{children}</EcomMain>
+      </div>
+    </IntlProvider>
   )
 }

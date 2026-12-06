@@ -1,18 +1,21 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { configNumber } from '@/lib/catalog/homepage-sections'
 import {
   Grid,
   LimitField,
   NumberField,
   Text,
-  copyHint,
   sectionCopy,
+  useCopyHint,
   useSectionBinding,
   type EditorProps,
 } from './fields'
 
 export default function RecentlyViewedEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
@@ -20,18 +23,19 @@ export default function RecentlyViewedEditor(props: EditorProps) {
   return (
     <Grid>
       <Text
-        label="Heading"
+        label={t('homepage.fields.heading')}
+        aiLabel="Heading"
         value={section.title ?? d.title ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.title == null && !!d.title)}
+        hint={hintFor(section.title == null && !!d.title)}
         onCommit={b.title}
       />
-      <LimitField props={props} label="How many products" />
+      <LimitField props={props} label={t('homepage.editors.shared.howManyProducts')} />
       <NumberField
-        label="Show after this many views"
+        label={t('homepage.editors.recentlyViewed.minViews')}
         value={configNumber(section, 'minItems', 2, 12)}
         disabled={!canWrite}
-        hint="Hidden until a visitor has viewed at least this many products on their device."
+        hint={t('homepage.editors.recentlyViewed.minViewsHint')}
         onCommit={v => b.saveConfig({ minItems: Math.min(v, 12) })}
       />
     </Grid>

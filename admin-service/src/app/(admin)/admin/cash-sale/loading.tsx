@@ -1,11 +1,13 @@
+import { useTranslations } from 'next-intl'
 import { LoadingTable, LoadingTabs, LoadingToolbar, PageLoading } from '@/components/admin/kit/skeleton'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading title="Cash Sales" description="Walk-in sales — no customer details">
-      <LoadingTabs tabs={['New sale', 'Held bills', 'Overview']} />
+    <PageLoading title={t('cashSale.title')} description={t('cashSale.description')}>
+      <LoadingTabs tabs={[t('cashSale.tabs.newSale'), t('cashSale.tabs.held'), t('cashSale.tabs.overview')]} />
       <LoadingToolbar filters={2} />
-      <LoadingTable columns={['Receipt No', 'Date', 'Customer', 'Amount', 'Payment', 'Actions']} numeric={['Amount']} />
+      <LoadingTable columns={[t('cashSale.columns.receiptNo'), t('cashSale.columns.date'), t('cashSale.columns.customer'), t('cashSale.columns.amount'), t('cashSale.columns.payment'), t('cashSale.columns.actions')]} numeric={[t('cashSale.columns.amount')]} />
     </PageLoading>
   )
 }

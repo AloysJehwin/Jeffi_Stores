@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -30,10 +31,19 @@ const Body = z.object({
 // stopped (to pick it up after a refresh) and the design "keep my design" keeps.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Pick a design; a site you like must be a link starting with https://' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.pickDesign') }, { status: 400 })
+  }
   if (!(await siteAiAvailable())) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE, code: AI_UNAVAILABLE_CODE }, { status: 503 })
   const { expect: shown, resume, ...input } = parsed.data
   try {
@@ -46,8 +56,14 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:read')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const id = request.nextUrl.searchParams.get('draft') ?? ''
   if (!id) {
     const [available, quote, active, current] = await Promise.all([
@@ -58,7 +74,14 @@ export async function GET(request: NextRequest) {
     ])
     return NextResponse.json({ available, quote, active, current })
   }
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Unknown draft' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.unknownDraft') }, { status: 400 })
+  }
   const ai = await redesignStatus(id)
-  return ai === undefined ? NextResponse.json({ error: 'Draft not found', code: 'no_draft' }, { status: 404 }) : NextResponse.json({ ai })
+  if (ai === undefined) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.draftNotFound'), code: 'no_draft' }, { status: 404 })
+  }
+  return NextResponse.json({ ai })
 }

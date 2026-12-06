@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ExternalLink, Phone, Reply, ChevronLeft, Video, MoreVertical, Info } from 'lucide-react'
 import type { WaButton, WaCarouselCard } from './TemplateEditor'
 
@@ -36,13 +37,14 @@ function Media({ url, className }: { url: string; className: string }) {
 }
 
 function ActionRows({ buttons }: { buttons: WaButton[] }) {
+  const t = useTranslations('admin.customers')
   return (
     <>
       {buttons.map((b, i) => {
         const Icon = ICON[b.type] ?? ExternalLink
         return (
           <div key={i} className="flex items-center justify-center gap-1.5 border-t border-[#e9edef] py-2 text-[13px] font-medium text-[#027eb5]">
-            <Icon className="w-3.5 h-3.5" /> {b.label || 'Button'}
+            <Icon className="w-3.5 h-3.5" /> {b.label || t('templates.phone.button')}
           </div>
         )
       })}
@@ -51,7 +53,7 @@ function ActionRows({ buttons }: { buttons: WaButton[] }) {
 }
 
 export default function PhonePreview({
-  channel, body, vars = {}, headerMedia, buttons = [], cards = [], brand = 'Your store',
+  channel, body, vars = {}, headerMedia, buttons = [], cards = [], brand: brandName,
 }: {
   channel: 'sms' | 'whatsapp'
   body: string
@@ -61,6 +63,8 @@ export default function PhonePreview({
   cards?: WaCarouselCard[]
   brand?: string
 }) {
+  const t = useTranslations('admin.customers')
+  const brand = brandName ?? t('templates.phone.yourStore')
   const time = '10:24'
   const initial = (brand.trim()[0] || 'S').toUpperCase()
 
@@ -73,7 +77,7 @@ export default function PhonePreview({
           <div className="text-[11px] text-zinc-700">{brand}</div>
         </div>
         <div className="min-h-[260px] space-y-1 bg-white px-3 py-4">
-          <p className="pb-2 text-center text-[10px] text-zinc-400">Text Message · Today {time}</p>
+          <p className="pb-2 text-center text-[10px] text-zinc-400">{t('templates.phone.smsToday', { time })}</p>
           <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] rounded-bl-[4px] bg-[#e9e9eb] px-3 py-2 text-[14px] leading-snug text-black"
             dangerouslySetInnerHTML={{ __html: fill(body, vars, '#007aff') || '&nbsp;' }} />
         </div>
@@ -90,12 +94,12 @@ export default function PhonePreview({
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/25 text-sm font-semibold">{initial}</div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[14px] font-semibold leading-tight">{brand}</div>
-          <div className="text-[10px] opacity-80">Business account</div>
+          <div className="text-[10px] opacity-80">{t('templates.phone.businessAccount')}</div>
         </div>
         <Video className="w-4 h-4" /><Phone className="w-4 h-4" /><MoreVertical className="w-4 h-4" />
       </div>
       <div className="min-h-[300px] space-y-1.5 bg-[#efeae2] px-2.5 py-3" style={{ backgroundImage: 'radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px)', backgroundSize: '14px 14px' }}>
-        <div className="mx-auto mb-2 w-fit rounded-md bg-white/90 px-2 py-0.5 text-[10px] text-[#54656f] shadow-sm">TODAY</div>
+        <div className="mx-auto mb-2 w-fit rounded-md bg-white/90 px-2 py-0.5 text-[10px] text-[#54656f] shadow-sm">{t('templates.phone.today')}</div>
         <div className="max-w-[88%] overflow-hidden rounded-lg rounded-tl-none bg-white shadow-sm">
           {headerMedia && <div className="p-1"><Media url={headerMedia} className="h-36 w-full rounded-md" /></div>}
           <div className="px-2.5 pt-1.5 pb-1">
@@ -109,7 +113,7 @@ export default function PhonePreview({
           <div className="flex max-w-[88%] flex-col gap-1">
             {quick.map((b, i) => (
               <div key={i} className="flex items-center justify-center gap-1.5 rounded-lg bg-white py-2 text-[13px] font-medium text-[#027eb5] shadow-sm">
-                <Reply className="w-3.5 h-3.5" /> {b.label || 'Reply'}
+                <Reply className="w-3.5 h-3.5" /> {b.label || t('templates.phone.reply')}
               </div>
             ))}
           </div>

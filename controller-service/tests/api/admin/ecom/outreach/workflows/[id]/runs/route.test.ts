@@ -1,15 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ listRuns: vi.fn(), required: vi.fn(), forContacts: vi.fn(), forList: vi.fn(), getRun: vi.fn(), cancel: vi.fn() }))
+const m = vi.hoisted(() => {
+  class ExecutionInputError extends Error {
+    status = 400
+    constructor(message: string, public missing?: string[], public rows?: unknown[]) {
+      super(message)
+    }
+  }
+  return { listRuns: vi.fn(), create: vi.fn(), getRun: vi.fn(), cancel: vi.fn(), ExecutionInputError }
+})
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({
-  listRuns: m.listRuns, requiredRunInputs: m.required, startRunsForContacts: m.forContacts, startRunsForList: m.forList, getRun: m.getRun, cancelRun: m.cancel,
+  listRuns: m.listRuns, getRun: m.getRun, cancelRun: m.cancel,
 }))
+vi.mock('@controller/lib/outreach/workflows/executions', () => ({ createExecution: m.create, ExecutionInputError: m.ExecutionInputError, ROWS_MAX: 5000 }))
 
 import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/route'
-import { GET as INPUTS } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/inputs/route'
 import { GET as RUN, DELETE as CANCEL } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
@@ -20,22 +28,15 @@ const ctx = (id = ID) => ({ params: Promise.resolve({ id }) })
 const rctx = (runId = RUN_ID) => ({ params: Promise.resolve({ runId }) })
 const req = (method: string, body?: unknown, url = 'http://localhost/x') => new NextRequest(url, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
 const actor = { id: 'a1', label: 'admin:a1' }
-const FIELDS = [
-  { path: 'phone', label: 'Phone', required: true, source: 'contact' },
-  { path: 'contact.business_name', label: 'Business name', required: true, source: 'contact' },
-  { path: 'contact.city', label: 'City', required: false, source: 'contact' },
-  { path: 'trigger.data.order_id', label: 'Order', required: true, source: 'trigger' },
-]
-
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'administrator', scopes: [] } as any)
   vi.mocked(isPlatformAdmin).mockReturnValue(true)
-  m.required.mockResolvedValue({ fields: FIELDS })
+  m.create.mockResolvedValue({ id: 'e1' })
   m.listRuns.mockResolvedValue([])
 })
 
-describe('GET /workflows/[id]/runs and /runs/inputs', () => {
+describe('GET /workflows/[id]/runs', () => {
   it('lists with the status filter and refuses an unknown one', async () => {
     expect((await GET(req('GET'), ctx())).status).toBe(200)
     await GET(req('GET', undefined, 'http://localhost/x?status=failed&before=2026-01-01'), ctx())
@@ -43,36 +44,40 @@ describe('GET /workflows/[id]/runs and /runs/inputs', () => {
     expect((await GET(req('GET', undefined, 'http://localhost/x?status=zzz'), ctx())).status).toBe(400)
     expect((await GET(req('GET'), ctx('nope'))).status).toBe(400)
   })
-
-  it('returns the fields a real run carries', async () => {
-    const r = await INPUTS(req('GET'), ctx())
-    expect(await r.json()).toEqual({ fields: FIELDS })
-    expect(requireAdminScope).toHaveBeenLastCalledWith(expect.anything(), 'ecom_outreach:read')
-  })
 })
 
 describe('POST /workflows/[id]/runs', () => {
+  const rows = [{ phone: '9876543210', business_name: 'Acme' }]
+
   it('gates on :write', async () => {
     vi.mocked(requireAdminScope).mockResolvedValueOnce(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
-    expect((await POST(req('POST', { listId: RUN_ID }), ctx())).status).toBe(401)
+    expect((await POST(req('POST', { rows }), ctx())).status).toBe(401)
     vi.mocked(isPlatformAdmin).mockReturnValue(false)
-    expect((await POST(req('POST', { listId: RUN_ID }), ctx())).status).toBe(403)
-    expect(m.forList).not.toHaveBeenCalled()
+    expect((await POST(req('POST', { rows }), ctx())).status).toBe(403)
+    expect(m.create).not.toHaveBeenCalled()
   })
 
-  it('wants exactly one of contactIds or listId', async () => {
+  it('wants rows, and a workflow id', async () => {
     expect((await POST(req('POST', {}), ctx())).status).toBe(400)
-    expect((await POST(req('POST', { contactIds: [RUN_ID], listId: RUN_ID }), ctx())).status).toBe(400)
-    expect((await POST(req('POST', { contactIds: ['x'] }), ctx())).status).toBe(400)
+    expect((await POST(req('POST', { rows: [] }), ctx())).status).toBe(400)
+    expect((await POST(req('POST', { contactIds: [RUN_ID] }), ctx())).status).toBe(400)
+    expect((await POST(req('POST', { rows }), ctx('nope'))).status).toBe(400)
   })
 
-  it('starts runs for contacts and for a list', async () => {
-    m.forContacts.mockResolvedValue({ started: 1 })
-    m.forList.mockResolvedValue({ started: 5 })
-    expect((await POST(req('POST', { contactIds: [RUN_ID] }), ctx())).status).toBe(201)
-    expect(m.forContacts).toHaveBeenCalledWith(ID, [RUN_ID], actor)
-    expect((await POST(req('POST', { listId: RUN_ID }), ctx())).status).toBe(201)
-    expect(m.forList).toHaveBeenCalledWith(ID, RUN_ID, actor)
+  it('is an alias of a production execution of typed rows', async () => {
+    const r = await POST(req('POST', { rows }), ctx())
+    expect(r.status).toBe(201)
+    expect(await r.json()).toEqual({ id: 'e1', execution: { id: 'e1' } })
+    expect(m.create).toHaveBeenCalledWith({ workflowId: ID, mode: 'production', source: { kind: 'rows', rows } }, actor)
+  })
+
+  it('answers an input refusal with 400 and the rows', async () => {
+    m.create.mockRejectedValueOnce(new m.ExecutionInputError('Row 1: Phone is required', ['phone'], [{ row: 0 }]))
+    const r = await POST(req('POST', { rows }), ctx())
+    expect(r.status).toBe(400)
+    expect(await r.json()).toEqual({ error: 'Row 1: Phone is required', missing: ['phone'], rows: [{ row: 0 }] })
+    m.create.mockRejectedValueOnce(new Error('boom'))
+    expect((await POST(req('POST', { rows }), ctx())).status).toBe(500)
   })
 })
 

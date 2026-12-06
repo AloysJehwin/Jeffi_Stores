@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "హోమ్",
+    "products": "ఉత్పత్తులు",
+    "categories": "వర్గాలు",
+    "about": "మా గురించి",
+    "support": "సపోర్ట్",
+    "contact": "సంప్రదించండి",
+    "policies": "విధానాలు",
+    "privacy": "గోప్యత"
+  },
+  "columns": {
+    "shop": "షాపింగ్",
+    "help": "సహాయం",
+    "policies": "విధానాలు"
+  },
+  "header": {
+    "wishlist": "విష్‌లిస్ట్",
+    "wishlistCount": "{count, plural, one {విష్‌లిస్ట్, {count} వస్తువు} other {విష్‌లిస్ట్, {count} వస్తువులు}}",
+    "openMenu": "మెనూ తెరవండి",
+    "openMenuInCart": "మెనూ తెరవండి, కార్ట్‌లో {count}"
+  },
+  "cart": {
+    "label": "కార్ట్",
+    "labelCount": "{count, plural, one {కార్ట్, {count} వస్తువు} other {కార్ట్, {count} వస్తువులు}}"
+  },
+  "menu": {
+    "title": "మెనూ",
+    "close": "మెనూ మూసివేయండి",
+    "main": "ప్రధాన",
+    "byCategory": "వర్గం వారీగా కొనండి",
+    "allCategories": "అన్ని వర్గాలు"
+  },
+  "account": {
+    "login": "లాగిన్",
+    "signUp": "సైన్ అప్",
+    "menu": "ఖాతా మెనూ",
+    "account": "నా ఖాతా",
+    "orders": "నా ఆర్డర్లు",
+    "logout": "లాగ్ అవుట్"
+  },
+  "footer": {
+    "links": "లింక్‌లు",
+    "rights": "© {year} {name}. అన్ని హక్కులూ ప్రత్యేకించబడినవి.",
+    "cookieSettings": "కుకీ సెట్టింగ్‌లు"
+  }
+}

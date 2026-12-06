@@ -7,6 +7,7 @@ import { getPageInfo } from '@/lib/catalog/meta'
 import { googleAdsClientFor } from '@/lib/google-ads/credentials'
 import { verifyAccount } from '@/lib/google-ads/accounts'
 import { formatCustomerId } from '@/lib/google-ads/client'
+import { guardRazorpay } from '@/lib/payments/razorpay-guard'
 
 // "Test connection" for the store-admin credentials popup: one cheap authenticated read per
 // provider using the stored credentials, so a bad key shows up before a sync or post fails.
@@ -87,7 +88,7 @@ export async function verifyRazorpayKeys(keyId: string, keySecret: string): Prom
   if (!/^rzp_(live|test)_[A-Za-z0-9]+$/.test(keyId)) return { ok: false, message: 'The key id should look like rzp_live_… or rzp_test_….' }
   try {
     const { default: Razorpay } = await import('razorpay')
-    await new Razorpay({ key_id: keyId, key_secret: keySecret }).payments.all({ count: 1 })
+    await guardRazorpay(new Razorpay({ key_id: keyId, key_secret: keySecret }), 'razorpay:test').payments.all({ count: 1 })
     return { ok: true, message: `Reached Razorpay with ${keyId.startsWith('rzp_live_') ? 'live' : 'test'} keys.` }
   } catch (e: any) {
     const status = Number(e?.statusCode ?? e?.status)

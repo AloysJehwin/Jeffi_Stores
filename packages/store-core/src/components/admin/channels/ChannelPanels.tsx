@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { BellRing, Settings2, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { CHANNEL_INFO } from '@/lib/channels/types'
@@ -12,7 +14,7 @@ import type { Channel } from '@/lib/channels/types'
 import { Badge, Section, api, btnGhost, btnPrimary, inputCls, when } from './ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { LoadingLines, LoadingTable } from '@/components/admin/kit/skeleton'
-import { CHANGE_COLUMNS, RUN_COLUMNS } from './skeletons'
+import { changeColumns, runColumns } from './skeletons'
 
 // Alerts, Change history and Job runs tabs, the same for every channel console.
 
@@ -30,6 +32,7 @@ interface AlertsPayload {
 }
 
 export function ChannelAlerts({ channel, params }: { channel: Channel; params?: Record<string, string> }) {
+  const t = useTranslations('admin.customers')
   const canWrite = useCanWrite(CHANNEL_INFO[channel].readScope.replace(':read', ':write'))
   const [d, setD] = useState<AlertsPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +43,8 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
   const load = useCallback(async () => {
     const r = await api<AlertsPayload>(url)
     if (r.ok) setD(r.data)
-    else setError(r.data.error || 'Could not load alerts')
+    else setError(r.data.error || t('channels.alerts.loadFailed'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
   useEffect(() => {
     load()
@@ -51,8 +55,8 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
 
   return (
     <Section
-      title={`Alerts${open.length ? ` (${open.length})` : ''}`}
-      action={canWrite && d?.config ? <IconButton icon={Settings2} label="Alert settings" onClick={() => setEditing(e => !e)} /> : undefined}
+      title={open.length ? t('channels.alerts.titleCount', { n: formatNumber(open.length) }) : t('channels.alerts.title')}
+      action={canWrite && d?.config ? <IconButton icon={Settings2} label={t('channels.alerts.settings')} onClick={() => setEditing(e => !e)} /> : undefined}
     >
       {error ? (
         <p className="text-sm text-red-500">{error}</p>
@@ -60,7 +64,7 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
         <LoadingLines lines={3} />
       ) : open.length === 0 ? (
         <p className="text-sm text-foreground-muted flex items-center gap-2">
-          <BellRing className="w-4 h-4" /> No open alerts{dismissed ? `; ${dismissed} dismissed alert(s) stay quiet until they clear` : ''}.
+          <BellRing className="w-4 h-4" /> {dismissed ? t('channels.alerts.noneDismissed', { count: dismissed, n: formatNumber(dismissed) }) : t('channels.alerts.none')}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -69,12 +73,12 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
               <div className="flex-1 min-w-0 break-words">
                 <p className="font-medium">{a.title}</p>
                 {a.message && <p className="text-xs text-foreground-muted">{a.message}</p>}
-                <p className="text-[11px] text-foreground-muted mt-0.5">Since {when(a.first_seen_at)}</p>
+                <p className="text-[11px] text-foreground-muted mt-0.5">{t('channels.alerts.since', { time: when(a.first_seen_at) })}</p>
               </div>
               {canWrite && (
                 <button
                   type="button"
-                  aria-label="Dismiss alert"
+                  aria-label={t('channels.alerts.dismiss')}
                   disabled={busy === a.id}
                   onClick={async () => {
                     setBusy(a.id)
@@ -103,7 +107,7 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
             if (r.ok) {
               setEditing(false)
               load()
-            } else setError(r.data.error || 'Could not save')
+            } else setError(r.data.error || t('channels.alerts.saveFailed'))
           }}
         />
       )}
@@ -122,6 +126,7 @@ function AlertSettings({
   busy: boolean
   onSave: (c: AlertsPayload['config'], emails: boolean) => void
 }) {
+  const t = useTranslations('admin.customers')
   const [config, setConfig] = useState(d.config!)
   const [emails, setEmails] = useState(d.emails)
   const set = (rule: string, key: string, value: number | boolean) => setConfig(c => ({ ...c, [rule]: { ...c[rule], [key]: value } }))
@@ -152,14 +157,14 @@ function AlertSettings({
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={emails} onChange={e => setEmails(e.target.checked)} />
-        Email new alerts to admins who can see this page (they always appear in the bell)
+        {t('channels.alerts.email')}
       </label>
       <div className="flex gap-2 justify-end">
         <button type="button" className={btnGhost} onClick={() => setConfig(d.config!)}>
-          Reset
+          {t('channels.alerts.reset')}
         </button>
         <button type="button" className={btnPrimary} disabled={busy} onClick={() => onSave(config, emails)}>
-          Save
+          {t('channels.alerts.save')}
         </button>
       </div>
     </div>
@@ -167,31 +172,35 @@ function AlertSettings({
 }
 
 const statusTone = (s: string) => (s === 'applied' || s === 'success' ? 'green' : s === 'partial' || s === 'running' ? 'amber' : 'red')
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+// i18n-keys: admin.customers.channels.status.*
+const statusText = (s: string, t: T) => (t.has(`channels.status.${s}`) ? t(`channels.status.${s}`) : s)
 
 export function ChangeHistory({ channel }: { channel: Channel }) {
+  const t = useTranslations('admin.customers')
   const [rows, setRows] = useState<ChangeRow[] | null>(null)
   useEffect(() => {
     api<{ changes: ChangeRow[] }>(`/api/admin/channels/${channel}/changes`).then(r => setRows(r.data.changes ?? []))
   }, [channel])
   return (
-    <Section title="Change history">
+    <Section title={t('channels.history.title')}>
       {!rows ? (
-        <LoadingTable bare columns={CHANGE_COLUMNS} rows={5} />
+        <LoadingTable bare columns={changeColumns(t)} rows={5} />
       ) : (
         <Table
           rows={rows}
           rowKey={r => r.id}
-          empty="No changes made from this console yet."
+          empty={t('channels.history.empty')}
           cols={[
-            { key: 'when', label: 'When', render: r => <span className="whitespace-nowrap">{when(r.created_at)}</span>, sort: r => r.created_at },
-            { key: 'who', label: 'By', render: r => r.admin_email ?? '-' },
-            { key: 'what', label: 'Change', render: r => r.summary },
+            { key: 'when', label: t('channels.col.when'), render: r => <span className="whitespace-nowrap">{when(r.created_at)}</span>, sort: r => r.created_at },
+            { key: 'who', label: t('channels.col.by'), render: r => r.admin_email ?? '-' },
+            { key: 'what', label: t('channels.col.change'), render: r => r.summary },
             {
               key: 'status',
-              label: 'Result',
+              label: t('channels.col.result'),
               render: r => (
                 <span title={r.error ?? undefined}>
-                  <Badge tone={statusTone(r.status)}>{r.status}</Badge>
+                  <Badge tone={statusTone(r.status)}>{statusText(r.status, t)}</Badge>
                 </span>
               ),
             },
@@ -203,26 +212,27 @@ export function ChangeHistory({ channel }: { channel: Channel }) {
 }
 
 export function JobRuns({ channel, labels = {} }: { channel: Channel; labels?: Record<string, string> }) {
+  const t = useTranslations('admin.customers')
   const [rows, setRows] = useState<SyncLogRow[] | null>(null)
   useEffect(() => {
     api<{ runs: SyncLogRow[] }>(`/api/admin/channels/${channel}/runs`).then(r => setRows(r.data.runs ?? []))
   }, [channel])
   return (
-    <Section title="Job runs">
+    <Section title={t('channels.runs.title')}>
       {!rows ? (
-        <LoadingTable bare columns={RUN_COLUMNS} rows={5} />
+        <LoadingTable bare columns={runColumns(t)} rows={5} />
       ) : (
         <Table
           rows={rows}
           rowKey={r => r.id}
-          empty="No runs yet."
+          empty={t('channels.runs.empty')}
           cols={[
-            { key: 'when', label: 'Started', render: r => <span className="whitespace-nowrap">{when(r.started_at)}</span>, sort: r => r.started_at },
-            { key: 'kind', label: 'Job', render: r => labels[r.kind] ?? r.kind },
-            { key: 'status', label: 'Status', render: r => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+            { key: 'when', label: t('channels.col.started'), render: r => <span className="whitespace-nowrap">{when(r.started_at)}</span>, sort: r => r.started_at },
+            { key: 'kind', label: t('channels.col.job'), render: r => labels[r.kind] ?? r.kind },
+            { key: 'status', label: t('channels.col.status'), render: r => <Badge tone={statusTone(r.status)}>{statusText(r.status, t)}</Badge> },
             {
               key: 'counts',
-              label: 'Rows',
+              label: t('channels.col.rows'),
               render: r =>
                 Object.entries(r.counts ?? {})
                   .map(([k, v]) => `${k} ${v}`)
@@ -230,7 +240,7 @@ export function JobRuns({ channel, labels = {} }: { channel: Channel; labels?: R
             },
             {
               key: 'errors',
-              label: 'Errors',
+              label: t('channels.col.errors'),
               render: r =>
                 r.errors?.length ? (
                   <span className="text-xs text-red-500">{r.errors.map(e => `${e.step}: ${e.message}`).join('; ')}</span>

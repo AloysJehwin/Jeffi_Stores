@@ -12,3 +12,7 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
+
+// next-intl answers in English without a provider (see next-intl.ts).
+vi.mock('next-intl', async () => (await import('../tests/helpers/next-intl')).client)
+vi.mock('next-intl/server', async () => (await import('../tests/helpers/next-intl')).server)

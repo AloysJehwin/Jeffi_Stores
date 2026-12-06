@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
@@ -20,17 +21,26 @@ type Resolved = { error: NextResponse } | { auth: NonNullable<Awaited<ReturnType
 
 async function resolve(tenantId: string | null, t: { postId?: string; mediaId?: string }): Promise<Resolved> {
   const auth = await authFor(tenantId, 'instagram')
-  if (!auth) return { error: NextResponse.json({ error: 'Instagram is not connected' }, { status: 409 }) }
+  if (!auth) {
+    const tk = await getTranslations('admin.core')
+    return { error: NextResponse.json({ error: tk('api.social.instagramNotConnected') }, { status: 409 }) }
+  }
   let mediaId = t.mediaId
   if (!mediaId) {
     const post = await getScopedPost(tenantId, t.postId!)
-    if (!post || post.platform === 'fb' || !post.posted_id) return { error: NextResponse.json({ error: 'That post is not published on Instagram' }, { status: 404 }) }
+    if (!post || post.platform === 'fb' || !post.posted_id) {
+      const tk = await getTranslations('admin.core')
+      return { error: NextResponse.json({ error: tk('api.social.postNotOnInstagram') }, { status: 404 }) }
+    }
     mediaId = post.posted_id
   }
   return { auth, mediaId }
 }
 
-const fail = (e: any) => NextResponse.json({ error: String(e?.message ?? 'Instagram request failed').slice(0, 300) }, { status: 502 })
+const fail = async (e: any) => {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: String(e?.message ?? t('api.social.instagramFailed')).slice(0, 300) }, { status: 502 })
+}
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:read')
@@ -41,7 +51,10 @@ export async function GET(request: NextRequest) {
     const catalogId = sp.get('catalogId')
     if (catalogId) {
       const auth = await authFor(tenantId, 'instagram')
-      if (!auth) return NextResponse.json({ error: 'Instagram is not connected' }, { status: 409 })
+      if (!auth) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.social.instagramNotConnected') }, { status: 409 })
+      }
       return NextResponse.json(await searchCatalogProducts(auth, catalogId, (sp.get('q') ?? '').trim().slice(0, 100), sp.get('after') ?? undefined))
     }
     const postId = sp.get('postId')
@@ -61,7 +74,10 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
   const parsed = Tags.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid tags' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? t('api.social.invalidTags') }, { status: 400 })
+  }
   const r = await resolve(await resolveTenantId(), parsed.data)
   if ('error' in r) return r.error
   try {
@@ -75,7 +91,10 @@ export async function DELETE(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
   const parsed = Remove.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? t('api.common.invalidRequest') }, { status: 400 })
+  }
   const r = await resolve(await resolveTenantId(), parsed.data)
   if ('error' in r) return r.error
   try {

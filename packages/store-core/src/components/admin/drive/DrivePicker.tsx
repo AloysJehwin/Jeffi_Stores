@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, HardDrive, Loader2, Search, Upload } from 'lucide-react'
 import { Dialog, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -33,7 +34,7 @@ export const KIND_OPTIONS: { value: DriveKind | ''; label: string }[] = [
 
 /** Pick files from the Drive (or upload one into it), for every attach button in the admin. */
 export default function DrivePicker({
-  title = 'Choose from Drive',
+  title,
   multiple = true,
   max = 10,
   kinds,
@@ -43,6 +44,8 @@ export default function DrivePicker({
   onPick,
   onClose,
 }: DrivePickOptions & { onPick: (files: DriveFile[]) => void; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const [folder, setFolder] = useState('root')
   const [search, setSearch] = useState('')
@@ -58,8 +61,8 @@ export default function DrivePicker({
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(search.trim()), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setQ(search.trim()), 300)
+    return () => clearTimeout(timer)
   }, [search])
 
   useEffect(() => {
@@ -88,11 +91,11 @@ export default function DrivePicker({
 
   const blocked = useCallback(
     (f: DriveFile): string | null => {
-      if (kinds && !kinds.includes(f.kind)) return 'This type can’t be used here'
-      if (maxBytes && f.size > maxBytes) return `Larger than ${formatBytes(maxBytes)}`
+      if (kinds && !kinds.includes(f.kind)) return t('drive.picker.wrongType')
+      if (maxBytes && f.size > maxBytes) return t('drive.picker.tooLarge', { size: formatBytes(maxBytes) })
       return null
     },
-    [kinds, maxBytes]
+    [kinds, maxBytes, t]
   )
 
   const toggle = (f: DriveFile) => {
@@ -124,6 +127,17 @@ export default function DrivePicker({
   const canUpload = folder === 'root' || (data?.folder?.access ?? 'view') !== 'view'
   const crumbs = data?.path ?? []
   const selected = new Set(picked.map(p => p.id))
+  // i18n-keys: admin.kit.drive.kinds.*
+  const kindOptions = KIND_OPTIONS.filter(o => !o.value || !kinds || kinds.includes(o.value as DriveKind)).map(o => ({ value: o.value, label: t(`drive.kinds.${o.value || 'all'}`) }))
+  // "Only images, up to 5.0 MB" under the title.
+  const hint = () => {
+    // i18n-keys: admin.kit.drive.picker.nouns.*
+    const names = kinds?.map(x => t(`drive.picker.nouns.${x}`)).join(', ')
+    const size = maxBytes ? formatBytes(maxBytes) : ''
+    if (names && size) return t('drive.picker.onlyKindsAndSize', { kinds: names, size })
+    if (names) return t('drive.picker.onlyKinds', { kinds: names })
+    return size ? t('drive.picker.upTo', { size }) : ''
+  }
 
   return (
     <Dialog
@@ -131,14 +145,14 @@ export default function DrivePicker({
       onClose={onClose}
       zIndex="z-[1100]"
       size="xl"
-      title={title}
-      description={kinds || maxBytes ? hint(kinds, maxBytes) : undefined}
+      title={title ?? t('drive.picker.title')}
+      description={kinds || maxBytes ? hint() : undefined}
       footer={
         multiple ? (
           <>
-            <span className="mr-auto text-xs text-foreground-muted">{picked.length ? `${picked.length} selected` : multiple ? `Pick up to ${max}` : ''}</span>
+            <span className="mr-auto text-xs text-foreground-muted">{picked.length ? t('drive.selected', { count: picked.length }) : multiple ? t('drive.picker.pickUpTo', { max }) : ''}</span>
             <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -146,7 +160,7 @@ export default function DrivePicker({
               onClick={() => onPick(picked)}
               className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {confirmLabel ?? (picked.length ? `Attach ${picked.length} file${picked.length === 1 ? '' : 's'}` : 'Attach')}
+              {confirmLabel ?? (picked.length ? t('drive.picker.attachCount', { count: picked.length }) : t('drive.picker.attach'))}
             </button>
           </>
         ) : undefined
@@ -154,9 +168,9 @@ export default function DrivePicker({
     >
       <div className="-m-5 flex min-h-[420px] flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-5 py-3">
-          <nav aria-label="Folder" className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+          <nav aria-label={t('drive.picker.folder')} className="flex min-w-0 flex-1 items-center gap-1 text-sm">
             <Crumb onClick={() => setFolder('root')} active={folder === 'root'}>
-              <HardDrive className="h-4 w-4" /> Drive
+              <HardDrive className="h-4 w-4" /> {t('drive.drive')}
             </Crumb>
             {crumbs.map((c, i) => (
               <span key={c.id} className="flex min-w-0 items-center gap-1">
@@ -169,10 +183,10 @@ export default function DrivePicker({
           </nav>
           <div className="relative w-full sm:w-56">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={folder === 'root' ? 'Search all files' : 'Search this folder'} className={`${fieldInputCls} w-full pl-8`} />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={folder === 'root' ? t('drive.picker.searchAll') : t('drive.searchFolder')} className={`${fieldInputCls} w-full pl-8`} />
           </div>
           <div className="w-36">
-            <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={KIND_OPTIONS.filter(o => !o.value || !kinds || kinds.includes(o.value as DriveKind))} />
+            <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={kindOptions} />
           </div>
           <button
             type="button"
@@ -181,7 +195,7 @@ export default function DrivePicker({
             className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
           >
             {progress !== null ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            {progress !== null ? `${progress}%` : 'Upload'}
+            {progress !== null ? `${progress}%` : t('drive.upload')}
           </button>
           <input ref={input} type="file" multiple={multiple} accept={folder === GALLERY_FOLDER_ID ? 'image/*' : DRIVE_ACCEPT} hidden onChange={e => upload(e.target.files)} />
         </div>
@@ -192,14 +206,14 @@ export default function DrivePicker({
           ) : error ? (
             <p className="py-16 text-center text-sm text-red-600">{error}</p>
           ) : !folders.length && !files.length ? (
-            <p className="py-16 text-center text-sm text-foreground-secondary">{q ? 'No files match your search.' : canUpload ? 'Nothing here yet. Upload a file to use it.' : 'Nothing here yet.'}</p>
+            <p className="py-16 text-center text-sm text-foreground-secondary">{q ? t('drive.picker.noMatch') : canUpload ? t('drive.picker.emptyUpload') : t('drive.picker.empty')}</p>
           ) : (
             <div className={loading ? 'pointer-events-none opacity-60' : ''}>
               <DriveGrid folders={folders} files={files} selected={multiple ? selected : undefined} onFolder={f => setFolder(f.id)} onFile={toggle} blocked={blocked} />
               {files.length < (data?.total ?? 0) && (
                 <div className="mt-4 flex justify-center">
                   <button type="button" onClick={more} className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-                    Show more
+                    {t('drive.showMore')}
                   </button>
                 </div>
               )}
@@ -222,13 +236,6 @@ function Crumb({ children, onClick, active }: { children: ReactNode; onClick: ()
       {children}
     </button>
   )
-}
-
-const KIND_NOUN: Record<DriveKind, string> = { image: 'images', video: 'videos', audio: 'audio', pdf: 'PDFs', doc: 'documents', other: 'other files' }
-
-function hint(kinds?: DriveKind[], maxBytes?: number) {
-  const k = kinds?.map(x => KIND_NOUN[x]).join(', ')
-  return [k && `Only ${k}`, maxBytes && `up to ${formatBytes(maxBytes)}`].filter(Boolean).join(', ')
 }
 
 /** `pick()` opens the picker and resolves with the files (null if closed); render `node`. */

@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 
 export default function SubscribeClient({ tenantSlug }: { tenantSlug: string }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [busy, setBusy] = useState(false)
 
@@ -13,14 +15,14 @@ export default function SubscribeClient({ tenantSlug }: { tenantSlug: string }) 
       const res = await fetch(`/api/ecom/billing/subscribe?tenant=${encodeURIComponent(tenantSlug)}`, { method: 'POST' })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.checkoutUrl) {
-        showToast(data.error || 'Could not start the subscription. Please try again.', 'error')
+        showToast(data.error || t('billing.subscribe.failed'), 'error')
         setBusy(false)
         return
       }
-      showToast('Opening Razorpay to approve your subscription…', 'info')
+      showToast(t('billing.subscribe.opening'), 'info')
       window.location.href = data.checkoutUrl
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('billing.toast.network'), 'error')
       setBusy(false)
     }
   }
@@ -31,7 +33,7 @@ export default function SubscribeClient({ tenantSlug }: { tenantSlug: string }) 
       disabled={busy}
       className="px-5 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
-      {busy ? 'Opening Razorpay…' : 'Continue to Razorpay'}
+      {busy ? t('billing.subscribe.openingShort') : t('billing.subscribe.continue')}
     </button>
   )
 }

@@ -22,6 +22,7 @@ import { loadDocument, type AdminClaims, type DocKind } from './documents'
 import { loadMatch } from './catalog'
 import { InboxError, windowClosed } from './errors'
 import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
+import { resilientFetch } from '@jeffi/resilience'
 
 export type SendInput =
   | { kind: 'product'; productId: string; variantId?: string | null }
@@ -101,7 +102,7 @@ async function fetchImage(url: string): Promise<{ bytes: Buffer; mime: string } 
   try {
     const abs = url.startsWith('/') ? `${await storeBaseUrlAsync()}${url}` : url
     if (!/^https?:\/\//i.test(abs)) return null
-    const res = await fetch(abs, { signal: AbortSignal.timeout(8000), cache: 'no-store' })
+    const res = await resilientFetch('media-fetch', abs, { signal: AbortSignal.timeout(8000), cache: 'no-store' }, { timeoutMs: 0 })
     const mime = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
     if (!res.ok || !mime.startsWith('image/')) return null
     const bytes = Buffer.from(await res.arrayBuffer())

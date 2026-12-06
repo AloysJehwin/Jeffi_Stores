@@ -1,4 +1,6 @@
-import { GOOGLE_ADS_CHANNEL, UNATTRIBUTED_CHANNEL } from '@/lib/analytics/traffic-sources'
+// No imports: client components (admin Traffic) read CHANNEL_GROUPS.
+export const GOOGLE_ADS_CHANNEL = 'Google Ads'
+export const UNATTRIBUTED_CHANNEL = 'Direct / unattributed'
 
 // Channel grouping for the Traffic report. The source label matches lib/analytics/traffic-sources
 // (a Google click id wins, then utm_source, else unattributed) so the numbers agree with Sources.

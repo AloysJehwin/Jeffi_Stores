@@ -1,8 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { ORDERS_INSIGHTS } from './orders-insights'
+import { ordersInsights } from './orders-insights'
 import { useSearchParams } from 'next/navigation'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { ORDER_ALIASES, ORDER_FIELDS, ORDER_SEARCH } from '@/lib/filters/fields/orders'
@@ -56,13 +58,9 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'value', label: 'Order value', color: 'rgb(224 123 63)', kind: 'area', axis: 'money', on: true },
-  { key: 'orders', label: 'Orders', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'shipped', label: 'Shipped', color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: false },
-]
-
 export default function OrdersOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useMemo(() => ordersInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   const sp = useSearchParams()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to.
@@ -74,19 +72,19 @@ export default function OrdersOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={ORDERS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="orders"
         fields={ORDER_FIELDS}
         aliases={ORDER_ALIASES}
         search={ORDER_SEARCH}
         period
-        noun="Orders"
+        noun={t('orders.page.noun')}
         tab="overview"
       />
       {clamped && (
         <p className="text-xs text-foreground-muted">
-          The overview covers at most {MAX_SPAN_DAYS} days: showing {period.from} to {period.to}.
+          {t('orders.overview.clamped', { max: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
       {error && <Banner ok={false}>{error}</Banner>}
@@ -96,6 +94,15 @@ export default function OrdersOverview() {
 }
 
 function Body({ d, filters }: { d: Data; filters: string }) {
+  const t = useTranslations('admin.commerce')
+  const series = useMemo<SeriesDef[]>(
+    () => [
+      { key: 'value', label: t('orders.overview.kpi.orderValue'), color: 'rgb(224 123 63)', kind: 'area', axis: 'money', on: true },
+      { key: 'orders', label: t('orders.page.title'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+      { key: 'shipped', label: t('orders.overview.kpi.shipped'), color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: false },
+    ],
+    [t],
+  )
   const c = d.kpis.current
   const p = d.kpis.previous
   const listHref = (patch: Record<string, string>) => {
@@ -107,65 +114,65 @@ function Body({ d, filters }: { d: Data; filters: string }) {
   return (
     <>
       <KpiGrid>
-        <Kpi label="Orders placed" value={count(c.placed)} delta={delta(c.placed, p.placed)} highlight />
-        <Kpi label="Order value" value={money(c.value)} delta={delta(c.value, p.value)} sub="Excludes cancelled" />
-        <Kpi label="Average order" value={money(c.aov)} delta={delta(c.aov, p.aov)} />
-        <Kpi label="Paid revenue" value={money(c.paidValue)} delta={delta(c.paidValue, p.paidValue)} />
+        <Kpi label={t('orders.overview.kpi.ordersPlaced')} value={count(c.placed)} delta={delta(c.placed, p.placed)} highlight />
+        <Kpi label={t('orders.overview.kpi.orderValue')} value={money(c.value)} delta={delta(c.value, p.value)} sub={t('orders.overview.kpi.excludesCancelled')} />
+        <Kpi label={t('orders.overview.kpi.averageOrder')} value={money(c.aov)} delta={delta(c.aov, p.aov)} />
+        <Kpi label={t('orders.overview.kpi.paidRevenue')} value={money(c.paidValue)} delta={delta(c.paidValue, p.paidValue)} />
         <Kpi
-          label="Cancel rate"
+          label={t('orders.overview.kpi.cancelRate')}
           value={pct(c.cancelRate)}
           delta={delta(c.cancelRate, p.cancelRate)}
           invert
-          sub={`${count(c.cancelled)} cancelled`}
+          sub={t('orders.overview.kpi.cancelledSub', { count: count(c.cancelled) })}
         />
         <Kpi
-          label="COD share"
+          label={t('orders.overview.kpi.codShare')}
           value={pct(c.codShare)}
           delta={delta(c.codShare, p.codShare)}
-          sub={`${count(c.cod)} COD, ${count(c.prepaid)} prepaid`}
+          sub={t('orders.overview.kpi.codSplit', { cod: count(c.cod), prepaid: count(c.prepaid) })}
         />
-        <Kpi label="Shipped" value={count(c.shipped)} delta={delta(c.shipped, p.shipped)} />
+        <Kpi label={t('orders.overview.kpi.shipped')} value={count(c.shipped)} delta={delta(c.shipped, p.shipped)} />
         <Kpi
-          label="Time to dispatch"
-          value={fmtHours(c.dispatchHours)}
+          label={t('orders.overview.kpi.timeToDispatch')}
+          value={fmtHours(c.dispatchHours, t)}
           delta={delta(c.dispatchHours, p.dispatchHours)}
           invert
-          sub={`Target ${d.handlingDays} days`}
+          sub={t('orders.overview.kpi.target', { days: d.handlingDays })}
         />
-        <Kpi label="Delivered" value={count(c.delivered)} delta={delta(c.delivered, p.delivered)} />
+        <Kpi label={t('orders.overview.kpi.delivered')} value={count(c.delivered)} delta={delta(c.delivered, p.delivered)} />
         <Kpi
-          label="Time in transit"
-          value={fmtDays(c.transitDays)}
+          label={t('orders.overview.kpi.timeInTransit')}
+          value={fmtDays(c.transitDays, t)}
           delta={delta(c.transitDays, p.transitDays)}
           invert
-          sub={`Order to door ${fmtDays(c.orderToDoorDays)}`}
+          sub={t('orders.overview.kpi.orderToDoor', { time: fmtDays(c.orderToDoorDays, t) })}
         />
         <Kpi
-          label="On time"
+          label={t('orders.overview.kpi.onTime')}
           value={pct(c.onTimeRate)}
           delta={delta(c.onTimeRate, p.onTimeRate)}
-          sub="Delivered by the promised date"
+          sub={t('orders.overview.kpi.byPromisedDate')}
         />
         <Kpi
-          label="RTO rate"
+          label={t('orders.overview.kpi.rtoRate')}
           value={pct(c.rtoRate)}
           delta={delta(c.rtoRate, p.rtoRate)}
           invert
-          sub={`${count(c.rto)} returned to origin`}
+          sub={t('orders.overview.kpi.returnedToOrigin', { count: count(c.rto) })}
         />
       </KpiGrid>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />
-        <Section title="Open orders now">
+        <Section title={t('orders.overview.openOrdersNow')}>
           <div className="grid grid-cols-3 gap-2 mb-4 text-center">
             <Link href={listHref({ status: 'pending' })} className="rounded-lg bg-surface-secondary p-2 hover:bg-surface">
               <p className="text-lg font-bold tabular-nums text-foreground">{count(d.snapshot.toConfirm)}</p>
-              <p className="text-xs text-foreground-muted">To confirm</p>
+              <p className="text-xs text-foreground-muted">{t('orders.overview.toConfirm')}</p>
             </Link>
             <Link href={ap('/admin/packing-slips')} className="rounded-lg bg-surface-secondary p-2 hover:bg-surface">
               <p className="text-lg font-bold tabular-nums text-foreground">{count(d.snapshot.toShip)}</p>
-              <p className="text-xs text-foreground-muted">To ship</p>
+              <p className="text-xs text-foreground-muted">{t('orders.overview.toShip')}</p>
             </Link>
             <Link href={listHref({ late_to_ship: 'true' })} className="rounded-lg bg-surface-secondary p-2 hover:bg-surface">
               <p
@@ -173,7 +180,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
               >
                 {count(d.snapshot.lateToShip)}
               </p>
-              <p className="text-xs text-foreground-muted">Late to ship</p>
+              <p className="text-xs text-foreground-muted">{t('orders.overview.lateToShip')}</p>
             </Link>
           </div>
           <ul className="divide-y divide-border-default text-sm">
@@ -196,55 +203,55 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         </Section>
       </div>
 
-      <Section title="Orders over time">
+      <Section title={t('orders.overview.ordersOverTime')}>
         <TrendChart
           points={d.series}
-          series={SERIES}
+          series={series}
           bucket={d.bucket}
           height={240}
-          ariaLabel="Orders and order value over the period"
+          ariaLabel={t('orders.overview.chartLabel')}
         />
       </Section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Section title="Payment mix">
+        <Section title={t('orders.overview.paymentMix')}>
           {c.cod + c.prepaid ? (
             <DonutSplit
               segments={[
-                { label: 'Prepaid', value: c.prepaid, color: 'rgb(16 185 129)' },
-                { label: 'Cash on delivery', value: c.cod, color: 'rgb(234 179 8)' },
+                { label: t('orders.overview.prepaid'), value: c.prepaid, color: 'rgb(16 185 129)' },
+                { label: t('orders.overview.cashOnDelivery'), value: c.cod, color: 'rgb(234 179 8)' },
               ]}
-              centerLabel="orders"
+              centerLabel={t('orders.overview.centerOrders')}
               centerValue={count(c.cod + c.prepaid)}
             />
           ) : (
-            <p className="text-sm text-foreground-muted">No orders in this period.</p>
+            <p className="text-sm text-foreground-muted">{t('orders.overview.noOrdersInPeriod')}</p>
           )}
-          <p className="mt-3 text-xs text-foreground-muted">COD value {money(c.codValue)}</p>
+          <p className="mt-3 text-xs text-foreground-muted">{t('orders.overview.codValue', { value: money(c.codValue) })}</p>
         </Section>
-        <Section title="By channel">
+        <Section title={t('orders.overview.byChannel')}>
           <BreakdownBars
-            rows={d.bySource.map(s => ({ label: s.label, value: s.value, sub: `${count(s.orders)} orders` }))}
+            rows={d.bySource.map(s => ({ label: s.label, value: s.value, sub: t('orders.overview.ordersCount', { count: count(s.orders) }) }))}
             format={v => money(v)}
           />
         </Section>
-        <Section title="Cancellations by reason">
+        <Section title={t('orders.overview.cancellationsByReason')}>
           <BreakdownBars rows={d.cancellations.map(r => ({ label: r.label, value: r.count, sub: money(r.value) }))} />
         </Section>
       </div>
 
-      <Section title="Top states">
+      <Section title={t('orders.overview.topStates')}>
         <Table
           rows={d.byState}
           rowKey={r => r.state}
-          empty="No orders in this period."
+          empty={t('orders.overview.noOrdersInPeriod')}
           cols={[
-            { key: 'state', label: 'State', render: r => r.state },
-            { key: 'orders', label: 'Orders', num: true, render: r => count(r.orders), sort: r => r.orders },
-            { key: 'value', label: 'Value', num: true, render: r => money(r.value), sort: r => r.value },
+            { key: 'state', label: t('orders.overview.state'), render: r => r.state },
+            { key: 'orders', label: t('orders.page.title'), num: true, render: r => count(r.orders), sort: r => r.orders },
+            { key: 'value', label: t('orders.overview.value'), num: true, render: r => money(r.value), sort: r => r.value },
             {
               key: 'share',
-              label: 'Share',
+              label: t('orders.overview.share'),
               num: true,
               render: r => pct(c.value ? r.value / c.value : null),
             },

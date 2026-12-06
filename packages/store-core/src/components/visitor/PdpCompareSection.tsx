@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 
 interface CompareProduct {
   id: string
@@ -24,35 +26,43 @@ const SPEC_KEYS: { label: string; key: keyof CompareProduct | ((p: any) => strin
 ]
 
 // Compact spec rows from raw product data passed as extraData
-const EXTRA_SPEC_ROWS: { label: string; key: (p: any) => string | null }[] = [
-  { label: 'Material', key: p => p.material ?? null },
-  { label: 'Finish', key: p => p.finish ?? null },
-  { label: 'Variant', key: p => p.variant_type ?? null },
-  { label: 'Condition', key: p => p.condition ?? null },
-  { label: 'Color', key: p => p.color ?? null },
-  { label: 'Weight', key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
-  { label: 'Net Weight', key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
-  { label: 'Volume', key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
-  { label: 'Origin', key: p => p.country_of_origin ?? null },
-  {
-    label: 'Warranty',
-    key: p =>
-      p.warranty_months != null
-        ? `${p.warranty_months} month${p.warranty_months !== 1 ? 's' : ''}${p.warranty_type ? ` (${p.warranty_type})` : ''}`
-        : null,
-  },
-  { label: 'Compliance', key: p => p.compliance_standard ?? null },
-  { label: 'Safety Rating', key: p => p.safety_rating ?? null },
-  { label: 'Certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
-  {
-    label: 'Hazards',
-    key: p =>
-      [p.fragile && 'Fragile', p.hazardous && 'Hazardous', p.flammable && 'Flammable'].filter(Boolean).join(', ') ||
-      null,
-  },
-  { label: 'HSN Code', key: p => p.hsn_code ?? null },
-  { label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
-]
+function extraSpecRows(t: ReturnType<typeof useTranslations>): { id: string; label: string; key: (p: any) => string | null }[] {
+  return [
+    { id: 'material', label: t('product.specs.labels.material'), key: p => p.material ?? null },
+    { id: 'finish', label: t('product.specs.labels.finish'), key: p => p.finish ?? null },
+    { id: 'variant', label: t('product.options.variant'), key: p => p.variant_type ?? null },
+    { id: 'condition', label: t('product.specs.labels.condition'), key: p => p.condition ?? null },
+    { id: 'color', label: t('product.specs.labels.color'), key: p => p.color ?? null },
+    { id: 'weight', label: t('compare.specs.weight'), key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
+    { id: 'netWeight', label: t('compare.specs.netWeight'), key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
+    { id: 'volume', label: t('product.specs.labels.volume'), key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
+    { id: 'origin', label: t('compare.specs.origin'), key: p => p.country_of_origin ?? null },
+    {
+      id: 'warranty',
+      label: t('product.specs.labels.warranty'),
+      key: p => {
+        if (p.warranty_months == null) return null
+        const span = t('product.specs.months', { count: Number(p.warranty_months) })
+        return p.warranty_type ? t('product.specs.withType', { span, type: p.warranty_type }) : span
+      },
+    },
+    { id: 'compliance', label: t('product.specs.labels.compliance'), key: p => p.compliance_standard ?? null },
+    { id: 'safetyRating', label: t('compare.specs.safetyRating'), key: p => p.safety_rating ?? null },
+    { id: 'certifications', label: t('product.specs.labels.certifications'), key: p => (p.certifications as string[] | null)?.join(', ') || null },
+    {
+      id: 'hazards',
+      label: t('compare.specs.hazards'),
+      key: p =>
+        [
+          p.fragile && t('product.specs.flags.fragile'),
+          p.hazardous && t('product.specs.flags.hazardous'),
+          p.flammable && t('product.specs.flags.flammable'),
+        ].filter(Boolean).join(', ') || null,
+    },
+    { id: 'hsnCode', label: t('compare.specs.hsnCode'), key: p => p.hsn_code ?? null },
+    { id: 'gst', label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+  ]
+}
 
 interface FullProduct extends CompareProduct {
   material?: string | null
@@ -83,6 +93,7 @@ interface PdpCompareSectionFullProps {
 }
 
 export default function PdpCompareSection({ currentProduct, relatedProducts }: PdpCompareSectionFullProps) {
+  const t = useTranslations('storefront')
   // Start with current product + up to 2 related products
   const initialSlots: FullProduct[] = [currentProduct, ...relatedProducts.slice(0, 2)]
   const [slots, setSlots] = useState<FullProduct[]>(initialSlots)
@@ -90,7 +101,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
   const compareUrl = `/compare?ids=${slots.map(p => p.id).join(',')}`
 
   // Build spec rows — only show rows where at least one product has data
-  const specRows = EXTRA_SPEC_ROWS.filter(row => slots.some(p => row.key(p) != null))
+  const specRows = extraSpecRows(t).filter(row => slots.some(p => row.key(p) != null))
 
   function swap(slotIdx: number, replacement: FullProduct) {
     setSlots(prev => prev.map((p, i) => (i === slotIdx ? replacement : p)))
@@ -102,12 +113,12 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
   return (
     <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
       <div className="flex items-center justify-between mb-5">
-        <h2 className="text-xl font-bold text-foreground">Compare Similar Products</h2>
+        <h2 className="text-xl font-bold text-foreground">{t('compare.similarTitle')}</h2>
         <Link
           href={compareUrl}
           className="min-h-11 -my-3 text-sm text-accent-500 hover:text-accent-600 font-medium flex items-center gap-1.5 group"
         >
-          Full Comparison
+          {t('compare.fullComparison')}
           <svg
             className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
             fill="none"
@@ -176,17 +187,17 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
                     {/* Price */}
                     <div className="mb-1">
                       <span className="text-sm font-bold text-primary-600 dark:text-primary-400">
-                        ₹{p.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatMoney(p.price)}
                       </span>
                       {discount > 0 && (
-                        <span className="ml-1 text-[10px] text-green-600 font-semibold">{discount}% off</span>
+                        <span className="ml-1 text-[10px] text-green-600 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
                       )}
                     </div>
 
                     {/* Current badge or swap control */}
                     {isCurrent ? (
                       <span className="inline-block text-[10px] font-semibold text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-2 py-0.5 rounded-full">
-                        Viewing
+                        {t('compare.viewing')}
                       </span>
                     ) : (
                       <SwapSelect
@@ -204,7 +215,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
             {/* Brand row always shown */}
             <tr className="border-t border-border-default">
               <td className="py-2.5 pr-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
-                Brand
+                {t('product.specs.labels.brand')}
               </td>
               {slots.map((p, i) => {
                 const base = slots[0].brandName
@@ -223,7 +234,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
               const values = slots.map(p => row.key(p))
               const base = values[0]
               return (
-                <tr key={row.label} className="border-t border-border-default">
+                <tr key={row.id} className="border-t border-border-default">
                   <td className="py-2.5 pr-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
                     {row.label}
                   </td>
@@ -258,7 +269,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
               d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
             />
           </svg>
-          View Full Comparison
+          {t('compare.viewFullComparison')}
         </Link>
       </div>
     </div>
@@ -274,6 +285,7 @@ function SwapSelect({
   options: FullProduct[]
   onSwap: (p: FullProduct) => void
 }) {
+  const t = useTranslations('storefront')
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -291,7 +303,7 @@ function SwapSelect({
         onClick={() => setOpen(v => !v)}
         className="inline-flex min-h-11 min-w-11 -my-3.5 items-center justify-center text-xs text-accent-500 hover:text-accent-600 hover:underline font-medium"
       >
-        Change
+        {t('compare.change')}
       </button>
       {open && (
         <div className="absolute left-0 top-full mt-1.5 z-50 w-56 bg-surface-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden">
@@ -330,7 +342,7 @@ function SwapSelect({
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{o.name}</p>
                 <p className="text-[10px] text-foreground-muted">
-                  ₹{o.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatMoney(o.price)}
                 </p>
               </div>
               {o.id === current.id && (

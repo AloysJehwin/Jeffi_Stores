@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Dialog, Section } from '@/components/admin/kit'
 import { PREVIEW } from './analytics'
 
@@ -23,11 +24,12 @@ export function PreviewCard<T>({
   full: (rows: T[]) => ReactNode
   moreClassName?: string
 }) {
+  const t = useTranslations('admin.commerce')
   const [open, setOpen] = useState(false)
   const hasMore = rows.length > PREVIEW
   const more = hasMore && (
     <button onClick={() => setOpen(true)} className={`w-full text-center text-xs text-foreground-muted transition-colors hover:text-foreground ${moreClassName}`}>
-      +{rows.length - PREVIEW} more
+      {t('products.analytics.more', { count: rows.length - PREVIEW })}
     </button>
   )
   return (
@@ -36,7 +38,7 @@ export function PreviewCard<T>({
       action={
         hasMore && (
           <button onClick={() => setOpen(true)} className="text-xs font-medium text-accent-500 hover:text-accent-600">
-            View all ({rows.length}) →
+            {t('products.analytics.viewAll', { count: rows.length })}
           </button>
         )
       }

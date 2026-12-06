@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { useTranslations } from 'next-intl'
 import { acc, linePath, svgId } from './viz'
 
 export interface SparklineProps {
@@ -12,12 +13,14 @@ export interface SparklineProps {
 }
 
 /** Tiny accent line with a faint area, no axes. */
-export function Sparkline({ values, width = 96, height = 32, ariaLabel = 'Trend', className = '' }: SparklineProps) {
+export function Sparkline({ values, width = 96, height = 32, ariaLabel: labelProp, className = '' }: SparklineProps) {
+  const t = useTranslations('admin.kit')
+  const ariaLabel = labelProp ?? t('dashboard.spark.label')
   const id = svgId(useId())
   const pts = values.filter(v => isFinite(v))
   if (pts.length < 2) {
     return (
-      <svg role="img" aria-label={`${ariaLabel}: no data`} viewBox={`0 0 ${width} ${height}`} width={width} height={height} className={className}>
+      <svg role="img" aria-label={t('dashboard.spark.noData', { label: ariaLabel })} viewBox={`0 0 ${width} ${height}`} width={width} height={height} className={className}>
         <line x1="0" x2={width} y1={height - 2} y2={height - 2} stroke="var(--color-border)" strokeDasharray="3 3" />
       </svg>
     )

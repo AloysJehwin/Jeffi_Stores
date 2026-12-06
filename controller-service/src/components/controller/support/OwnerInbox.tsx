@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { BookText, LifeBuoy, Mail, MessageCircle, MessagesSquare, Search, X } from 'lucide-react'
 import { Badge } from '@/components/admin/kit/core'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
@@ -9,10 +10,7 @@ import { InfiniteFooter, type InfiniteControl } from '@/components/admin/kit/inf
 import type { Tone } from '@/components/admin/kit/tones'
 import { ago } from '@/components/chat/format'
 import {
-  CHANNEL_LABEL,
-  STATUS_LABEL,
   SUPPORT_VIEWS,
-  VIEW_LABEL,
   type ConversationListResponse,
   type OwnerConversation as Conversation,
   type SupportChannel,
@@ -22,6 +20,7 @@ import {
 } from '@controller/lib/owner-support/types'
 import OwnerConversation from './OwnerConversation'
 import TenantInfoPane from './TenantInfoPane'
+import { channelText, statusText, type Translate } from './text'
 
 export const CHANNEL_ICON = { whatsapp: MessageCircle, email: Mail, chat: MessagesSquare } as const
 const STATUS_TONE: Record<SupportStatus, Tone> = { open: 'green', pending: 'amber', resolved: 'muted' }
@@ -32,15 +31,30 @@ const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE
 const chip = (on: boolean) =>
   `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors inline-flex items-center gap-1 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
-function preview(c: Conversation, me: string | null) {
+// i18n-keys: controller.console.support.views.*
+// i18n-keys: controller.console.support.inbox.ago.*
+
+function preview(t: Translate, c: Conversation, me: string | null) {
   const m = c.lastMessage
-  if (!m) return 'No messages yet'
-  const who = m.kind === 'note' ? 'Note: ' : m.sender === 'admin' ? (c.assigneeId && c.assigneeId === me ? 'You: ' : 'Team: ') : ''
-  return `${who}${m.text}`
+  if (!m) return t('support.inbox.noMessages')
+  if (m.kind === 'note') return t('support.inbox.previewNote', { text: m.text })
+  if (m.sender !== 'admin') return m.text
+  return c.assigneeId && c.assigneeId === me ? t('support.inbox.previewYou', { text: m.text }) : t('support.inbox.previewTeam', { text: m.text })
+}
+
+// The shared ago() answers in English ("now", "2m", "1h", "3d"): shown by key.
+const AGO_UNIT: Record<string, string> = { m: 'minutes', h: 'hours', d: 'days' }
+function agoText(t: Translate, iso: string) {
+  const short = ago(iso)
+  if (short === 'now') return t('support.inbox.ago.now')
+  const parts = /^(\d+)([mhd])$/.exec(short)
+  return parts ? t(`support.inbox.ago.${AGO_UNIT[parts[2]]}`, { count: parts[1] }) : short
 }
 
 /** The owner inbox, full page like WhatsApp: conversations | the open thread | the store's context. */
 export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me: string | null; meName: string | null; initialId?: string | null; onOpenCanned?: () => void }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const [view, setView] = useState<SupportView>('open')
   const [channel, setChannel] = useState<SupportChannel | ''>('')
   const [q, setQ] = useState('')
@@ -50,15 +64,16 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
   const [next, setNext] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Which load failed, not the words: the loaders must not change identity with the translator.
+  const [error, setError] = useState<'first' | 'more' | null>(null)
   const [selected, setSelected] = useState<string | null>(initialId ?? null)
   const [infoOpen, setInfoOpen] = useState(false)
   const [openConv, setOpenConv] = useState<Conversation | null>(null)
   const extra = useRef(false)
 
   useEffect(() => {
-    const t = setTimeout(() => setDq(q.trim()), q ? 300 : 0)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setDq(q.trim()), q ? 300 : 0)
+    return () => clearTimeout(timer)
   }, [q])
 
   const url = useCallback(
@@ -76,7 +91,7 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
     async (quiet = false) => {
       const r = await fetch(url()).catch(() => null)
       if (!r?.ok) {
-        if (!quiet) setError('Could not load conversations.')
+        if (!quiet) setError('first')
         setLoading(false)
         return
       }
@@ -104,10 +119,10 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
   }, [loadFirst])
 
   useEffect(() => {
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (document.visibilityState !== 'hidden') void loadFirst(true)
     }, POLL_MS)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [loadFirst])
 
   const landed = useRef(false)
@@ -129,7 +144,7 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
         return [...prev, ...d.conversations.filter(c => !ids.has(c.id))]
       })
       setNext(d.nextCursor)
-    } else setError('Could not load more conversations.')
+    } else setError('more')
     setLoadingMore(false)
   }, [next, loadingMore, url])
 
@@ -151,18 +166,19 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
   }, [])
   const onClose = useCallback(() => pick(null), [])
 
-  const control: InfiniteControl = { hasMore: !!next, loadingMore, error: rows.length ? error : null, loadMore, retry: loadMore, auto: true }
+  const errorText = error ? (error === 'more' ? t('support.inbox.loadMoreError') : t('support.inbox.loadError')) : null
+  const control: InfiniteControl = { hasMore: !!next, loadingMore, error: rows.length ? errorText : null, loadMore, retry: loadMore, auto: true }
   const open = openConv ?? rows.find(c => c.id === selected) ?? null
 
   const list = (
     <>
       <ChatListHeader
         avatar={<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-500/15 text-primary-700 dark:text-primary-300"><LifeBuoy className="h-5 w-5" /></span>}
-        title="Support"
-        subtitle={`${counts.open ?? 0} open · store owners`}
+        title={t('support.title')}
+        subtitle={t('support.inbox.subtitle', { count: counts.open ?? 0 })}
         actions={
           onOpenCanned && (
-            <button type="button" onClick={onOpenCanned} aria-label="Canned replies" title="Canned replies" className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary">
+            <button type="button" onClick={onOpenCanned} aria-label={t('support.cannedReplies')} title={t('support.cannedReplies')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary">
               <BookText className="h-5 w-5" />
             </button>
           )
@@ -174,50 +190,50 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
           <input
             value={q}
             onChange={e => setQ(e.target.value)}
-            aria-label="Search conversations"
-            placeholder="Search owner, store, phone, email"
+            aria-label={t('support.inbox.search')}
+            placeholder={t('support.inbox.searchPlaceholder')}
             className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40"
           />
           {q && (
-            <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+            <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter conversations">
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterViews')}>
           {/* "Mine" needs a controller user id; none exist until the controller identity branch merges. */}
           {SUPPORT_VIEWS.filter(v => v !== 'mine' || me).map(v => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={chip(view === v)}>
-              {VIEW_LABEL[v]}
+              {t(`support.views.${v}`)}
               {(counts[v] ?? 0) > 0 && <span className="rounded-full bg-surface px-1.5 text-[10px] font-bold text-foreground-muted">{counts[v]}</span>}
             </button>
           ))}
         </div>
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter by channel">
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterChannel')}>
           {CHANNELS.map(c => (
             <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
-              {c ? CHANNEL_LABEL[c] : 'All channels'}
+              {c ? channelText(t, c) : t('support.inbox.allChannels')}
             </button>
           ))}
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {loading && <p className="p-8 text-center text-xs text-foreground-muted">Loading...</p>}
+        {loading && <p className="p-8 text-center text-xs text-foreground-muted">{tc('status.loading')}</p>}
         {!loading && error && rows.length === 0 && (
           <p role="alert" className="p-8 text-center text-xs text-red-600 dark:text-red-400">
-            {error}
+            {errorText}
           </p>
         )}
         {!loading && !error && rows.length === 0 && (
           <p className="p-8 text-center text-xs text-foreground-muted">
             <MessagesSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
-            Nothing here right now.
+            {t('support.inbox.empty')}
           </p>
         )}
         <ul>
           {rows.map(c => {
             const Icon = CHANNEL_ICON[c.channel]
-            const name = c.ownerName || c.contactName || c.contactPhone || c.contactEmail || 'Unknown contact'
+            const name = c.ownerName || c.contactName || c.contactPhone || c.contactEmail || t('support.unknownContact')
             return (
               <li key={c.id} className={`border-b border-border-default/40 ${selected === c.id ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
                 <button type="button" onClick={() => pick(c.id)} aria-current={selected === c.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
@@ -225,22 +241,22 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
                       <span title={name} className={`min-w-0 flex-1 truncate text-[15px] ${c.unread ? 'font-semibold' : 'font-medium'} text-foreground`}>{name}</span>
-                      <span className={`shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{ago(c.lastMessageAt ?? c.createdAt)}</span>
+                      <span className={`shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{agoText(t, c.lastMessageAt ?? c.createdAt)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
-                      <span title={preview(c, me)} className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, me)}</span>
+                      <span title={preview(t, c, me)} className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(t, c, me)}</span>
                       {c.unread > 0 && (
-                        <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white whitespace-nowrap">
+                        <span aria-label={t('support.inbox.unread', { count: c.unread })} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white whitespace-nowrap">
                           {c.unread > 99 ? '99+' : c.unread}
                         </span>
                       )}
                     </span>
                     <span className="mt-1 flex items-center gap-1.5">
-                      <Icon className="h-3 w-3 shrink-0 text-foreground-muted" aria-label={CHANNEL_LABEL[c.channel]} />
+                      <Icon className="h-3 w-3 shrink-0 text-foreground-muted" aria-label={channelText(t, c.channel)} />
                       {c.tenantName && <span title={c.tenantName} className="min-w-0 truncate text-[11px] text-foreground-muted">{c.tenantName}</span>}
                       <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                        <Badge tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge>
-                        <span className="whitespace-nowrap text-[10px] text-foreground-muted">{c.assigneeId ? (c.assigneeId === me ? 'You' : c.assigneeName ?? 'Teammate') : 'Unassigned'}</span>
+                        <Badge tone={STATUS_TONE[c.status]}>{statusText(t, c.status)}</Badge>
+                        <span className="whitespace-nowrap text-[10px] text-foreground-muted">{c.assigneeId ? (c.assigneeId === me ? t('support.you') : c.assigneeName ?? t('support.teammate')) : t('support.unassigned')}</span>
                       </span>
                     </span>
                   </span>
@@ -249,7 +265,7 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
             )
           })}
         </ul>
-        <InfiniteFooter shown={rows.length} control={control} noun="conversations" />
+        <InfiniteFooter shown={rows.length} control={control} noun={t('support.inbox.noun')} />
       </div>
     </>
   )
@@ -260,7 +276,7 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
       infoOpen={infoOpen}
       list={list}
       thread={selected && <OwnerConversation key={selected} conversationId={selected} me={me} meName={meName} onChange={onChange} onClose={onClose} infoOpen={infoOpen} onToggleInfo={() => setInfoOpen(v => !v)} />}
-      empty={<ChatEmptyState icon={<MessagesSquare className="h-8 w-8" />} title="Store owner support" body="Pick a conversation to read it, reply and see the store behind it." />}
+      empty={<ChatEmptyState icon={<MessagesSquare className="h-8 w-8" />} title={t('support.inbox.emptyTitle')} body={t('support.inbox.emptyBody')} />}
       info={selected && <TenantInfoPane key={selected} conv={open} onClose={() => setInfoOpen(false)} />}
     />
   )

@@ -1,6 +1,7 @@
 // Shared Next config for every app (controller, storefront, admin, business). Each app's next.config.js
 // calls baseConfig with its name and adds what only its routes need (tracing includes, redirects, headers).
 const path = require('path')
+const { cacheHeaders } = require('./next.cache-headers')
 
 const ROOT = path.join(__dirname, '../..')
 
@@ -145,6 +146,7 @@ function baseConfig({ app, headers = [] }) {
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: LOCAL_CSP }],
         },
+        ...cacheHeaders(app),
         ...headers,
       ]
     },
@@ -171,4 +173,13 @@ function baseConfig({ app, headers = [] }) {
   }
 }
 
-module.exports = { baseConfig, ALLOWED_ORIGINS, VAULT_HOST_RE, VAULT_CSP }
+// next-intl reads each app's src/i18n/request.ts. Its plugin checks that path against the working directory
+// under Turbopack (the repo root here, so it would not be found): that alias is set by hand instead.
+const I18N_REQUEST = './src/i18n/request.ts'
+function withI18n(config) {
+  if (!process.env.TURBOPACK) return require('next-intl/plugin')(I18N_REQUEST)(config)
+  const turbopack = config.turbopack || {}
+  return { ...config, turbopack: { ...turbopack, resolveAlias: { ...turbopack.resolveAlias, 'next-intl/config': I18N_REQUEST } } }
+}
+
+module.exports = { baseConfig, withI18n, ALLOWED_ORIGINS, VAULT_HOST_RE, VAULT_CSP }

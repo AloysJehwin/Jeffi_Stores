@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getAdminSubscriptionDetail } from '@/lib/queries/subscriptions'
@@ -8,7 +9,7 @@ import { headers } from 'next/headers'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import { hasScope } from '@/lib/auth/scopes'
-import { SUBSCRIPTION_STATUS, fmtDate, inr } from '../../_status'
+import { formatters, intervalText, statusMap } from '../../_status'
 import SubscriptionActions from '../SubscriptionActions'
 import SubscriptionCycles from '../SubscriptionCycles'
 
@@ -27,6 +28,9 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
   const { subscription: s, customer, product, cycles } = detail
   const sub = s as Sub & typeof s
   const status = String(sub.status)
+  const t = await getTranslations('admin.commerce')
+  const { inr, fmtDate } = formatters(await getLocale())
+  const statuses = statusMap(t)
   const snap = (sub.address_snapshot ?? null) as Record<string, string | undefined> | null
   const address = snap
     ? {
@@ -39,35 +43,40 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
     : null
 
   const fields: [string, React.ReactNode][] = [
-    ['Plan', `${sub.intervalLabel}${Number(sub.quantity) > 1 ? ` × ${Number(sub.quantity)}` : ''}`],
-    ['Per cycle', inr(sub.amount)],
-    ['Shipping / cycle', inr(Number(sub.shipping_paise || 0) / 100)],
-    ['Type', sub.is_digital ? 'Digital' : 'Physical'],
-    ['Cycles paid', `${sub.current_cycle}${sub.totalCycles ? ` of ${sub.totalCycles}` : ' (until cancelled)'}`],
+    [t('subscriptions.cols.plan'), `${intervalText(t, sub.interval, String(sub.intervalLabel))}${Number(sub.quantity) > 1 ? ` × ${Number(sub.quantity)}` : ''}`],
+    [t('subscriptions.cols.perCycle'), inr(sub.amount)],
+    [t('subscriptions.detail.shippingPerCycle'), inr(Number(sub.shipping_paise || 0) / 100)],
+    [t('subscriptions.detail.type'), sub.is_digital ? t('subscriptions.table.digital') : t('subscriptions.detail.physical')],
     [
-      'Commitment',
-      sub.min_cycles ? `Minimum ${sub.min_cycles} charges (customer can't cancel or pause before)` : 'None',
+      t('subscriptions.detail.cyclesPaid'),
+      sub.totalCycles
+        ? t('subscriptions.table.cycleOf', { current: String(sub.current_cycle), total: String(sub.totalCycles) })
+        : t('subscriptions.detail.untilCancelled', { current: String(sub.current_cycle) }),
     ],
-    ['Current period', `${fmtDate(str(sub.current_start))} – ${fmtDate(str(sub.current_end))}`],
-    ['Access until', fmtDate(str(sub.access_expires_at))],
-    ['Collected by', sub.collecting_account === 'own' ? 'Store Razorpay account' : 'Platform (Jeffi)'],
-    ['Razorpay ID', str(sub.razorpay_subscription_id) || '—'],
-    ['Consent', sub.consent_at ? `${sub.consent_version ?? ''} · ${fmtDate(str(sub.consent_at))}` : '—'],
-    ['Started', fmtDate(str(sub.created_at))],
+    [
+      t('subscriptions.detail.commitment'),
+      sub.min_cycles ? t('subscriptions.detail.minimum', { count: Number(sub.min_cycles), shown: String(sub.min_cycles) }) : t('subscriptions.detail.none'),
+    ],
+    [t('subscriptions.detail.currentPeriod'), `${fmtDate(str(sub.current_start))} – ${fmtDate(str(sub.current_end))}`],
+    [t('subscriptions.detail.accessUntil'), fmtDate(str(sub.access_expires_at))],
+    [t('subscriptions.detail.collectedBy'), sub.collecting_account === 'own' ? t('subscriptions.detail.storeAccount') : t('subscriptions.detail.platformAccount')],
+    [t('subscriptions.detail.razorpayId'), str(sub.razorpay_subscription_id) || '—'],
+    [t('subscriptions.detail.consent'), sub.consent_at ? `${sub.consent_version ?? ''} · ${fmtDate(str(sub.consent_at))}` : '—'],
+    [t('subscriptions.detail.started'), fmtDate(str(sub.created_at))],
   ]
-  if (sub.paused_at) fields.push(['Paused', fmtDate(str(sub.paused_at))])
-  if (sub.cancelled_at) fields.push(['Cancelled', fmtDate(str(sub.cancelled_at))])
+  if (sub.paused_at) fields.push([t('subscriptions.status.paused'), fmtDate(str(sub.paused_at))])
+  if (sub.cancelled_at) fields.push([t('subscriptions.status.cancelled'), fmtDate(str(sub.cancelled_at))])
 
   return (
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap('/admin/subscriptions', host), label: 'Subscriptions' }}
-          title={product?.name ?? 'Subscription'}
+          back={{ href: ap('/admin/subscriptions', host), label: t('subscriptions.title') }}
+          title={product?.name ?? t('subscriptions.detail.fallbackTitle')}
           status={
             <>
-              <StatusBadge status={status} map={SUBSCRIPTION_STATUS} label={String(sub.statusLabel)} />
-              {sub.cancel_at_cycle_end && status !== 'cancelled' ? <Badge tone="red">Cancels at cycle end</Badge> : null}
+              <StatusBadge status={status} map={statuses} label={statuses[status]?.label ?? String(sub.statusLabel)} />
+              {sub.cancel_at_cycle_end && status !== 'cancelled' ? <Badge tone="red">{t('subscriptions.detail.cancelsAtEnd')}</Badge> : null}
             </>
           }
           actions={<SubscriptionActions id={id} status={status} cancelAtCycleEnd={!!sub.cancel_at_cycle_end} autopay={sub.billing_provider === 'phonepe'} />}
@@ -75,16 +84,16 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
       }
       main={
         <>
-          <Card title="Details">
+          <Card title={t('subscriptions.detail.details')}>
             <Fields>
               {fields.map(([k, v]) => (
                 <Field key={k} label={k} value={v} />
               ))}
             </Fields>
           </Card>
-          <Card title="Cycles" flush>
+          <Card title={t('subscriptions.detail.cycles')} flush>
             {cycles.length === 0 ? (
-              <EmptyState bare title="No cycles charged yet" />
+              <EmptyState bare title={t('subscriptions.detail.noCycles')} />
             ) : (
               <SubscriptionCycles cycles={cycles.map(c => ({ ...c, orderHref: c.order ? ap(`/admin/orders/${c.order.id}`, host) : null }))} />
             )}
@@ -93,7 +102,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
       }
       aside={
         <>
-          <Card title="Customer">
+          <Card title={t('subscriptions.cols.customer')}>
             {customer ? (
               <div className="text-sm">
                 <Link href={ap(`/admin/customers/${customer.id}`, host)} className="font-medium text-accent-500 hover:underline">
@@ -103,11 +112,11 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
                 {customer.phone && <p className="text-foreground-secondary">{customer.phone}</p>}
               </div>
             ) : (
-              <p className="text-sm text-foreground-muted">Unknown customer</p>
+              <p className="text-sm text-foreground-muted">{t('subscriptions.detail.unknownCustomer')}</p>
             )}
           </Card>
           {address && (
-            <Card title="Delivery address">
+            <Card title={t('subscriptions.detail.deliveryAddress')}>
               <p className="text-sm text-foreground">{address.name}</p>
               <p className="text-sm text-foreground-secondary">{[address.line1, address.city, address.state, address.pincode].filter(Boolean).join(', ')}</p>
             </Card>

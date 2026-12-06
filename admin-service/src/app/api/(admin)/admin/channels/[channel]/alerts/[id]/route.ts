@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { CHANNEL_INFO, type Channel } from '@/lib/channels/types'
 import { hasScope } from '@/lib/auth/scopes'
 import { channelAdmin } from '@/lib/channels/route'
@@ -27,10 +28,18 @@ const WRITE_SCOPE: Record<Channel, string> = {
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ channel: string; id: string }> }) {
   const p = await params
   const channel = parseChannel(p.channel)
-  if (!channel || !/^\d+$/.test(p.id)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!channel || !/^\d+$/.test(p.id)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
+  }
   const admin = await channelAdmin(request, CHANNEL_INFO[channel].readScope, CHANNEL_INFO[channel].label)
   if (admin instanceof NextResponse) return admin
-  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[channel])) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[channel])) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const ok = await dismissChannelAlert(channel, p.id, admin.email ?? null)
-  return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'Alert not found or not open' }, { status: 404 })
+  if (ok) return NextResponse.json({ ok: true })
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.channels.alertNotOpen') }, { status: 404 })
 }

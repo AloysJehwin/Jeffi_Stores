@@ -14,14 +14,13 @@
       },
       {
         "kind": "whatsapp_template",
-        "name": "details_needed"
+        "name": "lead/intro"
       }
     ]
   },
   "workflow": {
     "name": "Hot lead routing",
     "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones a WhatsApp message, cold ones a tag.",
-    "audience": "lead",
     "settings": {},
     "graph": {
       "nodes": [
@@ -29,7 +28,52 @@
           "id": "start",
           "type": "trigger.manual",
           "label": "Start",
-          "config": {},
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "business_name",
+                "label": "Business name",
+                "type": "text",
+                "required": true,
+                "example": "Sri Ganesh Sweets"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "category",
+                "label": "What the business does",
+                "type": "text",
+                "required": true,
+                "example": "Sweet shop"
+              },
+              {
+                "name": "source",
+                "label": "Where the lead came from",
+                "type": "select",
+                "options": [
+                  "google_maps",
+                  "justdial",
+                  "indiamart",
+                  "instagram",
+                  "referral",
+                  "walk_in",
+                  "other"
+                ]
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text",
+                "example": "Madurai"
+              }
+            ]
+          },
           "position": {
             "x": 0,
             "y": 150
@@ -40,7 +84,7 @@
           "type": "ai.score",
           "label": "Score the lead",
           "config": {
-            "text": "Business: {{contact.business_name}}. Category: {{contact.category}}. City: {{contact.city}}. Source: {{contact.source}}.",
+            "text": "Business: {{input.business_name}}. Category: {{input.category}}. City: {{input.city}}. Source: {{input.source}}.",
             "rubric": "A high score is a business that sells products and would gain from an online store or a website soon: an established shop, a clear product category, a city we serve. A low score is a business with no products to sell online, or too little known about it.",
             "hot": 70,
             "warm": 40,
@@ -56,6 +100,7 @@
           "type": "call.place",
           "label": "Qualifier calls",
           "config": {
+            "to": "{{input.phone}}",
             "skillId": "lead-qualifier",
             "timeoutMinutes": 90
           },
@@ -69,8 +114,11 @@
           "type": "whatsapp.template",
           "label": "WhatsApp intro",
           "config": {
-            "template": "details_needed",
-            "variables": {}
+            "to": "{{input.phone}}",
+            "template": "lead/intro",
+            "variables": {
+              "1": "{{input.business_name}}"
+            }
           },
           "position": {
             "x": 560,
@@ -247,7 +295,7 @@
     ],
     "lists": [],
     "templates": [
-      "details_needed"
+      "lead/intro"
     ],
     "workflows": [],
     "secrets": []

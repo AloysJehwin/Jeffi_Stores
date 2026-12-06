@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Download, ExternalLink, Pencil } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
-import { formatINR, formatDate } from '@/lib/shared/format'
 import { ActionButton, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, PageBody, QUOTATION_STATUS, StatusBadge, badgeCls, useActionToast, type KitAction } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
@@ -17,6 +18,11 @@ import QuotationDetailLoading from './view/loading'
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
 
 export default function QuotationDetailClient({ id }: { id: string }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [finalizing, setFinalizing] = useState(false)
@@ -38,11 +44,10 @@ export default function QuotationDetailClient({ id }: { id: string }) {
 
   async function finalize() {
     const ok = await confirm({
-      title: 'Finalize Quotation?',
-      message:
-        'This will mark the quotation as Final and send a confirmation email to the customer if an email address is on record. This action cannot be undone.',
-      confirmLabel: 'Yes, Finalize',
-      cancelLabel: 'Cancel',
+      title: t('quotations.detail.finalizeTitle'),
+      message: t('quotations.detail.finalizeMessage'),
+      confirmLabel: t('quotations.detail.yesFinalize'),
+      cancelLabel: tc('actions.cancel'),
     })
     if (!ok) return
     setFinalizing(true)
@@ -53,10 +58,10 @@ export default function QuotationDetailClient({ id }: { id: string }) {
         body: JSON.stringify({ status: 'final' }),
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error || 'Failed to finalize')
+      if (!res.ok) throw new Error(json.error || t('quotations.detail.finalizeFailed'))
       setData((prev: any) => ({ ...prev, quotation: json.quotation }))
     } catch (e: any) {
-      toast.error(e.message || 'Failed to finalize')
+      toast.error(e.message || t('quotations.detail.finalizeFailed'))
     } finally {
       setFinalizing(false)
     }
@@ -65,7 +70,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   if (!loading && !data?.quotation) {
     return (
       <PageBody>
-        <EmptyState title="Quotation not found." action={{ label: 'Back to Quotations', href: ap('/admin/quotations') }} />
+        <EmptyState title={t('quotations.detail.notFound')} action={{ label: t('quotations.detail.backToList'), href: ap('/admin/quotations') }} />
       </PageBody>
     )
   }
@@ -92,8 +97,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
     storedSubtotal > 0 ? parseFloat(q.total_amount || '0') : computedSubtotal + computedCgst + computedSgst
 
   const secondary: KitAction[] = []
-  if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: 'Edit', icon: Pencil, compact: true, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
-  if (q.converted_order_id) secondary.push({ key: 'invoice', label: 'View Invoice', icon: ExternalLink, compact: true, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
+  if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
+  if (q.converted_order_id) secondary.push({ key: 'invoice', label: t('quotations.detail.viewInvoice'), icon: ExternalLink, compact: true, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
   const addr = (...parts: any[]) => parts.filter(Boolean).join(', ')
   const totalsRow = (label: string, value: string) => (
     <div className="flex justify-between gap-8">
@@ -106,23 +111,23 @@ export default function QuotationDetailClient({ id }: { id: string }) {
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap('/admin/quotations'), label: 'Quotations' }}
+          back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }}
           title={<span className="font-mono [overflow-wrap:anywhere]">{q.quote_number}</span>}
           status={
             <span className="inline-flex flex-wrap items-center gap-2">
               <StatusBadge status={q.status} map={QUOTATION_STATUS} />
-              {q.customer_response && <span className={badgeCls(q.customer_response === 'accepted' ? 'green' : 'muted')}>Customer {q.customer_response === 'accepted' ? 'accepted' : 'declined'}</span>}
+              {q.customer_response && <span className={badgeCls(q.customer_response === 'accepted' ? 'green' : 'muted')}>{q.customer_response === 'accepted' ? t('quotations.detail.customerAccepted') : t('quotations.detail.customerDeclined')}</span>}
             </span>
           }
-          identifiers={[{ label: 'Date', value: formatDate(q.quote_date || q.created_at) }]}
+          identifiers={[{ label: t('quotations.cols.date'), value: day(q.quote_date || q.created_at) }]}
           secondary={secondary}
           actions={
             <>
-              {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? 'Finalizing…' : 'Finalize Quotation', busy: finalizing, onClick: finalize }} />}
+              {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? t('quotations.detail.finalizing') : t('quotations.detail.finalizeQuotation'), busy: finalizing, onClick: finalize }} />}
               {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}
-              <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label="Download PDF" title="Download PDF" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
+              <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label={t('quotations.downloadPdf')} title={t('quotations.downloadPdf')} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
                 <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
-                Download PDF
+                {t('quotations.downloadPdf')}
               </a>
             </>
           }
@@ -130,19 +135,19 @@ export default function QuotationDetailClient({ id }: { id: string }) {
       }
       main={
         <>
-          <Card title="Line items" flush>
+          <Card title={t('quotations.detail.lineItems')} flush>
             <div className="divide-y divide-border-default/60 md:hidden">
               {items.map((item: any, idx: number) => (
                 <div key={idx} className="space-y-1 px-4 py-3 text-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-medium text-foreground break-words">{item.description}</div>
-                      {!item.product_id && <span className={badgeCls('amber')}>Custom – not in inventory</span>}
+                      {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                     </div>
-                    <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{formatINR(parseFloat(item.amount))}</span>
+                    <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-foreground-secondary">
-                    <span className="tabular-nums">Qty {parseFloat(item.quantity)} {item.unit || 'PCS'} × {formatINR(parseFloat(item.rate))}</span>
+                    <span className="tabular-nums">{t('quotations.detail.qtyPrice', { qty: parseFloat(item.quantity), unit: item.unit || 'PCS', price: f.money(parseFloat(item.rate)) })}</span>
                     <span>GST {Number(item.gst_rate)}%</span>
                   </div>
                 </div>
@@ -152,14 +157,16 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50">
-                    <th className={`${th} text-left`}>Item</th>
+                    <th className={`${th} text-left`}>{t('quotations.detail.cols.item')}</th>
+                    {/* i18n-ignore */}
                     <th className={`${th} text-center`}>HSN</th>
+                    {/* i18n-ignore */}
                     <th className={`${th} text-right`}>GST%</th>
-                    <th className={`${th} text-center`}>Unit</th>
-                    <th className={`${th} text-right`}>Qty</th>
-                    <th className={`${th} text-right`}>Rate</th>
-                    <th className={`${th} text-right`}>Disc%</th>
-                    <th className={`${th} text-right`}>Amount</th>
+                    <th className={`${th} text-center`}>{t('quotations.detail.cols.unit')}</th>
+                    <th className={`${th} text-right`}>{t('quotations.detail.cols.qty')}</th>
+                    <th className={`${th} text-right`}>{t('quotations.form.rate')}</th>
+                    <th className={`${th} text-right`}>{t('quotations.detail.cols.disc')}</th>
+                    <th className={`${th} text-right`}>{t('quotations.detail.cols.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -167,7 +174,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                     <tr key={idx} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
                       <td className="px-4 py-3">
                         <div className="font-medium text-foreground">{item.description}</div>
-                        {!item.product_id && <span className={badgeCls('amber')}>Custom – not in inventory</span>}
+                        {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                       </td>
                       <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
                       <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
@@ -176,13 +183,13 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                         {parseFloat(item.quantity)}
                         {item.sell_unit_dimension === 'count' && Number(item.sell_unit_factor) > 1 && (
                           <span className="ml-1 text-xs text-foreground-secondary">
-                            × {parseFloat(item.sell_unit_factor)} = <span className="font-semibold text-foreground">{Math.round(Number(item.quantity) * Number(item.sell_unit_factor))} pcs</span>
+                            × {parseFloat(item.sell_unit_factor)} = <span className="font-semibold text-foreground">{t('quotations.detail.pcs', { count: Math.round(Number(item.quantity) * Number(item.sell_unit_factor)) })}</span>
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(item.rate))}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.rate))}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{Number(item.discount_pct) ? `${Number(item.discount_pct)}%` : '—'}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{formatINR(parseFloat(item.amount))}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -190,18 +197,18 @@ export default function QuotationDetailClient({ id }: { id: string }) {
             </div>
             <div className="border-t border-border-default px-4 py-3">
               <div className="ml-auto max-w-xs space-y-1.5 text-sm">
-                {totalsRow('Subtotal', formatINR(subtotal))}
-                {cgstAmount > 0 && totalsRow('CGST', formatINR(cgstAmount))}
-                {sgstAmount > 0 && totalsRow('SGST', formatINR(sgstAmount))}
+                {totalsRow(t('quotations.subtotal'), f.money(subtotal))}
+                {cgstAmount > 0 && totalsRow('CGST', f.money(cgstAmount))}
+                {sgstAmount > 0 && totalsRow('SGST', f.money(sgstAmount))}
                 <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
-                  <span className="font-semibold text-foreground">Total</span>
-                  <span className="text-base font-bold tabular-nums text-foreground">{formatINR(totalAmount)}</span>
+                  <span className="font-semibold text-foreground">{t('quotations.cols.total')}</span>
+                  <span className="text-base font-bold tabular-nums text-foreground">{f.money(totalAmount)}</span>
                 </div>
               </div>
             </div>
           </Card>
           {q.notes && (
-            <Card title="Notes">
+            <Card title={t('quotations.detail.notes')}>
               <p className="text-sm text-foreground break-words">{q.notes}</p>
             </Card>
           )}
@@ -211,39 +218,39 @@ export default function QuotationDetailClient({ id }: { id: string }) {
       }
       aside={
         <>
-          <Card title="Quotation details">
+          <Card title={t('quotations.detail.details')}>
             <Fields cols={1}>
-              <Field label="Quote #" value={q.quote_number} mono copy={q.quote_number || undefined} />
-              <Field label="Date" value={formatDate(q.quote_date || q.created_at)} />
-              <Field label="Status" value={<StatusBadge status={q.status} map={QUOTATION_STATUS} />} />
+              <Field label={t('quotations.cols.quoteNo')} value={q.quote_number} mono copy={q.quote_number || undefined} />
+              <Field label={t('quotations.cols.date')} value={day(q.quote_date || q.created_at)} />
+              <Field label={t('quotations.cols.status')} value={<StatusBadge status={q.status} map={QUOTATION_STATUS} />} />
               {q.converted_order_id && (
                 <Field
-                  label="Converted"
+                  label={t('quotations.detail.converted')}
                   value={
                     <a href={ap(`/admin/invoices/${q.converted_order_id}/view`)} className="text-xs font-medium text-accent-500 hover:underline">
-                      View Invoice ↗
+                      {t('quotations.detail.viewInvoiceExternal')}
                     </a>
                   }
                 />
               )}
             </Fields>
           </Card>
-          <Card title="Consignee">
+          <Card title={t('quotations.cols.consignee')}>
             <Fields cols={1}>
-              <Field label="Name" value={q.consignee_name} />
-              {q.consignee_phone && <Field label="Phone" value={q.consignee_phone} />}
-              {q.consignee_email && <Field label="Email" value={q.consignee_email} />}
+              <Field label={t('quotations.detail.name')} value={q.consignee_name} />
+              {q.consignee_phone && <Field label={t('quotations.cols.phone')} value={q.consignee_phone} />}
+              {q.consignee_email && <Field label={t('quotations.detail.email')} value={q.consignee_email} />}
               {q.consignee_gstin && <Field label="GSTIN" value={q.consignee_gstin} mono />}
-              {q.consignee_addr1 && <Field label="Address" value={addr(q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode)} />}
+              {q.consignee_addr1 && <Field label={t('quotations.form.address')} value={addr(q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode)} />}
             </Fields>
           </Card>
           {!q.buyer_same && q.buyer_name && (
-            <Card title="Buyer">
+            <Card title={t('quotations.form.buyer')}>
               <Fields cols={1}>
-                <Field label="Name" value={q.buyer_name} />
-                {q.buyer_phone && <Field label="Phone" value={q.buyer_phone} />}
+                <Field label={t('quotations.detail.name')} value={q.buyer_name} />
+                {q.buyer_phone && <Field label={t('quotations.cols.phone')} value={q.buyer_phone} />}
                 {q.buyer_gstin && <Field label="GSTIN" value={q.buyer_gstin} mono />}
-                {q.buyer_addr1 && <Field label="Address" value={addr(q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state, q.buyer_pincode)} />}
+                {q.buyer_addr1 && <Field label={t('quotations.form.address')} value={addr(q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state, q.buyer_pincode)} />}
               </Fields>
             </Card>
           )}

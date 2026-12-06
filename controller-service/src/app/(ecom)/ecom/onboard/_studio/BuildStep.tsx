@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -10,9 +12,10 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import CodeContentFields from '@/components/admin/site-builder/CodeContentFields'
 import type { CodeLiteral, LiteralEdit } from '@/lib/site/code/literals'
 import { fieldInput, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
-import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
+import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioErrorText, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
 import VisualStudio from './VisualStudio'
+import { pageName } from './PlanStep'
 import type { StudioEvent } from '@/lib/site/studio/types'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 
@@ -26,6 +29,24 @@ type PageState = 'waiting' | 'building' | 'done' | 'failed'
 const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 // Free retries per page that failed in the free generation (the server's FREE_RETRIES).
 const FREE_RETRIES = 2
+const rupees = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
+
+// The build's fixed messages (lib/site-studio/build.ts), translated at render; anything else is shown as written.
+const SERVER_TEXT_KEYS: Record<string, string> = {
+  'Choosing sample products for your preview': 'choosingProducts',
+  'Designing your product card': 'designingCard',
+  'Adding product photos': 'addingPhotos',
+  'Product photos could not be made right now': 'photosFailed',
+  'The free generation budget ran out before this page.': 'budgetOut',
+  'This page could not be designed. You can rebuild it once the rest is done.': 'pageFailed',
+  'The AI stopped before your site was finished. Try again: the pages already built are kept.': 'aiStopped',
+  'The home page could not be designed. Try again: the pages already built are kept.': 'homeFailed',
+}
+// i18n-keys: controller.ecom.studio.server.*
+function serverText(t: (key: any) => string, message: string): string {
+  const key = SERVER_TEXT_KEYS[message]
+  return key ? t(`studio.server.${key}`) : message
+}
 
 interface ListPage {
   key: string
@@ -71,6 +92,7 @@ function SectionRow({
   onDuplicate: () => void
   onDelete: () => void
 }) {
+  const t = useTranslations('controller.ecom')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled })
   const icon = 'ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30'
   return (
@@ -87,8 +109,8 @@ function SectionRow({
         {...attributes}
         {...listeners}
         disabled={disabled}
-        aria-label={`Drag to move ${section.label}`}
-        title="Drag to move (or focus and use Space, then the arrow keys)"
+        aria-label={t('studio.build.dragMove', { section: section.label })}
+        title={t('studio.build.dragHint')}
         className="ecom-focus shrink-0 cursor-grab touch-none rounded-full p-1 text-foreground-muted disabled:cursor-default disabled:opacity-30"
       >
         <GripVertical className="h-3.5 w-3.5" />
@@ -96,18 +118,18 @@ function SectionRow({
       <button type="button" onClick={onSelect} className="ecom-focus min-w-0 flex-1 rounded-lg px-1 py-1 text-left text-foreground [overflow-wrap:anywhere]">
         {section.label}
         {unfilled && (
-          <span className="mt-0.5 block w-fit rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted" title="Nothing to show yet: it appears on your page once you add what it lists.">
-            Hidden until filled
+          <span className="mt-0.5 block w-fit rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted" title={t('studio.build.unfilledHint')}>
+            {t('studio.build.hiddenUntilFilled')}
           </span>
         )}
       </button>
-      <button type="button" onClick={onHide} disabled={disabled || (only && !section.hidden)} className={icon} aria-label={section.hidden ? `Show ${section.label}` : `Hide ${section.label}`} title={section.hidden ? 'Show' : 'Hide'}>
+      <button type="button" onClick={onHide} disabled={disabled || (only && !section.hidden)} className={icon} aria-label={section.hidden ? t('studio.build.showSection', { section: section.label }) : t('studio.build.hideSection', { section: section.label })} title={section.hidden ? t('studio.build.show') : t('studio.build.hide')}>
         {section.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
       </button>
-      <button type="button" onClick={onDuplicate} disabled={disabled} className={icon} aria-label={`Copy ${section.label}`} title="Copy">
+      <button type="button" onClick={onDuplicate} disabled={disabled} className={icon} aria-label={t('studio.build.copySection', { section: section.label })} title={t('studio.build.copy')}>
         <Copy className="h-3.5 w-3.5" />
       </button>
-      <button type="button" onClick={onDelete} disabled={disabled || only} className={`${icon} hover:text-red-600`} aria-label={`Delete ${section.label}`} title="Delete">
+      <button type="button" onClick={onDelete} disabled={disabled || only} className={`${icon} hover:text-red-600`} aria-label={t('studio.build.deleteSection', { section: section.label })} title={t('studio.build.delete')}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </li>
@@ -136,6 +158,7 @@ function SectionList({
   onDuplicate: (s: OutlineSection) => void
   onDelete: (s: OutlineSection) => void
 }) {
+  const t = useTranslations('controller.ecom')
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
   const [active, setActive] = useState<string | null>(null)
   const ids = sections.map(x => x.id)
@@ -175,7 +198,7 @@ function SectionList({
         </ul>
       </SortableContext>
       <DragOverlay dropAnimation={null}>
-        {active ? <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2 text-sm font-semibold text-foreground shadow-lg">{sections.find(x => x.id === active)?.label ?? 'Section'}</div> : null}
+        {active ? <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2 text-sm font-semibold text-foreground shadow-lg">{sections.find(x => x.id === active)?.label ?? t('studio.preview.section')}</div> : null}
       </DragOverlay>
     </DndContext>
   )
@@ -204,6 +227,7 @@ export default function BuildStep({
   /** While Claude is unreachable the preview stays, without the AI actions. */
   aiDown?: boolean
 }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const refresh = useCallback(async () => {
@@ -215,11 +239,11 @@ export default function BuildStep({
     (e: unknown) => {
       if (isWalletLow(e) && onWalletLow) return onWalletLow(e)
       if (isAiDown(e) && onAiDown) return onAiDown()
-      showToast((e as Error).message, 'error')
+      showToast(studioErrorText(t, (e as Error).message), 'error')
       // The price shown was out of date: load the current one, so the next try asks with it.
       if (isPriceChanged(e)) void refresh()
     },
-    [onAiDown, onWalletLow, showToast, refresh]
+    [onAiDown, onWalletLow, showToast, refresh, t]
   )
   const s = view.session!
   const plan = s.plan!
@@ -231,11 +255,11 @@ export default function BuildStep({
   const { correctionsLeft, correctionPriceInr: fixInr, correctionUnits } = view.allowance
   const chargeFor = (units: number) => Math.max(0, units - correctionsLeft) * fixInr
   const freeNote = correctionsLeft
-    ? `${correctionsLeft} free change${correctionsLeft === 1 ? '' : 's'} left today`
-    : `No free changes left today · ₹${fixInr} each from your AI wallet`
+    ? t('studio.build.freeLeft', { count: correctionsLeft })
+    : t('studio.build.noFreeLeft', { price: rupees(fixInr) })
   const charged = useCallback((inr: unknown) => {
-    if (Number(inr) > 0) showToast(`Your new page is ready. ₹${Number(inr)} was charged to your wallet.`, 'success')
-  }, [showToast])
+    if (Number(inr) > 0) showToast(t('studio.build.charged', { price: rupees(Number(inr)) }), 'success')
+  }, [showToast, t])
   const [live, setLive] = useState<Record<string, PageState>>({})
   const [section, setSection] = useState<Record<string, { index: number; total: number; label: string }>>({})
   const [message, setMessage] = useState<string | null>(null)
@@ -269,13 +293,13 @@ export default function BuildStep({
       .catch(() => {})
   }, [showcase])
 
-  const pages: ListPage[] = useMemo(
-    () => [
-      ...plan.pages.filter(p => p.enabled).map(p => ({ key: p.key, label: p.audience === 'business' && !p.label.toLowerCase().includes('business') ? `Business ${p.label.toLowerCase()}` : p.label, themed: false, chrome: CHROME.has(p.key) })),
-      ...plan.themed.filter(t => !t.sharedWith).map(t => ({ key: `${t.audience}:${t.key}`, label: t.audience === 'business' ? `Business ${t.label.toLowerCase()}` : t.label, themed: true, chrome: false })),
-    ],
-    [plan]
-  )
+  const pages: ListPage[] = useMemo(() => {
+    const business = (label: string) => t('studio.build.businessPage', { page: pageName(t, label).toLowerCase() })
+    return [
+      ...plan.pages.filter(p => p.enabled).map(p => ({ key: p.key, label: p.audience === 'business' && !p.label.toLowerCase().includes('business') ? business(p.label) : pageName(t, p.label), themed: false, chrome: CHROME.has(p.key) })),
+      ...plan.themed.filter(p => !p.sharedWith).map(p => ({ key: `${p.audience}:${p.key}`, label: p.audience === 'business' ? business(p.label) : pageName(t, p.label), themed: true, chrome: false })),
+    ]
+  }, [plan, t])
   const failedSaved = new Set(s.progress?.failed ?? [])
   const stateOf = (key: string): PageState => live[key] ?? (s.pages[key] ? 'done' : failedSaved.has(key) ? 'failed' : 'waiting')
   const building = streaming || s.status === 'building'
@@ -297,10 +321,10 @@ export default function BuildStep({
   const onEvent = useCallback(
     (event: string, data: any) => {
       if (event === 'start') setLive(Object.fromEntries((data.done as string[]).map(k => [k, 'done' as PageState])))
-      else if (event === 'status') setMessage(data.message)
+      else if (event === 'status') setMessage(serverText(t, data.message))
       else if (event === 'page') {
         setLive(l => ({ ...l, [data.key]: 'building' }))
-        setMessage(`Designing ${data.label}`)
+        setMessage(t('studio.build.designingPage', { page: pageName(t, data.label) }))
       } else if (event === 'progress') {
         const e = data as StudioEvent
         if (e.type === 'section') setSection(x => ({ ...x, [e.page]: { index: e.index, total: e.total, label: e.label } }))
@@ -311,22 +335,22 @@ export default function BuildStep({
         charged(data.chargedInr)
       } else if (event === 'page-failed') {
         setLive(l => ({ ...l, [data.key]: 'failed' }))
-        if (data.error) setMessage(data.error)
+        if (data.error) setMessage(serverText(t, data.error))
       } else if (event === 'catalog') setVersion(n => n + 1)
       else if (event === 'done') onView(data as StudioView)
       else if (event === 'error') {
         if (data.code === AI_UNAVAILABLE && onAiDown) onAiDown()
         else if (data.code === WALLET_LOW && onWalletLow) onWalletLow(new StudioError(data.error, 402, data.code, data))
-        else showToast(data.error || 'The build stopped', 'error')
+        else showToast(data.error ? serverText(t, data.error) : t('studio.build.stopped'), 'error')
       }
     },
-    [onView, showToast, onAiDown, onWalletLow, charged]
+    [onView, showToast, onAiDown, onWalletLow, charged, t]
   )
 
   const priceInr = paid?.priceInr ?? null
   const startBuild = useCallback(async () => {
     setStreaming(true)
-    setMessage('Getting started')
+    setMessage(t('studio.build.gettingStarted'))
     try {
       await studioStream('generate', priceInr !== null ? { expect: 'paid', priceInr } : {}, onEvent)
     } catch (e) {
@@ -337,7 +361,7 @@ export default function BuildStep({
       setVersion(n => n + 1)
       await refresh()
     }
-  }, [onEvent, refresh, report, priceInr])
+  }, [onEvent, refresh, report, priceInr, t])
 
   useEffect(() => {
     if (autoStart && !started.current) {
@@ -349,12 +373,12 @@ export default function BuildStep({
   // A build running from another tab or an earlier visit: follow it from the database.
   useEffect(() => {
     if (streaming || s.status !== 'building') return
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const v = await refresh()
       setVersion(n => n + 1)
-      if (v?.session?.status !== 'building') clearInterval(t)
+      if (v?.session?.status !== 'building') clearInterval(timer)
     }, 5000)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [streaming, s.status, refresh])
 
   async function tweak() {
@@ -368,7 +392,7 @@ export default function BuildStep({
       setVersion(n => n + 1)
       // The section's code changed: read its words and pictures again.
       setPicked(p => (p ? { ...p } : p))
-      showToast(Number(v.chargedInr) > 0 ? `Changed “${picked.label}”. ₹${Number(v.chargedInr)} was charged to your wallet.` : `Changed “${picked.label}”`, 'success')
+      showToast(Number(v.chargedInr) > 0 ? t('studio.build.changedCharged', { section: picked.label, price: rupees(Number(v.chargedInr)) }) : t('studio.build.changed', { section: picked.label }), 'success')
     } catch (e) {
       report(e)
     } finally {
@@ -382,36 +406,38 @@ export default function BuildStep({
     const charge = showcase ? 0 : chargeFor(units)
     const free = Math.min(units, correctionsLeft)
     const ask = paid
-      ? { title: 'Design your page again?', message: `It costs ₹${paid.priceInr} from your wallet. If the new page can’t be made, you aren’t charged. Your current page stays until the new one is ready.`, confirmLabel: `Design again · ₹${paid.priceInr}` }
+      ? { title: t('studio.build.redesignTitle'), message: t('studio.build.redesignPaid', { price: rupees(paid.priceInr) }), confirmLabel: t('studio.build.designAgainPrice', { price: rupees(paid.priceInr) }) }
       : showcase
-        ? { title: 'Design your page with AI?', message: 'This is your free design. Your current page stays until the new one is ready.', confirmLabel: 'Design my page' }
+        ? { title: t('studio.build.firstDesignTitle'), message: t('studio.build.firstDesignMessage'), confirmLabel: t('studio.build.firstDesignConfirm') }
         : charge
           ? {
-              title: `Design the ${currentPage.label} page again?`,
-              message: `It counts as ${units} changes${free ? `, ${free} of them free today, the rest` : ''} at ₹${fixInr} each: ₹${charge} from your AI wallet. If the page can’t be made, you aren’t charged. Your current page stays until the new one is ready.`,
-              confirmLabel: `Design again · ₹${charge}`,
+              title: t('studio.build.againTitle', { page: currentPage.label }),
+              message: free
+                ? t('studio.build.chargeSomeFree', { units, free, price: rupees(fixInr), total: rupees(charge) })
+                : t('studio.build.chargeAll', { units, price: rupees(fixInr), total: rupees(charge) }),
+              confirmLabel: t('studio.build.designAgainPrice', { price: rupees(charge) }),
             }
-          : { title: `Design the ${currentPage.label} page again?`, message: `It counts as ${units} of today’s free changes.`, confirmLabel: 'Design again' }
+          : { title: t('studio.build.againTitle', { page: currentPage.label }), message: t('studio.build.countsFree', { units }), confirmLabel: t('studio.build.designAgain') }
     // Changed by hand in the visual editor: say so, then offer to keep the owner's words in the new design.
     const edited = visualOk && !!s.pages[current]?.edited
-    if (!(await confirm(edited ? { ...ask, message: `${ask.message} It replaces the changes you made by hand.` } : ask))) return
+    if (!(await confirm(edited ? { ...ask, message: t('studio.build.handEdits', { message: ask.message }) } : ask))) return
     if (edited) {
       const keep = await confirm({
-        title: 'Keep your words?',
-        message: 'The new design can reuse the words you wrote on this page, or start from fresh copy.',
-        confirmLabel: 'Keep my words',
-        cancelLabel: 'Start fresh',
+        title: t('studio.build.keepTitle'),
+        message: t('studio.build.keepMessage'),
+        confirmLabel: t('studio.build.keepConfirm'),
+        cancelLabel: t('studio.build.keepCancel'),
       })
       const ok = await fetch(studioUrl('design/keep-words'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: current, keep }) }).then(r => r.ok, () => false)
-      if (!ok) return showToast('Your choice could not be saved. Try again.', 'error')
+      if (!ok) return showToast(t('studio.build.choiceFailed'), 'error')
     }
     setWorking('rebuild')
     setPicked(null)
     try {
       await studioStream('regenerate-page', { page: current, ...(paid ? { expect: 'paid', priceInr: paid.priceInr } : charge ? { priceInr: fixInr } : {}) }, (event, data) => {
-        if (event === 'progress' && data.type === 'section') setMessage(`Writing ${data.label} (${data.index + 1} of ${data.total})`)
+        if (event === 'progress' && data.type === 'section') setMessage(t('studio.build.writing', { section: data.label, index: data.index + 1, total: data.total }))
         else if (event === 'page-done') charged(data.chargedInr)
-        else if (event === 'page-failed') showToast(data.error || 'That page could not be designed again', 'error')
+        else if (event === 'page-failed') showToast(data.error ? serverText(t, data.error) : t('studio.build.againFailed'), 'error')
         else if (event === 'error') onEvent(event, data)
         else if (event === 'done') onView(data as StudioView)
       })
@@ -431,7 +457,8 @@ export default function BuildStep({
     setPicked(null)
     for (const key of keys) {
       setLive(l => ({ ...l, [key]: 'building' }))
-      setMessage(`Trying ${pages.find(p => p.key === key)?.label ?? 'the page'} again`)
+      const label = pages.find(p => p.key === key)?.label
+      setMessage(label ? t('studio.build.tryingPage', { page: label }) : t('studio.build.tryingThePage'))
       let stop = false
       try {
         await studioStream('regenerate-page', { page: key, retry: true }, (event, data) => {
@@ -442,7 +469,7 @@ export default function BuildStep({
             if (!CHROME.has(key)) setCurrent(key)
           } else if (event === 'page-failed') {
             setLive(l => ({ ...l, [key]: 'failed' }))
-            showToast(data.error || 'That page could not be designed this time', 'error')
+            showToast(data.error ? serverText(t, data.error) : t('studio.build.thisTimeFailed'), 'error')
           } else if (event === 'done') onView(data as StudioView)
         })
       } catch (e) {
@@ -461,12 +488,12 @@ export default function BuildStep({
   // The product photos again, when the image service was down during the build.
   async function addPhotos() {
     setWorking('pictures')
-    setMessage('Making product photos')
+    setMessage(t('studio.build.makingPhotos'))
     try {
       onView(await studioPost<StudioView>('pictures', {}))
-      showToast('Product photos added.', 'success')
+      showToast(t('studio.build.photosAdded'), 'success')
     } catch (e) {
-      showToast((e as Error).message, 'error')
+      showToast(studioErrorText(t, (e as Error).message), 'error')
     } finally {
       setWorking(null)
       setMessage(null)
@@ -496,32 +523,32 @@ export default function BuildStep({
         if (done) showToast(done, 'success')
         return v
       } catch (e) {
-        showToast((e as Error).message, 'error')
+        showToast(studioErrorText(t, (e as Error).message), 'error')
         return null
       } finally {
         setEditing(false)
         setOrder(null)
       }
     },
-    [current, onView, showToast]
+    [current, onView, showToast, t]
   )
 
   const moveSection = (page: string, id: string, before: string | null, ids?: string[]) => {
-    if (!canArrange) return showToast(building ? 'Your site is being built. Wait for it to finish first.' : 'Wait for the last change to finish.', 'error')
+    if (!canArrange) return showToast(building ? t('studio.build.waitBuild') : t('studio.build.waitChange'), 'error')
     if (ids) setOrder({ page, ids })
     void edit({ page, op: 'move', blockId: id, before })
   }
-  const hideSection = (x: OutlineSection) => void edit({ op: 'hide', blockId: x.id, hidden: !x.hidden }, x.hidden ? `“${x.label}” shows again` : `“${x.label}” is hidden`)
+  const hideSection = (x: OutlineSection) => void edit({ op: 'hide', blockId: x.id, hidden: !x.hidden }, x.hidden ? t('studio.build.showsAgain', { section: x.label }) : t('studio.build.isHidden', { section: x.label }))
   const duplicateSection = async (x: OutlineSection) => {
-    const v = await edit({ op: 'duplicate', blockId: x.id }, `Copied “${x.label}”`)
+    const v = await edit({ op: 'duplicate', blockId: x.id }, t('studio.build.copied', { section: x.label }))
     const list = (v?.session?.pages[current]?.sections ?? []) as OutlineSection[]
     const copy = list[list.findIndex(y => y.id === x.id) + 1]
     if (copy) setPicked({ page: current, blockId: copy.id, label: copy.label })
   }
   const deleteSection = async (x: OutlineSection) => {
-    const ok = await confirm({ title: `Delete “${x.label}” from this page?`, message: 'You can’t undo this here; designing the page again brings new sections.', confirmLabel: 'Delete', variant: 'danger' })
+    const ok = await confirm({ title: t('studio.build.deleteTitle', { section: x.label }), message: t('studio.build.deleteMessage'), confirmLabel: t('studio.build.delete'), variant: 'danger' })
     if (!ok) return
-    if (await edit({ op: 'delete', blockId: x.id }, `Deleted “${x.label}”`)) setPicked(p => (p?.blockId === x.id ? null : p))
+    if (await edit({ op: 'delete', blockId: x.id }, t('studio.build.deleted', { section: x.label }))) setPicked(p => (p?.blockId === x.id ? null : p))
   }
 
   // The picked section's words, links and pictures.
@@ -539,8 +566,8 @@ export default function BuildStep({
   }, [picked])
   const commitContent = (e: LiteralEdit) => {
     if (!picked) return
-    if (building || working || editing) return showToast(building ? 'Your site is being built. Wait for it to finish first.' : 'Wait for the last change to finish.', 'error')
-    void edit({ page: picked.page, op: 'content', blockId: picked.blockId, edits: [e] }, 'Saved')
+    if (building || working || editing) return showToast(building ? t('studio.build.waitBuild') : t('studio.build.waitChange'), 'error')
+    void edit({ page: picked.page, op: 'content', blockId: picked.blockId, edits: [e] }, t('studio.build.saved'))
   }
   const showOutline = homeReady && !!currentPage && !currentPage.themed && stateOf(current) === 'done'
 
@@ -576,12 +603,12 @@ export default function BuildStep({
 
   const overlay = working ? (
     <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-foreground shadow">
-      <Loader2 className="h-4 w-4 animate-spin" /> {working === 'tweak' ? 'Making your change…' : message ?? (working === 'retry' ? 'Trying again…' : 'Designing this page again…')}
+      <Loader2 className="h-4 w-4 animate-spin" /> {working === 'tweak' ? t('studio.build.makingChange') : message ?? (working === 'retry' ? t('studio.build.tryingAgain') : t('studio.build.designingAgain'))}
     </span>
   ) : !homeReady ? (
     <span className="inline-flex flex-col items-center gap-2 text-center text-sm text-foreground-secondary">
       {building ? <Loader2 className="h-5 w-5 animate-spin" /> : <Circle className="h-5 w-5" />}
-      {building ? `${showcase ? 'Your page' : 'Your home page'} appears here as soon as it is ready.` : 'Nothing built yet.'}
+      {building ? (showcase ? t('studio.build.pageAppears') : t('studio.build.homeAppears')) : t('studio.build.nothingYet')}
     </span>
   ) : undefined
 
@@ -617,10 +644,14 @@ export default function BuildStep({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-foreground">
-            {building ? `Building your site · ${built} of ${total} pages` : s.status === 'ready' ? 'Your site is ready' : built ? `${built} of ${total} pages built` : 'Your site'}
+            {building ? t('studio.build.buildingTitle', { built, total }) : s.status === 'ready' ? t('studio.build.ready') : built ? t('studio.build.builtCount', { built, total }) : t('studio.yourSite')}
           </div>
           <div className="mt-0.5 text-xs text-foreground-secondary" aria-live="polite">
-            {building ? `${message ?? 'Working…'}${pageSec ? ` · ${pageSec.label} (${pageSec.index + 1} of ${pageSec.total})` : ''}` : s.status === 'ready' ? freeNote : s.error ?? ''}
+            {building
+              ? pageSec
+                ? t('studio.build.progressLine', { message: message ?? t('studio.build.working'), section: pageSec.label, index: pageSec.index + 1, total: pageSec.total })
+                : message ?? t('studio.build.working')
+              : s.status === 'ready' ? freeNote : serverText(t, s.error ?? '')}
           </div>
         </div>
         <DeviceToggle value={device} onChange={setDevice} />
@@ -634,10 +665,10 @@ export default function BuildStep({
       {building && onContinue && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
           <span className="min-w-0 text-foreground-secondary">
-            This takes a few minutes, and it keeps building even if you leave this step. You can carry on with your registration; you’ll see your live site at the review step.
+            {t('studio.build.takesMinutes')}
           </span>
           <button type="button" onClick={onContinue} className={primaryBtn}>
-            Continue registration
+            {t('studio.build.continueRegistration')}
           </button>
         </div>
       )}
@@ -646,18 +677,20 @@ export default function BuildStep({
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-peach`} role="status">
           <span className="org-brown">
             {resumable
-              ? s.error ?? 'The build stopped before your site was finished. Pages already built are kept.'
+              ? serverText(t, s.error ?? t('studio.build.resumeNote'))
               : retryable.length
-                ? `${failedPages.length === 1 ? `${failedPages[0].label} didn’t come out` : `${failedPages.length} pages didn’t come out`}. Trying again is free.`
-                : 'Some pages didn’t come out after two tries. Use “Design this page again” on them.'}
+                ? failedPages.length === 1
+                  ? t('studio.build.oneFailed', { page: failedPages[0].label })
+                  : t('studio.build.manyFailed', { count: failedPages.length })
+                : t('studio.build.twoTries')}
           </span>
           {resumable ? (
             <button type="button" onClick={() => void startBuild()} className={primaryBtn}>
-              <Sparkles className="h-4 w-4" /> Continue building
+              <Sparkles className="h-4 w-4" /> {t('studio.build.continueBuilding')}
             </button>
           ) : retryable.length ? (
             <button type="button" onClick={() => void retry(retryable.map(p => p.key))} className={primaryBtn}>
-              <RefreshCw className="h-4 w-4" /> {retryable.length === 1 ? 'Try again' : `Try ${retryable.length} pages again`}
+              <RefreshCw className="h-4 w-4" /> {retryable.length === 1 ? t('studio.build.tryAgain') : t('studio.build.tryPages', { count: retryable.length })}
             </button>
           ) : null}
         </div>
@@ -666,11 +699,16 @@ export default function BuildStep({
       {!building && !working && s.status === 'ready' && s.hasCatalog && (!s.hasPictures || !!s.missingPictures) && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
           <span className="text-foreground-secondary">
-            {s.hasPictures && s.missingPictures ? `${s.missingPictures} sample product${s.missingPictures === 1 ? ' has' : 's have'} no photo yet` : 'No product photos yet'}
-            {s.progress?.pictures?.error ? ': the image service wasn’t available' : ''}. The preview shows placeholders for them.
+            {s.hasPictures && s.missingPictures
+              ? s.progress?.pictures?.error
+                ? t('studio.build.missingPhotosService', { count: s.missingPictures })
+                : t('studio.build.missingPhotos', { count: s.missingPictures })
+              : s.progress?.pictures?.error
+                ? t('studio.build.noPhotosService')
+                : t('studio.build.noPhotos')}
           </span>
           <button type="button" onClick={() => void addPhotos()} className={secondaryBtn}>
-            <ImageIcon className="h-4 w-4" /> Add product photos
+            <ImageIcon className="h-4 w-4" /> {t('studio.build.addPhotos')}
           </button>
         </div>
       )}
@@ -678,7 +716,7 @@ export default function BuildStep({
       {/* On desktop the page list and the preview scroll on their own, so the preview stays in view. A Showcase's one
           page needs no list: the preview takes its width. */}
       <div className={`grid grid-cols-1 gap-4 lg:h-[clamp(32rem,calc(100dvh-14rem),52rem)] ${showcase ? '' : 'lg:grid-cols-[15rem_minmax(0,1fr)]'}`}>
-        <nav hidden={showcase} aria-label="Pages" className="max-lg:-mx-1 max-lg:overflow-x-auto ecom-scroll-x lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1 ecom-scroll-y">
+        <nav hidden={showcase} aria-label={t('studio.phase.plan')} className="max-lg:-mx-1 max-lg:overflow-x-auto ecom-scroll-x lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1 ecom-scroll-y">
           <ul className="flex gap-1.5 px-1 lg:flex-col lg:gap-0.5 lg:px-0">
             {pages.map(p => {
               const on = p.key === current
@@ -699,16 +737,16 @@ export default function BuildStep({
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">{icon(p)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{p.label}</span>
-                      {sec && <span className="block truncate text-[11px] font-normal text-foreground-muted">{`${sec.label} · ${sec.index + 1} of ${sec.total}`}</span>}
+                      {sec && <span className="block truncate text-[11px] font-normal text-foreground-muted">{t('studio.build.sectionProgress', { section: sec.label, index: sec.index + 1, total: sec.total })}</span>}
                     </span>
-                    {p.themed && <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted max-lg:hidden">Themed</span>}
+                    {p.themed && <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted max-lg:hidden">{t('studio.build.themedBadge')}</span>}
                   </button>
                   {!aiDown && st === 'failed' && !building && !working && retriesOf(p.key) < FREE_RETRIES && (
                     <button
                       type="button"
                       onClick={() => void retry([p.key])}
-                      aria-label={`Try ${p.label} again`}
-                      title="Try again (free)"
+                      aria-label={t('studio.build.tryPage', { page: p.label })}
+                      title={t('studio.build.tryFree')}
                       className="ecom-focus shrink-0 rounded-full p-1.5 text-foreground-muted ecom-hover hover:text-foreground"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
@@ -724,23 +762,30 @@ export default function BuildStep({
           {homeReady && !building && !aiDown && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {visualFirst && (
-                <button type="button" onClick={() => setVisual(true)} disabled={!!working || editing} className={`${primaryBtn} px-4 py-2`} title="Click and type on your page itself">
-                  <WandSparkles className="h-4 w-4" /> Edit on the page
+                <button type="button" onClick={() => setVisual(true)} disabled={!!working || editing} className={`${primaryBtn} px-4 py-2`} title={t('studio.build.editOnPageHint')}>
+                  <WandSparkles className="h-4 w-4" /> {t('studio.build.editOnPage')}
                 </button>
               )}
               <button type="button" onClick={() => { setPicking(p => !p); setPicked(null) }} disabled={!canTweak || !!working} aria-pressed={picking} className={picking ? `${primaryBtn} px-4 py-2` : `${secondaryBtn} px-4 py-2`}>
-                <MousePointerClick className="h-4 w-4" /> {picking ? 'Click a section…' : 'Change a section'}
+                <MousePointerClick className="h-4 w-4" /> {picking ? t('studio.build.clickSection') : t('studio.build.changeSection')}
               </button>
               {/* A Showcase's design is free once, then a redesign from the wallet: neither spends the day's changes. */}
               <button type="button" onClick={rebuild} disabled={!canTweak || !!working} className={`${ghostBtn} px-3 py-2`}>
-                <RefreshCw className="h-4 w-4" /> {paid ? `Design this page again · ₹${paid.priceInr}` : showcase ? 'Design this page again · Free' : chargeFor(correctionUnits.page) ? `Design this page again · ₹${chargeFor(correctionUnits.page)}` : 'Design this page again'}
+                <RefreshCw className="h-4 w-4" />{' '}
+                {paid
+                  ? t('studio.build.pageAgainPrice', { price: rupees(paid.priceInr) })
+                  : showcase
+                    ? t('studio.build.pageAgainFree')
+                    : chargeFor(correctionUnits.page)
+                      ? t('studio.build.pageAgainPrice', { price: rupees(chargeFor(correctionUnits.page)) })
+                      : t('studio.build.pageAgain')}
               </button>
               {visualFirst && showOutline && (
-                <button type="button" onClick={() => setClassic(c => !c)} aria-pressed={classic} className={`${ghostBtn} px-3 py-2`} title="Arrange sections and edit their words in a list">
-                  <ListOrdered className="h-4 w-4" /> Classic editor
+                <button type="button" onClick={() => setClassic(c => !c)} aria-pressed={classic} className={`${ghostBtn} px-3 py-2`} title={t('studio.build.classicHint')}>
+                  <ListOrdered className="h-4 w-4" /> {t('studio.build.classic')}
                 </button>
               )}
-              {currentPage?.themed && <span className="text-xs text-foreground-muted">Themed page: it takes your look; the AI designs the main pages.</span>}
+              {currentPage?.themed && <span className="text-xs text-foreground-muted">{t('studio.build.themedNote')}</span>}
             </div>
           )}
           <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_16rem] xl:items-start xl:gap-4">
@@ -776,9 +821,9 @@ export default function BuildStep({
             >
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="studio-tweak" className="text-sm font-semibold text-foreground">
-                  Change “{picked.label}”
+                  {t('studio.build.changeTitle', { section: picked.label })}
                 </label>
-                <button type="button" onClick={() => setPicked(null)} aria-label="Cancel" className="ecom-focus rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
+                <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.cancel')} className="ecom-focus rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -789,23 +834,23 @@ export default function BuildStep({
                 autoFocus
                 value={instruction}
                 onChange={e => setInstruction(e.target.value)}
-                placeholder="e.g. Make the headline shorter and put the picture on the left"
+                placeholder={t('studio.build.tweakPlaceholder')}
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-foreground-muted">{freeNote}</span>
                 <button type="submit" disabled={!!working || instruction.trim().length < 3} className={primaryBtn}>
-                  {working === 'tweak' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Apply change{chargeFor(correctionUnits.tweak) ? ` · ₹${chargeFor(correctionUnits.tweak)}` : ''}
+                  {working === 'tweak' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {chargeFor(correctionUnits.tweak) ? t('studio.build.applyPrice', { price: rupees(chargeFor(correctionUnits.tweak)) }) : t('studio.build.apply')}
                 </button>
               </div>
             </form>
           )}
           </div>
           {showOutline && (!visualFirst || classic) && (
-            <aside aria-label="Sections on this page" className="mt-4 space-y-4 xl:mt-0">
+            <aside aria-label={t('studio.build.sectionsTitle')} className="mt-4 space-y-4 xl:mt-0">
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-foreground">Sections on this page</h3>
-                  {editing && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label="Saving" />}
+                  <h3 className="text-sm font-semibold text-foreground">{t('studio.build.sectionsTitle')}</h3>
+                  {editing && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('studio.build.saving')} />}
                 </div>
                 <SectionList
                   sections={sections}
@@ -822,17 +867,17 @@ export default function BuildStep({
                   onDelete={x => void deleteSection(x)}
                 />
                 {sections.some(x => !x.hidden && unfilled.has(x.id)) && (
-                  <p className="mt-2 text-xs text-foreground-muted">Sections hidden until filled appear on your page once you add what they list: services, work, reviews, numbers or questions.</p>
+                  <p className="mt-2 text-xs text-foreground-muted">{t('studio.build.unfilledNote')}</p>
                 )}
                 <p className="mt-2 text-xs text-foreground-muted">
-                  Drag to reorder, here or by a section’s handle in the preview. Arranging is free: it doesn’t count against today’s changes.
+                  {t('studio.build.dragNote')}
                 </p>
               </div>
               {picked && (
                 <div className="rounded-2xl border border-border-default bg-surface-elevated p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">Words, links and pictures: {picked.label}</h3>
-                    <button type="button" onClick={() => setPicked(null)} aria-label="Close" className="ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
+                    <h3 className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{t('studio.build.wordsTitle', { section: picked.label })}</h3>
+                    <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.close')} className="ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -847,18 +892,18 @@ export default function BuildStep({
 
       {!showcase && !building && !streaming && s.status !== 'ready' && s.status !== 'failed' && !built && view.allowance.free === 'used' && (
         <p className={`${noteCls} mt-4 bg-surface-secondary/60 text-foreground-secondary`}>
-          You have used your free generation. Another full generation is available from Site Builder after your store is live, charged to your AI wallet.
+          {t('studio.freeUsed')}
         </p>
       )}
       {s.status === 'ready' && !showcase && (
         <div className={`${noteCls} mt-4 org-sage org-sage-text`}>
-          Saved with your application. It is installed into your store when it goes live, with the sample products in your catalogue to edit or remove.
+          {t('studio.build.savedWithApplication')}
         </div>
       )}
       {!building && !homeReady && (
         <div className="mt-4">
           <button type="button" onClick={onBack} className={ghostBtn}>
-            <ArrowLeft className="h-4 w-4" /> Look
+            <ArrowLeft className="h-4 w-4" /> {t('studio.phase.direction')}
           </button>
         </div>
       )}

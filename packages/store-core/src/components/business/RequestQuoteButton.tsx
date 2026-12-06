@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
@@ -98,6 +99,7 @@ function PriceBreakdown({
   discountPct: string
   unitLabel?: string
 }) {
+  const t = useTranslations('business.quoteButton')
   const target = requestedPrice ? parseFloat(requestedPrice) : null
   const pct = discountPct ? parseFloat(discountPct) : null
   const derived = target ?? (pct != null && pct > 0 && pct < 100 ? applyDiscount(currentPrice, pct) : null)
@@ -110,13 +112,13 @@ function PriceBreakdown({
     <div className="rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50/50 dark:bg-accent-900/20 overflow-hidden">
       <div className="px-3 py-2.5 grid grid-cols-3 divide-x divide-accent-200 dark:divide-accent-800">
         <div className="pr-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">Current</p>
+          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('current')}</p>
           <p className="text-xs font-bold text-foreground">
             ₹{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
         <div className="px-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">Your Target</p>
+          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('yourTarget')}</p>
           <p
             className={`text-xs font-bold ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
           >
@@ -126,34 +128,37 @@ function PriceBreakdown({
           </p>
         </div>
         <div className="pl-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">Discount</p>
+          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('discount')}</p>
           <p
             className={`text-xs font-bold ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
           >
-            {effectivePct != null && effectivePct > 0 ? `${effectivePct}% off` : '—'}
+            {effectivePct != null && effectivePct > 0 ? t('percentOff', { percent: effectivePct }) : '—'}
           </p>
         </div>
       </div>
       {overLimit && (
         <div className="px-3 py-1.5 bg-red-50 dark:bg-red-900/20 border-t border-red-200 dark:border-red-800 text-center">
           <p className="text-[10px] font-medium text-red-600 dark:text-red-400">
-            Maximum discount is {MAX_DISCOUNT_PCT}% — minimum target price is ₹
-            {minAllowed.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {t('maxDiscount', {
+              percent: MAX_DISCOUNT_PCT,
+              amount: minAllowed.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            })}
           </p>
         </div>
       )}
       {!overLimit && saving != null && saving > 0 && (
         <div className="px-3 py-1.5 bg-green-50 dark:bg-green-900/20 border-t border-green-100 dark:border-green-900/40 text-center">
           <p className="text-[10px] font-medium text-green-700 dark:text-green-400">
-            Potential saving of ₹
-            {saving.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per{' '}
-            {unitLabel || 'unit'} if approved
+            {t('saving', {
+              amount: saving.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              unit: unitLabel || t('unit'),
+            })}
           </p>
         </div>
       )}
       {derived != null && derived >= currentPrice && (
         <div className="px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 border-t border-amber-100 dark:border-amber-900/40 text-center">
-          <p className="text-[10px] text-amber-700 dark:text-amber-400">Target price is at or above current price</p>
+          <p className="text-[10px] text-amber-700 dark:text-amber-400">{t('atOrAbove')}</p>
         </div>
       )}
     </div>
@@ -224,11 +229,13 @@ function itemHasInput(f: FieldState) {
 export default function RequestQuoteButton({
   items,
   className,
-  label = 'Request Quote',
+  label,
   unitMeta,
   productUnits = [],
   sellUnitId,
 }: Props) {
+  const t = useTranslations('business.quoteButton')
+  const tc = useTranslations('common')
   const { user } = useAuth()
   const { showToast } = useToast()
   const router = useRouter()
@@ -412,14 +419,14 @@ export default function RequestQuoteButton({
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Failed to submit quote request', 'error')
+        showToast(data.error || t('submitFailed'), 'error')
         return
       }
       setOpen(false)
-      showToast(`Quote request ${data.rfq?.rfq_number} submitted! Our team will get back to you.`, 'success')
+      showToast(t('submitted', { number: String(data.rfq?.rfq_number) }), 'success')
       router.push(bp('/business/quotes'))
     } catch {
-      showToast('Failed to submit quote request', 'error')
+      showToast(t('submitFailed'), 'error')
     } finally {
       setLoading(false)
     }
@@ -458,7 +465,7 @@ export default function RequestQuoteButton({
             d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
           />
         </svg>
-        {label}
+        {label ?? t('trigger')}
       </button>
 
       {open &&
@@ -474,10 +481,10 @@ export default function RequestQuoteButton({
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border-default shrink-0">
                   <div>
-                    <h2 className="text-base font-semibold text-foreground">Request a Quote</h2>
+                    <h2 className="text-base font-semibold text-foreground">{t('title')}</h2>
                     {multiItem && (
                       <p className="text-xs text-foreground-muted mt-0.5">
-                        {items.length} items · click each to set target price
+                        {t('itemsHint', { count: items.length })}
                       </p>
                     )}
                   </div>
@@ -559,13 +566,13 @@ export default function RequestQuoteButton({
                                       <span
                                         className={`w-1 h-1 rounded-full ${resolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}
                                       />
-                                      {resolved.stockStatus === 'in' ? 'In Stock' : 'Out of Stock'}
+                                      {resolved.stockStatus === 'in' ? t('inStock') : t('outOfStock')}
                                     </span>
                                   )}
                                   {hasInput && (
                                     <span
                                       className="ml-auto w-1.5 h-1.5 rounded-full bg-accent-500 flex-shrink-0"
-                                      title="Target price set"
+                                      title={t('targetSet')}
                                     />
                                   )}
                                 </div>
@@ -630,7 +637,7 @@ export default function RequestQuoteButton({
                               <span
                                 className={`w-1.5 h-1.5 rounded-full ${activeResolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}
                               />
-                              {activeResolved.stockStatus === 'in' ? 'In Stock' : 'Out of Stock'}
+                              {activeResolved.stockStatus === 'in' ? t('inStock') : t('outOfStock')}
                             </span>
                           )}
                         </div>
@@ -640,19 +647,19 @@ export default function RequestQuoteButton({
                           <div className="space-y-2">
                             <div>
                               <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                                Variant <span className="text-red-500">*</span>
+                                {t('variant')} <span className="text-red-500">*</span>
                               </label>
                               <CustomSelect
                                 value={activeField.selectedVariantId}
                                 options={activeItem.variants!.map(v => ({ value: v.id, label: v.variant_name }))}
                                 onChange={varId => updateVariantSelection(activeIdx, varId, '')}
-                                placeholder="Select a variant"
+                                placeholder={t('selectVariant')}
                               />
                             </div>
                             {activeSubVariants.length > 0 && (
                               <div>
                                 <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                                  Size / Option
+                                  {t('sizeOption')}
                                 </label>
                                 <CustomSelect
                                   value={activeField.selectedSubVariantId}
@@ -660,7 +667,7 @@ export default function RequestQuoteButton({
                                   onChange={svId =>
                                     updateVariantSelection(activeIdx, activeField.selectedVariantId, svId)
                                   }
-                                  placeholder="Select an option"
+                                  placeholder={t('selectOption')}
                                 />
                               </div>
                             )}
@@ -671,7 +678,7 @@ export default function RequestQuoteButton({
                         {activeResolved.currentPrice != null && activeResolved.currentPrice > 0 && (
                           <div className="pt-2 border-t border-border-default">
                             <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5">
-                              Current Price
+                              {t('currentPrice')}
                             </p>
                             <p className="text-xl font-bold text-primary-600 dark:text-primary-400">
                               ₹
@@ -682,7 +689,7 @@ export default function RequestQuoteButton({
                             </p>
                             {activeItem.businessDiscountPct && activeItem.businessDiscountPct > 0 && (
                               <p className="text-[10px] text-accent-600 dark:text-accent-400 mt-0.5">
-                                ✦ Includes your {activeItem.businessDiscountPct}% business discount
+                                {t('businessDiscount', { percent: activeItem.businessDiscountPct })}
                               </p>
                             )}
                           </div>
@@ -745,7 +752,7 @@ export default function RequestQuoteButton({
                                   <span
                                     className={`w-1.5 h-1.5 rounded-full ${activeResolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}
                                   />
-                                  {activeResolved.stockStatus === 'in' ? 'In Stock' : 'Out of Stock'}
+                                  {activeResolved.stockStatus === 'in' ? t('inStock') : t('outOfStock')}
                                 </span>
                               )}
                               {activeResolved.currentPrice != null && activeResolved.currentPrice > 0 && (
@@ -765,7 +772,7 @@ export default function RequestQuoteButton({
                       {/* Quantity + Unit */}
                       <div>
                         <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                          Quantity <span className="text-red-500">*</span>
+                          {t('quantity')} <span className="text-red-500">*</span>
                         </label>
                         <QuantityInput
                           dimension={activeField.unitDimension}
@@ -785,7 +792,7 @@ export default function RequestQuoteButton({
                         />
                         {activeField.unitFactor > 1 && (
                           <p className="mt-1 text-[11px] text-foreground-muted">
-                            = {Math.round(Number(activeField.quantity) * activeField.unitFactor)} pcs
+                            {t('pieces', { count: Math.round(Number(activeField.quantity) * activeField.unitFactor) })}
                           </p>
                         )}
                       </div>
@@ -793,12 +800,12 @@ export default function RequestQuoteButton({
                       {/* Target price */}
                       <div className="space-y-2">
                         <p className="text-xs font-medium text-foreground-secondary">
-                          Target Price <span className="text-foreground-muted font-normal">— optional, enter one</span>
+                          {t('targetPrice')} <span className="text-foreground-muted font-normal">{t('targetPriceHint')}</span>
                         </p>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[11px] text-foreground-muted mb-1">
-                              ₹ per {activeField.unit || 'unit'}
+                              {t('perUnit', { unit: activeField.unit || t('unit') })}
                             </label>
                             <div className="relative">
                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
@@ -812,15 +819,15 @@ export default function RequestQuoteButton({
                                 onChange={e => updateField(activeIdx, 'requested_price', e.target.value)}
                                 placeholder={
                                   activeResolved.currentPrice
-                                    ? `e.g. ${(activeResolved.currentPrice * 0.9).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                    : 'e.g. 350.00'
+                                    ? t('example', { amount: (activeResolved.currentPrice * 0.9).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+                                    : t('example', { amount: '350.00' })
                                 }
                                 className="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
                             </div>
                           </div>
                           <div>
-                            <label className="block text-[11px] text-foreground-muted mb-1">% discount</label>
+                            <label className="block text-[11px] text-foreground-muted mb-1">{t('percentDiscount')}</label>
                             <div className="relative">
                               <input
                                 type="number"
@@ -829,7 +836,7 @@ export default function RequestQuoteButton({
                                 step={0.1}
                                 value={activeField.discount_pct}
                                 onChange={e => updateField(activeIdx, 'discount_pct', e.target.value)}
-                                placeholder="e.g. 10"
+                                placeholder={t('example', { amount: '10' })}
                                 className="w-full pl-3 pr-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
                               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
@@ -851,14 +858,14 @@ export default function RequestQuoteButton({
                       {/* Item notes */}
                       <div>
                         <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                          Item Notes{' '}
-                          <span className="text-foreground-muted font-normal">— grade, brand, specs, etc.</span>
+                          {t('itemNotes')}{' '}
+                          <span className="text-foreground-muted font-normal">{t('itemNotesHint')}</span>
                         </label>
                         <input
                           type="text"
                           value={activeField.notes}
                           onChange={e => updateField(activeIdx, 'notes', e.target.value)}
-                          placeholder="e.g. Grade 10.9, stainless, specific tolerance…"
+                          placeholder={t('itemNotesPlaceholder')}
                           className="w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </div>
@@ -871,7 +878,7 @@ export default function RequestQuoteButton({
                             disabled={activeIdx === 0}
                             className="text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
-                            ← Previous item
+                            {t('previousItem')}
                           </button>
                           <span className="text-xs text-foreground-muted">
                             {activeIdx + 1} / {items.length}
@@ -881,7 +888,7 @@ export default function RequestQuoteButton({
                             disabled={activeIdx === items.length - 1}
                             className="text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
-                            Next item →
+                            {t('nextItem')}
                           </button>
                         </div>
                       )}
@@ -889,16 +896,16 @@ export default function RequestQuoteButton({
                       {/* Overall notes (always visible in right panel) */}
                       <div className="pt-2 border-t border-border-default">
                         <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                          Additional Notes{' '}
+                          {t('additionalNotes')}{' '}
                           <span className="text-foreground-muted font-normal">
-                            — delivery, urgency, project context
+                            {t('additionalNotesHint')}
                           </span>
                         </label>
                         <textarea
                           value={overallNotes}
                           onChange={e => setOverallNotes(e.target.value)}
                           rows={2}
-                          placeholder="Any other requirements or context for this quote…"
+                          placeholder={t('additionalPlaceholder')}
                           className="w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
                         />
                       </div>
@@ -908,7 +915,7 @@ export default function RequestQuoteButton({
                     <div className="px-5 py-4 border-t border-border-default shrink-0 space-y-2">
                       {hasOverLimit && (
                         <p className="text-xs text-red-500 dark:text-red-400 text-center">
-                          Target price exceeds the 30% discount limit — please adjust before submitting.
+                          {t('overLimit', { percent: MAX_DISCOUNT_PCT })}
                         </p>
                       )}
                       <div className="flex gap-3">
@@ -920,14 +927,14 @@ export default function RequestQuoteButton({
                           {loading && (
                             <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                           )}
-                          {loading ? 'Submitting…' : `Submit Quote${multiItem ? ` (${items.length} items)` : ''}`}
+                          {loading ? t('submitting') : multiItem ? t('submitMany', { count: items.length }) : t('submit')}
                         </button>
                         <button
                           onClick={() => setOpen(false)}
                           disabled={loading}
                           className="px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
                         >
-                          Cancel
+                          {tc('actions.cancel')}
                         </button>
                       </div>
                     </div>

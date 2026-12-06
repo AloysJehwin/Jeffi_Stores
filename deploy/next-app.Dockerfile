@@ -166,6 +166,9 @@ EXPOSE 3000
 
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+# Idle keep-alive above Traefik's backend idleConnTimeout (90 s); Node's 5 s default lets Traefik reuse a socket
+# the server just closed, an occasional 502. The standalone server.js reads it.
+ENV KEEP_ALIVE_TIMEOUT=95000
 
 # load-secrets.mjs injects Secrets Manager values into process.env, then (with
 # SPAWN_APP=1) spawns cluster-server.js as a child that INHERITS that env. This

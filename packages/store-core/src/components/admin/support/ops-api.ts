@@ -1,4 +1,8 @@
 import { createContext, useContext, useMemo } from 'react'
+import { formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+
+type Translator = ReturnType<typeof useTranslations<'admin.customers'>>
 
 export interface ApiResult<T = any> {
   ok: boolean
@@ -24,16 +28,18 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 /** The API bound to the nearest provider: `path` is relative to the base, `sessions/<id>/…` is mapped to its chats segment. */
 export function useOpsApi() {
   const cfg = useContext(OpsApiContext)
-  return useMemo(() => makeOpsApi(cfg), [cfg])
+  const t = useTranslations('admin.customers')
+  return useMemo(() => makeOpsApi(cfg, t), [cfg, t])
 }
 
-export function makeOpsApi(cfg: OpsApiConfig) {
+/** Without a translator the fallback error messages are English. */
+export function makeOpsApi(cfg: OpsApiConfig, t?: Translator) {
   const url = (path: string) => `${cfg.base}/${path.replace(/^sessions\//, `${cfg.chats}/`)}`
-  const call = <T = any>(path: string, method: Method = 'GET', body?: unknown) => request<T>(url(path), method, body)
+  const call = <T = any>(path: string, method: Method = 'GET', body?: unknown) => request<T>(url(path), method, body, t)
   return {
     cfg,
     api: call,
-    sendToChat: async (sessionId: string, body: SendBody) => windowAware(await call(`sessions/${sessionId}/send`, 'POST', body)),
+    sendToChat: async (sessionId: string, body: SendBody) => windowAware(await call(`sessions/${sessionId}/send`, 'POST', body), t),
   }
 }
 
@@ -42,13 +48,13 @@ export async function api<T = any>(path: string, method: Method = 'GET', body?: 
   return request<T>(`${SUPPORT_API.base}/${path}`, method, body)
 }
 
-async function request<T = any>(url: string, method: Method, body?: unknown): Promise<ApiResult<T>> {
+async function request<T = any>(url: string, method: Method, body?: unknown, t?: Translator): Promise<ApiResult<T>> {
   try {
     const r = await fetch(url, { method, headers: body === undefined ? undefined : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' })
     const data = await r.json().catch(() => ({}))
-    return { ok: r.ok, status: r.status, data, error: r.ok ? null : data?.error || (r.status === 403 ? 'You do not have permission for that' : 'Something went wrong') }
+    return { ok: r.ok, status: r.status, data, error: r.ok ? null : data?.error || (r.status === 403 ? (t ? t('support.errors.forbidden') : 'You do not have permission for that') : t ? t('support.errors.generic') : 'Something went wrong') }
   } catch {
-    return { ok: false, status: 0, data: {} as T, error: 'Network problem, try again' }
+    return { ok: false, status: 0, data: {} as T, error: t ? t('support.errors.network') : 'Network problem, try again' }
   }
 }
 
@@ -64,9 +70,9 @@ export async function sendToChat(sessionId: string, body: SendBody) {
   return windowAware(await api(`sessions/${sessionId}/send`, 'POST', body))
 }
 
-function windowAware(r: ApiResult) {
+function windowAware(r: ApiResult, t?: Translator) {
   const windowClosed = r.status === 409 && r.data?.code === 'window_closed'
-  return { ok: r.ok, windowClosed, error: windowClosed ? 'The 24-hour window is closed. Send a template first, or wait for the customer to reply.' : r.error }
+  return { ok: r.ok, windowClosed, error: windowClosed ? (t ? t('support.errors.windowClosed') : 'The 24-hour window is closed. Send a template first, or wait for the customer to reply.') : r.error }
 }
 
-export const inr = (n: number | null | undefined) => `₹${Number(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+export const inr = (n: number | null | undefined) => `₹${formatNumber(Number(n ?? 0), { maximumFractionDigits: 2 })}`

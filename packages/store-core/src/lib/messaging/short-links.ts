@@ -1,6 +1,7 @@
 import 'server-only'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { smsLinkUrl } from '@/lib/shared/sms-links'
+import { resilientFetch } from '@jeffi/resilience'
 
 // First-party short links. messaging-service writes the row (main DB); img.<root> redirects it.
 
@@ -10,7 +11,7 @@ const SHORT_LINK_BASE = () => process.env.SHORT_LINK_BASE || `https://img.${proc
 /** A short-link code for the destination, or null when messaging-service can't make one. */
 export async function createShortLinkCode(destination: string, kind = 'page'): Promise<string | null> {
   const { tenantId, slug } = await messagingTenant()
-  const r = await fetch(`${MESSAGING_URL}/short-links`, {
+  const r = await resilientFetch('messaging', `${MESSAGING_URL}/short-links`, {
     method: 'POST',
     headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}`, 'content-type': 'application/json' },
     body: JSON.stringify({ destination_url: destination, kind }),

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Sparkles, RefreshCw } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useCanUseAi } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -11,15 +13,17 @@ interface AiSummary {
   generatedAt: string | null
 }
 
-function relTime(iso: string | null): string {
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+function relTime(iso: string | null, t: T, locale: string): string {
   if (!iso) return ''
   const then = new Date(iso).getTime()
   const sec = Math.round((Date.now() - then) / 1000)
-  if (sec < 60) return 'just now'
-  if (sec < 3600) return `${Math.round(sec / 60)}m ago`
-  if (sec < 86400) return `${Math.round(sec / 3600)}h ago`
-  if (sec < 86400 * 30) return `${Math.round(sec / 86400)}d ago`
-  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (sec < 60) return t('customers.rel.justNow')
+  if (sec < 3600) return t('customers.rel.minutesAgo', { n: String(Math.round(sec / 60)) })
+  if (sec < 86400) return t('customers.rel.hoursAgo', { n: String(Math.round(sec / 3600)) })
+  if (sec < 86400 * 30) return t('customers.rel.daysAgo', { n: String(Math.round(sec / 86400)) })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function CustomerAiSummary({
@@ -29,6 +33,8 @@ export default function CustomerAiSummary({
   customerId: string
   canWrite?: boolean
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const canUseAi = useCanUseAi('customers:write')
   const canGenerate = canWriteProp && canUseAi
   const [data, setData] = useState<AiSummary | null>(null)
@@ -65,13 +71,13 @@ export default function CustomerAiSummary({
         credentials: 'include',
       })
       if (res.status === 503) {
-        showToast('AI profile generation is not available', 'error')
+        showToast(t('customers.ai.unavailable'), 'error')
         return
       }
       if (res.ok) setData(await res.json())
-      else showToast((await res.json().catch(() => null))?.error || 'Could not generate a profile', 'error')
+      else showToast((await res.json().catch(() => null))?.error || t('customers.ai.failed'), 'error')
     } catch {
-      showToast('AI profile generation is not available', 'error')
+      showToast(t('customers.ai.unavailable'), 'error')
     } finally {
       setRefreshing(false)
     }
@@ -82,7 +88,7 @@ export default function CustomerAiSummary({
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">About this customer</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.ai.title')}</h2>
         {canGenerate && (data?.summary || !loading) && (
           <button
             type="button"
@@ -91,7 +97,7 @@ export default function CustomerAiSummary({
             className="flex items-center gap-1.5 text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            {data?.summary ? 'Refresh' : 'Generate'}
+            {data?.summary ? t('customers.ai.refresh') : t('customers.ai.generate')}
           </button>
         )}
       </div>
@@ -104,13 +110,13 @@ export default function CustomerAiSummary({
           <div className="min-w-0">
             <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">{data.summary}</p>
             {data.generatedAt && (
-              <p className="text-[10px] text-foreground-muted mt-2">Generated {relTime(data.generatedAt)}</p>
+              <p className="text-[10px] text-foreground-muted mt-2">{t('customers.ai.generated', { time: relTime(data.generatedAt, t, locale) })}</p>
             )}
           </div>
         </div>
       ) : (
         <p className="text-sm text-foreground-muted">
-          No profile yet{canGenerate ? '. Use Generate to create one from this customer’s history.' : '.'}
+          {canGenerate ? t('customers.ai.emptyGenerate') : t('customers.ai.empty')}
         </p>
       )}
     </div>

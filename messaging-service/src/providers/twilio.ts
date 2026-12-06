@@ -1,4 +1,5 @@
 import twilio from 'twilio'
+import { execute } from '@jeffi/resilience'
 import type { SenderOverride } from './senders.js'
 
 const ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID
@@ -46,7 +47,7 @@ export async function sendSms(o: { to: string; body: string; messageId: string }
   const from = ov ? ov.sender : SMS_FROM
   const mss = ov?.config.messaging_service_sid
   if (!c || (!from && !mss)) throw new Error('Twilio SMS not configured')
-  const m = await c.messages.create({ ...(mss ? { messagingServiceSid: mss } : {}), ...(from ? { from } : {}), to: normalizePhone(o.to), body: o.body, statusCallback: statusCallbackUrl(o.messageId) })
+  const m = await execute('twilio', () => c.messages.create({ ...(mss ? { messagingServiceSid: mss } : {}), ...(from ? { from } : {}), to: normalizePhone(o.to), body: o.body, statusCallback: statusCallbackUrl(o.messageId) }))
   return m.sid
 }
 
@@ -61,9 +62,9 @@ export async function sendWhatsApp(o: {
   const from = ov ? ov.sender : WA_FROM
   if (!c || !from) throw new Error('Twilio WhatsApp not configured')
   const base = { from: `whatsapp:${from}`, to: `whatsapp:${normalizePhone(o.to)}`, statusCallback: statusCallbackUrl(o.messageId) }
-  const m = o.contentSid
-    ? await c.messages.create({ ...base, contentSid: o.contentSid, contentVariables: JSON.stringify(o.variables ?? {}) })
-    : await c.messages.create({ ...base, body: o.body ?? '' })
+  const m = await execute('twilio', () => o.contentSid
+    ? c.messages.create({ ...base, contentSid: o.contentSid, contentVariables: JSON.stringify(o.variables ?? {}) })
+    : c.messages.create({ ...base, body: o.body ?? '' }))
   return m.sid
 }
 
@@ -80,6 +81,6 @@ export const callbacksEnabled = () => statusCallbackUrl('x') !== undefined
 export async function fetchStatus(sid: string): Promise<{ status: string; code?: string; message?: string }> {
   const c = client()
   if (!c) throw new Error('Twilio not configured')
-  const m = await c.messages(sid).fetch()
+  const m = await execute('twilio:status', () => c.messages(sid).fetch())
   return { status: m.status, code: m.errorCode ? String(m.errorCode) : undefined, message: m.errorMessage ?? undefined }
 }

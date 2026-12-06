@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, ShoppingCart } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import TopNav from '../../src/components/layout/TopNav'
 import {
   Button, Card, CardSegment, EmptyState, Notice, Screen, SectionedList, Skeleton, SummarySkeleton, Text, TextButton, TextField, Title, confirm, segmentAt, toast,
@@ -44,6 +45,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export default function CartScreen() {
   const router = useRouter()
   const qc = useQueryClient()
+  const tr = useTranslations('mobile.cart')
+  const coupons = useTranslations('mobile.coupons')
+  const checkout = useTranslations('mobile.checkout')
+  const common = useTranslations('common')
   const user = useAuthStore(s => s.user)
   const authLoading = useAuthStore(s => s.isLoading)
   const { gstEnabled } = useStoreConfig().flags
@@ -87,7 +92,7 @@ export default function CartScreen() {
     try {
       await updateCartItem(id, qty)
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Failed to update quantity')
+      toast.error(e instanceof Error && e.message ? e.message : tr('toast.quantityFailed'))
     } finally {
       await refresh()
       mark(id, false)
@@ -96,18 +101,18 @@ export default function CartScreen() {
 
   const handleRemove = async (id: string) => {
     const ok = await confirm({
-      title: 'Remove from cart?',
-      message: 'Are you sure you want to remove this item from your cart?',
-      confirmLabel: 'Remove',
+      title: tr('removeConfirm.title'),
+      message: tr('removeConfirm.message'),
+      confirmLabel: common('actions.remove'),
       destructive: true,
     })
     if (!ok) return
     try {
       await removeCartItem(id)
       await refresh()
-      toast.success('Item removed from cart')
+      toast.success(tr('toast.removed'))
     } catch {
-      toast.error('Failed to remove item')
+      toast.error(tr('toast.removeFailed'))
     }
   }
 
@@ -115,9 +120,9 @@ export default function CartScreen() {
     try {
       await saveForLater(id)
       await refresh()
-      toast.success('Saved for later')
+      toast.success(tr('toast.saved'))
     } catch {
-      toast.error('Failed to save')
+      toast.error(tr('toast.saveFailed'))
     }
   }
 
@@ -126,9 +131,9 @@ export default function CartScreen() {
     try {
       await moveToCart(id)
       await refresh()
-      toast.success('Moved to cart')
+      toast.success(tr('toast.moved'))
     } catch {
-      toast.error('Failed to move')
+      toast.error(tr('toast.moveFailed'))
     } finally {
       mark(id, false)
     }
@@ -148,9 +153,9 @@ export default function CartScreen() {
       const data = await applyCoupon({ ...lookup, subtotal: total })
       setAppliedCoupon(data)
       setCouponCode('')
-      toast.success(`Coupon "${data.code}" applied — saving ${money(data.discountAmount)}`)
+      toast.success(coupons('appliedToast', { code: data.code, amount: money(data.discountAmount) }))
     } catch (e) {
-      setCouponError(e instanceof Error && e.message ? e.message : 'Invalid coupon')
+      setCouponError(e instanceof Error && e.message ? e.message : coupons('invalid'))
     } finally {
       setCouponLoading(false)
     }
@@ -181,13 +186,13 @@ export default function CartScreen() {
     !urlKey || authLoading || (user && cartItems.length > 0) ? null : (
       <Notice tone="info" className="mb-4">
         {user ? (
-          `${urlCode ? `Coupon ${urlCode}` : 'Your coupon'} is saved to your account. Add something to your cart and it applies here.`
+          urlCode ? coupons('link.savedCode', { code: urlCode }) : coupons('link.savedYours')
         ) : (
           <View>
             <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">
-              Sign in to use {urlCode ? `coupon ${urlCode}` : 'your coupon'}. It&apos;s saved to your account.
+              {urlCode ? coupons('link.signInCode', { code: urlCode }) : coupons('link.signInYours')}
             </Text>
-            <TextButton label="Sign in" onPress={() => router.push('/(auth)/login')} className="mt-1" />
+            <TextButton label={tr('signIn')} onPress={() => router.push('/(auth)/login')} className="mt-1" />
           </View>
         )}
       </Notice>
@@ -217,7 +222,7 @@ export default function CartScreen() {
         params: appliedCoupon ? { intent, couponCode: appliedCoupon.code } : { intent },
       })
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Could not reach the server. Please try again.')
+      toast.error(e instanceof Error && e.message ? e.message : checkout('unreachable'))
     } finally {
       setProceeding(false)
     }
@@ -235,9 +240,9 @@ export default function CartScreen() {
         <EmptyState
           fill
           icon={ShoppingCart}
-          title="Your cart is empty"
-          message="Start shopping to add items to your cart"
-          actionLabel="Browse products"
+          title={tr('empty.title')}
+          message={tr('empty.message')}
+          actionLabel={tr('empty.action')}
           onAction={() => openHref(router, '/products')}
         />
       </Screen>
@@ -266,7 +271,10 @@ export default function CartScreen() {
               <CardSegment position="top">
                 <View className="border-b border-border-default p-4">
                   <Text accessibilityRole="header" className="font-display text-base font-extrabold text-foreground">
-                    Saved for later <Text className="font-inter font-normal text-foreground-muted">({savedItems.length})</Text>
+                    {tr.rich('savedHeader', {
+                      count: savedItems.length,
+                      muted: chunks => <Text className="font-inter font-normal text-foreground-muted">{chunks}</Text>,
+                    })}
                   </Text>
                 </View>
               </CardSegment>
@@ -301,18 +309,20 @@ export default function CartScreen() {
         }}
         ListHeaderComponent={
           <>
-            <Title className="mb-4">Shopping Cart</Title>
+            <Title className="mb-4">{tr('title')}</Title>
             {couponNotice}
             <FreeShippingProgress subtotal={physicalTotal} />
             {cartItems.length === 0 ? (
               <Card padded={false}>
-                <EmptyState icon={ShoppingCart} title="Your cart is empty">
+                <EmptyState icon={ShoppingCart} title={tr('empty.title')}>
                   <Text className="mt-1.5 text-center text-sm text-foreground-muted">
-                    Move an item from below or{' '}
-                    <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => openHref(router, '/products')}>
-                      browse products
-                    </Text>
-                    .
+                    {tr.rich('empty.moveOrBrowse', {
+                      link: chunks => (
+                        <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => openHref(router, '/products')}>
+                          {chunks}
+                        </Text>
+                      ),
+                    })}
                   </Text>
                 </EmptyState>
               </Card>
@@ -342,7 +352,7 @@ export default function CartScreen() {
             {cartItems.length > 0 && (
               <Card className="mt-4">
                 <Text accessibilityRole="header" className="mb-5 font-display text-xl font-extrabold text-foreground">
-                  Order Summary
+                  {tr('summary.title')}
                 </Text>
 
                 <View className="mb-5">
@@ -350,15 +360,15 @@ export default function CartScreen() {
                     <Notice tone="success">
                       <View className="flex-row items-center justify-between">
                         <View className="flex-1">
-                          <Text className="text-sm font-semibold text-green-700 dark:text-green-400">{appliedCoupon.code} applied</Text>
+                          <Text className="text-sm font-semibold text-green-700 dark:text-green-400">{coupons('applied', { code: appliedCoupon.code })}</Text>
                           {appliedCoupon.description ? (
                             <Text className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</Text>
                           ) : null}
                         </View>
                         <TextButton
-                          label="Remove"
+                          label={common('actions.remove')}
                           tone="danger"
-                          accessibilityLabel={`Remove coupon ${appliedCoupon.code}`}
+                          accessibilityLabel={coupons('removeA11y', { code: appliedCoupon.code })}
                           onPress={() => {
                             setAppliedCoupon(null)
                             setCouponError('')
@@ -377,8 +387,8 @@ export default function CartScreen() {
                             setCouponError('')
                           }}
                           onSubmitEditing={() => handleApplyCoupon()}
-                          placeholder="Coupon code"
-                          accessibilityLabel="Coupon code"
+                          placeholder={coupons('code')}
+                          accessibilityLabel={coupons('code')}
                           autoCapitalize="characters"
                           autoCorrect={false}
                           returnKeyType="done"
@@ -386,7 +396,7 @@ export default function CartScreen() {
                           containerClassName="flex-1"
                         />
                         <Button
-                          label="Apply"
+                          label={coupons('apply')}
                           block={false}
                           loading={couponLoading}
                           disabled={!couponCode.trim()}
@@ -401,38 +411,38 @@ export default function CartScreen() {
 
                 <View className="mb-6 gap-3">
                   <View className="flex-row justify-between">
-                    <Text className="text-foreground-secondary">Subtotal ({cartCount} items)</Text>
+                    <Text className="text-foreground-secondary">{tr('summary.subtotalCount', { count: cartCount })}</Text>
                     <Text className="text-foreground-secondary">{money(total)}</Text>
                   </View>
                   {gstEnabled && (
                     <View className="flex-row justify-between">
-                      <Text className="text-sm text-foreground-muted">Incl. GST</Text>
+                      <Text className="text-sm text-foreground-muted">{tr('summary.inclGst')}</Text>
                       <Text className="text-sm text-foreground-muted">{money(tax)}</Text>
                     </View>
                   )}
                   {discount > 0 && (
                     <View className="flex-row justify-between">
-                      <Text className="text-sm font-medium text-green-600 dark:text-green-400">Coupon ({appliedCoupon!.code})</Text>
+                      <Text className="text-sm font-medium text-green-600 dark:text-green-400">{coupons('row', { code: appliedCoupon!.code })}</Text>
                       <Text className="text-sm font-medium text-green-600 dark:text-green-400">-{money(discount)}</Text>
                     </View>
                   )}
                   <View className="border-t border-border-default pt-3">
                     <View className="flex-row justify-between">
-                      <Text className="text-lg font-bold text-foreground">Total</Text>
+                      <Text className="text-lg font-bold text-foreground">{tr('summary.total')}</Text>
                       <Text className="text-lg font-bold text-foreground">{money(finalTotal)}</Text>
                     </View>
                     {discount > 0 && (
-                      <Text className="mt-1 text-xs text-green-600 dark:text-green-400">You save {money(discount)} with this coupon</Text>
+                      <Text className="mt-1 text-xs text-green-600 dark:text-green-400">{tr('summary.youSave', { amount: money(discount) })}</Text>
                     )}
-                    {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">Price inclusive of all taxes</Text>}
+                    {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{tr('summary.taxInclusive')}</Text>}
                   </View>
                 </View>
 
                 {user ? (
                   <Button
-                    label={hasInactiveItems ? 'Remove unavailable items to checkout' : 'Proceed to Checkout'}
+                    label={hasInactiveItems ? tr('removeUnavailable') : tr('proceed')}
                     loading={proceeding}
-                    loadingLabel="Starting…"
+                    loadingLabel={tr('starting')}
                     disabled={cartCount === 0 || hasInactiveItems}
                     size={hasInactiveItems ? 'md' : 'lg'}
                     haptics
@@ -442,23 +452,26 @@ export default function CartScreen() {
                 ) : (
                   <View className="gap-3">
                     <Button
-                      label="Login to Checkout"
+                      label={tr('loginToCheckout')}
                       onPress={() => router.push('/(auth)/login')}
                       trailing={<ChevronRight size={20} color={status.white} strokeWidth={2.2} />}
                     />
                     <Text className="text-center text-sm text-foreground-secondary">
-                      New customer?{' '}
-                      <Text accessibilityRole="link" className="font-medium text-accent-600 dark:text-accent-400" onPress={() => router.push('/(auth)/signup')}>
-                        Create an account
-                      </Text>
+                      {tr.rich('newCustomer', {
+                        link: chunks => (
+                          <Text accessibilityRole="link" className="font-medium text-accent-600 dark:text-accent-400" onPress={() => router.push('/(auth)/signup')}>
+                            {chunks}
+                          </Text>
+                        ),
+                      })}
                     </Text>
                   </View>
                 )}
 
                 {business.approved ? (
-                  <Button label="Request a quote for this cart" variant="outline" size="md" onPress={requestCartQuote} className="mt-3" />
+                  <Button label={tr('requestQuote')} variant="outline" size="md" onPress={requestCartQuote} className="mt-3" />
                 ) : null}
-                <Button label="Continue shopping" variant="ghost" size="md" onPress={() => openHref(router, '/products')} className="mt-2" />
+                <Button label={tr('continueShopping')} variant="ghost" size="md" onPress={() => openHref(router, '/products')} className="mt-2" />
               </Card>
             )}
           </>

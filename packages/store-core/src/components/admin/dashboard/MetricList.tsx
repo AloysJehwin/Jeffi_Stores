@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { SegmentedPills, type PillOption } from './SegmentedPills'
 import { DeltaChip } from './DeltaChip'
 
@@ -24,11 +25,12 @@ export interface MetricListProps {
 
 /** Label / value rows with optional tabs (All / Online / COD) and delta chips. */
 export function MetricList({ metrics, tabs, tab, onTabChange, className = '' }: MetricListProps) {
+  const t = useTranslations('admin.kit')
   return (
     <div className={className}>
-      {tabs && tabs.length > 0 && onTabChange && <SegmentedPills size="sm" ariaLabel="Channel" options={tabs} value={tab ?? tabs[0].value} onChange={onTabChange} className="mb-2" />}
+      {tabs && tabs.length > 0 && onTabChange && <SegmentedPills size="sm" ariaLabel={t('dashboard.channel')} options={tabs} value={tab ?? tabs[0].value} onChange={onTabChange} className="mb-2" />}
       {metrics.length === 0 ? (
-        <p className="py-6 text-center text-xs text-foreground-muted">No fulfilment data yet.</p>
+        <p className="py-6 text-center text-xs text-foreground-muted">{t('dashboard.metrics.empty')}</p>
       ) : (
         <dl className="divide-y divide-border-default">
           {metrics.map(m => (

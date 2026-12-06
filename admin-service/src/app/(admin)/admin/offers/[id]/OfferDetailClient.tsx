@@ -2,6 +2,7 @@
 
 import { useState, useCallback, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Rocket } from 'lucide-react'
 import { Badge, DetailHeader, DraftLockBanner, FormButton, FormFooter, LockedFieldset, PageBody, StatusBadge, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { useRouter } from 'next/navigation'
@@ -63,6 +64,8 @@ export default function OfferDetailClient({
   notices?: ReactNode
 }) {
   const router = useRouter()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('coupons:write')
@@ -108,20 +111,20 @@ export default function OfferDetailClient({
         })
         if (res.status === 423) {
           const body = await res.json().catch(() => ({}))
-          showToast(body.error || 'Someone else is editing this offer', 'error')
+          showToast(body.error || t('offers.detail.lockedByOther'), 'error')
           lock.markLocked(patch)
           return false
         }
-        if (!res.ok) showToast('Failed to save', 'error')
+        if (!res.ok) showToast(t('offers.detail.saveFailed'), 'error')
         return res.ok
       } catch {
-        showToast('Failed to save', 'error')
+        showToast(t('offers.detail.saveFailed'), 'error')
         return false
       } finally {
         setSaving(false)
       }
     },
-    [offer.id, draftId, showToast, lock]
+    [offer.id, draftId, showToast, lock, t]
   )
 
   async function commitTitle(value = title) {
@@ -150,13 +153,13 @@ export default function OfferDetailClient({
           setConflicts(body.conflicts ?? [])
           return
         }
-        showToast(body.error || 'Failed to publish', 'error')
+        showToast(body.error || t('offers.detail.publishFailed'), 'error')
         return
       }
-      showToast('Offer published', 'success')
+      showToast(t('offers.detail.published'), 'success')
       router.push(ap(`/admin/offers/${offer.id}/view`))
     } catch {
-      showToast('Failed to publish', 'error')
+      showToast(t('offers.detail.publishFailed'), 'error')
     } finally {
       setPublishing(false)
     }
@@ -164,10 +167,10 @@ export default function OfferDetailClient({
 
   async function discardDraft() {
     const ok = await confirm({
-      title: 'Discard this draft?',
-      message: "Changes in it are lost; the published offer isn't affected.",
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep',
+      title: t('offers.detail.discardTitle'),
+      message: t('offers.detail.discardMessage'),
+      confirmLabel: t('offers.detail.discard'),
+      cancelLabel: t('offers.detail.keep'),
       variant: 'danger',
     })
     if (ok && (await lock.discard())) router.push(ap(`/admin/offers/${offer.id}/view`))
@@ -178,15 +181,15 @@ export default function OfferDetailClient({
   return (
     <PageBody>
       <DetailHeader
-        back={{ href: backHref, label: 'Offers' }}
-        title={`${title || 'Untitled offer'}${draftTitle ? ` · ${draftTitle}` : ''}`}
+        back={{ href: backHref, label: t('offers.title') }}
+        title={`${title || t('offers.untitled')}${draftTitle ? ` · ${draftTitle}` : ''}`}
         status={
           <>
-            <StatusBadge status={String(isActive)} map={{ true: { label: 'Active', tone: 'green' }, false: { label: 'Paused', tone: 'muted' } }} />
+            <StatusBadge status={String(isActive)} map={{ true: { label: tc('status.active'), tone: 'green' }, false: { label: t('offers.paused'), tone: 'muted' } }} />
             {draftId ? (
-              <Badge tone="amber">Draft</Badge>
+              <Badge tone="amber">{t('offers.detail.draft')}</Badge>
             ) : (
-              draftCount > 0 && <Badge tone="amber">{draftCount === 1 ? 'Draft pending' : `${draftCount} drafts`}</Badge>
+              draftCount > 0 && <Badge tone="amber">{draftCount === 1 ? t('offers.detail.draftPending') : t('offers.detail.draftCount', { count: draftCount })}</Badge>
             )}
           </>
         }
@@ -203,10 +206,10 @@ export default function OfferDetailClient({
             style={canWrite && draftId ? stickyAboveFooter : undefined}
           >
             <div className="space-y-5 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Offer details</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offers.detail.details')}</h2>
 
               <div>
-                <label className="block text-xs font-medium text-foreground-secondary mb-1">Title</label>
+                <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.titleLabel')}</label>
                 <AIEnrichButton
                   fieldLabel="Offer title"
                   value={title}
@@ -232,7 +235,7 @@ export default function OfferDetailClient({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">Launch date</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.launchDate')}</label>
                   <DatePicker
                     className="w-full"
                     value={toDateInput(startsAt)}
@@ -243,13 +246,13 @@ export default function OfferDetailClient({
                     }}
                     max={toDateInput(endsAt) || undefined}
                     clearable
-                    placeholder="No date"
+                    placeholder={t('offers.detail.noDate')}
                     disabled={!canWrite}
                     triggerClassName={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">End date</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.endDate')}</label>
                   <DatePicker
                     className="w-full"
                     value={toDateInput(endsAt)}
@@ -260,7 +263,7 @@ export default function OfferDetailClient({
                     }}
                     min={toDateInput(startsAt) || undefined}
                     clearable
-                    placeholder="No date"
+                    placeholder={t('offers.detail.noDate')}
                     disabled={!canWrite}
                     triggerClassName={INPUT_CLASS}
                   />
@@ -269,9 +272,9 @@ export default function OfferDetailClient({
 
               <div className="flex items-center justify-between rounded-lg border border-border-default bg-surface px-3 py-2.5">
                 <div>
-                  <p className="text-sm font-medium text-foreground">{isActive ? 'Active' : 'Paused'}</p>
+                  <p className="text-sm font-medium text-foreground">{isActive ? tc('status.active') : t('offers.paused')}</p>
                   <p className="text-[11px] text-foreground-muted">
-                    {isActive ? 'Live and eligible to show on the homepage.' : 'Hidden everywhere until reactivated.'}
+                    {isActive ? t('offers.detail.activeHint') : t('offers.detail.pausedHint')}
                   </p>
                 </div>
                 <Toggle
@@ -287,14 +290,16 @@ export default function OfferDetailClient({
 
             <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
               <p className="text-sm text-foreground">
-                Set this offer&apos;s card image, badge and colour in{' '}
-                <Link
-                  href={ap('/admin/settings/homepage')}
-                  className="font-medium text-accent-500 hover:underline"
-                >
-                  Homepage &gt; Offer Slider
-                </Link>
-                .
+                {t.rich('offers.detail.cardLink', {
+                  link: chunks => (
+                    <Link
+                      href={ap('/admin/settings/homepage')}
+                      className="font-medium text-accent-500 hover:underline"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
             </div>
 
@@ -322,11 +327,11 @@ export default function OfferDetailClient({
           cancel={async () => {
             await edit.cancel()
           }}
-          cancelLabel="Cancel"
+          cancelLabel={tc('actions.cancel')}
           discard={lock.canDiscard ? discardDraft : undefined}
         >
           <FormButton type="button" icon={Rocket} onClick={publish} disabled={publishing || edit.status === 'closing' || edit.status === 'closed'}>
-            {publishing ? 'Publishing…' : 'Publish'}
+            {publishing ? t('offers.detail.publishing') : t('offers.detail.publish')}
           </FormButton>
         </FormFooter>
       )}
@@ -338,7 +343,7 @@ export default function OfferDetailClient({
           onClose={() => setConflicts(null)}
           onDone={() => {
             setConflicts(null)
-            showToast('Offer published', 'success')
+            showToast(t('offers.detail.published'), 'success')
             router.push(ap(`/admin/offers/${offer.id}/view`))
           }}
         />

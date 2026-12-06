@@ -3,6 +3,8 @@ import { Readable } from 'node:stream'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { ApiKeyRow } from '../src/keys'
 import { API_SCOPES, type ApiScope } from '@jeffi/api-contracts'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
+import { lifecycle } from '@jeffi/tenancy/src/lifecycle'
 
 // Env before importing server.ts. Flagship host, no redis, no k8s.
 process.env.SERVICE_AUTH_SECRET = 'test-secret'
@@ -29,8 +31,9 @@ vi.mock('fastify', async orig => {
 const keyRows = new Map<string, ApiKeyRow | null>()
 const lookupKey = vi.fn(async (plain: string) => keyRows.get(plain) ?? null)
 const touchKey = vi.fn()
+const cpPing = vi.fn(async () => ({ rows: [] }))
 vi.mock('../src/keys.js', () => ({
-  cp: () => ({ query: vi.fn(async () => ({ rows: [] })) }),
+  cp: () => ({ query: cpPing }),
   lookupKey: (p: string) => lookupKey(p),
   touchKey: (...a: any[]) => touchKey(...a),
 }))
@@ -232,6 +235,22 @@ describe('public API — public, unauthenticated', () => {
     const r = await app.inject({ method: 'GET', url: '/healthz' })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({ ok: true, service: 'public-api' })
+  })
+
+  it('/readyz pings the control plane, on a store host too, and turns 503 while draining', async () => {
+    resetProbes()
+    const ready = await app.inject({ method: 'GET', url: '/readyz', headers: { host: STORE_HOST } })
+    expect(ready.statusCode).toBe(200)
+    expect(ready.json()).toEqual({ status: 'ready', checks: { db: 'ok' } })
+    cpPing.mockRejectedValueOnce(Object.assign(new Error('password authentication failed for user "x"'), { code: '28P01' }))
+    resetProbes()
+    const down = await app.inject({ method: 'GET', url: '/readyz' })
+    expect(down.statusCode).toBe(503)
+    expect(down.json()).toEqual({ status: 'not_ready', checks: { db: 'fail: 28P01' } })
+    lifecycle().draining = true
+    const draining = await app.inject({ method: 'GET', url: '/readyz' })
+    lifecycle().draining = false
+    expect(draining.json()).toEqual({ status: 'draining', checks: {} })
   })
 
   it('/v1/pricing is open', async () => {

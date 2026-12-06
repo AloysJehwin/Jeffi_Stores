@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import CampaignsListLoading from './_components/CampaignsListLoading'
 import { useToast } from '@/contexts/ToastContext'
@@ -23,6 +25,8 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 
 export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly?: boolean }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
@@ -69,9 +73,9 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
 
   async function discardDraft(c: CampaignRow) {
     const ok = await confirm({
-      message: `Discard all unsaved changes for "${c.name}"? This cannot be undone.`,
+      message: t('campaigns.list.discardConfirm', { name: c.name }),
       variant: 'danger',
-      confirmLabel: 'Discard',
+      confirmLabel: t('campaigns.actions.discard'),
     })
     if (!ok) return
     setBusy(c.kind)
@@ -88,8 +92,8 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
     try {
       const res = await fetch(`/api/admin/campaigns/${c.kind}/publish`, { method: 'POST', credentials: 'include' })
       const data = await res.json().catch(() => ({}))
-      if (res.ok) showToast(`${c.name} published`, 'success')
-      else showToast(data.error || 'Failed to publish', 'error')
+      if (res.ok) showToast(t('campaigns.list.published', { name: c.name }), 'success')
+      else showToast(data.error || t('campaigns.publishFailed'), 'error')
       await load()
     } finally {
       setBusy(null)
@@ -113,16 +117,17 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
 
   async function runNow(c: CampaignRow) {
     const ok = await confirm({
-      title: 'Run campaign now?',
-      message: `"${c.name}" will send emails to all eligible customers right now. Continue?`,
-      confirmLabel: 'Run now',
+      title: t('campaigns.list.runTitle'),
+      message: t('campaigns.list.runConfirm', { name: c.name }),
+      confirmLabel: t('campaigns.actions.runNow'),
     })
     if (!ok) return
     setBusy(c.kind)
     try {
       const res = await fetch(`/api/admin/campaigns/${c.kind}/run`, { method: 'POST', credentials: 'include' })
       const data = await res.json()
-      showToast(res.ok ? `Sent ${data.totalSent ?? 0} email(s).` : data.error || 'Failed', res.ok ? 'success' : 'error')
+      const sent = data.totalSent ?? 0
+      showToast(res.ok ? t('campaigns.list.sentEmails', { count: sent, n: String(sent) }) : data.error || t('campaigns.failed'), res.ok ? 'success' : 'error')
       await load()
     } finally {
       setBusy(null)
@@ -139,9 +144,9 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
       <div className="overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-2.5 border-b border-amber-500/40">
           <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-            Pending Drafts ({pendingDrafts.length})
+            {t('campaigns.list.pendingDrafts', { count: pendingDrafts.length })}
           </p>
-          <p className="text-xs text-foreground-muted">Unpublished edits — click to open</p>
+          <p className="text-xs text-foreground-muted">{t('campaigns.list.unpublishedEdits')}</p>
         </div>
         <div className="divide-y divide-amber-500/20">
           {pendingDrafts.map(d => (
@@ -162,7 +167,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                       disabled={busy === d.kind}
                       className="control-sm bg-green-600 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
                     >
-                      Publish
+                      {t('campaigns.actions.publish')}
                     </button>
                   )}
                   <button
@@ -171,7 +176,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                     disabled={busy === d.kind}
                     className="control-sm border border-amber-500/40 font-semibold text-amber-700 hover:bg-amber-500/10 disabled:opacity-50 dark:text-amber-400"
                   >
-                    {busy === d.kind ? '…' : 'Discard'}
+                    {busy === d.kind ? '…' : t('campaigns.actions.discard')}
                   </button>
                 </RequireWrite>
               </div>
@@ -204,7 +209,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search campaigns..."
+            placeholder={t('campaigns.list.searchPlaceholder')}
             className="field-md w-full border border-border-default bg-surface-elevated pl-9 pr-8 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
           />
           {search && (
@@ -223,13 +228,14 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
         <div className="flex items-center gap-2 flex-wrap">
           {/* Status filter */}
           <div className="flex h-control w-fit items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-0.5">
+            {/* i18n-keys: admin.customers.campaigns.list.statusFilter.* */}
             {(['all', 'active', 'paused'] as const).map(s => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 className={`h-full px-3 rounded-md text-xs font-semibold capitalize transition-colors ${statusFilter === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
               >
-                {s}
+                {t(`campaigns.list.statusFilter.${s}`)}
               </button>
             ))}
           </div>
@@ -241,23 +247,24 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                 onClick={() => setChannelFilter('all')}
                 className={`h-full px-3 rounded-md text-xs font-semibold transition-colors ${channelFilter === 'all' ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
               >
-                All
+                {t('campaigns.list.allChannels')}
               </button>
               <button
                 onClick={() => setChannelFilter('email')}
-                aria-label="Email campaigns"
-                title="Email"
+                aria-label={t('campaigns.list.emailCampaigns')}
+                title={t('campaigns.channel.email')}
                 className={`inline-flex items-center gap-1 h-full px-3 rounded-md text-xs font-semibold transition-colors ${channelFilter === 'email' ? 'bg-blue-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
               >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="2" y="4" width="20" height="16" rx="2" />
                   <path d="m2 7 10 7 10-7" />
                 </svg>
-                <span className="hidden sm:inline">Email</span>
+                <span className="hidden sm:inline">{t('campaigns.channel.email')}</span>
               </button>
               <button
                 onClick={() => setChannelFilter('whatsapp')}
-                aria-label="WhatsApp campaigns"
+                aria-label={t('campaigns.list.whatsappCampaigns')}
+                // i18n-ignore
                 title="WhatsApp"
                 className={`inline-flex items-center gap-1 h-full px-3 rounded-md text-xs font-semibold transition-colors ${channelFilter === 'whatsapp' ? 'bg-green-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
               >
@@ -265,6 +272,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
                   <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.975-1.407A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.946 7.946 0 01-4.073-1.117l-.292-.173-3.012.852.838-3.028-.19-.31A7.944 7.944 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z" />
                 </svg>
+                {/* i18n-ignore */}
                 <span className="hidden sm:inline">WhatsApp</span>
               </button>
             </div>
@@ -282,20 +290,21 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
       {/* Result count when filtering */}
       {(search || statusFilter !== 'all' || channelFilter !== 'all') && (
         <p className="text-xs text-foreground-muted">
-          {filtered.length} campaign{filtered.length !== 1 ? 's' : ''} found
-          {search && (
-            <>
-              {' '}
-              matching <span className="font-medium text-foreground">&quot;{search}&quot;</span>
-            </>
-          )}
+          {search
+            ? t.rich('campaigns.list.foundMatching', {
+                count: filtered.length,
+                n: String(filtered.length),
+                query: search,
+                q: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+              })
+            : t('campaigns.list.found', { count: filtered.length, n: String(filtered.length) })}
         </p>
       )}
 
 
       {/* Campaign cards */}
       {filtered.length === 0 ? (
-        <EmptyState title="No campaigns match your filters." />
+        <EmptyState title={t('campaigns.list.noMatch')} />
       ) : (
         <>
           {/* Mobile: compact rows → detail + action sheets (matches the other admin list pages) */}
@@ -319,29 +328,29 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                       {c.name}
                     </Link>
                     <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
-                      {c.enabled ? 'Active' : 'Paused'}
+                      {c.enabled ? t('campaigns.status.active') : t('campaigns.status.paused')}
                     </span>
                     {getChannels(c.kind, c.parameters, c.scenario_kind, { whatsapp: waOn, push: pushOn }).map(ch => (
                       <ChannelChip key={ch} channel={ch} />
                     ))}
                     {c.draft_fields != null && (
                       <span className={badgeCls('amber')}>
-                        Draft pending
+                        {t('campaigns.draftPending')}
                       </span>
                     )}
                     {c.draft_fields != null && <DraftLockBadge lock={c.draft_lock} mine={c.draft_lock?.mine} />}
                     {c.discount_percent > 0 && (
                       <span className={badgeCls('amber')}>
-                        {c.discount_percent}% off
+                        {t('campaigns.percentOff', { percent: c.discount_percent })}
                       </span>
                     )}
                   </div>
                   {c.description && <p className="text-xs text-foreground-muted mt-1">{c.description}</p>}
                   <p className="text-[10px] text-foreground-muted mt-2">
-                    Delay: {c.delay_hours}h · Last run:{' '}
-                    {c.last_run_at
-                      ? new Date(c.last_run_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
-                      : 'never'}
+                    {t('campaigns.delayAndLastRun', {
+                      hours: c.delay_hours,
+                      when: c.last_run_at ? formatDate(c.last_run_at, locale, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never'),
+                    })}
                   </p>
                 </div>
                 <div className="flex items-center sm:shrink-0">
@@ -351,7 +360,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                       {
                         key: 'toggle',
                         kind: 'toggle',
-                        label: c.enabled ? 'Pause' : 'Activate',
+                        label: c.enabled ? t('campaigns.actions.pause') : t('campaigns.actions.activate'),
                         variant: c.enabled ? 'default' : 'accent',
                         onSelect: () => toggle(c),
                         busy: busy === c.kind,
@@ -360,7 +369,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                       {
                         key: 'run',
                         kind: 'run',
-                        label: 'Run now',
+                        label: t('campaigns.actions.runNow'),
                         onSelect: () => runNow(c),
                         disabled: busy === c.kind || !c.enabled,
                         scope: 'campaigns:write',
@@ -368,7 +377,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                       {
                         key: 'edit',
                         kind: 'edit',
-                        label: 'Edit campaign',
+                        label: t('campaigns.list.editCampaign'),
                         href: ap(`/admin/campaigns/${c.kind}/edit`),
                       },
                     ]}
@@ -385,7 +394,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
       )}
 
       {/* Filters apply to the loaded rows; scrolling loads the next LIMIT. */}
-      <InfiniteFooter shown={campaigns.length} control={list} noun="campaigns" />
+      <InfiniteFooter shown={campaigns.length} control={list} noun={t('campaigns.nouns.campaigns')} />
     </div>
   )
 }

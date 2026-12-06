@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import AdminSelect from './AdminSelect'
 
 export interface SubVariantDraft {
@@ -27,12 +28,6 @@ export interface InheritedShipping {
 }
 
 export const DIMS_REQUIRED_TYPES = ['drill_bit_tube', 'drill_bit_set_case', 'corrugated_box', 'long_tube']
-
-const STOCK_OPTIONS = [
-  { value: 'In Stock', label: 'In Stock' },
-  { value: 'Low Stock', label: 'Low Stock' },
-  { value: 'Out of Stock', label: 'Out of Stock' },
-]
 
 export function emptySubVariantDraft(): SubVariantDraft {
   return {
@@ -98,6 +93,14 @@ export default function SubVariantEditor({
   inherited,
   disabled = false,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  // Values are stored in English.
+  const stockOptions = [
+    { value: 'In Stock', label: t('subVariants.stock.inStock') },
+    { value: 'Low Stock', label: t('subVariants.stock.lowStock') },
+    { value: 'Out of Stock', label: t('subVariants.stock.outOfStock') },
+  ]
   const set = (patch: Partial<SubVariantDraft>) => onChange({ ...d, ...patch })
   const skuIsAuto = !d.sku || d.sku === autoSubVariantSku(parentSku, d.name)
   const effectivePackage = d.package_type || inherited.package_type || 'flat_poly_auto'
@@ -130,10 +133,10 @@ export default function SubVariantEditor({
     <div className="space-y-3">
       <div className="grid grid-cols-2 sm:grid-cols-4 items-end gap-3">
         <div>
-          <label className={labelCls}>Name *</label>
+          <label className={labelCls}>{t('subVariants.nameRequired')}</label>
           <input
             type="text"
-            placeholder="e.g. Red"
+            placeholder={t('subVariants.nameExample')}
             value={d.name}
             onChange={e => onNameChange(e.target.value)}
             className={inputCls}
@@ -141,12 +144,12 @@ export default function SubVariantEditor({
           />
         </div>
         <div>
-          <label className={labelCls}>MRP (Ex. GST) *{per}</label>
+          <label className={labelCls}>{t('subVariants.mrpExGst')}{per}</label>
           <input
             type="number"
             step="0.01"
             min="0"
-            placeholder="From catalog"
+            placeholder={t('subVariants.fromCatalog')}
             value={d.mrp_ex_gst}
             onChange={e => onMrpExChange(e.target.value)}
             className={inputCls}
@@ -154,42 +157,42 @@ export default function SubVariantEditor({
           />
         </div>
         <div>
-          <label className={labelCls}>Discount %</label>
+          <label className={labelCls}>{t('subVariants.discount')}</label>
           <input
             type="number"
             readOnly
             value={discountPct || '0'}
             className={lockedCls}
-            title="Product-level discount"
+            title={t('subVariants.productDiscount')}
           />
         </div>
         <div>
-          <label className={labelCls}>MRP (incl. GST){per}</label>
-          <input type="number" readOnly value={d.mrp} className={lockedCls} placeholder="Auto-calculated" />
+          <label className={labelCls}>{t('subVariants.mrpInclGst')}{per}</label>
+          <input type="number" readOnly value={d.mrp} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
         </div>
         <div>
-          <label className={labelCls}>Price (incl. GST){per}</label>
-          <input type="number" readOnly value={d.price} className={lockedCls} placeholder="Auto-calculated" />
+          <label className={labelCls}>{t('subVariants.priceInclGst')}{per}</label>
+          <input type="number" readOnly value={d.price} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
         </div>
         <div>
-          <label className={labelCls}>Price (Ex. GST){per}</label>
-          <input type="number" readOnly value={d.price_ex_gst} className={lockedCls} placeholder="Auto-calculated" />
+          <label className={labelCls}>{t('subVariants.priceExGst')}{per}</label>
+          <input type="number" readOnly value={d.price_ex_gst} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
         </div>
         <div>
-          <label className={labelCls}>Stock Status</label>
+          <label className={labelCls}>{t('subVariants.stockStatus')}</label>
           <AdminSelect
             md
             value={d.stock || 'In Stock'}
             onChange={v => set({ stock: v })}
-            options={STOCK_OPTIONS}
+            options={stockOptions}
             disabled={disabled}
           />
         </div>
         <div>
-          <label className={labelCls}>SKU {skuIsAuto ? '(auto)' : '(manual)'}</label>
+          <label className={labelCls}>{skuIsAuto ? t('subVariants.skuAuto') : t('subVariants.skuManual')}</label>
           <input
             type="text"
-            placeholder="auto"
+            placeholder={t('subVariants.autoPlaceholder')}
             value={d.sku}
             onChange={e => set({ sku: e.target.value })}
             className={inputCls}
@@ -200,33 +203,42 @@ export default function SubVariantEditor({
 
       <div className="border-t border-border-default pt-3">
         <div className="flex items-baseline justify-between gap-2 flex-wrap mb-2">
-          <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Shipping</p>
+          <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{t('subVariants.shipping')}</p>
           <p className="text-[11px] text-foreground-muted">
-            Blank fields use the variant&apos;s or product&apos;s value.
+            {t('subVariants.blankHint')}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelCls}>Ship Wt. (g)</label>
+            <label className={labelCls}>{t('subVariants.shipWeight')}</label>
             <input
               type="number"
               step="1"
               min="0"
               value={d.weight_grams}
               onChange={e => set({ weight_grams: e.target.value })}
-              placeholder={inherited.weight_grams ? `Inherit (${inherited.weight_grams} g)` : 'Required'}
+              placeholder={
+                inherited.weight_grams
+                  ? t('subVariants.inheritWeight', { weight: inherited.weight_grams })
+                  : t('subVariants.required')
+              }
               className={inputCls}
               disabled={disabled}
             />
           </div>
           <div>
-            <label className={labelCls}>Package Type</label>
+            <label className={labelCls}>{t('subVariants.packageType')}</label>
             <AdminSelect
               md
               value={d.package_type}
               onChange={v => set({ package_type: v })}
               options={[
-                { value: '', label: inheritedPackageLabel ? `Inherit (${inheritedPackageLabel})` : 'Inherit' },
+                {
+                  value: '',
+                  label: inheritedPackageLabel
+                    ? t('subVariants.inheritPackage', { type: inheritedPackageLabel })
+                    : t('subVariants.inherit'),
+                },
                 ...packageTypes,
               ]}
               disabled={disabled}
@@ -235,7 +247,7 @@ export default function SubVariantEditor({
         </div>
         {needsDims && (
           <div className="mt-3">
-            <label className={labelCls}>Dimensions (L × B × H cm)</label>
+            <label className={labelCls}>{t('subVariants.dimensions')}</label>
             <div className="grid grid-cols-3 gap-2">
               <input
                 type="number"
@@ -279,7 +291,7 @@ export default function SubVariantEditor({
             onClick={onCancel}
             className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-foreground-secondary hover:text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
           >
-            Cancel
+            {tc('actions.cancel')}
           </button>
         )}
         <button
@@ -288,7 +300,7 @@ export default function SubVariantEditor({
           disabled={!canSubmit}
           className="px-3 h-control-sm whitespace-nowrap text-xs font-semibold text-white bg-accent-500 hover:bg-accent-600 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {mode === 'add' ? '+ Add Sub-Variant' : 'Save changes'}
+          {mode === 'add' ? t('subVariants.add') : t('subVariants.saveChanges')}
         </button>
       </div>
     </div>

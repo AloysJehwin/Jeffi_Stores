@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { canonicalQuery, normalizeParams } from '@jeffi/list-filters/client'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -74,6 +76,7 @@ function viewOf(sp: URLSearchParams): View {
 }
 
 export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean }) {
+  const t = useTranslations('admin.commerce')
   const searchParams = useSearchParams()
   const router = useRouter()
   const view = viewOf(new URLSearchParams(searchParams.toString()))
@@ -100,13 +103,13 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
   return (
     <PageBody>
       <PageHeader
-        title="Reviews"
-        description="Ratings, review requests and moderation of customer reviews before they appear on product pages"
+        title={t('reviews.title')}
+        description={t('reviews.description')}
       />
       <Tabs
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'list', label: 'Reviews' },
+          { id: 'overview', label: t('reviews.tabs.overview') },
+          { id: 'list', label: t('reviews.tabs.list') },
         ]}
         value={view}
         onChange={switchView}
@@ -128,6 +131,9 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
 
   const PAGE_SIZE = 25
   const list = useInfiniteList<Review>({
@@ -165,21 +171,21 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
       })
       if (response.ok) {
         list.setRows(rows => (approval === 'pending' ? rows.filter(r => r.id !== reviewId) : rows.map(r => (r.id === reviewId ? { ...r, is_approved: true } : r))))
-        showToast('Review approved', 'success')
+        showToast(t('reviews.list.approved'), 'success')
       } else {
-        showToast('Failed to approve review', 'error')
+        showToast(t('reviews.list.approveFailed'), 'error')
       }
     } catch {
-      showToast('Failed to approve review', 'error')
+      showToast(t('reviews.list.approveFailed'), 'error')
     }
   }
 
   const handleReject = async (reviewId: string) => {
     const ok = await confirm({
-      title: 'Delete Review',
-      message: 'Delete this review? This action cannot be undone.',
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
+      title: t('reviews.list.deleteTitle'),
+      message: t('reviews.list.deleteMessage'),
+      confirmLabel: tc('actions.delete'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
@@ -191,12 +197,12 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
       })
       if (response.ok) {
         list.setRows(rows => rows.filter(r => r.id !== reviewId))
-        showToast('Review deleted', 'success')
+        showToast(t('reviews.list.deleted'), 'success')
       } else {
-        showToast('Failed to delete review', 'error')
+        showToast(t('reviews.list.deleteFailed'), 'error')
       }
     } catch {
-      showToast('Failed to delete review', 'error')
+      showToast(t('reviews.list.deleteFailed'), 'error')
     }
   }
 
@@ -208,7 +214,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
         <div className="mb-3 flex justify-end">
           <span className={`${badgeCls('amber')} inline-flex items-center gap-1.5 text-xs`}>
             <AlertTriangle className="h-3.5 w-3.5" />
-            {pendingCount} awaiting approval
+            {t('reviews.list.awaiting', { count: pendingCount })}
           </span>
         </div>
       )}
@@ -219,7 +225,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
           fields={REVIEW_FIELDS}
           aliases={REVIEW_ALIASES}
           search={REVIEW_SEARCH}
-          noun="Reviews"
+          noun={t('reviews.title')}
           tab="list"
           exportable
         />
@@ -245,9 +251,9 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
       ) : reviews.length === 0 ? (
         <EmptyState
           icon={<MessageSquare className="h-5 w-5" />}
-          title="No reviews found"
+          title={t('reviews.list.emptyTitle')}
           body={
-            approval === 'pending' ? 'All caught up — no reviews awaiting approval.' : 'No reviews match your filters.'
+            approval === 'pending' ? t('reviews.list.emptyPending') : t('reviews.list.emptyFiltered')
           }
         />
       ) : (
@@ -280,16 +286,16 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         {review.is_verified_purchase && (
                           <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
                             <Check className="h-3 w-3" />
-                            Verified
+                            {t('reviews.list.verified')}
                           </span>
                         )}
                         {review.is_approved ? (
-                          <span className={badgeCls('blue')}>Approved</span>
+                          <span className={badgeCls('blue')}>{t('reviews.list.approvedBadge')}</span>
                         ) : (
-                          <span className={badgeCls('amber')}>Pending</span>
+                          <span className={badgeCls('amber')}>{tc('status.pending')}</span>
                         )}
                         <span className="text-xs text-foreground-muted ml-auto">
-                          {new Date(review.created_at).toLocaleDateString('en-IN', {
+                          {f.date(review.created_at, {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
@@ -325,7 +331,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                           onClick={() => setExpandedId(isExpanded ? null : review.id)}
                           className="text-xs text-accent-500 hover:underline mt-0.5"
                         >
-                          {isExpanded ? 'Show less' : 'Read more'}
+                          {isExpanded ? t('reviews.list.showLess') : t('reviews.list.readMore')}
                         </button>
                       )}
 
@@ -355,7 +361,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         className="shrink-0"
                         size="sm"
                         actions={[
-                          { key: 'approve', icon: Check, label: 'Approve', variant: 'accent', onSelect: () => handleApprove(review.id) },
+                          { key: 'approve', icon: Check, label: t('reviews.list.approve'), variant: 'accent', onSelect: () => handleApprove(review.id) },
                           // handleReject asks first itself.
                           { key: 'delete', kind: 'delete', danger: false, variant: 'danger', onSelect: () => handleReject(review.id) },
                         ]}
@@ -369,9 +375,9 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
         </div>
       )}
 
-      {!isLoading && <InfiniteFooter shown={reviews.length} control={list} noun="reviews" />}
+      {!isLoading && <InfiniteFooter shown={reviews.length} control={list} noun={t('reviews.list.noun')} />}
 
-      <Dialog open={!!lightboxUrl} onClose={() => setLightboxUrl(null)} title="Review photo" size="xl" zIndex="z-[300]">
+      <Dialog open={!!lightboxUrl} onClose={() => setLightboxUrl(null)} title={t('reviews.list.photo')} size="xl" zIndex="z-[300]">
         {lightboxUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={lightboxUrl} alt="" className="mx-auto max-h-[75vh] max-w-full rounded-lg object-contain" />

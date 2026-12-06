@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Lock } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
@@ -16,6 +17,8 @@ interface NavLink {
   bottom?: boolean
   locked?: boolean
   badge?: 'whatsapp'
+  /** Shown group name; `group` stays the English identity. */
+  groupLabel?: string
 }
 
 function LockedMark({ link }: { link: NavLink }) {
@@ -46,6 +49,7 @@ interface AdminMobileNavProps {
 
 export default function AdminMobileNav({ navLinks, username, role, footer }: AdminMobileNavProps) {
   const host = useAdminHost()
+  const t = useTranslations('admin.kit')
   const [isOpen, setIsOpen] = useState(false)
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -88,7 +92,7 @@ export default function AdminMobileNav({ navLinks, username, role, footer }: Adm
         type="button"
         className="lg:hidden p-2.5 text-gray-300 hover:text-white transition-colors"
         onClick={() => setIsOpen(true)}
-        aria-label="Open navigation"
+        aria-label={t('nav.open')}
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -106,8 +110,8 @@ export default function AdminMobileNav({ navLinks, username, role, footer }: Adm
       >
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-white/10">
-            <h2 className="text-lg font-bold text-white">Admin Panel</h2>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close navigation" className="p-2.5 text-gray-300 hover:text-white">
+            <h2 className="text-lg font-bold text-white">{t('nav.adminPanel')}</h2>
+            <button type="button" onClick={() => setIsOpen(false)} aria-label={t('nav.close')} className="p-2.5 text-gray-300 hover:text-white">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -123,7 +127,7 @@ export default function AdminMobileNav({ navLinks, username, role, footer }: Adm
               <a
                 key={link.href}
                 href={ap(link.href, host)}
-                title={link.locked ? `${link.label} (not in your plan)` : undefined}
+                title={link.locked ? t('nav.notInPlan', { label: link.label }) : undefined}
                 className={`${link.locked ? 'flex items-center opacity-60 ' : ''}px-4 py-3 rounded-lg font-medium transition-colors ${
                   isMobileNavActive(link, pathname, host)
                     ? 'bg-primary-500/20 text-primary-400'
@@ -172,6 +176,7 @@ function MobileNavGroup({
   pathname: string | null
 }) {
   const host = useAdminHost()
+  const t = useTranslations('admin.kit')
   const isAnyActive = links.some(l => isMobileNavActive(l, pathname, host))
   const [isOpen, setIsOpen] = useState(isAnyActive)
 
@@ -182,7 +187,7 @@ function MobileNavGroup({
         onClick={() => setIsOpen(o => !o)}
         className="w-full flex items-center justify-between px-4 py-3 rounded-lg font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
       >
-        <span>{groupName}</span>
+        <span>{links[0].groupLabel ?? groupName}</span>
         <svg
           className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -199,7 +204,7 @@ function MobileNavGroup({
             <a
               key={link.href}
               href={ap(link.href, host)}
-              title={link.locked ? `${link.label} (not in your plan)` : undefined}
+              title={link.locked ? t('nav.notInPlan', { label: link.label }) : undefined}
               className={`${link.locked ? 'flex items-center opacity-60 ' : ''}px-4 py-2.5 rounded-lg font-medium transition-colors ${
                 isMobileNavActive(link, pathname, host)
                   ? 'bg-primary-500/20 text-primary-400'

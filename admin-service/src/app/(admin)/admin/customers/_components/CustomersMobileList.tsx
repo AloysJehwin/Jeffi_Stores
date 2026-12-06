@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -22,17 +24,24 @@ function healthBarColor(score: number | null | undefined) {
   return 'bg-red-500'
 }
 
-const StatusChip = ({ c }: { c: any }) => (
-  <span className={badgeCls(customerStatus(c).tone)}>{customerStatus(c).label}</span>
-)
-const BizChip = ({ c, short }: { c: any; short?: boolean }) =>
-  c.user_type === 'business' ? (
+const StatusChip = ({ c }: { c: any }) => {
+  const t = useTranslations('admin.customers')
+  const s = customerStatus(c, t)
+  return <span className={badgeCls(s.tone)}>{s.label}</span>
+}
+const BizChip = ({ c, short }: { c: any; short?: boolean }) => {
+  const t = useTranslations('admin.customers')
+  return c.user_type === 'business' ? (
     <span className={badgeCls(businessTone(c.bp_approval_status))}>
-      {short ? 'Biz' : businessLabel(c.bp_approval_status)}
+      {short ? t('customers.biz.short') : businessLabel(c.bp_approval_status, t)}
     </span>
   ) : null
+}
 
 export default function CustomersMobileList({ customers, backUrl }: Props) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
+  const nameOf = (c: any) => fullName(c, t('customers.unknown'))
   const router = useRouter()
   const [selected, setSelected] = useState<any>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -41,7 +50,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
     return [
       {
         key: 'view',
-        label: 'View customer profile',
+        label: t('customers.list.viewProfile'),
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => router.push(ap(`/admin/customers/${customer.id}/view?back=${encodeURIComponent(backUrl)}`)),
       },
@@ -51,7 +60,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
   return (
     <div className="space-y-3">
       {customers.length === 0 ? (
-        <EmptyState title="No customers found." />
+        <EmptyState title={t('customers.list.empty')} />
       ) : (
         <>
           {customers.map((customer: any) => {
@@ -59,13 +68,13 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
             return (
               <MobileListCard
                 key={customer.id}
-                ariaLabel={`Open ${fullName(customer)}`}
+                ariaLabel={t('customers.list.open', { name: nameOf(customer) })}
                 onTap={() => setSelected(customer)}
                 className="relative pl-5 overflow-hidden"
               >
                 <span className={`absolute left-0 top-0 bottom-0 w-1 ${healthBarColor(score)}`} aria-hidden="true" />
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-sm font-semibold text-foreground truncate" title={fullName(customer)}>{fullName(customer)}</span>
+                  <span className="text-sm font-semibold text-foreground truncate" title={nameOf(customer)}>{nameOf(customer)}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {score != null && (
                       <span className={`${badgeCls(healthTone(score))} font-bold tabular-nums`}>{score}</span>
@@ -93,9 +102,13 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2 mt-2">
-                  <span className="text-xs text-foreground-muted">{Number(customer.order_count)} orders</span>
                   <span className="text-xs text-foreground-muted">
-                    Joined {new Date(customer.created_at).toLocaleDateString('en-IN')}
+                    {t('customers.list.orderCount', { count: Number(customer.order_count), n: String(Number(customer.order_count)) })}
+                  </span>
+                  <span className="text-xs text-foreground-muted">
+                    {t('customers.list.joinedOn', {
+                      date: formatDate(customer.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }),
+                    })}
                   </span>
                 </div>
               </MobileListCard>
@@ -105,7 +118,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
           <MobileDetailSheet
             open={!!selected}
             onClose={() => setSelected(null)}
-            title={selected ? fullName(selected) : ''}
+            title={selected ? nameOf(selected) : ''}
             subtitle={selected?.email}
             footer={
               <button
@@ -113,7 +126,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                 onClick={() => setActionsOpen(true)}
                 className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600"
               >
-                Actions
+                {t('customers.list.actions')}
               </button>
             }
           >
@@ -125,30 +138,30 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                 </div>
                 <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3">
                   <Fields cols={1}>
-                    <Field label="Total Orders" value={Number(selected.order_count)} />
+                    <Field label={t('customers.field.totalOrders')} value={Number(selected.order_count)} />
                   </Fields>
                   <Fields cols={1}>
-                    <Field label="Lifetime Spend" value={inr(selected.lifetime_value)} />
+                    <Field label={t('customers.field.lifetimeSpend')} value={inr(selected.lifetime_value)} />
                   </Fields>
                 </div>
                 <div className="border-t border-border-default pt-4">
                   <Fields>
-                    <Field label="Phone" value={selected.phone} />
-                    <Field label="Health" value={selected.health_score == null ? null : selected.health_score} />
+                    <Field label={t('customers.field.phone')} value={selected.phone} />
+                    <Field label={t('customers.field.health')} value={selected.health_score == null ? null : selected.health_score} />
                     <Field
-                      label="Joined"
-                      value={new Date(selected.created_at).toLocaleDateString('en-IN', {
+                      label={t('customers.field.joined')}
+                      value={formatDate(selected.created_at, locale, {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',
                       })}
                     />
-                    {selected.bp_company_name && <Field label="Company" value={selected.bp_company_name} />}
+                    {selected.bp_company_name && <Field label={t('customers.field.company')} value={selected.bp_company_name} />}
                   </Fields>
                 </div>
                 {selected.tags && selected.tags.length > 0 && (
                   <div className="border-t border-border-default pt-4">
-                    <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Tags</p>
+                    <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('customers.field.tags')}</p>
                     <div className="flex flex-wrap gap-1">
                       {selected.tags.map((tag: string) => (
                         <span
@@ -168,7 +181,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
           <MobileActionSheet
             open={actionsOpen && !!selected}
             onClose={() => setActionsOpen(false)}
-            title={selected ? fullName(selected) : undefined}
+            title={selected ? nameOf(selected) : undefined}
             actions={selected ? buildActions(selected) : []}
           />
         </>

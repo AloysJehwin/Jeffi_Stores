@@ -1,8 +1,10 @@
 import { scopeSql, type ServiceScope } from '@jeffi/tenancy'
+import { trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { processingFeeInr, type MessagingChannel } from '@jeffi/pricing'
 import { ensurePricing } from './pricing-sheet.js'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
+import { onlyLeader } from './leader.js'
 import { poolsForTenant } from './pools.js'
 import { callbacksEnabled, fetchStatus } from './providers/twilio.js'
 
@@ -57,10 +59,11 @@ export async function applyStatus(id: string, status: string, o: { code?: string
     [campaignId, m.channel, m.to_address, error]).catch(() => {})
 }
 
-/** Dev has no public status callback: poll Twilio for recent sends, backing off as they age. */
+/** Dev has no public status callback: poll Twilio for recent sends, backing off as they age. Returns its stop. */
 export function startDeliverySync(log: (m: string) => void, scope: ServiceScope) {
   if (callbacksEnabled()) return
-  const sweep = async () => {
+  let stopped = false
+  const sweep = trackWork(onlyLeader(async () => {
     const w = scopeSql(scope, 'tenant_id', 1)
     const rows = await db.query<{ id: string; provider_ref: string }>(
       `SELECT id, provider_ref FROM messages
@@ -68,6 +71,7 @@ export function startDeliverySync(log: (m: string) => void, scope: ServiceScope)
          AND updated_at < now() - greatest(interval '10 seconds', (now() - created_at) / 4) AND ${w.sql}
        ORDER BY created_at DESC LIMIT 50`, w.params)
     for (const r of rows.rows) {
+      if (stopped) return
       try {
         const s = await fetchStatus(r.provider_ref)
         await applyStatus(r.id, s.status, { code: s.code, message: s.message, payload: { polled: true, ...s } })
@@ -75,7 +79,9 @@ export function startDeliverySync(log: (m: string) => void, scope: ServiceScope)
         log(`delivery sync ${r.id}: ${e?.message}`)
       }
     }
-  }
-  setInterval(() => sweep().catch(e => log(`delivery sync: ${e?.message}`)), 60_000).unref()
+  }))
+  const timer = setInterval(() => sweep().catch(e => log(`delivery sync: ${e?.message}`)), 60_000)
+  timer.unref()
   sweep().catch(e => log(`delivery sync: ${e?.message}`))
+  return () => { stopped = true; clearInterval(timer) }
 }

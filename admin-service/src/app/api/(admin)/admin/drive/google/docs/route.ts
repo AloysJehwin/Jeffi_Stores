@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { driveActor } from '@/lib/drive/http'
 import { docLink, editInDocs, readDoc } from '@/lib/google-workspace/docs'
 import { isDocKey, MAX_DOC_CHARS } from '@/lib/google-workspace/doc-types'
@@ -13,7 +14,10 @@ export async function GET(request: NextRequest) {
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return actor
   const key = request.nextUrl.searchParams.get('key')
-  if (!isDocKey(key)) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  if (!isDocKey(key)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
+  }
   try {
     return NextResponse.json({ doc: await docLink(key) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
@@ -35,7 +39,10 @@ export async function POST(request: NextRequest) {
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return actor
   const body = (await request.json().catch(() => null)) as Body | null
-  const bad = () => NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  const bad = async () => {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
+  }
   if (!body || (body.key != null && !isDocKey(body.key))) return bad()
   const key = (body.key as string | null | undefined) ?? null
   try {

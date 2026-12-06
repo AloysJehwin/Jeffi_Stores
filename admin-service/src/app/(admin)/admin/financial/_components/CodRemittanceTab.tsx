@@ -3,6 +3,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, KpiGrid, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
@@ -12,6 +14,7 @@ import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admi
 import { badgeCls, useActionToast, SplitRow } from '@/components/admin/kit'
 import { delta } from '@/lib/overview/period'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
+import type { T } from './shared'
 
 type Totals = {
   collected_count: number; collected_amount: number
@@ -39,25 +42,14 @@ type CodOverview = Omit<FinanceOverviewContract<Totals, ByStatus>, 'series' | 't
 
 type StatusFilter = StatusKey | 'all'
 
-const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'cod_collected', label: 'Collected' },
-  { value: 'cod_pending', label: 'Pending' },
-  { value: 'paid', label: 'Remitted' },
-]
-
-const STATUS_META: Record<StatusKey, { label: string; tone: Tone; color: string }> = {
-  cod_collected: { label: 'Collected', tone: 'blue', color: 'rgb(59 130 246)' },
-  cod_pending: { label: 'Pending', tone: 'amber', color: 'rgb(245 158 11)' },
-  paid: { label: 'Remitted', tone: 'green', color: 'rgb(16 185 129)' },
-}
-
-const SERIES_LABEL: Record<string, string> = { collected: 'Collected', remitted: 'Remitted' }
-
-const fmtDate = (v: string | null) =>
-  v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '-'
+const statusMeta = (t: T): Record<StatusKey, { label: string; tone: Tone; color: string }> => ({
+  cod_collected: { label: t('financial.kpi.collected'), tone: 'blue', color: 'rgb(59 130 246)' },
+  cod_pending: { label: t('financial.kpi.pending'), tone: 'amber', color: 'rgb(245 158 11)' },
+  paid: { label: t('financial.kpi.remitted'), tone: 'green', color: 'rgb(16 185 129)' },
+})
 
 export function CodRemittanceTab() {
+  const t = useTranslations('admin.commerce')
   const { range } = useFinancePeriod()
   const [status, setStatus] = useState<StatusFilter>('all')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -78,11 +70,11 @@ export function CodRemittanceTab() {
     const j = await res.json().catch(() => ({}))
     setMarking(false)
     if (j.success) {
-      toast.success(`Marked ${j.marked} order(s) as remitted.`)
+      toast.success(t('financial.cod.marked', { count: j.marked }))
       setSelected(new Set())
       reload()
     } else {
-      toast.error(j.error || 'Could not mark as remitted.')
+      toast.error(j.error || t('financial.cod.markFailed'))
     }
   }
 
@@ -106,9 +98,16 @@ export function CodRemittanceTab() {
 }
 
 function StatusPills({ value, onChange }: { value: StatusFilter; onChange: (v: StatusFilter) => void }) {
+  const t = useTranslations('admin.commerce')
+  const filters: { value: StatusFilter; label: string }[] = [
+    { value: 'all', label: t('financial.filter.all') },
+    { value: 'cod_collected', label: t('financial.kpi.collected') },
+    { value: 'cod_pending', label: t('financial.kpi.pending') },
+    { value: 'paid', label: t('financial.kpi.remitted') },
+  ]
   return (
     <div className="flex h-control max-w-full overflow-x-auto rounded-lg border border-border-default text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {STATUS_FILTERS.map(f => (
+      {filters.map(f => (
         <button
           key={f.value}
           type="button"
@@ -137,6 +136,11 @@ function Body({
   marking: boolean
   markRemitted: (ids: string[]) => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const locale = useLocale()
+  const meta = statusMeta(t)
+  const fmtDate = (v: string | null) =>
+    v ? createFormatters(locale).date(v, { day: 'numeric', month: 'short' }) || '-' : '-'
   const c = d.current
   const p = d.previous
   // Only cod_collected rows can be marked remitted (POST filter enforces this too).
@@ -167,7 +171,7 @@ function Body({
             canSelect(r) ? (
               <input
                 type="checkbox"
-                aria-label={`Select order ${r.order_number}`}
+                aria-label={t('financial.cod.selectOrder', { number: r.order_number })}
                 checked={selected.has(r.id)}
                 onChange={e => toggle(r.id, e.target.checked)}
               />
@@ -176,25 +180,25 @@ function Body({
       : []),
     {
       key: 'order',
-      label: 'Order',
+      label: t('financial.col.order'),
       render: r => (
         <Link href={`/admin/orders/${r.id}/view`} className="text-accent-500 hover:underline font-mono text-xs">
           #{r.order_number}
         </Link>
       ),
     },
-    { key: 'customer', label: 'Customer', render: r => r.customer_name ?? '-' },
-    { key: 'amount', label: 'Amount', num: true, render: r => money(r.total_amount) },
+    { key: 'customer', label: t('financial.col.customer'), render: r => r.customer_name ?? '-' },
+    { key: 'amount', label: t('financial.col.amount'), num: true, render: r => money(r.total_amount) },
     {
       key: 'status',
-      label: 'Status',
+      label: t('financial.col.status'),
       render: r => {
-        const meta = STATUS_META[r.payment_status as StatusKey]
-        return <span className={badgeCls(meta?.tone ?? 'muted')}>{meta?.label ?? r.payment_status}</span>
+        const m = meta[r.payment_status as StatusKey]
+        return <span className={badgeCls(m?.tone ?? 'muted')}>{m?.label ?? r.payment_status}</span>
       },
     },
-    { key: 'delivered', label: 'Delivered', render: r => fmtDate(r.delivered_at) },
-    { key: 'remitted', label: 'Remitted', render: r => fmtDate(r.cod_remitted_at) },
+    { key: 'delivered', label: t('financial.col.delivered'), render: r => fmtDate(r.delivered_at) },
+    { key: 'remitted', label: t('financial.col.remitted'), render: r => fmtDate(r.cod_remitted_at) },
   ]
 
   const sectionActions = canWrite ? (
@@ -202,7 +206,7 @@ function Body({
       {eligible.length > 0 && (
         <label className="flex items-center gap-1.5 text-xs text-foreground-muted">
           <input type="checkbox" checked={allChecked} onChange={e => toggleAll(e.target.checked)} />
-          Select all collected
+          {t('financial.cod.selectAll')}
         </label>
       )}
       {selected.size > 0 && (
@@ -212,7 +216,7 @@ function Body({
           disabled={marking}
           className="control-sm bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 rounded-md"
         >
-          {marking ? 'Marking…' : `Mark ${selected.size} remitted`}
+          {marking ? t('financial.cod.marking') : t('financial.cod.markCount', { count: selected.size })}
         </button>
       )}
     </div>
@@ -220,44 +224,46 @@ function Body({
 
   const mixSegments = d.by_dim
     .filter(r => r.amount > 0)
-    .map(r => ({ label: STATUS_META[r.key].label, value: r.amount, color: STATUS_META[r.key].color }))
+    .map(r => ({ label: meta[r.key].label, value: r.amount, color: meta[r.key].color }))
 
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Collected" value={money(c.collected_amount)} sub={`${count(c.collected_count)} orders`} delta={delta(c.collected_amount, p.collected_amount)} highlight />
-        <Kpi label="Pending" value={money(c.pending_amount)} sub={`${count(c.pending_count)} orders`} delta={delta(c.pending_amount, p.pending_amount)} invert />
-        <Kpi label="Remitted" value={money(c.remitted_amount)} sub={`${count(c.remitted_count)} orders`} delta={delta(c.remitted_amount, p.remitted_amount)} />
+        <Kpi label={t('financial.kpi.collected')} value={money(c.collected_amount)} sub={t('financial.counts.orders', { count: count(c.collected_count) })} delta={delta(c.collected_amount, p.collected_amount)} highlight />
+        <Kpi label={t('financial.kpi.pending')} value={money(c.pending_amount)} sub={t('financial.counts.orders', { count: count(c.pending_count) })} delta={delta(c.pending_amount, p.pending_amount)} invert />
+        <Kpi label={t('financial.kpi.remitted')} value={money(c.remitted_amount)} sub={t('financial.counts.orders', { count: count(c.remitted_count) })} delta={delta(c.remitted_amount, p.remitted_amount)} />
       </KpiGrid>
 
       <SplitRow
         at="xl"
         wide={
+          // i18n-keys: admin.commerce.financial.chart.granHint.*
           <KeyedTrendCard
-            title="Weekly collection"
+            title={t('financial.section.weeklyCollection')}
+            hint={t(`financial.chart.granHint.${d.bucket}`)}
             data={d.series}
             keys={['collected', 'remitted']}
-            labels={SERIES_LABEL}
+            labels={{ collected: t('financial.kpi.collected'), remitted: t('financial.kpi.remitted') }}
             granularity={d.bucket}
           />
         }
         narrow={
           <MixDonutCard
-            title="By status"
+            title={t('financial.section.byStatus')}
             segments={mixSegments}
             total={money(c.collected_amount + c.pending_amount + c.remitted_amount)}
-            totalLabel="COD this period"
+            totalLabel={t('financial.cod.codThisPeriod')}
           />
         }
       />
 
-      <Section title="Orders" action={sectionActions}>
+      <Section title={t('financial.section.orders')} action={sectionActions}>
         <Table
           rows={d.top}
           cols={cols}
           rowKey={r => r.id}
           titleKey="order"
-          empty="No COD orders in this period."
+          empty={t('financial.cod.noOrders')}
         />
       </Section>
     </div>

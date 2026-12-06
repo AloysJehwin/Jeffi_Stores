@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import type { StaffNoteDraft } from '@storefront/app/(portal)/staff/notes/_lib/useStaffNoteDraft'
 
 const inputClass =
   'w-full px-4 py-3 border border-border-secondary rounded-xl bg-surface text-foreground text-base placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
 export default function StaffCustomerPicker({ d, autoFocus = false }: { d: StaffNoteDraft; autoFocus?: boolean }) {
+  const t = useTranslations('portal.staffNotes')
   if (d.customer) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl border border-accent-500 bg-accent-500/5 p-3">
@@ -16,7 +18,7 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
           </p>
         </div>
         <button type="button" onClick={d.clearCustomer} className="text-xs text-accent-600 hover:underline shrink-0">
-          Change
+          {t('change')}
         </button>
       </div>
     )
@@ -27,7 +29,7 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
         <input
           value={d.query}
           onChange={e => d.setQuery(e.target.value)}
-          placeholder="Name, phone, email or order number"
+          placeholder={t('searchPlaceholder')}
           className={inputClass}
           autoFocus={autoFocus}
         />
@@ -36,13 +38,13 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
           onClick={() => d.setScanning(true)}
           className="px-3 rounded-xl border border-border-secondary text-xs font-medium shrink-0"
         >
-          Scan
+          {t('scan')}
         </button>
       </div>
       {(d.results.length > 0 || d.searching) && (
         <ul className="mt-2 rounded-xl border border-border-default divide-y divide-border-default overflow-hidden bg-surface-elevated">
           {d.searching && d.results.length === 0 && (
-            <li className="px-3 py-2 text-xs text-foreground-muted">Searching…</li>
+            <li className="px-3 py-2 text-xs text-foreground-muted">{t('searching')}</li>
           )}
           {d.results.map(c => (
             <li key={c.id}>
@@ -53,7 +55,7 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
               >
                 <p className="text-sm font-medium">{c.name}</p>
                 <p className="text-xs text-foreground-muted">
-                  {[c.phone, c.email, c.lastOrderNumber ? `Last order ${c.lastOrderNumber}` : null]
+                  {[c.phone, c.email, c.lastOrderNumber ? t('lastOrder', { number: c.lastOrderNumber }) : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>

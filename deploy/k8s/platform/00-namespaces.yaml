@@ -13,3 +13,31 @@ metadata: { name: observability }
 apiVersion: v1
 kind: Namespace
 metadata: { name: cert-manager }
+---
+# Scheduling and eviction order under pressure: the flagship Postgres (jeffi-database, overlays/azure), then the
+# platform, then store tenants, then cron jobs. Never preempts: pods without a class are not pushed out.
+# value and preemptionPolicy are immutable: changing one means deleting the class and applying again.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: jeffi-platform-core }
+value: 100000
+globalDefault: false
+preemptionPolicy: Never
+description: Platform services of jeffistores.in.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: jeffi-tenant }
+value: 10000
+globalDefault: false
+preemptionPolicy: Never
+description: A store tenant's pods.
+---
+# Below unclassified pods too: a skipped cron run is picked up by the next one.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: jeffi-batch }
+value: -10
+globalDefault: false
+preemptionPolicy: Never
+description: Cron fan-out jobs.

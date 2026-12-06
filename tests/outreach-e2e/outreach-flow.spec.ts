@@ -85,24 +85,26 @@ test('a lead goes from CSV to a claimed Showcase site with a trial', async ({ pa
     expect(await reachable(`${sim.voiceUrl}/healthz`)).toBe(true)
   })
 
-  await step('a published workflow with a call node is ready (Showcase by call)', async () => {
+  await step('a published workflow with a call node is ready (Showcase reach on call)', async () => {
     const t = await admin.get('/api/admin/ecom/outreach/workflows/templates')
     expect(t.status(), await t.text()).toBe(200)
     expect((await t.json()).templates.map((x: { key: string }) => x.key)).toContain('showcase-call')
-    const c = await admin.post('/api/admin/ecom/outreach/workflows', { data: { name: `e2e call ${RUN}`, audience: 'lead', templateKey: 'showcase-call' } })
+    const c = await admin.post('/api/admin/ecom/outreach/workflows', { data: { name: `e2e call ${RUN}`, templateKey: 'showcase-call' } })
     expect(c.status(), await c.text()).toBe(201)
     state.workflowId = String((await c.json()).workflow.id)
     const p = await admin.post(`/api/admin/ecom/outreach/workflows/${state.workflowId}/publish`)
     expect(p.status(), await p.text()).toBe(201)
   })
 
-  await step('a test execution carries the lead through the call node and the cron advances it', async () => {
+  await step('a test execution carries the lead through the call node and the worker advances it', async () => {
     // The old dialler is gone: lists are not dialled; an execution starts a run, and the run's call.place node dials.
     const r = await admin.post('/api/admin/ecom/outreach/executions', {
       data: {
         workflowId: state.workflowId,
         mode: 'test',
-        source: { kind: 'rows', rows: [{ phone: TEST_PHONE, business_name: BUSINESS, source: 'e2e-test', owner_name: 'Ramesh', category: 'sweet shop', city: 'Madurai', language: 'en' }] },
+        dry: false,
+        // The showcase-call trigger's declared inputs; source is one of its select options.
+        source: { kind: 'rows', rows: [{ phone: TEST_PHONE, business_name: BUSINESS, source: 'google_maps', owner_name: 'Ramesh', category: 'sweet shop', city: 'Madurai', language: 'en' }] },
       },
     })
     expect(r.status(), await r.text()).toBe(201)

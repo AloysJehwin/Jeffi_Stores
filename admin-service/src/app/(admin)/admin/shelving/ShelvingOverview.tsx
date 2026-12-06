@@ -1,7 +1,9 @@
 'use client'
 
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { SHELVING_INSIGHTS } from './shelving-insights'
+import { shelvingInsights } from './shelving-insights'
 import {
   usePeriod,
   PeriodBar,
@@ -16,13 +18,15 @@ import ShelvingOverviewSkeleton from './ShelvingOverviewSkeleton'
 
 // Shelving overview: locations, utilisation and unshelved stock.
 export default function ShelvingOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useMemo(() => shelvingInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<{ kpis: OverviewKpi[]; attention: AttentionItem[] }>(
     `/api/admin/shelving/overview?from=${period.from}&to=${period.to}`
   )
   return (
     <div className="space-y-3">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={SHELVING_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       {error && <p className="text-sm text-red-500">{error}</p>}
       {loading && !data && <ShelvingOverviewSkeleton />}
       {data && (

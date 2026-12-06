@@ -1,8 +1,9 @@
+import { formatMoney } from '@jeffi/i18n'
 import { demoTotal, type DemoLine } from './demo'
 
 // Markup the cart and checkout parts share for the studio preview's sample lines.
 
-export const money = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const money = (n: number) => formatMoney(n)
 
 export function DemoTotals({ lines, delivery = false }: { lines: DemoLine[]; delivery?: boolean }) {
   const total = demoTotal(lines)

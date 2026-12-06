@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 
 export interface OfferCategory {
@@ -14,6 +15,7 @@ export interface OfferCategory {
 
 function CategoryCard({ cat }: { cat: OfferCategory }) {
   const [open, setOpen] = useState(false)
+  const t = useTranslations('storefront')
   const hasSubs = cat.subcategories.length > 0
 
   return (
@@ -26,12 +28,18 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
           <h3 className="font-semibold text-foreground group-hover:text-accent-600 transition-colors truncate">
             {cat.name}
           </h3>
-          {hasSubs && <p className="text-xs text-foreground-muted">{cat.subcategories.length} subcategories</p>}
+          {hasSubs && (
+            <p className="text-xs text-foreground-muted">
+              {t('discovery.subcategories', { count: cat.subcategories.length })}
+            </p>
+          )}
         </Link>
         {hasSubs && (
           <button
             type="button"
-            aria-label={open ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
+            aria-label={
+              open ? t('listing.collapseCategory', { name: cat.name }) : t('listing.expandCategory', { name: cat.name })
+            }
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
             className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary hover:text-accent-600 transition-colors"

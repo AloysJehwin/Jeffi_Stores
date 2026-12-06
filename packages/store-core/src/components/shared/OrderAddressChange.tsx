@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 
 interface AddressLike {
@@ -56,6 +57,7 @@ const MATCH_FIELDS: (keyof AddressLike)[] = [
 const isSame = (a: AddressLike, b: AddressLike | null) => !!b && MATCH_FIELDS.every(f => norm(a[f]) === norm(b[f]))
 
 function AddressLines({ a }: { a: AddressLike }) {
+  const t = useTranslations('ui.address')
   return (
     <>
       <p className="font-semibold text-foreground">{a.full_name}</p>
@@ -63,11 +65,11 @@ function AddressLines({ a }: { a: AddressLike }) {
         {a.address_line1}
         {a.address_line2 ? `, ${a.address_line2}` : ''}
       </p>
-      {a.landmark && <p className="text-sm">Landmark: {a.landmark}</p>}
+      {a.landmark && <p className="text-sm">{t('landmarkLine', { landmark: a.landmark })}</p>}
       <p className="text-sm">
         {a.city}, {a.state} {a.postal_code}
       </p>
-      <p className="text-sm">Phone: {a.phone}</p>
+      <p className="text-sm">{t('phoneLine', { phone: a.phone })}</p>
     </>
   )
 }
@@ -87,6 +89,9 @@ export default function OrderAddressChange({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const t = useTranslations('ui.orderAddress')
+  const ta = useTranslations('ui.address')
+  const tc = useTranslations('common')
 
   const portalHeaders: Record<string, string> = portalHeader ? { 'X-Auth-Portal': portalHeader } : {}
   const pending = request?.status === 'pending'
@@ -100,7 +105,7 @@ export default function OrderAddressChange({
     fetch('/api/user/addresses', { credentials: 'include', headers: portalHeaders })
       .then(async res => {
         const data = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(data.error || 'Could not load your saved addresses')
+        if (!res.ok) throw new Error(data.error || t('loadFailed'))
         if (!cancelled) setAddresses(data.addresses || [])
       })
       .catch(err => {
@@ -127,7 +132,7 @@ export default function OrderAddressChange({
         body: JSON.stringify({ addressId: selectedId }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not submit your request')
+      if (!res.ok) throw new Error(data.error || t('submitFailed'))
       setOpen(false)
       onChanged()
     } catch (err: any) {
@@ -147,7 +152,7 @@ export default function OrderAddressChange({
         headers: portalHeaders,
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not withdraw your request')
+      if (!res.ok) throw new Error(data.error || t('withdrawFailed'))
       onChanged()
     } catch (err: any) {
       setError(err.message)
@@ -162,9 +167,9 @@ export default function OrderAddressChange({
     <div className="mt-4 pt-4 border-t border-border-default">
       {pending && request ? (
         <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
-          <p className="text-sm font-semibold text-amber-900 dark:text-amber-300">Address change requested</p>
+          <p className="text-sm font-semibold text-amber-900 dark:text-amber-300">{t('requested')}</p>
           <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5 mb-2">
-            Waiting for the store to approve. Your order ships to the new address only after approval.
+            {t('waiting')}
           </p>
           <div className="text-foreground-secondary">
             <AddressLines a={request.newAddress} />
@@ -176,7 +181,7 @@ export default function OrderAddressChange({
               disabled={busy}
               className="mt-3 text-sm font-medium text-amber-900 dark:text-amber-300 underline disabled:opacity-50"
             >
-              {busy ? 'Withdrawing...' : 'Withdraw request'}
+              {busy ? t('withdrawing') : t('withdraw')}
             </button>
           )}
         </div>
@@ -184,7 +189,7 @@ export default function OrderAddressChange({
         <>
           {request?.status === 'rejected' && (
             <p className="text-sm text-red-700 dark:text-red-400 mb-3">
-              Your address change request was declined{request.adminNotes ? `: ${request.adminNotes}` : '.'}
+              {request.adminNotes ? t('declinedWithNotes', { notes: request.adminNotes }) : t('declined')}
             </p>
           )}
           <button
@@ -192,7 +197,7 @@ export default function OrderAddressChange({
             onClick={() => setOpen(true)}
             className="text-sm font-medium text-accent-600 hover:text-accent-700"
           >
-            Change delivery address
+            {t('change')}
           </button>
         </>
       )}
@@ -203,10 +208,10 @@ export default function OrderAddressChange({
           <div className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
             <div className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-1">
-                <h3 className="ui-heading text-lg font-bold text-foreground">Change Delivery Address</h3>
+                <h3 className="ui-heading text-lg font-bold text-foreground">{t('title')}</h3>
                 <button
                   onClick={() => setOpen(false)}
-                  aria-label="Close"
+                  aria-label={tc('actions.close')}
                   className="p-1 text-foreground-muted hover:text-foreground transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -215,8 +220,7 @@ export default function OrderAddressChange({
                 </button>
               </div>
               <p className="text-sm text-foreground-secondary mb-4">
-                Pick one of your saved addresses. The store reviews the request, and the address changes only after it
-                is approved.
+                {t('intro')}
               </p>
 
               {loading ? (
@@ -224,7 +228,7 @@ export default function OrderAddressChange({
                   <div className="animate-spin w-6 h-6 border-2 border-accent-500 border-t-transparent rounded-full" />
                 </div>
               ) : addresses.length === 0 ? (
-                <p className="text-foreground-secondary text-sm text-center py-6">No saved addresses found.</p>
+                <p className="text-foreground-secondary text-sm text-center py-6">{t('none')}</p>
               ) : (
                 <div className="space-y-3">
                   {addresses.map(address => {
@@ -252,16 +256,17 @@ export default function OrderAddressChange({
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
                             {current && (
                               <span className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded">
-                                Current delivery address
+                                {t('current')}
                               </span>
                             )}
                             {address.is_default && (
                               <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-0.5 rounded">
-                                Default
+                                {ta('defaultTag')}
                               </span>
                             )}
                             <span className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded capitalize">
-                              {address.address_type}
+                              {/* i18n-keys: ui.address.typeTag.* */}
+                              {ta.has(`typeTag.${address.address_type}`) ? ta(`typeTag.${address.address_type}`) : address.address_type}
                             </span>
                           </div>
                           <AddressLines a={address} />
@@ -277,7 +282,7 @@ export default function OrderAddressChange({
                 onClick={() => setShowAddForm(true)}
                 className="mt-4 text-sm font-medium text-accent-600 hover:text-accent-700"
               >
-                + Add new address
+                {t('addNew')}
               </button>
 
               {error && <p className="text-sm text-red-600 dark:text-red-400 mt-3">{error}</p>}
@@ -289,7 +294,7 @@ export default function OrderAddressChange({
                   disabled={!selectedId || busy}
                   className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {busy ? 'Submitting...' : 'Request Change'}
+                  {busy ? t('submitting') : t('request')}
                 </button>
                 <button
                   type="button"
@@ -297,7 +302,7 @@ export default function OrderAddressChange({
                   disabled={busy}
                   className="ui-btn px-4 py-2 rounded-lg font-medium border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
               </div>
             </div>

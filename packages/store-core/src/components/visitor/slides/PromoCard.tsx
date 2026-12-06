@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight } from 'lucide-react'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
 

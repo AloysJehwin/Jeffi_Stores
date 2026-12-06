@@ -12,6 +12,8 @@ import {
   archiveWorkflow,
   cleanGraph,
   createWorkflow,
+  getVersion,
+  getWorkflow,
   hashToken,
   publishWorkflow,
   rotateWebhookToken,
@@ -24,7 +26,7 @@ import {
 
 const actor = { id: 'u1', label: 'admin' }
 const GOOD = { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, { id: 'e', type: 'end', config: { outcome: 'x' }, position: { x: 0, y: 0 } }], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] }
-const row = (over: Record<string, unknown> = {}) => ({ id: 'w1', scope: 'outreach', slug: 'w', name: 'W', audience: 'lead', status: 'draft', draft_graph: GOOD, current_version_id: null, webhook_token_hash: null, created_at: new Date(), updated_at: new Date(), archived_at: null, ...over })
+const row = (over: Record<string, unknown> = {}) => ({ id: 'w1', scope: 'outreach', slug: 'w', name: 'W', status: 'draft', draft_graph: GOOD, current_version_id: null, webhook_token_hash: null, created_at: new Date(), updated_at: new Date(), archived_at: null, ...over })
 const sqls = () => h.query.mock.calls.map(c => String(c[0]).replace(/\s+/g, ' '))
 const csqls = () => h.cq.mock.calls.map(c => String(c[0]).replace(/\s+/g, ' '))
 
@@ -88,11 +90,12 @@ describe('createWorkflow', () => {
     expect(w.slug).toBe('mine')
     expect(sqls()[0]).toContain("slug = 'showcase-offer'")
     const insert = h.query.mock.calls[2]
-    expect(insert[0]).toContain("INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, created_by)")
+    expect(insert[0]).toContain("INSERT INTO workflows (scope, slug, name, description, draft_graph, created_by)")
     expect(insert[0]).toContain("VALUES ('outreach'")
+    expect(insert[0]).not.toContain('audience')
     expect(insert[1][0]).toBe('mine')
-    expect(insert[1][3]).toBe('lead')
-    expect(JSON.parse(insert[1][4]).nodes.find((n: any) => n.type === 'ai.agent').config.skillId).toBe('agent-9')
+    expect(insert[1]).toHaveLength(5)
+    expect(JSON.parse(insert[1][3]).nodes.find((n: any) => n.type === 'ai.agent').config.skillId).toBe('agent-9')
   })
 
   it('finds a free slug when the name is taken', async () => {
@@ -110,9 +113,17 @@ describe('updateDraft', () => {
     expect(r.validation.ok).toBe(true)
     expect(sqls()[1]).toContain('UPDATE workflows SET draft_graph = $2')
   })
-  it('will not change the audience of an active workflow', async () => {
+  it('ignores an audience in the patch, active or not', async () => {
     h.query.mockResolvedValueOnce({ rows: [row({ status: 'active' })] })
-    await expect(updateDraft('w1', { audience: 'shopper' }, actor)).rejects.toMatchObject({ status: 409 })
+    const r = await updateDraft('w1', { audience: 'shopper' } as never, actor)
+    expect(r.workflow.status).toBe('active')
+    expect(sqls()).toHaveLength(1)
+    expect(sqls().some(q => q.startsWith('UPDATE'))).toBe(false)
+  })
+  it('never selects or writes the audience column', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row()] }).mockResolvedValueOnce({ rows: [row()] })
+    await updateDraft('w1', { name: 'N' }, actor)
+    expect(sqls().join(' ')).not.toContain('audience')
   })
   it('404s an unknown workflow', async () => {
     await expect(updateDraft('nope', { name: 'x' }, actor)).rejects.toMatchObject({ status: 404 })
@@ -169,7 +180,7 @@ describe('publishWorkflow', () => {
     const q = csqls()
     expect(q[0]).toBe('BEGIN')
     expect(q[1]).toContain('FOR UPDATE')
-    expect(q[2]).toContain('COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1')
+    expect(q[2]).toContain('COALESCE((SELECT max(version) FILTER (WHERE version > 0) FROM workflow_versions WHERE workflow_id = $1), 0) + 1')
     expect(h.cq.mock.calls[2][1][4]).toBe('first')
     expect(q).toContain('COMMIT')
   })
@@ -189,6 +200,22 @@ describe('publishWorkflow', () => {
   it('404s a missing workflow and releases the connection', async () => {
     await expect(publishWorkflow('nope', actor)).rejects.toMatchObject({ status: 404 })
     expect(h.release).toHaveBeenCalled()
+  })
+})
+
+describe('versions', () => {
+  it('lists only published versions for the UI: test snapshots (negative) stay out', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row()] }).mockResolvedValueOnce({ rows: [{ id: 'v1', workflow_id: 'w1', version: 2, graph: GOOD, created_at: new Date(), note: null }] })
+    const d = await getWorkflow('w1')
+    expect(d!.versions.map(v => v.version)).toEqual([2])
+    expect(sqls()[1]).toContain('FROM workflow_versions WHERE workflow_id = $1 AND version > 0 ORDER BY version DESC')
+    expect(d!.workflow).not.toHaveProperty('audience')
+  })
+
+  it('loads any version by id, a negative test snapshot included', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ id: 'vt', workflow_id: 'w1', version: -3, graph: GOOD, created_at: new Date(), note: 'Draft test' }] })
+    expect((await getVersion('vt'))!.version).toBe(-3)
+    expect(sqls()[0]).toBe('SELECT * FROM workflow_versions WHERE id = $1')
   })
 })
 

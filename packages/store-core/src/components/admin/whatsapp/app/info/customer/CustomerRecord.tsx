@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Check, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanUseAi, useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { Btn, Pill, Section } from '@/components/admin/support/ops-ui'
@@ -14,12 +15,14 @@ import { cust, field, istDate, istTime } from './api'
 interface Tag { id: string; tag: string }
 interface Task { id: string; title: string; due_date: string | null; priority: string; status: string }
 
-const RISK = { healthy: ['green', 'Healthy'], rising_concern: ['amber', 'Rising concern'], high: ['red', 'High churn risk'] } as const
+const RISK = { healthy: 'green', rising_concern: 'amber', high: 'red' } as const
 const PRIORITY_TONE: Record<string, 'red' | 'amber' | 'muted'> = { urgent: 'red', high: 'amber' }
 const TIMELINE = 15
 
 /** The customer's notes, tags, tasks, health, AI summary and a cross-channel timeline (the customer pages' own endpoints). */
 export default function CustomerRecord({ customerId }: { customerId: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const toast = useActionToast()
   const canWrite = useCanWrite('customers')
   const canRead = useHasScope('customers:read')
@@ -36,7 +39,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const [t, k, n, h, s, c] = await Promise.all([
+    const [g, k, n, h, s, c] = await Promise.all([
       cust<{ tags: Tag[] }>(`${customerId}/tags`),
       cust<{ tasks: Task[] }>(`${customerId}/tasks?status=open`),
       cust<{ notes: CustomerNote[] }>(`${customerId}/notes`),
@@ -44,7 +47,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
       cust<{ summary: string | null; generatedAt: string | null }>(`${customerId}/ai-summary`),
       cust<{ items: ConversationItem[] }>(`${customerId}/conversations?limit=${TIMELINE}`),
     ])
-    setTags(t.data.tags ?? [])
+    setTags(g.data.tags ?? [])
     setTasks(k.data.tasks ?? [])
     setNotes(n.data.notes ?? [])
     setHealth(h.data.health ?? null)
@@ -63,7 +66,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
     const r = await fn()
     setBusy(null)
     if (!r.ok) {
-      toast.error(r.error ?? 'Something went wrong')
+      toast.error(r.error ?? t('waApp.somethingWrong'))
       return false
     }
     if (done) toast.success(done)
@@ -80,65 +83,74 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
   }
   const addNote = () => {
     const body = noteDraft.trim()
-    if (body) void run('note', () => cust(`${customerId}/notes`, 'POST', { body }), 'Note saved').then(ok => ok && setNoteDraft(''))
+    if (body) void run('note', () => cust(`${customerId}/notes`, 'POST', { body }), t('waApp.record.noteSaved')).then(ok => ok && setNoteDraft(''))
   }
-  const risk = health ? RISK[health.churn_risk] : null
+  const tone = health ? RISK[health.churn_risk] : null
+  // Priority and channel are server values: shown as sent when there is no word for them.
+  // i18n-keys: admin.customers.waApp.record.priority.*
+  // i18n-keys: admin.customers.waApp.record.channel.*
+  const word = (group: 'priority' | 'channel', value: string) => (t.has(`waApp.record.${group}.${value}`) ? t(`waApp.record.${group}.${value}`) : value)
+  const entry = (i: ConversationItem) => {
+    const text = (i.subject ? `${i.subject} · ` : '') + (i.body || '').slice(0, 120)
+    return i.direction === 'inbound' ? t('waApp.record.fromCustomer', { text }) : i.direction === 'internal' ? t('waApp.record.fromNote', { text }) : text
+  }
 
   return (
     <Section
-      title="Customer record"
+      title={t('waApp.record.title')}
       defaultOpen={false}
       action={
         <a href={ap(`/admin/customers/${customerId}`)} className="inline-flex shrink-0 items-center gap-1 text-[11px] text-primary-600 hover:underline">
-          Full record <ExternalLink className="h-3 w-3" />
+          {t('waApp.record.full')} <ExternalLink className="h-3 w-3" />
         </a>
       }
     >
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="font-medium text-foreground-secondary">Health</span>
-        {health && risk ? (
+        <span className="font-medium text-foreground-secondary">{t('waApp.record.health')}</span>
+        {health && tone ? (
           <>
-            <Pill tone={risk[0]}>{risk[1]}</Pill>
+            {/* i18n-keys: admin.customers.waApp.record.risk.* */}
+            <Pill tone={tone}>{t(`waApp.record.risk.${health.churn_risk}`)}</Pill>
             <span className="text-foreground-muted">{Math.round(health.score)}/100</span>
           </>
         ) : (
-          <span className="text-foreground-muted">Not scored yet</span>
+          <span className="text-foreground-muted">{t('waApp.record.notScored')}</span>
         )}
         {canWrite && (
-          <Btn busy={busy === 'health'} onClick={() => void run('health', () => cust(`${customerId}/health`, 'POST'), 'Health recomputed')} title="Recompute health">
-            <RefreshCw className="h-3 w-3" /> Recompute
+          <Btn busy={busy === 'health'} onClick={() => void run('health', () => cust(`${customerId}/health`, 'POST'), t('waApp.record.recomputed'))} title={t('waApp.record.recomputeHint')}>
+            <RefreshCw className="h-3 w-3" /> {t('waApp.record.recompute')}
           </Btn>
         )}
       </div>
 
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-foreground-secondary">AI summary</span>
+          <span className="text-xs font-medium text-foreground-secondary">{t('waApp.record.aiSummary')}</span>
           {canAi && (
-            <Btn busy={busy === 'ai'} onClick={() => void run('ai', () => cust(`${customerId}/ai-summary`, 'POST'), 'Summary refreshed')} title="Write a fresh summary with AI (billed to the store)">
-              <Sparkles className="h-3 w-3" /> Refresh
+            <Btn busy={busy === 'ai'} onClick={() => void run('ai', () => cust(`${customerId}/ai-summary`, 'POST'), t('waApp.record.refreshed'))} title={t('waApp.record.refreshHint')}>
+              <Sparkles className="h-3 w-3" /> {t('waApp.record.refresh')}
             </Btn>
           )}
         </div>
         {summary.summary ? (
           <p className="whitespace-pre-wrap text-xs text-foreground-secondary [overflow-wrap:anywhere]">
             {summary.summary}
-            {summary.generatedAt && <span className="text-foreground-muted"> · {istDate(summary.generatedAt)}</span>}
+            {summary.generatedAt && <span className="text-foreground-muted"> · {istDate(summary.generatedAt, locale)}</span>}
           </p>
         ) : (
-          <p className="text-xs text-foreground-muted">No summary yet.</p>
+          <p className="text-xs text-foreground-muted">{t('waApp.record.noSummary')}</p>
         )}
       </div>
 
       <div className="space-y-1">
-        <span className="text-xs font-medium text-foreground-secondary">Tags</span>
+        <span className="text-xs font-medium text-foreground-secondary">{t('waApp.record.tags')}</span>
         <div className="flex flex-wrap gap-1">
-          {tags.length === 0 && <span className="text-xs text-foreground-muted">No tags.</span>}
-          {tags.map(t => (
-            <span key={t.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-foreground-secondary">
-              <span className="min-w-0 [overflow-wrap:anywhere]">{t.tag}</span>
+          {tags.length === 0 && <span className="text-xs text-foreground-muted">{t('waApp.record.noTags')}</span>}
+          {tags.map(g => (
+            <span key={g.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-foreground-secondary">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{g.tag}</span>
               {canWrite && (
-                <button type="button" aria-label={`Remove tag ${t.tag}`} className="text-foreground-muted hover:text-foreground-primary" onClick={() => void run(`tag-${t.id}`, () => cust(`${customerId}/tags?tag=${encodeURIComponent(t.tag)}`, 'DELETE'))}>
+                <button type="button" aria-label={t('waApp.record.removeTag', { tag: g.tag })} className="text-foreground-muted hover:text-foreground-primary" onClick={() => void run(`tag-${g.id}`, () => cust(`${customerId}/tags?tag=${encodeURIComponent(g.tag)}`, 'DELETE'))}>
                   <X className="h-3 w-3" />
                 </button>
               )}
@@ -147,64 +159,63 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
         </div>
         {canWrite && (
           <div className="flex gap-1.5">
-            <input className={field} value={tagDraft} maxLength={60} placeholder="Add a tag" aria-label="New tag" onChange={e => setTagDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} />
-            <Btn busy={busy === 'tag'} disabled={!tagDraft.trim()} onClick={addTag}>Add</Btn>
+            <input className={field} value={tagDraft} maxLength={60} placeholder={t('waApp.record.addTag')} aria-label={t('waApp.record.newTag')} onChange={e => setTagDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} />
+            <Btn busy={busy === 'tag'} disabled={!tagDraft.trim()} onClick={addTag}>{t('waApp.record.add')}</Btn>
           </div>
         )}
       </div>
 
       <div className="space-y-1">
-        <span className="text-xs font-medium text-foreground-secondary">Open tasks</span>
-        {tasks.length === 0 && <p className="text-xs text-foreground-muted">No open tasks.</p>}
-        {tasks.map(t => (
-          <div key={t.id} className="flex items-start gap-1.5 text-xs">
+        <span className="text-xs font-medium text-foreground-secondary">{t('waApp.record.openTasks')}</span>
+        {tasks.length === 0 && <p className="text-xs text-foreground-muted">{t('waApp.record.noTasks')}</p>}
+        {tasks.map(task => (
+          <div key={task.id} className="flex items-start gap-1.5 text-xs">
             {canWrite && (
-              <button type="button" aria-label={`Complete task ${t.title}`} className="mt-0.5 shrink-0 rounded border border-border-default p-0.5 text-foreground-muted hover:bg-surface-secondary" onClick={() => void run(`done-${t.id}`, () => cust(`${customerId}/tasks/${t.id}`, 'PATCH', { status: 'completed' }), 'Task done')}>
+              <button type="button" aria-label={t('waApp.record.completeTask', { title: task.title })} className="mt-0.5 shrink-0 rounded border border-border-default p-0.5 text-foreground-muted hover:bg-surface-secondary" onClick={() => void run(`done-${task.id}`, () => cust(`${customerId}/tasks/${task.id}`, 'PATCH', { status: 'completed' }), t('waApp.record.taskDone'))}>
                 <Check className="h-3 w-3" />
               </button>
             )}
-            <span className="min-w-0 flex-1 text-foreground-secondary [overflow-wrap:anywhere]">{t.title}</span>
-            {t.due_date && <span className="shrink-0 whitespace-nowrap text-foreground-muted">{istDate(t.due_date)}</span>}
-            {PRIORITY_TONE[t.priority] && <Pill tone={PRIORITY_TONE[t.priority]}>{t.priority}</Pill>}
+            <span className="min-w-0 flex-1 text-foreground-secondary [overflow-wrap:anywhere]">{task.title}</span>
+            {task.due_date && <span className="shrink-0 whitespace-nowrap text-foreground-muted">{istDate(task.due_date, locale)}</span>}
+            {PRIORITY_TONE[task.priority] && <Pill tone={PRIORITY_TONE[task.priority]}>{word('priority', task.priority)}</Pill>}
           </div>
         ))}
         {canWrite && (
           <div className="flex gap-1.5">
-            <input className={field} value={taskDraft} maxLength={255} placeholder="Add a task" aria-label="New task" onChange={e => setTaskDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTask()} />
-            <Btn busy={busy === 'task'} disabled={!taskDraft.trim()} onClick={addTask}>Add</Btn>
+            <input className={field} value={taskDraft} maxLength={255} placeholder={t('waApp.record.addTask')} aria-label={t('waApp.record.newTask')} onChange={e => setTaskDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTask()} />
+            <Btn busy={busy === 'task'} disabled={!taskDraft.trim()} onClick={addTask}>{t('waApp.record.add')}</Btn>
           </div>
         )}
       </div>
 
       <div className="space-y-1">
-        <span className="text-xs font-medium text-foreground-secondary">Notes</span>
-        {notes.length === 0 && <p className="text-xs text-foreground-muted">No notes.</p>}
+        <span className="text-xs font-medium text-foreground-secondary">{t('waApp.record.notes')}</span>
+        {notes.length === 0 && <p className="text-xs text-foreground-muted">{t('waApp.record.noNotes')}</p>}
         {notes.slice(0, 5).map(n => (
           <div key={n.id} className="rounded-lg bg-surface-secondary px-2 py-1.5 text-xs">
             {n.title && <p className="font-medium text-foreground-secondary [overflow-wrap:anywhere]">{n.title}</p>}
             <p className="whitespace-pre-wrap text-foreground-secondary [overflow-wrap:anywhere]">{n.body}</p>
-            <p className="text-[10px] text-foreground-muted">{[n.adminUsername, istTime(n.createdAt)].filter(Boolean).join(' · ')}</p>
+            <p className="text-[10px] text-foreground-muted">{[n.adminUsername, istTime(n.createdAt, locale)].filter(Boolean).join(' · ')}</p>
           </div>
         ))}
         {canWrite && (
           <div className="space-y-1.5">
-            <textarea className="min-h-[3.5rem] w-full rounded-lg border border-border-default bg-surface-primary p-2 text-xs text-foreground-primary placeholder:text-foreground-muted" value={noteDraft} maxLength={2000} placeholder="Add a note" aria-label="New note" onChange={e => setNoteDraft(e.target.value)} />
-            <Btn busy={busy === 'note'} disabled={!noteDraft.trim()} onClick={addNote}>Save note</Btn>
+            <textarea className="min-h-[3.5rem] w-full rounded-lg border border-border-default bg-surface-primary p-2 text-xs text-foreground-primary placeholder:text-foreground-muted" value={noteDraft} maxLength={2000} placeholder={t('waApp.record.addNote')} aria-label={t('waApp.record.newNote')} onChange={e => setNoteDraft(e.target.value)} />
+            <Btn busy={busy === 'note'} disabled={!noteDraft.trim()} onClick={addNote}>{t('waApp.record.saveNote')}</Btn>
           </div>
         )}
       </div>
 
       <div className="space-y-1">
-        <span className="text-xs font-medium text-foreground-secondary">Timeline</span>
-        {timeline.length === 0 && <p className="text-xs text-foreground-muted">Nothing yet.</p>}
+        <span className="text-xs font-medium text-foreground-secondary">{t('waApp.record.timeline')}</span>
+        {timeline.length === 0 && <p className="text-xs text-foreground-muted">{t('waApp.record.nothingYet')}</p>}
         {timeline.map(i => (
           <div key={i.id} className="flex items-start gap-1.5 text-xs">
-            <span className="shrink-0"><Pill>{i.channel}</Pill></span>
+            <span className="shrink-0"><Pill>{word('channel', i.channel)}</Pill></span>
             <span className="min-w-0 flex-1 text-foreground-secondary [overflow-wrap:anywhere]">
-              {i.direction === 'inbound' ? 'Customer: ' : i.direction === 'internal' ? 'Note: ' : ''}
-              {(i.subject ? `${i.subject} · ` : '') + (i.body || '').slice(0, 120)}
+              {entry(i)}
             </span>
-            <span className="shrink-0 whitespace-nowrap text-[10px] text-foreground-muted">{istTime(i.at)}</span>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-foreground-muted">{istTime(i.at, locale)}</span>
           </div>
         ))}
       </div>

@@ -1,14 +1,20 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { CtaFields, Grid, HeadingFields, LayoutField, LimitField, type EditorProps } from './fields'
 
 export default function CategoryGridEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Browse." />
-      <LimitField props={props} label="How many categories" hint="Top-level categories, ordered by the catalogue." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.categoryGrid.eyebrowHint')} />
+      <LimitField
+        props={props}
+        label={t('homepage.editors.shared.howManyCategories')}
+        hint={t('homepage.editors.categoryGrid.limitHint')}
+      />
       <LayoutField props={props} />
-      <CtaFields props={props} hint="Usually /categories." />
+      <CtaFields props={props} hint={t('homepage.editors.shared.usually', { path: '/categories' })} />
     </Grid>
   )
 }

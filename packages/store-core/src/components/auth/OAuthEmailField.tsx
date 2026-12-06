@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 const INPUT =
   'w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
@@ -22,6 +23,7 @@ export default function OAuthEmailField({
   onVerified: (v: boolean) => void
   userType?: 'business'
 }) {
+  const t = useTranslations('auth')
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -35,13 +37,13 @@ export default function OAuthEmailField({
       body: JSON.stringify(body),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data.error || 'Something went wrong')
+    if (!res.ok) throw new Error(data.error || t('oauthEmail.failed'))
   }
 
   async function send() {
     setError('')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Enter a valid email address')
+      setError(t('oauthEmail.invalidEmail'))
       return
     }
     setBusy(true)
@@ -50,7 +52,7 @@ export default function OAuthEmailField({
       setSent(true)
       setCode('')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to send the code')
+      setError(err instanceof Error ? err.message : t('oauthEmail.sendFailed'))
     } finally {
       setBusy(false)
     }
@@ -63,7 +65,7 @@ export default function OAuthEmailField({
       await post('/api/auth/verify-otp', { email: email.trim(), otp: value })
       onVerified(true)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Invalid code')
+      setError(err instanceof Error ? err.message : t('oauthEmail.invalidCode'))
       setCode('')
     } finally {
       setBusy(false)
@@ -73,7 +75,7 @@ export default function OAuthEmailField({
   return (
     <div>
       <label htmlFor="oauth-email" className="block text-sm font-medium text-foreground-secondary mb-2">
-        Email Address *
+        {t('oauthEmail.label')}
       </label>
       <div className="flex gap-2">
         <input
@@ -87,10 +89,11 @@ export default function OAuthEmailField({
             setSent(false)
           }}
           className={`${INPUT} min-w-0 disabled:bg-surface-secondary disabled:text-foreground-muted`}
+          // i18n-ignore: an example address
           placeholder="your@email.com"
         />
         {verified ? (
-          <span className="inline-flex items-center px-3 text-sm font-medium text-green-600 dark:text-green-400 shrink-0">Verified</span>
+          <span className="inline-flex items-center px-3 text-sm font-medium text-green-600 dark:text-green-400 shrink-0">{t('oauthEmail.verified')}</span>
         ) : (
           <button
             type="button"
@@ -98,7 +101,7 @@ export default function OAuthEmailField({
             disabled={busy || !email.trim()}
             className="ui-btn shrink-0 px-4 py-3 rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary text-sm font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {sent ? 'Resend' : 'Send code'}
+            {sent ? t('oauthEmail.resend') : t('oauthEmail.send')}
           </button>
         )}
       </div>
@@ -115,14 +118,14 @@ export default function OAuthEmailField({
             setCode(v)
             if (v.length === 6) verify(v)
           }}
-          aria-label="Email verification code"
+          aria-label={t('oauthEmail.codeAria')}
           className={`${INPUT} mt-2 text-center tracking-widest`}
-          placeholder="6-digit code from your email"
+          placeholder={t('oauthEmail.codePlaceholder')}
         />
       )}
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
       {!verified && !error && (
-        <p className="mt-1 text-xs text-foreground-muted">We&apos;ll send a code to confirm this address is yours.</p>
+        <p className="mt-1 text-xs text-foreground-muted">{t('oauthEmail.hint')}</p>
       )}
     </div>
   )

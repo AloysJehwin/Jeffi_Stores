@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { cache } from 'react'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
@@ -114,7 +115,8 @@ async function getProductRowBySlug(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const product = await getProductBySlug(slug)
-  if (!product) return { title: 'Product Not Found' }
+  const t = await getTranslations('business.product.page')
+  if (!product) return { title: t('notFound') }
 
   const { gstEnabled } = await getFeatureFlags()
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
@@ -124,13 +126,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       : pickUnitPrice({ inclusive: product.base_price, exGst: product.price_ex_gst }, gstEnabled)
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
   const storeName = (await getStoreIdentity()).name
+  const fallbackDescription = t('metaDescription', { name: product.name, store: storeName })
 
   return {
     title: `${product.name} | ${storeName}`,
-    description: product.description?.slice(0, 160) || `Buy ${product.name} at ${storeName}`,
+    description: product.description?.slice(0, 160) || fallbackDescription,
     openGraph: {
       title: product.name,
-      description: product.description?.slice(0, 160) || `Buy ${product.name} at ${storeName}`,
+      description: product.description?.slice(0, 160) || fallbackDescription,
       url: `${baseUrl}/products/${product.slug}`,
       images: primaryImage ? [{ url: primaryImage.image_url, alt: product.name }] : [],
       type: 'website',
@@ -377,6 +380,8 @@ export default async function ProductDetailPage({
   // the MRP on the same ex-GST basis before computing/showing the discount.
   const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
   const mrpDiscount = mrpDiscountPct(mrp, Number(displayPrice))
+  const t = await getTranslations('business.product.page')
+  const tn = await getTranslations('business.nav')
 
   return (
     <div className="bg-surface min-h-screen">
@@ -406,14 +411,14 @@ export default async function ProductDetailPage({
               href={bp('/business', host)}
               className="text-foreground-muted hover:text-accent-500 whitespace-nowrap"
             >
-              Home
+              {tn('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link
               href={bp('/business/products', host)}
               className="text-foreground-muted hover:text-accent-500 whitespace-nowrap"
             >
-              Products
+              {tn('products')}
             </Link>
             {product.categories && (
               <>
@@ -464,11 +469,11 @@ export default async function ProductDetailPage({
 
           return (
             <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-              <h2 className="text-xl font-bold text-foreground mb-6">Features &amp; Use Cases</h2>
+              <h2 className="text-xl font-bold text-foreground mb-6">{t('featuresTitle')}</h2>
               <div className="space-y-6">
                 {hasFeatures && (
                   <div>
-                    <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">Key Features</p>
+                    <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('keyFeatures')}</p>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
                       {(p.ai_features as string[]).map((f: string, i: number) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -483,7 +488,7 @@ export default async function ProductDetailPage({
                   <>
                     {hasFeatures && <div className="border-t border-border-default" />}
                     <div>
-                      <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">Use Cases</p>
+                      <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('useCases')}</p>
                       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
                         {(p.ai_use_cases as string[]).map((u: string, i: number) => (
                           <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -501,13 +506,13 @@ export default async function ProductDetailPage({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-5">
                       {hasWhoUses && (
                         <div>
-                          <p className="text-xs text-foreground-muted mb-0.5">Who Uses It</p>
+                          <p className="text-xs text-foreground-muted mb-0.5">{t('whoUses')}</p>
                           <p className="font-semibold text-foreground text-sm">{p.ai_who_uses_it}</p>
                         </div>
                       )}
                       {hasApplication && (
                         <div>
-                          <p className="text-xs text-foreground-muted mb-0.5">Application</p>
+                          <p className="text-xs text-foreground-muted mb-0.5">{t('application')}</p>
                           <p className="font-semibold text-foreground text-sm">{p.ai_application}</p>
                         </div>
                       )}
@@ -617,7 +622,7 @@ export default async function ProductDetailPage({
         {/* Description */}
         {product.description ? (
           <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-            <h2 className="text-2xl font-bold text-foreground mb-4">Product Description</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">{t('description')}</h2>
             <p className="text-foreground-secondary leading-relaxed whitespace-pre-line">{product.description}</p>
             <ProductPitchLine
               productName={product.name}
@@ -647,7 +652,7 @@ export default async function ProductDetailPage({
         {/* Related Products */}
         {relatedProducts.length >= 4 && (
           <div className="mt-10">
-            <h2 className="text-2xl font-bold text-foreground mb-6">Related Products</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-6">{t('related')}</h2>
             <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {relatedProducts.map((relatedProduct: any) => {
                 const relatedPrimaryImage =

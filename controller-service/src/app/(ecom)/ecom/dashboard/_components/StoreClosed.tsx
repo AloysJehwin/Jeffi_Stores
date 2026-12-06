@@ -1,30 +1,30 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatList, intlTag } from '@jeffi/i18n'
 import type { SetupOutcome } from '@/lib/tenant-registry/provisioning'
 import { Badge, primaryBtn, secondaryBtn } from '../../onboard/ui'
 
-const day = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (s: string, locale: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
 
-const KEPT = [
-  ['database', 'store data'],
-  ['media', 'images'],
-  ['config', 'settings'],
-] as const
+const KEPT = ['database', 'media', 'config'] as const
 
-const list = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`)
-
-/** Title and badge for a stopped or closed store. */
-export function outcomeHeading(o: SetupOutcome): { title: string; badge: string; tone: 'peach' | 'muted' } {
-  const title = o.wentLive ? 'Store closed' : 'Setup stopped'
-  if (o.state === 'archived') return { title, badge: 'Data kept', tone: 'peach' }
-  return { title, badge: o.wentLive ? 'Closed' : 'Stopped', tone: 'muted' }
+/** Title and badge for a stopped or closed store; `t` is a controller.ecom translator. */
+export function outcomeHeading(t: ReturnType<typeof useTranslations>, o: SetupOutcome): { title: string; badge: string; tone: 'peach' | 'muted' } {
+  const title = o.wentLive ? t('console.closed.closedTitle') : t('console.closed.stoppedTitle')
+  if (o.state === 'archived') return { title, badge: t('console.closed.dataKept'), tone: 'peach' }
+  return { title, badge: o.wentLive ? t('console.closed.badgeClosed') : t('console.closed.badgeStopped'), tone: 'muted' }
 }
 
 /** A stopped or deprovisioned store, for its owner: what happened, what was kept and what they can do next. */
 export default function StoreClosed({ outcome: o, slug, heading = true }: { outcome: SetupOutcome; slug: string; heading?: boolean }) {
-  const host = <span className="font-semibold text-foreground">{slug}.jeffistores.in</span>
-  const on = o.closedAt ? ` on ${day(o.closedAt)}` : ''
-  const kept = o.archive ? KEPT.filter(([k]) => o.archive![k]).map(([, label]) => label) : []
-  const h = outcomeHeading(o)
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const host = `${slug}.jeffistores.in`
+  const b = (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
+  // i18n-keys: controller.ecom.console.closed.kept.*
+  const kept = o.archive ? KEPT.filter(k => o.archive![k]).map(k => t(`console.closed.kept.${k}`)) : []
+  const h = outcomeHeading(t, o)
   return (
     <div className="min-w-0 space-y-3">
       {heading && (
@@ -34,29 +34,27 @@ export default function StoreClosed({ outcome: o, slug, heading = true }: { outc
         </div>
       )}
       <p className="text-sm text-foreground-secondary break-words">
-        {o.wentLive ? (
-          <>
-            {host} was closed{on} and is no longer online.
-          </>
-        ) : (
-          <>
-            Setting up {host} was stopped{on} before it went live.
-          </>
-        )}{' '}
+        {o.wentLive
+          ? o.closedAt
+            ? t.rich('console.closed.wasClosedOn', { b, host, date: day(o.closedAt, locale) })
+            : t.rich('console.closed.wasClosed', { b, host })
+          : o.closedAt
+            ? t.rich('console.closed.stoppedOn', { b, host, date: day(o.closedAt, locale) })
+            : t.rich('console.closed.stopped', { b, host })}{' '}
         {o.archive && kept.length
-          ? `We kept your ${list(kept)} until ${day(o.archive.expiresAt)} — set up your store again to bring ${kept.length > 1 ? 'them' : 'it'} back.`
+          ? t('console.closed.keptUntil', { count: kept.length, list: formatList(kept, locale), date: day(o.archive.expiresAt, locale) })
           : o.closed
-            ? 'Nothing from it is kept, so a new store starts empty.'
+            ? t('console.closed.nothingKept')
             : ''}
       </p>
       {o.reapply ? (
         <Link href="/onboard?again=1" className={`${primaryBtn} w-full sm:w-auto`}>
-          {o.archive ? 'Set up again and restore →' : 'Set up again →'}
+          {o.archive ? t('console.closed.setUpRestore') : t('console.closed.setUp')}
         </Link>
       ) : (
         o.closed && (
           <a href="mailto:support@jeffistores.in" className={`${secondaryBtn} w-full sm:w-auto`}>
-            Contact support
+            {t('console.closed.support')}
           </a>
         )
       )}

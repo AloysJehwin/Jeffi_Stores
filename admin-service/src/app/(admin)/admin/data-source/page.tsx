@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import DataSourceClient from './_components/DataSourceClient'
 import { resolveImportTenantId, getGsheetStatus } from '@/lib/import/jobs'
@@ -11,12 +12,10 @@ export default async function DataSourcePage() {
     console.error('[data-source] status failed', { message: (e as Error)?.message })
     return undefined
   })
+  const t = await getTranslations('admin.core')
   return (
     <PageBody>
-      <PageHeader
-        title="Data source"
-        description="Bulk-import products from a spreadsheet, or sync them from a Google Sheet. New SKUs create products; existing SKUs update them, through the same publish path the editor uses."
-      />
+      <PageHeader title={t('dataSource.title')} description={t('dataSource.description')} />
       <DataSourceClient initialGsheet={initialGsheet} />
     </PageBody>
   )

@@ -10,6 +10,7 @@ import { credentialOwnerId } from '@/lib/integrations/owner'
 import { PENDING_PROVIDER, WORKSPACE_PROVIDER, readConnection, workspaceConfigured } from './connection'
 import { WorkspaceError } from './errors'
 import { DRIVE_FILE_SCOPE, DRIVE_SCOPE, FEATURE_SCOPES, type WorkspaceFeature } from './types'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Connect / disconnect. The callback is unauthenticated and cross-site, so it only parks the token
 // under a one-time ticket; the admin who started the sign-in finishes it from their own session.
@@ -51,7 +52,7 @@ export async function consentUrl(request: NextRequest, adminId: string, feature:
 
 async function accountEmail(accessToken: string): Promise<string | null> {
   try {
-    const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+    const res = await resilientFetch('google:oauth', 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
       headers: { Authorization: `Bearer ${accessToken}` },
       signal: AbortSignal.timeout(5000),
     })
@@ -76,7 +77,7 @@ export async function workspaceCallback(params: URLSearchParams, state: AdminOAu
   if (!workspaceConfigured()) return fail('not_configured')
 
   try {
-    const res = await fetch('https://oauth2.googleapis.com/token', {
+    const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
@@ -161,7 +162,7 @@ export async function disconnectWorkspace(): Promise<{ revoked: boolean }> {
   const current = await readConnection(tenantId)
   let revoked = false
   if (current) {
-    revoked = await fetch('https://oauth2.googleapis.com/revoke', {
+    revoked = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/revoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ token: current.refreshToken }),

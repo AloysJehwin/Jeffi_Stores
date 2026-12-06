@@ -4,15 +4,17 @@ import * as Notifications from 'expo-notifications'
 import { appVersionLabel } from './appVersion'
 import { registerPushDevice, unregisterPushDevice, type NotificationCategory } from '../api/notifications'
 import { openPushPrompt, type PushPromptReason } from '../stores/pushPromptStore'
+import { getTranslations } from '../i18n'
 
 // Push on the device: Android channels (ids = the server's categories), the foreground handler,
 // FCM token registration, and the soft-ask bookkeeping. PushBootstrap wires it up at the root.
 
-const CHANNELS: { id: NotificationCategory; name: string; description: string; importance: Notifications.AndroidImportance }[] = [
-  { id: 'orders', name: 'Order updates', description: 'Confirmed, shipped, out for delivery, delivered', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'account', name: 'Account', description: 'Payments, refunds and account alerts', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'offers', name: 'Offers', description: 'Deals and coupons', importance: Notifications.AndroidImportance.DEFAULT },
-  { id: 'price_alerts', name: 'Price alerts', description: 'Price drops and back in stock', importance: Notifications.AndroidImportance.DEFAULT },
+// Names and descriptions come from mobile.push.channels. i18n-keys: mobile.push.channels.*
+const CHANNELS: { id: NotificationCategory; importance: Notifications.AndroidImportance }[] = [
+  { id: 'orders', importance: Notifications.AndroidImportance.HIGH },
+  { id: 'account', importance: Notifications.AndroidImportance.HIGH },
+  { id: 'offers', importance: Notifications.AndroidImportance.DEFAULT },
+  { id: 'price_alerts', importance: Notifications.AndroidImportance.DEFAULT },
 ]
 const QUIET = new Set<string>(['offers', 'price_alerts'])
 
@@ -41,14 +43,25 @@ export function initPush(): Promise<void> {
         return { shouldShowBanner: loud, shouldShowList: loud, shouldPlaySound: loud, shouldSetBadge: false }
       },
     })
-    channelsReady =
-      Platform.OS === 'android'
-        ? Promise.all(
-            CHANNELS.map(c => Notifications.setNotificationChannelAsync(c.id, { name: c.name, description: c.description, importance: c.importance })),
-          ).then(() => undefined, () => undefined)
-        : Promise.resolve()
+    channelsReady = Platform.OS === 'android' ? setChannels() : Promise.resolve()
   }
   return channelsReady
+}
+
+function setChannels(): Promise<void> {
+  const t = getTranslations('mobile.push.channels')
+  return Promise.all(
+    CHANNELS.map(c =>
+      Notifications.setNotificationChannelAsync(c.id, { name: t(`${c.id}.name`), description: t(`${c.id}.description`), importance: c.importance }),
+    ),
+  ).then(() => undefined, () => undefined)
+}
+
+/** The channel names in Android's settings follow the app's language. */
+export async function renamePushChannels(): Promise<void> {
+  if (Platform.OS !== 'android' || !channelsReady) return
+  await channelsReady
+  await setChannels()
 }
 
 /** The FCM data payload: link, category, notification_id. */

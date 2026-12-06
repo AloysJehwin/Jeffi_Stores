@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 type Probe = { ok: boolean; status: number; latencyMs: number }
 
@@ -9,6 +10,7 @@ const RED = 'bg-[#f2d4cd] text-[#8a2e1f]'
 const NEUTRAL = 'bg-surface-secondary text-foreground-muted'
 
 export default function SiteReachabilityBadge({ url }: { url?: string }) {
+  const t = useTranslations('controller.ecom')
   const [state, setState] = useState<'loading' | 'error' | Probe>('loading')
 
   useEffect(() => {
@@ -30,17 +32,17 @@ export default function SiteReachabilityBadge({ url }: { url?: string }) {
   }, [url])
 
   let cls = NEUTRAL
-  let label = 'Checking…'
+  let label = t('console.reachability.checking')
   if (state === 'error') {
     cls = RED
-    label = 'Unreachable'
+    label = t('console.reachability.unreachable')
   } else if (state !== 'loading') {
     if (state.ok) {
       cls = GREEN
-      label = `Reachable · ${state.latencyMs}ms`
+      label = t('console.reachability.reachable', { latency: state.latencyMs })
     } else {
       cls = RED
-      label = 'Unreachable'
+      label = t('console.reachability.unreachable')
     }
   }
 

@@ -3,6 +3,8 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, Loader2, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
 import { UpiMark } from './PaymentSections'
 import type { UpiManualState } from './useUpiPayment'
 
@@ -15,8 +17,6 @@ export function isValidUtr(v: string): boolean {
   return UTR_RE.test(v.trim())
 }
 
-const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
 export interface UpiManualDialogProps {
   manual: UpiManualState | null
   busy?: boolean
@@ -26,6 +26,7 @@ export interface UpiManualDialogProps {
 }
 
 export default function UpiManualDialog({ manual, busy, error, onConfirm, onClose }: UpiManualDialogProps) {
+  const t = useTranslations('checkout')
   const [utr, setUtr] = useState('')
   const [touched, setTouched] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -77,15 +78,15 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
         <div className="flex items-start justify-between gap-3 border-b border-border-default p-4 sm:p-5">
           <div className="min-w-0">
             <h2 id={titleId} className="flex items-center gap-2 text-base font-bold text-foreground">
-              <UpiMark className="h-6 w-auto text-foreground" /> Pay {inr(manual.amountPaise)}
+              <UpiMark className="h-6 w-auto text-foreground" /> {t('upi.manualTitle', { amount: formatMoney(manual.amountPaise / 100) })}
             </h2>
-            <p className="mt-0.5 text-xs text-foreground-muted">Pay from any UPI app, then enter the UTR so the store can confirm it.</p>
+            <p className="mt-0.5 text-xs text-foreground-muted">{t('upi.manualIntro')}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            aria-label="Close"
+            aria-label={t('upi.close')}
             className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
           >
             <X className="h-4 w-4" />
@@ -96,21 +97,21 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
             {manual.qrDataUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={manual.qrDataUrl} alt={`UPI QR code for ${manual.vpa}`} width={160} height={160} className="h-40 w-40 shrink-0 rounded-lg border border-border-default bg-white p-2" />
+              <img src={manual.qrDataUrl} alt={t('upi.manualQrAlt', { vpa: manual.vpa })} width={160} height={160} className="h-40 w-40 shrink-0 rounded-lg border border-border-default bg-white p-2" />
             )}
             <dl className="min-w-0 flex-1 space-y-2 text-sm">
               <div>
-                <dt className="text-xs text-foreground-muted">Pay to</dt>
+                <dt className="text-xs text-foreground-muted">{t('upi.payTo')}</dt>
                 <dd className="font-medium text-foreground">{manual.payeeName}</dd>
               </div>
               <div>
-                <dt className="text-xs text-foreground-muted">UPI ID</dt>
+                <dt className="text-xs text-foreground-muted">{t('upi.upiId')}</dt>
                 <dd className="flex items-center gap-2">
                   <code className="min-w-0 break-all font-mono text-sm text-foreground">{manual.vpa}</code>
                   <button
                     type="button"
                     onClick={copy}
-                    aria-label={copied ? 'Copied' : 'Copy UPI ID'}
+                    aria-label={copied ? t('upi.copied') : t('upi.copyUpiId')}
                     className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
@@ -118,11 +119,11 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-foreground-muted">Amount</dt>
-                <dd className="font-semibold tabular-nums text-foreground">{inr(manual.amountPaise)}</dd>
+                <dt className="text-xs text-foreground-muted">{t('upi.amount')}</dt>
+                <dd className="font-semibold tabular-nums text-foreground">{formatMoney(manual.amountPaise / 100)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-foreground-muted">Reference</dt>
+                <dt className="text-xs text-foreground-muted">{t('upi.reference')}</dt>
                 <dd className="font-mono text-xs text-foreground">{manual.reference}</dd>
               </div>
               {manual.upiUri && (
@@ -130,7 +131,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
                   href={manual.upiUri}
                   className="inline-flex h-9 whitespace-nowrap items-center justify-center rounded-lg border border-accent-500 px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-900/30 sm:hidden"
                 >
-                  Open UPI app
+                  {t('upi.openApp')}
                 </a>
               )}
             </dl>
@@ -138,7 +139,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
 
           <div>
             <label htmlFor={`${titleId}-utr`} className="mb-1.5 block text-sm font-medium text-foreground-secondary">
-              UTR / transaction reference
+              {t('upi.utrLabel')}
             </label>
             <input
               id={`${titleId}-utr`}
@@ -149,13 +150,13 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
               autoComplete="off"
               inputMode="text"
               maxLength={22}
-              placeholder="12-digit UTR from your UPI app"
+              placeholder={t('upi.utrPlaceholder')}
               aria-invalid={touched && !valid ? true : undefined}
               aria-describedby={`${titleId}-utr-hint`}
               className="h-10 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             <p id={`${titleId}-utr-hint`} className={`mt-1 text-xs ${touched && !valid ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
-              {touched && !valid ? 'Enter the 12-digit UTR (or the 12–22 character transaction ID) shown in your UPI app.' : 'Found under the payment in your UPI app as UTR, RRN or transaction ID.'}
+              {touched && !valid ? t('upi.utrInvalid') : t('upi.utrHint')}
             </p>
           </div>
 
@@ -168,7 +169,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
 
         <div className="flex flex-col-reverse gap-2 border-t border-border-default px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
           <button type="button" onClick={onClose} disabled={busy} className="h-10 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50">
-            Cancel
+            {t('upi.cancel')}
           </button>
           <button
             type="submit"
@@ -176,7 +177,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
             className="inline-flex h-10 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            {busy ? 'Recording…' : 'I have paid'}
+            {busy ? t('upi.recording') : t('upi.havePaid')}
           </button>
         </div>
       </form>

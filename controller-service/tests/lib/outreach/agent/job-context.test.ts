@@ -1,0 +1,119 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const h = vi.hoisted(() => ({ query: vi.fn(), loadCallContext: vi.fn(), getOpenRun: vi.fn(), getProgramState: vi.fn(), getAgent: vi.fn() }))
+vi.mock('@controller/lib/outreach/workflows/engine', () => ({
+  emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
+  emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
+  findWaitingContactByPhone: vi.fn(async () => null),
+  advanceRun: vi.fn(async () => null),
+  runDueWorkflows: vi.fn(async () => ({ listStarted: 0, resumed: 0, timedOut: 0, failed: 0 })),
+  startEventTriggeredRuns: vi.fn(async () => ({ workflows: 0, candidates: 0, started: 0, skipped: 0 })),
+}))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
+vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
+vi.mock('@controller/lib/outreach/session', () => ({
+  loadCallContext: h.loadCallContext,
+  readVoiceSettings: async () => ({ provider: 'exotel', settings: { sarvam: { voices: { en: 'ishita', ta: 'kavya' } } } }),
+  knownBrief: async () => ({}),
+  hadAnsweredCall: async () => false,
+  previewLinkSent: async () => true,
+  MAX_DURATION_S: 720,
+  SILENCE_S: 14,
+}))
+vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: async () => false }))
+vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachText: vi.fn(), sendOutreachTemplate: vi.fn(), windowOpen: () => true }))
+vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {} }))
+vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: vi.fn() }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ getOpenRun: h.getOpenRun, createRun: vi.fn(), recordTurn: vi.fn(), handOff: vi.fn(), scheduleTask: vi.fn(), claimDueTasks: vi.fn(), finishTask: vi.fn(), pendingTaskCount: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/skill/store', async orig => {
+  const m = await orig<typeof import('@controller/lib/outreach/agent/skill/store')>()
+  return { ...m, getAgent: h.getAgent, loadRunSkill: async () => m.builtinSkill() }
+})
+
+import { buildVoiceSession } from '@controller/lib/outreach/agent/runtime'
+import { createJob } from '@controller/lib/outreach/agent/jobs'
+import { builtinSkill } from '@controller/lib/outreach/agent/skill/store'
+import { renderSystemPrompt } from '@controller/lib/outreach/agent/skill/render'
+import { LINES } from '@controller/lib/outreach/prompt'
+
+const NOW = new Date('2026-12-04T06:00:00Z')
+const CALL = '11111111-1111-4111-8111-111111111111'
+const SKILL = builtinSkill()
+const FACTS = { business_name: 'Sri Ganesh Sweets', name: 'Murugan', category: 'Sweet shop', city: 'Madurai', google_rating: 4.6, review_count: 312, years_running: 12, source: 'google_maps' }
+const contact = { id: 'k1', program: 'showcase-offer', kind: 'lead', phone: '+919000000012', business_name: '+919000000012', owner_name: null, category: null, city: null, language: 'en', status: 'new', consent_whatsapp_at: null, showcase_site_id: null, opted_out_at: null }
+
+const render = (over: Record<string, unknown> = {}) =>
+  renderSystemPrompt(SKILL.skill, {
+    channel: 'voice', language: 'en', personaName: 'Ishita', business: 'Acme', owner: null, category: null, city: null, status: 'new', now: NOW, continuing: false,
+    consentWhatsApp: false, previewStarted: false, published: false, known: {}, scriptVersion: SKILL.ref, ...over,
+  } as any)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  h.getProgramState.mockResolvedValue({ test_numbers: [] })
+  h.getOpenRun.mockResolvedValue({ id: 'r1', contact_id: 'k1', job_id: 'j1', skill_ref: SKILL.ref, status: 'active' })
+})
+
+describe('createJob with a call context', () => {
+  it('stores the context on the job when a phone is given', async () => {
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('INSERT INTO outreach_jobs')) return { rows: [{ id: 'j1', skill_id: 's1', source: 'api', inputs: {}, refs: {}, context: { facts: { a: 1 } }, due_at: new Date(), created_at: new Date(), updated_at: new Date() }] }
+      if (sql.includes('INSERT INTO outreach_contacts')) return { rows: [{ id: 'k1', status: 'new', opted_out_at: null, phone: '+919000000012' }] }
+      return { rows: [] }
+    })
+    h.getAgent.mockResolvedValue({ archived: false, status: 'active', resolved: { versionId: 'v1', skill: { meta: { audience: 'lead', inputs: {}, trigger: { dedupe: null } } } } })
+    const r = await createJob({ skillId: 's1', inputs: {}, source: 'api', actor: { id: null, label: 'workflow:w1' }, phone: '+919000000012', context: { facts: { a: 1 }, instruction: 'x' } })
+    expect(r.errors).toEqual([])
+    const ins = h.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO outreach_jobs'))!
+    expect(JSON.parse(ins[1][5])).toEqual({ facts: { a: 1 }, instruction: 'x' })
+  })
+})
+
+describe('renderSystemPrompt facts', () => {
+  it('lists the facts humanized and the instruction', () => {
+    const p = render({ facts: { google_rating: 4.6, years_running: 12 }, instruction: 'Mention the reviews' })
+    expect(p).toContain('## What we know about them\n- Google rating: 4.6\n- Years running: 12')
+    expect(p).toContain('## For this call\nMention the reviews')
+  })
+
+  it('omits both blocks when there is nothing', () => {
+    const p = render({ facts: {}, instruction: '  ' })
+    expect(p).not.toContain('What we know about them')
+    expect(p).not.toContain('For this call')
+  })
+})
+
+describe('buildVoiceSession with a job context', () => {
+  const session = (context: unknown) => {
+    h.loadCallContext.mockResolvedValue({ call: { id: CALL, contact_id: 'k1', language: 'en' }, contact })
+    h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [{ id: 'j1', skill_id: 's1', contact_id: 'k1', source: 'api', inputs: {}, refs: {}, context, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: null }] } : { rows: [] }))
+    return buildVoiceSession(CALL, NOW)
+  }
+
+  it('takes the business and the owner from the facts, for the prompt and the greeting, and lists the rest', async () => {
+    const s = (await session({ facts: FACTS, instruction: 'Pitch the 7-day trial' }))!
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }))
+    expect(s.systemPrompt).toContain('Sri Ganesh Sweets')
+    expect(s.systemPrompt).toContain('Sweet shop, Madurai')
+    expect(s.systemPrompt).toContain('- Google rating: 4.6')
+    expect(s.systemPrompt).toContain('- Review count: 312')
+    expect(s.systemPrompt).toContain('- Source: google_maps')
+    expect(s.systemPrompt).not.toContain('- Business name:')
+    expect(s.systemPrompt).toContain('## For this call\nPitch the 7-day trial')
+  })
+
+  it('keeps the language the call was dialled in (the context language is applied at dial)', async () => {
+    const s = (await session({ facts: {}, language: 'ta' }))!
+    expect(s.language).toBe('en')
+    expect(s.persona.name).toBe('Priya')
+  })
+
+  it('a job without a context keeps the contact columns', async () => {
+    const s = (await session({}))!
+    expect(s.systemPrompt).not.toContain('What we know about them')
+    expect(s.language).toBe('en')
+  })
+})

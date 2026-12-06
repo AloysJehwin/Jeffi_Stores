@@ -4,9 +4,10 @@ import { fmtLong, nf } from '@/components/admin/dashboard/viz'
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
-export const AI_COSTS_INSIGHTS: InsightsConfig = {
-  title: 'AI spend',
-  copy: { subject: 'AI spend', unit: 'rupees', noun: 'rupees of AI usage', empty: 'No AI spend in this range.' },
+export const aiCostsInsights = (t: (key: string, values?: Record<string, number>) => string): InsightsConfig => ({
+  title: t('financial.kpi.aiSpend'),
+  exportName: 'AI spend',
+  copy: { subject: t('financial.kpi.aiSpend'), unit: t('financial.aiInsights.unit'), noun: t('financial.aiInsights.noun'), empty: t('financial.aiInsights.empty') },
   load: insightsLoader('/api/admin/financial/ai-costs/insights'),
   stats: s => {
     const sums = seriesSums(s)
@@ -14,10 +15,10 @@ export const AI_COSTS_INSIGHTS: InsightsConfig = {
     const top = [...sums].sort((a, b) => b.total - a.total)[0]
     const b = s.totals.busiestDay
     return [
-      { label: `${s.weeks}-week spend`, value: rupees(total), accent: true },
-      { label: 'Top capability', value: top && top.total > 0 ? top.label : '–', sub: top && top.total > 0 ? rupees(top.total) : undefined },
-      { label: 'Busiest day', value: b ? `₹${nf(Math.round(b.count))}` : '–', sub: b ? fmtLong(b.date) : undefined },
+      { label: t('financial.aiInsights.weekSpend', { weeks: s.weeks }), value: rupees(total), accent: true },
+      { label: t('financial.aiInsights.topCapability'), value: top && top.total > 0 ? top.label : '–', sub: top && top.total > 0 ? rupees(top.total) : undefined },
+      { label: t('financial.aiInsights.busiestDay'), value: b ? `₹${nf(Math.round(b.count))}` : '–', sub: b ? fmtLong(b.date) : undefined },
     ]
   },
-  sections: [weekdaySection({ title: 'Spend by weekday' }), weeklySection({ title: 'Spend · weekly', half: true })],
-}
+  sections: [weekdaySection({ title: t('financial.aiInsights.weekday') }), weeklySection({ title: t('financial.aiInsights.weekly'), half: true })],
+})

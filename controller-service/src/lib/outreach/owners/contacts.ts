@@ -47,21 +47,6 @@ export async function findTenant(idOrSlug: string): Promise<{ id: string; name: 
   return r.ok ? r.tenant : null
 }
 
-/** The store's owners, first-linked first (the default owner). Phones are masked to the last 4 digits. */
-export async function listStoreOwners(tenantId: string): Promise<{ id: string; name: string | null; email: string; phoneLast4: string | null; phoneVerified: boolean }[]> {
-  const r = await controlPlanePool().query(
-    `SELECT o.id, o.name, o.email, o.phone, o.phone_verified_at
-       FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id
-      WHERE ot.tenant_id = $1
-      ORDER BY ot.created_at`,
-    [tenantId]
-  )
-  return r.rows.map((o: { id: string; name: string | null; email: string; phone: string | null; phone_verified_at: unknown }) => {
-    const digits = (o.phone ?? '').replace(/\D/g, '')
-    return { id: o.id, name: o.name ?? null, email: o.email, phoneLast4: digits ? digits.slice(-4) : null, phoneVerified: !!digits && !!o.phone_verified_at }
-  })
-}
-
 /** Makes or refreshes the owner contact for (owner, store). Consent comes from the owner's verified account phone. */
 export async function upsertOwnerContact(input: { ownerId: string; tenantId: string }): Promise<OwnerContactResult> {
   const owner = await getOwnerById(input.ownerId)

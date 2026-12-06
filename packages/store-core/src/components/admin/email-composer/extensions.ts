@@ -18,13 +18,18 @@ declare module '@tiptap/core' {
  * Atomic inline variable: a non-editable chip in the editor, emitted as the bare token `{key}` (no
  * wrapper, no styles) so nothing styled is ever mailed and typed text can never merge into it.
  */
-export const VariableNode = Node.create({
+export const VariableNode = Node.create<{ chipTitle: (key: string) => string }>({
   name: 'variable',
   group: 'inline',
   inline: true,
   atom: true,
   selectable: true,
   draggable: false,
+
+  // The composer passes a translated chip tooltip.
+  addOptions() {
+    return { chipTitle: (key: string) => `Replaced per recipient: {${key}}` } // i18n-ignore
+  },
 
   addAttributes() {
     return {
@@ -50,12 +55,13 @@ export const VariableNode = Node.create({
   },
 
   addNodeView() {
+    const { chipTitle } = this.options
     return ({ node }) => {
       const dom = document.createElement('span')
       dom.className = 'ec-var'
       dom.contentEditable = 'false'
       dom.setAttribute('data-variable-chip', node.attrs.key)
-      dom.setAttribute('title', `Replaced per recipient: {${node.attrs.key}}`)
+      dom.setAttribute('title', chipTitle(node.attrs.key))
       dom.textContent = `{${node.attrs.key}}`
       return { dom }
     }
@@ -130,7 +136,7 @@ export const EmailLink = Link.extend({
   shouldAutoLink: url => isSafeHref(/^[a-z]+:/i.test(url) ? url : `https://${url}`),
 })
 
-export function buildExtensions(placeholder: string): Extensions {
+export function buildExtensions(placeholder: string, chipTitle?: (key: string) => string): Extensions {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
@@ -147,6 +153,6 @@ export function buildExtensions(placeholder: string): Extensions {
     Color,
     Placeholder.configure({ placeholder }),
     PreservedBlockStyle,
-    VariableNode,
+    chipTitle ? VariableNode.configure({ chipTitle }) : VariableNode,
   ]
 }

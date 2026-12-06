@@ -1,0 +1,1171 @@
+{
+  "dialog": {
+    "areYouSure": "Are you sure?",
+    "ok": "OK"
+  },
+  "infinite": {
+    "retry": "Retry",
+    "loadingMore": "Loading more...",
+    "loadMore": "Load more",
+    "rows": "rows",
+    "showing": "Showing <n>{shown}</n> {noun}",
+    "showingOf": "Showing <n>{shown}</n> of <n>{total}</n> {noun}",
+    "failed": "Failed to load"
+  },
+  "select": {
+    "placeholder": "Select..."
+  },
+  "nav": {
+    "unread": "{count} unread",
+    "notInPlan": "{label} (not in your plan)",
+    "open": "Open navigation",
+    "close": "Close navigation",
+    "adminPanel": "Admin Panel"
+  },
+  "states": {
+    "loadingNamed": "Loading {title}",
+    "loading": "Loading",
+    "couldNotLoad": "Could not load this"
+  },
+  "status": {
+    "active": {
+      "true": "Active",
+      "false": "Inactive"
+    },
+    "order": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out for delivery",
+      "delivered": "Delivered",
+      "granted": "Access granted",
+      "cancel_requested": "Cancel requested",
+      "cancelled": "Cancelled",
+      "returned": "Returned",
+      "refunded": "Refunded"
+    },
+    "payment": {
+      "paid": "Paid",
+      "cod_collected": "COD collected",
+      "partial": "Partially paid",
+      "pending": "Pending",
+      "cod": "COD",
+      "cod_pending": "COD pending",
+      "unpaid": "Unpaid",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "cancelled": "Cancelled"
+    },
+    "shipment": {
+      "created": "Created",
+      "picked_up": "Picked up",
+      "in_transit": "In transit",
+      "out_for_delivery": "Out for delivery",
+      "delivery_attempted": "Delivery attempted",
+      "delivered": "Delivered",
+      "rto_initiated": "RTO initiated",
+      "rto_in_transit": "RTO in transit",
+      "rto_out_for_return": "RTO out for return",
+      "rto_delivered": "RTO delivered"
+    },
+    "invoice": {
+      "draft": "Draft",
+      "finalized": "Finalized"
+    },
+    "quotation": {
+      "draft": "Draft",
+      "final": "Final",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "expired": "Expired"
+    },
+    "step": {
+      "todo": "To do",
+      "in_progress": "Waiting",
+      "done": "Done",
+      "needs_attention": "Needs attention",
+      "skipped": "Skipped"
+    }
+  },
+  "stats": {
+    "vsPrevious": "vs previous",
+    "daysShort": "{days}d",
+    "noData": "No data yet."
+  },
+  "charts": {
+    "weekOf": "Week of {day}",
+    "noData": "No data in this range.",
+    "noDataShort": "No data in this range",
+    "overPeriod": "{title} over the period.",
+    "keyboardHint": "{label}. Use the arrow keys to read each point.",
+    "revenueOrders": "Revenue and orders over time",
+    "turnOnSeries": "Turn on a series above",
+    "units": "units",
+    "orders": "orders",
+    "valueUnit": "{value} {unit}",
+    "hourTitle": "{hour}:00  {value} {unit}",
+    "busiestHour": "Busiest hour {from}:00 to {to}:00 with {max} {unit} (IST)",
+    "noUnit": "No {unit} in this range.",
+    "granHint": {
+      "day": "by day",
+      "week": "by week",
+      "month": "by month"
+    },
+    "series": {
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "paidOrders": "Paid Orders",
+      "aov": "AOV",
+      "units": "Units",
+      "customers": "Customers"
+    },
+    "funnel": {
+      "pending": "Pending",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out for Delivery",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    }
+  },
+  "period": {
+    "presetsLabel": "Period presets",
+    "presets": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "7d": "7 days",
+      "30d": "30 days",
+      "month": "This month",
+      "last_month": "Last month",
+      "90d": "90 days",
+      "fy": "This FY"
+    },
+    "from": "From",
+    "between": "to",
+    "to": "To",
+    "versus": "vs {from} to {to}",
+    "refresh": "Refresh",
+    "failed": "Failed to load",
+    "needsAttention": "Needs attention",
+    "allClear": "Nothing needs attention right now."
+  },
+  "draftLock": {
+    "admin": "Admin",
+    "viewerEditing": "{name} (editing)",
+    "viewerViewing": "{name} (viewing)",
+    "lastActive": "Last active {when}",
+    "you": "You",
+    "anotherAdmin": "Another admin",
+    "viewDraft": "View draft (read-only) · {name}",
+    "handoverTitle": "Hand over draft",
+    "handoverDescription": "They become the editor; you keep read-only access.",
+    "handOver": "Hand over",
+    "loading": "Loading…",
+    "noCandidates": "No other active admin can edit this draft.",
+    "takeoverTitle": "Take over draft",
+    "takeoverDescription": "{name} loses edit access and is notified with your reason. Their unsaved changes are not kept.",
+    "currentEditor": "The current editor",
+    "takeOver": "Take over",
+    "reason": "Reason",
+    "mine": "You are editing this draft",
+    "release": "Release",
+    "readOnly": "<b>Read-only.</b> {summary} · active {when}",
+    "readOnlyTakenOver": "<b>Read-only.</b> {summary} · active {when} · taken over: {reason}",
+    "requestAccess": "Request access",
+    "ownerLostAccess": "{name} can no longer edit this draft.",
+    "theEditor": "The editor",
+    "noEditor": "No one is editing this draft.",
+    "unsaved": "Your last unsaved changes weren't saved — <btn>Copy them</btn>"
+  },
+  "form": {
+    "show": "Show",
+    "lockedByOther": "Someone else is editing this draft",
+    "discardDraft": "Discard draft",
+    "unsavedChanges": "Unsaved changes",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen"
+  },
+  "drafts": {
+    "restore": "Restore",
+    "discard": "Discard",
+    "discardChanges": "Discard changes?",
+    "localNewer": "A newer local autosave exists for this draft.",
+    "editing": "Editing a draft. The live record is unchanged until you publish.",
+    "status": {
+      "saving": "Saving…",
+      "saved": "Draft saved",
+      "error": "Save failed",
+      "locked": "Read-only",
+      "idle": "Draft"
+    }
+  },
+  "actions": {
+    "noWriteAccess": "You do not have write access",
+    "copy": "Copy",
+    "done": "Done.",
+    "failed": "Something went wrong.",
+    "kind": {
+      "view": "View",
+      "edit": "Edit",
+      "delete": "Delete",
+      "send": "Send",
+      "run": "Run now",
+      "toggle": "Toggle",
+      "download": "Download",
+      "open": "Open",
+      "email": "Email",
+      "print": "Print",
+      "duplicate": "Duplicate",
+      "revoke": "Revoke",
+      "document": "Document"
+    },
+    "confirmNamed": "{label}?"
+  },
+  "table": {
+    "all": "All",
+    "selectRow": "Select row",
+    "empty": "Nothing here yet.",
+    "retry": "Retry",
+    "selectAll": "Select all loaded rows",
+    "actions": "Actions",
+    "selected": "{count} selected <m>(of {total} loaded)</m>",
+    "clearSelection": "Clear selection"
+  },
+  "filters": {
+    "any": "Any",
+    "count": "{count, plural, one {{count} filter} other {{count} filters}}",
+    "hide": "Hide filters",
+    "more": "More filters",
+    "general": "General",
+    "yes": "Yes",
+    "no": "No",
+    "yesOnly": "Yes only",
+    "min": "Min",
+    "max": "Max",
+    "from": "From",
+    "to": "To",
+    "chipFrom": "from {value}",
+    "chipTo": "to {value}",
+    "filterBy": "Filter by {label}",
+    "title": "Filters",
+    "titleDot": "Filters · {count}",
+    "titleCount": "Filters ({count})",
+    "selected": "{count} selected",
+    "removeNamed": "Remove {label} filter",
+    "reset": "Reset",
+    "apply": "Apply",
+    "clearAll": "Clear all",
+    "resetAll": "Reset All",
+    "applyFilters": "Apply Filters",
+    "values": {
+      "any": "Any {label}",
+      "browse": "Browse {label} values",
+      "select": "Select {label}",
+      "search": "Search {label}…",
+      "none": "No values found",
+      "value": "Value",
+      "products": "Products",
+      "loading": "Loading…",
+      "loadMore": "Load more",
+      "apply": "Apply ({count} selected)"
+    }
+  },
+  "list": {
+    "sortBy": "Sort by",
+    "sortDefault": "Sort: default",
+    "sortNamed": "Sort: {label}",
+    "sortReverse": "Reverse the order",
+    "sortDir": {
+      "text": {
+        "asc": "Ascending",
+        "desc": "Descending"
+      },
+      "number": {
+        "asc": "Low to high",
+        "desc": "High to low"
+      },
+      "date": {
+        "asc": "Oldest first",
+        "desc": "Newest first"
+      }
+    }
+  },
+  "pager": {
+    "rows": "rows",
+    "retry": "Retry",
+    "range": "<n>{from}–{to}</n> {noun}",
+    "rangeOf": "<n>{from}–{to}</n> of <n>{total}</n> {noun}",
+    "loading": "Loading",
+    "previous": "Previous page",
+    "next": "Next page",
+    "failed": "Failed to load"
+  },
+  "savedViews": {
+    "networkError": "Network error",
+    "saveTitle": "Save view",
+    "saveMessage": "Name this set of filters.",
+    "namePlaceholder": "e.g. COD to ship",
+    "saved": "Saved \"{name}\"",
+    "renameTitle": "Rename view",
+    "newName": "New name",
+    "rename": "Rename",
+    "deleteTitle": "Delete view",
+    "deleteMessage": "Delete \"{name}\"?",
+    "deleted": "View deleted",
+    "linkCopied": "Link copied",
+    "copyFailed": "Could not copy the link",
+    "by": "by {owner}",
+    "sharedWithTeam": "Shared with the team",
+    "updateToCurrent": "Update to current filters",
+    "updated": "View updated",
+    "stopSharing": "Stop sharing",
+    "shareWithTeam": "Share with the team",
+    "unshared": "No longer shared",
+    "copyLink": "Copy link",
+    "views": "Views",
+    "saveCurrent": "Save current filters as a view",
+    "loading": "Loading…",
+    "empty": "No saved views yet. Set filters, then save them here.",
+    "mine": "My views",
+    "shared": "Shared",
+    "filtersCopied": "Link to these filters copied",
+    "shareFilters": "Share these filters",
+    "share": "Share"
+  },
+  "layout": {
+    "desktopTitle": "Open this on a computer",
+    "desktopMessage": "This needs a larger screen. Open the same page on a computer to make changes.",
+    "goBack": "Go back"
+  },
+  "gallery": {
+    "driveVideoTitle": "Choose a video from Drive",
+    "driveTitle": "Choose from Drive",
+    "use": "Use",
+    "makePublic": "Make public?",
+    "publishMessage": "{count, plural, one {A copy of this file goes into the public gallery so the store can show it. Anyone with the link can see the copy; the Drive original stays private.} other {Copies of these {count} files go into the public gallery so the store can show them. Anyone with the link can see the copy; the Drive original stays private.}}",
+    "addToGallery": "Add to gallery",
+    "chooseVideo": "Choose a video",
+    "chooseFromGallery": "Choose from Gallery",
+    "addCount": "Add {count, plural, one {{count} Image} other {{count} Images}}",
+    "addImages": "Add Images",
+    "images": "Images",
+    "videos": "Videos",
+    "searchByName": "Search by name…",
+    "fromDrive": "From Drive",
+    "allCategories": "All categories",
+    "noImageMatches": "No images match your filters.",
+    "noImages": "No images in gallery yet.",
+    "imagesNoun": "images",
+    "videosNoun": "videos",
+    "noVideoMatches": "No videos match your search.",
+    "noVideos": "No videos in gallery yet.",
+    "video": "Video",
+    "aiVideo": "AI video"
+  },
+  "media": {
+    "urlPlaceholder": "https://… or upload",
+    "uploading": "Uploading…",
+    "uploadingVideo": "Uploading video…",
+    "upload": "Upload",
+    "gallery": "Gallery",
+    "uploadFailed": "Upload failed",
+    "copyImageFailed": "Could not copy the image",
+    "imageOrVideoTypes": "Use a PNG, JPEG, WebP, GIF, MP4 or WebM file",
+    "imageTypes": "Use a PNG, JPEG, WebP or GIF image",
+    "imageTooBig": "Image must be under 5 MB",
+    "imageUpdated": "Image updated",
+    "videoTypes": "Use an MP4 or WebM video",
+    "videoTooBig": "Video must be under 50 MB",
+    "videoUpdated": "Video updated",
+    "videoFailed": "Video upload failed",
+    "empty": "Empty",
+    "video": "Video",
+    "generateImage": "Generate image",
+    "generateVideo": "Generate video",
+    "removeVideo": "Remove video",
+    "clearSlot": "Clear this slot",
+    "loopNote": "Plays muted on a loop. The image is its poster and shows where video is off."
+  },
+  "setupParts": {
+    "progress": "{done} of {total} done",
+    "needAttention": "{count} need attention",
+    "waiting": "{count} waiting",
+    "skippedCount": "{count} skipped",
+    "register": "What to register",
+    "copyNamed": "Copy {label}",
+    "appliedOn": "Applied on",
+    "noteOptional": "Note (optional)",
+    "notePlaceholder": "Reference number, contact…",
+    "markApplied": "Mark applied",
+    "approved": "Approved",
+    "skip": "Skip",
+    "youApplied": "You applied",
+    "youAppliedOn": "You applied on {date}",
+    "markedApproved": "Marked approved",
+    "skipped": "Skipped",
+    "missingKeys": "Missing in this admin-service: {keys}",
+    "allKeys": "All keys set ({keys})",
+    "howToGet": "How to get it",
+    "consoles": "Consoles",
+    "steps": "Steps",
+    "approvals": "Approvals and typical waits",
+    "rejections": "Common rejections",
+    "loadFailed": "Could not load",
+    "platformNote": "Approvals only the platform does. Key status is read from this admin-service; approvals are what you mark here."
+  },
+  "dashboard": {
+    "channel": "Channel",
+    "daysShort": "{days}d",
+    "activity": {
+      "title": "Orders shipped",
+      "unit": "shipped",
+      "noun": "orders",
+      "empty": "No shipments in this range.",
+      "channels": {
+        "all": "All channels",
+        "online": "Online",
+        "cod": "COD",
+        "business": "Business"
+      },
+      "sections": {
+        "weekdayRhythm": "Weekday rhythm",
+        "timeToShip": "Time to ship",
+        "throughput": "Throughput · weekly",
+        "topProducts": "Top products shipped"
+      }
+    },
+    "compare": {
+      "current": "This period",
+      "previous": "Previous",
+      "empty": "No data in this range.",
+      "label": "{current} against {previous}, {count, plural, one {{count} point} other {{count} points}}. Use arrow keys to inspect."
+    },
+    "delta": {
+      "noData": "No change data",
+      "flat": "No change",
+      "up": "Up {value} percent",
+      "down": "Down {value} percent"
+    },
+    "calendar": {
+      "less": "Less",
+      "more": "More",
+      "empty": "No shipments yet.",
+      "label": "Orders shipped per day over {weeks, plural, one {{weeks} week} other {{weeks} weeks}}",
+      "shipped": "{count} shipped",
+      "order": "Mon – Sun, top to bottom"
+    },
+    "flow": {
+      "empty": "No orders placed in this range.",
+      "placed": "Placed",
+      "paid": "Paid",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled <b>{count}</b>",
+      "returned": "Returned <b>{count}</b>"
+    },
+    "iso": {
+      "subject": "Orders shipped",
+      "unit": "shipped",
+      "empty": "No shipments in this range.",
+      "summary": "{subject} per day over {weeks, plural, one {{weeks} week} other {{weeks} weeks}}: {total} in total.",
+      "summaryBusiest": "{subject} per day over {weeks, plural, one {{weeks} week} other {{weeks} weeks}}: {total} in total, busiest {date} with {value}.",
+      "rotate": "{summary} Use left and right arrow keys to rotate.",
+      "cell": "{date}: {value} {unit}",
+      "busiest": "Busiest",
+      "vsAverage": "{unit} · {ratio}× daily avg",
+      "others": "Others",
+      "hintBar": "Hover a bar for details · drag to rotate",
+      "hintCell": "Hover a cell for details",
+      "date": "Date",
+      "details": "Details"
+    },
+    "metrics": {
+      "empty": "No fulfilment data yet."
+    },
+    "products": {
+      "empty": "No products shipped in this range.",
+      "product": "Product",
+      "shipped": "Shipped",
+      "onTime": "On-time",
+      "avgDays": "Avg days",
+      "lastWeeks": "Last 8 wks",
+      "trend": "Last {count, plural, one {{count} week} other {{count} weeks}}: {values}"
+    },
+    "spark": {
+      "label": "Trend",
+      "noData": "{label}: no data"
+    },
+    "throughput": {
+      "shipped": "Shipped",
+      "placed": "Placed",
+      "empty": "No weekly activity yet.",
+      "backlog": "Backlog {count}",
+      "name": "Weekly placed and shipped orders",
+      "label": "{name}, {count, plural, one {{count} week} other {{count} weeks}}. Use arrow keys to inspect.",
+      "weekOf": "Week of {date}"
+    },
+    "timeToShip": {
+      "empty": "No shipped orders yet.",
+      "median": "Median {days}d",
+      "bucket": "{bucket}: {count, plural, one {{count} order} other {{count} orders}}",
+      "within": "{percent}% ship within 2 days"
+    },
+    "weekdayBars": {
+      "day": "{date}: {count} placed",
+      "dayToday": "{date}: {count} placed (today)",
+      "average": "Avg {value}",
+      "empty": "No orders placed this week yet."
+    },
+    "rhythm": {
+      "unit": "shipped",
+      "empty": "No shipments yet.",
+      "bar": "{day}: {value} {unit} per day on average",
+      "summary": "{day} peak · weekends {value}"
+    }
+  },
+  "drive": {
+    "items": {
+      "moreActions": "More actions",
+      "systemFolder": "System folder",
+      "owner": "Owner: {name}",
+      "team": "Team",
+      "count": "{count, plural, one {{count} item} other {{count} items}}"
+    },
+    "columns": {
+      "uploadedBy": "Uploaded by",
+      "name": "Name",
+      "amount": "Amount",
+      "size": "Size",
+      "deleted": "Deleted",
+      "added": "Added",
+      "supplier": "Supplier",
+      "customer": "Customer"
+    },
+    "folders": "Folders",
+    "files": "Files",
+    "select": "Select {name}",
+    "loadingFiles": "Loading files",
+    "drive": "Drive",
+    "myDrive": "My Drive",
+    "gallery": "Gallery",
+    "trash": "Trash",
+    "documents": "Documents",
+    "privacyNote": "Files here are private to staff. Links are signed and expire after a few minutes. Gallery items are public.",
+    "picker": {
+      "title": "Choose from Drive",
+      "wrongType": "This type can’t be used here",
+      "tooLarge": "Larger than {size}",
+      "onlyKindsAndSize": "Only {kinds}, up to {size}",
+      "onlyKinds": "Only {kinds}",
+      "upTo": "up to {size}",
+      "pickUpTo": "Pick up to {max}",
+      "attachCount": "Attach {count, plural, one {{count} file} other {{count} files}}",
+      "attach": "Attach",
+      "folder": "Folder",
+      "searchAll": "Search all files",
+      "noMatch": "No files match your search.",
+      "emptyUpload": "Nothing here yet. Upload a file to use it.",
+      "empty": "Nothing here yet.",
+      "nouns": {
+        "image": "images",
+        "video": "videos",
+        "audio": "audio",
+        "pdf": "PDFs",
+        "doc": "documents",
+        "other": "other files"
+      }
+    },
+    "kinds": {
+      "all": "All types",
+      "image": "Images",
+      "video": "Videos",
+      "audio": "Audio",
+      "pdf": "PDFs",
+      "doc": "Documents",
+      "other": "Other"
+    },
+    "selected": "{count} selected",
+    "searchFolder": "Search this folder",
+    "upload": "Upload",
+    "showMore": "Show more",
+    "showMoreOf": "Show more ({shown} of {total})",
+    "openFolder": "Open a folder",
+    "noFolders": "No folders inside",
+    "openRecord": "Open record",
+    "openInGoogle": "Open in Google",
+    "download": "Download",
+    "saveToGoogle": "Save to Google Drive",
+    "linkGoogleFolder": "Link Google folder",
+    "clearSelection": "Clear selection",
+    "fromRecords": "· Made from your records, always up to date",
+    "move": {
+      "topLevel": "the top level",
+      "moveTo": "Move to {place}",
+      "up": "Up",
+      "folder": "Move folder",
+      "file": "Move file",
+      "files": "Move {count} files"
+    },
+    "preview": {
+      "public": "Public (gallery)",
+      "newTab": "Open in new tab",
+      "noPreview": "No preview for this file type. Download it to open."
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "Can view",
+          "hint": "Open and download"
+        },
+        "edit": {
+          "label": "Can edit",
+          "hint": "Also upload, rename, move and delete"
+        },
+        "manage": {
+          "label": "Can manage",
+          "hint": "Also share with others"
+        }
+      },
+      "everyone": "Everyone who is {role}",
+      "roles": "Roles",
+      "staff": "Staff member",
+      "people": "People",
+      "title": "Share “{name}”",
+      "description": "Only staff can be given access. Files stay private: links are signed and expire after a few minutes.",
+      "general": "General access",
+      "add": "Add people or roles",
+      "choose": "Choose a person or role",
+      "loading": "Loading…",
+      "share": "Share",
+      "withAccess": "People with access",
+      "none": "Not shared with anyone yet.",
+      "role": "Role: {role}",
+      "remove": "Remove access"
+    },
+    "visibility": {
+      "private": "Private",
+      "team": "Whole team",
+      "shared": "Shared"
+    },
+    "visibilityHint": {
+      "private": "Only you and people you share with",
+      "team": "Everyone with Drive access",
+      "shared": "People you share with"
+    },
+    "docs": {
+      "invoices": {
+        "name": "Invoices",
+        "search": "Search invoices",
+        "none": "No invoices yet"
+      },
+      "cashSales": {
+        "name": "Cash sale receipts",
+        "search": "Search cash sale receipts",
+        "none": "No cash sale receipts yet"
+      },
+      "quotations": {
+        "name": "Quotations",
+        "search": "Search quotations",
+        "none": "No quotations yet"
+      },
+      "purchaseOrders": {
+        "name": "Purchase orders",
+        "search": "Search purchase orders",
+        "none": "No purchase orders yet"
+      },
+      "packingSlips": {
+        "name": "Packing slips",
+        "search": "Search packing slips",
+        "none": "No packing slips yet"
+      },
+      "shippingLabels": {
+        "name": "Shipping labels",
+        "search": "Search shipping labels",
+        "none": "No shipping labels yet"
+      }
+    },
+    "toast": {
+      "savedOne": "Saved to My files",
+      "savedMany": "{count} files saved to My files",
+      "trashedOne": "Moved to the trash",
+      "trashedMany": "{count} files moved to the trash",
+      "folderDeleted": "Folder deleted",
+      "restoredOne": "Restored",
+      "restoredMany": "{count} files restored",
+      "addedToGallery": "Added to the gallery",
+      "moved": "Moved"
+    },
+    "rename": {
+      "file": "Rename file",
+      "folder": "Rename folder",
+      "newName": "New name"
+    },
+    "delete": {
+      "fileTitle": "Delete file?",
+      "filesTitle": "Delete {count} files?",
+      "filesMessage": "They move to the trash and can be restored for 30 days.",
+      "folderTitle": "Delete “{name}”?",
+      "folderMessage": "The folder and everything in it move to the trash."
+    },
+    "publish": {
+      "title": "Add to the gallery?",
+      "message": "A copy of “{name}” goes into the public gallery, where anyone with the link can see it. The original stays private here."
+    },
+    "menu": {
+      "open": "Open",
+      "restore": "Restore",
+      "rename": "Rename",
+      "move": "Move",
+      "share": "Share",
+      "shareAccess": "Share & access",
+      "addToGallery": "Add to gallery",
+      "linkGoogle": "Link to Google Drive"
+    },
+    "google": {
+      "importedFrom": "Imported from Google Drive",
+      "summary": {
+        "imported": "Imported {count, plural, one {{count} file} other {{count} files}}",
+        "saved": "Saved {count, plural, one {{count} file} other {{count} files}}",
+        "leftOut": "{count} left out",
+        "moreSmaller": "more remain, run it again with a smaller selection",
+        "inSync": "Already in sync",
+        "fromGoogle": "{count, plural, one {{count} file} other {{count} files}} from Google",
+        "toGoogle": "{count, plural, one {{count} file} other {{count} files}} to Google",
+        "moreSync": "more remain, sync again"
+      },
+      "syncFinished": "Sync finished",
+      "unlinkTitle": "Unlink this folder?",
+      "unlinkMessage": "It stops syncing with “{name}”. Files stay on both sides.",
+      "unlink": "Unlink",
+      "unlinked": "Unlinked",
+      "linkedTo": "Linked to Google Drive folder <strong>{name}</strong>",
+      "syncedAt": "· synced {time}",
+      "notSynced": "· not synced yet",
+      "syncing": "Syncing…",
+      "syncNow": "Sync now",
+      "saveTo": "Save to “{name}”",
+      "saveNote": "A copy goes into the folder you choose. Saving again updates that copy, unless it was edited in Google.",
+      "savedTo": "Saved to Google Drive",
+      "linkTitle": "Link “{name}” to Google Drive",
+      "linkPick": "Link “{name}”",
+      "linkNote": "Nothing moves until you press Sync now. Sync copies both ways, the newer file wins and nothing is deleted. Everyone who can open this folder will see what comes in.",
+      "linked": "Linked. Press Sync now to copy files.",
+      "working": "Working…",
+      "sharedDrive": "Shared drive",
+      "allowTitle": "Allow access to your Google Drive",
+      "connectWorkspace": "Connect Google Workspace",
+      "browseBody": "Browse and search your Google Drive and shared drives here, then import the files you pick. Nothing is copied until you click.",
+      "allowDrive": "Allow Google Drive",
+      "connectDrive": "Connect Google Drive",
+      "noPreview": "No preview for this file",
+      "searchResults": "· Search results",
+      "searchPlaceholder": "Search Google Drive and shared drives",
+      "import": "Import",
+      "connectAgain": "Connect again",
+      "openNamed": "Open {name} in Google",
+      "sharedDrives": "Shared drives",
+      "importOne": "Import “{name}”",
+      "importMany": "Import {count} items",
+      "importTo": "Import to {place}",
+      "myFiles": "My files",
+      "arriveAs": "Google Docs, Sheets and Slides arrive as",
+      "office": "Word, Excel and PowerPoint files",
+      "pdf": "PDF files",
+      "errors": {
+        "accessDenied": "Google sign-in was cancelled",
+        "scopeDenied": "The permission was not allowed, so nothing changed",
+        "exchangeFailed": "Google did not complete the sign-in. Try again.",
+        "notConfigured": "Google sign-in is not set up on this platform yet",
+        "other": "Google sign-in did not complete"
+      },
+      "connectFailed": "Could not connect Google Workspace. {reason}",
+      "connected": "Google Workspace connected",
+      "disconnectTitle": "Disconnect Google Workspace?",
+      "disconnectMessage": "Google removes this app’s access to the account. That includes anything else connected with the same Google account, such as Merchant Center, Ads, YouTube or sheet sync. Files already imported stay here and nothing is deleted in Google.",
+      "disconnect": "Disconnect",
+      "disconnected": "Disconnected",
+      "removedHere": "Removed here. Google did not confirm, so also remove the app at myaccount.google.com/permissions.",
+      "on": {
+        "connected": "Connected",
+        "connectedAs": "Connected as {email}",
+        "notConnected": "Not connected"
+      },
+      "notSetUp": "Google sign-in is not set up on this platform yet.",
+      "features": {
+        "base": {
+          "name": "Google Sheets export",
+          "what": "Export lists to Google Sheets and refresh them. Touches only the files this app creates."
+        },
+        "drive": {
+          "what": "Browse and search your Drive and shared drives, import files here, save files there, and sync folders you link."
+        },
+        "docs": {
+          "what": "Edit product descriptions, page text and quotation notes in Google Docs and bring the text back."
+        }
+      },
+      "feature": {
+        "on": "On",
+        "allow": "Allow",
+        "off": "Off",
+        "note": "Each feature asks Google for its own permission the first time. Files move only when someone clicks."
+      },
+      "allowFeature": "Allow {name}",
+      "continue": "Continue to Google",
+      "askAdmin": "Ask an admin who can edit the Drive to turn this on.",
+      "asksYou": "Google asks you to allow it. Nothing moves between Google and this store until you click something.",
+      "newTab": "The sign-in opens in a new tab, so this page stays as it is.",
+      "done": "Done"
+    },
+    "search": {
+      "trash": "Search the trash",
+      "all": "Search all your files"
+    },
+    "empty": {
+      "noMatch": "No files match your search",
+      "trash": "The trash is empty",
+      "gallery": "No gallery images yet",
+      "root": "Your Drive is empty",
+      "folder": "This folder is empty",
+      "trashBody": "Deleted files stay here for 30 days before they are removed for good.",
+      "uploadBody": "Drop files here or use Upload. Files sent in support chats and to the assistant are kept in the Drive too."
+    },
+    "drop": {
+      "gallery": "Drop to upload to the gallery",
+      "folder": "Drop to upload to {name}",
+      "myFiles": "Drop to upload to My files"
+    },
+    "layout": {
+      "label": "Layout",
+      "grid": "Grid",
+      "list": "List"
+    },
+    "uploads": {
+      "done": "Uploads",
+      "running": "Uploading {count}…"
+    },
+    "newFolder": {
+      "title": "New folder",
+      "create": "Create",
+      "name": "Folder name",
+      "who": "Who can see it"
+    }
+  },
+  "providers": {
+    "errors": {
+      "save": "Could not save {key}",
+      "reset": "Could not reset {key}"
+    },
+    "keys": {
+      "inSecrets": "Keys in secrets",
+      "missing": "{name} missing",
+      "missingMore": "{name} and {count} more missing",
+      "ready": "Ready",
+      "notReady": "Not ready"
+    },
+    "twilio": {
+      "title": "Twilio test line",
+      "fromFormat": "E.164, e.g. +14155550100.",
+      "keys": "Account SID and token",
+      "testHint": "Checks the Twilio account in the secrets. No call is placed.",
+      "save": "Save test line",
+      "from": "From number",
+      "fromHelp": "A voice-capable Twilio number. It only ever calls the test numbers.",
+      "numbers": "Test numbers",
+      "addNumber": "Add test number",
+      "numbersHelp": "The only numbers the test line may call.",
+      "numberFormat": "Use E.164: + then country code and number."
+    },
+    "saveFailed": "Save failed",
+    "sectionSaved": "{label} saved",
+    "unsaved": "Unsaved changes",
+    "saving": "Saving…",
+    "test": {
+      "couldNotRun": "Could not run the test",
+      "passed": "Test passed",
+      "failed": "Test failed",
+      "testing": "Testing…",
+      "button": "Test"
+    },
+    "title": "Providers",
+    "storeOverride": "Store override",
+    "inherited": "Inherited from platform",
+    "platformDefault": "Platform default",
+    "reset": "Reset",
+    "channels": {
+      "calling": "Calling",
+      "sendingThrough": "Sending through {provider}",
+      "neither": "Neither {first} nor {second} is set up, so {channel} can't send.",
+      "fallback": "{provider} isn't set up yet, so {channel} is sending through {other} until it is.",
+      "needed": "Needed: {needs}",
+      "resetDone": "{channel} reset to the platform default",
+      "messagingAndCalling": "Messaging and calling",
+      "messaging": "Messaging",
+      "save": "Save providers",
+      "providerOf": "{channel} provider",
+      "notSet": "Not set",
+      "managed": "Managed by the platform",
+      "notSetKeep": "Not set: stores keep their earlier choice",
+      "resetAria": "Reset {channel} to the platform default"
+    },
+    "page": {
+      "unreachable": "Could not reach the server",
+      "loadFailed": "Could not load the providers",
+      "overridesTitle": "Store overrides",
+      "overridesIntro": "A store's own providers and AI routing, which beat the platform default.",
+      "readOnly": "Read only: changes are made in the controller.",
+      "configOnly": "Configuration only.",
+      "keys": "Keys live in the platform's secrets.",
+      "store": "Store",
+      "showing": "Showing",
+      "scope": "Scope",
+      "pickStore": "Pick a store",
+      "pickStoreBody": "Its SMS, WhatsApp and AI routing show here. Anything it does not override follows the platform default.",
+      "showingStore": "Showing <store>{name}</store>. Anything without a store override follows the platform default.",
+      "thisStore": "this store",
+      "loading": "Loading providers"
+    },
+    "caps": {
+      "text": "Text and chat",
+      "image": "Images",
+      "video": "Video",
+      "stt": "Speech to text",
+      "tts": "Text to speech",
+      "embed": "Embeddings"
+    },
+    "capNotes": {
+      "text": "Vision follows text."
+    },
+    "routing": {
+      "title": "AI routing",
+      "unhealthy": "Unhealthy: the gateway is skipping it for now",
+      "notConfigured": "Not configured on the platform",
+      "followsAgain": "{capability} follows the platform again",
+      "storeDescription": "Each capability tries its providers in order and falls back to the next. Prices are what this store pays per use.",
+      "platformDescription": "Each capability tries its providers in order and falls back to the next. Stores follow this unless they set their own. Prices are what a store pays per use.",
+      "save": "Save AI routing",
+      "gatewayDown": "The AI gateway did not answer. Routing is editable from the saved settings; model lists and readiness are unknown until it is back.",
+      "defaultQuality": "Default quality",
+      "imageQuality": "Default image quality",
+      "callerDecides": "Caller decides",
+      "resetAria": "Reset {capability} to the platform's",
+      "orderOf": "{capability} order",
+      "addOne": "Add at least one provider.",
+      "notInOrder": "Not in order",
+      "addTo": "Add {provider} to {capability}",
+      "notConfiguredTag": "· not configured",
+      "modelFor": "{capability} model for {provider}",
+      "modelsUnknown": "Model list unknown while the gateway is down",
+      "defaultModel": "Default model",
+      "default": "Default",
+      "notOffered": "{model} (not offered)",
+      "noPrice": "No price set",
+      "position": "Position",
+      "moveUp": "Move {provider} up in {capability}",
+      "earlier": "Earlier",
+      "moveDown": "Move {provider} down in {capability}",
+      "later": "Later",
+      "removeFrom": "Remove {provider} from {capability}",
+      "removeFromOrder": "Remove from the order",
+      "embedProvider": "Embeddings provider",
+      "reembedStore": "Switching re-embeds this store's catalog. Search falls back to keywords until it finishes.",
+      "reembedPlatform": "Switching re-embeds the catalog of every store that follows the platform. Search falls back to keywords until it finishes."
+    },
+    "quality": {
+      "draft": "Draft",
+      "standard": "Standard",
+      "premium": "Premium"
+    },
+    "units": {
+      "text": "per 1k input tokens",
+      "image": "per image",
+      "video": "per second",
+      "stt": "per minute",
+      "tts": "per 1k characters",
+      "embed": "per 1k input tokens"
+    },
+    "regions": {
+      "mumbai": "Mumbai",
+      "singapore": "Singapore"
+    },
+    "azureRegions": {
+      "centralindia": "Central India",
+      "southindia": "South India",
+      "westindia": "West India",
+      "southeastasia": "Southeast Asia",
+      "eastasia": "East Asia",
+      "uaenorth": "UAE North"
+    },
+    "languages": {
+      "en": "English",
+      "hi": "Hindi",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "bn": "Bengali",
+      "gu": "Gujarati"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "Calling, the call's voice AI and India SMS DLT. Configuration only: the keys are read from the platform's secrets.",
+      "voiceMissing": "The voice configuration did not load.",
+      "incomplete": "Incomplete"
+    },
+    "exotel": {
+      "title": "Exotel calling",
+      "idFormat": "Letters, digits, - and _ only.",
+      "phoneFormat": "A phone number, e.g. +911401234567.",
+      "keys": "API key and token",
+      "testHint": "Reads the account balance with the keys in the secrets. No call is placed.",
+      "save": "Save Exotel",
+      "accountSid": "Account SID",
+      "accountSidHelp": "Exotel → Settings → API settings.",
+      "region": "Region",
+      "callerNumber": "Caller number",
+      "callerHelp": "Your 140-series ExoPhone.",
+      "appId": "AgentStream app ID",
+      "appIdHelp": "The App Bazaar flow with the AgentStream applet."
+    },
+    "voice": {
+      "title": "Call voice",
+      "modelFormat": "A model ID, e.g. claude-haiku-5-5.",
+      "speakerFormat": "Lower-case speaker name.",
+      "azureFormat": "A voice like hi-IN-SwaraNeural.",
+      "federation": "Claude via workload identity",
+      "testSarvam": "Test Sarvam",
+      "testSarvamHint": "Checks the Sarvam key in the secrets. Nothing is spoken or transcribed.",
+      "testAzure": "Test Azure Speech",
+      "testAzureHint": "Asks the region for a short-lived token with the key in the secrets.",
+      "save": "Save call voice",
+      "sttOrder": "Speech-to-text engine order",
+      "thenEngine": "{first}, then {second}",
+      "takeover": "The second takes over when the first can't start.",
+      "ttsEngine": "Text-to-speech engine",
+      "llm": "Claude model for calls",
+      "llmHelp": "Runs the call dialogue. Default {model}.",
+      "sttModel": "Sarvam speech-to-text model",
+      "ttsModel": "Sarvam text-to-speech model",
+      "azureRegion": "Azure Speech region",
+      "perLanguage": "Voice per language",
+      "speakers": "Sarvam and Azure speakers",
+      "language": "Language",
+      "sarvamVoice": "Sarvam voice",
+      "azureVoice": "Azure voice",
+      "sarvamVoiceFor": "Sarvam {language} voice",
+      "azureVoiceFor": "Azure {language} voice",
+      "emptyDefault": "An empty field uses the default shown."
+    },
+    "dlt": {
+      "title": "SMS India DLT",
+      "digits": "Digits only, as shown on the DLT portal.",
+      "save": "Save DLT",
+      "entityId": "DLT entity ID",
+      "entityFromEnv": "From the platform secrets (AWS_SMS_DLT_ENTITY_ID).",
+      "entityHelp": "Principal Entity ID from the Airtel DLT portal.",
+      "senderIds": "Sender IDs",
+      "addSender": "Add sender id",
+      "sendersFromEnv": "From the platform secrets (AWS_SMS_DLT_SENDER_IDS).",
+      "sendersHelp": "Approved 6-character headers.",
+      "senderFormat": "6 letters or digits, e.g. JEFFIS."
+    },
+    "list": {
+      "atMost": "At most {max}.",
+      "remove": "Remove {value}",
+      "addTo": "Add to {list}"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "AI",
+        "messaging": "Messaging",
+        "calling": "Calling",
+        "voice": "Call voice"
+      },
+      "title": "Secrets",
+      "description": "Names and presence only; values never leave the secret store. Add or rotate a key there, then test it here.",
+      "count": "{set} of {total} set",
+      "countUnreachable": "{set} of {total} set · AI gateway not reachable",
+      "none": "No secret status was reported.",
+      "groupAria": "{group} secrets",
+      "unknownHint": "The AI gateway didn't answer, so its keys can't be checked",
+      "unknown": "Unknown",
+      "set": "Set",
+      "missing": "Missing"
+    },
+    "stock": {
+      "done": "Done.",
+      "failed": "Something went wrong.",
+      "keySet": "Key set",
+      "noKey": "No key: stock search skips it",
+      "addKey": "Add it to the platform's secrets, then rebuild the AI gateway's secret and restart it. Get a key at <link>{host}</link>.",
+      "loadFailed": "Could not load the stock image keys",
+      "title": "Stock images",
+      "description": "The photo libraries searched before AI generation, for every store. The AI gateway holds their keys, from the platform's secrets.",
+      "loading": "Loading…",
+      "libraries": "Stock photo libraries"
+    }
+  },
+  "stepUp": {
+    "couldNotStart": "Could not start the confirmation.",
+    "failed": "That did not work. Try again.",
+    "passkeyClosed": "The passkey prompt was closed.",
+    "passkeyFailed": "The passkey prompt failed.",
+    "title": "Confirm it’s you",
+    "description": "This change needs a fresh confirmation.",
+    "loading": "Loading…",
+    "usePasskey": "Use your passkey",
+    "totpCode": "Authenticator app code",
+    "unavailable": "No passkey or authenticator app is available on this address.",
+    "setupHint": "Add one in Settings › Account security."
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "Super admin (store owner)",
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "factors": {
+      "passkey": "Passkey",
+      "totp": "Authenticator app",
+      "phone": "Text or WhatsApp code",
+      "emailCode": "Email code"
+    },
+    "stepUp": {
+      "team": "Team changes",
+      "payouts": "Payouts and wallet top-ups",
+      "pricing": "Bulk price changes"
+    },
+    "needed": {
+      "twoMethods": "Needed while two methods are required",
+      "passkeyRole": "Needed while a role requires a passkey"
+    },
+    "saveFailed": "Could not save the policy.",
+    "minutes": "{count, plural, one {{count} minute} other {{count} minutes}}",
+    "title": "Admin sign-in policy",
+    "hint": "What every admin of every store must use to sign in, after their email code or Google.",
+    "lastChanged": "Last changed {date}.",
+    "defaults": "Defaults: nobody has changed it yet.",
+    "allowed": "Allowed methods",
+    "keepStrong": "Keep at least one of passkey and authenticator app on: sensitive changes are confirmed with one of them.",
+    "requirePasskey": "Require a passkey for",
+    "rolesNote": "These roles are asked for a passkey after their email code, and set one up at their next sign-in if they have none.",
+    "confirmBefore": "Confirm again before",
+    "ownMethods": "Changes to an admin’s own sign-in methods always ask.",
+    "minimum": "Minimum sign-in methods set up",
+    "minimumNote": "Recovery codes don’t count. Admins short of it set one up at their next sign-in.",
+    "lasts": "Confirmation lasts",
+    "saving": "Saving…",
+    "save": "Save policy",
+    "discard": "Discard",
+    "saved": "Saved. Every admin panel follows it within a minute.",
+    "readOnly": "You can view the policy; changing it needs Team & access write."
+  },
+  "siteCode": {
+    "altPlaceholder": "What the picture shows",
+    "badLink": "Use a page of your store: start with / (like /products) or #.",
+    "reading": "Reading the section…",
+    "nothing": "This section has no words, links or pictures of its own: it shows your store’s data. Ask the AI to change it."
+  }
+}

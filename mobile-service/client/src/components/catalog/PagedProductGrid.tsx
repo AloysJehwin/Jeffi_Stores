@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useRef, type ReactElement } from 'react'
 import { FlatList, View, type ListRenderItem } from 'react-native'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { InfiniteFooter } from './Paged'
 import { ProductGridSkeleton } from '../../ui'
 import { listProducts, type ProductQuery } from '../../api/products'
@@ -75,6 +76,7 @@ export default function PagedProductGrid({
   bottomInset?: number
 }) {
   const { gstEnabled } = useStoreConfig().flags
+  const tr = useTranslations('mobile.catalog')
   const w = useColumnWidth(cols, gap)
   const layout = useListingLayout(page)
   const remembered = useHomeLayout(page)
@@ -105,7 +107,7 @@ export default function PagedProductGrid({
     total,
     hasMore: !!q.hasNextPage,
     loadingMore: q.isFetchingNextPage,
-    error: q.isError ? (q.error as Error)?.message || 'Failed to load' : null,
+    error: q.isError ? (q.error as Error)?.message || tr('loadFailed') : null,
     loadMore: () => {
       if (q.hasNextPage && !q.isFetchingNextPage) q.fetchNextPage()
     },

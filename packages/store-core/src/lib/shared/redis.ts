@@ -1,5 +1,23 @@
 let redisClient: any | null = null
 
+export const REDIS_REVIVE_MS = 5000
+
+// Three quick retries, then give up so waiting commands fail at once. ioredis never reconnects by itself after
+// that, so try again later; quit() and disconnect() stay final.
+export function reconnectStrategy(client: () => any) {
+  return (times: number): number | null => {
+    if (times <= 3) return Math.min(times * 200, 1000)
+    setTimeout(() => {
+      const c = client()
+      if (c.manuallyClosing || c.status !== 'end') return
+      // Commands keep failing at once while it tries, instead of queueing behind a dead server.
+      c.options.enableOfflineQueue = false
+      c.connect().catch(() => {})
+    }, REDIS_REVIVE_MS).unref?.()
+    return null
+  }
+}
+
 export function getRedisClient(): any {
   if (redisClient) {
     return redisClient
@@ -16,16 +34,13 @@ export function getRedisClient(): any {
     // on the client bundle without breaking the server-side runtime.
     const RedisModule = require('ioredis') // noqa
     const Redis = RedisModule.default || RedisModule
-    redisClient = new Redis(redisUrl, {
+    const client: any = new Redis(redisUrl, {
       maxRetriesPerRequest: 3,
-      retryStrategy: (times: number) => {
-        if (times > 3) return null
-        return Math.min(times * 200, 1000)
-      },
+      retryStrategy: reconnectStrategy(() => client),
     })
-    redisClient.on('error', () => {})
-    redisClient.on('connect', () => {})
-    return redisClient
+    client.on('error', () => {})
+    client.on('ready', () => { if (client.options) client.options.enableOfflineQueue = true })
+    return (redisClient = client)
   } catch {
     return (redisClient = createInMemoryRedis())
   }

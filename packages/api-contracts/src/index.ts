@@ -17,6 +17,12 @@ export const Slug = z.string().regex(/^[a-z0-9][a-z0-9-/_]{1,79}$/, 'lowercase s
 const Vars = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({})
 const Phone = z.string().regex(/^\+?[0-9]{10,15}$/, 'E.164 or 10-digit Indian number')
 const Email = z.string().email()
+// The recipient's language (docs/plans/I18N.md, Sending messages): the template's approved copy in it goes out,
+// else English. `localized_variables` replace `variables` only when it does (dates, default words).
+const Language = {
+  locale: z.string().max(10).optional(),
+  localized_variables: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+}
 
 // ── messages ──
 // Host header media for WhatsApp: a link from anywhere (any image format), or a file as base64.
@@ -52,6 +58,7 @@ export const SendMessageRequest = z
     // a document header's file name on a Meta WhatsApp number
     media_filename: z.string().max(240).optional(),
     button_url: z.string().url().optional(),
+    ...Language,
   })
   .refine(m => m.template || m.body, { message: 'Provide template or body' })
   .refine(m => (m.channel === 'email' ? Email.safeParse(m.to).success : Phone.safeParse(m.to).success), {
@@ -73,6 +80,7 @@ export const Message = z.object({
   charged_inr: z.number(),
   error: z.string().nullable(),
   reference: z.string().nullable(),
+  locale: z.string().nullable().optional(), // the language it went out in
   created_at: z.string(),
   updated_at: z.string(),
 })
@@ -83,7 +91,7 @@ export const BatchMessageRequest = z.object({
   template: Slug,
   recipients: z.array(z.object({
     to: z.string().min(3), variables: Vars.optional(), reference: z.string().optional(),
-    media_url: z.string().url().optional(), button_url: z.string().url().optional(),
+    media_url: z.string().url().optional(), button_url: z.string().url().optional(), ...Language,
   })).min(1).max(500),
   variables: Vars.optional(),
   subject: z.string().max(200).optional(),
@@ -92,7 +100,7 @@ export const BatchMessageRequest = z.object({
 })
 const BulkRecipient = z.object({
   to: z.string().min(3), variables: Vars.optional(), reference: z.string().optional(),
-  media_url: z.string().url().optional(), button_url: z.string().url().optional(),
+  media_url: z.string().url().optional(), button_url: z.string().url().optional(), ...Language,
 })
 export const BulkMessagesRequest = z.object({
   channel: Channel,
@@ -120,6 +128,7 @@ export const SendPushRequest = z.object({
   collapse_key: z.string().max(64).optional(),
   data: z.record(z.string(), z.string()).optional(),
   reference: z.string().max(120).optional(),
+  locale: z.string().max(10).optional(), // the language the caller wrote title and body in, for the log
 })
 export type SendPushRequest = z.infer<typeof SendPushRequest>
 export const SendPushResponse = z.object({
@@ -268,6 +277,7 @@ export const RenderDocumentRequest = z.object({
   currency: z.literal('INR').default('INR'),
   reference: z.string().max(120).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
+  locale: z.string().max(10).optional().describe('Language of the recipient (en, hi, ta, te, kn, ml, mr, bn, gu); omitted = English'),
 })
 export type RenderDocumentRequest = z.infer<typeof RenderDocumentRequest>
 export const Document = z.object({
@@ -293,9 +303,10 @@ export const BulkDocumentsRequest = z.object({
   template: Slug.optional(),
   branding: DocumentBranding.optional(),
   seller: Party.optional(),
+  locale: z.string().max(10).optional(),
   reference: z.string().max(120).optional(),
   items: z.array(z.record(z.string(), z.unknown())).min(1).max(1000)
-    .describe('Each item: the POST /v1/documents/{type} body, plus optional `type`. Missing type/template/branding/seller come from the job.'),
+    .describe('Each item: the POST /v1/documents/{type} body, plus optional `type`. Missing type/template/branding/seller/locale come from the job.'),
 })
 export type BulkDocumentsRequest = z.infer<typeof BulkDocumentsRequest>
 export const BulkJob = z.object({

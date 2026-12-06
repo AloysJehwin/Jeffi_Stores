@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import type { ActivityChannel, DashboardActivity } from '../../../lib/dashboard/activity-types'
 import { activityToInsights } from '../../../lib/dashboard/activity-insights'
 import type { InsightsQuery } from '../../../lib/insights/series'
@@ -21,40 +22,36 @@ export interface ActivityDrawerProps {
   load: (next: { weeks: number; channel: ActivityChannel }) => Promise<DashboardActivity | null>
 }
 
-const CHANNELS: { value: ActivityChannel; label: string }[] = [
-  { value: 'all', label: 'All channels' },
-  { value: 'online', label: 'Online' },
-  { value: 'cod', label: 'COD' },
-  { value: 'business', label: 'Business' },
-]
-const COPY = { subject: 'Orders shipped', unit: 'shipped', noun: 'orders', empty: 'No shipments in this range.' }
-
-const SECTIONS: InsightsSection<DashboardActivity>[] = [
-  { title: 'Weekday rhythm', half: true, render: s => <WeekdayRhythm weekday={s.extra!.weekday} /> },
-  {
-    title: 'Time to ship',
-    half: true,
-    render: ({ extra: a }) => <TimeToShip buckets={a!.timeToShip} medianDays={a!.medianDaysToShip} within2dPct={a!.shippedWithin2dPct} />,
-  },
-  { title: 'Throughput · weekly', render: ({ extra: a }) => <ThroughputLines throughput={a!.throughput} backlog={a!.backlog} /> },
-  { title: 'Top products shipped', render: s => <ProductShippedTable products={s.extra!.topProducts} /> },
-]
+const CHANNELS: ActivityChannel[] = ['all', 'online', 'cod', 'business']
 
 /** The dashboard's "Orders shipped" insights drawer: the 3D shipped-orders chart and fulfilment breakdowns. */
 export function ActivityDrawer({ activity, open, onClose, storeName, today, load }: ActivityDrawerProps) {
+  const t = useTranslations('admin.kit')
   const initial = useMemo(() => activityToInsights(activity, today), [activity, today])
+  // i18n-keys: admin.kit.dashboard.activity.channels.*
+  const channels = CHANNELS.map(value => ({ value, label: t(`dashboard.activity.channels.${value}`) }))
+  const sections: InsightsSection<DashboardActivity>[] = [
+    { title: t('dashboard.activity.sections.weekdayRhythm'), half: true, render: s => <WeekdayRhythm weekday={s.extra!.weekday} /> },
+    {
+      title: t('dashboard.activity.sections.timeToShip'),
+      half: true,
+      render: ({ extra: a }) => <TimeToShip buckets={a!.timeToShip} medianDays={a!.medianDaysToShip} within2dPct={a!.shippedWithin2dPct} />,
+    },
+    { title: t('dashboard.activity.sections.throughput'), render: ({ extra: a }) => <ThroughputLines throughput={a!.throughput} backlog={a!.backlog} /> },
+    { title: t('dashboard.activity.sections.topProducts'), render: s => <ProductShippedTable products={s.extra!.topProducts} /> },
+  ]
   return (
     <InsightsDrawer<DashboardActivity>
       open={open}
       onClose={onClose}
       subtitle={storeName}
       initial={initial}
-      title="Orders shipped"
-      copy={COPY}
-      filter={{ label: 'Channel', options: CHANNELS, initial: activity.channel }}
-      sections={SECTIONS}
+      title={t('dashboard.activity.title')}
+      copy={{ subject: t('dashboard.activity.title'), unit: t('dashboard.activity.unit'), noun: t('dashboard.activity.noun'), empty: t('dashboard.activity.empty') }}
+      filter={{ label: t('dashboard.channel'), options: channels, initial: activity.channel }}
+      sections={sections}
       exportKey="dashboard.activity"
-      exportFilters={f => ({ channels: f && f !== 'all' ? [f] : CHANNELS.filter(c => c.value !== 'all').map(c => c.value) })}
+      exportFilters={f => ({ channels: f && f !== 'all' ? [f] : CHANNELS.filter(c => c !== 'all') })}
       load={async (q: InsightsQuery) => {
         const next = await load({ weeks: q.weeks, channel: (q.filter ?? 'all') as ActivityChannel })
         return next && activityToInsights(next, today)

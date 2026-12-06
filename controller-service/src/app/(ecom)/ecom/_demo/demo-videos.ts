@@ -8,6 +8,7 @@ export const DEMO_VIDEOS_READY = process.env.NEXT_PUBLIC_DEMO_VIDEOS !== 'off'
 
 export interface DemoFilm {
   id: string
+  /** English; DemoVideos shows controller.ecom.demo.films.<id> for the visitor's language. */
   title: string
   blurb: string
   /** Seconds, for the label. */

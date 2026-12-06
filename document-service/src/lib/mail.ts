@@ -1,7 +1,11 @@
+import { DEFAULT_LOCALE, type Locale } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
+import { resilientFetch } from '@jeffi/resilience'
 import { signServiceToken } from '@jeffi/service-auth'
-import { currentTenant, PLATFORM_TENANT_ID } from '@jeffi/tenancy'
+import { currentTenant, queryOne, PLATFORM_TENANT_ID } from '@jeffi/tenancy'
 import { applyMailTheme, mailShell } from './mail-template'
 import { recordEmailSend, type ReplyTarget } from './reply-context'
+import { documentLocale, localeColumns, type LocaleFields } from './doc-text'
 import { currentBrandNameAsync, customerMailFromAsync, storeAddressLine, storeContactLine, storeMailTheme } from './brand'
 
 const MESSAGING_URL = process.env.MESSAGING_URL || 'http://localhost:3101'
@@ -15,7 +19,7 @@ async function send(to: string, subject: string, html: string, templateName: str
   if (!t) return { success: false, error: 'no tenant context in this store pod' }
   html = applyMailTheme(html, { ...(await storeMailTheme()), replyHint: !!reply })
   try {
-    const res = await fetch(`${MESSAGING_URL}/messages`, {
+    const res = await resilientFetch('messaging', `${MESSAGING_URL}/messages`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -32,39 +36,57 @@ async function send(to: string, subject: string, html: string, templateName: str
   }
 }
 
-async function shell(kicker: string, title: string, content: string) {
+/** The words for whoever the mail is addressed to: their account's language, else the store's. */
+async function recipient(email: string) {
+  let locale: Locale = DEFAULT_LOCALE
+  try {
+    locale = documentLocale((await queryOne<LocaleFields>(`SELECT ${localeColumns('LOWER(email) = LOWER($1)')}`, [email])) ?? {})
+  } catch {
+    // A mail is never lost over its language.
+  }
+  const [t, footer] = await Promise.all([getTranslator(locale, 'documents'), getTranslator(locale, 'email.shell')])
+  return { locale, t, lang: { lang: locale, replyHintText: footer('replyHint') } }
+}
+
+type Recipient = Awaited<ReturnType<typeof recipient>>
+
+async function shell(to: Recipient, kicker: string, title: string, content: string) {
   const brand = await currentBrandNameAsync()
   const contact = await storeContactLine()
   const address = await storeAddressLine()
-  return { brand, html: mailShell({ brand, kicker, title, content: content + (contact ? `<p>${contact}</p>` : ''), footerLines: [address] }) }
+  return { brand, html: mailShell({ brand, ...to.lang, kicker, title, content: content + (contact ? `<p>${contact}</p>` : ''), footerLines: [address] }) }
 }
 
 export async function sendInvoiceFinalizedEmail(toEmail: string, customerName: string, invoiceNumber: string, totalAmount: number, orderNumber?: string, viewUrl?: string, reply?: ReplyTarget | null): Promise<Result> {
-  const { brand, html } = await shell('Invoice', `Invoice ${invoiceNumber}`, `
-    <p>Dear ${customerName},</p>
-    <p>Thank you for your purchase! Your invoice has been generated.</p>
+  const to = await recipient(toEmail)
+  const { t, locale } = to
+  const { brand, html } = await shell(to, t('mail.invoice.kicker'), t('mail.invoice.title', { number: invoiceNumber }), `
+    <p>${t('mail.dear', { name: customerName })}</p>
+    <p>${t('mail.invoice.thanks')}</p>
     <div class="success">
-      <p style="margin:0 0 6px"><strong>Invoice No.:</strong> ${invoiceNumber}</p>
-      ${orderNumber ? `<p style="margin:0 0 6px"><strong>Order No.:</strong> ${orderNumber}</p>` : ''}
-      <p style="margin:0"><strong>Total Amount:</strong> ₹${inr(totalAmount)}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.invoiceNo')}</strong> ${invoiceNumber}</p>
+      ${orderNumber ? `<p style="margin:0 0 6px"><strong>${t('mail.orderNo')}</strong> ${orderNumber}</p>` : ''}
+      <p style="margin:0"><strong>${t('mail.totalAmount')}</strong> ₹${inr(totalAmount)}</p>
     </div>
-    ${viewUrl ? `<div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">View Invoice</a></div>` : ''}
-    <p>${reply ? 'To pay, ask a question or tell us something needs correcting, simply reply to this email.' : 'For any queries, please contact us.'}</p>`)
-  return send(toEmail, `Invoice ${invoiceNumber} from ${brand}`, html, 'invoice_finalized', { invoiceNumber, orderNumber: orderNumber ?? null, totalAmount }, reply)
+    ${viewUrl ? `<div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewInvoice')}</a></div>` : ''}
+    <p>${reply ? t('mail.replyToPay') : t('mail.invoice.contactUs')}</p>`)
+  return send(toEmail, t('mail.invoice.subject', { number: invoiceNumber, brand }), html, 'invoice_finalized', { invoiceNumber, orderNumber: orderNumber ?? null, totalAmount, locale }, reply)
 }
 
 export async function sendQuotationFinalizedEmail(toEmail: string, consigneeName: string, quoteNumber: string, totalAmount: number, viewUrl: string, reply?: ReplyTarget | null): Promise<Result> {
   const brandName = await currentBrandNameAsync()
-  const { brand, html } = await shell('Quotation', `Quotation ${quoteNumber}`, `
-    <p>Dear ${consigneeName},</p>
-    <p>Please find your quotation from ${brandName}.</p>
+  const to = await recipient(toEmail)
+  const { t, locale } = to
+  const { brand, html } = await shell(to, t('mail.quotation.kicker'), t('mail.quotation.title', { number: quoteNumber }), `
+    <p>${t('mail.dear', { name: consigneeName })}</p>
+    <p>${t('mail.quotation.intro', { brand: brandName })}</p>
     <div class="info">
-      <p style="margin:0 0 6px"><strong>Quotation No.:</strong> ${quoteNumber}</p>
-      <p style="margin:0"><strong>Total Amount:</strong> ₹${inr(totalAmount)}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.quotationNo')}</strong> ${quoteNumber}</p>
+      <p style="margin:0"><strong>${t('mail.totalAmount')}</strong> ₹${inr(totalAmount)}</p>
     </div>
-    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">View Quotation</a></div>
-    <p>${reply ? 'To accept it, ask for changes or ask a question, simply reply to this email.' : 'If you have any questions regarding this quotation, please feel free to contact us.'}</p>`)
-  return send(toEmail, `Quotation ${quoteNumber} from ${brand}`, html, 'quotation_finalized', { quoteNumber, totalAmount }, reply)
+    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewQuotation')}</a></div>
+    <p>${reply ? t('mail.quotation.reply') : t('mail.quotation.contactUs')}</p>`)
+  return send(toEmail, t('mail.quotation.subject', { number: quoteNumber, brand }), html, 'quotation_finalized', { quoteNumber, totalAmount, locale }, reply)
 }
 
 export async function sendPurchaseOrderEmail(
@@ -75,66 +97,73 @@ export async function sendPurchaseOrderEmail(
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${it.product_name}${it.variant_name ? ` / ${it.variant_name}` : ''}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${it.quantity}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">₹${inr(it.unit_cost)}</td></tr>`).join('')
-  const { brand, html } = await shell('Purchase Order', `Purchase Order ${poNumber}`, `
-    <p>Dear ${contactName || supplierName},</p>
-    <p>Please find below our purchase order. Kindly confirm receipt and expected delivery.</p>
+  const to = await recipient(toEmail)
+  const { t, locale } = to
+  const { brand, html } = await shell(to, t('mail.po.kicker'), t('mail.po.title', { number: poNumber }), `
+    <p>${t('mail.dear', { name: contactName || supplierName })}</p>
+    <p>${t('mail.po.intro')}</p>
     <div class="info">
-      <p style="margin:0 0 6px"><strong>PO Number:</strong> ${poNumber}</p>
-      <p style="margin:0"><strong>Total Amount:</strong> ₹${inr(totalAmount)}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.poNumber')}</strong> ${poNumber}</p>
+      <p style="margin:0"><strong>${t('mail.totalAmount')}</strong> ₹${inr(totalAmount)}</p>
     </div>
-    ${viewUrl ? `<div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">View Purchase Order</a></div>` : ''}
-    <table class="rows"><thead><tr><th>Product</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit Cost</th></tr></thead><tbody>${rows}</tbody></table>
-    <p style="margin-top:20px">For any questions, please contact us.</p>`)
-  return send(toEmail, `Purchase Order ${poNumber} from ${brand}`, html, 'purchase_order', { poNumber, supplierName, totalAmount })
+    ${viewUrl ? `<div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewPurchaseOrder')}</a></div>` : ''}
+    <table class="rows"><thead><tr><th>${t('mail.product')}</th><th style="text-align:right">${t('mail.qty')}</th><th style="text-align:right">${t('mail.unitCost')}</th></tr></thead><tbody>${rows}</tbody></table>
+    <p style="margin-top:20px">${t('mail.po.questions')}</p>`)
+  return send(toEmail, t('mail.po.subject', { number: poNumber, brand }), html, 'purchase_order', { poNumber, supplierName, totalAmount, locale })
 }
 
 export async function sendBusinessInvoiceGeneratedEmail(toEmail: string, name: string, invoiceNumber: string, orderNumber: string, totalAmount: number, viewUrl: string, reply?: ReplyTarget | null): Promise<Result> {
-  const { brand, html } = await shell('Invoice', `Invoice ${invoiceNumber}`, `
-    <p>Dear ${name},</p>
-    <p>Your invoice has been generated. Please find the details below.</p>
+  const to = await recipient(toEmail)
+  const { t, locale } = to
+  const { brand, html } = await shell(to, t('mail.invoice.kicker'), t('mail.invoice.title', { number: invoiceNumber }), `
+    <p>${t('mail.dear', { name })}</p>
+    <p>${t('mail.businessInvoice.intro')}</p>
     <div class="info">
-      <p style="margin:0 0 6px"><strong>Invoice No.:</strong> ${invoiceNumber}</p>
-      <p style="margin:0 0 6px"><strong>Order No.:</strong> ${orderNumber}</p>
-      <p style="margin:0"><strong>Amount Due:</strong> ₹${inr(totalAmount)}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.invoiceNo')}</strong> ${invoiceNumber}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.orderNo')}</strong> ${orderNumber}</p>
+      <p style="margin:0"><strong>${t('mail.amountDue')}</strong> ₹${inr(totalAmount)}</p>
     </div>
-    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">View Invoice</a></div>
-    ${reply ? '<p>To pay, ask a question or tell us something needs correcting, simply reply to this email.</p>' : ''}`)
-  return send(toEmail, `Invoice ${invoiceNumber} — ${brand}`, html, 'business_invoice_generated', { invoiceNumber, orderNumber, totalAmount }, reply)
+    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewInvoice')}</a></div>
+    ${reply ? `<p>${t('mail.replyToPay')}</p>` : ''}`)
+  return send(toEmail, t('mail.businessInvoice.subject', { number: invoiceNumber, brand }), html, 'business_invoice_generated', { invoiceNumber, orderNumber, totalAmount, locale }, reply)
 }
 
 export async function sendPOReceiveNotificationEmail(
   toEmail: string, contactName: string, supplierName: string, poNumber: string, grnNumber: string, newStatus: string,
   items: Array<{ product_name: string; variant_name?: string | null; quantity_received: number; unit_cost: number }>
 ): Promise<Result> {
-  const statusLabel = newStatus === 'received' ? 'Fully Received' : 'Partially Received'
+  const to = await recipient(toEmail)
+  const { t, locale } = to
+  const statusLabel = newStatus === 'received' ? t('mail.poReceive.fully') : t('mail.poReceive.partially')
   const rows = items.map(it => `<tr>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${it.product_name}${it.variant_name ? ` / ${it.variant_name}` : ''}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${it.quantity_received}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">₹${inr(it.unit_cost)}</td></tr>`).join('')
-  const { html } = await shell('Purchase Order', 'Goods Receipt Confirmation', `
-    <p>Dear ${contactName || supplierName},</p>
-    <p>We have recorded receipt of goods against your purchase order.</p>
+  const { html } = await shell(to, t('mail.po.kicker'), t('mail.poReceive.title'), `
+    <p>${t('mail.dear', { name: contactName || supplierName })}</p>
+    <p>${t('mail.poReceive.intro')}</p>
     <div class="success">
-      <p style="margin:0 0 6px"><strong>PO Number:</strong> ${poNumber}</p>
-      <p style="margin:0 0 6px"><strong>GRN Number:</strong> ${grnNumber}</p>
-      <p style="margin:0"><strong>Status:</strong> ${statusLabel}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.poNumber')}</strong> ${poNumber}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.grnNumber')}</strong> ${grnNumber}</p>
+      <p style="margin:0"><strong>${t('mail.status')}</strong> ${statusLabel}</p>
     </div>
-    <table class="rows"><thead><tr><th>Product</th><th style="text-align:right">Qty Received</th><th style="text-align:right">Unit Cost</th></tr></thead><tbody>${rows}</tbody></table>
-    <p style="margin-top:20px">Thank you for your supply.</p>`)
-  return send(toEmail, `Goods Receipt Confirmation — PO ${poNumber} (${statusLabel})`, html, 'po_receive', { poNumber, grnNumber, newStatus, supplierName })
+    <table class="rows"><thead><tr><th>${t('mail.product')}</th><th style="text-align:right">${t('mail.qtyReceived')}</th><th style="text-align:right">${t('mail.unitCost')}</th></tr></thead><tbody>${rows}</tbody></table>
+    <p style="margin-top:20px">${t('mail.poReceive.thanks')}</p>`)
+  return send(toEmail, t('mail.poReceive.subject', { number: poNumber, status: statusLabel }), html, 'po_receive', { poNumber, grnNumber, newStatus, supplierName, locale })
 }
 
 export async function sendRfqConvertedToQuotationEmail(toEmail: string, name: string, rfqNumber: string, quoteNumber: string, totalAmount: number, viewUrl: string): Promise<Result> {
   const brand = await currentBrandNameAsync()
   const contact = await storeContactLine()
-  const html = mailShell({ brand, kicker: 'Business Portal', title: `Quotation ${quoteNumber} ready`, content: `
-    <p>Dear ${name},</p>
-    <p>Your RFQ <strong>${rfqNumber}</strong> has been reviewed and a quotation has been prepared for you.</p>
+  const { t, locale, lang } = await recipient(toEmail)
+  const html = mailShell({ brand, ...lang, kicker: t('mail.rfq.kicker'), title: t('mail.rfq.title', { number: quoteNumber }), content: `
+    <p>${t('mail.dear', { name })}</p>
+    <p>${t('mail.rfq.intro', { rfq: `<strong>${rfqNumber}</strong>` })}</p>
     <div class="info">
-      <p style="margin:0 0 6px"><strong>Quotation No.:</strong> ${quoteNumber}</p>
-      <p style="margin:0"><strong>Total Amount:</strong> ₹${inr(totalAmount)}</p>
+      <p style="margin:0 0 6px"><strong>${t('mail.quotationNo')}</strong> ${quoteNumber}</p>
+      <p style="margin:0"><strong>${t('mail.totalAmount')}</strong> ₹${inr(totalAmount)}</p>
     </div>
-    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">View Quotation</a></div>
-    <p>Please review the quotation. If you have any questions, just reply to this email.</p>`, footerLines: [contact] })
-  return send(toEmail, `Quotation ${quoteNumber} ready — ${brand}`, html, 'rfq_converted_to_quotation', { rfqNumber, quoteNumber, totalAmount })
+    <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewQuotation')}</a></div>
+    <p>${t('mail.rfq.review')}</p>`, footerLines: [contact] })
+  return send(toEmail, t('mail.rfq.subject', { number: quoteNumber, brand }), html, 'rfq_converted_to_quotation', { rfqNumber, quoteNumber, totalAmount, locale })
 }

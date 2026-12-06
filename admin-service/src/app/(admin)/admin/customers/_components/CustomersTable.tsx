@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import Tooltip from '@/components/ui/Tooltip'
 import HoverCard from '@/components/ui/HoverCard'
 import { ap } from '@/lib/shared/admin-path'
@@ -10,8 +12,9 @@ import { DataTable, Dialog, Field, Fields, badgeCls, type DataCol, type LoadPage
 import CustomersMobileList from './CustomersMobileList'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
 
-const joined = (d: string, long = false) =>
-  new Date(d).toLocaleDateString('en-IN', long ? { day: '2-digit', month: 'short', year: 'numeric' } : undefined)
+// i18n-keys: admin.customers.customers.churn.*
+const joined = (d: string, locale: string, long = false) =>
+  formatDate(d, locale, long ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'numeric', year: 'numeric' })
 
 function TagChips({ tags, max }: { tags: string[]; max: number }) {
   return (
@@ -34,11 +37,18 @@ function TagChips({ tags, max }: { tags: string[]; max: number }) {
 }
 
 function StatusChips({ c, tooltips }: { c: any; tooltips?: boolean }) {
-  const s = customerStatus(c)
+  const t = useTranslations('admin.customers')
+  const s = customerStatus(c, t)
+  const partnerStatus =
+    c.bp_approval_status === 'approved'
+      ? t('customers.biz.approved')
+      : c.bp_approval_status === 'rejected'
+        ? t('customers.biz.rejected')
+        : t('customers.biz.pendingApproval')
   const status = <span className={badgeCls(s.tone)}>{s.label}</span>
   const biz =
     c.user_type === 'business' ? (
-      <span className={badgeCls(businessTone(c.bp_approval_status))}>{businessLabel(c.bp_approval_status)}</span>
+      <span className={badgeCls(businessTone(c.bp_approval_status))}>{businessLabel(c.bp_approval_status, t)}</span>
     ) : null
   if (!tooltips)
     return (
@@ -52,17 +62,19 @@ function StatusChips({ c, tooltips }: { c: any; tooltips?: boolean }) {
       <Tooltip
         content={
           c.is_flagged
-            ? 'Account flagged — potential fraud or policy violation'
+            ? t('customers.list.tipFlagged')
             : c.is_active
-              ? 'Account in good standing'
-              : 'Account deactivated'
+              ? t('customers.list.tipActive')
+              : t('customers.list.tipInactive')
         }
       >
         {status}
       </Tooltip>
       {biz && (
         <Tooltip
-          content={`Business partner · ${c.bp_approval_status === 'approved' ? 'Approved' : c.bp_approval_status === 'rejected' ? 'Rejected' : 'Pending approval'}${c.bp_company_name ? ` · ${c.bp_company_name}` : ''}`}
+          content={c.bp_company_name
+            ? t('customers.list.partnerTipCompany', { status: partnerStatus, company: c.bp_company_name })
+            : t('customers.list.partnerTip', { status: partnerStatus })}
         >
           {biz}
         </Tooltip>
@@ -89,6 +101,8 @@ export default function CustomersTable({
   query: Record<string, string | undefined>
   backUrl: string
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [open, setOpen] = useState<any>(null)
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
   const sp = useSearchParams()
@@ -100,11 +114,13 @@ export default function CustomersTable({
     return ap(`/admin/customers${qs ? `?${qs}` : ''}`)
   }
   const viewHref = (c: any) => ap(`/admin/customers/${c.id}/view?back=${encodeURIComponent(backUrl)}`)
+  const nameOf = (c: any) => fullName(c, t('customers.unknown'))
+  const churnLabel = (risk: string) => (t.has(`customers.churn.${risk}`) ? t(`customers.churn.${risk}`) : risk)
 
   const cols: DataCol<any>[] = [
     {
       key: 'name',
-      label: 'Name',
+      label: t('customers.field.name'),
       sortParam: 'name',
       render: c => (
         <div className="min-w-0" onClick={e => e.stopPropagation()}>
@@ -126,38 +142,38 @@ export default function CustomersTable({
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                 {c.email && (
                   <>
-                    <span className="text-foreground-muted">Email</span>
+                    <span className="text-foreground-muted">{t('customers.field.email')}</span>
                     <span className="truncate text-foreground" title={c.email}>{c.email}</span>
                   </>
                 )}
                 {c.phone && (
                   <>
-                    <span className="text-foreground-muted">Phone</span>
+                    <span className="text-foreground-muted">{t('customers.field.phone')}</span>
                     <span className="text-foreground">{c.phone}</span>
                   </>
                 )}
-                <span className="text-foreground-muted">Orders</span>
+                <span className="text-foreground-muted">{t('customers.field.orders')}</span>
                 <span className="font-medium text-foreground">{Number(c.order_count)}</span>
-                <span className="text-foreground-muted">Lifetime</span>
+                <span className="text-foreground-muted">{t('customers.field.lifetime')}</span>
                 <span className="font-semibold text-foreground">{inr(c.lifetime_value)}</span>
-                <span className="text-foreground-muted">Status</span>
+                <span className="text-foreground-muted">{t('customers.field.status')}</span>
                 <span>
-                  <span className={badgeCls(customerStatus(c).tone)}>{customerStatus(c).label}</span>
+                  <span className={badgeCls(customerStatus(c, t).tone)}>{customerStatus(c, t).label}</span>
                 </span>
                 {c.user_type === 'business' && (
                   <>
-                    <span className="text-foreground-muted">Type</span>
+                    <span className="text-foreground-muted">{t('customers.field.type')}</span>
                     <span className="text-foreground">
-                      Business{c.bp_company_name ? ` · ${c.bp_company_name}` : ''}
+                      {c.bp_company_name ? t('customers.list.typeCompany', { company: c.bp_company_name }) : t('customers.biz.business')}
                     </span>
                   </>
                 )}
-                <span className="text-foreground-muted">Joined</span>
-                <span className="text-foreground">{joined(c.created_at, true)}</span>
+                <span className="text-foreground-muted">{t('customers.field.joined')}</span>
+                <span className="text-foreground">{joined(c.created_at, locale, true)}</span>
               </div>
               {c.tags?.length > 0 && (
                 <div className="border-t border-border-default pt-2">
-                  <p className="mb-1 text-[10px] uppercase tracking-wider text-foreground-muted">Tags</p>
+                  <p className="mb-1 text-[10px] uppercase tracking-wider text-foreground-muted">{t('customers.field.tags')}</p>
                   <TagChips tags={c.tags} max={99} />
                 </div>
               )}
@@ -169,50 +185,50 @@ export default function CustomersTable({
     },
     {
       key: 'email',
-      label: 'Email',
+      label: t('customers.field.email'),
       sortParam: 'email',
       render: c => <span className="text-foreground">{c.email}</span>,
     },
     {
       key: 'phone',
-      label: 'Phone',
+      label: t('customers.field.phone'),
       sortParam: 'phone',
       hideBelow: 'lg',
       render: c => <span className="whitespace-nowrap text-foreground">{c.phone || '—'}</span>,
     },
     {
       key: 'joined',
-      label: 'Joined',
+      label: t('customers.field.joined'),
       sortParam: 'joined',
       sortType: 'date',
       hideBelow: 'lg',
       render: c => (
         <Tooltip
-          content={new Date(c.created_at).toLocaleString('en-IN', {
+          content={formatDate(c.created_at, locale, {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
             day: 'numeric',
           })}
         >
-          <span className="cursor-default whitespace-nowrap text-foreground">{joined(c.created_at)}</span>
+          <span className="cursor-default whitespace-nowrap text-foreground">{joined(c.created_at, locale)}</span>
         </Tooltip>
       ),
     },
     {
       key: 'orders',
-      label: 'Orders',
+      label: t('customers.field.orders'),
       sortParam: 'orders',
       num: true,
       render: c => (
-        <Tooltip content={`${Number(c.order_count)} total orders placed`}>
+        <Tooltip content={t('customers.list.ordersPlaced', { count: Number(c.order_count), n: String(Number(c.order_count)) })}>
           <span className="cursor-default">{Number(c.order_count)}</span>
         </Tooltip>
       ),
     },
     {
       key: 'health',
-      label: 'Health',
+      label: t('customers.field.health'),
       sortParam: 'health',
       sortType: 'number',
       render: c =>
@@ -220,7 +236,9 @@ export default function CustomersTable({
           <span className="text-xs text-foreground-muted">—</span>
         ) : (
           <Tooltip
-            content={`Churn risk: ${c.churn_risk || 'unknown'}${c.trend_delta_30d ? ` · ${c.trend_delta_30d > 0 ? '+' : ''}${c.trend_delta_30d} (30d)` : ''}`}
+            content={c.trend_delta_30d
+              ? t('customers.list.churnTrend', { risk: churnLabel(c.churn_risk || 'unknown'), delta: `${c.trend_delta_30d > 0 ? '+' : ''}${c.trend_delta_30d}` })
+              : t('customers.list.churnRisk', { risk: churnLabel(c.churn_risk || 'unknown') })}
           >
             <span className={`${badgeCls(healthTone(c.health_score))} cursor-default font-bold tabular-nums`}>
               {c.health_score}
@@ -230,7 +248,7 @@ export default function CustomersTable({
           </Tooltip>
         ),
     },
-    { key: 'status', label: 'Status', sortParam: 'status', render: c => <StatusChips c={c} tooltips /> },
+    { key: 'status', label: t('customers.field.status'), sortParam: 'status', render: c => <StatusChips c={c} tooltips /> },
   ]
 
   return (
@@ -248,14 +266,14 @@ export default function CustomersTable({
         pageHref={pageHref}
         onRowClick={setOpen}
         mobile={rows => <CustomersMobileList customers={rows} backUrl={backUrl} />}
-        empty={{ title: 'No customers found.', body: 'Try a different search or clear the filters.' }}
-        rowActions={c => [{ key: 'view', kind: 'view', label: 'View Customer', href: viewHref(c) }]}
+        empty={{ title: t('customers.list.empty'), body: t('customers.list.emptyBody') }}
+        rowActions={c => [{ key: 'view', kind: 'view', label: t('customers.list.view'), href: viewHref(c) }]}
       />
 
       <Dialog
         open={!!open}
         onClose={() => setOpen(null)}
-        title={open ? fullName(open) : ''}
+        title={open ? nameOf(open) : ''}
         description={open?.email}
         zIndex="z-[300]"
         footer={
@@ -265,7 +283,7 @@ export default function CustomersTable({
               onClick={() => setOpen(null)}
               className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600"
             >
-              Full Profile
+              {t('customers.list.fullProfile')}
             </Link>
           )
         }
@@ -275,19 +293,19 @@ export default function CustomersTable({
             <StatusChips c={open} />
             <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3">
               <div>
-                <p className="text-xs text-foreground-muted">Total Orders</p>
+                <p className="text-xs text-foreground-muted">{t('customers.field.totalOrders')}</p>
                 <p className="text-sm font-bold text-foreground">{Number(open.order_count)}</p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Lifetime Spend</p>
+                <p className="text-xs text-foreground-muted">{t('customers.field.lifetimeSpend')}</p>
                 <p className="text-sm font-bold text-foreground">{inr(open.lifetime_value)}</p>
               </div>
             </div>
             <Fields>
-              <Field label="Phone" value={open.phone} />
-              <Field label="Joined" value={joined(open.created_at, true)} />
-              <Field label="Health" value={open.health_score == null ? null : open.health_score} />
-              {open.bp_company_name && <Field label="Company" value={open.bp_company_name} />}
+              <Field label={t('customers.field.phone')} value={open.phone} />
+              <Field label={t('customers.field.joined')} value={joined(open.created_at, locale, true)} />
+              <Field label={t('customers.field.health')} value={open.health_score == null ? null : open.health_score} />
+              {open.bp_company_name && <Field label={t('customers.field.company')} value={open.bp_company_name} />}
             </Fields>
           </div>
         )}

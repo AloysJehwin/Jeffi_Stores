@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, getPasskeyAssertion, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import { consumeGoogleRedirect, openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
+import { clientError } from '@controller/components/controller/client-errors'
 
 type Method = 'passkey' | 'totp' | 'recovery_code'
 type Step = 'name' | 'passkey' | 'totp' | 'recovery' | 'terms'
@@ -31,14 +33,8 @@ const FIELD = 'field-md w-full border border-border-secondary bg-surface text-fo
 const LINK = 'text-foreground-muted hover:text-foreground disabled:opacity-50'
 const CODE_FIELD = `${FIELD} tracking-widest text-center text-xl`
 
-const STEPS: { id: 'email' | Step; label: string }[] = [
-  { id: 'email', label: 'Email' },
-  { id: 'name', label: 'Name' },
-  { id: 'passkey', label: 'Passkey' },
-  { id: 'totp', label: 'Authenticator' },
-  { id: 'recovery', label: 'Recovery codes' },
-  { id: 'terms', label: 'Terms' },
-]
+const STEPS: ('email' | Step)[] = ['email', 'name', 'passkey', 'totp', 'recovery', 'terms']
+const TERMS = ['personal', 'neverShare', 'leastPrivilege', 'removal', 'audited'] as const
 
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 6)
 
@@ -52,6 +48,8 @@ function download(name: string, text: string) {
 }
 
 export default function ControllerLoginClient({ next, invite }: { next: string; invite?: string }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const [supported, setSupported] = useState(false)
   const [view, setView] = useState<'identity' | 'mfa' | 'onboarding'>('identity')
   const [email, setEmail] = useState('')
@@ -84,8 +82,8 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
 
   useEffect(() => {
     if (wait <= 0) return
-    const t = setTimeout(() => setWait(w => w - 1), 1000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setWait(w => w - 1), 1000)
+    return () => clearTimeout(timer)
   }, [wait])
 
   const done = (to?: string) => window.location.replace(next !== '/' ? next : to || '/')
@@ -122,7 +120,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
       setView('onboarding')
       return
     }
-    throw new Error('Unexpected response')
+    throw new Error(t('login.unexpected'))
   }
 
   // Runs one async step with a shared busy flag and error banner; a closed passkey prompt gets a quiet hint, not an error.
@@ -135,7 +133,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
       await fn()
     } catch (err) {
       if (err instanceof PasskeyCancelled) {
-        if (view === 'mfa') setHint('No passkey was used. Choose another way below, such as your authenticator code.')
+        if (view === 'mfa') setHint(t('login.noPasskeyUsed'))
         return
       }
       // A step already done (a retried request, another tab): the 409 names the real next step, so go there.
@@ -144,9 +142,9 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
         handleResult(stale.data)
         return
       }
-      const msg = err instanceof Error ? err.message : 'Something went wrong'
+      const msg = err instanceof Error ? clientError(t, err.message) : t('login.failed')
       const expired = (err as { status?: number })?.status === 401 && view === 'onboarding'
-      setError(expired ? `${msg} Sign in again to continue where you left off.` : msg)
+      setError(expired ? t('login.expired', { message: msg }) : msg)
       if (expired) {
         setView('identity')
         setSent(false)
@@ -179,7 +177,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
     const back = consumeGoogleRedirect()
     if (!back) return
     if (back.accessToken) void exchangeGoogle(back.accessToken)
-    else setError('Google sign-in failed. Please try again.')
+    else setError(t('login.googleFailed'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -262,7 +260,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
       await navigator.clipboard.writeText((codes ?? []).join('\n'))
       setCopied(true)
     } catch {
-      setError('Could not copy. Select the codes and copy them by hand.')
+      setError(t('account.recovery.copyFailed'))
     }
   }
 
@@ -271,9 +269,9 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
   const finish = () => run(async () => handleResult(await act('onboarding-terms', { ticket: ob!.ticket, accept: true })))
 
   const other = methods.filter(m => m !== mode)
-  const labelFor: Record<Method, string> = { passkey: 'Use a passkey', totp: 'Use authenticator code', recovery_code: 'Use a recovery code' }
+  const labelFor: Record<Method, string> = { passkey: t('login.switch.passkey'), totp: t('login.switch.totp'), recovery_code: t('login.switch.recoveryCode') }
 
-  const stepIndex = ob ? STEPS.findIndex(s => s.id === ob.step) : 0
+  const stepIndex = ob ? STEPS.indexOf(ob.step) : 0
 
   return (
     <main className="min-h-[100dvh] grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] bg-surface">
@@ -284,15 +282,15 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
           <span className="text-sm font-semibold tracking-wide text-white/90">Jeffi Controller</span>
         </div>
         <div className="relative max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Platform control</p>
-          <p className="mt-4 text-3xl font-semibold leading-tight">Every store, its billing and the infrastructure behind it.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">{t('login.eyebrow')}</p>
+          <p className="mt-4 text-3xl font-semibold leading-tight">{t('login.headline')}</p>
           <ul className="mt-8 space-y-3 text-sm text-white/70">
-            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />Members invited by an administrator</li>
-            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />Email or Google, then a passkey or authenticator code at every sign-in</li>
-            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />Changes ask you to confirm again after 15 minutes</li>
+            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />{t('login.points.invited')}</li>
+            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />{t('login.points.secondStep')}</li>
+            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />{t('login.points.confirmAgain')}</li>
           </ul>
         </div>
-        <p className="relative text-xs text-white/40">Separate from the store admin. All access is logged.</p>
+        <p className="relative text-xs text-white/40">{t('login.footnote')}</p>
       </section>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-sm">
@@ -303,23 +301,23 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
 
           {view !== 'onboarding' && (
             <>
-              <h1 className="text-2xl font-bold text-foreground mb-1">Sign in to the controller</h1>
-              <p className="text-sm text-foreground-muted mb-6">Controller members only. Confirm your email or Google account, then a passkey or authenticator code, every time.</p>
+              <h1 className="text-2xl font-bold text-foreground mb-1">{t('login.title')}</h1>
+              <p className="text-sm text-foreground-muted mb-6">{t('login.intro')}</p>
             </>
           )}
 
           {view === 'onboarding' && ob && (
             <>
-              <h1 className="text-2xl font-bold text-foreground mb-1">Set up your access</h1>
+              <h1 className="text-2xl font-bold text-foreground mb-1">{t('login.setupTitle')}</h1>
               <p className="text-sm text-foreground-muted mb-4">{ob.email}</p>
-              <ol aria-label="Setup steps" className="mb-6 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              <ol aria-label={t('login.stepsLabel')} className="mb-6 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                 {STEPS.map((s, i) => (
                   <li
-                    key={s.id}
+                    key={s}
                     aria-current={i === stepIndex ? 'step' : undefined}
                     className={i === stepIndex ? 'font-semibold text-accent-500' : i < stepIndex ? 'text-foreground' : 'text-foreground-muted'}
                   >
-                    {i < stepIndex ? '✓ ' : ''}{s.label}
+                    {i < stepIndex ? '✓ ' : ''}{t(`login.steps.${s}`)}
                   </li>
                 ))}
               </ol>
@@ -343,11 +341,11 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
               {GOOGLE_CLIENT_ID && !sent && (
                 <>
                   <button type="button" onClick={handleGoogle} disabled={busy} className={GHOST}>
-                    Continue with Google
+                    {t('login.google')}
                   </button>
                   <div className="flex items-center gap-3 text-foreground-muted text-sm">
                     <div className="flex-1 h-px bg-border-default" />
-                    <span>or</span>
+                    <span>{t('login.or')}</span>
                     <div className="flex-1 h-px bg-border-default" />
                   </div>
                 </>
@@ -355,20 +353,20 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
               {!sent ? (
                 <form onSubmit={sendCode} className="space-y-4">
                   {invite ? (
-                    <p className="text-sm text-foreground">Welcome to the Jeffi controller. We&apos;ll email you a code to confirm it&apos;s you.</p>
+                    <p className="text-sm text-foreground">{t('login.welcomeInvite')}</p>
                   ) : (
                     <div>
-                      <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">Email</label>
+                      <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">{t('login.email')}</label>
                       <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" className={FIELD} />
                     </div>
                   )}
-                  <button type="submit" disabled={busy} className={BTN}>{busy ? 'Sending code…' : invite ? 'Email me a code' : 'Send verification code'}</button>
+                  <button type="submit" disabled={busy} className={BTN}>{busy ? t('login.sendingCode') : invite ? t('login.emailMeCode') : t('login.sendCode')}</button>
                 </form>
               ) : (
                 <form onSubmit={verifyEmail} className="space-y-4">
                   <div>
                     <label htmlFor="otp" className="block text-sm font-medium text-foreground mb-1.5">
-                      Enter the 6-digit code sent to <span className="font-semibold break-words">{sentTo}</span>
+                      {t.rich('login.codeSentTo', { email: sentTo, b: chunks => <span className="font-semibold break-words">{chunks}</span> })}
                     </label>
                     <input
                       id="otp"
@@ -382,10 +380,10 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                       className={CODE_FIELD}
                     />
                   </div>
-                  <button type="submit" disabled={busy || otp.length !== 6} className={BTN}>{busy ? 'Verifying…' : 'Continue'}</button>
+                  <button type="submit" disabled={busy || otp.length !== 6} className={BTN}>{busy ? t('login.verifying') : tc('actions.continue')}</button>
                   <div className="flex items-center justify-between text-sm">
-                    {invite ? <span /> : <button type="button" onClick={() => { setSent(false); setOtp(''); setError('') }} className={LINK}>← Use a different email</button>}
-                    <button type="button" onClick={() => sendCode()} disabled={busy || wait > 0} className={LINK}>{wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}</button>
+                    {invite ? <span /> : <button type="button" onClick={() => { setSent(false); setOtp(''); setError('') }} className={LINK}>{t('login.differentEmail')}</button>}
+                    <button type="button" onClick={() => sendCode()} disabled={busy || wait > 0} className={LINK}>{wait > 0 ? t('login.resendIn', { seconds: wait }) : t('login.resend')}</button>
                   </div>
                 </form>
               )}
@@ -395,12 +393,12 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
           {view === 'mfa' && (
             <div className="space-y-5">
               {mode === 'passkey' && (
-                <button type="button" onClick={verifyPasskey} disabled={busy} className={BTN}>{busy ? 'Waiting for your passkey…' : 'Use your passkey'}</button>
+                <button type="button" onClick={verifyPasskey} disabled={busy} className={BTN}>{busy ? t('login.waitingPasskey') : t('login.usePasskey')}</button>
               )}
               {mode === 'totp' && (
                 <form onSubmit={verifyCode('totp')} className="space-y-4">
                   <div>
-                    <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">Enter the 6-digit code from your authenticator app</label>
+                    <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">{t('login.authenticatorPrompt')}</label>
                     <input
                       id="code"
                       value={code}
@@ -413,13 +411,13 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                       className={CODE_FIELD}
                     />
                   </div>
-                  <button type="submit" disabled={busy || code.length !== 6} className={BTN}>{busy ? 'Verifying…' : 'Verify and Continue'}</button>
+                  <button type="submit" disabled={busy || code.length !== 6} className={BTN}>{busy ? t('login.verifying') : t('login.verifyAndContinue')}</button>
                 </form>
               )}
               {mode === 'recovery_code' && (
                 <form onSubmit={verifyCode('recovery_code')} className="space-y-4">
                   <div>
-                    <label htmlFor="recovery" className="block text-sm font-medium text-foreground mb-1.5">Enter one of your recovery codes</label>
+                    <label htmlFor="recovery" className="block text-sm font-medium text-foreground mb-1.5">{t('login.recoveryPrompt')}</label>
                     <input
                       id="recovery"
                       value={code}
@@ -431,11 +429,11 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                       className={`${FIELD} tracking-widest text-center font-mono`}
                     />
                   </div>
-                  <button type="submit" disabled={busy || !code.trim()} className={BTN}>{busy ? 'Verifying…' : 'Use recovery code'}</button>
+                  <button type="submit" disabled={busy || !code.trim()} className={BTN}>{busy ? t('login.verifying') : t('login.useRecoveryCode')}</button>
                 </form>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <button type="button" onClick={reset} className={LINK}>← Use a different account</button>
+                <button type="button" onClick={reset} className={LINK}>{t('login.differentAccount')}</button>
                 <span className="flex flex-wrap gap-x-4">
                   {other.map(m => (
                     <button key={m} type="button" onClick={() => switchMode(m)} className={LINK}>{labelFor[m]}</button>
@@ -450,26 +448,26 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
               {ob.step === 'name' && (
                 <form onSubmit={saveName} className="space-y-4">
                   <div>
-                    <label htmlFor="ob-name" className="block text-sm font-medium text-foreground mb-1.5">Your name</label>
+                    <label htmlFor="ob-name" className="block text-sm font-medium text-foreground mb-1.5">{t('login.yourName')}</label>
                     <input id="ob-name" value={name} onChange={e => setName(e.target.value)} required autoFocus autoComplete="name" className={FIELD} />
                   </div>
-                  <button type="submit" disabled={busy || !name.trim()} className={BTN}>{busy ? 'Saving…' : 'Continue'}</button>
+                  <button type="submit" disabled={busy || !name.trim()} className={BTN}>{busy ? t('login.saving') : tc('actions.continue')}</button>
                 </form>
               )}
 
               {ob.step === 'passkey' && (
                 <div className="space-y-4">
-                  <p className="text-sm text-foreground-muted">A passkey is needed for every sign-in. It stays on this device or in your password manager, and unlocks with your fingerprint, face or screen lock.</p>
+                  <p className="text-sm text-foreground-muted">{t('login.passkeyExplain')}</p>
                   {supported ? (
                     <>
                       <div>
-                        <label htmlFor="pk-name" className="block text-sm font-medium text-foreground mb-1.5">Passkey name</label>
+                        <label htmlFor="pk-name" className="block text-sm font-medium text-foreground mb-1.5">{t('account.passkeys.name')}</label>
                         <input id="pk-name" value={passkeyName} onChange={e => setPasskeyName(e.target.value)} maxLength={60} className={FIELD} />
                       </div>
-                      <button type="button" onClick={addPasskey} disabled={busy} className={BTN}>{busy ? 'Waiting for your passkey…' : 'Create a passkey'}</button>
+                      <button type="button" onClick={addPasskey} disabled={busy} className={BTN}>{busy ? t('login.waitingPasskey') : t('login.createPasskey')}</button>
                     </>
                   ) : (
-                    <p className="text-sm text-red-600 dark:text-red-400">This browser can&apos;t create passkeys. Open this page in a browser that can, such as a current Chrome, Safari or Edge.</p>
+                    <p className="text-sm text-red-600 dark:text-red-400">{t('login.passkeyUnsupported')}</p>
                   )}
                 </div>
               )}
@@ -478,17 +476,17 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                 <div className="space-y-4">
                   {!totpSetup ? (
                     <>
-                      <p className="text-sm text-foreground-muted">Add an authenticator app as a backup. It gives you a second way in if your passkey isn&apos;t at hand.</p>
-                      <button type="button" onClick={startTotp} disabled={busy} className={BTN}>Set up an authenticator app</button>
+                      <p className="text-sm text-foreground-muted">{t('login.totpExplain')}</p>
+                      <button type="button" onClick={startTotp} disabled={busy} className={BTN}>{t('login.setUpTotp')}</button>
                     </>
                   ) : (
                     <form onSubmit={confirmTotp} className="space-y-4">
-                      <p className="text-sm text-foreground-muted">Scan this code with your authenticator app, or type the key in by hand.</p>
+                      <p className="text-sm text-foreground-muted">{t('account.totp.scan')}</p>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={totpSetup.qr_data_url} alt="Authenticator QR code" width={176} height={176} className="mx-auto rounded-lg bg-white p-2" />
-                      <p className="text-center text-xs text-foreground-muted">Key: <code className="font-mono text-foreground break-all select-all">{totpSetup.secret}</code></p>
+                      <img src={totpSetup.qr_data_url} alt={t('account.totp.qrAlt')} width={176} height={176} className="mx-auto rounded-lg bg-white p-2" />
+                      <p className="text-center text-xs text-foreground-muted">{t.rich('account.totp.key', { secret: totpSetup.secret, code: chunks => <code className="font-mono text-foreground break-all select-all">{chunks}</code> })}</p>
                       <div>
-                        <label htmlFor="ob-totp" className="block text-sm font-medium text-foreground mb-1.5">Enter the 6-digit code from the app</label>
+                        <label htmlFor="ob-totp" className="block text-sm font-medium text-foreground mb-1.5">{t('login.appCodePrompt')}</label>
                         <input
                           id="ob-totp"
                           value={totpCode}
@@ -500,10 +498,10 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                           className={CODE_FIELD}
                         />
                       </div>
-                      <button type="submit" disabled={busy || totpCode.length !== 6} className={BTN}>{busy ? 'Verifying…' : 'Verify and continue'}</button>
+                      <button type="submit" disabled={busy || totpCode.length !== 6} className={BTN}>{busy ? t('login.verifying') : t('login.verifyContinue')}</button>
                     </form>
                   )}
-                  <button type="button" onClick={skipTotp} disabled={busy} className={`${LINK} text-sm`}>Skip for now</button>
+                  <button type="button" onClick={skipTotp} disabled={busy} className={`${LINK} text-sm`}>{t('login.skip')}</button>
                 </div>
               )}
 
@@ -511,23 +509,23 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                 <div className="space-y-4">
                   {!codes ? (
                     <>
-                      <p className="text-sm text-foreground-muted">Recovery codes get you in if you lose your passkey and authenticator. Each works once. Coming back to this step makes a new set and the old ones stop working.</p>
-                      <button type="button" onClick={showCodes} disabled={busy} className={BTN}>Show my recovery codes</button>
+                      <p className="text-sm text-foreground-muted">{t('login.recoveryExplain')}</p>
+                      <button type="button" onClick={showCodes} disabled={busy} className={BTN}>{t('login.showCodes')}</button>
                     </>
                   ) : (
                     <>
-                      <ul aria-label="Recovery codes" className="grid grid-cols-2 gap-2 rounded-lg border border-border-default bg-surface-elevated p-3 font-mono text-sm text-foreground">
+                      <ul aria-label={t('login.steps.recovery')} className="grid grid-cols-2 gap-2 rounded-lg border border-border-default bg-surface-elevated p-3 font-mono text-sm text-foreground">
                         {codes.map(c => <li key={c} className="select-all">{c}</li>)}
                       </ul>
                       <div className="flex gap-2">
-                        <button type="button" onClick={copyCodes} className={GHOST}>{copied ? 'Copied' : 'Copy'}</button>
-                        <button type="button" onClick={() => download('jeffi-controller-recovery-codes.txt', codes.join('\n') + '\n')} className={GHOST}>Download</button>
+                        <button type="button" onClick={copyCodes} className={GHOST}>{copied ? t('account.recovery.copied') : t('account.recovery.copy')}</button>
+                        <button type="button" onClick={() => download('jeffi-controller-recovery-codes.txt', codes.join('\n') + '\n')} className={GHOST}>{t('account.recovery.download')}</button>
                       </div>
                       <label className="flex items-start gap-2 text-sm text-foreground">
                         <input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} className="mt-0.5" />
-                        I saved these codes somewhere safe
+                        {t('login.savedCodes')}
                       </label>
-                      <button type="button" onClick={confirmRecovery} disabled={busy || !saved} className={BTN}>Continue</button>
+                      <button type="button" onClick={confirmRecovery} disabled={busy || !saved} className={BTN}>{tc('actions.continue')}</button>
                     </>
                   )}
                 </div>
@@ -536,21 +534,17 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
               {ob.step === 'terms' && (
                 <div className="space-y-4">
                   <div className="rounded-lg border border-border-default bg-surface-elevated p-4 text-sm text-foreground-muted space-y-2">
-                    <p className="font-semibold text-foreground">Controller access terms</p>
+                    <p className="font-semibold text-foreground">{t('login.terms.title')}</p>
                     <ul className="list-disc pl-5 space-y-1">
-                      <li>Your access is personal and every action is logged.</li>
-                      <li>Never share your codes, passkeys or recovery codes.</li>
-                      <li>Use only the access your work needs (least privilege).</li>
-                      <li>Access can be suspended or removed at any time.</li>
-                      <li>Activity is audited.</li>
+                      {TERMS.map(k => <li key={k}>{t(`login.terms.${k}`)}</li>)}
                     </ul>
-                    <p className="text-xs">Version {ob.termsVersion}</p>
+                    <p className="text-xs">{t('login.terms.version', { version: ob.termsVersion })}</p>
                   </div>
                   <label className="flex items-start gap-2 text-sm text-foreground">
                     <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-0.5" />
-                    I have read and accept these terms
+                    {t('login.terms.accept')}
                   </label>
-                  <button type="button" onClick={finish} disabled={busy || !accepted} className={BTN}>{busy ? 'Finishing…' : 'Finish setup'}</button>
+                  <button type="button" onClick={finish} disabled={busy || !accepted} className={BTN}>{busy ? t('login.finishing') : t('login.finish')}</button>
                 </div>
               )}
             </div>

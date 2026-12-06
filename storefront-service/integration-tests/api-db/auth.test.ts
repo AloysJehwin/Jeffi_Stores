@@ -15,6 +15,9 @@ vi.mock('next/headers', () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
 }))
 
+// The routes translate their messages; this tier has no setup file to stand in for next-intl.
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+
 describe.skipIf(!API_DB_ENABLED)('storefront (public) auth API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
   let auth: typeof import('@/lib/auth/auth-sessions')

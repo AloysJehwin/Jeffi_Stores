@@ -2,12 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
-import { APPROVAL_STATUS, fmtDay } from '../../_status'
+import { approvalStatus, fmtDay } from '../../_status'
 
 interface BusinessCustomerItem {
   user_id: string
@@ -32,22 +33,24 @@ function Field({ label, value, mono }: { label: string; value: React.ReactNode; 
 }
 
 export default function BusinessCustomersMobileList({ customers }: { customers: BusinessCustomerItem[] }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const router = useRouter()
   const [selected, setSelected] = useState<BusinessCustomerItem | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
   if (customers.length === 0) {
-    return <EmptyState title="No business customers found." />
+    return <EmptyState title={t('business.customers.empty')} />
   }
 
   const actions = (c: BusinessCustomerItem): MobileAction[] => [
-    { key: 'view', label: 'View customer', onSelect: () => router.push(c.href) },
+    { key: 'view', label: t('business.customers.view'), onSelect: () => router.push(c.href) },
   ]
 
   return (
     <div className="space-y-3">
       {customers.map(c => (
-        <MobileListCard key={c.user_id} ariaLabel={`Open ${c.company_name}`} onTap={() => setSelected(c)}>
+        <MobileListCard key={c.user_id} ariaLabel={t('business.openItem', { name: c.company_name })} onTap={() => setSelected(c)}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-medium text-foreground truncate">{c.company_name}</p>
@@ -55,7 +58,7 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
                 {c.first_name} {c.last_name || ''}
               </p>
             </div>
-            <StatusBadge status={c.approval_status} map={APPROVAL_STATUS} />
+            <StatusBadge status={c.approval_status} map={approvalStatus(t)} />
           </div>
           <div className="mt-2 text-xs text-foreground-secondary truncate">{c.email}</div>
         </MobileListCard>
@@ -72,17 +75,17 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
             onClick={() => setActionsOpen(true)}
             className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600"
           >
-            Actions
+            {t('business.actions')}
           </button>
         }
       >
         {selected && (
           <div className="px-5 py-3">
-            <Field label="Email" value={selected.email} />
-            <Field label="GST" mono value={selected.gst_number} />
-            <Field label="Industry" value={selected.industry} />
-            <Field label="Status" value={<StatusBadge status={selected.approval_status} map={APPROVAL_STATUS} />} />
-            <Field label="Joined" value={fmtDay(selected.created_at)} />
+            <Field label={t('business.col.email')} value={selected.email} />
+            <Field label={t('business.col.gst')} mono value={selected.gst_number} />
+            <Field label={t('business.col.industry')} value={selected.industry} />
+            <Field label={t('business.col.status')} value={<StatusBadge status={selected.approval_status} map={approvalStatus(t)} />} />
+            <Field label={t('business.col.joined')} value={fmtDay(selected.created_at, locale)} />
           </div>
         )}
       </MobileDetailSheet>

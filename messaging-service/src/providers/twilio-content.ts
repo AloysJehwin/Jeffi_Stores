@@ -1,5 +1,6 @@
 // Twilio Content API client — create WA content templates, submit for Meta approval, fetch status.
 // Docs: https://www.twilio.com/docs/content
+import { resilientFetch } from '@jeffi/resilience'
 
 const BASE = 'https://content.twilio.com/v1'
 
@@ -11,7 +12,7 @@ function auth(): string {
 }
 
 async function call<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-  const r = await fetch(`${BASE}${path}`, {
+  const r = await resilientFetch('twilio-content', `${BASE}${path}`, {
     method,
     headers: {
       Authorization: auth(),

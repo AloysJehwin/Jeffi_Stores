@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
-import { RFQ_STATUS, fmtDay } from '../../_status'
+import { rfqStatus, fmtDay } from '../../_status'
 import BusinessRfqsMobileList from './BusinessRfqsMobileList'
 
 export interface RfqListRow {
@@ -20,10 +21,13 @@ export interface RfqListRow {
 
 // Page links fall back to the current URL with ?page set, which carries tab/status/search as before.
 export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPage }: { rfqs: RfqListRow[]; total: number; page: number; pageSize: number; loadPage?: LoadPage<RfqListRow> }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
+  const statuses = rfqStatus(t)
   const cols: DataCol<RfqListRow>[] = [
     {
       key: 'rfq',
-      label: 'RFQ #',
+      label: t('business.col.rfqNumber'),
       sortParam: 'rfq',
       render: r => (
         <Link href={r.href} className="font-mono text-xs font-semibold text-foreground hover:text-accent-500 hover:underline">
@@ -31,10 +35,10 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
         </Link>
       ),
     },
-    { key: 'company', label: 'Company', sortParam: 'company', render: r => <span className="font-medium text-foreground">{r.company_name || '-'}</span> },
+    { key: 'company', label: t('business.col.company'), sortParam: 'company', render: r => <span className="font-medium text-foreground">{r.company_name || '-'}</span> },
     {
       key: 'contact',
-      label: 'Contact',
+      label: t('business.col.contact'),
       sortParam: 'contact',
       hideBelow: 'lg',
       render: r => (
@@ -46,9 +50,9 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
         </div>
       ),
     },
-    { key: 'items', label: 'Items', num: true, sortParam: 'items', render: r => <span className="text-foreground-secondary">{r.item_count}</span> },
-    { key: 'status', label: 'Status', sortParam: 'status', render: r => <StatusBadge status={r.status} map={RFQ_STATUS} /> },
-    { key: 'submitted', label: 'Submitted', sortParam: 'created_at', sortType: 'date', render: r => <span className="text-xs text-foreground-secondary">{fmtDay(r.created_at)}</span> },
+    { key: 'items', label: t('business.col.items'), num: true, sortParam: 'items', render: r => <span className="text-foreground-secondary">{r.item_count}</span> },
+    { key: 'status', label: t('business.col.status'), sortParam: 'status', render: r => <StatusBadge status={r.status} map={statuses} /> },
+    { key: 'submitted', label: t('business.col.submitted'), sortParam: 'created_at', sortType: 'date', render: r => <span className="text-xs text-foreground-secondary">{fmtDay(r.created_at, locale)}</span> },
   ]
 
   return (
@@ -63,8 +67,8 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
       page={page}
       pageSize={pageSize}
       mobile={rows => <BusinessRfqsMobileList rfqs={rows} />}
-      empty={{ title: 'No RFQs found.' }}
-      rowActions={r => [{ key: 'view', kind: 'view', label: 'View RFQ', href: r.href }]}
+      empty={{ title: t('business.rfqs.empty') }}
+      rowActions={r => [{ key: 'view', kind: 'view', label: t('business.rfqs.view'), href: r.href }]}
     />
   )
 }

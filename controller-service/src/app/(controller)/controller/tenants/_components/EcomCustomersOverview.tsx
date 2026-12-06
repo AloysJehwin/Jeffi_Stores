@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { camel } from '@controller/components/admin/ecom/cells'
 import { AttentionList } from '@/components/admin/overview/kit'
 import { Kpi, KpiGrid, Section, Table, Badge, money, count, pct, type Col } from '@/components/admin/channels/ui'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
@@ -8,11 +10,7 @@ import type { EcomCustomersOverview as Data } from '@controller/lib/overviews/ec
 import { ECOM_CUSTOMERS_INSIGHTS } from '../../_components/ecom-insights'
 import { OverviewShell, Grid2, label, useEcomOverview } from '../../_components/overview-shell'
 import { CustomersOverviewLoading } from '../../_components/skeletons'
-
-const SERIES: SeriesDef[] = [
-  { key: 'signups', label: 'Signups', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'store_signups', label: 'Store signups', color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: true },
-]
+import { attentionItems } from '../../_components/console-text'
 
 const STATUS_COLOR: Record<string, string> = {
   active: 'rgb(16 185 129)',
@@ -25,90 +23,97 @@ const STATUS_COLOR: Record<string, string> = {
 }
 
 type Top = Data['top_stores'][number]
-const TOP_COLS: Col<Top>[] = [
-  {
-    key: 'name',
-    label: 'Store',
-    render: r => (
-      <Link href={`/tenants/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
-        {r.name}
-      </Link>
-    ),
-  },
-  { key: 'plan', label: 'Plan', render: r => <span className="capitalize">{r.plan || '-'}</span> },
-  { key: 'orders', label: 'Payments', num: true, render: r => count(r.orders), sort: r => r.orders },
-  { key: 'gmv', label: 'GMV', num: true, render: r => money(r.gmv), sort: r => r.gmv },
-  {
-    key: 'change',
-    label: 'vs previous',
-    num: true,
-    render: r => (r.change == null ? '-' : <Badge tone={r.change >= 0 ? 'green' : 'red'}>{pct(r.change)}</Badge>),
-  },
-]
 
 export default function EcomCustomersOverview() {
   const o = useEcomOverview<Data>('/api/admin/ecom/customers/overview')
+  const t = useTranslations('controller.console')
+  const series: SeriesDef[] = [
+    { key: 'signups', label: t('tenants.overview.series.signups'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+    { key: 'store_signups', label: t('tenants.overview.series.storeSignups'), color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: true },
+  ]
+  const topCols: Col<Top>[] = [
+    {
+      key: 'name',
+      label: t('tenants.overview.columns.store'),
+      render: r => (
+        <Link href={`/tenants/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
+          {r.name}
+        </Link>
+      ),
+    },
+    { key: 'plan', label: t('tenants.overview.columns.plan'), render: r => <span className="capitalize">{r.plan || '-'}</span> },
+    { key: 'orders', label: t('tenants.overview.columns.payments'), num: true, render: r => count(r.orders), sort: r => r.orders },
+    { key: 'gmv', label: t('tenants.overview.columns.gmv'), num: true, render: r => money(r.gmv), sort: r => r.gmv },
+    {
+      key: 'change',
+      label: t('tenants.overview.columns.change'),
+      num: true,
+      render: r => (r.change == null ? '-' : <Badge tone={r.change >= 0 ? 'green' : 'red'}>{pct(r.change)}</Badge>),
+    },
+  ]
+  // i18n-keys: controller.console.tenants.status.*
+  const statusText = (s: string) => (t.has(`tenants.status.${camel(s)}`) ? t(`tenants.status.${camel(s)}`) : label(s))
   return (
     <OverviewShell {...o} skeleton={<CustomersOverviewLoading />} insights={ECOM_CUSTOMERS_INSIGHTS}>
       {d => (
         <>
           <KpiGrid>
             <Kpi
-              label="Live stores"
+              label={t('tenants.overview.liveStores')}
               value={count(d.snapshot.live_stores)}
-              sub={`${count(d.snapshot.active)} active of ${count(d.snapshot.total)} tenants`}
+              sub={t('tenants.overview.activeOfTotal', { active: count(d.snapshot.active), total: count(d.snapshot.total) })}
               highlight
             />
             <Kpi
-              label="New signups"
+              label={t('tenants.overview.newSignups')}
               value={count(d.current.signups)}
               delta={d.deltas.signups}
-              sub={`${count(d.current.store_signups)} for a store`}
+              sub={t('tenants.overview.forStore', { count: count(d.current.store_signups) })}
             />
             <Kpi
-              label="Stores gone live"
+              label={t('tenants.overview.goneLive')}
               value={count(d.current.store_live)}
               delta={d.deltas.store_live}
-              sub="of store signups in the period"
+              sub={t('tenants.overview.ofStoreSignups')}
             />
             <Kpi
-              label="Signup to live"
+              label={t('tenants.overview.signupToLive')}
               value={pct(d.current.conversion)}
-              sub={d.previous.conversion == null ? undefined : `was ${pct(d.previous.conversion)}`}
+              sub={d.previous.conversion == null ? undefined : t('tenants.overview.was', { value: pct(d.previous.conversion) })}
             />
             <Kpi
-              label="Churned stores"
+              label={t('tenants.overview.churned')}
               value={count(d.current.churned)}
               delta={d.deltas.churned}
               invert
-              sub="suspended or terminated"
+              sub={t('tenants.overview.suspendedOrTerminated')}
             />
             <Kpi
-              label="In the funnel"
+              label={t('tenants.overview.inFunnel')}
               value={count(d.by_status.pending_approval + d.by_status.awaiting_payment + d.by_status.provisioning)}
-              sub="approval, payment, provisioning"
+              sub={t('tenants.overview.funnelStages')}
             />
           </KpiGrid>
 
-          <AttentionList items={d.attention} />
+          <AttentionList items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
 
-          <Section title="Signups">
+          <Section title={t('tenants.overview.signups')}>
             <TrendChart
               points={d.series.map(s => ({ label: s.bucket, signups: s.signups, store_signups: s.store_signups }))}
               bucket={d.bucket}
-              series={SERIES}
-              ariaLabel="Tenant signups over time"
+              series={series}
+              ariaLabel={t('tenants.overview.signupsChart')}
             />
           </Section>
 
           <Grid2>
-            <Section title="Tenants by status">
+            <Section title={t('tenants.overview.byStatus')}>
               <div className="flex flex-col sm:flex-row items-center gap-4">
                 <DonutSplit
                   segments={Object.entries(d.by_status)
                     .filter(([, n]) => n > 0)
-                    .map(([s, n]) => ({ label: label(s), value: n, color: STATUS_COLOR[s] ?? 'rgb(113 113 122)' }))}
-                  centerLabel="Tenants"
+                    .map(([s, n]) => ({ label: statusText(s), value: n, color: STATUS_COLOR[s] ?? 'rgb(113 113 122)' }))}
+                  centerLabel={t('tenants.overview.tenants')}
                   centerValue={count(d.snapshot.total)}
                 />
                 <ul className="text-sm space-y-1 w-full">
@@ -118,7 +123,7 @@ export default function EcomCustomersOverview() {
                         href={`/tenants?tab=list&status=${s}`}
                         className="text-foreground-secondary hover:text-accent-600"
                       >
-                        {label(s)}
+                        {statusText(s)}
                       </Link>
                       <span className="tabular-nums text-foreground">{count(n)}</span>
                     </li>
@@ -126,21 +131,21 @@ export default function EcomCustomersOverview() {
                 </ul>
               </div>
             </Section>
-            <Section title="Stores by plan">
+            <Section title={t('tenants.overview.byPlan')}>
               <RankedBars
                 items={d.by_plan.map(p => ({
                   name: p.name,
                   value: p.active,
-                  sub: `${count(p.total)} total${p.mrr ? `, ${money(p.mrr)} MRR` : ''}`,
+                  sub: p.mrr ? t('tenants.overview.planTotalMrr', { total: count(p.total), mrr: money(p.mrr) }) : t('tenants.overview.planTotal', { total: count(p.total) }),
                 }))}
-                unit="active"
+                unit={t('tenants.overview.activeUnit')}
               />
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                 {(['store', 'both', 'services'] as const).map(k => (
                   <div key={k} className="rounded-lg bg-surface-secondary p-2">
                     <p className="text-lg font-semibold text-foreground tabular-nums">{count(d.by_product[k])}</p>
                     <p className="text-foreground-muted">
-                      {k === 'store' ? 'Store only' : k === 'both' ? 'Store + API' : 'API only'}
+                      {k === 'store' ? t('tenants.overview.storeOnly') : k === 'both' ? t('tenants.overview.storeAndApi') : t('tenants.overview.apiOnly')}
                     </p>
                   </div>
                 ))}
@@ -148,8 +153,8 @@ export default function EcomCustomersOverview() {
             </Section>
           </Grid2>
 
-          <Section title="Top stores by GMV">
-            <Table rows={d.top_stores} cols={TOP_COLS} rowKey={r => r.id} empty="No store payments in this period" />
+          <Section title={t('tenants.overview.topByGmv')}>
+            <Table rows={d.top_stores} cols={topCols} rowKey={r => r.id} empty={t('tenants.overview.noPayments')} />
           </Section>
         </>
       )}

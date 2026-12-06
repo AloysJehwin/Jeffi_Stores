@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Link2, Package } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
@@ -39,20 +40,6 @@ interface PreviewResponse {
   items: PreviewItem[]
   note?: string
   slides?: SlidesData
-}
-
-const KIND_LABEL: Record<Exclude<PreviewKind, 'none'>, string> = {
-  products: 'products',
-  categories: 'categories',
-  brands: 'brands',
-  hero: 'slides',
-  offers: 'offers',
-  about: 'items',
-  reviews: 'reviews',
-  links: 'items',
-  stats: 'numbers',
-  stories: 'stories',
-  slides: 'slides',
 }
 
 // The preview route's cap on `config`.
@@ -137,22 +124,21 @@ function PreviewTile({ kind, item }: { kind: Exclude<PreviewKind, 'none'>; item:
 }
 
 // Business sections show each signed-in business its own data, so there is nothing shared to fetch.
-function businessNote(section: HomepageSection): string {
+function businessNote(section: HomepageSection) {
   switch (section.type) {
     case 'business_reorder':
-      return 'Shows each signed-in business its own most-ordered products.'
+      return 'reorder'
     case 'business_quotes':
-      return 'Shows a quote request button and each signed-in business its own open quotes.'
+      return 'quotes'
     case 'business_offers':
-      return businessOffersConfig(section).source === 'picked'
-        ? "Shows the products you picked, each at the signed-in business's own price."
-        : 'Shows each signed-in business the products on its own discount, biggest discount first.'
+      return businessOffersConfig(section).source === 'picked' ? 'offersPicked' : 'offersDiscount'
     default:
-      return 'Shows each signed-in business its own company, orders, payments and quotes.'
+      return 'account'
   }
 }
 
 export default function SectionPreview({ section }: { section: HomepageSection }) {
+  const t = useTranslations('admin.core')
   const [data, setData] = useState<PreviewResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -200,26 +186,28 @@ export default function SectionPreview({ section }: { section: HomepageSection }
 
   const hero = section.type === 'hero' || section.type === 'motion_hero'
 
-  if (perBusiness) return <p className="text-xs text-foreground-muted py-2">{businessNote(section)}</p>
+  // i18n-keys: admin.core.homepage.sectionPreview.business.*
+  if (perBusiness) return <p className="text-xs text-foreground-muted py-2">{t(`homepage.sectionPreview.business.${businessNote(section)}`)}</p>
 
   if (loading && !data) {
-    return <p className="text-xs text-foreground-muted py-2">Loading live preview…</p>
+    return <p className="text-xs text-foreground-muted py-2">{t('homepage.sectionPreview.loading')}</p>
   }
   if (error) {
-    return <p className="text-xs text-foreground-muted py-2">Preview unavailable right now.</p>
+    return <p className="text-xs text-foreground-muted py-2">{t('homepage.sectionPreview.unavailable')}</p>
   }
   if (data?.note && data.items.length === 0) {
     return <p className="text-xs text-foreground-muted py-2">{data.note}</p>
   }
   if (!data || data.kind === 'none') {
     return (
-      <p className="text-xs text-foreground-muted py-2">This section has no product or media content to preview.</p>
+      <p className="text-xs text-foreground-muted py-2">{t('homepage.sectionPreview.nothing')}</p>
     )
   }
   if (data.items.length === 0) {
     return (
       <p className="text-xs text-foreground-muted py-2">
-        Nothing to show yet — no matching {KIND_LABEL[data.kind]} are live.
+        {/* i18n-keys: admin.core.homepage.sectionPreview.empty.* */}
+        {t(`homepage.sectionPreview.empty.${data.kind}`)}
       </p>
     )
   }
@@ -228,7 +216,7 @@ export default function SectionPreview({ section }: { section: HomepageSection }
     return (
       <div className="rounded-lg border border-border-default p-2.5">
         <p className="text-[11px] uppercase tracking-wide text-foreground-muted mb-2">
-          Live preview · {data.slides.slides.length} {KIND_LABEL.slides}
+          {t('homepage.sectionPreview.count.slides', { count: data.slides.slides.length })}
         </p>
         <div className="overflow-hidden rounded-lg">
           <SlidesSection data={data.slides} eyebrow={section.eyebrow} title={section.title} preview />
@@ -241,7 +229,8 @@ export default function SectionPreview({ section }: { section: HomepageSection }
   return (
     <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-2.5">
       <p className="text-[11px] uppercase tracking-wide text-foreground-muted mb-2">
-        Live preview · {data.items.length} {KIND_LABEL[kind]}
+        {/* i18n-keys: admin.core.homepage.sectionPreview.count.* */}
+        {t(`homepage.sectionPreview.count.${kind}`, { count: data.items.length })}
       </p>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {data.items.map(item => (

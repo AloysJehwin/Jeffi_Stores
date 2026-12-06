@@ -5,6 +5,10 @@
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
 import { currentReplyScope, recordScopedSend } from '@/lib/replies/scope'
+import { resilientFetch } from '@jeffi/resilience'
+import { createFormatters, type Formatters, type Translate } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -17,7 +21,12 @@ export interface SendByTemplateInput {
   variables?: Record<string, unknown>
   subject?: string
   reference?: string
+  /** A language chosen for this send; without it sms / whatsapp use the recipient's saved one. */
   locale?: string
+  /** The recipient's users row, when known (else the phone finds the account). */
+  recipientId?: string | null
+  /** Words that code puts into variables (a missing name, a date), written for a non-English variant. */
+  localize?: (t: Translate, f: Formatters) => Record<string, string | number>
   /** Sent and billed as the platform, outside the store's switches (an admin's OTP, which a store with an empty wallet must still get). */
   asPlatform?: boolean
   /** sms/whatsapp: which of the store's numbers sends it (customer default; admin = staff; ecom = flagship owner portal). */
@@ -38,6 +47,8 @@ export interface SendResult {
   /** The provider's own message id (Twilio SID / WhatsApp message id). */
   providerSid?: string | null
   body?: string
+  /** The language that went out: record it on the log row. */
+  locale?: string | null
 }
 
 export async function brandFields(channel: Channel): Promise<{ brand?: string; kicker?: string; footer_contact?: string; accent?: string }> {
@@ -71,6 +82,12 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
   const tenant = i.asPlatform ? { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform' } : await messagingTenant()
   const senderTenant = i.asPlatform && i.channel !== 'email' ? i.senderTenant ?? undefined : undefined
   const extra = await brandFields(i.channel)
+  const locale = i.channel === 'email'
+    ? i.locale
+    : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience, platform: i.asPlatform && i.audience !== 'admin' })
+  const localized = i.channel !== 'email' && i.localize && locale && locale !== 'en'
+    ? i.localize(await getTranslator(locale, 'messaging'), createFormatters(locale))
+    : undefined
   const body = {
     channel: i.channel,
     to: i.to,
@@ -78,7 +95,8 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     variables: i.variables ?? {},
     subject: i.subject,
     reference: i.reference,
-    locale: i.locale,
+    locale,
+    localized_variables: localized,
     audience: i.channel === 'email' ? undefined : i.audience,
     button_url: i.channel === 'whatsapp' ? i.buttonUrl : undefined,
     media_url: i.channel === 'whatsapp' ? i.mediaUrl : undefined,
@@ -88,7 +106,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     ...extra,
   }
   try {
-    const res = await fetch(`${MESSAGING_URL}/messages`, {
+    const res = await resilientFetch('messaging', `${MESSAGING_URL}/messages`, {
       method: 'POST',
       headers: { authorization: `Bearer ${serviceToken(tenant.tenantId, tenant.slug, senderTenant)}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -102,7 +120,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
         await recordScopedSend({ channel: 'email', emailMessageIds: [ref.includes('@') ? ref : `${ref}@email.amazonses.com`] })
       } else await recordScopedSend({ channel: i.channel, providerSid: data.provider_ref })
     }
-    return { id: data.id, status: data.status ?? 'sent', providerSid: data.provider_ref ?? null, body: data.body }
+    return { id: data.id, status: data.status ?? 'sent', providerSid: data.provider_ref ?? null, body: data.body, locale: data.locale ?? null }
   } catch (e: any) {
     return { status: 'failed', error: e?.message || 'network error' }
   }

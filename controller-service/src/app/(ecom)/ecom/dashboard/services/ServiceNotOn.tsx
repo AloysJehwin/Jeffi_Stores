@@ -1,17 +1,20 @@
+import { useTranslations } from 'next-intl'
 import { FileText, MessageSquare } from 'lucide-react'
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
-import { REVIEW_TIME, SERVICE_NAME } from '@controller/lib/ecom/console-copy'
 import { EmptyState } from '../_components/EmptyState'
 
 /** The Messaging or Documents page of a workspace without that service: where it stands, and Services as the way on. */
+// i18n-keys: controller.ecom.shared.serviceName.*
 export default function ServiceNotOn({ service, state }: { service: ApiService; state: ServiceState }) {
-  const name = SERVICE_NAME[service]
+  const t = useTranslations('controller.ecom')
+  const name = t(`shared.serviceName.${service}`)
+  const reviewTime = t('shared.reviewTime')
   const copy =
     state.status === 'pending'
-      ? { title: `${name} is awaiting approval`, body: `Jeffi is reviewing your request, usually within ${REVIEW_TIME}. We email you when it is on.`, label: 'See it on Services' }
+      ? { title: t('services.notOn.pendingTitle', { name }), body: t('services.notOn.pendingBody', { reviewTime }), label: t('services.notOn.see') }
       : state.status === 'rejected'
-        ? { title: `${name} wasn’t approved`, body: state.note || 'See what is missing on Services, then request it again.', label: 'Request it again' }
-        : { title: `${name} isn’t added yet`, body: `Add it on Services. Jeffi checks your business verification and reviews the request, usually within ${REVIEW_TIME}.`, label: `Add ${name}` }
+        ? { title: t('services.notOn.rejectedTitle', { name }), body: state.note || t('services.notOn.rejectedBody'), label: t('services.notOn.requestAgain') }
+        : { title: t('services.notOn.offTitle', { name }), body: t('services.notOn.offBody', { reviewTime }), label: t('services.add', { name }) }
   return (
     <EmptyState icon={service === 'messaging' ? MessageSquare : FileText} title={copy.title} action={{ href: '/dashboard/services', label: copy.label }}>
       {copy.body}

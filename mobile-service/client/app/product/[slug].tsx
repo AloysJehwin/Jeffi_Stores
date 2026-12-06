@@ -3,6 +3,7 @@ import { ScrollView, Share, View, type HostInstance } from 'react-native'
 import { CircleCheck, Heart, Share2 } from 'lucide-react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { pushRecentlyViewed } from '../../src/stores/recentlyViewedStore'
 import {
   getCategoryRows,
@@ -55,13 +56,14 @@ import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controlle
 export default function ProductDetailScreen() {
   const { slug, sku } = useLocalSearchParams<{ slug: string; sku?: string }>()
   const router = useRouter()
+  const tr = useTranslations('mobile.product')
   const { data: product, isLoading } = useQuery({ queryKey: ['product', slug], queryFn: () => getPdpProduct(slug) })
 
   if (isLoading) return <Screen header={<ScreenHeader />} mode="none" loading skeleton={<PdpLoading />} />
   if (!product) {
     return (
       <Screen header={<ScreenHeader />} mode="none">
-        <EmptyState fill title="Product Not Found" actionLabel="Browse products" onAction={() => router.push('/(tabs)/products')} />
+        <EmptyState fill title={tr('notFound')} actionLabel={tr('browse')} onAction={() => router.push('/(tabs)/products')} />
       </Screen>
     )
   }
@@ -150,6 +152,8 @@ function compareItem(p: PdpProduct, gstEnabled: boolean): CompareItem {
 function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSku?: string }) {
   const bottomInset = useBottomInset(80)
   const t = useTokens()
+  const tr = useTranslations('mobile.product')
+  const common = useTranslations('common')
   const user = useAuthStore(s => s.user)
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalProductsEnabled && !!product.is_digital
@@ -253,21 +257,21 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
   const handleShare = async () => {
     const url = `${SITE_URL}/products/${product.slug}`
     try {
-      await Share.share({ title: product.name, message: `Check out ${product.name}\n${url}`, url })
+      await Share.share({ title: product.name, message: tr('shareMessage', { name: product.name, url }), url })
     } catch {}
   }
 
   const handleNotifyMe = async () => {
     const email = notifyEmail.trim()
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showToast('Enter a valid email address', 'error')
+      showToast(common('validation.email'), 'error')
       return
     }
     try {
       await notifyBackInStock(product.id, email)
       setNotifySubmitted(true)
     } catch {
-      showToast('Failed to save. Try again.', 'error')
+      showToast(tr('notify.failed'), 'error')
     }
   }
 
@@ -312,14 +316,14 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                     <View className="shrink-0 flex-row items-center gap-1">
                       <IconButton
                         icon={Heart}
-                        label={wishlist.inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                        label={wishlist.inWishlist ? tr('wishlist.remove') : tr('wishlist.add')}
                         variant="tinted"
                         filled={wishlist.inWishlist}
                         color={wishlist.inWishlist ? status.heart : t.foreground}
                         disabled={wishlist.pending}
                         onPress={wishlist.toggle}
                       />
-                      <IconButton icon={Share2} label="Share product" variant="tinted" color={t.foregroundSecondary} onPress={handleShare} />
+                      <IconButton icon={Share2} label={tr('share')} variant="tinted" color={t.foregroundSecondary} onPress={handleShare} />
                     </View>
                   </View>
 
@@ -329,12 +333,12 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
 
                   {/* Low-stock urgency, or notify-me when out of stock. */}
                   <View className="mb-4">
-                    {product.stock_status === 'Low Stock' ? <Badge label="Only a few left — order soon" tone="warning" /> : null}
+                    {product.stock_status === 'Low Stock' ? <Badge label={tr('lowStock')} tone="warning" /> : null}
                     {product.stock_status === 'Out of Stock' ? (
                       notifySubmitted ? (
                         <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 rounded-field bg-green-50 px-4 py-3 dark:bg-green-900/20">
                           <CircleCheck size={16} color={status.success} />
-                          <Text className="flex-1 text-sm text-green-700 dark:text-green-400">We'll email you when this is back in stock.</Text>
+                          <Text className="flex-1 text-sm text-green-700 dark:text-green-400">{tr('notify.submitted')}</Text>
                         </View>
                       ) : (
                         <View className="flex-row items-start gap-2">
@@ -344,11 +348,11 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                             keyboardType="email-address"
                             autoCapitalize="none"
                             autoComplete="email"
-                            placeholder="Enter your email"
-                            accessibilityLabel="Email for back-in-stock alert"
+                            placeholder={tr('notify.placeholder')}
+                            accessibilityLabel={tr('notify.emailLabel')}
                             containerClassName="flex-1"
                           />
-                          <Button label="Notify me" block={false} onPress={handleNotifyMe} />
+                          <Button label={tr('notify.button')} block={false} onPress={handleNotifyMe} />
                         </View>
                       )
                     ) : null}
@@ -415,7 +419,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
             {product.description ? (
               <Card className="mb-6 p-5" padded={false}>
                 <Text accessibilityRole="header" className="mb-4 font-display text-xl font-extrabold text-foreground">
-                  Product Description
+                  {tr('description')}
                 </Text>
                 <Text className="text-[15px] leading-[22px] text-foreground-secondary">{product.description}</Text>
               </Card>
@@ -431,7 +435,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
 
             {relatedProducts.length >= 4 ? (
               <View className="mt-8">
-                <Title className="mb-4">Related Products</Title>
+                <Title className="mb-4">{tr('related')}</Title>
                 <Grid cols={2} gap={16}>
                   {relatedProducts.map(r => (
                     <ProductCard key={r.id} product={toCard(r as any, gstEnabled)} handlingDays={Number(r.handling_days ?? 2)} />

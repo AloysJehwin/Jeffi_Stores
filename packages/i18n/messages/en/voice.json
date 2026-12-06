@@ -1,0 +1,64 @@
+{
+  "call": {
+    "greeting": {
+      "owner": "Hello! This is {name} from Jeffi Stores. This call may be recorded so we get your details right. Am I speaking with {owner} from {business}?",
+      "business": "Hello! This is {name} from Jeffi Stores. This call may be recorded so we get your details right. Is this {business}?",
+      "again": "Hello again! This is {name} from Jeffi Stores. This call may be recorded so we get your details right. Is now a good time to continue?"
+    },
+    "pitch": "We make free websites for local businesses. I can build one for {business} right now, while we talk, and send you a link to see it. Would you like that?",
+    "callback": "Sure, I'll call you back on {when}. Thank you, bye!",
+    "consentAsk": "Can I send the link to this number on WhatsApp?",
+    "aiAnswer": "I'm Jeffi Stores' AI assistant.",
+    "previewSent": "Done! I've sent the preview link to your WhatsApp. It will fill in as we talk.",
+    "consentNeeded": "To show you your site, I need to send the link on WhatsApp. Is it okay to send it to this number?",
+    "failedSoft": "Sorry, that didn't go through on my side just now. Let's carry on.",
+    "changeDone": "Done, the change is going onto your preview now. Anything else you'd like to change?",
+    "changeFailed": "Sorry, I couldn't make that change just now. Our team will fix it for you.",
+    "publishNeedsConsent": "To make it live, I need to send you the links on WhatsApp. May I send them to this number?",
+    "published": "Your website is live! I've sent the live link, and a link to make it yours, on WhatsApp. Your seven-day free trial starts today.",
+    "publishedNoLinks": "Your website is live! Our team will send you the links on WhatsApp. Your seven-day free trial starts today.",
+    "publishFailed": "Sorry, I couldn't make it live just now. Our team will finish it and message you.",
+    "buildBusy": "Your site is still being designed. It'll be ready in a minute or two.",
+    "publishLater": "As soon as it's ready I'll make it live and send you the live link on WhatsApp.",
+    "buildNeedsMore": "Tell me a little about what your business does first.",
+    "needContact": "Before it goes live I need a phone number, WhatsApp number or email for the site.",
+    "numberAgain": "Sorry, I didn't catch that number, so it isn't saved yet. Could you say it again?",
+    "callbackCapped": "Sorry, I can't book another call. You're welcome to message us on WhatsApp anytime. Thank you, bye!",
+    "callbackAskTime": "What time would suit you for a call back?",
+    "notInterested": "No problem at all. Thank you for your time, have a nice day!",
+    "wrongNumber": "Sorry for the trouble. Have a nice day!",
+    "optedOut": "Understood, we won't call you again. Sorry for the trouble. Goodbye.",
+    "switching": "Sure, I'll call you right back in English."
+  },
+  "apology": {
+    "whatsapp": "Sorry, the line's breaking up. I'll message you on WhatsApp.",
+    "callBack": "Sorry, the line's breaking up. We'll call you back later."
+  },
+  "filler": {
+    "first": "One moment.",
+    "second": "Just a second.",
+    "third": "Okay, one moment."
+  },
+  "shopper": {
+    "greeting": {
+      "named": "Hello! This is {persona} from {store}. This call may be recorded so we get things right. Am I speaking with {name}?",
+      "anonymous": "Hello! This is {persona} from {store}. This call may be recorded so we get things right. Is this a good time to talk for a minute?",
+      "again": "Hello again! This is {persona} from {store}. This call may be recorded so we get things right. Is now a good time to continue?"
+    },
+    "bye": "Thank you for your time. Goodbye!"
+  },
+  "whatsapp": {
+    "optedOut": "Done. We won't send you any more WhatsApp messages. Sorry for the trouble.",
+    "fallbackReply": "Thanks, we have your message. Our team will get back to you here shortly."
+  },
+  "ownerLink": {
+    "dashboard": "Your Jeffi Stores dashboard: {url}",
+    "setup": "Your store setup guide: {url}",
+    "kyb": "Business verification: {url}",
+    "wallet": "Your wallet (top up here): {url}",
+    "plans": "Plans and billing: {url}",
+    "whatsapp": "Link WhatsApp to your store: {url}",
+    "domains": "Your domains: {url}",
+    "support": "Help from the Jeffi Stores team: {url}"
+  }
+}

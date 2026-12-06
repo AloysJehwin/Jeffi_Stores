@@ -1,32 +1,35 @@
+import { useTranslations } from 'next-intl'
 import { CardLoading, ConsoleLoading, FieldLoading, LinesLoading } from '../_components/Skeleton'
 
+// i18n-keys: controller.ecom.business.fields.*
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
   return (
     <ConsoleLoading
-      eyebrow="Account"
-      title="Business verification"
-      description="Jeffi verifies the business behind each service before switching it on. Save each part as you go; documents are checked as soon as you upload them."
+      eyebrow={t('business.eyebrow')}
+      title={t('business.title')}
+      description={t('business.description')}
     >
       <div className="space-y-6">
-        <CardLoading title="Verification checklist">
+        <CardLoading title={t('business.checklist.title')}>
           <LinesLoading lines={3} />
         </CardLoading>
-        <CardLoading title="Business details">
+        <CardLoading title={t('business.items.profile')}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {['Legal name', 'Trade name', 'Business type', 'Mobile'].map(l => (
-              <FieldLoading key={l} label={l} />
+            {(['legalName', 'tradeName', 'entityType', 'mobile'] as const).map(k => (
+              <FieldLoading key={k} label={t(`business.fields.${k}`)} />
             ))}
-            <FieldLoading label="Address" className="sm:col-span-2" />
+            <FieldLoading label={t('business.fields.address')} className="sm:col-span-2" />
           </div>
         </CardLoading>
-        <CardLoading title="PAN">
+        <CardLoading title={t('business.items.pan')}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FieldLoading label="PAN" />
+            <FieldLoading label={t('business.items.pan')} />
           </div>
         </CardLoading>
-        <CardLoading title="GST registration" />
-        <CardLoading title="Website" />
-        <CardLoading title="How you will message people" />
+        <CardLoading title={t('business.items.gst')} />
+        <CardLoading title={t('business.items.website')} />
+        <CardLoading title={t('business.items.messaging_use')} />
       </div>
     </ConsoleLoading>
   )

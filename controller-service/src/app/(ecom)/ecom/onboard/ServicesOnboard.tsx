@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card } from '../dashboard/_components/Card'
 import { fieldInput, noteCls, primaryBtn } from './ui'
@@ -13,6 +14,7 @@ import { PhoneInput, isValidPhone } from '../_ui/phone'
 import { ENTITY_TYPES, checkGstin, checkPan, idChars, type EntityType } from '@controller/lib/kyb/ids'
 import { SIGNATORY_TITLE } from '@controller/lib/kyb/requirements'
 import { StateSelect } from './BusinessSteps'
+import { camel, libIdText } from './kyb'
 
 // Short onboarding for messaging/documents-only customers: no plan, warehouse or bank step. It asks for the business
 // details KYB needs (lib/kyb); the documents follow on the console's Business verification page, before anything is sent.
@@ -58,6 +60,7 @@ const errCls = 'mt-1 block text-xs text-[#8a2e1f]'
 
 export default function ServicesOnboard({ services, ownerName, onBack }: { services: ('messaging' | 'documents')[]; ownerName: string | null; onBack: () => void }) {
   const router = useRouter()
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [f, setF] = useState<Form>({
     displayName: '',
@@ -83,8 +86,8 @@ export default function ServicesOnboard({ services, ownerName, onBack }: { servi
   const [left, setLeft] = useState({ pan: false, gst: false })
   const panCheck = checkPan(f.pan, f.entityType || null)
   const gstCheck = f.gstNumber ? checkGstin(f.gstNumber, { pan: f.pan, state: f.state }) : null
-  const panError = !!f.pan && !panCheck.ok && (left.pan || f.pan.length >= 10) ? panCheck.problem : null
-  const gstError = gstCheck && !gstCheck.ok && (left.gst || f.gstNumber.length >= 15) ? gstCheck.problem : null
+  const panError = !!f.pan && !panCheck.ok && (left.pan || f.pan.length >= 10) && panCheck.problem ? libIdText(panCheck.problem, t) : null
+  const gstError = gstCheck && !gstCheck.ok && (left.gst || f.gstNumber.length >= 15) && gstCheck.problem ? libIdText(gstCheck.problem, t) : null
 
   const valid =
     f.displayName.length >= 2 &&
@@ -109,59 +112,59 @@ export default function ServicesOnboard({ services, ownerName, onBack }: { servi
     const res = await fetch('/api/ecom/onboard/services', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, services, gstNumber: f.gstNumber || undefined }) })
     const d = await res.json().catch(() => ({}))
     if (!res.ok) {
-      setError((d.fields && (Object.values(d.fields)[0] as string)) || d.error || 'Something went wrong')
+      setError((d.fields && (Object.values(d.fields)[0] as string)) || d.error || t('onboard.services.failed'))
       setBusy(false)
       return
     }
-    showToast('Your workspace is ready. Sending starts once your business is verified: add your documents here.', 'info')
+    showToast(t('onboard.services.ready'), 'info')
     router.push('/dashboard/business')
     router.refresh()
   }
 
   return (
     <div className="w-full">
-      <button onClick={onBack} className="org-square min-h-11 sm:min-h-0 text-sm org-brown hover:underline mb-4">← Change services</button>
+      <button onClick={onBack} className="org-square min-h-11 sm:min-h-0 text-sm org-brown hover:underline mb-4">{t('onboard.services.back')}</button>
       <PageHeader
-        eyebrow={services.map(s => (s === 'messaging' ? 'Messaging API' : 'Documents API')).join(' + ')}
-        title="Set up your workspace"
-        description="Takes about two minutes. You can explore your workspace straight away; sending starts once we verify your business."
+        eyebrow={services.map(s => (s === 'messaging' ? t('onboard.picker.options.messaging.title') : t('onboard.picker.options.documents.title'))).join(' + ')}
+        title={t('onboard.services.title')}
+        description={t('onboard.services.description')}
       />
 
       <Card>
       <div className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Workspace name"><input className={input} value={f.displayName} onChange={e => { set('displayName', e.target.value); if (!f.slug || f.slug === slugify(f.displayName)) set('slug', slugify(e.target.value)) }} /></Field>
-          <Field label="Workspace handle" hint="Becomes your store address if you add one later"><div className="flex items-center gap-2"><input className={`${input} min-w-0`} value={f.slug} onChange={e => set('slug', slugify(e.target.value))} /><span className="shrink-0 text-xs text-foreground-muted whitespace-nowrap">.jeffistores.in</span></div></Field>
+          <Field label={t('onboard.services.workspaceName')}><input className={input} value={f.displayName} onChange={e => { set('displayName', e.target.value); if (!f.slug || f.slug === slugify(f.displayName)) set('slug', slugify(e.target.value)) }} /></Field>
+          <Field label={t('onboard.services.handle')} hint={t('onboard.services.handleHint')}><div className="flex items-center gap-2"><input className={`${input} min-w-0`} value={f.slug} onChange={e => set('slug', slugify(e.target.value))} /><span className="shrink-0 text-xs text-foreground-muted whitespace-nowrap">.jeffistores.in</span></div></Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Legal business name" hint="As on your PAN and registration"><input className={input} maxLength={200} value={f.businessName} onChange={e => set('businessName', e.target.value)} /></Field>
-          <Field label="Business type" htmlFor="svc-entity">
+          <Field label={t('onboard.field.legalBusinessName')} hint={t('onboard.services.legalNameHint')}><input className={input} maxLength={200} value={f.businessName} onChange={e => set('businessName', e.target.value)} /></Field>
+          <Field label={t('onboard.field.businessType')} htmlFor="svc-entity">
             <AdminSelect
               id="svc-entity"
               value={f.entityType}
-              placeholder="Pick a type"
+              placeholder={t('onboard.field.pickType')}
               onChange={v => {
                 const e = v as EntityType
                 // The usual title follows the type until the owner types their own.
                 setF(p => ({ ...p, entityType: e, authorizedDesignation: !p.authorizedDesignation.trim() || (p.entityType && p.authorizedDesignation === SIGNATORY_TITLE[p.entityType]) ? SIGNATORY_TITLE[e] : p.authorizedDesignation }))
               }}
-              options={ENTITY_TYPES.map(t => ({ value: t.id, label: t.label }))}
+              options={ENTITY_TYPES.map(e => ({ value: e.id, label: t(`onboard.entityType.${camel(e.id)}`) }))}
             />
           </Field>
-          <Field label="PAN" hint={f.entityType === 'proprietor' ? 'Your own PAN: a sole proprietorship has no separate one' : undefined}>
+          <Field label={t('onboard.field.pan')} hint={f.entityType === 'proprietor' ? t('onboard.services.panHint') : undefined}>
             <input className={input} value={f.pan} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={!!panError} onChange={e => set('pan', idChars(e.target.value, 10))} onBlur={() => setLeft(l => ({ ...l, pan: true }))} />
             {panError && <span className={errCls}>{panError}</span>}
           </Field>
-          <Field label="GSTIN" hint="Optional. Printed on the invoices you generate">
+          <Field label={t('onboard.field.gstin')} hint={t('onboard.services.gstinHint')}>
             <input className={input} value={f.gstNumber} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={!!gstError} onChange={e => set('gstNumber', idChars(e.target.value, 15))} onBlur={() => setLeft(l => ({ ...l, gst: true }))} />
             {gstError && <span className={errCls}>{gstError}</span>}
           </Field>
         </div>
-        <Field label="Registered address"><input className={input} maxLength={300} autoComplete="street-address" placeholder="Building, street and area" value={f.addressLine} onChange={e => set('addressLine', e.target.value)} /></Field>
+        <Field label={t('onboard.field.registeredAddress')}><input className={input} maxLength={300} autoComplete="street-address" placeholder={t('onboard.field.addressPlaceholder')} value={f.addressLine} onChange={e => set('addressLine', e.target.value)} /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label="City"><input className={input} maxLength={100} autoComplete="address-level2" value={f.city} onChange={e => set('city', e.target.value)} /></Field>
-          <Field label="State" htmlFor="svc-state"><StateSelect id="svc-state" value={f.state} onChange={v => set('state', v)} /></Field>
-          <Field label="PIN code">
+          <Field label={t('onboard.field.city')}><input className={input} maxLength={100} autoComplete="address-level2" value={f.city} onChange={e => set('city', e.target.value)} /></Field>
+          <Field label={t('onboard.field.state')} htmlFor="svc-state"><StateSelect id="svc-state" value={f.state} onChange={v => set('state', v)} /></Field>
+          <Field label={t('onboard.field.pinCode')}>
             <input
               className={input}
               inputMode="numeric"
@@ -178,23 +181,23 @@ export default function ServicesOnboard({ services, ownerName, onBack }: { servi
           </Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Authorised signatory" hint="Who signs for the business"><input className={input} maxLength={120} value={f.authorizedName} onChange={e => set('authorizedName', e.target.value)} /></Field>
-          <Field label="Designation"><input className={input} maxLength={80} placeholder="e.g. Director" value={f.authorizedDesignation} onChange={e => set('authorizedDesignation', e.target.value)} /></Field>
+          <Field label={t('onboard.field.signatory')} hint={t('onboard.services.signatoryHint')}><input className={input} maxLength={120} value={f.authorizedName} onChange={e => set('authorizedName', e.target.value)} /></Field>
+          <Field label={t('onboard.field.designation')}><input className={input} maxLength={80} placeholder={t('onboard.field.designationPlaceholder')} value={f.authorizedDesignation} onChange={e => set('authorizedDesignation', e.target.value)} /></Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Your name"><input className={input} value={f.ownerName} onChange={e => set('ownerName', e.target.value)} /></Field>
-          <Field label="Mobile" htmlFor="svc-mobile"><PhoneInput id="svc-mobile" value={f.mobile} onChange={v => set('mobile', v)} inputClassName={`${input} min-w-0 flex-1`} /></Field>
+          <Field label={t('onboard.field.yourName')}><input className={input} value={f.ownerName} onChange={e => set('ownerName', e.target.value)} /></Field>
+          <Field label={t('onboard.field.mobile')} htmlFor="svc-mobile"><PhoneInput id="svc-mobile" value={f.mobile} onChange={v => set('mobile', v)} inputClassName={`${input} min-w-0 flex-1`} /></Field>
         </div>
         <label className="flex items-start gap-3 text-sm text-foreground-secondary">
           <input type="checkbox" className="mt-1" checked={f.legalsAccepted} onChange={e => set('legalsAccepted', e.target.checked)} />
-          <span>I agree to the Jeffi Commerce terms of service and acceptable-use policy for messaging.</span>
+          <span>{t('onboard.services.consent')}</span>
         </label>
-        <p className="text-xs text-foreground-muted">Next, you upload your PAN card and GST certificate (or a registration proof) on the Business verification page.</p>
+        <p className="text-xs text-foreground-muted">{t('onboard.services.next')}</p>
         {error && <p className={`${noteCls} org-peach text-[#8a2e1f]`}>{error}</p>}
       </div>
       </Card>
       <div className="mt-6">
-        <button type="button" onClick={submit} disabled={!valid || busy} className={`${primaryBtn} w-full sm:w-auto px-6`}>{busy ? 'Creating…' : 'Create workspace'}</button>
+        <button type="button" onClick={submit} disabled={!valid || busy} className={`${primaryBtn} w-full sm:w-auto px-6`}>{busy ? t('onboard.services.creating') : t('onboard.services.create')}</button>
       </div>
     </div>
   )

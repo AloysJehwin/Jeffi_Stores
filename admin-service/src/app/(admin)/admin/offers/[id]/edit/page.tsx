@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -21,7 +22,7 @@ interface CategoryRow {
 }
 
 // Mirror of /view/page.tsx: counts roll up active subcategories.
-function categoryOptions(rows: CategoryRow[], direct: Map<string, number>): AssignOption[] {
+function categoryOptions(rows: CategoryRow[], direct: Map<string, number>, allLabel: (name: string) => string): AssignOption[] {
   const ids = new Set(rows.map(r => r.id))
   const children = new Map<string | null, CategoryRow[]>()
   for (const row of rows) {
@@ -37,7 +38,7 @@ function categoryOptions(rows: CategoryRow[], direct: Map<string, number>): Assi
   const walk = (node: CategoryRow, group: string, path: string[]) => {
     const n = count(node.id, new Set())
     if (n > 0) {
-      const label = path.length ? path.join(' › ') : `All ${node.name}`
+      const label = path.length ? path.join(' › ') : allLabel(node.name)
       options.push({ value: node.id, label: `${label} · ${n}`, group, name: node.name, count: n })
     }
     for (const child of children.get(node.id) ?? []) walk(child, group, [...path, child.name])
@@ -47,6 +48,7 @@ function categoryOptions(rows: CategoryRow[], direct: Map<string, number>): Assi
 }
 
 async function loadAssignOptions() {
+  const t = await getTranslations('admin.commerce')
   const [categories, counts, brands] = await Promise.all([
     queryMany<CategoryRow>(`SELECT id, name, parent_category_id FROM categories WHERE is_active = true ORDER BY name`),
     queryMany<{ category_id: string; n: number }>(
@@ -61,7 +63,7 @@ async function loadAssignOptions() {
     ),
   ])
   return {
-    categories: categoryOptions(categories, new Map(counts.map(c => [c.category_id, c.n]))),
+    categories: categoryOptions(categories, new Map(counts.map(c => [c.category_id, c.n])), name => t('offers.allInCategory', { name })),
     brands: brands.map(b => ({ value: b.id, label: `${b.name} · ${b.n}`, name: b.name, count: b.n })),
   }
 }
@@ -93,6 +95,7 @@ export default async function EditOfferPage({
   }
 
   const draftId = draftRow.id as string
+  const t = await getTranslations('admin.commerce')
   const [options, initialLock, behind, siblings] = await Promise.all([
     loadAssignOptions(),
     initialDraftLock('offer', draftId),
@@ -108,7 +111,7 @@ export default async function EditOfferPage({
       categoryOptions={options.categories}
       brandOptions={options.brands}
       initialLock={initialLock}
-      notices={<DraftBehindBanner info={behind} siblings={siblings} noun="offer" />}
+      notices={<DraftBehindBanner info={behind} siblings={siblings} noun={t('offers.noun')} />}
     />
   )
 }

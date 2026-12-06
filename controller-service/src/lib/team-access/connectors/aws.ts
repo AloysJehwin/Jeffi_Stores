@@ -17,6 +17,8 @@ import {
 } from '@aws-sdk/client-iam'
 import { fromTokenFile } from '@aws-sdk/credential-providers'
 import { adminMailFrom, mailShell, sendAuditedMail } from '@/lib/email/shared'
+import { mailFor } from '@/lib/email/recipient'
+import { getTranslator } from '@jeffi/i18n/load'
 import { ConnectorNotConfigured, liveCallsAllowed, listEnv, missingEnv, type Connector, type ConnectorStatus, type GrantMember } from './types'
 
 // AWS: an IAM user per member under /jeffi/team/, with the required permissions boundary, added to allowlisted groups
@@ -108,25 +110,29 @@ async function ownUser(iam: IAMClient, userName: string, m: GrantMember): Promis
 async function emailPassword(m: GrantMember, userName: string, password: string): Promise<void> {
   const url = process.env.TEAM_AWS_CONSOLE_URL!
   const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  const mail = await mailFor('email.controllerStaff.aws', { kind: 'controller', email: m.email })
+  const common = await getTranslator(mail.locale, 'email.controllerStaff.common')
   await sendAuditedMail({
     from: adminMailFrom(),
     to: m.email,
-    subject: 'Your AWS console access for Jeffi',
+    subject: mail.t('subject'),
     html: mailShell({
       brand: 'Jeffi Controller',
-      kicker: 'Cloud access',
-      title: 'Your AWS console access',
-      preheader: 'Your AWS console user is ready. Change the password at first sign-in.',
-      content: `<p>Hello ${esc(m.name || 'there')}, an AWS console user was created for you.</p>
-        <p>Sign-in URL: <a href="${esc(url)}">${esc(url)}</a><br>User name: <strong>${esc(userName)}</strong><br>
-        Temporary password: <span class="mono">${esc(password)}</span></p>
-        <div class="danger"><strong>You'll be asked to choose a new password at first sign-in.</strong><br>
-        <small>Set up MFA on your user straight after. Never share these details.</small></div>`,
-      footerLines: ['Jeffi Controller: cloud access', 'This is an automated security message. Do not reply.'],
+      ...mail.frame,
+      kicker: mail.t('kicker'),
+      title: mail.t('title'),
+      preheader: mail.t('preheader'),
+      content: `<p>${m.name ? mail.t('hello', { name: esc(m.name) }) : mail.t('helloThere')}</p>
+        <p>${mail.t.markup('signInUrl', { url: esc(url), link: chunks => `<a href="${esc(url)}">${chunks}</a>` })}<br>${mail.t.markup('userName', { userName: esc(userName), strong: chunks => `<strong>${chunks}</strong>` })}<br>
+        ${mail.t.markup('password', { password: esc(password), code: chunks => `<span class="mono">${chunks}</span>` })}</p>
+        <div class="danger"><strong>${mail.t('changeAtFirst')}</strong><br>
+        <small>${mail.t('mfa')}</small></div>`,
+      footerLines: [mail.t('footer'), common('automatedSecurity')],
     }),
-    text: `Your AWS console user for Jeffi is ready.\n\nSign-in URL: ${url}\nUser name: ${userName}\nTemporary password: ${password}\n\nYou'll be asked to choose a new password at first sign-in.`,
+    text: `${mail.t('textReady')}\n\n${mail.t('textSignInUrl', { url })}\n${mail.t('textUserName', { userName })}\n${mail.t('textPassword', { password })}\n\n${mail.t('changeAtFirst')}`,
     kind: 'admin_notification',
     templateName: 'controller_aws_access',
+    locale: mail.locale,
     // The password must never land in the mail log.
     redactBody: true,
     entityType: null,

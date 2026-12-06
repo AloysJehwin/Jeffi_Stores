@@ -17,7 +17,7 @@ export const flowDedupe: NodeExecutor = {
     const raw = Number(ctx.config.window)
     const days = Number.isFinite(raw) && raw >= 0 ? raw : 30
     const key = String(ctx.config.key ?? '').trim().slice(0, 200) || ctx.workflow.id
-    const subject = ctx.run.subject_id ?? ctx.contact.id
+    const subject = ctx.run.subject_id ?? ctx.run.id
     // A dry run never counts (and is never counted): it always comes through as the first.
     if (ctx.run.is_dry || ctx.dry) return { kind: 'next', port: 'first', output: { key, windowDays: days, first: true, dry: true } }
     const since = days > 0 ? new Date(ctx.now.getTime() - days * DAY_MS) : null
@@ -54,7 +54,7 @@ export const flowBusinessHours: NodeExecutor = {
 }
 
 /**
- * Raises a custom event for this contact. Runs of the same contact waiting on that name (Wait for event, Wait for the
+ * Raises a custom event for this run's subject (or just the run when it has none). Runs of the same contact waiting on that name (Wait for event, Wait for the
  * first of several) resume from it; this run is not waiting, so it never answers itself.
  */
 export const eventEmit: NodeExecutor = {
@@ -66,7 +66,12 @@ export const eventEmit: NodeExecutor = {
     for (const [k, v] of Object.entries(given)) if (k.trim() && !BLOCKED_KEYS.has(k.trim())) data[k.trim()] = v
     try {
       const { emitWorkflowEvent } = await import('../engine')
-      const r = await emitWorkflowEvent({ kind: 'custom', subjectType: 'contact', subjectId: ctx.contact.id, data: { ...data, name, fromRunId: ctx.run.id } })
+      const subjectId = ctx.run.subject_id ?? (ctx.contact.id || null)
+      const r = await emitWorkflowEvent(
+        subjectId
+          ? { kind: 'custom', subjectType: 'contact', subjectId, data: { ...data, name, fromRunId: ctx.run.id } }
+          : { kind: 'custom', subjectType: 'none', subjectId: null, data: { ...data, name, fromRunId: ctx.run.id, runId: ctx.run.id } }
+      )
       return { kind: 'next', port: 'out', output: { name, emitted: true, resumed: r.resumed } }
     } catch (e) {
       return { kind: 'next', port: 'out', output: { name, emitted: false, resumed: 0, error: errText(e) } }

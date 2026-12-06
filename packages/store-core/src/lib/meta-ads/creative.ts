@@ -6,6 +6,7 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { metaAdsGraph, type MetaGraph } from './client'
 import { utmLink, type MadsNewAd, type MadsSwapImage } from './creative-spec'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Image ads: upload the image to the ad account (image_hash), create a creative on the store's
 // connected Page (and Instagram account), then create the ad or point an existing ad at it.
@@ -53,7 +54,7 @@ export function isOwnMediaUrl(raw: string): boolean {
 /** Our own media's bytes as stored; ad uploads pass them through asJpegOrPng (Meta takes JPEG/PNG). */
 export async function fetchImageBytes(url: string): Promise<Buffer> {
   if (!isOwnMediaUrl(url)) throw new Error('Use a product photo, an upload or an AI image (our own media only).')
-  const res = await fetch(url, { redirect: 'error' })
+  const res = await resilientFetch('media-fetch', url, { redirect: 'error' }, { timeoutMs: 30_000 })
   if (!res.ok) throw new Error(`Could not read the image (HTTP ${res.status}).`)
   const type = res.headers.get('content-type') ?? ''
   if (type && !type.startsWith('image/')) throw new Error('That link is not an image.')

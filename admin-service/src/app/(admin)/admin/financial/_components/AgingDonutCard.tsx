@@ -3,6 +3,7 @@
 // Aging buckets donut used by receivables and payables. Thin wrapper over MixDonutCard with the
 // canonical 0-30 / 31-60 / 61-90 / 90+ palette so both tabs stay visually consistent.
 
+import { useTranslations } from 'next-intl'
 import { MixDonutCard } from '@/components/admin/kit/charts'
 
 export const AGING_COLORS = {
@@ -22,7 +23,7 @@ export const AGING_PALETTE = [
 export type AgingDonutRow = { label: string; value: number; color?: string }
 
 export function AgingDonutCard({
-  title = 'Aging',
+  title,
   rows,
   total,
   centerLabel,
@@ -34,10 +35,11 @@ export function AgingDonutCard({
   centerLabel: string
   hint?: string
 }) {
+  const t = useTranslations('admin.commerce')
   const segments = rows.map((r, i) => ({
     label: r.label,
     value: r.value,
     color: r.color ?? AGING_PALETTE[Math.min(i, AGING_PALETTE.length - 1)],
   }))
-  return <MixDonutCard title={title} hint={hint} segments={segments} total={total} totalLabel={centerLabel} />
+  return <MixDonutCard title={title ?? t('financial.section.aging')} hint={hint} segments={segments} total={total} totalLabel={centerLabel} />
 }

@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { PhoneCall, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { fieldInputCls } from '@/components/admin/kit/form'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -13,7 +15,8 @@ import type { OutreachCall, OutreachContact, OutreachEvent, OutreachMessage } fr
 import CallPanelClient from './CallPanelClient'
 import { StatusChip } from './OutreachContactsClient'
 import type { Tone } from '@/components/admin/kit/tones'
-import { API, BASE, CHANNEL_LABEL, inr, LANGUAGE_LABEL, maskPhone } from './shared'
+import { API, BASE, inr, LANGUAGE_LABEL, maskPhone } from './shared'
+import { useOutreachText, type OutreachText } from './outreach-text'
 
 type Detail = { contact: OutreachContact; calls: OutreachCall[]; messages: OutreachMessage[]; events: OutreachEvent[]; agent?: { run: AgentRunRow | null; tasks: AgentTaskRow[] } }
 type Action = 'requeue' | 'restore' | 'call_now' | 'not_interested' | 'suppress' | 'handoff' | 'resume' | 'delete'
@@ -23,7 +26,7 @@ const CALLABLE: readonly string[] = ['queued', 'no_answer', 'callback']
 const RESTORABLE: readonly string[] = ['suppressed', 'opted_out']
 
 const RUN_TONE: Record<AgentRunRow['status'], Tone> = { active: 'green', handed_off: 'amber', completed: 'muted', stopped: 'red' }
-const RUN_LABEL: Record<AgentRunRow['status'], string> = { active: 'Active', handed_off: 'Handed off', completed: 'Completed', stopped: 'Stopped' }
+const RUN_LABEL = { active: 'outreach.runStatus.active', handed_off: 'outreach.runStatus.handedOff', completed: 'outreach.runStatus.completed', stopped: 'outreach.runStatus.stopped' } as const satisfies Record<AgentRunRow['status'], string>
 const TASK_TONE: Record<AgentTaskRow['status'], Tone> = { pending: 'blue', running: 'blue', done: 'green', cancelled: 'muted', failed: 'red' }
 const truncate = (t: string | null, n = 80) => (!t ? '-' : t.length > n ? `${t.slice(0, n)}…` : t)
 
@@ -42,10 +45,14 @@ export function linksFromEvents(events: OutreachEvent[]): { preview?: string; li
   return out
 }
 
-const claimState = (c: OutreachContact, expiresAt?: string) =>
-  c.claimed_owner_id ? 'Claimed' : c.claim_token_hash ? `Claim link sent${expiresAt ? ` · expires ${when(expiresAt)}` : ''}` : 'No claim link yet'
+type Translate = (key: string, values?: Record<string, string>) => string
+
+const claimState = (c: OutreachContact, tx: Translate, text: OutreachText, expiresAt?: string) =>
+  c.claimed_owner_id ? tx('outreach.contact.claimed') : c.claim_token_hash ? (expiresAt ? tx('outreach.contact.claimSentExpires', { date: text.when(expiresAt) }) : tx('outreach.contact.claimSent')) : tx('outreach.contact.noClaimLink')
 
 export default function ContactDetailClient({ contactId }: { contactId: string }) {
+  const tx = useTranslations('controller.console')
+  const text = useOutreachText()
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
   const [d, setD] = useState<Detail | null>(null)
@@ -58,9 +65,9 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
 
   const load = useCallback(async () => {
     const { ok, data } = await api<Detail>(`${API}/contacts/${contactId}`)
-    if (!ok) return setError(data.error || 'Could not load the contact')
+    if (!ok) return setError(data.error || tx('outreach.contact.loadFailed'))
     setD(data)
-  }, [contactId])
+  }, [contactId, tx])
   useEffect(() => {
     load()
   }, [load])
@@ -76,21 +83,21 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
     setBusy(action)
     const { ok, data } = await api<Detail>(`${API}/contacts/${contactId}`, { method: 'PATCH', json: { action, ...(note ? { note } : {}) } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not update the contact')
+    if (!ok) return toast.error(data.error || tx('outreach.contact.updateFailed'))
     setD(data)
     if (action === 'handoff' || action === 'resume') {
       setReason('')
       if (!data.agent) load()
     }
-    toast.success(action === 'handoff' ? 'Handed off to the team' : action === 'resume' ? 'Agent resumed' : action === 'restore' ? 'Restored and queued' : action === 'call_now' ? 'Calling now' : 'Updated')
+    toast.success(action === 'handoff' ? tx('outreach.contact.handedOff') : action === 'resume' ? tx('outreach.contact.resumed') : action === 'restore' ? tx('outreach.contact.restoredQueued') : action === 'call_now' ? tx('outreach.contact.callingNow') : tx('outreach.contact.updated'))
   }
 
   async function erase() {
     setBusy('delete')
     const { ok, data } = await api<{ siteDeleted: boolean }>(`${API}/contacts/${contactId}`, { method: 'DELETE' })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not delete the data')
-    toast.success(data.siteDeleted ? 'Contact and Showcase deleted' : 'Contact deleted')
+    if (!ok) return toast.error(data.error || tx('outreach.contact.deleteFailed'))
+    toast.success(data.siteDeleted ? tx('outreach.contact.deletedWithSite') : tx('outreach.contact.deleted'))
     router.push(`${BASE}?tab=contacts`)
   }
 
@@ -98,7 +105,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
   if (!d) return <div className="mt-4 h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const { contact: c, calls, messages, events } = d
   const links = linksFromEvents(events)
-  const consent = c.consent_whatsapp_at ? `Given ${when(c.consent_whatsapp_at)}` : 'Not given'
+  const consent = c.consent_whatsapp_at ? tx('outreach.contact.consentGiven', { date: text.when(c.consent_whatsapp_at) }) : tx('outreach.contact.consentNotGiven')
   const restorable = RESTORABLE.includes(c.status)
   const callable = CALLABLE.includes(c.status) && !c.opted_out_at && c.dnd_status !== 'dnd'
 
@@ -108,47 +115,49 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-foreground break-words">{c.business_name}</h1>
           <p className="text-sm text-foreground-muted mt-0.5">
-            {maskPhone(c.phone)} · {c.city || 'No city'} · {(c.language && LANGUAGE_LABEL[c.language]) || 'No language'}
+            {maskPhone(c.phone)} · {c.city || tx('outreach.contact.noCity')} · {(c.language && LANGUAGE_LABEL[c.language]) || tx('outreach.contact.noLanguage')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip status={c.status} />
           {canWrite && restorable && (
             <button type="button" className={btnGhost} disabled={!!busy} onClick={() => setConfirmRestore(true)}>
-              Restore
+              {tx('outreach.contact.restore')}
             </button>
           )}
           {canWrite && callable && (
             <button type="button" className={`${btnPrimary} inline-flex items-center gap-1.5`} disabled={!!busy || live} onClick={() => act('call_now')}>
               <PhoneCall className="h-4 w-4" aria-hidden />
-              {busy === 'call_now' ? 'Calling…' : live ? 'On a call' : 'Call now'}
+              {busy === 'call_now' ? tx('outreach.contact.calling') : live ? tx('outreach.contact.onCall') : tx('outreach.contact.callNow')}
             </button>
           )}
           {canWrite && !restorable && (
             <>
               <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('requeue')}>
-                Requeue
+                {tx('outreach.contact.requeue')}
               </button>
               <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('not_interested')}>
-                Not interested
+                {tx('outreach.contact.notInterested')}
               </button>
               <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('suppress')}>
-                Suppress
+                {tx('outreach.contact.suppress')}
               </button>
             </>
           )}
           {canWrite && (
             <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
               <Trash2 className="h-4 w-4" aria-hidden />
-              {busy === 'delete' ? 'Deleting…' : 'Delete data'}
+              {busy === 'delete' ? tx('outreach.contact.deleting') : tx('outreach.contact.deleteData')}
             </button>
           )}
           <ConfirmDialog
             open={confirmDelete}
             variant="danger"
-            title="Delete this contact's data?"
-            message={`${c.business_name} (${maskPhone(c.phone)}): the contact, its calls, recordings, WhatsApp messages and timeline are deleted${c.showcase_site_id ? ', and so is its Showcase on ecom (the site, its studio draft, leads and pictures)' : ''}.\nThis cannot be undone. Their ecom account stays, and a suppressed number stays suppressed.`}
-            confirmLabel="Delete data"
+            title={tx('outreach.contact.deleteTitle')}
+            message={c.showcase_site_id
+              ? tx('outreach.contact.deleteMessageWithSite', { name: String(c.business_name), phone: maskPhone(c.phone) })
+              : tx('outreach.contact.deleteMessage', { name: String(c.business_name), phone: maskPhone(c.phone) })}
+            confirmLabel={tx('outreach.contact.deleteData')}
             onClose={yes => {
               setConfirmDelete(false)
               if (yes) erase()
@@ -156,9 +165,9 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
           />
           <ConfirmDialog
             open={confirmRestore}
-            title="Restore this contact?"
-            message={`${maskPhone(c.phone)} comes off the suppression list, the opt-out is cleared and the contact is queued to be called again.\nOnly do this if they asked to hear from us again.`}
-            confirmLabel="Restore"
+            title={tx('outreach.contact.restoreTitle')}
+            message={tx('outreach.contact.restoreMessage', { phone: maskPhone(c.phone) })}
+            confirmLabel={tx('outreach.contact.restore')}
             onClose={yes => {
               setConfirmRestore(false)
               if (yes) act('restore')
@@ -168,41 +177,41 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card title="Contact">
+        <Card title={tx('outreach.contact.card')}>
           <Fields>
-            <Field label="Owner" value={c.owner_name || '-'} />
-            <Field label="Category" value={c.category || '-'} />
-            <Field label="Attempts" value={`${c.attempts}`} />
-            <Field label="Next attempt" value={when(c.next_attempt_at)} />
-            <Field label="DND" value={c.dnd_status} />
-            <Field label="Opted out" value={c.opted_out_at ? when(c.opted_out_at) : 'No'} />
+            <Field label={tx('outreach.contact.owner')} value={c.owner_name || '-'} />
+            <Field label={tx('outreach.contact.category')} value={c.category || '-'} />
+            <Field label={tx('outreach.contact.attempts')} value={`${c.attempts}`} />
+            <Field label={tx('outreach.contact.nextAttempt')} value={text.when(c.next_attempt_at)} />
+            <Field label={tx('outreach.contact.dnd')} value={text.dndState(c.dnd_status)} />
+            <Field label={tx('outreach.contact.optedOut')} value={c.opted_out_at ? text.when(c.opted_out_at) : tx('outreach.contact.no')} />
           </Fields>
         </Card>
         <div id="site">
-          <Card title="Site and claim">
+          <Card title={tx('outreach.contact.siteAndClaim')}>
             <Fields cols={1}>
-              <Field label="Site" value={c.showcase_site_id ? <span className="font-mono text-xs">{c.showcase_site_id}</span> : 'Not built yet'} />
-              <Field label="Preview link" value={links.preview ? <a className="text-accent-500 hover:underline break-all" href={links.preview} target="_blank" rel="noreferrer">{links.preview}</a> : '-'} />
-              <Field label="Live link" value={links.live ? <a className="text-accent-500 hover:underline break-all" href={links.live} target="_blank" rel="noreferrer">{links.live}</a> : '-'} />
-              <Field label="Claim" value={claimState(c, links.claimExpiresAt)} />
+              <Field label={tx('outreach.contact.site')} value={c.showcase_site_id ? <span className="font-mono text-xs">{c.showcase_site_id}</span> : tx('outreach.contact.notBuilt')} />
+              <Field label={tx('outreach.contact.previewLink')} value={links.preview ? <a className="text-accent-500 hover:underline break-all" href={links.preview} target="_blank" rel="noreferrer">{links.preview}</a> : '-'} />
+              <Field label={tx('outreach.contact.liveLink')} value={links.live ? <a className="text-accent-500 hover:underline break-all" href={links.live} target="_blank" rel="noreferrer">{links.live}</a> : '-'} />
+              <Field label={tx('outreach.contact.claim')} value={claimState(c, tx, text, links.claimExpiresAt)} />
             </Fields>
           </Card>
         </div>
-        <Card title="WhatsApp consent" hint="Recorded before any WhatsApp message is sent.">
+        <Card title={tx('outreach.contact.whatsappConsent')} hint={tx('outreach.contact.consentHint')}>
           <p className="text-sm text-foreground">{consent}</p>
           {c.consent_evidence && <pre className="mt-2 text-xs whitespace-pre-wrap break-words rounded-lg bg-surface-secondary p-2">{JSON.stringify(c.consent_evidence, null, 2)}</pre>}
         </Card>
-        <Card title="WhatsApp messages" flush>
+        <Card title={tx('outreach.contact.whatsappMessages')} flush>
           {!messages.length ? (
-            <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No messages yet.</p>
+            <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">{tx('outreach.contact.noMessages')}</p>
           ) : (
             <ul className="divide-y divide-border-default/60">
               {messages.map(m => (
                 <li key={m.id} className="px-4 sm:px-5 py-2.5 text-sm">
                   <div className="flex items-center gap-2 text-xs text-foreground-muted">
-                    <Badge tone={m.direction === 'in' ? 'blue' : 'muted'}>{m.direction === 'in' ? 'In' : 'Out'}</Badge>
-                    <span>{when(m.created_at)}</span>
-                    {m.status && <span>{m.status}</span>}
+                    <Badge tone={m.direction === 'in' ? 'blue' : 'muted'}>{m.direction === 'in' ? tx('outreach.message.in') : tx('outreach.message.out')}</Badge>
+                    <span>{text.when(m.created_at)}</span>
+                    {m.status && <span>{text.messageState(m.status)}</span>}
                     {m.template_slug && <span className="truncate" title={m.template_slug}>{m.template_slug}</span>}
                   </div>
                   {m.body && <p className="mt-1 break-words">{m.body}</p>}
@@ -216,29 +225,29 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
       {d.agent && <AgentCard contact={c} agent={d.agent} canWrite={canWrite} busy={busy} reason={reason} setReason={setReason} act={act} />}
 
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Calls</h2>
-        {!calls.length && <p className="text-sm text-foreground-muted">No calls yet.</p>}
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{tx('outreach.calls.title')}</h2>
+        {!calls.length && <p className="text-sm text-foreground-muted">{tx('outreach.calls.none')}</p>}
         {calls.map(call => (
           <div key={call.id} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{call.status}</Badge>
-              <span className="text-foreground-muted">{when(call.started_at ?? call.created_at)}</span>
-              {call.outcome && <span className="text-foreground-muted">{call.outcome.replace(/_/g, ' ')}</span>}
+              <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{text.callStatus(call.status)}</Badge>
+              <span className="text-foreground-muted">{text.when(call.started_at ?? call.created_at)}</span>
+              {call.outcome && <span className="text-foreground-muted">{text.callOutcome(call.outcome)}</span>}
             </div>
             <CallPanelClient callId={call.id} />
           </div>
         ))}
       </div>
 
-      <Card title="Timeline" flush>
+      <Card title={tx('outreach.contact.timeline')} flush>
         {!events.length ? (
-          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No events.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">{tx('outreach.contact.noEvents')}</p>
         ) : (
           <ol className="divide-y divide-border-default/60">
             {events.map(e => (
               <li key={e.id} className="px-4 sm:px-5 py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <span className="font-medium text-foreground">{e.kind.replace(/[._]/g, ' ')}</span>
-                <span className="text-xs text-foreground-muted">{when(e.created_at)}</span>
+                <span className="text-xs text-foreground-muted">{text.when(e.created_at)}</span>
                 {e.actor && <span className="text-xs text-foreground-muted">{e.actor}</span>}
               </li>
             ))}
@@ -258,57 +267,62 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
   setReason: (s: string) => void
   act: (a: Action, note?: string) => void
 }) {
+  const tx = useTranslations('controller.console')
+  const text = useOutreachText()
   const { run, tasks } = agent
   const handedOff = !!c.handoff_at || run?.status === 'handed_off'
   return (
     <Card
-      title="Agent"
-      hint="The AI agent's run for this contact: where it is, what it has scheduled and when a person took over."
-      action={run && <Badge tone={RUN_TONE[run.status]}>{RUN_LABEL[run.status]}</Badge>}
+      title={tx('outreach.agentCard.title')}
+      hint={tx('outreach.agentCard.hint')}
+      // i18n-keys: controller.console.outreach.runStatus.*
+      action={run && <Badge tone={RUN_TONE[run.status]}>{RUN_LABEL[run.status] && tx(RUN_LABEL[run.status])}</Badge>}
     >
       <div className="space-y-4">
         {!run ? (
-          <p className="text-sm text-foreground-muted">The agent has not started on this contact yet.</p>
+          <p className="text-sm text-foreground-muted">{tx('outreach.agentCard.notStarted')}</p>
         ) : (
           <Fields cols={3}>
-            <Field label="Skill" value={<span className="font-mono text-xs break-all">{run.skill_ref}</span>} />
-            <Field label="Turns" value={`${run.turns}`} />
-            <Field label="Spend" value={<span className="tabular-nums">{inr(run.spend_paise)}</span>} />
-            <Field label="Last channel" value={run.last_channel ? CHANNEL_LABEL[run.last_channel] ?? run.last_channel : '-'} />
-            <Field label="Last turn" value={when(run.last_turn_at)} />
-            <Field label="Started" value={when(run.started_at)} />
+            <Field label={tx('outreach.agentCard.skill')} value={<span className="font-mono text-xs break-all">{run.skill_ref}</span>} />
+            <Field label={tx('outreach.runFields.turns')} value={`${run.turns}`} />
+            <Field label={tx('outreach.runFields.spend')} value={<span className="tabular-nums">{inr(run.spend_paise)}</span>} />
+            <Field label={tx('outreach.runFields.lastChannel')} value={run.last_channel ? text.channel(run.last_channel) : '-'} />
+            <Field label={tx('outreach.runFields.lastTurn')} value={text.when(run.last_turn_at)} />
+            <Field label={tx('outreach.runFields.started')} value={text.when(run.started_at)} />
           </Fields>
         )}
 
         {handedOff && (
           <p className="rounded-lg bg-surface-secondary p-3 text-sm">
-            Handed off to the team{c.handoff_at ? ` on ${when(c.handoff_at)}` : ''}. {c.handoff_reason ? `Reason: ${c.handoff_reason}` : 'No reason recorded.'} The agent stays quiet until you resume it.
+            {c.handoff_at ? tx('outreach.agentCard.handedOffOn', { date: text.when(c.handoff_at) }) : tx('outreach.agentCard.handedOff')}{' '}
+            {c.handoff_reason ? tx('outreach.agentCard.reasonGiven', { reason: c.handoff_reason }) : tx('outreach.agentCard.noReason')}{' '}
+            {tx('outreach.agentCard.quiet')}
           </p>
         )}
 
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-1">Scheduled tasks</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-1">{tx('outreach.agentCard.tasks')}</h3>
           {!tasks.length ? (
-            <p className="text-sm text-foreground-muted">No tasks.</p>
+            <p className="text-sm text-foreground-muted">{tx('outreach.agentCard.noTasks')}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                    <th className="py-1.5 pr-3">Kind</th>
-                    <th className="py-1.5 pr-3">Due</th>
-                    <th className="py-1.5 pr-3">Status</th>
-                    <th className="py-1.5 pr-3">Reason</th>
-                    <th className="py-1.5 pr-3">Instruction</th>
-                    <th className="py-1.5 text-right">Attempts</th>
+                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.kind')}</th>
+                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.due')}</th>
+                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.status')}</th>
+                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.reason')}</th>
+                    <th className="py-1.5 pr-3">{tx('outreach.agentCard.instruction')}</th>
+                    <th className="py-1.5 text-right">{tx('outreach.agentCard.attempts')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {tasks.map(t => (
                     <tr key={t.id} className="border-t border-border-default/60 align-top">
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{t.kind === 'call' ? 'Call' : 'WhatsApp turn'}</td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{when(t.due_at)}</td>
-                      <td className="py-1.5 pr-3"><Badge tone={TASK_TONE[t.status]}>{t.status}</Badge></td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{t.kind === 'call' ? tx('outreach.agentCard.taskCall') : tx('outreach.agentCard.taskWhatsapp')}</td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{text.when(t.due_at)}</td>
+                      <td className="py-1.5 pr-3"><Badge tone={TASK_TONE[t.status]}>{text.taskState(t.status)}</Badge></td>
                       <td className="py-1.5 pr-3">{t.reason || '-'}</td>
                       <td className="py-1.5 pr-3 max-w-xs" title={t.instruction ?? undefined}>{truncate(t.instruction)}</td>
                       <td className="py-1.5 text-right tabular-nums">{t.attempts}</td>
@@ -324,13 +338,13 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             {handedOff ? (
               <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('resume')}>
-                Resume agent
+                {tx('outreach.agentCard.resume')}
               </button>
             ) : (
               <>
-                <input aria-label="Hand-off reason" className={`${inputCls} sm:max-w-sm`} placeholder="Reason (optional)" value={reason} maxLength={200} onChange={e => setReason(e.target.value)} />
+                <input aria-label={tx('outreach.agentCard.handoffReason')} className={`${fieldInputCls} sm:max-w-sm`} placeholder={tx('outreach.agentCard.reasonOptional')} value={reason} maxLength={200} onChange={e => setReason(e.target.value)} />
                 <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('handoff', reason.trim() || undefined)}>
-                  Hand off to team
+                  {tx('outreach.agentCard.handoff')}
                 </button>
               </>
             )}

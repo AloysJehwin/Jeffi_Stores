@@ -3,6 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { clearCatalogCache, computePlans, getCatalog } from '@controller/lib/compute/catalog'
+import { PLANS_TAG, invalidateTag } from '@/lib/cache'
 import { PRESETS, presetSpec, withDedicatedDb } from '@/lib/compute/presets'
 import { PRESET_RANK } from '@/lib/compute/validate'
 import { monthlyTotal, quoteSpec, UnknownPriceError } from '@controller/lib/compute/pricing'
@@ -144,6 +145,7 @@ export async function PATCH(req: NextRequest) {
     }
     const r = await pool.query(`UPDATE plans SET ${sets.join(', ')}, updated_at = now() WHERE slug = $1 AND product = 'store'`, vals)
     if (!r.rowCount) return NextResponse.json({ error: 'Unknown plan' }, { status: 404 })
+    await invalidateTag(PLANS_TAG)
   } else {
     const code = typeof b.code === 'string' ? b.code : ''
     const sets: string[] = []

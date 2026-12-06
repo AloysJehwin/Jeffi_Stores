@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Loader2 } from 'lucide-react'
 import { LIMITS } from '@/lib/google-ads/limits'
 import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpec } from '@/lib/google-ads/campaign-spec'
@@ -35,10 +37,10 @@ export function toExtensions(d: ExtDraft): ExtensionsSpec {
 }
 
 /** Suggestions from the store's data as an editable draft (sitelinks, callouts and snippets ticked). */
-export async function fetchExtDraft(): Promise<ExtDraft> {
+export async function fetchExtDraft(failed = 'Could not load suggestions'): Promise<ExtDraft> {
   const r = await fetch('/api/admin/google-ads/manage/assets', { credentials: 'include' })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(d.error || 'Could not load suggestions')
+  if (!r.ok) throw new Error(d.error || failed)
   return {
     sitelinks: (d.sitelinks ?? []).map((s: SitelinkSpec) => ({ ...s, on: true })),
     callouts: (d.callouts ?? []).map((t: string) => ({ text: t, on: true })),
@@ -50,27 +52,29 @@ export async function fetchExtDraft(): Promise<ExtDraft> {
 }
 
 export function useAssetSuggestions(): { draft: ExtDraft | null; setDraft: (d: ExtDraft) => void; error: string | null } {
+  const t = useTranslations('admin.marketing')
   const [draft, setDraft] = useState<ExtDraft | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let live = true
-    fetchExtDraft()
+    fetchExtDraft(t('googleAds.wizard.extensions.loadFailed'))
       .then(x => live && setDraft(x))
       .catch(e => live && setError(e.message))
     return () => {
       live = false
     }
-  }, [])
+  }, [t])
   return { draft, setDraft, error }
 }
 
-const money = (n: number | null | undefined) => (n == null ? '' : `₹${n.toLocaleString('en-IN')}`)
+const money = (n: number | null | undefined) => (n == null ? '' : `₹${formatNumber(n)}`)
 
 function Group({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  const t = useTranslations('admin.marketing')
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-foreground">
-        {title} <span className="text-foreground-muted font-normal">({count} selected)</span>
+        {title} <span className="text-foreground-muted font-normal">{t('googleAds.wizard.extensions.selected', { count })}</span>
       </h3>
       {children}
     </div>
@@ -88,6 +92,7 @@ export default function ExtensionsEditor({
   canAi: boolean
   facts?: string[]
 }) {
+  const t = useTranslations('admin.marketing')
   const [aiBusy, setAiBusy] = useState<'sitelinks' | 'callouts' | null>(null)
   const [aiError, setAiError] = useState<string | null>(null)
   const set = <K extends keyof ExtDraft>(k: K, v: ExtDraft[K]) => onChange({ ...draft, [k]: v })
@@ -101,7 +106,7 @@ export default function ExtensionsEditor({
         : { facts }
     const { ok, data } = await postJson('/api/admin/google-ads/manage/ai-copy', { kind, context })
     setAiBusy(null)
-    if (!ok) return setAiError(errorText(data, 'AI could not write this'))
+    if (!ok) return setAiError(errorText(data, t('googleAds.wizard.copy.aiFailed')))
     if (kind === 'sitelinks') {
       set(
         'sitelinks',
@@ -112,7 +117,7 @@ export default function ExtensionsEditor({
       )
     } else {
       const existing = new Set(draft.callouts.map(c => c.text.toLowerCase()))
-      const added = (data.callouts ?? []).filter((t: string) => !existing.has(t.toLowerCase())).map((t: string) => ({ text: t, on: true }))
+      const added = (data.callouts ?? []).filter((c: string) => !existing.has(c.toLowerCase())).map((c: string) => ({ text: c, on: true }))
       set('callouts', [...draft.callouts, ...added].slice(0, 20))
     }
   }
@@ -127,8 +132,8 @@ export default function ExtensionsEditor({
         </ul>
       )}
 
-      <Group title="Sitelinks to top categories" count={draft.sitelinks.filter(s => s.on).length}>
-        {canAi && draft.sitelinks.length > 0 && <AiButton busy={aiBusy === 'sitelinks'} onClick={() => ai('sitelinks')} label="Write descriptions with AI" />}
+      <Group title={t('googleAds.wizard.extensions.sitelinks')} count={draft.sitelinks.filter(s => s.on).length}>
+        {canAi && draft.sitelinks.length > 0 && <AiButton busy={aiBusy === 'sitelinks'} onClick={() => ai('sitelinks')} label={t('googleAds.wizard.extensions.aiDescriptions')} />}
         {draft.sitelinks.map((s, i) => {
           const upd = (patch: Partial<SitelinkSpec>) => set('sitelinks', draft.sitelinks.map((x, j) => (j === i ? { ...x, ...patch } : x)))
           return (
@@ -137,76 +142,80 @@ export default function ExtensionsEditor({
                 <input type="checkbox" checked={s.on} onChange={e => set('sitelinks', draft.sitelinks.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
                 {s.finalUrl}
               </label>
-              <LimitedInput value={s.linkText} max={LIMITS.sitelinkText} ariaLabel={`Sitelink ${i + 1} text`} onChange={v => upd({ linkText: v })} />
+              <LimitedInput value={s.linkText} max={LIMITS.sitelinkText} ariaLabel={t('googleAds.wizard.extensions.sitelinkTextAria', { number: i + 1 })} onChange={v => upd({ linkText: v })} />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <LimitedInput value={s.description1 ?? ''} max={LIMITS.sitelinkDescription} placeholder="Description line 1 (optional)" onChange={v => upd({ description1: v })} />
-                <LimitedInput value={s.description2 ?? ''} max={LIMITS.sitelinkDescription} placeholder="Description line 2" onChange={v => upd({ description2: v })} />
+                <LimitedInput value={s.description1 ?? ''} max={LIMITS.sitelinkDescription} placeholder={t('googleAds.wizard.extensions.descriptionLine1')} onChange={v => upd({ description1: v })} />
+                <LimitedInput value={s.description2 ?? ''} max={LIMITS.sitelinkDescription} placeholder={t('googleAds.wizard.extensions.descriptionLine2')} onChange={v => upd({ description2: v })} />
               </div>
             </div>
           )
         })}
-        {!draft.sitelinks.length && <p className="text-xs text-foreground-muted">No categories to link to.</p>}
+        {!draft.sitelinks.length && <p className="text-xs text-foreground-muted">{t('googleAds.wizard.extensions.noCategories')}</p>}
       </Group>
 
-      <Group title="Callouts from store policies" count={draft.callouts.filter(c => c.on).length}>
-        {canAi && <AiButton busy={aiBusy === 'callouts'} onClick={() => ai('callouts')} label="Suggest more with AI" />}
+      <Group title={t('googleAds.wizard.extensions.callouts')} count={draft.callouts.filter(c => c.on).length}>
+        {canAi && <AiButton busy={aiBusy === 'callouts'} onClick={() => ai('callouts')} label={t('googleAds.wizard.extensions.aiMore')} />}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {draft.callouts.map((c, i) => (
             <div key={i} className="flex items-center gap-2">
-              <input type="checkbox" aria-label={`Use callout ${i + 1}`} checked={c.on} onChange={e => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
+              <input type="checkbox" aria-label={t('googleAds.wizard.extensions.useCalloutAria', { number: i + 1 })} checked={c.on} onChange={e => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
               <div className="flex-1 min-w-0">
-                <LimitedInput value={c.text} max={LIMITS.callout} ariaLabel={`Callout ${i + 1}`} onChange={v => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, text: v } : x)))} />
+                <LimitedInput value={c.text} max={LIMITS.callout} ariaLabel={t('googleAds.wizard.extensions.calloutAria', { number: i + 1 })} onChange={v => set('callouts', draft.callouts.map((x, j) => (j === i ? { ...x, text: v } : x)))} />
               </div>
             </div>
           ))}
         </div>
       </Group>
 
-      <Group title="Promotions from coupons and bank offers" count={draft.promotions.filter(p => p.on).length}>
+      <Group title={t('googleAds.wizard.extensions.promotions')} count={draft.promotions.filter(p => p.on).length}>
         {draft.promotions.map((p, i) => {
           const upd = (patch: Partial<PromotionSpec>) => set('promotions', draft.promotions.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+          const offer = p.code ? (p.endDate ? 'codeUntil' : 'code') : p.endDate ? 'until' : 'plain'
           return (
             <div key={i} className="rounded-lg border border-border-default p-3 space-y-2">
               <label className="flex items-center gap-2 text-xs">
                 <input type="checkbox" checked={p.on} onChange={e => set('promotions', draft.promotions.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
                 <span>
-                  {p.percentOff ? `${p.percentOff}% off` : `${money(p.amountOff)} off`}
-                  {p.code ? ` with code ${p.code}` : ''}
-                  {p.endDate ? ` until ${p.endDate}` : ''}
+                  {/* i18n-keys: admin.marketing.googleAds.wizard.extensions.offer.* */}
+                  {t(`googleAds.wizard.extensions.offer.${offer}`, {
+                    discount: p.percentOff ? `${p.percentOff}%` : money(p.amountOff),
+                    code: p.code ?? '',
+                    date: p.endDate ?? '',
+                  })}
                 </span>
                 <span className="text-foreground-muted">{p.source}</span>
               </label>
-              <LimitedInput value={p.target} max={LIMITS.promotionTarget} ariaLabel={`Promotion ${i + 1} item`} placeholder="What is on offer" onChange={v => upd({ target: v })} />
+              <LimitedInput value={p.target} max={LIMITS.promotionTarget} ariaLabel={t('googleAds.wizard.extensions.promotionAria', { number: i + 1 })} placeholder={t('googleAds.wizard.extensions.promotionPlaceholder')} onChange={v => upd({ target: v })} />
             </div>
           )
         })}
-        {!draft.promotions.length && <p className="text-xs text-foreground-muted">Nothing to promote right now.</p>}
+        {!draft.promotions.length && <p className="text-xs text-foreground-muted">{t('googleAds.wizard.extensions.noPromotions')}</p>}
       </Group>
 
-      <Group title="Price list from best sellers" count={draft.prices.filter(p => p.on).length}>
+      <Group title={t('googleAds.wizard.extensions.prices')} count={draft.prices.filter(p => p.on).length}>
         {draft.prices.map((p, i) => (
           <div key={i} className="rounded-lg border border-border-default p-3 space-y-2">
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={p.on} onChange={e => set('prices', draft.prices.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
-              {p.offerings.length} items
+              {t('googleAds.wizard.extensions.items', { count: p.offerings.length })}
             </label>
             {p.offerings.map((o, k) => {
               const updO = (patch: Partial<PriceSpec['offerings'][number]>) =>
                 set('prices', draft.prices.map((x, j) => (j === i ? { ...x, offerings: x.offerings.map((y, m) => (m === k ? { ...y, ...patch } : y)) } : x)))
               return (
                 <div key={k} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_7rem]">
-                  <LimitedInput value={o.header} max={LIMITS.priceHeader} ariaLabel={`Price item ${k + 1} header`} onChange={v => updO({ header: v })} />
-                  <LimitedInput value={o.description} max={LIMITS.priceDescription} ariaLabel={`Price item ${k + 1} description`} onChange={v => updO({ description: v })} />
-                  <input className={inputCls} aria-label={`Price item ${k + 1} price`} value={String(o.price)} onChange={e => updO({ price: Number(e.target.value) || 0 })} />
+                  <LimitedInput value={o.header} max={LIMITS.priceHeader} ariaLabel={t('googleAds.wizard.extensions.priceHeaderAria', { number: k + 1 })} onChange={v => updO({ header: v })} />
+                  <LimitedInput value={o.description} max={LIMITS.priceDescription} ariaLabel={t('googleAds.wizard.extensions.priceDescriptionAria', { number: k + 1 })} onChange={v => updO({ description: v })} />
+                  <input className={inputCls} aria-label={t('googleAds.wizard.extensions.priceAria', { number: k + 1 })} value={String(o.price)} onChange={e => updO({ price: Number(e.target.value) || 0 })} />
                 </div>
               )
             })}
           </div>
         ))}
-        {!draft.prices.length && <p className="text-xs text-foreground-muted">Not enough recent best sellers for a price list.</p>}
+        {!draft.prices.length && <p className="text-xs text-foreground-muted">{t('googleAds.wizard.extensions.noPrices')}</p>}
       </Group>
 
-      <Group title="Structured snippets" count={draft.snippets.filter(s => s.on).length}>
+      <Group title={t('googleAds.wizard.extensions.snippets')} count={draft.snippets.filter(s => s.on).length}>
         {draft.snippets.map((s, i) => (
           <label key={i} className="flex items-start gap-2 text-xs">
             <input type="checkbox" checked={s.on} onChange={e => set('snippets', draft.snippets.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
@@ -215,7 +224,7 @@ export default function ExtensionsEditor({
             </span>
           </label>
         ))}
-        {!draft.snippets.length && <p className="text-xs text-foreground-muted">Needs at least 3 brands or categories.</p>}
+        {!draft.snippets.length && <p className="text-xs text-foreground-muted">{t('googleAds.wizard.extensions.noSnippets')}</p>}
       </Group>
 
       {aiError && <p className="text-xs text-red-500">{aiError}</p>}
@@ -224,11 +233,12 @@ export default function ExtensionsEditor({
 }
 
 export function SuggestionsLoading({ error }: { error: string | null }) {
+  const t = useTranslations('admin.marketing')
   return error ? (
     <p className="text-sm text-red-500">{error}</p>
   ) : (
     <p className="text-sm text-foreground-muted flex items-center gap-2">
-      <Loader2 className="w-4 h-4 animate-spin" /> Building suggestions from your store data...
+      <Loader2 className="w-4 h-4 animate-spin" /> {t('googleAds.wizard.extensions.building')}
     </p>
   )
 }

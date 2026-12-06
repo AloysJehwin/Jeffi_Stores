@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
@@ -20,6 +21,7 @@ export default function WalletBadge({
   initialMinBalance: number
   initialUnlimited?: boolean
 }) {
+  const t = useTranslations('admin.commerce')
   const [balance, setBalance] = useState(initialBalance)
   const [minBalance, setMinBalance] = useState(initialMinBalance)
   const [unlimited, setUnlimited] = useState(initialUnlimited)
@@ -53,7 +55,7 @@ export default function WalletBadge({
   return (
     <Link
       href={ap('/admin/wallet')}
-      title={low ? 'Shipping wallet is below its minimum — top up' : 'Shipping wallet balance'}
+      title={low ? t('shared.walletBadge.low') : t('shared.walletBadge.balance')}
       className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
         low
           ? 'bg-amber-400/90 text-amber-950 hover:bg-amber-300'
@@ -67,7 +69,7 @@ export default function WalletBadge({
           d="M3 10h18M3 10a2 2 0 012-2h14a2 2 0 012 2M3 10v8a2 2 0 002 2h14a2 2 0 002-2v-8m-4 4h.01"
         />
       </svg>
-      {unlimited ? 'Unlimited' : inr(balance)}
+      {unlimited ? t('shared.walletBadge.unlimited') : inr(balance)}
     </Link>
   )
 }

@@ -6,6 +6,7 @@ import { escapeHtml, mailShell } from '@/lib/shared/mail-template'
 import { computeReturnMetrics, googleAdsOrderStats, hasAttributionColumns } from './attribution'
 import { dateInZone } from './sync'
 import { SETTING, adsConsoleUrl, adsRecipients, flag, readSetting, writeSettings } from './notify'
+import { staffByLocale, writeMail, type Mail } from '@/lib/email/recipient'
 
 // Rules run after each Google Ads sync over the local mirror and our orders. A finding is keyed
 // (dedupe_key) so the same condition keeps one open alert until it clears; new alerts from one run
@@ -502,22 +503,34 @@ export async function alertsToNotify(created: AlertRow[]): Promise<AlertRow[]> {
 
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 }
 
-export function renderAlertsEmail(alerts: Pick<AlertRow, 'title' | 'message' | 'severity'>[], brand: string, url: string): { subject: string; html: string } {
-  const subject = alerts.length === 1 ? `Google Ads alert: ${alerts[0].title}` : `${alerts.length} new Google Ads alerts`
+// i18n-keys: email.ads.alerts.*
+/** Without words the mail reads in English. The rules' own titles and messages show as stored. */
+export function renderAlertsEmail(
+  alerts: Pick<AlertRow, 'title' | 'message' | 'severity'>[],
+  brand: string,
+  url: string,
+  words?: Pick<Mail, 't' | 'frame'>
+): { subject: string; html: string } {
+  const t = words?.t
+  const count = alerts.length
+  const subject = count === 1
+    ? t ? t('alerts.subjectOne', { title: alerts[0].title }) : `Google Ads alert: ${alerts[0].title}`
+    : t ? t('alerts.subjectMany', { count }) : `${count} new Google Ads alerts`
   const rows = alerts
     .map(
-      a => `<tr><td style="width:70px;color:${a.severity === 'critical' ? '#dc2626' : a.severity === 'warning' ? '#d97706' : '#2563eb'};font-weight:600;">${escapeHtml(a.severity)}</td>
+      a => `<tr><td style="width:70px;color:${a.severity === 'critical' ? '#dc2626' : a.severity === 'warning' ? '#d97706' : '#2563eb'};font-weight:600;">${escapeHtml(t ? t(`alerts.severity.${a.severity}`) : a.severity)}</td>
         <td><strong>${escapeHtml(a.title)}</strong>${a.message ? `<br><span class="muted">${escapeHtml(a.message)}</span>` : ''}</td></tr>`
     )
     .join('')
   const html = mailShell({
+    ...words?.frame,
     brand,
-    kicker: 'Google Ads alerts',
+    kicker: t ? t('alerts.kicker') : 'Google Ads alerts',
     title: subject,
     documentTitle: subject,
     content: `<table class="rows">${rows}</table>
-      <div class="cta"><a class="button" href="${escapeHtml(url)}">Open Google Ads</a></div>
-      <p class="muted">You get these because you can see Google Ads in the store admin. Turn alert emails off under Google Ads &gt; Overview &gt; Alerts.</p>`,
+      <div class="cta"><a class="button" href="${escapeHtml(url)}">${t ? t('alerts.open') : 'Open Google Ads'}</a></div>
+      <p class="muted">${t ? escapeHtml(t('alerts.why')) : 'You get these because you can see Google Ads in the store admin. Turn alert emails off under Google Ads &gt; Overview &gt; Alerts.'}</p>`,
   })
   return { subject, html }
 }
@@ -540,14 +553,20 @@ export async function notifyAlerts(alerts: AlertRow[]): Promise<{ bell: boolean;
   if ((await getNotifySettings()).emails) {
     const { currentBrandNameAsync } = await import('@/lib/catalog/brand')
     const { briefingFromAsync } = await import('@/lib/shared/daily-briefing')
-    const { subject, html } = renderAlertsEmail(alerts, await currentBrandNameAsync(), await adsConsoleUrl('overview'))
+    const brand = await currentBrandNameAsync()
+    const url = await adsConsoleUrl('overview')
     const from = await briefingFromAsync()
-    for (const to of await adsRecipients()) {
-      try {
-        await sendAuditedMail({ from, to, subject, html, kind: 'google_ads_alert', entityType: 'ads_alert', entityId: alerts[0].id })
-        emailed++
-      } catch (e) {
-        console.error('[google-ads] alert email failed', e)
+    const recipients = await adsRecipients()
+    for (const group of recipients.length ? await staffByLocale(recipients.join(',')) : []) {
+      const words = group.lang.locale === 'en' ? undefined : await writeMail('email.ads', group.lang)
+      const { subject, html } = renderAlertsEmail(alerts, brand, url, words)
+      for (const to of group.to.split(', ')) {
+        try {
+          await sendAuditedMail({ from, to, subject, html, kind: 'google_ads_alert', entityType: 'ads_alert', entityId: alerts[0].id, locale: group.lang.locale })
+          emailed++
+        } catch (e) {
+          console.error('[google-ads] alert email failed', e)
+        }
       }
     }
   }

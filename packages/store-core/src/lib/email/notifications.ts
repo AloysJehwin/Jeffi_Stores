@@ -15,73 +15,45 @@ import {
   escapeHtml,
 } from './shared'
 import { bareEmailDoc } from '@/lib/templates/email-layouts'
+import { mailFor, sendStaffMail, type Mail } from './recipient'
 
 export async function sendNewReviewNotification(review: any, user: any, product: any) {
   const adminEmail = await getAdminNotificationEmails()
   const brand = await currentBrandNameAsync()
+  const reviewsUrl = `${await currentAdminBaseUrlAsync()}/reviews`
+  const from = adminMailFrom()
 
-  const mailOptions = {
-    from: adminMailFrom(),
-    to: adminEmail,
-    subject: `New Review Pending Approval - ${product.name}`,
-    html: mailShell({
-      brand,
-      kicker: 'Action Required: Pending Approval',
-      title: 'New Review Submitted',
-      extraCss: `
+  try {
+    const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {
+      const { t, f } = m
+      const infoRow = (label: string, value: string) => `
+          <div class="info-row">
+            <span class="info-label">${label}</span>
+            ${value}
+          </div>
+`
+      const html = mailShell({
+        brand,
+        ...m.frame,
+        kicker: t('review.kicker'),
+        title: t('review.title'),
+        extraCss: `
         .stars { color: #ffc107; font-size: 20px; margin: 10px 0; }
       `,
-      content: `
+        content: `
         <div class="card">
-          <h3 style="margin-top: 0;">Review Details</h3>
-
-          <div class="info-row">
-            <span class="info-label">Product:</span>
-            <span>${product.name}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">Customer:</span>
-            <span>${user.first_name} ${user.last_name}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">Email:</span>
-            <span>${user.email}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">Rating:</span>
-            <span class="stars">${review.rating}/5</span>
-          </div>
-
-          ${
-            review.is_verified_purchase
-              ? `
-          <div class="info-row">
-            <span class="info-label">Status:</span>
-            <span style="color: #28a745; font-weight: bold;">Verified Purchase</span>
-          </div>
-          `
-              : ''
-          }
-
-          <div class="info-row">
-            <span class="info-label">Submitted:</span>
-            <span>${new Date(review.created_at).toLocaleString('en-US', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}</span>
-          </div>
-
+          <h3 style="margin-top: 0;">${t('review.details')}</h3>
+          ${infoRow(t('review.product'), `<span>${product.name}</span>`)}
+          ${infoRow(t('review.customer'), `<span>${user.first_name} ${user.last_name}</span>`)}
+          ${infoRow(t('core.email'), `<span>${user.email}</span>`)}
+          ${infoRow(t('review.rating'), `<span class="stars">${review.rating}/5</span>`)}
+          ${review.is_verified_purchase ? infoRow(t('core.status'), `<span style="color: #28a745; font-weight: bold;">${t('review.verified')}</span>`) : ''}
+          ${infoRow(t('review.submitted'), `<span>${f.date(review.created_at, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>`)}
           ${
             review.title
               ? `
           <div style="margin-top: 20px;">
-            <strong>Review Title:</strong>
+            <strong>${t('review.reviewTitle')}</strong>
             <p style="margin: 5px 0; font-size: 16px;">${review.title}</p>
           </div>
           `
@@ -89,32 +61,31 @@ export async function sendNewReviewNotification(review: any, user: any, product:
           }
 
           <div class="warning">
-            <strong>Review Comment:</strong>
+            <strong>${t('review.comment')}</strong>
             <p style="margin: 10px 0 0 0; white-space: pre-wrap;">${review.comment}</p>
           </div>
         </div>
 
         <div class="cta">
-          <a href="${await currentAdminBaseUrlAsync()}/reviews" class="button" style="color:#ffffff;">
-            Approve / Reject Review
+          <a href="${reviewsUrl}" class="button" style="color:#ffffff;">
+            ${t('review.moderate')}
           </a>
         </div>
       `,
-      footerLines: [
-        `This is an automated notification from ${brand} Admin Panel`,
-        'Please review and approve/reject this review from the admin dashboard',
-      ],
-    }),
-  }
-
-  try {
-    const info = await sendAuditedMail({
-      ...mailOptions,
-      kind: 'admin_notification',
-      templateName: 'new_review',
-      entityType: 'product_reviews',
-      entityId: review?.id ?? null,
-      userId: user?.id ?? null,
+        footerLines: [t('review.footer', { brand }), t('review.footerHint')],
+      })
+      return sendAuditedMail({
+        from,
+        to,
+        subject: t('review.subject', { product: product.name }),
+        html,
+        kind: 'admin_notification',
+        templateName: 'new_review',
+        entityType: 'product_reviews',
+        entityId: review?.id ?? null,
+        userId: user?.id ?? null,
+        locale: m.locale,
+      })
     })
     return { success: true, messageId: info.messageId }
   } catch (error) {
@@ -148,55 +119,60 @@ export async function sendPaymentFailedAdminNotification(
   }).catch(() => {})
 
   const brand = await currentBrandNameAsync()
-  const mailOptions = {
-    from: adminMailFrom(),
-    to: adminEmail,
-    subject: `[Payment Failed] Order ${order.order_number}`,
-    html: mailShell({
-      brand,
-      kicker: 'Admin Notification',
-      title: 'Payment Failed',
-      content: `
+  const orderUrl = `${await currentAdminBaseUrlAsync()}/orders/${order.id}`
+  const from = adminMailFrom()
+
+  try {
+    const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {
+      const { t, f } = m
+      const html = mailShell({
+        brand,
+        ...m.frame,
+        kicker: t('core.adminNotification'),
+        title: t('paymentFailed.title'),
+        content: `
         <div class="danger">
-          <p style="font-size: 18px; margin: 0;"><strong>Order #${order.order_number}</strong></p>
+          <p style="font-size: 18px; margin: 0;"><strong>${t('newOrder.orderHash', { number: order.order_number })}</strong></p>
         </div>
 
         <div class="card">
-          <h3>Customer Information</h3>
-          <p><strong>Name:</strong> ${order.customer_name}</p>
-          <p><strong>Email:</strong> ${order.customer_email}</p>
-          ${order.customer_phone ? `<p><strong>Phone:</strong> ${order.customer_phone}</p>` : ''}
+          <h3>${t('newOrder.customerInfo')}</h3>
+          <p><strong>${t('core.name')}</strong> ${order.customer_name}</p>
+          <p><strong>${t('core.email')}</strong> ${order.customer_email}</p>
+          ${order.customer_phone ? `<p><strong>${t('core.phone')}</strong> ${order.customer_phone}</p>` : ''}
         </div>
 
         <div class="card">
-          <h3>Payment Details</h3>
-          <p><strong>Order Amount:</strong> ₹${parseFloat(String(order.total_amount)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-          <p><strong>Status:</strong> <span style="color: #ef4444; font-weight: bold;">FAILED</span></p>
-          ${errorDescription ? `<p><strong>Reason:</strong> ${errorDescription}</p>` : ''}
-          <p><strong>Time:</strong> ${new Date().toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' })}</p>
+          <h3>${t('paymentFailed.details')}</h3>
+          <p><strong>${t('paymentFailed.orderAmount')}</strong> ${f.money(parseFloat(String(order.total_amount)))}</p>
+          <p><strong>${t('core.status')}</strong> <span style="color: #ef4444; font-weight: bold;">${t('paymentFailed.badge')}</span></p>
+          ${errorDescription ? `<p><strong>${t('paymentFailed.reason')}</strong> ${errorDescription}</p>` : ''}
+          <p><strong>${t('paymentFailed.time')}</strong> ${f.date(new Date(), { dateStyle: 'long', timeStyle: 'short' })}</p>
         </div>
 
         <div class="warning">
-          <h4 style="margin-top: 0;">Auto-Cancel in 10 Minutes</h4>
-          <p>The customer has been notified and given a <strong>10-minute window</strong> to retry payment. If payment is not completed, the order will be automatically cancelled and stock restored.</p>
+          <h4 style="margin-top: 0;">${t('paymentFailed.autoCancel')}</h4>
+          <p>${t.markup('paymentFailed.window', { strong: chunks => `<strong>${chunks}</strong>` })}</p>
         </div>
 
         <div class="cta">
-          <a href="${await currentAdminBaseUrlAsync()}/orders/${order.id}" class="button">
-            View Order in Admin Panel
+          <a href="${orderUrl}" class="button">
+            ${t('newOrder.viewInAdmin')}
           </a>
         </div>
       `,
-    }),
-  }
-
-  try {
-    const info = await sendAuditedMail({
-      ...mailOptions,
-      kind: 'admin_notification',
-      templateName: 'payment_failed_admin',
-      entityType: 'orders',
-      entityId: order?.id ?? null,
+      })
+      return sendAuditedMail({
+        from,
+        to,
+        subject: t('paymentFailed.subject', { number: order.order_number }),
+        html,
+        kind: 'admin_notification',
+        templateName: 'payment_failed_admin',
+        entityType: 'orders',
+        entityId: order?.id ?? null,
+        locale: m.locale,
+      })
     })
     return { success: true, messageId: info.messageId }
   } catch (error) {
@@ -213,64 +189,80 @@ export async function sendDisputeAdminEmail(d: {
   orderNumber: string | null
   respondBy: Date | null
 }) {
-  const [to, brand, adminBase] = await Promise.all([getAdminNotificationEmails(), currentBrandNameAsync(), currentAdminBaseUrlAsync()])
-  const amount = d.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const due = d.respondBy ? d.respondBy.toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : null
-  const label = d.orderNumber ? `Order #${escapeHtml(d.orderNumber)}` : `Payment ${escapeHtml(d.paymentId)}`
-  return sendAuditedMail({
-    from: adminMailFrom(),
-    to,
-    subject: `[Chargeback] ${d.orderNumber ? `Order ${d.orderNumber}` : d.paymentId} — respond${due ? ` by ${due}` : ''}`,
-    html: mailShell({
-      brand,
-      kicker: 'Action Required',
-      title: 'Payment Disputed',
-      content: `
+  const [list, brand, adminBase] = await Promise.all([getAdminNotificationEmails(), currentBrandNameAsync(), currentAdminBaseUrlAsync()])
+  const from = adminMailFrom()
+  return sendStaffMail(list, 'email', async (to, m) => {
+    const { t, f } = m
+    const amount = f.money(d.amount)
+    const due = d.respondBy ? f.date(d.respondBy, { dateStyle: 'long', timeStyle: 'short' }) : null
+    const orderText = d.orderNumber ? t('dispute.order', { number: d.orderNumber }) : null
+    const label = d.orderNumber ? t('dispute.order', { number: escapeHtml(d.orderNumber) }) : t('dispute.paymentRef', { id: escapeHtml(d.paymentId) })
+    const what = orderText ?? d.paymentId
+    return sendAuditedMail({
+      from,
+      to,
+      subject: due ? t('dispute.subjectDue', { what, due }) : t('dispute.subject', { what }),
+      html: mailShell({
+        brand,
+        ...m.frame,
+        kicker: t('core.actionRequired'),
+        title: t('dispute.title'),
+        content: `
         <div class="danger">
-          <p style="font-size: 18px; margin: 0;"><strong>${label}</strong> — ₹${amount} disputed by the customer's bank</p>
+          <p style="font-size: 18px; margin: 0;">${t.markup('dispute.disputed', { label, amount, strong: chunks => `<strong>${chunks}</strong>` })}</p>
         </div>
         <div class="card">
-          <p><strong>Dispute:</strong> ${escapeHtml(d.disputeId)}</p>
-          <p><strong>Payment:</strong> ${escapeHtml(d.paymentId)}</p>
-          ${due ? `<p><strong>Respond by:</strong> ${due}</p>` : ''}
+          <p><strong>${t('dispute.dispute')}</strong> ${escapeHtml(d.disputeId)}</p>
+          <p><strong>${t('dispute.payment')}</strong> ${escapeHtml(d.paymentId)}</p>
+          ${due ? `<p><strong>${t('dispute.respondBy')}</strong> ${due}</p>` : ''}
         </div>
         <div class="warning">
-          <p style="margin: 0;">Upload proof of delivery or service on the Razorpay dashboard before the deadline, or the amount is deducted from your next settlement.</p>
+          <p style="margin: 0;">${t('dispute.proof')}</p>
         </div>
         <div class="cta">
-          <a href="https://dashboard.razorpay.com/app/disputes/${encodeURIComponent(d.disputeId)}" class="button">Respond on Razorpay</a>
-          ${d.orderId ? `<p><a href="${adminBase}/orders/${d.orderId}/view">View the order</a></p>` : ''}
+          <a href="https://dashboard.razorpay.com/app/disputes/${encodeURIComponent(d.disputeId)}" class="button">${t('dispute.respond')}</a>
+          ${d.orderId ? `<p><a href="${adminBase}/orders/${d.orderId}/view">${t('dispute.viewOrder')}</a></p>` : ''}
         </div>
       `,
-    }),
-    kind: 'admin_notification',
-    templateName: 'payment_dispute_admin',
-    entityType: 'payment_disputes',
-    entityId: d.disputeId,
+      }),
+      kind: 'admin_notification',
+      templateName: 'payment_dispute_admin',
+      entityType: 'payment_disputes',
+      entityId: d.disputeId,
+      locale: m.locale,
+    })
   })
 }
 
 /** Razorpay reports an outage for a payment method customers use. */
 export async function sendPaymentDowntimeEmail(d: { label: string; severity: string | null; beganAt: string | null }) {
-  const [to, brand] = await Promise.all([getAdminNotificationEmails(), currentBrandNameAsync()])
-  const began = d.beganAt ? new Date(d.beganAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : null
-  return sendAuditedMail({
-    from: adminMailFrom(),
-    to,
-    subject: `[Payments] ${d.label} is down at Razorpay`,
-    html: mailShell({
-      brand,
-      kicker: 'Payment outage',
-      title: `${escapeHtml(d.label)} payments are failing`,
-      content: `
+  const [list, brand] = await Promise.all([getAdminNotificationEmails(), currentBrandNameAsync()])
+  const from = adminMailFrom()
+  return sendStaffMail(list, 'email', async (to, m) => {
+    const { t, f } = m
+    const began = d.beganAt ? f.date(d.beganAt, { dateStyle: 'medium', timeStyle: 'short' }) : ''
+    const severity = d.severity ? escapeHtml(d.severity) : ''
+    const outage = severity && began ? 'severitySince' : severity ? 'severity' : began ? 'since' : 'outage'
+    return sendAuditedMail({
+      from,
+      to,
+      subject: t('downtime.subject', { method: d.label }),
+      html: mailShell({
+        brand,
+        ...m.frame,
+        kicker: t('downtime.kicker'),
+        title: t('downtime.title', { method: d.label }),
+        content: `
         <div class="warning">
-          <p style="margin: 0;">Razorpay reports an outage${d.severity ? ` (${escapeHtml(d.severity)} severity)` : ''}${began ? ` since ${began}` : ''}. Customers paying this way may see failures until it is resolved; other payment methods still work.</p>
+          <p style="margin: 0;">${t(`downtime.${outage}`, { severity, began })}</p>
         </div>
-        <p>You will see a banner in the admin panel until Razorpay marks it resolved.</p>
+        <p>${t('downtime.banner')}</p>
       `,
-    }),
-    kind: 'admin_notification',
-    templateName: 'payment_downtime_admin',
+      }),
+      kind: 'admin_notification',
+      templateName: 'payment_downtime_admin',
+      locale: m.locale,
+    })
   })
 }
 
@@ -279,14 +271,15 @@ export async function sendPaymentDowntimeEmail(d: { label: string; severity: str
  * 'template' sends a library template's body as written (it carries its own greeting and headline)
  * inside the store's header and footer; 'raw' sends the body as written with neither.
  */
-export async function adminContactHtml(subject: string, message: string, opts: { isHtml?: boolean; layout?: 'template' | 'message' | 'raw'; preheader?: string } = {}) {
+export async function adminContactHtml(subject: string, message: string, opts: { isHtml?: boolean; layout?: 'template' | 'message' | 'raw'; preheader?: string; mail?: Mail } = {}) {
   const messageHtml = opts.isHtml ? message : message.replace(/</g, '&lt;').replace(/>/g, '&gt;')
   if (opts.layout === 'raw') return bareEmailDoc(messageHtml, opts.preheader)
   const [contactLine, brand, address] = await Promise.all([storeContactLine(), currentBrandNameAsync(), storeAddressLine()])
   const asTemplate = opts.layout === 'template'
   return mailShell({
     brand,
-    kicker: asTemplate ? undefined : 'Message from our team',
+    ...opts.mail?.frame,
+    kicker: asTemplate ? undefined : (opts.mail?.t('adminContact.kicker') ?? 'Message from our team'),
     title: asTemplate ? undefined : subject,
     preheader: opts.preheader || undefined,
     extraCss: `
@@ -305,11 +298,14 @@ export async function sendAdminContactEmail(
   opts: { isHtml?: boolean; layout?: 'template' | 'message' | 'raw'; preheader?: string; entityType?: string; entityId?: string } = {}
 ) {
   try {
+    // The words are the sender's; only the frame around them follows the customer's language.
+    const m = await mailFor('email', { kind: 'customer', email })
     const info = await sendAuditedMail({
       from: await customerMailFromAsync(),
       to: email,
       subject,
-      html: await adminContactHtml(subject, message, opts),
+      html: await adminContactHtml(subject, message, { ...opts, mail: m }),
+      locale: m.locale,
       kind: 'admin_notification',
       templateName: 'admin_contact',
       ...(opts.entityType && opts.entityId ? { entityType: opts.entityType, entityId: opts.entityId } : {}),
@@ -334,32 +330,40 @@ export async function sendSupportEscalationEmail(p: {
   const chatLink = `${await currentAdminBaseUrlAsync()}/support?s=${p.sessionId}`
   const recipients = p.adminEmails.length > 0 ? p.adminEmails : [platformAdminEmail()]
   const brand = await currentBrandNameAsync()
-  const row = (k: string, v: string | null | undefined) => (v ? `<p style="margin:0 0 6px"><strong>${k}:</strong> ${escapeHtml(v)}</p>` : '')
+  const row = (k: string, v: string | null | undefined) => (v ? `<p style="margin:0 0 6px"><strong>${k}</strong> ${escapeHtml(v)}</p>` : '')
 
   try {
-    await sendAuditedMail({
-      from: await customerMailFromAsync(),
-      to: recipients.join(', '),
-      subject: `Support${p.ticket ? ` ${p.ticket}` : ''}: ${p.customerName} needs a person`,
-      html: mailShell({
-        brand,
-        kicker: 'Admin Notification',
-        title: 'A customer needs a support agent',
-        content: `
-          <p>The assistant handed this chat to the team.</p>
+    const from = await customerMailFromAsync()
+    await sendStaffMail(recipients.join(', '), 'email', async (to, m) => {
+      const { t } = m
+      return sendAuditedMail({
+        from,
+        to,
+        subject: p.ticket
+          ? t('supportEscalation.subjectTicket', { ticket: p.ticket, name: p.customerName })
+          : t('supportEscalation.subject', { name: p.customerName }),
+        html: mailShell({
+          brand,
+          ...m.frame,
+          kicker: t('core.adminNotification'),
+          title: t('supportEscalation.title'),
+          content: `
+          <p>${t('supportEscalation.handedOver')}</p>
           <div class="info">
-            ${row('Customer', p.customerName)}${row('Email', p.customerEmail)}${row('Phone', p.customerPhone)}
-            ${row('Ticket', p.ticket)}${row('Channel', p.channel)}${row('Why', p.reason)}
+            ${row(t('supportEscalation.customer'), p.customerName)}${row(t('core.email'), p.customerEmail)}${row(t('core.phone'), p.customerPhone)}
+            ${row(t('supportEscalation.ticket'), p.ticket)}${row(t('supportEscalation.channel'), p.channel)}${row(t('supportEscalation.why'), p.reason)}
           </div>
-          ${p.summary ? `<p><strong>Summary from the assistant</strong></p><p>${escapeHtml(p.summary)}</p>` : ''}
-          <div class="cta"><a href="${chatLink}" class="button">Open the chat</a></div>
+          ${p.summary ? `<p><strong>${t('supportEscalation.summary')}</strong></p><p>${escapeHtml(p.summary)}</p>` : ''}
+          <div class="cta"><a href="${chatLink}" class="button">${t('core.openChat')}</a></div>
         `,
-        footerLines: [`${brand} Admin Notification — do not reply to this email.`],
-      }),
-      kind: 'support',
-      templateName: 'support_escalation',
-      entityType: 'support_session',
-      entityId: p.sessionId,
+          footerLines: [t('supportEscalation.footer', { brand })],
+        }),
+        kind: 'support',
+        templateName: 'support_escalation',
+        entityType: 'support_session',
+        entityId: p.sessionId,
+        locale: m.locale,
+      })
     })
     return { success: true }
   } catch (error) {
@@ -379,32 +383,36 @@ export async function sendSupportReplyEmail(p: {
   sessionId: string
   chatPath?: string
 }): Promise<{ success: boolean; error?: unknown }> {
-  const chatLink = `${await storeBaseUrlAsync()}${p.chatPath ?? '/support'}`
+  const m = await mailFor('email', { kind: 'customer', userId: p.userId, email: p.customerEmail })
+  const { t } = m
+  const chatLink = `${await storeBaseUrlAsync()}${m.href(p.chatPath ?? '/support')}`
   const brand = await currentBrandNameAsync()
-  const title = p.joined ? `${p.agentName} has joined your support chat` : `${p.agentName} replied to your support chat`
+  const title = t(`supportReply.${p.joined ? 'joined' : 'replied'}`, { agent: p.agentName })
   const preview = p.preview ? escapeHtml(p.preview.length > 400 ? `${p.preview.slice(0, 400)}…` : p.preview) : ''
   try {
     await sendAuditedMail({
       from: await customerMailFromAsync(),
       to: p.customerEmail,
-      subject: p.ticket ? `${title} (${p.ticket})` : title,
+      subject: p.ticket ? t('supportReply.subjectTicket', { title, ticket: p.ticket }) : title,
       html: mailShell({
         brand,
-        kicker: 'Support',
-        title: `Hi ${escapeHtml(p.customerName)},`,
+        ...m.frame,
+        kicker: t('core.support'),
+        title: p.customerName ? t('supportReply.hi', { name: p.customerName }) : t('supportReply.hiThere'),
         content: `
           <p>${escapeHtml(title)}.</p>
           ${preview ? `<div class="info"><p style="margin:0;white-space:pre-wrap">${preview}</p></div>` : ''}
-          <div class="cta"><a href="${chatLink}" class="button">Open the chat</a></div>
-          ${p.ticket ? `<p class="muted">Ticket ${escapeHtml(p.ticket)}</p>` : ''}
+          <div class="cta"><a href="${chatLink}" class="button">${t('core.openChat')}</a></div>
+          ${p.ticket ? `<p class="muted">${t('supportReply.ticket', { ticket: escapeHtml(p.ticket) })}</p>` : ''}
         `,
-        footerLines: [`${brand} Support. Reply in the chat; replies to this email are not read.`],
+        footerLines: [t('supportReply.footer', { brand })],
       }),
       kind: 'support',
       templateName: 'support_reply',
       userId: p.userId,
       entityType: 'support_session',
       entityId: p.sessionId,
+      locale: m.locale,
     })
     return { success: true }
   } catch (error) {
@@ -418,25 +426,28 @@ export async function sendAgentConnectedEmail(
   agentName: string
 ): Promise<{ success: boolean; error?: unknown }> {
   const appUrl = await storeBaseUrlAsync()
-  const chatLink = `${appUrl}/support`
   const brand = await currentBrandNameAsync()
+  const m = await mailFor('email', { kind: 'customer', email: customerEmail })
+  const { t } = m
+  const chatLink = `${appUrl}${m.href('/support')}`
 
   const mailOptions = {
     from: await customerMailFromAsync(),
     to: customerEmail,
-    subject: `A support agent has joined your chat`,
+    subject: t('agentConnected.subject'),
     html: mailShell({
       brand,
-      kicker: 'Support',
-      title: `Hi ${customerName}, your support agent is here!`,
+      ...m.frame,
+      kicker: t('core.support'),
+      title: t('agentConnected.title', { name: customerName }),
       content: `
-        <p>A support agent has joined your chat and is ready to help you.</p>
+        <p>${t('agentConnected.joined')}</p>
         <div class="info">
-          <p style="margin:0"><strong>Agent:</strong> ${agentName}</p>
+          <p style="margin:0"><strong>${t('agentConnected.agent')}</strong> ${agentName}</p>
         </div>
-        <p>Click below to return to the chat:</p>
-        <div class="cta"><a href="${chatLink}" class="button">Return to Chat</a></div>
-        <p class="muted">If you no longer need assistance, you can close the chat from the support page.</p>
+        <p>${t('agentConnected.clickBelow')}</p>
+        <div class="cta"><a href="${chatLink}" class="button">${t('agentConnected.cta')}</a></div>
+        <p class="muted">${t('agentConnected.close')}</p>
       `,
     }),
   }
@@ -446,6 +457,7 @@ export async function sendAgentConnectedEmail(
       ...mailOptions,
       kind: 'support',
       templateName: 'agent_connected',
+      locale: m.locale,
     })
     return { success: true }
   } catch (error) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { hasScope } from '@/lib/auth/scopes'
 import { proxyAdminDocs } from '@/lib/documents/proxy'
 import { DOC_FOLDERS, isDocFolder, type DocFolder } from '@/lib/drive/documents'
@@ -19,7 +20,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const actor = await driveActor(request, 'drive:read')
   if (actor instanceof NextResponse) return actor
   if (!isDocFolder(folder) || !UUID.test(id)) return denied()
-  if (!hasScope(actor.role, actor.scopes, DOC_FOLDERS[folder].scope)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!hasScope(actor.role, actor.scopes, DOC_FOLDERS[folder].scope)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const res = await fetchStored(await render(request, folder, id))
   const disposition = res.headers.get('content-disposition')
@@ -40,7 +44,10 @@ async function fetchStored(res: Response): Promise<Response> {
   const cdn = process.env.CLOUDFRONT_URL ? new URL(process.env.CLOUDFRONT_URL).hostname : null
   if (!(url.hostname.endsWith('.amazonaws.com') || url.hostname === cdn)) return res
   const r = await fetch(url, { cache: 'no-store' })
-  if (!r.ok || !r.body) return NextResponse.json({ error: 'Document unavailable' }, { status: 502 })
+  if (!r.ok || !r.body) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.documentUnavailable') }, { status: 502 })
+  }
   const name = decodeURIComponent(url.pathname.split('/').pop() || 'document.pdf').replace(/["\\\r\n]/g, '')
   return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/pdf', 'content-disposition': `inline; filename="${name}"` } })
 }

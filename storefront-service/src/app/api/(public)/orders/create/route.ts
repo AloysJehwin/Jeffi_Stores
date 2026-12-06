@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
+import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -18,6 +20,7 @@ import { sendOrderConfirmedSMS } from '@/lib/shared/sms'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
+import { shopperMessage } from '@storefront/lib/shopper-messages'
 
 const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
@@ -36,12 +39,13 @@ const CreateOrderSchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('checkout')
   try {
     const flags = await getFeatureFlags()
     const isGSTEnabled = flags.gstEnabled
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
     }
 
     const userId = authUser.userId
@@ -49,7 +53,7 @@ export async function POST(request: NextRequest) {
     const user = await queryOne('SELECT * FROM users WHERE id = $1', [userId])
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.order.userNotFound') }, { status: 404 })
     }
 
     const body = await request.json()
@@ -64,19 +68,19 @@ export async function POST(request: NextRequest) {
 
     // Server is authoritative on payment availability — never trust the client's method.
     if (isRazorpayPayment && !flags.razorpayEnabled) {
-      return NextResponse.json({ error: 'Online payment is currently unavailable.' }, { status: 422 })
+      return NextResponse.json({ error: t('errors.order.onlineUnavailable') }, { status: 422 })
     }
     if (isCod && !flags.codEnabled) {
-      return NextResponse.json({ error: 'Cash on delivery is currently unavailable.' }, { status: 422 })
+      return NextResponse.json({ error: t('errors.order.codUnavailable') }, { status: 422 })
     }
     // Manual (contact-for-payment) is a B2B-only method. The consumer storefront must never
     // create a manual order — that was the free-order bypass. isBusiness comes from the
     // authenticated business session, not the client body.
     if (isManual && !authUser.isBusiness) {
-      return NextResponse.json({ error: 'No valid payment method selected.' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.order.noPaymentMethod') }, { status: 400 })
     }
     if (!isRazorpayPayment && !isCod && !isManual) {
-      return NextResponse.json({ error: 'No valid payment method selected.' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.order.noPaymentMethod') }, { status: 400 })
     }
 
     const cartUserId = userId
@@ -129,15 +133,15 @@ export async function POST(request: NextRequest) {
     )
 
     if (!cartItems || cartItems.length === 0) {
-      return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     }
 
     const inactiveItems = cartItems.filter((item: any) => item.products?.is_active === false)
     if (inactiveItems.length > 0) {
-      const names = inactiveItems.map((item: any) => item.products?.name || 'Unknown').join(', ')
+      const names = inactiveItems.map((item: any) => item.products?.name || t('errors.order.unknownItem')).join(', ')
       return NextResponse.json(
         {
-          error: `Some items in your cart are no longer available: ${names}. Please remove them before placing your order.`,
+          error: t('errors.order.itemsUnavailable', { products: names }),
           inactiveProductIds: inactiveItems.map((item: any) => item.product_id),
         },
         { status: 422 }
@@ -157,21 +161,21 @@ export async function POST(request: NextRequest) {
         is_digital: item.products?.is_digital,
       }))
     )
-    if (stockError) return NextResponse.json({ error: stockError }, { status: 409 })
+    if (stockError) return NextResponse.json({ error: shopperMessage(stockError, t) }, { status: 409 })
 
     // Digital lines are granted only by the online-payment commit (draft → verify), which this
     // place-then-pay route never reaches — so it takes no digital line on any payment method.
     if (cartItems.some((item: any) => item.products?.is_digital === true)) {
-      return NextResponse.json({ error: 'Digital items must be paid online' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.order.digitalOnline') }, { status: 400 })
     }
 
     if (isCod) {
       const codBlockedItems = cartItems.filter((item: any) => item.products?.is_cod_allowed === false)
       if (codBlockedItems.length > 0) {
-        const names = codBlockedItems.map((item: any) => item.products?.name || 'Unknown').join(', ')
+        const names = codBlockedItems.map((item: any) => item.products?.name || t('errors.order.unknownItem')).join(', ')
         return NextResponse.json(
           {
-            error: `COD is not available for: ${names}. Please choose online payment.`,
+            error: t('errors.order.codNotAvailable', { products: names }),
             codBlockedProductIds: codBlockedItems.map((item: any) => item.product_id),
           },
           { status: 422 }
@@ -202,7 +206,8 @@ export async function POST(request: NextRequest) {
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
-      return NextResponse.json({ error: `Minimum order value is ₹${minOrderAmount}` }, { status: 400 })
+      const amount = formatMoney(minOrderAmount, { fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
+      return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
     }
 
     let businessDiscountAmount = 0
@@ -235,13 +240,13 @@ export async function POST(request: NextRequest) {
       const service = await checkPincodeServiceability(destinationPin)
       if (!service.serviceable) {
         return NextResponse.json(
-          { error: 'Delivery is not available to this pincode.', unserviceable: true },
+          { error: t('errors.order.pinNotServiceable'), unserviceable: true },
           { status: 422 }
         )
       }
       if (isCod && !service.cod) {
         return NextResponse.json(
-          { error: 'Cash on delivery is not available to this pincode. Please choose online payment.' },
+          { error: t('errors.order.codNotAtPin') },
           { status: 422 }
         )
       }
@@ -605,7 +610,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      message: 'Order created successfully',
+      message: t('errors.order.created'),
       order: {
         id: order.id,
         orderNumber: order.order_number,
@@ -618,13 +623,13 @@ export async function POST(request: NextRequest) {
     if (err?.message === 'EXISTING_UNPAID_ORDER') {
       return NextResponse.json(
         {
-          error: 'You have an unpaid order. Please complete or cancel it before placing a new one.',
+          error: t('errors.order.unpaid'),
           existingOrderId: err.existingOrderId,
           existingOrderNumber: err.existingOrderNumber,
         },
         { status: 409 }
       )
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.checkout.serverError') }, { status: 500 })
   }
 }

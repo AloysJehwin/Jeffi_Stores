@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 
 type Emoji = { emoji: string; name: string }
@@ -19,7 +20,9 @@ function readRecent(): string[] {
   try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') } catch { return [] }
 }
 
+// i18n-keys: admin.customers.templates.emoji.group.*
 export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) => void; onClose: () => void }) {
+  const t = useTranslations('admin.customers')
   const [groups, setGroups] = useState<Group[] | null>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState('recent')
@@ -36,8 +39,8 @@ export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) =
   useEffect(() => {
     // The toggle button handles its own click; ignore it here or it would close-then-reopen.
     const out = (e: MouseEvent) => {
-      const t = e.target as HTMLElement
-      if (ref.current && !ref.current.contains(t) && !t.closest('[data-emoji-toggle]')) onClose()
+      const target = e.target as HTMLElement
+      if (ref.current && !ref.current.contains(target) && !target.closest('[data-emoji-toggle]')) onClose()
     }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('mousedown', out)
@@ -69,22 +72,22 @@ export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) =
             autoFocus
             value={q}
             onChange={e => setQ(e.target.value)}
-            placeholder="Search emoji"
+            placeholder={t('templates.emoji.search')}
             className="w-full pl-8 pr-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
           />
         </div>
       </div>
       {!q && (
         <div className="flex px-1 border-b border-border-default overflow-x-auto">
-          {[{ slug: 'recent', icon: '🕘' }, ...(groups ?? []).map(g => ({ slug: g.slug, icon: GROUP_ICON[g.slug] ?? g.emojis[0]?.emoji }))].map(t => (
+          {[{ slug: 'recent', icon: '🕘' }, ...(groups ?? []).map(g => ({ slug: g.slug, icon: GROUP_ICON[g.slug] ?? g.emojis[0]?.emoji }))].map(item => (
             <button
-              key={t.slug}
+              key={item.slug}
               type="button"
-              title={t.slug.replace(/_/g, ' ')}
-              onClick={() => setTab(t.slug)}
-              className={`px-2 py-1.5 text-base border-b-2 -mb-px transition-colors ${tab === t.slug ? 'border-accent-500' : 'border-transparent opacity-60 hover:opacity-100'}`}
+              title={t.has(`templates.emoji.group.${item.slug}`) ? t(`templates.emoji.group.${item.slug}`) : item.slug.replace(/_/g, ' ')}
+              onClick={() => setTab(item.slug)}
+              className={`px-2 py-1.5 text-base border-b-2 -mb-px transition-colors ${tab === item.slug ? 'border-accent-500' : 'border-transparent opacity-60 hover:opacity-100'}`}
             >
-              {t.icon}
+              {item.icon}
             </button>
           ))}
         </div>
@@ -96,7 +99,7 @@ export default function EmojiPicker({ onPick, onClose }: { onPick: (e: string) =
           </div>
         )}
         {groups && shown.length === 0 && (
-          <p className="py-10 text-center text-xs text-foreground-muted">{q ? 'No emoji found' : 'Recently used emoji show up here'}</p>
+          <p className="py-10 text-center text-xs text-foreground-muted">{q ? t('templates.emoji.none') : t('templates.emoji.recentEmpty')}</p>
         )}
         {groups && shown.length > 0 && (
           <div className="grid grid-cols-8 gap-1">

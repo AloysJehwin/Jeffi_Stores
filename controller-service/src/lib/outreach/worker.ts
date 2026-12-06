@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { getProgramState, WINDOW_MAX, WINDOW_MIN } from './program-state'
+import { isTestNumber } from './reach'
 import { readVoiceSettings } from './session'
 import { nextAttemptAt, InvalidTransitionError, transition } from './state'
 import { placeCall, voiceServiceUrl, VoiceServiceError } from './voice-client'
@@ -230,7 +231,7 @@ export async function callContactNow(contactId: string, actor: string, now: Date
     throw new CallNowError('A call to this contact is already in progress', 409)
   }
   const state = await getProgramState(contact.program)
-  if (!inCallingWindow(now, state)) {
+  if (!inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) {
     const w = effectiveWindow(state)
     throw new CallNowError(`Calls go out only between ${hhmm(w.start)} and ${hhmm(w.end)} IST`, 409)
   }

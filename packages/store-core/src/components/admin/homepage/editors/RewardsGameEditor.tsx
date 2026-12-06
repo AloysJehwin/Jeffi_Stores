@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { rewardsGameConfig, rewardsGamePlayable, type RewardPrize } from '@/lib/catalog/homepage-sections'
 import {
   Grid,
@@ -8,27 +9,16 @@ import {
   Note,
   Select,
   Text,
-  copyHint,
   sectionCopy,
+  useCopyHint,
   useSectionBinding,
   type EditorProps,
 } from './fields'
 import TileListEditor, { type Tile } from './TileListEditor'
 
-const MODE_OPTIONS = [
-  { value: 'wheel', label: 'Spin the wheel' },
-  { value: 'scratch', label: 'Scratch card' },
-]
-const LIMIT_OPTIONS = [
-  { value: 'once', label: 'Once per customer' },
-  { value: 'daily', label: 'Once a day' },
-  { value: 'weekly', label: 'Once a week' },
-]
-const KIND_OPTIONS = [
-  { value: 'percent', label: 'Percent off' },
-  { value: 'fixed', label: 'Rupees off' },
-  { value: 'none', label: 'No win (better luck next time)' },
-]
+const MODES = ['wheel', 'scratch']
+const LIMITS = ['once', 'daily', 'weekly']
+const KINDS = ['percent', 'fixed', 'none']
 
 // `id` rides along as a hidden tile key: issued coupons reference the prize by it.
 const PRIZE_KEYS = ['id', 'label', 'kind', 'value', 'minPurchase', 'maxDiscount', 'validDays', 'weight']
@@ -56,12 +46,14 @@ function serialize(tiles: Tile[]) {
   })
 }
 
-function odds(prizes: RewardPrize[]): string {
+function odds(prizes: RewardPrize[]): { label: string; count: number }[] {
   const total = prizes.reduce((sum, p) => sum + p.weight, 0)
-  return prizes.map(p => `${p.label} 1 in ${Number((total / p.weight).toFixed(1))}`).join(' · ')
+  return prizes.map(p => ({ label: p.label, count: Number((total / p.weight).toFixed(1)) }))
 }
 
 export default function RewardsGameEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const { section, canWrite, onChange, onSave } = props
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
@@ -82,70 +74,97 @@ export default function RewardsGameEditor(props: EditorProps) {
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="e.g. Your reward" />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.rewardsGame.eyebrowHint')} />
       <Select
-        label="Game type"
+        label={t('homepage.editors.rewardsGame.gameType')}
         value={game.mode}
-        options={MODE_OPTIONS}
+        // i18n-keys: admin.core.homepage.editors.rewardsGame.modes.*
+        options={MODES.map(value => ({ value, label: t(`homepage.editors.rewardsGame.modes.${value}`) }))}
         disabled={!canWrite}
         onChange={v => b.saveConfig({ mode: v })}
       />
       <Select
-        label="Play limit"
+        label={t('homepage.editors.rewardsGame.playLimit')}
         value={game.playLimit}
-        options={LIMIT_OPTIONS}
+        // i18n-keys: admin.core.homepage.editors.rewardsGame.limits.*
+        options={LIMITS.map(value => ({ value, label: t(`homepage.editors.rewardsGame.limits.${value}`) }))}
         disabled={!canWrite}
-        hint="Days roll over at midnight IST, weeks on Monday."
+        hint={t('homepage.editors.rewardsGame.playLimitHint')}
         onChange={v => b.saveConfig({ playLimit: v })}
       />
       <Text
-        label="Button label"
+        label={t('homepage.fields.buttonLabel')}
+        aiLabel="Button label"
         value={section.cta_label ?? d.ctaLabel ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.cta_label == null && !!d.ctaLabel, 'Opens the game.')}
+        hint={hintFor(section.cta_label == null && !!d.ctaLabel, t('homepage.editors.rewardsGame.buttonHint'))}
         onCommit={b.ctaLabel}
       />
 
       <TileListEditor
-        label="Prizes"
-        hint="Up to 12. Percent prizes need a value from 1 to 90, rupee prizes a value above 0; a no-win segment needs only a label."
+        label={t('homepage.editors.rewardsGame.prizes')}
+        hint={t('homepage.editors.rewardsGame.prizesHint')}
         tiles={tiles}
         fields={[
-          { key: 'label', label: 'Label', placeholder: 'e.g. 10% off' },
-          { key: 'kind', label: 'Prize type', kind: 'select', options: KIND_OPTIONS },
-          { key: 'value', label: 'Value', placeholder: '10 or 100' },
-          { key: 'minPurchase', label: 'Minimum order (₹)', placeholder: '0 for none' },
-          { key: 'maxDiscount', label: 'Maximum discount (₹)', placeholder: 'Cap for percent prizes' },
-          { key: 'validDays', label: 'Coupon valid for (days)', placeholder: '30' },
-          { key: 'weight', label: 'Chance weight', placeholder: '1' },
+          {
+            key: 'label',
+            label: t('homepage.editors.shared.label'),
+            aiLabel: 'Label',
+            placeholder: t('homepage.editors.rewardsGame.labelPlaceholder'),
+          },
+          {
+            key: 'kind',
+            label: t('homepage.editors.rewardsGame.prizeType'),
+            kind: 'select',
+            // i18n-keys: admin.core.homepage.editors.rewardsGame.kinds.*
+            options: KINDS.map(value => ({ value, label: t(`homepage.editors.rewardsGame.kinds.${value}`) })),
+          },
+          {
+            key: 'value',
+            label: t('homepage.editors.rewardsGame.value'),
+            placeholder: t('homepage.editors.rewardsGame.valuePlaceholder'),
+          },
+          {
+            key: 'minPurchase',
+            label: t('homepage.editors.rewardsGame.minOrder'),
+            placeholder: t('homepage.editors.rewardsGame.minOrderPlaceholder'),
+          },
+          {
+            key: 'maxDiscount',
+            label: t('homepage.editors.rewardsGame.maxDiscount'),
+            placeholder: t('homepage.editors.rewardsGame.maxDiscountPlaceholder'),
+          },
+          { key: 'validDays', label: t('homepage.editors.rewardsGame.validDays'), placeholder: '30' },
+          { key: 'weight', label: t('homepage.editors.rewardsGame.weight'), placeholder: '1' },
         ]}
         blank={BLANK}
         disabled={!canWrite}
         max={12}
         showIcon={false}
-        itemLabel="Prize"
+        itemLabel={t('homepage.editors.rewardsGame.prize')}
         onCommit={next => b.saveConfig({ prizes: serialize(next) })}
       />
       {game.prizes.length > 0 && (
-        <p className="sm:col-span-2 text-[11px] text-foreground-muted">Odds: {odds(game.prizes)}</p>
+        <p className="sm:col-span-2 text-[11px] text-foreground-muted">
+          {t('homepage.editors.rewardsGame.odds', {
+            list: odds(game.prizes).map(p => t('homepage.editors.rewardsGame.oddsItem', p)).join(' · '),
+          })}
+        </p>
       )}
       <p className="sm:col-span-2 text-[11px] text-foreground-muted">
         {game.gameKey
-          ? `Game id ${game.gameKey} · keeps play limits across publishes`
-          : 'The game id is set the first time someone with write access opens this section.'}
+          ? t('homepage.editors.rewardsGame.gameId', { id: game.gameKey })
+          : t('homepage.editors.rewardsGame.gameIdPending')}
       </p>
 
       {!rewardsGamePlayable(game) && (
-        <Note>Add at least two prizes (one can be a no-win) — the game stays hidden until then.</Note>
+        <Note>{t('homepage.editors.rewardsGame.needTwo')}</Note>
       )}
       {unused > 0 && (
-        <Note>
-          {unused === 1 ? 'One prize is' : `${unused} prizes are`} not used yet — each needs a label; percent prizes a
-          value from 1 to 90, rupee prizes a value above 0.
-        </Note>
+        <Note>{t('homepage.editors.rewardsGame.unused', { count: unused })}</Note>
       )}
-      <Note>Each win becomes a single-use personal coupon, shown to the customer at checkout.</Note>
-      <Note>This section only appears on plans with customer programs (loyalty or referral) enabled.</Note>
+      <Note>{t('homepage.editors.rewardsGame.couponNote')}</Note>
+      <Note>{t('homepage.editors.rewardsGame.planNote')}</Note>
     </Grid>
   )
 }

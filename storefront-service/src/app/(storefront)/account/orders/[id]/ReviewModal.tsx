@@ -1,17 +1,19 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useToast } from '@/contexts/ToastContext'
 
+// Stored and sent as written here; only the label is translated.
 const TAGS = [
-  'Great quality',
-  'Fast delivery',
-  'Worth the price',
-  'Exactly as described',
-  'Well packed',
-  'Will buy again',
-  'Highly recommend',
+  { value: 'Great quality', key: 'greatQuality' },
+  { value: 'Fast delivery', key: 'fastDelivery' },
+  { value: 'Worth the price', key: 'worthPrice' },
+  { value: 'Exactly as described', key: 'asDescribed' },
+  { value: 'Well packed', key: 'wellPacked' },
+  { value: 'Will buy again', key: 'buyAgain' },
+  { value: 'Highly recommend', key: 'recommend' },
 ]
 
 interface ExistingReview {
@@ -69,6 +71,8 @@ function buildInitialState(existing: ExistingReview | undefined): ItemState {
 }
 
 export default function ReviewModal({ items, orderId, reviewMap, onClose, onSuccess }: Props) {
+  const t = useTranslations('account')
+  const tCommon = useTranslations('common')
   const [states, setStates] = useState<ItemState[]>(() =>
     items.map(item => buildInitialState(reviewMap[item.productId]))
   )
@@ -93,7 +97,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
     setStates(prev =>
       prev.map((s, idx) => {
         if (idx !== i) return s
-        const tags = s.selectedTags.includes(tag) ? s.selectedTags.filter(t => t !== tag) : [...s.selectedTags, tag]
+        const tags = s.selectedTags.includes(tag) ? s.selectedTags.filter(x => x !== tag) : [...s.selectedTags, tag]
         return { ...s, selectedTags: tags }
       })
     )
@@ -133,8 +137,8 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
     let hasError = false
     const nextStates = states.map((s, i) => {
       if (s.submitted) return s
-      if (!s.rating) return { ...s, error: 'Please select a star rating' }
-      if (!s.comment.trim()) return { ...s, error: 'Please write a comment' }
+      if (!s.rating) return { ...s, error: t('reviewModal.ratingRequired') }
+      if (!s.comment.trim()) return { ...s, error: t('reviewModal.commentRequired') }
       return { ...s, error: '' }
     })
     setStates(nextStates)
@@ -154,7 +158,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
           fd.append('rating', String(s.rating))
           if (s.title.trim()) fd.append('title', s.title.trim())
           fd.append('comment', s.comment.trim())
-          s.selectedTags.forEach(t => fd.append('tags[]', t))
+          s.selectedTags.forEach(tag => fd.append('tags[]', tag))
           s.newImages.forEach(f => fd.append('images', f))
 
           let res: Response
@@ -168,14 +172,14 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
           }
 
           const data = await res.json()
-          if (!res.ok) throw new Error(data.error || `Failed to submit review for ${item.productName}`)
+          if (!res.ok) throw new Error(data.error || t('reviewModal.submitFailed', { product: item.productName }))
           onSuccess(item.productId, data.review)
           update(i, { submitted: true })
         })
       )
       onClose()
     } catch (err: any) {
-      showToast(err?.message || 'Something went wrong. Please try again.', 'error')
+      showToast(err?.message || tCommon('empty.error'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -189,7 +193,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
       <div className="ui-raised relative w-full sm:max-w-lg bg-surface-elevated rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-surface-elevated border-b border-border-default px-5 py-4 flex items-center justify-between rounded-t-2xl sm:rounded-t-2xl z-10">
           <h2 className="ui-heading text-base font-bold text-foreground">
-            {allAlreadyReviewed ? 'Edit Your Reviews' : 'Rate Your Order'}
+            {allAlreadyReviewed ? t('reviewModal.editTitle') : t('reviewModal.rateTitle')}
           </h2>
           <button onClick={onClose} className="p-1 rounded-full hover:bg-surface-secondary text-foreground-muted">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -221,7 +225,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                 {/* Stars */}
                 <div className="mb-4">
                   <p className="text-sm font-medium text-foreground mb-2">
-                    Rating <span className="text-red-500">*</span>
+                    {t('reviewModal.rating')} <span className="text-red-500">*</span>
                   </p>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map(n => (
@@ -243,9 +247,9 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
 
                 {/* Tags */}
                 <div className="mb-4">
-                  <p className="text-sm font-medium text-foreground mb-2">What did you like?</p>
+                  <p className="text-sm font-medium text-foreground mb-2">{t('reviewModal.liked')}</p>
                   <div className="flex flex-wrap gap-2">
-                    {TAGS.map(tag => (
+                    {TAGS.map(({ value: tag, key }) => (
                       <button
                         key={tag}
                         type="button"
@@ -256,7 +260,8 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                             : 'bg-surface-secondary text-foreground-secondary border-border-default hover:border-accent-400'
                         }`}
                       >
-                        {tag}
+                        {/* i18n-keys: account.reviewModal.tags.* */}
+                        {t(`reviewModal.tags.${key}`)}
                       </button>
                     ))}
                   </div>
@@ -276,7 +281,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                         </svg>{' '}
-                        Generating…
+                        {t('reviewModal.generating')}
                       </>
                     ) : (
                       <>
@@ -288,7 +293,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                             d="M13 10V3L4 14h7v7l9-11h-7z"
                           />
                         </svg>{' '}
-                        Generate with AI
+                        {t('reviewModal.generate')}
                       </>
                     )}
                   </button>
@@ -297,14 +302,14 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                 {/* Title */}
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-foreground mb-1">
-                    Title <span className="text-foreground-muted">(optional)</span>
+                    {t('reviewModal.title')} <span className="text-foreground-muted">{t('reviewModal.optional')}</span>
                   </label>
                   <input
                     type="text"
                     value={s.title}
                     onChange={e => update(i, { title: e.target.value })}
                     maxLength={120}
-                    placeholder="Summarise your experience"
+                    placeholder={t('reviewModal.titlePlaceholder')}
                     className="ui-input w-full px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
                   />
                 </div>
@@ -312,14 +317,14 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                 {/* Comment */}
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-foreground mb-1">
-                    Your review <span className="text-red-500">*</span>
+                    {t('reviewModal.review')} <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     value={s.comment}
                     onChange={e => update(i, { comment: e.target.value })}
                     maxLength={2000}
                     rows={3}
-                    placeholder="Tell others about your experience…"
+                    placeholder={t('reviewModal.reviewPlaceholder')}
                     className="ui-input w-full px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 resize-none"
                   />
                 </div>
@@ -327,7 +332,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                 {/* Photos */}
                 <div>
                   <p className="text-sm font-medium text-foreground mb-2">
-                    Photos <span className="text-foreground-muted">(up to 3)</span>
+                    {t('reviewModal.photos')} <span className="text-foreground-muted">{t('reviewModal.photosHint')}</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {s.existingImageUrls.map((url, j) => (
@@ -400,7 +405,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
               onClick={onClose}
               className="ui-btn flex-1 py-2.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
             >
-              Cancel
+              {t('reviewModal.cancel')}
             </button>
             <button
               type="button"
@@ -408,7 +413,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
               disabled={isSubmitting}
               className="ui-btn flex-1 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
             >
-              {isSubmitting ? 'Submitting…' : allAlreadyReviewed ? 'Update Reviews' : 'Submit Reviews'}
+              {isSubmitting ? t('reviewModal.submitting') : allAlreadyReviewed ? t('reviewModal.update') : t('reviewModal.submit')}
             </button>
           </div>
         </div>

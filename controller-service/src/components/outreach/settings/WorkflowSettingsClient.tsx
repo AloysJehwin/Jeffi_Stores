@@ -2,18 +2,24 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Eraser, X } from 'lucide-react'
-import { api, when } from '@/components/admin/kit/core'
+import { useTranslations } from 'next-intl'
+import { api } from '@/components/admin/kit/core'
 import { FormButton, FormField, NumberInput } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
+import { useRunText } from '../runs/run-text'
 import { SearchPicker } from '../workflows/Inspector'
+import { useNodeText } from '../workflows/node-text'
 import { WF_API, type WorkflowGlobalSettings } from '../workflows/types'
 import ConnectionsPanel from './ConnectionsPanel'
 
 /** The Settings tab: run-history retention, failure alerts, the default error workflow, cleanup and the names of the secrets HTTP headers can use. */
 export default function WorkflowSettingsClient() {
+  const ts = useTranslations('controller.workflows.settings')
+  const rt = useRunText()
+  const nt = useNodeText()
   const toast = useActionToast()
   const [settings, setSettings] = useState<WorkflowGlobalSettings | null>(null)
   const [days, setDays] = useState('')
@@ -28,18 +34,18 @@ export default function WorkflowSettingsClient() {
 
   const loadSettings = useCallback(async () => {
     const { ok, data } = await api<{ settings: WorkflowGlobalSettings }>(`${WF_API}/settings`)
-    if (!ok) return setError(data.error || 'Could not load the settings')
+    if (!ok) return setError(data.error || ts('loadFailed'))
     setError(null)
     setSettings(data.settings)
     setDays(String(data.settings.retentionDays))
     setAlertAll(data.settings.alertOnFailure)
     setErrorWf(data.settings.errorWorkflowId ?? '')
-  }, [])
+  }, [ts])
   const loadSecrets = useCallback(async () => {
     const { ok, data } = await api<{ secrets: string[] }>(`${WF_API}/secrets`)
     if (ok) setSecrets(data.secrets)
-    else toast.error(data.error || 'Could not load the secrets')
-  }, [toast])
+    else toast.error(data.error || ts('secretsFailed'))
+  }, [toast, ts])
   const loadWorkflows = useCallback(async () => {
     const { ok, data } = await api<{ workflows?: { id: string; name: string; status: string }[] }>(WF_API)
     if (ok) setWorkflows(data.workflows ?? [])
@@ -57,8 +63,8 @@ export default function WorkflowSettingsClient() {
     setSaving(true)
     const { ok, data } = await api<{ settings: WorkflowGlobalSettings }>(`${WF_API}/settings`, { method: 'PUT', json: { retentionDays: n, alertOnFailure: alertAll, ...(errorWf !== (settings?.errorWorkflowId ?? '') ? { errorWorkflowId: errorWf || null } : {}) } })
     setSaving(false)
-    if (!ok) return toast.error(data.error || 'Could not save the settings')
-    toast.success('Settings saved')
+    if (!ok) return toast.error(data.error || ts('saveFailed'))
+    toast.success(ts('saved'))
     setSettings(data.settings)
     setErrorWf(data.settings.errorWorkflowId ?? '')
   }
@@ -66,27 +72,29 @@ export default function WorkflowSettingsClient() {
     setCleaning(true)
     const { ok, data } = await api(`${WF_API}/settings/cleanup`, { method: 'POST' })
     setCleaning(false)
-    if (!ok) return toast.error(data.error || 'Could not clean up')
-    toast.success('Cleanup done')
+    if (!ok) return toast.error(data.error || ts('cleanFailed'))
+    toast.success(ts('cleaned'))
     await loadSettings()
   }
 
   const last = settings?.lastCleanup
+  // i18n-keys: controller.workflows.settings.status.*
+  const statusHint = (s: string) => (s === 'active' ? undefined : ts.has(`status.${s}`) ? ts(`status.${s}`) : s)
 
   return (
     <div className="space-y-5">
       <Card
-        title="Run history"
-        hint="How long finished runs and executions are kept."
+        title={ts('history')}
+        hint={ts('historyHint')}
         action={
           // Deletes run history, so it asks first.
           confirmClean ? (
             <div className="flex items-center gap-2">
-              <FormButton type="button" variant="secondary" onClick={() => { setConfirmClean(false); void cleanup() }}>Delete old runs now</FormButton>
-              <IconButton icon={X} label="Keep them" onClick={() => setConfirmClean(false)} />
+              <FormButton type="button" variant="secondary" onClick={() => { setConfirmClean(false); void cleanup() }}>{ts('deleteNow')}</FormButton>
+              <IconButton icon={X} label={ts('keep')} onClick={() => setConfirmClean(false)} />
             </div>
           ) : (
-            <IconButton icon={Eraser} label="Clean up now" busy={cleaning} onClick={() => setConfirmClean(true)} />
+            <IconButton icon={Eraser} label={ts('cleanNow')} busy={cleaning} onClick={() => setConfirmClean(true)} />
           )
         }
       >
@@ -96,30 +104,30 @@ export default function WorkflowSettingsClient() {
           <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
         ) : (
           <div className="space-y-4">
-            <FormField label="Keep finished runs for (days)" htmlFor="wf-retention-days" hint="A workflow can override the days in its own settings.">
+            <FormField label={ts('keepDays')} htmlFor="wf-retention-days" hint={ts('keepDaysHint')}>
               <div className="w-32">
                 <NumberInput id="wf-retention-days" min={1} max={3650} value={days} onChange={e => setDays(e.target.value)} />
               </div>
             </FormField>
             <div className="flex items-center gap-2">
-              <Toggle checked={alertAll} onChange={setAlertAll} label="Alert on every failed run" />
-              <span className="text-xs text-foreground-muted">A bell notification for all workflows</span>
+              <Toggle checked={alertAll} onChange={setAlertAll} label={ts('alert')} />
+              <span className="text-xs text-foreground-muted">{ts('alertHint')}</span>
             </div>
-            <FormField label="Default error workflow" htmlFor="wf-error-workflow" hint='Runs when any workflow fails and has no error workflow of its own. It must start with "On workflow error".'>
-              <SearchPicker label="Default error workflow" value={errorWf} onChange={setErrorWf} clearable options={workflows.map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} placeholder="Search workflows…" />
+            <FormField label={ts('errorWorkflow')} htmlFor="wf-error-workflow" hint={ts('errorWorkflowHint', { node: nt.label('trigger.error') })}>
+              <SearchPicker label={ts('errorWorkflow')} value={errorWf} onChange={setErrorWf} clearable options={workflows.map(w => ({ value: w.id, label: w.name, hint: statusHint(w.status) }))} placeholder={ts('searchWorkflows')} />
             </FormField>
-            <p className="text-xs text-foreground-muted">{last ? `Last cleanup: ${when(last.at)}, removed ${last.runs} runs and ${last.executions} executions` : 'No cleanup yet'}</p>
-            <FormButton type="button" pending={saving} pendingLabel="Saving…" disabled={!daysOk} onClick={save}>Save</FormButton>
+            <p className="text-xs text-foreground-muted">{last ? ts('lastCleanup', { when: rt.when(last.at), runs: last.runs, executions: last.executions }) : ts('noCleanup')}</p>
+            <FormButton type="button" pending={saving} pendingLabel={ts('saving')} disabled={!daysOk} onClick={save}>{ts('save')}</FormButton>
           </div>
         )}
       </Card>
 
-      <Card title="Secrets" hint="Use as {{secrets.NAME}} in an HTTP request's headers.">
-        <p className="mb-3 text-xs text-foreground-muted">Add WORKFLOW_SECRET_NAME to the platform secrets, then redeploy. Values are never shown here.</p>
+      <Card title={ts('secrets')} hint={ts('secretsHint')}>
+        <p className="mb-3 text-xs text-foreground-muted">{ts('secretsHelp')}</p>
         {!secrets ? (
           <div className="h-12 animate-pulse rounded-lg bg-surface-secondary" />
         ) : !secrets.length ? (
-          <p className="py-4 text-center text-sm text-foreground-muted">No secrets yet.</p>
+          <p className="py-4 text-center text-sm text-foreground-muted">{ts('noSecrets')}</p>
         ) : (
           <ul className="divide-y divide-border-default/60 text-sm">
             {secrets.map(s => (

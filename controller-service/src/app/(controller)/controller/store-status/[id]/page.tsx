@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { getTenantOwners } from '@/lib/tenant-registry'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { loadTenantDetail } from '@controller/lib/ecom/detail'
@@ -14,10 +15,11 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
   await controllerPageArea('tenants')
   const { id } = await params
   const d = await loadTenantDetail(id)
+  const t = await getTranslations('controller.console')
 
   return (
     <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-clip">
-      <TenantObjectHeader d={d} back={{ href: '/store-status', label: 'Store Status' }} section="status" />
+      <TenantObjectHeader d={d} back={{ href: '/store-status', label: t('storeStatus.title') }} section="status" />
 
       {d.isStore ? (
         <>
@@ -25,7 +27,7 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
           <RunningNow d={d} />
           <Surfaces t={d.t} />
           <section className="space-y-3 min-w-0">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Provisioning timeline</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('storeStatus.timeline')}</h2>
             <ProvisioningLogsClient tenantId={d.t.id} />
           </section>
         </>

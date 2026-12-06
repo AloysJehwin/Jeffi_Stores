@@ -77,3 +77,35 @@ describe('createJob for an owner agent', () => {
     expect(r.errors).toEqual(['This person has opted out'])
   })
 })
+
+describe('createJob with an explicit recipient', () => {
+  const lead = () => h.getAgent.mockResolvedValue({ ...agent({}), resolved: { versionId: 'v1', skill: { meta: { audience: 'lead', inputs: {}, trigger: { dedupe: null } } } } })
+  const insert = () => h.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO outreach_jobs'))!
+
+  it('needs no role: contact input, skips the owner lookup and uses the contact it is given', async () => {
+    lead()
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.startsWith('SELECT * FROM outreach_contacts')) return { rows: [{ id: 'k9', kind: 'lead', status: 'new', opted_out_at: null, phone: '+919000000012' }] }
+      if (sql.includes('INSERT INTO outreach_jobs')) return { rows: [{ id: 'j1', skill_id: 's1', source: 'api', inputs: {}, refs: {}, context: { facts: { rating: 4.6 } }, due_at: new Date(), created_at: new Date(), updated_at: new Date() }] }
+      return { rows: [] }
+    })
+    const r = await createJob({ skillId: 's1', inputs: {}, source: 'api', actor, phone: '+919000000012', contactId: 'k9', context: { facts: { rating: 4.6 }, instruction: 'Hi' } })
+    expect(r.errors).toEqual([])
+    expect(h.resolve).not.toHaveBeenCalled()
+    expect(h.suppressed).toHaveBeenCalledWith('+919000000012')
+    const [, params] = insert()
+    expect(params[2]).toBe('k9')
+    expect(JSON.parse(params[5])).toEqual({ facts: { rating: 4.6 }, instruction: 'Hi' })
+    expect(r.job?.context).toEqual({ facts: { rating: 4.6 } })
+  })
+
+  it('still refuses a suppressed number and an unknown contact', async () => {
+    lead()
+    h.suppressed.mockResolvedValue(true)
+    h.query.mockImplementation(async () => ({ rows: [{ id: 'k9', phone: '+919000000012' }] }))
+    expect((await createJob({ skillId: 's1', inputs: {}, source: 'api', actor, phone: '+919000000012', contactId: 'k9' })).errors).toEqual(['This number is on the suppression list'])
+    h.suppressed.mockResolvedValue(false)
+    h.query.mockImplementation(async () => ({ rows: [] }))
+    expect((await createJob({ skillId: 's1', inputs: {}, source: 'api', actor, phone: '+919000000012', contactId: 'gone' })).errors).toEqual(['Contact not found'])
+  })
+})

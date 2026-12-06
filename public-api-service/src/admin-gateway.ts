@@ -198,7 +198,7 @@ export function registerAdminGateway(app: FastifyInstance, deps: GatewayDeps) {
       // One Idempotency-Key per token: the same key on another method, path, query or body is a client bug (422);
       // a duplicate while the first still runs gets 409; afterwards the first response is replayed.
       const idemHeader = req.headers['idempotency-key']
-      const idem = deps.idem && req.method === 'POST' && typeof idemHeader === 'string' && idemHeader ? deps.idem : null
+      const idem = deps.idem && (req.method === 'POST' || req.method === 'PATCH') && typeof idemHeader === 'string' && idemHeader ? deps.idem : null
       let idemKey: string | null = null
       let fp = ''
       if (idem) {

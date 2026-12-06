@@ -1,11 +1,13 @@
+import { useTranslations } from 'next-intl'
 import { LoadingToolbar, PageLoading } from '@/components/admin/kit/skeleton'
 import { LogRowsSkeleton } from '../_components/AgentLoadingParts'
 
 export default function Loading() {
+  const t = useTranslations('admin.customers')
   return (
     <PageLoading
-      title="Agent Tool Logs"
-      description="Tool calls made by the AI admin assistant. Each row is one assistant response that invoked one or more tools."
+      title={t('agent.logs.title')}
+      description={t('agent.logs.description')}
       actions={1}
     >
       <LoadingToolbar filters={2} />

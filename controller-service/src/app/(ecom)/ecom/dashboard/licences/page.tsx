@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireStore } from '@controller/lib/ecom/require-store'
 import { getKyc } from '@/lib/tenant-registry'
@@ -8,15 +9,14 @@ import { Badge } from '../../onboard/ui'
 import LicencesClient from './LicencesClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Licences' }
 
-const DESCRIPTION = 'What Indian law asks of the products you sell. We review each licence and email you before one expires.'
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('licences.metaTitle') }
+}
 
-const STANDING = {
-  action: { tone: 'red', label: 'Action needed' },
-  review: { tone: 'peach', label: 'In review' },
-  ok: { tone: 'sage', label: 'All approved' },
-} as const
+// i18n-keys: controller.ecom.licences.standing.*
+const STANDING = { action: 'red', review: 'peach', ok: 'sage' } as const
 
 const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null)
 
@@ -27,13 +27,14 @@ export default async function LicencesPage() {
   // Dates are compared in IST on the server, so the page and the reminders agree.
   const today = todayIst()
   const standing = complianceStanding(docs, today)
+  const t = await getTranslations('controller.ecom')
   return (
     <>
       <PageHeader
-        eyebrow="Account"
-        title="Licences & certificates"
-        description={DESCRIPTION}
-        actions={standing && <Badge tone={STANDING[standing].tone}>{STANDING[standing].label}</Badge>}
+        eyebrow={t('licences.eyebrow')}
+        title={t('licences.title')}
+        description={t('licences.description')}
+        actions={standing && <Badge tone={STANDING[standing]}>{t(`licences.standing.${standing}`)}</Badge>}
       />
       <LicencesClient
         tenantId={tenant.id}

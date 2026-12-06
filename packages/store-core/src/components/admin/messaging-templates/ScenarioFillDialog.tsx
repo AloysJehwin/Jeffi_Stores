@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles, Undo2, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -56,25 +57,18 @@ const PRIMARY_CLS = 'inline-flex items-center gap-1.5 rounded-full bg-[#c46a46] 
 const SECONDARY_CLS = 'inline-flex items-center rounded-full border border-border-default bg-surface px-5 py-2 text-sm font-medium text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50'
 const FIELD_CLS = 'ecom-field w-full rounded-xl border border-border-default bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted'
 
-const MODE_OPTIONS = [
-  { value: 'marketing', label: 'Marketing' },
-  { value: 'utility', label: 'Utility' },
-  { value: 'authentication', label: 'Authentication' },
-  { value: 'transactional', label: 'Transactional' },
-]
+// i18n-keys: admin.customers.templates.mode.*
+const MODE_OPTIONS = ['marketing', 'utility', 'authentication', 'transactional']
 
+// i18n-keys: admin.customers.templates.scenario.aspect.*
 const ASPECT_OPTIONS = [
-  { value: '1:1', label: '1:1 square' },
-  { value: '16:9', label: '16:9 wide' },
-  { value: '9:16', label: '9:16 tall' },
-  { value: '4:5', label: '4:5 portrait' },
+  { value: '1:1', key: 'square' },
+  { value: '16:9', key: 'wide' },
+  { value: '9:16', key: 'tall' },
+  { value: '4:5', key: 'portrait' },
 ]
 
-const PLACEHOLDER_BY_CHANNEL: Record<TemplateChannel, string> = {
-  whatsapp: 'e.g. Welcome a new customer and share the first-order coupon FIRST10 with two quick-reply buttons.',
-  sms: 'e.g. One-time login OTP — short, no buttons, no promotional claims.',
-  email: 'e.g. Monthly newsletter: 3 new products, a seasonal offer, and a review request.',
-}
+// i18n-keys: admin.customers.templates.scenario.placeholder.*
 
 const UNDO_WINDOW_MS = 10_000
 
@@ -95,6 +89,7 @@ export default function ScenarioFillDialog({
   applyFill,
   apiEndpoint = DEFAULT_API_ENDPOINT,
 }: Props) {
+  const t = useTranslations('admin.customers')
   const primaryCls = PRIMARY_CLS
   const secondaryCls = SECONDARY_CLS
   const [scenarioText, setScenarioText] = useState('')
@@ -150,12 +145,12 @@ export default function ScenarioFillDialog({
           isPlatformLibrary,
         }),
       })
-      const body = (await r.json().catch(() => ({ error: 'invalid response' }))) as ApiResponse & { error?: string }
+      const body = (await r.json().catch(() => ({ error: t('templates.scenario.invalidResponse') }))) as ApiResponse & { error?: string }
       if (!r.ok) throw new Error(body?.error || `HTTP ${r.status}`)
       setProposed(body)
       setPhase('preview')
     } catch (e) {
-      setError((e as Error).message || 'Failed to generate')
+      setError((e as Error).message || t('templates.scenario.generateFailed'))
     } finally {
       setBusy(false)
     }
@@ -173,7 +168,7 @@ export default function ScenarioFillDialog({
         setUndoHandle(maybe)
       }
     } catch (e) {
-      setError((e as Error).message || 'Failed to apply')
+      setError((e as Error).message || t('templates.scenario.applyFailed'))
       setBusy(false)
     }
   }
@@ -185,17 +180,17 @@ export default function ScenarioFillDialog({
     return `₹${n.toFixed(2)}`
   }, [proposed])
 
-  const applyLabel = priceLabel ? `Apply · ${priceLabel}` : 'Apply'
+  const applyLabel = priceLabel ? t('templates.scenario.applyPrice', { price: priceLabel }) : t('templates.scenario.apply')
 
   const footer =
     phase === 'form' ? (
       <>
         <button type="button" onClick={handleClose} disabled={busy} className={secondaryCls}>
-          Cancel
+          {t('templates.scenario.cancel')}
         </button>
         <button type="button" onClick={handleGenerate} disabled={!canSubmit} className={primaryCls}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          Generate preview
+          {t('templates.scenario.generate')}
         </button>
       </>
     ) : (
@@ -210,7 +205,7 @@ export default function ScenarioFillDialog({
           disabled={busy}
           className={secondaryCls}
         >
-          Back
+          {t('templates.scenario.back')}
         </button>
         <button type="button" onClick={handleApply} disabled={busy} className={primaryCls}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -224,15 +219,15 @@ export default function ScenarioFillDialog({
       <EcomDialogShell
         open={open}
         onClose={handleClose}
-        title="Fill from scenario"
-        description="Describe what the template should accomplish — the AI drafts the whole thing, you review before anything lands in the editor."
+        title={t('templates.scenario.title')}
+        description={t('templates.scenario.description')}
         footer={footer}
       >
         {phase === 'form' ? (
           <div className="space-y-4">
             <div>
               <label htmlFor="scenario-text" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                Scenario
+                {t('templates.scenario.label')}
                 <span className="ml-0.5 text-red-500">*</span>
               </label>
               <textarea
@@ -240,11 +235,11 @@ export default function ScenarioFillDialog({
                 value={scenarioText}
                 onChange={e => setScenarioText(e.target.value.slice(0, MAX_SCENARIO))}
                 rows={4}
-                placeholder={PLACEHOLDER_BY_CHANNEL[channel]}
+                placeholder={t(`templates.scenario.placeholder.${channel}`)}
                 className={FIELD_CLS}
               />
               <div className="mt-1 flex items-center justify-between text-xs text-foreground-muted">
-                <span>What the template should say — the AI handles the exact wording.</span>
+                <span>{t('templates.scenario.hint')}</span>
                 <span>
                   {trimmed.length}/{MAX_SCENARIO}
                 </span>
@@ -253,34 +248,34 @@ export default function ScenarioFillDialog({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Template type</label>
+                <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('templates.scenario.type')}</label>
                 <AdminSelect
                   md
                   value={templateMode}
                   onChange={v => setTemplateMode(v as TemplateMode)}
-                  options={MODE_OPTIONS}
+                  options={MODE_OPTIONS.map(value => ({ value, label: t(`templates.mode.${value}`) }))}
                 />
               </div>
               {supportsImage && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Header image</label>
+                  <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('templates.scenario.headerImage')}</label>
                   <div className="flex h-[32px] items-center">
                     <Toggle
                       checked={includeImage}
                       onChange={setIncludeImage}
-                      label={includeImage ? 'Will be generated' : 'Text only'}
+                      label={includeImage ? t('templates.scenario.willGenerate') : t('templates.scenario.textOnly')}
                     />
                   </div>
                 </div>
               )}
               {supportsImage && includeImage && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Image aspect</label>
+                  <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('templates.scenario.imageAspect')}</label>
                   <AdminSelect
                     md
                     value={imageAspect}
                     onChange={v => setImageAspect(v as TemplateImageAspect)}
-                    options={ASPECT_OPTIONS}
+                    options={ASPECT_OPTIONS.map(a => ({ value: a.value, label: t(`templates.scenario.aspect.${a.key}`) }))}
                   />
                 </div>
               )}
@@ -292,8 +287,7 @@ export default function ScenarioFillDialog({
           proposed && (
             <div className="space-y-3">
               <p className="text-xs text-foreground-muted">
-                Review the draft against the current editor state. Apply overwrites every field — a 10-second Undo
-                appears afterwards.
+                {t('templates.scenario.review')}
               </p>
               <ScenarioFillDiff channel={channel} current={current} proposed={proposed} />
               {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
@@ -321,14 +315,15 @@ interface UndoBarProps {
 /** Floating 'Scenario applied. Undo?' bar. Auto-dismisses after `windowMs`; clicking Undo invokes
  *  the handle and dismisses immediately. Lives in a portal so it survives the main dialog closing. */
 export function ScenarioFillUndoBar({ handle, onDismiss, windowMs = UNDO_WINDOW_MS }: UndoBarProps) {
+  const t = useTranslations('admin.customers')
   const [mounted, setMounted] = useState(false)
   const dismissRef = useRef(onDismiss)
   dismissRef.current = onDismiss
 
   useEffect(() => {
     setMounted(true)
-    const t = setTimeout(() => dismissRef.current(), windowMs)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => dismissRef.current(), windowMs)
+    return () => clearTimeout(timer)
   }, [windowMs])
 
   if (!mounted || typeof document === 'undefined') return null
@@ -348,19 +343,19 @@ export function ScenarioFillUndoBar({ handle, onDismiss, windowMs = UNDO_WINDOW_
       aria-live="polite"
       className="animate-fade-in-up fixed bottom-4 right-4 z-[9999] flex items-center gap-3 rounded-lg border border-border-default bg-surface-elevated px-4 py-2.5 shadow-lg"
     >
-      <span className="text-sm font-medium text-foreground">Scenario applied.</span>
+      <span className="text-sm font-medium text-foreground">{t('templates.scenario.applied')}</span>
       <button
         type="button"
         onClick={handleUndo}
         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-accent-600 hover:bg-surface-secondary"
       >
         <Undo2 className="h-3.5 w-3.5" />
-        Undo
+        {t('templates.scenario.undo')}
       </button>
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss"
+        aria-label={t('templates.scenario.dismiss')}
         className="control-sm control-icon -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
         <X className="h-4 w-4" />

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, FileType2, GripVertical, Loader2, Presentation, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import DatePicker from '@/components/ui/DatePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -41,7 +43,6 @@ export interface ExportDialogProps {
 }
 
 const FORMAT_ICON: Record<ExportFormat, typeof FileText> = { csv: FileText, xlsx: FileSpreadsheet, pdf: FileType2, pptx: Presentation }
-const FORMAT_HINT: Record<ExportFormat, string> = { csv: 'Plain rows', xlsx: 'Formatted sheets', pdf: 'Print-ready', pptx: 'Slides' }
 
 const box = 'rounded-lg border border-border-default'
 const chk = 'h-4 w-4 shrink-0 accent-accent-500'
@@ -68,6 +69,9 @@ function filenameOf(res: Response, fallback: string) {
 
 /** The standard export dialog: defaults preselected so one click exports, every choice adjustable. */
 export function ExportDialog({ open, onClose, exportKey, query = '', range, filters, rows: clientRows }: ExportDialogProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const fmt = createFormatters(useLocale())
   const toast = useActionToast()
   const confirm = useConfirm()
   const rows = useExportRowsSnapshot(exportKey)
@@ -110,14 +114,14 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       .then(async r => {
         const data = await r.json().catch(() => ({}))
         if (!live) return
-        if (!r.ok) return setLoadError(data.error || 'Could not load the export options')
+        if (!r.ok) return setLoadError(data.error || t('shared.export.loadFailed'))
         const s = data as ExportSchema
         setSchema(s)
         setPresets(s.presets)
         setPresetId(s.last ? 'last' : 'defaults')
         setOpts(withPage(s, s.last ?? s.defaults))
       })
-      .catch(() => live && setLoadError('Could not load the export options'))
+      .catch(() => live && setLoadError(t('shared.export.loadFailed')))
     return () => {
       live = false
     }
@@ -135,7 +139,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       return
     }
     let live = true
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(base, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'count', options: opts, context }) })
         .then(r => r.json().then(d => ({ ok: r.ok, d })))
         .then(({ ok, d }) => live && setCount({ sig: countSig, n: ok && typeof d.count === 'number' ? d.count : null }))
@@ -143,7 +147,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
     }, 300)
     return () => {
       live = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
     // countSig captures the options that change the count.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,22 +167,22 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
     if (!opts || !naming?.trim()) return
     const r = await fetch(base, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: naming.trim(), options: opts }) })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) return toast.error(d.error || 'Could not save the preset')
+    if (!r.ok) return toast.error(d.error || t('shared.export.savePresetFailed'))
     setPresets(ps => [...ps.filter(p => p.id !== d.preset.id), d.preset].sort((a, b) => a.name.localeCompare(b.name)))
     setPresetId(d.preset.id)
     setNaming(null)
-    toast.success(`Saved preset “${d.preset.name}”`)
+    toast.success(t('shared.export.presetSaved', { name: d.preset.name }))
   }
 
   const deletePreset = async () => {
     const p = presets.find(x => x.id === presetId)
     if (!p) return
-    if (!(await confirm({ title: 'Delete this preset?', message: `The export preset "${p.name}" is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('shared.export.deletePresetTitle'), message: t('shared.export.deletePresetMessage', { name: p.name }), confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     const r = await fetch(`${base}?id=${encodeURIComponent(p.id)}`, { method: 'DELETE', credentials: 'include' })
-    if (!r.ok) return toast.error('Could not delete the preset')
+    if (!r.ok) return toast.error(t('shared.export.deletePresetFailed'))
     setPresets(ps => ps.filter(x => x.id !== p.id))
     setPresetId('defaults')
-    toast.success(`Deleted preset “${p.name}”`)
+    toast.success(t('shared.export.presetDeleted', { name: p.name }))
   }
 
   const run = async () => {
@@ -191,7 +195,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       const res = await fetch(base, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'export', options: opts, context }), signal: ctl.signal })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
-        throw new Error(d.error || 'Export failed')
+        throw new Error(d.error || t('shared.export.exportFailed'))
       }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -202,10 +206,10 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      toast.success(`Exported ${schema.title} (${FORMAT_LABELS[opts.format]})`)
+      toast.success(t('shared.export.exported', { title: schema.title, format: FORMAT_LABELS[opts.format] }))
       onClose()
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError((e as Error).message || 'Export failed')
+      if ((e as Error).name !== 'AbortError') setError((e as Error).message || t('shared.export.exportFailed'))
     } finally {
       setBusy(false)
       abort.current = null
@@ -237,9 +241,13 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
   const n = count && count.sig === countSig ? count.n : undefined
   const cap = schema && opts ? schema.caps[opts.format] : 0
   const capped = typeof n === 'number' && n > cap
-  const noun = schema?.noun.toLowerCase() ?? 'rows'
+  const noun = schema?.noun.toLowerCase() ?? t('shared.export.rowsNoun')
   const nothing = picked.length === 0
-  const label = !opts ? 'Export' : `Export${typeof n === 'number' ? ` ${Math.min(n, cap).toLocaleString('en-IN')} ${noun}` : ''} · ${FORMAT_LABELS[opts.format]}`
+  const label = !opts
+    ? t('shared.export.button')
+    : typeof n === 'number'
+      ? t('shared.export.exportCountFormat', { count: fmt.number(Math.min(n, cap)), noun, format: FORMAT_LABELS[opts.format] })
+      : t('shared.export.exportFormat', { format: FORMAT_LABELS[opts.format] })
 
   const brandKeys = opts ? BRANDING_BY_FORMAT[opts.format] : []
   const brandOn = opts ? brandKeys.filter(k => opts.branding[k]).length : 0
@@ -249,17 +257,17 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       open={open}
       onClose={close}
       size="lg"
-      title={schema ? `Export ${schema.title}` : 'Export'}
-      description={schema ? 'Defaults are ready: export now, or adjust any choice below.' : undefined}
+      title={schema ? t('shared.export.dialogTitle', { title: schema.title }) : t('shared.export.button')}
+      description={schema ? t('shared.export.description') : undefined}
       footer={
         <>
           {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
           <button type="button" onClick={close} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" onClick={run} disabled={!opts || busy || nothing} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-40">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {busy ? 'Preparing…' : label}
+            {busy ? t('shared.export.preparing') : label}
           </button>
         </>
       }
@@ -268,23 +276,23 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
         <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
       ) : !schema || !opts ? (
         <p className="flex items-center gap-2 text-sm text-foreground-muted">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading export options…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('shared.export.loading')}
         </p>
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-foreground-muted">Preset</span>
+            <span className="text-xs font-medium text-foreground-muted">{t('shared.export.preset')}</span>
             <AdminSelect
               sm
-              ariaLabel="Preset"
+              ariaLabel={t('shared.export.preset')}
               className="min-w-0 flex-1"
               value={presetId}
               onChange={applyPreset}
-              options={[...(schema.last ? [{ value: 'last', label: 'Last used' }] : []), { value: 'defaults', label: 'Defaults' }, ...presets.map(p => ({ value: p.id, label: p.name }))]}
+              options={[...(schema.last ? [{ value: 'last', label: t('shared.export.lastUsed') }] : []), { value: 'defaults', label: t('shared.export.defaults') }, ...presets.map(p => ({ value: p.id, label: p.name }))]}
             />
             {naming == null ? (
-              <button type="button" onClick={() => setNaming('')} className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary" title="Save these choices as a named preset">
-                <Save className="h-3.5 w-3.5" /> Save as…
+              <button type="button" onClick={() => setNaming('')} className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary" title={t('shared.export.saveAsTitle')}>
+                <Save className="h-3.5 w-3.5" /> {t('shared.export.saveAs')}
               </button>
             ) : (
               <span className="flex items-center gap-1">
@@ -300,26 +308,27 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                       setNaming(null)
                     }
                   }}
-                  placeholder="Preset name"
-                  aria-label="Preset name"
+                  placeholder={t('shared.export.presetName')}
+                  aria-label={t('shared.export.presetName')}
                   className="control-sm w-40 rounded-lg border border-border-default bg-surface-elevated px-2 text-sm"
                 />
                 <button type="button" onClick={() => void savePreset()} disabled={!naming.trim()} className="control-sm bg-accent-500 text-white disabled:opacity-40">
-                  Save
+                  {tc('actions.save')}
                 </button>
               </span>
             )}
             {presets.some(p => p.id === presetId) && (
-              <button type="button" onClick={() => void deletePreset()} aria-label="Delete preset" title="Delete this preset" className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary hover:text-red-600">
+              <button type="button" onClick={() => void deletePreset()} aria-label={t('shared.export.deletePresetAria')} title={t('shared.export.deletePresetThis')} className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary hover:text-red-600">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">Format</legend>
+            <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('shared.export.format')}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {schema.formats.map(f => {
+                // i18n-keys: admin.commerce.shared.export.formatHint.*
                 const Icon = FORMAT_ICON[f]
                 const on = opts.format === f
                 return (
@@ -332,7 +341,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                   >
                     <Icon className={`h-5 w-5 ${on ? 'text-accent-600' : 'text-foreground-muted'}`} />
                     <span className="text-sm font-medium text-foreground">{FORMAT_LABELS[f]}</span>
-                    <span className="text-[11px] text-foreground-muted">{FORMAT_HINT[f]}</span>
+                    <span className="text-[11px] text-foreground-muted">{t(`shared.export.formatHint.${f}`)}</span>
                   </button>
                 )
               })}
@@ -343,7 +352,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
 
           {schema.scopes.length > 1 && (
             <fieldset>
-              <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">Rows</legend>
+              <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('shared.export.rows')}</legend>
               <div className="grid gap-1.5 sm:grid-cols-2">
                 {schema.scopes.map(s => {
                   const ok = available(s)
@@ -352,7 +361,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                     <label key={s} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${opts.scope === s ? 'border-accent-500 bg-accent-500/5' : 'border-border-default'} ${ok ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
                       <input type="radio" name="export-scope" checked={opts.scope === s} disabled={!ok} onChange={() => set({ scope: s })} className={chk} />
                       <span className="text-foreground">{SCOPE_LABELS[s]}</span>
-                      {k != null && <span className="ml-auto text-xs text-foreground-muted">{k.toLocaleString('en-IN')}</span>}
+                      {k != null && <span className="ml-auto text-xs text-foreground-muted">{fmt.number(k)}</span>}
                     </label>
                   )
                 })}
@@ -364,9 +373,9 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
             <fieldset>
               <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">{schema.dateRange.label}</legend>
               <div className="flex flex-wrap items-center gap-2">
-                <DatePicker value={opts.range?.from ?? ''} onChange={v => set({ range: { ...opts.range, from: v || undefined } })} clearable aria-label="From" placeholder="From" />
-                <span className="text-sm text-foreground-muted">to</span>
-                <DatePicker value={opts.range?.to ?? ''} onChange={v => set({ range: { ...opts.range, to: v || undefined } })} clearable aria-label="To" placeholder="To" min={opts.range?.from} />
+                <DatePicker value={opts.range?.from ?? ''} onChange={v => set({ range: { ...opts.range, from: v || undefined } })} clearable aria-label={t('shared.export.from')} placeholder={t('shared.export.from')} />
+                <span className="text-sm text-foreground-muted">{t('shared.export.to')}</span>
+                <DatePicker value={opts.range?.to ?? ''} onChange={v => set({ range: { ...opts.range, to: v || undefined } })} clearable aria-label={t('shared.export.toLabel')} placeholder={t('shared.export.toLabel')} min={opts.range?.from} />
               </div>
             </fieldset>
           )}
@@ -374,18 +383,18 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
           <p className="text-sm text-foreground-secondary" aria-live="polite">
             {n === undefined ? (
               <span className="inline-flex items-center gap-1.5 text-foreground-muted">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Counting {noun}…
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('shared.export.counting', { noun })}
               </span>
             ) : n === null ? null : n === 0 ? (
-              `No ${noun} match these choices.`
+              t('shared.export.noMatch', { noun })
             ) : (
-              `${n.toLocaleString('en-IN')} ${noun} will be exported.`
+              t('shared.export.willExport', { count: fmt.number(n), noun })
             )}
-            {capped && <span className="ml-1 text-amber-600 dark:text-amber-400">{FORMAT_LABELS[opts.format]} holds the first {cap.toLocaleString('en-IN')}; pick CSV or Excel, or narrow the filters, for the rest.</span>}
+            {capped && <span className="ml-1 text-amber-600 dark:text-amber-400">{t('shared.export.capped', { format: FORMAT_LABELS[opts.format], cap: fmt.number(cap) })}</span>}
           </p>
 
           {schema.filters.length > 0 && (
-            <Section title="Include" hint={`${schema.filters.length} choice${schema.filters.length > 1 ? 's' : ''}`} open={!!openSec.include} onToggle={() => toggle('include')}>
+            <Section title={t('shared.export.include')} hint={t('shared.export.choices', { count: schema.filters.length })} open={!!openSec.include} onToggle={() => toggle('include')}>
               <div className="space-y-3">
                 {schema.filters.map(f =>
                   f.kind === 'toggle' ? (
@@ -399,10 +408,10 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                         <span className="text-xs font-medium text-foreground-secondary">{f.label}</span>
                         <span className="flex gap-2 text-xs">
                           <button type="button" className="text-accent-600 hover:underline" onClick={() => set({ filters: { ...opts.filters, [f.key]: (f.options ?? []).map(o => o.value) } })}>
-                            All
+                            {t('shared.export.all')}
                           </button>
                           <button type="button" className="text-accent-600 hover:underline" onClick={() => set({ filters: { ...opts.filters, [f.key]: [] } })}>
-                            None
+                            {t('shared.export.none')}
                           </button>
                         </span>
                       </div>
@@ -431,16 +440,16 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
             </Section>
           )}
 
-          <Section title="Columns" hint={`${picked.length} of ${cols.length}`} open={!!openSec.columns} onToggle={() => toggle('columns')}>
+          <Section title={t('shared.export.columns')} hint={t('shared.export.columnsHint', { picked: picked.length, total: cols.length })} open={!!openSec.columns} onToggle={() => toggle('columns')}>
             <div className="mb-2 flex flex-wrap gap-3 text-xs">
               <button type="button" className="text-accent-600 hover:underline" onClick={() => set({ columns: ordered })}>
-                Select all
+                {t('shared.export.selectAll')}
               </button>
               <button type="button" className="text-accent-600 hover:underline" onClick={() => set({ columns: ordered.filter(k => byKey.get(k)?.id) })}>
-                Key columns only
+                {t('shared.export.keyOnly')}
               </button>
               <button type="button" className="inline-flex items-center gap-1 text-accent-600 hover:underline" onClick={() => set({ columns: defaultColumns(cols) })}>
-                <RotateCcw className="h-3 w-3" /> Reset order
+                <RotateCcw className="h-3 w-3" /> {t('shared.export.resetOrder')}
               </button>
             </div>
             <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
@@ -463,22 +472,22 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                     <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                       <input type="checkbox" checked={on} onChange={() => flip(k)} className={chk} />
                       <span className={`truncate ${on ? 'text-foreground' : 'text-foreground-muted'}`}>{c.label}</span>
-                      {c.id && <span className="shrink-0 rounded bg-surface-secondary px-1.5 text-[10px] uppercase tracking-wide text-foreground-muted">key</span>}
+                      {c.id && <span className="shrink-0 rounded bg-surface-secondary px-1.5 text-[10px] uppercase tracking-wide text-foreground-muted">{t('shared.export.keyBadge')}</span>}
                     </label>
-                    <button type="button" aria-label={`Move ${c.label} up`} disabled={!on || i === 0} onClick={() => move(i, i - 1)} className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary disabled:opacity-30">
+                    <button type="button" aria-label={t('shared.export.moveUp', { column: c.label })} disabled={!on || i === 0} onClick={() => move(i, i - 1)} className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary disabled:opacity-30">
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" aria-label={`Move ${c.label} down`} disabled={!on || i >= picked.length - 1} onClick={() => move(i, i + 1)} className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary disabled:opacity-30">
+                    <button type="button" aria-label={t('shared.export.moveDown', { column: c.label })} disabled={!on || i >= picked.length - 1} onClick={() => move(i, i + 1)} className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary disabled:opacity-30">
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                   </li>
                 )
               })}
             </ul>
-            <p className="mt-2 text-[11px] text-foreground-muted">Some reports add fixed tables (summaries, HSN) after the columns you pick.</p>
+            <p className="mt-2 text-[11px] text-foreground-muted">{t('shared.export.tablesNote')}</p>
           </Section>
 
-          <Section title="Header & branding" hint={`${brandOn} of ${brandKeys.length} on`} open={!!openSec.branding} onToggle={() => toggle('branding')}>
+          <Section title={t('shared.export.branding')} hint={t('shared.export.brandingHint', { on: brandOn, total: brandKeys.length })} open={!!openSec.branding} onToggle={() => toggle('branding')}>
             <div className="grid gap-2 sm:grid-cols-2">
               {brandKeys.map(k => {
                 const child = k !== 'header' && k !== 'summary' && k !== 'pageNumbers' && k !== 'generatedBy'
@@ -492,7 +501,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                       onChange={e => set({ branding: { ...opts.branding, [k]: e.target.checked } as BrandingOptions })}
                       className={chk}
                     />
-                    {k === 'header' ? (opts.format === 'pptx' ? 'Title slide' : opts.format === 'pdf' ? 'Letterhead' : 'Header block') : BRANDING_LABELS[k]}
+                    {k === 'header' ? (opts.format === 'pptx' ? t('shared.export.titleSlide') : opts.format === 'pdf' ? t('shared.export.letterhead') : t('shared.export.headerBlock')) : BRANDING_LABELS[k]}
                   </label>
                 )
               })}

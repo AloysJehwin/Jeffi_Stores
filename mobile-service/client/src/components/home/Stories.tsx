@@ -4,6 +4,7 @@ import { Gradient, Text } from '../../ui'
 import { Image } from 'expo-image'
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg'
+import { useTranslations } from 'use-intl'
 import { GUTTER, SectionHeading } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
 import { isGroupSeen, openStories, useStoryStore } from '../../stores/storyStore'
@@ -13,7 +14,6 @@ import type { SectionProps, StoriesData, StoryGroup } from '../../types/home'
 // A row of story rings; tapping one opens the full-screen viewer (StoryViewerHost at the root). Like the
 // web's grid-auto-cols-[minmax(…,1fr)] row, a few groups share the full width and many scroll.
 
-const COPY = { eyebrow: 'Fresh today', title: 'Stories' }
 const RING = 68
 const STROKE = 2.5
 const INSET = 2.5 // gap between the ring and the cover
@@ -22,6 +22,7 @@ const GAP = 12
 const FADE = GUTTER * 2
 
 export default function Stories({ section, data }: SectionProps) {
+  const tr = useTranslations('mobile.stories')
   const groups = (data.extras[section.id] as StoriesData | undefined)?.groups ?? []
   const seen = useStoryStore(s => s.seen)
   const hydrateSeen = useStoryStore(s => s.hydrateSeen)
@@ -33,8 +34,8 @@ export default function Stories({ section, data }: SectionProps) {
   return (
     <View className="bg-surface px-4 pb-6 pt-8">
       <SectionHeading
-        eyebrow={section.copy.eyebrow ?? COPY.eyebrow}
-        title={section.copy.title ?? COPY.title}
+        eyebrow={section.copy.eyebrow ?? tr('eyebrow')}
+        title={section.copy.title ?? tr('title')}
         titleClassName="font-display text-xl font-extrabold text-foreground"
         className="mb-4"
       />
@@ -87,6 +88,7 @@ function Row({ groups, seen }: { groups: StoryGroup[]; seen: Record<string, numb
 }
 
 function Ring({ group, seen, onPress }: { group: StoryGroup; seen: boolean; onPress: () => void }) {
+  const tr = useTranslations('mobile.stories')
   const gid = `ring${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const inner = RING - 2 * (STROKE + INSET)
   const cover = useImageSource()(group.cover, inner)
@@ -96,7 +98,7 @@ function Ring({ group, seen, onPress }: { group: StoryGroup; seen: boolean; onPr
       style={{ flexGrow: 1, flexBasis: CELL }}
       className="items-center"
       accessibilityRole="button"
-      accessibilityLabel={`${group.title} story${seen ? '' : ', new'}`}
+      accessibilityLabel={seen ? tr('ring', { title: group.title }) : tr('ringNew', { title: group.title })}
     >
       <View style={{ width: RING, height: RING }} className="items-center justify-center">
         {seen ? (

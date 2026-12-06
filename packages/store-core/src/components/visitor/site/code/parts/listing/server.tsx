@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import ProductGrid from '@/components/visitor/ProductGrid'
 import { ServerPagedItems } from '@/components/admin/kit/infinite'
 import { withListingSections, type PagedItem } from '@/components/visitor/listing/listing-sections'
@@ -26,12 +28,13 @@ function gridFor(props: Record<string, unknown>, fallback: string) {
 }
 
 function Empty({ basePath, text }: { basePath: string; text: string }) {
+  const t = useTranslations('storefront.listing')
   return (
     <div className="col-span-full bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
-      <h3 className="text-xl font-semibold text-foreground mb-2">No Products Found</h3>
+      <h3 className="text-xl font-semibold text-foreground mb-2">{t('noProductsFound')}</h3>
       <p className="text-foreground-secondary mb-6">{text}</p>
       <Link href={basePath} className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
-        Clear filters
+        {t('clearFilters')}
       </Link>
     </div>
   )
@@ -41,7 +44,8 @@ export async function renderResults(ctx: RenderCtx, props: Record<string, unknow
   const d = listingParts()
   if (!d) return previewResults(ctx, props)
   const grid = gridFor(props, d.grid)
-  if (!d.products.length) return <Empty basePath={d.basePath} text={own(props.emptyText) ?? 'Nothing matches these filters. Try adjusting them.'} />
+  const t = await getTranslations('storefront')
+  if (!d.products.length) return <Empty basePath={d.basePath} text={own(props.emptyText) ?? t('siteListing.emptyFallback')} />
   if (!ctx.renderItem) {
     return (
       <ProductGrid
@@ -65,7 +69,7 @@ export async function renderResults(ctx: RenderCtx, props: Record<string, unknow
   const views = await rowViews(d.products, d.gstEnabled, d.productBase)
   let items: PagedItem[] = views.map((v, i) => ({ key: v.id, node: render(v, i) }))
   if (d.sections) items = await withListingSections(items, d.sections)
-  return <ServerPagedItems items={items} page={d.page} total={d.total} noun="products" wrap="div" wrapClassName={grid} pageSize={d.pageSize} />
+  return <ServerPagedItems items={items} page={d.page} total={d.total} noun={t('listing.productsNoun')} wrap="div" wrapClassName={grid} pageSize={d.pageSize} />
 }
 
 async function previewResults(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {

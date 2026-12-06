@@ -10,6 +10,12 @@ export const API = '/api/admin/ecom/outreach'
 
 export const maskPhone = (p: string | null | undefined) => (p ? `••••${p.replace(/\D/g, '').slice(-4)}` : '-')
 
+// Run labels already end in the masked phone, so it is added only when the name lacks it.
+export function withPhone(name: string | null | undefined, phone: string | null | undefined): string {
+  const masked = phone ? maskPhone(phone) : null
+  return [name, masked && !name?.includes(masked) ? masked : null].filter(Boolean).join(' · ')
+}
+
 export const STATUS_LABEL: Record<ContactStatus, string> = {
   new: 'New', queued: 'Queued', calling: 'Calling', no_answer: 'No answer', callback: 'Callback', not_interested: 'Not interested',
   wrong_number: 'Wrong number', opted_out: 'Opted out', interested: 'Interested', building: 'Building', preview_sent: 'Preview sent',
@@ -50,11 +56,7 @@ export const versionRef = (v: Pick<SkillVersionRow, 'version'>) => `v${v.version
 // ---- task agents ----
 
 export const AUDIENCE_LABEL: Record<string, string> = { lead: 'Lead', shopper: 'Shopper', owner: 'Store owner' }
-/** Who a new workflow or agent can be for. Shoppers are not offered: their agents belong to each store's admin panel (existing shopper ones still show and run). */
-export const NEW_AUDIENCES = [
-  { value: 'lead', label: 'Leads' },
-  { value: 'owner', label: 'Store owners' },
-] as const
+
 /** The contacts the Contacts tab can show, by kind. */
 export const CONTACT_KINDS = [
   { value: 'lead', label: 'Business leads', program: null },
@@ -74,8 +76,12 @@ export const GROUP_LABEL: Record<string, string> = {
 }
 export const EFFECT_TONE: Record<string, Tone> = { read: 'muted', write: 'blue', send: 'amber', call: 'red' }
 
+export type DurationWords = (unit: 'now' | 'd' | 'h' | 'm', count: number) => string
+export const plainDuration: DurationWords = (unit, count) => (unit === 'now' ? 'now' : `${count}${unit}`)
+
 /** 120 -> "2h", 2880 -> "2d", 0 -> "now". */
-export const fmtMinutes = (m: number) => (!m ? 'now' : m % 1440 === 0 ? `${m / 1440}d` : m % 60 === 0 ? `${m / 60}h` : `${m}m`)
+export const fmtMinutes = (m: number, words: DurationWords = plainDuration) =>
+  !m ? words('now', 0) : m % 1440 === 0 ? words('d', m / 1440) : m % 60 === 0 ? words('h', m / 60) : words('m', m)
 
 export const JOB_STATUS_LABEL: Record<string, string> = {
   queued: 'Queued', active: 'Active', waiting: 'Waiting', completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled', handed_off: 'Handed off',

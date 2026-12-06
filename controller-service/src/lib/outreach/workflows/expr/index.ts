@@ -2,15 +2,15 @@ import jsonata from 'jsonata'
 import { FUNCTIONS } from './functions'
 import { hasExpression } from './scan'
 
-// {{= expression }}: JSONata over $contact, $trigger, $vars, $nodes, $env and $run, plus our functions. No host objects, no
-// secrets (the scope is rebuilt from those six names), a time box, a depth limit and a size cap. Browser-safe.
+// {{= expression }}: JSONata over $input, $json, $trigger, $vars, $nodes, $env, $run, $recipient and $contact, plus our functions. No host objects, no
+// secrets (the scope is rebuilt from those names), a time box, a depth limit and a size cap. Browser-safe.
 
 export { hasExpression, wholeExpression, collectExpressions, scan } from './scan'
 export type { Seg, FoundExpression } from './scan'
 
 export const EXPR_LIMITS = { timeoutMs: 20, depth: 250, sequence: 10000, resultBytes: 65536, sourceChars: 2000 } as const
 
-export const SCOPE_NAMES = ['contact', 'trigger', 'vars', 'nodes', 'env', 'run'] as const
+export const SCOPE_NAMES = ['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'contact'] as const
 
 export class ExprError extends Error {
   constructor(
@@ -66,7 +66,7 @@ function fail(err: unknown): never {
 }
 
 /**
- * Evaluates one expression. The scope is read for contact, trigger, vars, nodes, env and run only. Returns a plain JSON
+ * Evaluates one expression. The scope is read for the SCOPE_NAMES only. Returns a plain JSON
  * value (undefined for "nothing"); throws ExprError. The limits are JSONata's own guardrails, checked at every step of the
  * (async) evaluation: they stop runaway recursion and long chains between steps, not a single slow built-in call.
  */

@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { insertShowcaseLead } from '@/lib/showcase/store'
 import { siteForHost } from '@showcase/lib/site'
@@ -19,12 +20,14 @@ const PER_DAY = { max: 20, windowSecs: 24 * 60 * 60 }
 
 type Why = 'name' | 'phone' | 'email' | 'message' | 'contact' | 'limit'
 
+// The schema's messages are keys under showcase.leads, put into the visitor's language below.
+const OWN_ERRORS = ['name', 'longName', 'phone', 'email', 'message']
 const field = (max: number, message: string) => z.string().trim().max(max, message).optional().default('')
 const Lead = z.object({
-  name: z.string().trim().min(1, 'Please enter your name.').max(120, 'Please shorten your name.'),
-  phone: field(32, 'Please check the phone number.'),
-  email: field(254, 'Please check the email address.'),
-  message: field(2000, 'Please shorten your message to 2000 characters.'),
+  name: z.string().trim().min(1, 'name').max(120, 'longName'),
+  phone: field(32, 'phone'),
+  email: field(254, 'email'),
+  message: field(2000, 'message'),
 })
 
 const PHONE_RE = /^\+?[\d\s().-]{6,24}$/
@@ -76,7 +79,8 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 303, headers: { Location: status < 300 ? '/?lead=sent' : `/?lead=error${why ? `&why=${why}` : ''}` } })
   }
 
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return reply(413, { error: 'That message is too long.' })
+  const t = await getTranslations('showcase.leads')
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return reply(413, { error: t('tooLong') })
   // Only the site's own pages post here: a browser on another site sends that site's origin.
   const origin = req.headers.get('origin')
   if (origin && origin !== 'null') {
@@ -84,20 +88,22 @@ export async function POST(req: NextRequest) {
     try {
       from = new URL(origin).host
     } catch {}
-    if (from !== host) return reply(403, { error: 'Not allowed.' })
+    if (from !== host) return reply(403, { error: t('notAllowed') })
   }
 
   const site = await siteForHost(host).catch(() => null)
-  if (!site || site.status !== 'live' || site.workspaceSuspended) return reply(404, { error: 'This site is not taking enquiries.' })
+  if (!site || site.status !== 'live' || site.workspaceSuspended) return reply(404, { error: t('closed') })
 
   const data = await readBody(req, type)
-  if (data === 'large') return reply(413, { error: 'That message is too long.' })
-  if (!data) return reply(400, { error: 'Please fill in the form.' })
+  if (data === 'large') return reply(413, { error: t('tooLong') })
+  if (!data) return reply(400, { error: t('empty') })
   if (typeof data.website === 'string' && data.website.trim()) return reply(201, { ok: true })
   const parsed = Lead.safeParse(data)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
-    return reply(400, { error: issue?.message || 'Please check the form.', field: issue?.path?.[0] as Exclude<Why, 'limit' | 'contact'> | undefined })
+    // i18n-keys: showcase.leads.*
+    const error = issue && OWN_ERRORS.includes(issue.message) ? t(issue.message) : issue?.message || t('check')
+    return reply(400, { error, field: issue?.path?.[0] as Exclude<Why, 'limit' | 'contact'> | undefined })
   }
 
   const clean = (s: string) => s.replace(CONTROL_RE, '')
@@ -105,17 +111,17 @@ export async function POST(req: NextRequest) {
   const phone = clean(parsed.data.phone)
   const email = clean(parsed.data.email).toLowerCase()
   const message = clean(parsed.data.message)
-  if (!name) return reply(400, { error: 'Please enter your name.', field: 'name' })
-  if (!phone && !email) return reply(400, { error: 'Please add a phone number or an email so they can reply.', field: 'contact' })
+  if (!name) return reply(400, { error: t('name'), field: 'name' })
+  if (!phone && !email) return reply(400, { error: t('contact'), field: 'contact' })
   const digits = phone.replace(/\D/g, '').length
-  if (phone && (!PHONE_RE.test(phone) || digits < 6 || digits > 15)) return reply(400, { error: 'Please check the phone number.', field: 'phone' })
-  if (email && !EMAIL_RE.test(email)) return reply(400, { error: 'Please check the email address.', field: 'email' })
+  if (phone && (!PHONE_RE.test(phone) || digits < 6 || digits > 15)) return reply(400, { error: t('phone'), field: 'phone' })
+  if (email && !EMAIL_RE.test(email)) return reply(400, { error: t('email'), field: 'email' })
 
   const ip = clientIp(req)
   const [perSite, perDay] = await Promise.all([hit(`showcase:lead:${site.id}:${ip}`, PER_SITE.windowSecs), hit(`showcase:lead:${ip}`, PER_DAY.windowSecs)])
   if (perSite > PER_SITE.max || perDay > PER_DAY.max) {
     const retry = perSite > PER_SITE.max ? PER_SITE.windowSecs : PER_DAY.windowSecs
-    return reply(429, { error: 'Too many messages. Please try again later.' }, { 'Retry-After': String(retry) })
+    return reply(429, { error: t('limit') }, { 'Retry-After': String(retry) })
   }
 
   // The visit it came from (by the same visitor key the tracker keeps), for the analytics page's lead attribution.
@@ -124,7 +130,7 @@ export async function POST(req: NextRequest) {
     console.error('[showcase-leads] insert failed', e?.message || e)
     return null
   })
-  if (!saved) return reply(500, { error: 'Your message could not be sent. Please try again.' })
+  if (!saved) return reply(500, { error: t('failed') })
   after(() => emailLeadToOwner(site, saved).catch(e => console.error('[showcase-leads] owner email failed', e?.message || e)))
   return reply(201, { ok: true })
 }

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { googleSignInIdToken, GOOGLE_WEB_CLIENT_ID, requestOtp, verifyEmailOtp } from '../../src/api/auth'
 import { lookupPincode } from '../../src/api/addresses'
 import { businessGoogle, businessGoogleComplete, businessSignup, type BusinessDetails } from '../../src/api/business'
@@ -17,20 +18,21 @@ import { Button, FieldError, Notice, OtpField, PhoneField, SelectField, Text, Te
 // Same flow as controller-service app/(business)/business/signup/page.tsx: email → OTP → business details
 // (Google skips to the details). The account starts pending; an admin approves it.
 
+// `value` goes to the API as is; `key` picks the label shown. i18n-keys: mobile.auth.industries.*
 const INDUSTRIES = [
-  'Manufacturing',
-  'Construction',
-  'Solar & Renewable Energy',
-  'Electronics & Electrical',
-  'Retail & Distribution',
-  'Engineering & Fabrication',
-  'Agriculture',
-  'Education',
-  'Government',
-  'Healthcare',
-  'IT & Technology',
-  'Other',
-].map(v => ({ value: v, label: v }))
+  { value: 'Manufacturing', key: 'manufacturing' },
+  { value: 'Construction', key: 'construction' },
+  { value: 'Solar & Renewable Energy', key: 'solar' },
+  { value: 'Electronics & Electrical', key: 'electronics' },
+  { value: 'Retail & Distribution', key: 'retail' },
+  { value: 'Engineering & Fabrication', key: 'engineering' },
+  { value: 'Agriculture', key: 'agriculture' },
+  { value: 'Education', key: 'education' },
+  { value: 'Government', key: 'government' },
+  { value: 'Healthcare', key: 'healthcare' },
+  { value: 'IT & Technology', key: 'it' },
+  { value: 'Other', key: 'other' },
+]
 
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 
@@ -38,6 +40,9 @@ type Step = 'email' | 'otp' | 'details'
 
 export default function BusinessSignupScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.auth')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   useLeaveIfSignedIn('business')
   const params = useLocalSearchParams<{ email?: string; google?: string }>()
   const storeName = useStoreConfig().identity.name || 'Jeffi Stores'
@@ -76,7 +81,7 @@ export default function BusinessSignupScreen() {
   useEffect(() => {
     if (params.google !== '1') return
     const pending = getPendingGoogle()
-    if (!pending) return setError('Google sign-up session expired. Please try again.')
+    if (!pending) return setError(tr('errors.googleExpired'))
     setGoogleIdToken(pending.idToken)
     setEmail(pending.profile.email || '')
     setFirstName(pending.profile.firstName || '')
@@ -135,14 +140,14 @@ export default function BusinessSignupScreen() {
         alreadyRegistered()
         return null
       }
-      throw new Error(res.data.error || (isResend ? 'Failed to resend the code' : 'Failed to send the code'))
+      throw new Error(res.data.error || (isResend ? tr('errors.resendFailed') : tr('errors.sendCodeFailed')))
     }
     return res.data
   }
 
   async function handleSendOtp() {
     setError('')
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address')
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(common('validation.email'))
     setIsLoading(true)
     try {
       const data = await sendCode(false)
@@ -150,7 +155,7 @@ export default function BusinessSignupScreen() {
       setStep('otp')
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 30)
     } catch (err: any) {
-      setError(err?.message || 'Failed to send the code')
+      setError(err?.message || tr('errors.sendCodeFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -165,10 +170,10 @@ export default function BusinessSignupScreen() {
       const data = await sendCode(true)
       if (!data) return
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
-      showToast('New code sent', 'success')
+      showToast(tr('newCodeSent'), 'success')
       setTimeout(() => otpRef.current?.focus(), 0)
     } catch (err: any) {
-      setError(err?.message || 'Failed to resend the code')
+      setError(err?.message || tr('errors.resendFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -181,10 +186,10 @@ export default function BusinessSignupScreen() {
     setIsLoading(true)
     try {
       const res = await verifyEmailOtp(email.trim(), value)
-      if (!res.ok) throw new Error(res.data.error || 'Invalid code')
+      if (!res.ok) throw new Error(res.data.error || tr('errors.invalidCode'))
       setStep('details')
     } catch (err: any) {
-      setError(err?.message || 'Invalid code. Please try again.')
+      setError(err?.message || tr('errors.invalidCodeRetry'))
       setShake(n => n + 1)
       setOtp('')
       submittedOtp.current = ''
@@ -207,7 +212,7 @@ export default function BusinessSignupScreen() {
       const idToken = await googleSignInIdToken()
       if (!idToken) return
       const res = await businessGoogle(idToken)
-      if (!res.ok) throw new Error(res.data.error || 'Google sign-in failed')
+      if (!res.ok) throw new Error(res.data.error || tr('errors.googleFailed'))
       const data = res.data
       if (data.newUser && data.profile) {
         setGoogleIdToken(idToken)
@@ -225,7 +230,7 @@ export default function BusinessSignupScreen() {
       await finishSignIn(data.user, data.token, 'business')
       router.replace('/(tabs)')
     } catch (err: any) {
-      setError(err?.message || 'Google sign-in failed')
+      setError(err?.message || tr('errors.googleFailed'))
     } finally {
       setGoogleLoading(false)
     }
@@ -234,16 +239,16 @@ export default function BusinessSignupScreen() {
   async function handleDetails() {
     setError('')
     const gst = gstNumber.trim().toUpperCase()
-    if (!firstName.trim()) return setError('First name is required')
-    if (phone.length !== 10) return setError('Enter a valid 10-digit mobile number')
-    if (!isValidDob(dob)) return setError('Enter a valid date of birth')
-    if (!companyName.trim()) return setError('Company name is required')
-    if (!GSTIN.test(gst)) return setError('Enter a valid 15-character GST number')
-    if (!industry) return setError('Please select an industry')
-    if (!addressLine1.trim()) return setError('Enter the business address')
-    if (pinCode.length !== 6) return setError('Enter a valid 6-digit PIN code')
-    if (!city.trim() || !addrState.trim()) return setError('Enter the city and state')
-    if (googleIdToken && !policyAccepted) return setError('Please accept the Privacy Policy and Terms & Conditions')
+    if (!firstName.trim()) return setError(shared('errors.firstNameRequired'))
+    if (phone.length !== 10) return setError(shared('errors.invalidMobile'))
+    if (!isValidDob(dob)) return setError(shared('errors.invalidDob'))
+    if (!companyName.trim()) return setError(tr('business.errors.companyRequired'))
+    if (!GSTIN.test(gst)) return setError(tr('business.errors.gstRequired'))
+    if (!industry) return setError(tr('business.errors.industryRequired'))
+    if (!addressLine1.trim()) return setError(tr('business.errors.addressRequired'))
+    if (pinCode.length !== 6) return setError(tr('business.errors.pinInvalid'))
+    if (!city.trim() || !addrState.trim()) return setError(tr('business.errors.cityState'))
+    if (googleIdToken && !policyAccepted) return setError(shared('errors.acceptPolicies'))
 
     const details: BusinessDetails = {
       firstName: firstName.trim(),
@@ -261,7 +266,7 @@ export default function BusinessSignupScreen() {
         const res = await businessGoogleComplete({ ...details, idToken: googleIdToken })
         if (!res.ok) {
           if (res.status === 409) return alreadyRegistered()
-          throw new Error(res.data.error || 'Sign-up failed')
+          throw new Error(res.data.error || tr('errors.signUpFailed'))
         }
         setPendingGoogle(null)
         // The web confirms the new number before showing the pending page; that needs the new session.
@@ -274,11 +279,11 @@ export default function BusinessSignupScreen() {
       const res = await businessSignup({ ...details, email: email.trim() })
       if (!res.ok) {
         if (res.status === 400 && res.data.error?.includes('already exists')) return alreadyRegistered()
-        throw new Error(res.data.error || 'Sign-up failed')
+        throw new Error(res.data.error || tr('errors.signUpFailed'))
       }
       toPending()
     } catch (err: any) {
-      setError(err?.message || 'Sign-up failed')
+      setError(err?.message || tr('errors.signUpFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -291,20 +296,21 @@ export default function BusinessSignupScreen() {
     toPending()
   }
 
-  const title = step === 'otp' ? 'Enter the code' : step === 'details' ? 'Business details' : 'Apply for a business account'
+  const title = step === 'otp' ? tr('enterCode') : step === 'details' ? tr('business.detailsTitle') : tr('business.applyTitle')
   const subtitle =
     step === 'otp'
-      ? `We sent a 6-digit code to ${email.trim()}.`
+      ? tr('codeSent', { destination: email.trim() })
       : step === 'details'
-        ? 'Tell us about your business. We review applications within 24–48 hours.'
-        : `Apply once for trade pricing, bulk quotes and GST invoicing in your company's name at ${storeName}.`
+        ? tr('business.detailsSubtitle')
+        : tr('business.applySubtitle', { store: storeName })
+  const industries = INDUSTRIES.map(i => ({ value: i.value, label: tr(`industries.${i.key}`) }))
 
   return (
     <AuthScreen title={title} subtitle={subtitle}>
       {step === 'email' && (
         <View className="gap-4">
           <TextField
-            label="Business email"
+            label={tr('business.email')}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -317,17 +323,20 @@ export default function BusinessSignupScreen() {
             onSubmitEditing={handleSendOtp}
           />
           <FieldError message={error} />
-          <Button label="Continue" loadingLabel="Sending code…" loading={isLoading} onPress={handleSendOtp} />
-          {!!GOOGLE_WEB_CLIENT_ID && <GoogleRow label="Sign up with Google" loading={googleLoading} onPress={handleGoogle} />}
+          <Button label={common('actions.continue')} loadingLabel={tr('sendingCode')} loading={isLoading} onPress={handleSendOtp} />
+          {!!GOOGLE_WEB_CLIENT_ID && <GoogleRow label={tr('signUpGoogle')} loading={googleLoading} onPress={handleGoogle} />}
           <Text className="text-center text-sm text-foreground-secondary">
-            Already applied?{' '}
-            <Text
-              accessibilityRole="link"
-              className="font-semibold text-accent-600 dark:text-accent-400"
-              onPress={() => router.replace({ pathname: '/(auth)/business-login', params: email.trim() ? { email: email.trim() } : {} })}
-            >
-              Business sign in
-            </Text>
+            {tr.rich('business.alreadyApplied', {
+              link: chunks => (
+                <Text
+                  accessibilityRole="link"
+                  className="font-semibold text-accent-600 dark:text-accent-400"
+                  onPress={() => router.replace({ pathname: '/(auth)/business-login', params: email.trim() ? { email: email.trim() } : {} })}
+                >
+                  {chunks}
+                </Text>
+              ),
+            })}
           </Text>
           <TermsNote />
         </View>
@@ -341,14 +350,14 @@ export default function BusinessSignupScreen() {
           </View>
           <View className="flex-row items-center justify-between">
             <TextButton
-              label={resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+              label={resendCooldown > 0 ? tr('resendIn', { seconds: resendCooldown }) : tr('resend')}
               tone={resendCooldown > 0 || isLoading ? 'muted' : 'accent'}
               onPress={() => {
                 if (!isLoading && resendCooldown <= 0) handleResend()
               }}
             />
             <TextButton
-              label="Change email"
+              label={tr('changeEmail')}
               tone="muted"
               onPress={() => {
                 setOtp('')
@@ -359,8 +368,8 @@ export default function BusinessSignupScreen() {
           </View>
           <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />
           <Button
-            label="Verify"
-            loadingLabel="Verifying…"
+            label={tr('verify')}
+            loadingLabel={tr('verifying')}
             loading={isLoading}
             disabled={otp.length !== 6 || !policyAccepted}
             onPress={() => otp.length === 6 && verifyOtp(otp)}
@@ -373,34 +382,34 @@ export default function BusinessSignupScreen() {
           {!!googleIdToken && (
             <Notice>
               <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">
-                No business account for <Text className="font-bold">{email}</Text>. Add your company details to apply.
+                {tr.rich('business.noBusinessAccount', { email, b: (chunks: ReactNode) => <Text className="font-bold">{chunks}</Text> })}
               </Text>
             </Notice>
           )}
           <View className="flex-row gap-3">
-            <TextField label="First name" required containerClassName="flex-1" value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoComplete="given-name" />
-            <TextField label="Last name" containerClassName="flex-1" value={lastName} onChangeText={setLastName} autoCapitalize="words" autoComplete="family-name" />
+            <TextField label={tr('firstName')} required containerClassName="flex-1" value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoComplete="given-name" />
+            <TextField label={tr('lastName')} containerClassName="flex-1" value={lastName} onChangeText={setLastName} autoCapitalize="words" autoComplete="family-name" />
           </View>
           <PhoneField
-            label="Mobile number"
+            label={tr('mobileNumber')}
             required
             value={phone}
             onChange={setPhone}
-            placeholder="Mobile number"
+            placeholder={tr('mobileNumber')}
             keyboardType="number-pad"
-            error={phone.length > 0 && phone.length !== 10 ? 'Enter a valid 10-digit mobile number' : null}
+            error={phone.length > 0 && phone.length !== 10 ? shared('errors.invalidMobile') : null}
           />
           <DobInput
-            label="Date of birth"
+            label={tr('dateOfBirth')}
             required
             value={dob}
             onChange={setDob}
-            placeholder="Select your date of birth"
-            error={dob.length > 0 && !isValidDob(dob) ? 'Enter a valid date of birth' : null}
+            placeholder={tr('selectDob')}
+            error={dob.length > 0 && !isValidDob(dob) ? shared('errors.invalidDob') : null}
           />
-          <TextField label="Company name" required value={companyName} onChangeText={setCompanyName} autoCapitalize="words" autoComplete="organization" />
+          <TextField label={tr('business.companyName')} required value={companyName} onChangeText={setCompanyName} autoCapitalize="words" autoComplete="organization" />
           <TextField
-            label="GST number"
+            label={tr('business.gstNumber')}
             required
             value={gstNumber}
             onChangeText={v => setGstNumber(v.toUpperCase().replace(/\s/g, ''))}
@@ -408,34 +417,34 @@ export default function BusinessSignupScreen() {
             autoCorrect={false}
             maxLength={15}
             placeholder="22AAAAA0000A1Z5"
-            error={gstNumber.length === 15 && !GSTIN.test(gstNumber) ? 'This doesn’t look like a valid GST number' : null}
+            error={gstNumber.length === 15 && !GSTIN.test(gstNumber) ? tr('business.gstInvalid') : null}
           />
-          <SelectField label="Industry" required value={industry} options={INDUSTRIES} onChange={setIndustry} placeholder="Select industry…" sheetTitle="Industry" />
-          <TextField label="Address" required value={addressLine1} onChangeText={setAddressLine1} placeholder="Building, street, area" autoComplete="street-address" />
+          <SelectField label={tr('business.industry')} required value={industry} options={industries} onChange={setIndustry} placeholder={tr('business.selectIndustry')} sheetTitle={tr('business.industry')} />
+          <TextField label={tr('business.address')} required value={addressLine1} onChangeText={setAddressLine1} placeholder={tr('business.addressPlaceholder')} autoComplete="street-address" />
           <View className="flex-row gap-3">
             <TextField
-              label="PIN code"
+              label={tr('business.pinCode')}
               required
               containerClassName="flex-1"
               value={pinCode}
               onChangeText={handlePin}
               keyboardType="number-pad"
               maxLength={6}
-              helper={pinState === 'loading' ? 'Looking up…' : undefined}
-              error={pinState === 'error' ? 'PIN not found. Enter the city and state.' : null}
+              helper={pinState === 'loading' ? tr('business.lookingUp') : undefined}
+              error={pinState === 'error' ? tr('business.pinNotFound') : null}
             />
-            <TextField label="Landmark" containerClassName="flex-1" value={landmark} onChangeText={setLandmark} />
+            <TextField label={tr('business.landmark')} containerClassName="flex-1" value={landmark} onChangeText={setLandmark} />
           </View>
           {localities.length > 1 && (
-            <SelectField label="Locality" value={locality} options={localities.map(l => ({ value: l, label: l }))} onChange={setLocality} sheetTitle="Locality" />
+            <SelectField label={tr('business.locality')} value={locality} options={localities.map(l => ({ value: l, label: l }))} onChange={setLocality} sheetTitle={tr('business.locality')} />
           )}
           <View className="flex-row gap-3">
-            <TextField label="City" required containerClassName="flex-1" value={city} onChangeText={setCity} editable={pinState !== 'found' || !city} />
-            <TextField label="State" required containerClassName="flex-1" value={addrState} onChangeText={setAddrState} editable={pinState !== 'found' || !addrState} />
+            <TextField label={tr('business.city')} required containerClassName="flex-1" value={city} onChangeText={setCity} editable={pinState !== 'found' || !city} />
+            <TextField label={tr('business.state')} required containerClassName="flex-1" value={addrState} onChangeText={setAddrState} editable={pinState !== 'found' || !addrState} />
           </View>
           {!!googleIdToken && <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />}
           <FieldError message={error} />
-          <Button label="Submit application" loadingLabel="Submitting…" loading={isLoading} onPress={handleDetails} />
+          <Button label={tr('business.submit')} loadingLabel={tr('business.submitting')} loading={isLoading} onPress={handleDetails} />
         </View>
       )}
 

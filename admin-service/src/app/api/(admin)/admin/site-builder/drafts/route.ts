@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { createSiteDraft, listSiteDrafts } from '@/lib/site/store'
 import { requireAdminScope } from '@/lib/auth/jwt'
@@ -17,6 +18,9 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const parsed = Body.safeParse(await request.json().catch(() => ({})))
-  if (!parsed.success) return NextResponse.json({ error: 'The draft name is too long' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.draftNameTooLong') }, { status: 400 })
+  }
   return NextResponse.json({ id: await createSiteDraft(admin.adminId, parsed.data.title) })
 }

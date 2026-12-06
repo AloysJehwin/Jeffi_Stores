@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import { Cloud, Download, ExternalLink, FileSearch } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { Dialog } from '@/components/admin/kit'
@@ -9,6 +10,9 @@ import { FileThumb, when } from './DriveItems'
 
 /** Inline view for images, video, audio and PDFs (pdf.js canvas: the app's headers forbid framing). */
 export default function FilePreview({ f, onClose }: { f: DriveFile; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const added = when(f.createdAt, locale)
   return (
     <Dialog
       open
@@ -16,24 +20,24 @@ export default function FilePreview({ f, onClose }: { f: DriveFile; onClose: () 
       size="xl"
       zIndex="z-[1100]"
       title={<span className="break-all">{f.name}</span>}
-      description={f.meta ? `${f.meta} · ${when(f.createdAt)}` : `${formatBytes(f.size)} · ${when(f.createdAt)}${f.uploadedBy ? ` · ${f.uploadedBy}` : ''}${f.public ? ' · Public (gallery)' : ''}`}
+      description={f.meta ? `${f.meta} · ${added}` : `${formatBytes(f.size)} · ${added}${f.uploadedBy ? ` · ${f.uploadedBy}` : ''}${f.public ? ` · ${t('drive.preview.public')}` : ''}`}
       footer={
         <>
           {f.href && (
             <a href={ap(f.href)} className="control-md mr-auto inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              <FileSearch className="h-4 w-4" /> Open record
+              <FileSearch className="h-4 w-4" /> {t('drive.openRecord')}
             </a>
           )}
           {f.google && (
             <a href={f.google.url} target="_blank" rel="noopener noreferrer" className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              <Cloud className="h-4 w-4" /> Open in Google
+              <Cloud className="h-4 w-4" /> {t('drive.openInGoogle')}
             </a>
           )}
           <a href={f.url} target="_blank" rel="noopener noreferrer" className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-            <ExternalLink className="h-4 w-4" /> Open in new tab
+            <ExternalLink className="h-4 w-4" /> {t('drive.preview.newTab')}
           </a>
           <a href={f.downloadUrl} download={f.name} className="control-md inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
-            <Download className="h-4 w-4" /> Download
+            <Download className="h-4 w-4" /> {t('drive.download')}
           </a>
         </>
       }
@@ -52,7 +56,7 @@ export default function FilePreview({ f, onClose }: { f: DriveFile; onClose: () 
         ) : (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <FileThumb f={f} className="h-24 w-24 rounded-xl" />
-            <p className="text-sm text-foreground-secondary">No preview for this file type. Download it to open.</p>
+            <p className="text-sm text-foreground-secondary">{t('drive.preview.noPreview')}</p>
           </div>
         )}
       </div>

@@ -6,27 +6,27 @@ const h = vi.hoisted(() => ({
   query: vi.fn(),
   release: vi.fn(),
   workflows: new Map<string, any>(),
+  versions: new Map<string, any>(),
   getList: vi.fn(),
-  required: vi.fn(),
   startRun: vi.fn(),
-  upsert: vi.fn(),
   listRuns: vi.fn(),
   cancelRun: vi.fn(),
   event: vi.fn(),
-  suppressed: vi.fn(async (..._a: unknown[]) => false),
+  refusal: vi.fn(),
+  isTest: vi.fn(),
+  snapshot: vi.fn(),
 }))
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query, connect: async () => ({ query: h.query, release: h.release }) }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: (...a: unknown[]) => h.event(...a) }))
 vi.mock('@controller/lib/outreach/lists', () => ({ getList: (...a: unknown[]) => h.getList(...a) }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({
-  requiredRunInputs: (...a: unknown[]) => h.required(...a),
   startRun: (...a: unknown[]) => h.startRun(...a),
-  upsertWorkflowContact: (...a: unknown[]) => h.upsert(...a),
   listRuns: (...a: unknown[]) => h.listRuns(...a),
   cancelRun: (...a: unknown[]) => h.cancelRun(...a),
-  stopped: async (c: { opted_out_at?: unknown; status?: string; phone: string }) => !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await h.suppressed(c.phone)),
 }))
+vi.mock('@controller/lib/outreach/workflows/recipient', () => ({ recipientRefusal: (...a: unknown[]) => h.refusal(...a), isTestNumber: (...a: unknown[]) => h.isTest(...a) }))
+vi.mock('@controller/lib/outreach/workflows/test-version', () => ({ snapshotDraftForTest: (...a: unknown[]) => h.snapshot(...a) }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({ advanceRun: (...a: unknown[]) => h.advanceRun(...a) }))
 vi.mock('@controller/lib/outreach/workflows/store', () => {
   class WorkflowError extends Error {
@@ -34,25 +34,27 @@ vi.mock('@controller/lib/outreach/workflows/store', () => {
       super(message)
     }
   }
-  return { WorkflowError, getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null }
+  return { WorkflowError, getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null, getVersion: async (id: string) => h.versions.get(id) ?? null }
 })
 
 import { againExecution, cancelExecution, createExecution, executionInputs, getExecution, listExecutions, startDueExecutions, ExecutionInputError } from '@controller/lib/outreach/workflows/executions'
 
 const actor = { id: 'a1', label: 'admin:a1' }
-const FIELDS = [
-  { path: 'phone', label: 'Phone', required: true, source: 'contact' },
-  { path: 'business_name', label: 'Business name', required: true, source: 'contact' },
-  { path: 'city', label: 'City', required: true, source: 'contact' },
-  { path: 'plan', label: 'plan', required: true, source: 'trigger' },
-  { path: 'note', label: 'note', required: false, source: 'trigger' },
+const INPUTS = [
+  { name: 'phone', type: 'phone', required: true },
+  { name: 'business_name', type: 'text', required: true },
+  { name: 'rating', type: 'number' },
+  { name: 'source', type: 'select', options: ['google_maps', 'justdial'] },
+  { name: 'city', type: 'text' },
 ]
-const row = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', business_name: 'Acme', city: 'Pune', plan: 'pro', ...over })
+const graphOf = (config: Record<string, unknown> = { inputs: INPUTS }) => ({ nodes: [{ id: 't', type: 'trigger.manual', config, position: { x: 0, y: 0 } }], edges: [] })
+const row = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', business_name: 'Acme', rating: '4.6', ...over })
+const coerced = (over: Record<string, unknown> = {}) => ({ phone: '+919876543210', business_name: 'Acme', rating: 4.6, ...over })
 const sqlCalls = (prefix: string) => h.query.mock.calls.filter(c => String(c[0]).trimStart().startsWith(prefix))
 
 // What the fake DB answers.
 let locked: any
-let page: { id: string; extra: unknown }[]
+let page: Record<string, unknown>[]
 let dueIds: string[]
 let completedRows: any[]
 let execRow: any
@@ -66,11 +68,14 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   h.workflows.clear()
-  h.workflows.set('w1', { id: 'w1', scope: 'outreach', audience: 'lead', status: 'draft', current_version_id: 'v1' })
-  h.required.mockResolvedValue({ fields: FIELDS })
+  h.versions.clear()
+  h.workflows.set('w1', { id: 'w1', scope: 'outreach', status: 'draft', current_version_id: 'v1', draft_graph: graphOf({ inputs: [...INPUTS, { name: 'draft_only', type: 'text' }] }) })
+  h.versions.set('v1', { id: 'v1', graph: graphOf() })
   h.getList.mockResolvedValue(null)
+  h.refusal.mockResolvedValue(null)
+  h.isTest.mockResolvedValue(true)
+  h.snapshot.mockResolvedValue({ versionId: 'v-snap', version: -1 })
   h.startRun.mockImplementation(async () => ({ run: { id: 'r' } }))
-  h.upsert.mockImplementation(async (_a: string, i: { phone: string }) => ({ id: `c-${i.phone}` }))
   h.listRuns.mockResolvedValue([])
   h.cancelRun.mockResolvedValue(null)
   h.event.mockResolvedValue(undefined)
@@ -83,7 +88,7 @@ beforeEach(() => {
     const s = sql.trimStart()
     if (s.startsWith('INSERT INTO workflow_executions')) return { rows: [{ id: 'e-new' }] }
     if (s.includes('FOR NO KEY UPDATE SKIP LOCKED')) return { rows: locked ? [locked] : [] }
-    if (s.startsWith('SELECT id, extra FROM outreach_contacts')) return { rows: page }
+    if (s.startsWith('SELECT id, phone')) return { rows: page }
     if (s.startsWith('SELECT count(*)::int AS n FROM outreach_contacts')) return { rows: [{ n: 120 }] }
     if (s.startsWith('SELECT id FROM workflow_executions WHERE status IN')) return { rows: dueIds.map(id => ({ id })) }
     if (s.startsWith("UPDATE workflow_executions e SET status = 'completed'")) return { rows: completedRows }
@@ -93,25 +98,64 @@ beforeEach(() => {
 })
 
 describe('executionInputs', () => {
-  it('returns the required fields and the columns a list must cover', async () => {
-    expect(await executionInputs('w1')).toEqual({ fields: FIELDS, listColumns: ['phone', 'business_name', 'city', 'plan'] })
+  it('returns the trigger inputs, the phone input the run is about and the pinned rows (published version)', async () => {
+    h.versions.set('v1', { id: 'v1', graph: graphOf({ inputs: INPUTS, subject: 'phone', sample: [{ phone: '9000000012' }, 'junk'] }) })
+    const r = await executionInputs('w1')
+    expect(r.inputs.map(i => i.name)).toEqual(['phone', 'business_name', 'rating', 'source', 'city'])
+    expect(r.subject).toBe('phone')
+    expect(r.sample).toEqual([{ phone: '9000000012' }])
+  })
+
+  it('draft reads the draft graph; an unpublished workflow falls back to it', async () => {
+    expect((await executionInputs('w1', true)).inputs.map(i => i.name)).toContain('draft_only')
+    expect((await executionInputs('w1')).inputs.map(i => i.name)).not.toContain('draft_only')
+    h.workflows.set('w1', { ...h.workflows.get('w1'), current_version_id: null })
+    expect((await executionInputs('w1')).inputs.map(i => i.name)).toContain('draft_only')
+  })
+
+  it('a workflow with no declared inputs gets the suggestion, and reads no store, owner or audience data', async () => {
+    h.versions.set('v1', { id: 'v1', graph: { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, { id: 'w', type: 'whatsapp.text', config: { text: 'Hi {{input.name}}' }, position: { x: 0, y: 0 } }], edges: [] } })
+    const r = await executionInputs('w1')
+    expect(r.inputs.map(i => i.name)).toEqual(['phone', 'name'])
+    expect(r.subject).toBe('phone')
+    expect(h.query).not.toHaveBeenCalled()
+  })
+
+  it('a store or platform event gives its fixed fields', async () => {
+    h.versions.set('v1', { id: 'v1', graph: graphOf({ event: 'trial.ending' }) })
+    h.versions.get('v1').graph.nodes[0].type = 'trigger.event'
+    const r = await executionInputs('w1')
+    expect(r.inputs.map(i => i.name)).toEqual(expect.arrayContaining(['phone', 'owner_name', 'store_name', 'days_left']))
+    expect(r.subject).toBe('phone')
+  })
+
+  it('404 for an unknown workflow', async () => {
+    await expect(executionInputs('nope')).rejects.toMatchObject({ status: 404 })
   })
 })
 
 describe('createExecution: what is refused', () => {
   const rows = (n: number) => ({ kind: 'rows' as const, rows: Array.from({ length: n }, (_, i) => row({ phone: `98765432${String(10 + i)}` })) })
 
-  it('needs a published workflow', async () => {
+  it('needs a published workflow, unless it tests the draft', async () => {
     await expect(createExecution({ workflowId: 'nope', mode: 'test', source: rows(1) }, actor)).rejects.toMatchObject({ status: 404 })
-    h.workflows.set('w1', { id: 'w1', current_version_id: null })
+    h.workflows.set('w1', { ...h.workflows.get('w1'), current_version_id: null })
     await expect(createExecution({ workflowId: 'w1', mode: 'test', source: rows(1) }, actor)).rejects.toMatchObject({ status: 409 })
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, draft: true, source: rows(1) }, actor)
+    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(1)
   })
 
-  it('a test takes 1 to 5 subjects', async () => {
-    await expect(createExecution({ workflowId: 'w1', mode: 'test', source: rows(6) }, actor)).rejects.toBeInstanceOf(ExecutionInputError)
-    await expect(createExecution({ workflowId: 'w1', mode: 'test', source: rows(0) }, actor)).rejects.toBeInstanceOf(ExecutionInputError)
+  it('only a test may run the draft, and only a test may be dry', async () => {
+    await expect(createExecution({ workflowId: 'w1', mode: 'production', draft: true, source: rows(1) }, actor)).rejects.toBeInstanceOf(ExecutionInputError)
+    await expect(createExecution({ workflowId: 'w1', mode: 'production', dry: true, source: rows(1) }, actor)).rejects.toBeInstanceOf(ExecutionInputError)
+    expect(h.snapshot).not.toHaveBeenCalled()
+  })
+
+  it('a test takes 1 to 5 rows', async () => {
+    await expect(createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: rows(6) }, actor)).rejects.toBeInstanceOf(ExecutionInputError)
+    await expect(createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: rows(0) }, actor)).rejects.toBeInstanceOf(ExecutionInputError)
     expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(0)
-    await createExecution({ workflowId: 'w1', mode: 'test', source: rows(5) }, actor)
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: rows(5) }, actor)
     expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(1)
   })
 
@@ -126,67 +170,42 @@ describe('createExecution: what is refused', () => {
     expect(h.getList).not.toHaveBeenCalled()
   })
 
-  it('names the missing fields per row, and a bad number', async () => {
-    const err = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row(), row({ city: '', plan: undefined }), row({ phone: '123' })] } }, actor).catch(e => e)
+  it('names the problems per row: required, type and phone', async () => {
+    const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row(), row({ business_name: '', rating: 'high' }), row({ phone: '123' })] } }, actor).catch(e => e)
     expect(err).toBeInstanceOf(ExecutionInputError)
     expect(err.status).toBe(400)
     expect(err.rows).toEqual([
-      { row: 1, missing: ['city', 'plan'] },
-      { row: 2, missing: [], error: 'Invalid phone number' },
+      { row: 1, missing: ['business_name'], problems: [{ field: 'business_name', message: 'is required' }, { field: 'rating', message: 'must be a number' }] },
+      { row: 2, missing: [], problems: [{ field: 'phone', message: 'not a valid Indian mobile number' }] },
     ])
-    expect(err.missing).toEqual(['city', 'plan'])
-    expect(err.message).toContain('Missing: City, plan')
+    expect(err.missing).toEqual(['business_name'])
+    expect(err.message).toBe('Row 2: Business name is required')
     expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(0)
   })
 
-  it('a bad number alone reads as "Row n: Invalid phone number"', async () => {
-    const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row({ phone: '123' })] } }, actor).catch(e => e)
-    expect(err.message).toBe('Row 1: Invalid phone number')
-    expect(err.rows).toEqual([{ row: 0, missing: [], error: 'Invalid phone number' }])
+  it('a non-dry test to a non-test number is refused per row, a dry one is not', async () => {
+    h.isTest.mockImplementation(async (p: string) => p === '+919876543210')
+    const bad = { kind: 'rows' as const, rows: [row(), row({ phone: '9876543211' })] }
+    const err = await createExecution({ workflowId: 'w1', mode: 'test', source: bad }, actor).catch(e => e)
+    expect(err.message).toBe('Row 2: +919876543211 is not a test number (Settings › Test numbers)')
+    expect(err.rows).toEqual([{ row: 1, missing: [], problems: [], error: '+919876543211 is not a test number (Settings › Test numbers)' }])
+    expect(h.refusal).toHaveBeenCalledTimes(2)
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: bad }, actor)
+    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(1)
   })
 
-  it('validates a test before creating it: unusable rows, wrong audience, opted out; dry skips the opt-out check', async () => {
-    h.upsert.mockRejectedValueOnce(new Error('Store not found'))
-    let err = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row()] } }, actor).catch(e => e)
-    expect(err).toBeInstanceOf(ExecutionInputError)
-    expect(err.message).toBe('Row 1: Store not found')
-    expect(err.rows).toEqual([{ row: 0, missing: [], error: 'Store not found' }])
-    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(0)
-    h.upsert.mockResolvedValueOnce({ id: 'c1', kind: 'owner', phone: '9876543210' })
-    err = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row()] } }, actor).catch(e => e)
-    expect(err.rows[0].error).toContain('audience')
-    h.upsert.mockResolvedValueOnce({ id: 'c1', status: 'opted_out', phone: '9876543210' })
-    err = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row(), row({ phone: '9876543211' })] } }, actor).catch(e => e)
-    expect(err.rows).toEqual([{ row: 0, missing: [], error: 'Opted out or suppressed' }])
-    h.suppressed.mockResolvedValueOnce(true)
-    err = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row()] } }, actor).catch(e => e)
-    expect(err.rows[0].error).toContain('Opted out')
-    h.upsert.mockResolvedValueOnce({ id: 'c1', status: 'opted_out', phone: '9876543210' })
+  it('an opted-out number is refused for a real run, but not for a dry one', async () => {
+    h.refusal.mockResolvedValueOnce('opted_out')
+    const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] } }, actor).catch(e => e)
+    expect(err.rows[0].error).toBe('Opted out or suppressed')
+    h.refusal.mockResolvedValue('suppressed')
     await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row()] } }, actor)
     expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(1)
   })
 
   it('a test never repeats', async () => {
-    const err = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row()] }, schedule: { repeat: 'daily' } }, actor).catch(e => e)
+    const err = await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row()] }, schedule: { repeat: 'daily' } }, actor).catch(e => e)
     expect(err.message).toContain('A test runs once')
-  })
-
-  it('reads contact. and trigger.data. prefixed keys as the plain field', async () => {
-    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [{ phone: '9876543210', 'contact.business_name': 'Acme', 'contact.city': 'Pune', 'trigger.data.plan': 'pro' }] } }, actor)
-    expect(JSON.parse(sqlCalls('INSERT INTO workflow_executions')[0][1][4])).toEqual([{ phone: '9876543210', business_name: 'Acme', city: 'Pune', plan: 'pro' }])
-  })
-
-  it('a list must cover every required column, and have contacts', async () => {
-    h.getList.mockResolvedValue({ id: 'L1', mapping: { business_name: 'Name', city: 'City' } })
-    const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1' } }, actor).catch(e => e)
-    expect(err.missing).toEqual(['plan'])
-    h.getList.mockResolvedValue({ id: 'L1', mapping: { business_name: 'Name', city: 'City', plan: 'Plan' } })
-    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1' } }, actor)
-    const ins = sqlCalls('INSERT INTO workflow_executions')[0][1]
-    expect(ins[3]).toBe(JSON.stringify({ kind: 'list', listId: 'L1' }))
-    expect(ins[5]).toBe(120)
-    h.getList.mockResolvedValue(null)
-    await expect(createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L9' } }, actor)).rejects.toMatchObject({ status: 404 })
   })
 
   it('refuses a bad schedule', async () => {
@@ -195,29 +214,127 @@ describe('createExecution: what is refused', () => {
   })
 })
 
+describe('createExecution: rows and lists', () => {
+  it('stores the typed rows coerced and unchanged otherwise, with no outreach_contacts query before the insert', async () => {
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [{ ...row(), notes: ' call after 5 ', 'contact.city': 'Pune', 'input.source': 'justdial', 'trigger.data.extra': 1 }] } }, actor)
+    expect(JSON.parse(sqlCalls('INSERT INTO workflow_executions')[0][1][4])).toEqual([coerced({ notes: 'call after 5', city: 'Pune', source: 'justdial', extra: 1 })])
+    expect(h.query.mock.calls.filter(c => String(c[0]).includes('outreach_contacts'))).toHaveLength(0)
+    expect(h.startRun).not.toHaveBeenCalled()
+  })
+
+  it('a list must cover every required input (a column of the list or a mapped one), and have contacts', async () => {
+    h.versions.set('v1', { id: 'v1', graph: graphOf({ inputs: [...INPUTS, { name: 'gstin', type: 'text', required: true }] }) })
+    h.getList.mockResolvedValue({ id: 'L1', mapping: { city: 'City' } })
+    const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1' } }, actor).catch(e => e)
+    expect(err.missing).toEqual(['gstin'])
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1', mapping: { gstin: 'GST No', ' ': 'x', city: '' } } }, actor)
+    const ins = sqlCalls('INSERT INTO workflow_executions')[0][1]
+    expect(ins[3]).toBe(JSON.stringify({ kind: 'list', listId: 'L1', mapping: { gstin: 'GST No' } }))
+    expect(ins[5]).toBe(120)
+    h.getList.mockResolvedValue(null)
+    await expect(createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L9' } }, actor)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('a list with the default columns and no mapping starts as the plain source', async () => {
+    h.getList.mockResolvedValue({ id: 'L1', mapping: {} })
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'L1' } }, actor)
+    expect(sqlCalls('INSERT INTO workflow_executions')[0][1][3]).toBe(JSON.stringify({ kind: 'list', listId: 'L1' }))
+  })
+})
+
+describe('createExecution: a draft test', () => {
+  it('snapshots the draft after the rows pass and runs that version, checking rows against the draft schema', async () => {
+    const err = await createExecution({ workflowId: 'w1', mode: 'test', dry: true, draft: true, source: { kind: 'rows', rows: [row({ phone: '1' })] } }, actor).catch(e => e)
+    expect(err).toBeInstanceOf(ExecutionInputError)
+    expect(h.snapshot).not.toHaveBeenCalled()
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, draft: true, source: { kind: 'rows', rows: [row({ draft_only: ' x ' })] } }, actor)
+    expect(h.snapshot).toHaveBeenCalledWith('w1', actor)
+    const ins = sqlCalls('INSERT INTO workflow_executions')[0][1]
+    expect(ins[1]).toBe('v-snap')
+    expect(JSON.parse(ins[4])[0].draft_only).toBe('x')
+  })
+
+  it('an invalid draft is the snapshot error and nothing is inserted', async () => {
+    h.snapshot.mockRejectedValueOnce(Object.assign(new Error('Fix the problems'), { status: 409 }))
+    await expect(createExecution({ workflowId: 'w1', mode: 'test', dry: true, draft: true, source: { kind: 'rows', rows: [row()] } }, actor)).rejects.toMatchObject({ status: 409 })
+    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(0)
+  })
+
+  it('a test of the published version uses it, without a snapshot', async () => {
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row()] } }, actor)
+    expect(h.snapshot).not.toHaveBeenCalled()
+    expect(sqlCalls('INSERT INTO workflow_executions')[0][1][1]).toBe('v1')
+  })
+})
+
 describe('createExecution: starting', () => {
-  it('a test due now starts in the request with advancing runs, contact fields to the contact and the rest as trigger data', async () => {
-    locked = exec({ mode: 'test', id: 'e-new', total: 2, inputs: [row({ owner_name: 'Asha' }), row({ phone: '9876543211', note: 'x' })], scheduled_at: new Date(Date.now() - 1000) })
-    const out = await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row({ owner_name: 'Asha' }), row({ phone: '9876543211', note: 'x' })] } }, actor)
+  it('a test due now starts in the request: a phone subject with display fields, the coerced row as trigger data, versions pinned', async () => {
+    locked = exec({ mode: 'test', dry: true, id: 'e-new', total: 2, inputs: [coerced({ owner_name: 'Asha', city: 'Pune' }), coerced({ phone: '+919876543211', notes: 'x' })], scheduled_at: new Date(Date.now() - 1000) })
+    const out = await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row({ owner_name: 'Asha', city: 'Pune' }), row({ phone: '9876543211', notes: 'x' })] } }, actor)
     expect(out).toMatchObject({ id: 'e1', workflowName: 'Showcase', version: 2, counts: { running: 1, waiting: 0 } })
-    // Each row is resolved once when the test is checked, then again when it starts.
-    expect(h.upsert).toHaveBeenCalledTimes(4)
-    expect(h.upsert).toHaveBeenNthCalledWith(3, 'lead', { phone: '9876543210', name: 'Asha', businessName: 'Acme', extra: { city: 'Pune', plan: 'pro', owner_name: 'Asha' } })
-    expect(h.startRun).toHaveBeenNthCalledWith(1, { workflowId: 'w1', subject: { type: 'contact', id: 'c-9876543210' }, source: 'manual', sourceRef: 'exec:e-new:0', triggerData: { plan: 'pro' }, advance: false, executionId: 'e-new', isTest: true, dry: false })
-    expect(h.startRun.mock.calls[1][0]).toMatchObject({ sourceRef: 'exec:e-new:1', triggerData: { plan: 'pro', note: 'x' } })
+    expect(h.startRun).toHaveBeenNthCalledWith(1, {
+      workflowId: 'w1',
+      subject: { type: 'phone', phone: '+919876543210', display: { business_name: 'Acme', name: 'Asha', city: 'Pune' } },
+      source: 'manual', sourceRef: 'exec:e-new:0',
+      triggerData: coerced({ owner_name: 'Asha', city: 'Pune' }),
+      advance: false, executionId: 'e-new', isTest: true, dry: true, versionId: 'v1',
+    })
+    expect(h.startRun.mock.calls[1][0]).toMatchObject({ sourceRef: 'exec:e-new:1', triggerData: coerced({ phone: '+919876543211', notes: 'x' }) })
     // Advanced after the batch commits, not under the execution's row lock.
     expect(h.advanceRun.mock.calls).toEqual([['r'], ['r']])
     const commit = h.query.mock.calls.findIndex(c => c[0] === 'COMMIT')
     expect(h.advanceRun.mock.invocationCallOrder[0]).toBeGreaterThan(h.query.mock.invocationCallOrder[commit])
-    const upd = sqlCalls('UPDATE workflow_executions SET started')[0][1]
-    expect(upd.slice(0, 5)).toEqual(['e-new', 2, 2, null, 'running'])
+    expect(sqlCalls('UPDATE workflow_executions SET started')[0][1].slice(0, 5)).toEqual(['e-new', 2, 2, null, 'running'])
+  })
+
+  it('a row with no phone starts a run with no subject', async () => {
+    h.versions.set('v1', { id: 'v1', graph: graphOf({ inputs: [{ name: 'note', type: 'text' }] }) })
+    locked = exec({ id: 'e-new', total: 1, inputs: [{ note: 'hi' }] })
+    dueIds = ['e-new']
+    await startDueExecutions(new Date('2026-12-02T09:30:00Z'))
+    expect(h.startRun.mock.calls[0][0]).toMatchObject({ subject: { type: 'none' }, triggerData: { note: 'hi' } })
+    expect(h.startRun.mock.calls[0][0]).not.toHaveProperty('versionId')
   })
 
   it('a test scheduled for later waits for the cron; a production one too', async () => {
-    await createExecution({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [row()] }, schedule: { at: new Date(Date.now() + 3600_000).toISOString() } }, actor)
+    await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row()] }, schedule: { at: new Date(Date.now() + 3600_000).toISOString() } }, actor)
     await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] } }, actor)
     expect(h.startRun).not.toHaveBeenCalled()
     expect(sqlCalls('SELECT * FROM workflow_executions')).toHaveLength(0)
+  })
+})
+
+describe('startDueExecutions: a list', () => {
+  const listRow = (i: number, over: Record<string, unknown> = {}) => ({ id: `id-${String(i).padStart(3, '0')}`, phone: `+9198765${String(10000 + i)}`, business_name: `Shop ${i}`, owner_name: null, category: null, city: null, address: null, source: 'google_maps', language: null, extra: { plan: 'pro' }, ...over })
+
+  it('applies the mapping, coerces each row and starts a phone run per contact', async () => {
+    h.versions.set('v1', { id: 'v1', graph: graphOf({ inputs: [{ name: 'mobile', type: 'phone', required: true }, { name: 'business_name', type: 'text' }, { name: 'tier', type: 'text' }, { name: 'source', type: 'select', options: ['google_maps'] }], subject: 'mobile' }) })
+    dueIds = ['e1']
+    locked = exec({ source: { kind: 'list', listId: 'L1', mapping: { mobile: 'phone', tier: 'plan' } }, total: 2 })
+    page = [listRow(1), listRow(2)]
+    const sum = await startDueExecutions(new Date('2026-12-02T09:30:00Z'))
+    expect(sum).toMatchObject({ picked: 1, started: 2, skipped: 0 })
+    expect(h.startRun.mock.calls[0][0]).toMatchObject({
+      subject: { type: 'phone', phone: '+919876510001', display: { business_name: 'Shop 1' } },
+      triggerData: { mobile: '+919876510001', business_name: 'Shop 1', tier: 'pro', source: 'google_maps', phone: '+919876510001', plan: 'pro' },
+      sourceRef: 'exec:e1:0',
+    })
+    expect(h.startRun.mock.calls[0][0].triggerData).not.toHaveProperty('city')
+  })
+
+  it('a row that does not fit the schema is skipped with the reason, the rest start', async () => {
+    h.versions.set('v1', { id: 'v1', graph: graphOf({ inputs: [{ name: 'phone', type: 'phone', required: true }, { name: 'plan', type: 'number' }] }) })
+    dueIds = ['e1']
+    locked = exec({ source: { kind: 'list', listId: 'L1' }, total: 2 })
+    page = [listRow(1), listRow(2, { phone: 'x1', extra: { plan: 5 } })]
+    const sum = await startDueExecutions(new Date('2026-12-02T09:30:00Z'))
+    expect(sum).toMatchObject({ started: 0, skipped: 2 })
+    const upd = sqlCalls('UPDATE workflow_executions SET started')[0][1]
+    expect(JSON.parse(upd[5]).map((x: { row: number; reason: string }) => [x.row, x.reason])).toEqual([
+      [0, 'invalid: plan must be a number'],
+      [1, 'invalid: phone not a valid Indian mobile number'],
+    ])
+    expect(h.startRun).not.toHaveBeenCalled()
   })
 })
 
@@ -225,14 +342,14 @@ describe('startDueExecutions', () => {
   it('creates a batch of 50 runs for a list and moves the cursor', async () => {
     dueIds = ['e1']
     locked = exec({ source: { kind: 'list', listId: 'L1' }, total: 120 })
-    page = Array.from({ length: 50 }, (_, i) => ({ id: `id-${String(i).padStart(2, '0')}`, extra: { plan: 'pro' } }))
+    page = Array.from({ length: 50 }, (_, i) => ({ id: `id-${String(i).padStart(2, '0')}`, phone: `+9198765${10000 + i}`, business_name: 'Acme', extra: { plan: 'pro' } }))
     const sum = await startDueExecutions(new Date('2026-12-02T09:30:00Z'))
     expect(sum).toMatchObject({ picked: 1, started: 50, skipped: 0 })
-    const q = sqlCalls('SELECT id, extra FROM outreach_contacts')[0]
+    const q = sqlCalls('SELECT id, phone')[0]
     expect(q[0]).toContain('LIMIT 50')
     expect(q[1]).toEqual(['L1', null])
     expect(h.startRun).toHaveBeenCalledTimes(50)
-    expect(h.startRun.mock.calls[0][0]).toMatchObject({ sourceRef: 'exec:e1:0', triggerData: { plan: 'pro', listId: 'L1' }, advance: false, executionId: 'e1' })
+    expect(h.startRun.mock.calls[0][0]).toMatchObject({ subject: { type: 'phone', phone: '+919876510000' }, sourceRef: 'exec:e1:0', triggerData: { plan: 'pro', business_name: 'Acme' }, advance: false, executionId: 'e1' })
     expect(h.startRun.mock.calls[49][0]).toMatchObject({ sourceRef: 'exec:e1:49' })
     expect(sqlCalls('UPDATE workflow_executions SET started')[0][1].slice(0, 5)).toEqual(['e1', 50, 120, 'id-49', 'starting'])
     expect(sqlCalls('COMMIT')).toHaveLength(1)
@@ -241,9 +358,9 @@ describe('startDueExecutions', () => {
   it('continues from the cursor and finishes with a short page, fixing the total to what was there', async () => {
     dueIds = ['e1']
     locked = exec({ status: 'starting', source: { kind: 'list', listId: 'L1' }, total: 120, started: 100, cursor: 'id-99' })
-    page = Array.from({ length: 12 }, (_, i) => ({ id: `id-${100 + i}`, extra: null }))
+    page = Array.from({ length: 12 }, (_, i) => ({ id: `id-${100 + i}`, phone: `+9198765${10100 + i}`, business_name: 'Acme', extra: null }))
     await startDueExecutions(new Date('2026-12-02T09:30:00Z'))
-    expect(sqlCalls('SELECT id, extra FROM outreach_contacts')[0][1]).toEqual(['L1', 'id-99'])
+    expect(sqlCalls('SELECT id, phone')[0][1]).toEqual(['L1', 'id-99'])
     expect(h.startRun.mock.calls[0][0]).toMatchObject({ sourceRef: 'exec:e1:100' })
     expect(sqlCalls('UPDATE workflow_executions SET started')[0][1].slice(0, 5)).toEqual(['e1', 112, 112, 'id-111', 'running'])
   })
@@ -257,13 +374,14 @@ describe('startDueExecutions', () => {
     expect(sqlCalls('UPDATE workflow_executions SET started')[0][1].slice(0, 5)).toEqual(['e1', 3, 3, null, 'running'])
   })
 
-  it('a row that cannot make a contact is skipped and the rest start', async () => {
+  it('a row the run refuses is skipped with its reason and the rest start', async () => {
     dueIds = ['e1']
     locked = exec({ inputs: [row(), row({ phone: '9876543211' })], total: 2 })
-    h.upsert.mockRejectedValueOnce(new Error('on the DND registry'))
+    h.startRun.mockResolvedValueOnce({ skipped: 'bad_phone' })
     const sum = await startDueExecutions(new Date('2026-12-02T09:30:00Z'))
     expect(sum).toMatchObject({ started: 1, skipped: 1 })
-    expect(h.startRun).toHaveBeenCalledTimes(1)
+    expect(h.startRun).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(sqlCalls('UPDATE workflow_executions SET started')[0][1][5])).toEqual([{ row: 0, reason: 'bad_phone', label: expect.any(String) }])
   })
 
   it('does nothing for an execution another tick has locked', async () => {
@@ -396,13 +514,37 @@ describe('againExecution', () => {
     await againExecution('e1', actor)
     const ins = sqlCalls('INSERT INTO workflow_executions')[0][1]
     expect(ins[2]).toBe('test')
-    expect(JSON.parse(ins[4])).toEqual([row()])
+    expect(JSON.parse(ins[4])).toEqual([coerced()])
     expect(ins[7]).toBeNull()
     expect(ins[9]).toBe(true)
   })
 
+  it('a test of a draft goes again on the draft; a list goes again with its mapping', async () => {
+    h.query.mockImplementation(async (sql: string) => {
+      const s = sql.trimStart()
+      if (s.startsWith('SELECT workflow_id, mode')) return { rows: [{ workflow_id: 'w1', mode: 'test', dry: true, source: { kind: 'rows' }, inputs: [coerced()], version: -2 }] }
+      if (s.startsWith('INSERT INTO workflow_executions')) return { rows: [{ id: 'e-new' }] }
+      if (s.startsWith('SELECT e.*')) return { rows: [execRow] }
+      return { rows: [] }
+    })
+    await againExecution('e1', actor)
+    expect(h.snapshot).toHaveBeenCalledTimes(1)
+    h.getList.mockResolvedValue({ id: 'L1', mapping: {} })
+    h.query.mockImplementation(async (sql: string) => {
+      const s = sql.trimStart()
+      if (s.startsWith('SELECT workflow_id, mode')) return { rows: [{ workflow_id: 'w1', mode: 'production', dry: false, source: { kind: 'list', listId: 'L1', mapping: { city: 'town' } }, inputs: [], version: 1 }] }
+      if (s.startsWith('SELECT count(*)')) return { rows: [{ n: 4 }] }
+      if (s.startsWith('INSERT INTO workflow_executions')) return { rows: [{ id: 'e-new' }] }
+      if (s.startsWith('SELECT e.*')) return { rows: [execRow] }
+      return { rows: [] }
+    })
+    await againExecution('e1', actor)
+    expect(h.snapshot).toHaveBeenCalledTimes(1)
+    expect(sqlCalls('INSERT INTO workflow_executions').at(-1)![1][3]).toBe(JSON.stringify({ kind: 'list', listId: 'L1', mapping: { city: 'town' } }))
+  })
+
   it('a list source goes again as the list', async () => {
-    h.getList.mockResolvedValue({ id: 'L1', mapping: { business_name: 'a', city: 'b', plan: 'c' } })
+    h.getList.mockResolvedValue({ id: 'L1', mapping: {} })
     h.query.mockImplementation(async (sql: string) => {
       const s = sql.trimStart()
       if (s.startsWith('SELECT workflow_id, mode')) return { rows: [{ workflow_id: 'w1', mode: 'production', dry: false, source: { kind: 'list', listId: 'L1' }, inputs: [] }] }

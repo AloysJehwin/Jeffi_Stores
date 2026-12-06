@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import Link from 'next/link'
 import { renderSitePage } from '@/components/visitor/site/SitePage'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { bp } from '@/lib/shared/business-path'
 import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -44,14 +45,15 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
     ).catch(() => []),
   ])
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
+  const t = await getTranslations('business.about')
   return (
     <div className="bg-surface">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
-            About {identity.name}
+            {t('title', { store: identity.name })}
           </h1>
-          <p className="text-foreground-secondary">Your trusted partner for quality products and services</p>
+          <p className="text-foreground-secondary">{t('subtitle')}</p>
         </div>
       </div>
 
@@ -59,26 +61,22 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default overflow-hidden mb-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 sm:p-6 lg:p-8">
             <div>
-              <h2 className="text-2xl font-bold text-foreground mb-6">Who We Are</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-6">{t('whoWeAre')}</h2>
               <div className="prose prose-gray dark:prose-invert">
                 <p className="text-foreground-secondary mb-4 leading-relaxed">
-                  {identity.name} is your trusted partner, offering a wide selection of quality products. We guarantee
-                  high availability of quality components for all your needs.
+                  {t('intro', { store: identity.name })}
                 </p>
                 <p className="text-foreground-secondary mb-4 leading-relaxed">
-                  With years of experience, we&apos;ve built a reputation for reliability, quality, and exceptional
-                  customer service. Our mission is to keep your operations running smoothly with the right tools and
-                  products.
+                  {t('experience')}
                 </p>
                 <p className="text-foreground-secondary mb-4 leading-relaxed">
-                  We ensure high availability of quality products and components. Count on us for reliable products and
-                  expert service to keep your operations seamless!
+                  {t('availability')}
                 </p>
               </div>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-foreground mb-6">Why Choose Us</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-6">{t('whyUs')}</h2>
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -92,10 +90,9 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
                     </svg>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground mb-1">Quality Products</h3>
+                    <h3 className="font-semibold text-foreground mb-1">{t('quality.title')}</h3>
                     <p className="text-foreground-secondary text-sm">
-                      We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and
-                      more.
+                      {t('quality.body')}
                     </p>
                   </div>
                 </div>
@@ -112,9 +109,9 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
                     </svg>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground mb-1">24/7 Support</h3>
+                    <h3 className="font-semibold text-foreground mb-1">{t('support.title')}</h3>
                     <p className="text-foreground-secondary text-sm">
-                      Get round-the-clock assistance with our 24/7 support--always here when you need us!
+                      {t('support.body')}
                     </p>
                   </div>
                 </div>
@@ -131,9 +128,9 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
                     </svg>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground mb-1">Wide Range</h3>
+                    <h3 className="font-semibold text-foreground mb-1">{t('range.title')}</h3>
                     <p className="text-foreground-secondary text-sm">
-                      From bolts and nuts to power tools and belts, we have everything you need in one place.
+                      {t('range.body')}
                     </p>
                   </div>
                 </div>
@@ -150,9 +147,9 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
                     </svg>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground mb-1">Expert Team</h3>
+                    <h3 className="font-semibold text-foreground mb-1">{t('team.title')}</h3>
                     <p className="text-foreground-secondary text-sm">
-                      Our knowledgeable staff is ready to help you find exactly what you need.
+                      {t('team.body')}
                     </p>
                   </div>
                 </div>
@@ -163,12 +160,12 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
 
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8 mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <h2 className="text-2xl font-bold text-foreground">What We Offer</h2>
+            <h2 className="text-2xl font-bold text-foreground">{t('offer')}</h2>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
-              {categories.length} Categories
+              {t('categoryCount', { count: categories.length })}
             </span>
           </div>
-          <p className="text-foreground-secondary text-sm mb-6">Premium products from the brands you trust</p>
+          <p className="text-foreground-secondary text-sm mb-6">{t('offerNote')}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {categories.map(cat => (
               <div
@@ -194,7 +191,7 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
               href={bp('/business/categories', host)}
               className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
             >
-              View All Categories
+              {t('viewCategories')}
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
@@ -203,20 +200,20 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
         </div>
 
         <div className="bg-gradient-to-r from-primary-600 to-primary-800 rounded-lg shadow-sm p-4 sm:p-6 lg:p-8 text-center text-white">
-          <h2 className="text-3xl font-bold mb-4">Ready to Get Started?</h2>
-          <p className="text-lg mb-6 text-primary-50">Contact us today for all your product and service needs.</p>
+          <h2 className="text-3xl font-bold mb-4">{t('ctaTitle')}</h2>
+          <p className="text-lg mb-6 text-primary-50">{t('ctaBody')}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href={bp('/business/support', host)}
               className="bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
             >
-              Contact Us
+              {t('contact')}
             </Link>
             <Link
               href={bp('/business/products', host)}
               className="bg-surface-elevated text-primary-700 hover:bg-surface-secondary px-8 py-3 rounded-lg font-semibold transition-colors"
             >
-              Browse Products
+              {t('browse')}
             </Link>
           </div>
         </div>

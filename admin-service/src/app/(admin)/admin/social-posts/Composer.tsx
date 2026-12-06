@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Hash, Plus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import VideoUrlInput from '@/components/admin/media/VideoUrlInput'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -56,6 +57,8 @@ export default function Composer({
   /** Local 'YYYY-MM-DDTHH:mm' to schedule for, when opened from a calendar day. */
   initialAt?: string
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [platforms, setPlatforms] = useState<Platform[]>([])
@@ -151,11 +154,11 @@ export default function Composer({
   }
 
   function applyTemplate(id: string) {
-    const t = templates.find(x => x.id === id)
-    if (!t) return
+    const tpl = templates.find(x => x.id === id)
+    if (!tpl) return
     const fill = product ? { name: product.name, price: product.base_price, url: productUrl(product.slug) } : null
-    setCaption(fillTemplate(t.caption, fill))
-    setHashtags(t.hashtags ?? '')
+    setCaption(fillTemplate(tpl.caption, fill))
+    setHashtags(tpl.hashtags ?? '')
   }
 
   async function suggest() {
@@ -163,13 +166,13 @@ export default function Composer({
     setSuggesting(true)
     const r = await api<{ hashtags: string[] }>('/api/admin/social/hashtags', { method: 'POST', json: { text } })
     setSuggesting(false)
-    if (!r.ok) return showToast(r.data.error || 'Suggestion failed', 'error')
+    if (!r.ok) return showToast(r.data.error || t('socialPosts.composer.suggestFailed'), 'error')
     setSuggested(r.data.hashtags ?? [])
   }
 
   const tagList = hashtags.split(/\s+/).filter(Boolean)
-  const addTag = (t: string) => {
-    if (!tagList.includes(t)) setHashtags([...tagList, t].join(' '))
+  const addTag = (tag: string) => {
+    if (!tagList.includes(tag)) setHashtags([...tagList, tag].join(' '))
   }
 
   const fullText = caption.trim() + (hashtags.trim() ? `\n\n${hashtags.trim()}` : '')
@@ -180,16 +183,16 @@ export default function Composer({
 
   const problems = useMemo(() => {
     const out: string[] = []
-    if (!platforms.length) out.push('Choose at least one network')
-    if (!caption.trim() && !productId) out.push('Write a caption or pick a product')
+    if (!platforms.length) out.push(t('socialPosts.composer.problems.noNetwork'))
+    if (!caption.trim() && !productId) out.push(t('socialPosts.composer.problems.noContent'))
     for (const p of platforms) {
       const req = PLATFORM_REQUIRES[p]
-      if (req?.image && !imageUrl.trim()) out.push(`${PLATFORM_LABEL[p]} needs an image`)
-      if (req?.video && !videoUrl.trim()) out.push(`${PLATFORM_LABEL[p]} needs a video URL`)
+      if (req?.image && !imageUrl.trim()) out.push(t('socialPosts.composer.problems.needsImage', { name: PLATFORM_LABEL[p] }))
+      if (req?.video && !videoUrl.trim()) out.push(t('socialPosts.composer.problems.needsVideo', { name: PLATFORM_LABEL[p] }))
     }
-    if (when === 'at' && !at) out.push('Pick the date and time')
+    if (when === 'at' && !at) out.push(t('socialPosts.composer.problems.noTime'))
     return out
-  }, [platforms, caption, productId, imageUrl, videoUrl, when, at])
+  }, [platforms, caption, productId, imageUrl, videoUrl, when, at, t])
 
   function reset() {
     setPlatforms([])
@@ -238,26 +241,25 @@ export default function Composer({
     })
     setSubmitting(null)
     if (!r.ok) {
-      setResult({ ok: false, text: r.data.error || 'Could not create the post' })
+      setResult({ ok: false, text: r.data.error || t('socialPosts.composer.createFailed') })
       return
     }
     const n = r.data.posts?.length ?? 0
     const waiting = r.data.posts?.some(p => p.approval_status === 'pending')
-    setResult({
-      ok: true,
-      text: `${draft ? 'Saved' : 'Queued'} ${n} post${n === 1 ? '' : 's'}${waiting ? '; they wait for approval before they publish' : ''}.`,
-    })
+    // i18n-keys: admin.marketing.socialPosts.composer.result.*
+    const done = draft ? (waiting ? 'savedWaiting' : 'saved') : waiting ? 'queuedWaiting' : 'queued'
+    setResult({ ok: true, text: t(`socialPosts.composer.result.${done}`, { count: n }) })
     reset()
     onCreated()
   }
 
-  if (!canWrite) return <Banner ok={false}>You can view posts but not create them.</Banner>
+  if (!canWrite) return <Banner ok={false}>{t('socialPosts.composer.readOnly')}</Banner>
 
   return (
     <div className="space-y-4">
-      {!canApprove && <Banner ok>Posts you create wait for someone with approval rights before they publish.</Banner>}
+      {!canApprove && <Banner ok>{t('socialPosts.composer.needsApprover')}</Banner>}
 
-      <Section title="Networks">
+      <Section title={t('socialPosts.composer.networks')}>
         {!networks ? (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {PLATFORMS.map(p => (
@@ -278,7 +280,7 @@ export default function Composer({
                   <span className="min-w-0 flex-1">{PLATFORM_LABEL[p]}</span>
                   {!on && (
                     <button type="button" onClick={goAccounts} className="text-xs text-accent-500 hover:underline">
-                      Connect
+                      {t('socialPosts.accounts.connect')}
                     </button>
                   )}
                 </label>
@@ -288,11 +290,11 @@ export default function Composer({
         )}
       </Section>
 
-      <Section title="Content">
+      <Section title={t('socialPosts.composer.content')}>
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className={lbl}>Product (optional)</label>
+              <label className={lbl}>{t('socialPosts.composer.product')}</label>
               <AdminTypeahead
                 type="products"
                 value={productName}
@@ -304,18 +306,18 @@ export default function Composer({
                   setProductId(item.id)
                   setProductName(item.label)
                 }}
-                placeholder="Search by name or SKU..."
+                placeholder={t('socialPosts.composer.productSearch')}
                 inputClassName={inputCls + ' pr-9'}
               />
             </div>
             <div>
-              <label className={lbl}>Template</label>
+              <label className={lbl}>{t('socialPosts.library.rules.template')}</label>
               <AdminSelect
                 sm
                 value=""
-                placeholder={templates.length ? 'Fill caption from a template' : 'No templates yet (Library tab)'}
+                placeholder={templates.length ? t('socialPosts.composer.fillFromTemplate') : t('socialPosts.composer.noTemplates')}
                 disabled={!templates.length}
-                options={templates.map(t => ({ value: t.id, label: t.name }))}
+                options={templates.map(tpl => ({ value: tpl.id, label: tpl.name }))}
                 onChange={applyTemplate}
               />
             </div>
@@ -347,7 +349,7 @@ export default function Composer({
                   <div className="min-w-[8rem] flex-1">
                     <p className="text-sm font-medium truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted truncate">
-                      {product.base_price != null ? `Rs ${product.base_price}` : ''}
+                      {product.base_price != null ? t('socialPosts.composer.price', { price: String(product.base_price) }) : ''}
                       {product.stock_status ? ` - ${product.stock_status}` : ''}
                     </p>
                   </div>
@@ -356,7 +358,7 @@ export default function Composer({
                       size="sm"
                       checked={useAllImages}
                       onChange={setUseAllImages}
-                      label={`Use all ${allImages.length} images (carousel)`}
+                      label={t('socialPosts.composer.useAllImages', { count: allImages.length })}
                     />
                   )}
                 </>
@@ -375,13 +377,13 @@ export default function Composer({
                 />
               )}
               <div className="min-w-0 flex-1">
-                <Toggle checked={useAdCard} onChange={toggleAdCard} label="Post the ad card" />
+                <Toggle checked={useAdCard} onChange={toggleAdCard} label={t('socialPosts.composer.adCard.label')} />
                 <p className="text-xs text-foreground-muted mt-0.5">
                   {adCardLoading
-                    ? 'Generating ad card...'
+                    ? t('socialPosts.composer.adCard.generating')
                     : useAdCard
-                      ? 'The 1080x1920 card the product list generates, with price, discount badge and product link burnt in.'
-                      : 'Posting the raw product photos instead.'}
+                      ? t('socialPosts.composer.adCard.on')
+                      : t('socialPosts.composer.adCard.off')}
                 </p>
               </div>
             </div>
@@ -389,7 +391,7 @@ export default function Composer({
 
           {showTitle && (
             <div>
-              <label className={lbl}>Title (YouTube, Pinterest)</label>
+              <label className={lbl}>{t('socialPosts.composer.titleLabel')}</label>
               <AIEnrichButton
                 fieldLabel="Video / pin title"
                 value={title}
@@ -405,7 +407,7 @@ export default function Composer({
           )}
 
           <div>
-            <label className={lbl}>Caption</label>
+            <label className={lbl}>{t('socialPosts.post.caption')}</label>
             <AIEnrichButton
               fieldLabel="Social media caption"
               value={caption}
@@ -419,43 +421,44 @@ export default function Composer({
                 onChange={e => setCaption(e.target.value)}
                 rows={4}
                 className={inputCls + ' resize-y pr-8'}
-                placeholder={productId ? 'Leave blank to generate from the product' : 'Write the post'}
+                placeholder={productId ? t('socialPosts.composer.captionBlank') : t('socialPosts.composer.captionWrite')}
               />
             </AIEnrichButton>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className={lbl + ' mb-0'}>Hashtags</label>
+              <label className={lbl + ' mb-0'}>{t('socialPosts.post.hashtags')}</label>
               <button
                 type="button"
                 className="text-xs text-accent-500 hover:underline inline-flex items-center gap-1 disabled:opacity-50"
                 disabled={suggesting || (!caption.trim() && !product)}
                 onClick={suggest}
               >
-                <Hash className="w-3 h-3" /> {suggesting ? 'Suggesting...' : 'Suggest hashtags'}
+                <Hash className="w-3 h-3" /> {suggesting ? t('socialPosts.composer.suggesting') : t('socialPosts.composer.suggest')}
               </button>
             </div>
             <input
               className={inputCls}
               value={hashtags}
               onChange={e => setHashtags(e.target.value)}
+              // i18n-ignore
               placeholder="#tools #hardware"
             />
             {suggested.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {suggested.map(t => {
-                  const added = tagList.includes(t)
+                {suggested.map(tag => {
+                  const added = tagList.includes(tag)
                   return (
                     <button
-                      key={t}
+                      key={tag}
                       type="button"
                       disabled={added}
-                      onClick={() => addTag(t)}
+                      onClick={() => addTag(tag)}
                       className="inline-flex items-center gap-1 rounded-full border border-border-default px-2 py-0.5 text-xs hover:bg-surface-secondary disabled:opacity-40"
                     >
                       {!added && <Plus className="w-3 h-3" />}
-                      {t}
+                      {tag}
                     </button>
                   )
                 })}
@@ -464,7 +467,7 @@ export default function Composer({
                   className="text-xs text-accent-500 hover:underline"
                   onClick={() => suggested.forEach(addTag)}
                 >
-                  Add all
+                  {t('socialPosts.composer.addAll')}
                 </button>
               </div>
             )}
@@ -485,9 +488,9 @@ export default function Composer({
                     className={`rounded-lg border px-2 py-1 text-xs tabular-nums ${over || tagsOver || titleOver ? 'border-red-500/50 text-red-500' : 'border-border-default text-foreground-muted'}`}
                   >
                     {PLATFORM_LABEL[p]}: {fullText.length}/{lim.caption}
-                    {lim.hashtags != null ? `, ${tags}/${lim.hashtags} hashtags` : ''}
-                    {lim.title != null && showTitle ? `, title ${title.length}/${lim.title}` : ''}
-                    {over || tagsOver || titleOver ? ' (will be shortened)' : ''}
+                    {lim.hashtags != null ? `, ${t('socialPosts.composer.limit.hashtags', { used: tags, max: lim.hashtags })}` : ''}
+                    {lim.title != null && showTitle ? `, ${t('socialPosts.composer.limit.title', { used: title.length, max: lim.title })}` : ''}
+                    {over || tagsOver || titleOver ? ` (${t('socialPosts.composer.limit.shortened')})` : ''}
                   </span>
                 )
               })}
@@ -496,12 +499,12 @@ export default function Composer({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className={lbl}>Image URL</label>
+              <label className={lbl}>{t('socialPosts.post.imageUrl')}</label>
               <ImageUrlInput
                 value={imageUrl}
                 onChange={setImageUrl}
                 className={inputCls}
-                placeholder="https://... or upload"
+                placeholder={t('socialPosts.composer.urlOrUpload')}
                 ai={{
                   feature: 'social_image',
                   defaultPrompt: product?.name ? `${product.name}, product shot` : caption.slice(0, 160),
@@ -513,12 +516,12 @@ export default function Composer({
               />
             </div>
             <div>
-              <label className={lbl}>Video URL (Reels, YouTube)</label>
+              <label className={lbl}>{t('socialPosts.composer.videoUrl')}</label>
               <VideoUrlInput
                 value={videoUrl}
                 onChange={setVideoUrl}
                 className={inputCls}
-                placeholder="https://... or upload"
+                placeholder={t('socialPosts.composer.urlOrUpload')}
                 ai={
                   platforms.some(p => p === 'ig_reel' || p === 'youtube') && {
                     feature: 'social_video',
@@ -530,12 +533,12 @@ export default function Composer({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={lbl}>Link</label>
+              <label className={lbl}>{t('socialPosts.post.link')}</label>
               <input
                 className={inputCls}
                 value={linkUrl}
                 onChange={e => setLinkUrl(e.target.value)}
-                placeholder={productId ? 'The product page when blank' : 'https://...'}
+                placeholder={productId ? t('socialPosts.composer.linkBlank') : 'https://...'}
               />
             </div>
           </div>
@@ -543,7 +546,7 @@ export default function Composer({
       </Section>
 
       {igPlatforms.length > 0 && (
-        <Section title="Tag products (Instagram)">
+        <Section title={t('socialPosts.composer.tagProducts')}>
           <ProductTagPicker
             imageUrl={imageUrl.trim() || undefined}
             tags={productTags}
@@ -553,27 +556,31 @@ export default function Composer({
         </Section>
       )}
 
-      <Section title="When">
+      <Section title={t('socialPosts.composer.when')}>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-2">
-              <input type="radio" checked={when === 'asap'} onChange={() => setWhen('asap')} /> As soon as possible
+              <input type="radio" checked={when === 'asap'} onChange={() => setWhen('asap')} /> {t('socialPosts.composer.asap')}
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" checked={when === 'at'} onChange={() => setWhen('at')} /> At a set time
+              <input type="radio" checked={when === 'at'} onChange={() => setWhen('at')} /> {t('socialPosts.composer.atTime')}
             </label>
             {when === 'at' && (
-              <DateTimePicker value={at} onChange={setAt} className="w-full sm:w-64" placeholder="Select date and time" />
+              <DateTimePicker value={at} onChange={setAt} className="w-full sm:w-64" placeholder={t('socialPosts.composer.pickTime')} />
             )}
           </div>
           {canApprove && (
             <Toggle
               checked={requestApproval}
               onChange={setRequestApproval}
-              label="Ask for approval before it publishes"
+              label={t('socialPosts.composer.askApproval')}
             />
           )}
-          {problems.length > 0 && <p className="text-xs text-foreground-muted">{problems.join('. ')}.</p>}
+          {problems.length > 0 && (
+            <p className="text-xs text-foreground-muted">
+              {problems.map(text => t('socialPosts.composer.problems.sentence', { text })).join(' ')}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -581,7 +588,7 @@ export default function Composer({
               disabled={!!submitting || problems.length > 0}
               onClick={() => submit(false)}
             >
-              {submitting === 'post' ? 'Queuing...' : when === 'at' ? 'Schedule' : 'Post'}
+              {submitting === 'post' ? t('socialPosts.composer.queuing') : when === 'at' ? t('socialPosts.post.schedule') : t('socialPosts.composer.post')}
             </button>
             <button
               type="button"
@@ -589,10 +596,10 @@ export default function Composer({
               disabled={!!submitting || !platforms.length}
               onClick={() => submit(true)}
             >
-              {submitting === 'draft' ? 'Saving...' : 'Save as draft'}
+              {submitting === 'draft' ? tc('status.saving') : t('socialPosts.composer.saveDraft')}
             </button>
             <button type="button" className={btnGhost} onClick={reset}>
-              Clear
+              {tc('actions.clear')}
             </button>
           </div>
         </div>

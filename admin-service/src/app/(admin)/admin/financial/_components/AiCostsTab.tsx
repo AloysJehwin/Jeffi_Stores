@@ -1,8 +1,10 @@
 'use client'
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { AI_COSTS_INSIGHTS } from './ai-costs-insights'
+import { aiCostsInsights } from './ai-costs-insights'
 import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
@@ -37,12 +39,14 @@ const CAP_COLOR: Record<string, string> = {
 }
 
 export function AiCostsTab() {
+  const t = useTranslations('admin.commerce')
+  const insights = useMemo(() => aiCostsInsights(t), [t])
   const [period, setPeriod] = usePeriod('30d')
   const { data, error, loading, reload } = useOverviewData<AiCosts>(`/api/admin/financial/ai-costs?from=${period.from}&to=${period.to}`)
 
   return (
     <div className="space-y-5">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<><PageInsights config={AI_COSTS_INSIGHTS} /><ExportButton exportKey="financial.ai-costs" range={period} /></>} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<><PageInsights config={insights} /><ExportButton exportKey="financial.ai-costs" range={period} /></>} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <AiCostsTabSkeleton /> : data && <Body d={data} />}
     </div>
@@ -50,21 +54,22 @@ export function AiCostsTab() {
 }
 
 function Body({ d }: { d: AiCosts }) {
+  const t = useTranslations('admin.commerce')
   const c = d.current
   const p = d.previous
-  const amt = (t: { price_inr: number }) => t.price_inr
-  const label = 'Charged to wallet'
+  const amt = (row: { price_inr: number }) => row.price_inr
+  const label = t('financial.kpi.chargedToWallet')
 
   const cols: Col<Grouped>[] = [
-    { key: 'feature', label: 'Feature', render: r => aiFeatureLabel(r.key) },
-    { key: 'calls', label: 'Calls', num: true, render: r => count(r.calls) },
+    { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureLabel(r.key) },
+    { key: 'calls', label: t('financial.col.calls'), num: true, render: r => count(r.calls) },
     { key: 'amount', label, num: true, render: r => money(amt(r), 2) },
-    { key: 'failed', label: 'Failed', num: true, render: r => count(r.failed) },
+    { key: 'failed', label: t('financial.col.failed'), num: true, render: r => count(r.failed) },
   ]
   const refCols: Col<AiCosts['top_refs'][number]>[] = [
-    { key: 'ref', label: 'Reference', render: r => <span className="font-mono text-xs">{r.ref}</span> },
-    { key: 'feature', label: 'Feature', render: r => aiFeatureLabel(r.feature) },
-    { key: 'calls', label: 'Calls', num: true, render: r => count(r.calls) },
+    { key: 'ref', label: t('financial.col.reference'), render: r => <span className="font-mono text-xs">{r.ref}</span> },
+    { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureLabel(r.feature) },
+    { key: 'calls', label: t('financial.col.calls'), num: true, render: r => count(r.calls) },
     { key: 'amount', label, num: true, render: r => money(amt(r), 2) },
   ]
 
@@ -72,25 +77,27 @@ function Body({ d }: { d: AiCosts }) {
     <div className="space-y-5">
       <KpiGrid>
         <Kpi label={label} value={money(amt(c), 2)} delta={delta(amt(c), amt(p))} invert highlight />
-        <Kpi label="Calls" value={count(c.calls)} delta={delta(c.calls, p.calls)} />
+        <Kpi label={t('financial.kpi.calls')} value={count(c.calls)} delta={delta(c.calls, p.calls)} />
         {d.by_capability.slice(0, 3).map(g => (
-          <Kpi key={g.key} label={AI_CAPABILITY_LABEL[g.key] ?? g.key} value={money(amt(g), 2)} sub={`${count(g.calls)} calls`} />
+          <Kpi key={g.key} label={AI_CAPABILITY_LABEL[g.key] ?? g.key} value={money(amt(g), 2)} sub={t('financial.overview.callCount', { count: count(g.calls) })} />
         ))}
-        <Kpi label="Failed" value={count(c.failed)} sub="Refunded to 0" />
-        <Kpi label="Unpaid" value={count(c.unpaid)} sub="Ran with a short wallet" />
+        <Kpi label={t('financial.kpi.failed')} value={count(c.failed)} sub={t('financial.aiCosts.refundedToZero')} />
+        <Kpi label={t('financial.kpi.unpaid')} value={count(c.unpaid)} sub={t('financial.aiCosts.shortWallet')} />
       </KpiGrid>
 
       {c.unpaid > 0 && (
         <Banner ok={false}>
-          {count(c.unpaid)} AI calls ran while the wallet could not cover them. Top up the wallet to keep AI features running.
+          {t('financial.aiCosts.unpaidBanner', { count: count(c.unpaid) })}
         </Banner>
       )}
 
       <SplitRow
         at="xl"
         wide={
+          // i18n-keys: admin.commerce.financial.chart.granHint.*
           <KeyedTrendCard
-            title={`${label} by provider`}
+            title={t('financial.section.chargedByProvider')}
+            hint={t(`financial.chart.granHint.${d.bucket}`)}
             data={d.series}
             keys={d.providers}
             labels={PROVIDER_LABEL}
@@ -99,7 +106,7 @@ function Body({ d }: { d: AiCosts }) {
         }
         narrow={
           <MixDonutCard
-            title="By capability"
+            title={t('financial.section.byCapability')}
             segments={d.by_capability
               .filter(g => amt(g) > 0)
               .map(g => ({ label: AI_CAPABILITY_LABEL[g.key] ?? g.key, value: amt(g), color: CAP_COLOR[g.key] ?? 'rgb(148 163 184)' }))}
@@ -109,21 +116,21 @@ function Body({ d }: { d: AiCosts }) {
         }
       />
 
-      <Section title="By feature">
-        <Table rows={d.by_feature} cols={cols} rowKey={r => r.key} empty="No AI usage in this period." />
+      <Section title={t('financial.section.byFeature')}>
+        <Table rows={d.by_feature} cols={cols} rowKey={r => r.key} empty={t('financial.aiCosts.noUsage')} />
       </Section>
 
-      <Section title="By provider">
+      <Section title={t('financial.section.byProvider')}>
         <Table
           rows={d.by_provider}
-          cols={[{ key: 'provider', label: 'Provider', render: (r: Grouped) => PROVIDER_LABEL[r.key] ?? r.key }, ...cols.slice(1)]}
+          cols={[{ key: 'provider', label: t('financial.col.provider'), render: (r: Grouped) => PROVIDER_LABEL[r.key] ?? r.key }, ...cols.slice(1)]}
           rowKey={r => r.key}
-          empty="No AI usage in this period."
+          empty={t('financial.aiCosts.noUsage')}
         />
       </Section>
 
       {d.top_refs.length > 0 && (
-        <Section title="Top references">
+        <Section title={t('financial.aiCosts.topReferences')}>
           <Table rows={d.top_refs} cols={refCols} rowKey={r => r.ref} />
         </Section>
       )}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { TextInput, View, type AccessibilityActionEvent, type TextInputEndEditingEvent, type TextInputInstance } from 'react-native'
 import { Minus, Plus } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { IconButton } from './Button'
 import Spinner from './Spinner'
@@ -47,7 +48,8 @@ export function Stepper({
   const t = useTokens()
   const [focused, setFocused] = useState(false)
   const input = useRef<TextInputInstance>(null)
-  const suffix = itemName ? ` for ${itemName}` : ''
+  const tr = useTranslations('mobile.ui')
+  const quantityLabel = itemName ? tr('stepper.quantityFor', { name: itemName }) : tr('stepper.quantity')
   const steps = !!(onDecrement || onIncrement)
   const locked = !!(disabled || busy)
   // Screen readers get one adjustable control: swipe up/down steps it, double tap opens the field.
@@ -61,10 +63,10 @@ export function Stepper({
     ? {
         accessible: true,
         accessibilityRole: 'adjustable' as const,
-        accessibilityLabel: `Quantity${suffix}`,
+        accessibilityLabel: quantityLabel,
         accessibilityValue: { text: value ?? defaultValue ?? '' },
         accessibilityState: { disabled: !!disabled, busy: !!busy },
-        accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }, { name: 'activate', label: 'Edit quantity' }],
+        accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }, { name: 'activate', label: tr('stepper.edit') }],
         onAccessibilityAction: onAction,
       }
     : {}
@@ -80,7 +82,7 @@ export function Stepper({
       )}
     >
       {steps ? (
-        <IconButton icon={Minus} label={`Decrease quantity${suffix}`} size="sm" onPress={onDecrement} disabled={disabled || busy || !canDecrement} />
+        <IconButton icon={Minus} label={itemName ? tr('stepper.decreaseFor', { name: itemName }) : tr('stepper.decrease')} size="sm" onPress={onDecrement} disabled={disabled || busy || !canDecrement} />
       ) : null}
       {busy ? (
         <View style={{ width }} className="items-center">
@@ -99,7 +101,7 @@ export function Stepper({
           editable={!disabled}
           keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
           selectTextOnFocus
-          accessibilityLabel={`Quantity${suffix}`}
+          accessibilityLabel={quantityLabel}
           placeholderTextColor={t.foregroundMuted}
           // Android's default input padding is uneven top and bottom, which lifted the number off the buttons' centre.
           style={{ width, fontVariant: ['tabular-nums'], paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' }}
@@ -107,7 +109,7 @@ export function Stepper({
         />
       )}
       {steps ? (
-        <IconButton icon={Plus} label={`Increase quantity${suffix}`} size="sm" onPress={onIncrement} disabled={disabled || busy || !canIncrement} />
+        <IconButton icon={Plus} label={itemName ? tr('stepper.increaseFor', { name: itemName }) : tr('stepper.increase')} size="sm" onPress={onIncrement} disabled={disabled || busy || !canIncrement} />
       ) : null}
     </View>
   )

@@ -6,7 +6,7 @@ const CHANNELS = ['any', 'whatsapp', 'sms', 'call'] as const
 
 /**
  * Whether the contact may be reached, from the rules the engine and the tools already enforce (contactGate for opt-out
- * and suppression, mayReach for live outreach or a test number, inCallingWindow for calls, the shopper's consent for
+ * and suppression, mayReach for live outreach or a test number, inCallingWindow for calls to all but test numbers, the shopper's consent for
  * WhatsApp). Nothing is sent and nothing changes; the first reason is in the output for a branch or a note.
  */
 export const contactCheck: NodeExecutor = {
@@ -21,13 +21,13 @@ export const contactCheck: NodeExecutor = {
       if (gate) reasons.push(gate)
       if (c.handoff_at) reasons.push('handed_off')
 
-      const [{ getProgramState }, { settingsProgram }, { mayReach }] = await Promise.all([import('../../program-state'), import('../../agent/runtime'), import('../../reach')])
+      const [{ getProgramState }, { settingsProgram }, { mayReach, isTestNumber }] = await Promise.all([import('../../program-state'), import('../../agent/runtime'), import('../../reach')])
       const state = await getProgramState(settingsProgram(c)).catch(() => null)
       if (!mayReach(state, c.phone)) reasons.push('program_disabled')
 
       if (channel === 'whatsapp' && !c.consent_whatsapp_at) {
         let optedIn = false
-        if (c.kind === 'shopper') {
+        if (c.kind === 'shopper' || ctx.config.from === 'store') {
           const { shopperConsent } = await import('../../agent/store')
           optedIn = (await shopperConsent(c.phone).catch(() => null))?.whatsappOptIn === true
         }
@@ -36,7 +36,7 @@ export const contactCheck: NodeExecutor = {
       if ((channel === 'sms' || channel === 'call') && c.dnd_status === 'dnd') reasons.push('dnd')
       if (channel === 'call') {
         const { inCallingWindow } = await import('../../worker')
-        if (!inCallingWindow(ctx.now, state)) reasons.push('outside_calling_window')
+        if (!inCallingWindow(ctx.now, state) && !isTestNumber(state, c.phone)) reasons.push('outside_calling_window')
       }
     } catch (e) {
       // A check that could not run is not a green light.

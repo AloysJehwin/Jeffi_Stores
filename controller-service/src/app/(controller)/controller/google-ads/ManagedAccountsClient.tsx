@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { AlertCircle, RefreshCw, Unlink } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { formatCid, money } from '@/lib/google-ads/format'
 import type { ManagedAccount } from '@controller/lib/google-ads/manager-view'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
-import { GADS_COLUMNS, GADS_NUMERIC } from './columns'
+import { GADS_COLUMNS, GADS_NUMERIC, gadsColumns } from './columns'
 
 // Client accounts under the Jeffi manager account: the store each belongs to, status, spend over
 // the last 30 days, and unlink.
@@ -15,12 +16,16 @@ import { GADS_COLUMNS, GADS_NUMERIC } from './columns'
 const humanize = (s: string | null) => (s ? s.replace(/_/g, ' ').toLowerCase() : '-')
 
 export default function ManagedAccountsClient({ managerId, configured }: { managerId: string | null; configured: boolean }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  // Google's enum, e.g. ENABLED. i18n-keys: controller.console.googleAds.status.*
+  const statusText = (s: string | null) => (s && t.has(`googleAds.status.${s.toLowerCase()}`) ? t(`googleAds.status.${s.toLowerCase()}`) : humanize(s))
   const [accounts, setAccounts] = useState<ManagedAccount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
   const toast = useActionToast()
-  const setNotice = (t: string | null) => t && toast.success(t)
+  const setNotice = (msg: string | null) => msg && toast.success(msg)
 
   const load = useCallback(async () => {
     setBusy('load')
@@ -28,9 +33,9 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
     const r = await fetch('/api/admin/ecom/google-ads', { credentials: 'include' })
     const d = await r.json().catch(() => ({}))
     setBusy(null)
-    if (!r.ok) return setError(d.error || 'Could not read the manager account')
+    if (!r.ok) return setError(d.error || t('googleAds.readError'))
     setAccounts(d.accounts ?? [])
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (configured) load()
@@ -43,8 +48,8 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
     const d = await r.json().catch(() => ({}))
     setBusy(null)
     setConfirm(null)
-    if (!r.ok) return setError(d.error || 'Could not unlink the account')
-    setNotice(`Unlinked ${formatCid(cid)}.${d.disconnected?.length ? ` Disconnected: ${d.disconnected.map((s: any) => s.name).join(', ')}.` : ''}`)
+    if (!r.ok) return setError(d.error || t('googleAds.unlinkError'))
+    setNotice(d.disconnected?.length ? t('googleAds.unlinkedDisconnected', { cid: formatCid(cid), names: d.disconnected.map((s: any) => s.name).join(', ') }) : t('googleAds.unlinked', { cid: formatCid(cid) }))
     load()
   }
 
@@ -53,17 +58,18 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
     <div className="p-4 sm:p-6 w-full space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Google Ads accounts</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('nav.googleAds')}</h1>
           <p className="text-sm text-foreground-muted mt-1">
-            Client accounts under the platform manager {managerId ? formatCid(managerId) : ''}
-            {accounts ? ` · ${accounts.length} accounts · ${money(total, 'INR')} spent in the last 30 days` : ''}
+            {accounts
+              ? t('googleAds.subtitleCounts', { id: managerId ? formatCid(managerId) : '', count: accounts.length, spent: money(total, 'INR') })
+              : t('googleAds.subtitle', { id: managerId ? formatCid(managerId) : '' })}
           </p>
         </div>
-        {configured && <IconButton icon={RefreshCw} label="Refresh" busy={busy === 'load'} onClick={load} />}
+        {configured && <IconButton icon={RefreshCw} label={t('googleAds.refresh')} busy={busy === 'load'} onClick={load} />}
       </div>
       {!configured && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          Set GOOGLE_ADS_DEVELOPER_TOKEN, GOOGLE_ADS_LOGIN_CUSTOMER_ID (the manager account) and GOOGLE_ADS_MANAGER_REFRESH_TOKEN to manage store accounts.
+          {t('googleAds.setup')}
         </p>
       )}
       {error && (
@@ -71,10 +77,10 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
         </p>
       )}
-      {configured && !accounts && !error && <LoadingTable columns={GADS_COLUMNS} numeric={GADS_NUMERIC} rows={5} />}
+      {configured && !accounts && !error && <LoadingTable columns={gadsColumns(t, GADS_COLUMNS)} numeric={gadsColumns(t, GADS_NUMERIC)} rows={5} />}
       {accounts && !accounts.length && (
         <div className="md:hidden rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">
-          No client accounts under the manager yet.
+          {t('googleAds.noAccounts')}
         </div>
       )}
       {accounts && !!accounts.length && (
@@ -82,34 +88,34 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
           {accounts.map(a => (
             <div key={a.customerId} className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground truncate">{a.name || 'Unnamed'}</span>
+                <span className="font-medium text-foreground truncate">{a.name || t('googleAds.unnamed')}</span>
                 <span className="text-xs text-foreground-muted shrink-0">{formatCid(a.customerId)}</span>
               </div>
               <div className="text-xs text-foreground-muted truncate">
-                {a.stores.length ? a.stores.map(s => s.name).join(', ') : 'Not connected to a store'}
+                {a.stores.length ? a.stores.map(s => s.name).join(', ') : t('googleAds.notConnected')}
               </div>
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="capitalize text-foreground-muted">
-                  {humanize(a.status)}
-                  {a.linkStatus && a.linkStatus !== 'ACTIVE' ? ` · link ${humanize(a.linkStatus)}` : ''}
+                  {statusText(a.status)}
+                  {a.linkStatus && a.linkStatus !== 'ACTIVE' ? t('googleAds.linkStatus', { status: statusText(a.linkStatus) }) : ''}
                 </span>
                 <span className="font-semibold text-foreground tabular-nums">
-                  {a.spend30d == null ? (a.spendError ? 'error' : '-') : money(a.spend30d, a.currency || 'INR')}
+                  {a.spend30d == null ? (a.spendError ? t('googleAds.error') : '-') : money(a.spend30d, a.currency || 'INR')}
                 </span>
               </div>
               <div className="flex justify-end pt-1">
                 {confirm === a.customerId ? (
                   <span className="inline-flex items-center gap-2 text-xs">
-                    Unlink{a.stores.length ? ' and disconnect the store' : ''}?
+                    {t(a.stores.length ? 'googleAds.confirmUnlinkStore' : 'googleAds.confirmUnlink')}
                     <button type="button" className="control-xs bg-red-600 text-white hover:bg-red-700" disabled={!!busy} onClick={() => unlink(a.customerId)}>
-                      Unlink
+                      {t('googleAds.unlink')}
                     </button>
                     <button type="button" className="text-foreground-muted" onClick={() => setConfirm(null)}>
-                      Cancel
+                      {tc('actions.cancel')}
                     </button>
                   </span>
                 ) : (
-                  <IconButton icon={Unlink} label="Unlink from the manager" variant="danger" busy={busy === a.customerId} onClick={() => setConfirm(a.customerId)} />
+                  <IconButton icon={Unlink} label={t('googleAds.unlinkFromManager')} variant="danger" busy={busy === a.customerId} onClick={() => setConfirm(a.customerId)} />
                 )}
               </div>
             </div>
@@ -121,12 +127,12 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
-                <th className="px-3 py-2">Account</th>
-                <th className="px-3 py-2">Store</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2 text-right">Spend (30 days)</th>
-                <th className="px-3 py-2 text-right">Clicks</th>
-                <th className="px-3 py-2 text-right">Conversions</th>
+                <th className="px-3 py-2">{t('googleAds.columns.account')}</th>
+                <th className="px-3 py-2">{t('googleAds.columns.store')}</th>
+                <th className="px-3 py-2">{t('googleAds.columns.status')}</th>
+                <th className="px-3 py-2 text-right">{t('googleAds.columns.spend')}</th>
+                <th className="px-3 py-2 text-right">{t('googleAds.columns.clicks')}</th>
+                <th className="px-3 py-2 text-right">{t('googleAds.columns.conversions')}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -134,39 +140,39 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
               {!accounts.length && (
                 <tr>
                   <td colSpan={7} className="px-3 py-6 text-center text-foreground-muted">
-                    No client accounts under the manager yet.
+                    {t('googleAds.noAccounts')}
                   </td>
                 </tr>
               )}
               {accounts.map(a => (
                 <tr key={a.customerId} className="border-t border-border-default/60">
                   <td className="px-3 py-2">
-                    <span className="font-medium">{a.name || 'Unnamed'}</span> <span className="text-foreground-muted">{formatCid(a.customerId)}</span>
-                    {a.testAccount && <span className="ml-1 text-xs text-foreground-muted">(test)</span>}
+                    <span className="font-medium">{a.name || t('googleAds.unnamed')}</span> <span className="text-foreground-muted">{formatCid(a.customerId)}</span>
+                    {a.testAccount && <span className="ml-1 text-xs text-foreground-muted">{t('googleAds.test')}</span>}
                   </td>
-                  <td className="px-3 py-2">{a.stores.length ? a.stores.map(s => s.name).join(', ') : <span className="text-foreground-muted">Not connected to a store</span>}</td>
+                  <td className="px-3 py-2">{a.stores.length ? a.stores.map(s => s.name).join(', ') : <span className="text-foreground-muted">{t('googleAds.notConnected')}</span>}</td>
                   <td className="px-3 py-2 capitalize">
-                    {humanize(a.status)}
-                    {a.linkStatus && a.linkStatus !== 'ACTIVE' ? ` · link ${humanize(a.linkStatus)}` : ''}
+                    {statusText(a.status)}
+                    {a.linkStatus && a.linkStatus !== 'ACTIVE' ? t('googleAds.linkStatus', { status: statusText(a.linkStatus) }) : ''}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums" title={a.spendError ?? undefined}>
-                    {a.spend30d == null ? (a.spendError ? 'error' : '-') : money(a.spend30d, a.currency || 'INR')}
+                    {a.spend30d == null ? (a.spendError ? t('googleAds.error') : '-') : money(a.spend30d, a.currency || 'INR')}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{a.clicks30d ?? '-'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{a.conversions30d == null ? '-' : Math.round(a.conversions30d * 10) / 10}</td>
                   <td className="px-3 py-2 text-right">
                     {confirm === a.customerId ? (
                       <span className="inline-flex items-center gap-2 text-xs">
-                        Unlink{a.stores.length ? ' and disconnect the store' : ''}?
+                        {t(a.stores.length ? 'googleAds.confirmUnlinkStore' : 'googleAds.confirmUnlink')}
                         <button type="button" className="control-xs bg-red-600 text-white hover:bg-red-700" disabled={!!busy} onClick={() => unlink(a.customerId)}>
-                          Unlink
+                          {t('googleAds.unlink')}
                         </button>
                         <button type="button" className="text-foreground-muted" onClick={() => setConfirm(null)}>
-                          Cancel
+                          {tc('actions.cancel')}
                         </button>
                       </span>
                     ) : (
-                      <IconButton icon={Unlink} label="Unlink from the manager" variant="danger" busy={busy === a.customerId} onClick={() => setConfirm(a.customerId)} />
+                      <IconButton icon={Unlink} label={t('googleAds.unlinkFromManager')} variant="danger" busy={busy === a.customerId} onClick={() => setConfirm(a.customerId)} />
                     )}
                   </td>
                 </tr>

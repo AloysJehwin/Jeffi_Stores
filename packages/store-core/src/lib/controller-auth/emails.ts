@@ -1,9 +1,11 @@
 import 'server-only'
+import { getTranslator } from '@jeffi/i18n/load'
 import { adminMailFrom, mailShell, sendAuditedMail } from '@/lib/email/shared'
+import { mailFor } from '@/lib/email/recipient'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
 
-// Mail from the controller: sign-in codes and invitations. Sent with the flagship's mail helpers.
+// Mail from the controller: sign-in codes and invitations, in the member's language. Sent with the flagship's mail helpers.
 
 export const CONTROLLER_BRAND = 'Jeffi Controller'
 const BRAND = CONTROLLER_BRAND
@@ -16,27 +18,36 @@ export function controllerBaseUrl(): string {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
+/** A mail's own words (`m.t`) and the ones controller mails share. */
+async function staffMail(name: string, email: string) {
+  const m = await mailFor(`email.controllerStaff.${name}`, { kind: 'controller', email })
+  return { m, common: await getTranslator(m.locale, 'email.controllerStaff.common') }
+}
+
 export async function sendControllerCode(email: string, code: string, name?: string | null): Promise<void> {
+  const { m, common } = await staffMail('signInCode', email)
   const html = mailShell({
     brand: BRAND,
-    kicker: 'Controller access',
-    title: 'Your controller sign-in code',
-    preheader: `${code} is your controller sign-in code. It expires in 10 minutes.`,
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title'),
+    preheader: m.t('preheader', { code }),
     content: `
-      <p>Hello ${esc(name || 'there')}, your code is:</p>
+      <p>${name ? m.t('hello', { name: esc(name) }) : m.t('helloThere')}</p>
       <div class="code-box mono">${code}</div>
-      <div class="danger"><strong>This code opens the platform controller. It expires in 10 minutes.</strong><br>
-      <small>If you didn't try to sign in, ignore this email.</small></div>`,
-    footerLines: [`${BRAND}: platform access`, 'This is an automated security message. Do not reply.'],
+      <div class="danger"><strong>${m.t('warning')}</strong><br>
+      <small>${m.t('ignore')}</small></div>`,
+    footerLines: [common('platformAccess', { brand: BRAND }), common('automatedSecurity')],
   })
   await sendAuditedMail({
     from: adminMailFrom(),
     to: email,
-    subject: `${code} is your controller sign-in code`,
+    subject: m.t('subject', { code }),
     html,
-    text: `Your controller sign-in code:\n\n${code}\n\nIt expires in 10 minutes. Do not share it.`,
+    text: `${m.t('textIntro')}\n\n${code}\n\n${m.t('textExpiry')}`,
     kind: 'otp',
     templateName: 'controller_otp',
+    locale: m.locale,
     redactBody: true,
     entityType: null,
     entityId: null,
@@ -45,28 +56,35 @@ export async function sendControllerCode(email: string, code: string, name?: str
 
 export async function sendControllerInvite(a: { email: string; role: ControllerRole; inviter: string | null; token: string; expiresAt: string }): Promise<void> {
   const url = `${controllerBaseUrl()}/login?invite=${encodeURIComponent(a.token)}`
-  const until = new Date(a.expiresAt).toUTCString().replace(/:\d\d GMT$/, ' GMT')
+  const { m, common } = await staffMail('invite', a.email)
+  const roles = await getTranslator(m.locale, 'email.controllerStaff.role')
+  const role = roles.has(a.role) ? roles(a.role) : ROLE_LABELS[a.role]
+  const until = m.locale === 'en'
+    ? new Date(a.expiresAt).toUTCString().replace(/:\d\d GMT$/, ' GMT')
+    : m.f.date(a.expiresAt, { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+  const strong = (chunks: string) => `<strong>${chunks}</strong>`
   const html = mailShell({
     brand: BRAND,
-    kicker: 'Invitation',
-    title: 'You have been invited to the Jeffi controller',
-    preheader: `Set up your controller access as ${ROLE_LABELS[a.role]}.`,
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title'),
+    preheader: m.t('preheader', { role }),
     content: `
-      <p>${a.inviter ? `${esc(a.inviter)} invited you` : 'You have been invited'} to the Jeffi platform controller as <strong>${ROLE_LABELS[a.role]}</strong>.</p>
-      <p>Setting up takes a few minutes: confirm your email with a code, add your name, create a passkey on this device,
-      optionally add an authenticator app, save your recovery codes and accept the terms.</p>
-      <p><a class="btn" href="${url}">Set up controller access</a></p>
-      <p class="muted">This invitation works until ${until}. If the button doesn't work, open ${esc(url)}</p>`,
-    footerLines: [`${BRAND}: platform access`, 'If you were not expecting this, ignore this email.'],
+      <p>${a.inviter ? m.t.markup('invitedBy', { inviter: esc(a.inviter), role, strong }) : m.t.markup('invited', { role, strong })}</p>
+      <p>${m.t('steps')}</p>
+      <p><a class="btn" href="${url}">${m.t('cta')}</a></p>
+      <p class="muted">${m.t('until', { until, url: esc(url) })}</p>`,
+    footerLines: [common('platformAccess', { brand: BRAND }), m.t('notExpected')],
   })
   await sendAuditedMail({
     from: adminMailFrom(),
     to: a.email,
-    subject: 'Your invitation to the Jeffi controller',
+    subject: m.t('subject'),
     html,
-    text: `You have been invited to the Jeffi platform controller as ${ROLE_LABELS[a.role]}.\n\nSet up your access: ${url}\n\nThis invitation works until ${until}.`,
+    text: `${m.t('textInvited', { role })}\n\n${m.t('textSetUp', { url })}\n\n${m.t('textUntil', { until })}`,
     kind: 'admin_notification',
     templateName: 'controller_invite',
+    locale: m.locale,
     redactBody: true,
     entityType: null,
     entityId: null,
@@ -76,29 +94,33 @@ export async function sendControllerInvite(a: { email: string; role: ControllerR
 /** A team manager set or removed the member's GitHub username. */
 export async function sendGithubLoginNotice(a: { email: string; name?: string | null; login: string | null; by: string }): Promise<void> {
   const url = `${controllerBaseUrl()}/settings`
-  const did = a.login ? `set your GitHub username to ${a.login}` : 'removed your GitHub username'
-  const next = a.login
-    ? 'Repository access goes to that GitHub account. If GitHub sends you an invitation, accept it.'
-    : 'Repository access on GitHub is taken back until a username is set again.'
+  const { m, common } = await staffMail('githubLogin', a.email)
+  const how = a.login ? 'set' : 'removed'
+  const values = { by: a.by, login: a.login ?? '' }
+  const safe = { by: esc(a.by), login: esc(a.login ?? '') }
+  const did = m.t(`${how}.did`, values)
+  const next = m.t(`${how}.next`)
   const html = mailShell({
     brand: BRAND,
-    kicker: 'Team access',
-    title: 'Your GitHub username changed',
-    preheader: `${a.by} ${did}.`,
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title'),
+    preheader: did,
     content: `
-      <p>Hello ${esc(a.name || 'there')}, ${esc(a.by)} ${esc(did)}.</p>
+      <p>${a.name ? m.t(`${how}.hello`, { ...safe, name: esc(a.name) }) : m.t(`${how}.helloThere`, safe)}</p>
       <p>${next}</p>
-      <p>Not your account? Correct it in <a href="${url}">Settings</a> or reply to the person who changed it.</p>`,
-    footerLines: [`${BRAND}: platform access`, 'This is an automated message.'],
+      <p>${m.t.markup('notYours', { link: chunks => `<a href="${url}">${chunks}</a>` })}</p>`,
+    footerLines: [common('platformAccess', { brand: BRAND }), common('automated')],
   })
   await sendAuditedMail({
     from: adminMailFrom(),
     to: a.email,
-    subject: 'Your GitHub username on the Jeffi controller changed',
+    subject: m.t('subject'),
     html,
-    text: `${a.by} ${did}.\n\n${next}\n\nSettings: ${url}`,
+    text: `${did}\n\n${next}\n\n${m.t('textSettings', { url })}`,
     kind: 'admin_notification',
     templateName: 'controller_github_login',
+    locale: m.locale,
     entityType: null,
     entityId: null,
   })
@@ -108,24 +130,27 @@ export async function sendGithubLoginNotice(a: { email: string; name?: string | 
 export async function sendDevDeviceNotice(a: { email: string; name?: string | null; machine: string; ip: string | null }): Promise<void> {
   const url = `${controllerBaseUrl()}/team/dev-credentials`
   const where = `${a.machine}${a.ip ? ` (${a.ip})` : ''}`
+  const { m, common } = await staffMail('devDevice', a.email)
   const html = mailShell({
     brand: BRAND,
-    kicker: 'Team access',
-    title: 'A terminal was signed in',
-    preheader: `Dev credentials are now available on ${where}.`,
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title'),
+    preheader: m.t('preheader', { where }),
     content: `
-      <p>Hello ${esc(a.name || 'there')}, you approved a terminal on ${esc(where)} to fetch development credentials.</p>
-      <p>Not you? Sign it out under <a href="${url}">Dev credentials</a> and tell an administrator.</p>`,
-    footerLines: [`${BRAND}: platform access`, 'This is an automated message.'],
+      <p>${a.name ? m.t('hello', { name: esc(a.name), where: esc(where) }) : m.t('helloThere', { where: esc(where) })}</p>
+      <p>${m.t.markup('notYou', { link: chunks => `<a href="${url}">${chunks}</a>` })}</p>`,
+    footerLines: [common('platformAccess', { brand: BRAND }), common('automated')],
   })
   await sendAuditedMail({
     from: adminMailFrom(),
     to: a.email,
-    subject: 'A terminal was signed in to the Jeffi controller',
+    subject: m.t('subject'),
     html,
-    text: `You approved a terminal on ${where} to fetch development credentials.\n\nNot you? Sign it out: ${url}`,
+    text: `${m.t('textApproved', { where })}\n\n${m.t('textSignOut', { url })}`,
     kind: 'admin_notification',
     templateName: 'controller_dev_device',
+    locale: m.locale,
     entityType: null,
     entityId: null,
   })

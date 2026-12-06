@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { platformOwnerOnly } from '@/lib/providers/admin-gate'
 import { getSmsDltConfig } from '@/lib/providers/sms-dlt'
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
     const [voice, dlt] = await Promise.all([getVoiceConfigView(), getSmsDltConfig(null, { fresh: true })])
     return NextResponse.json({ voice, secrets: voiceSecretsStatus(voice.parts.claude), dlt }, { headers: NO_STORE })
   } catch {
-    return NextResponse.json({ error: 'Could not load the Outreach providers' }, { status: 500, headers: NO_STORE })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.loadFailed') }, { status: 500, headers: NO_STORE })
   }
 }

@@ -2,12 +2,13 @@ import Razorpay from 'razorpay'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveRazorpayCreds, type RazorpayCreds } from '@/lib/integrations/resolve'
 import { centralRazorpay } from '@/lib/integrations/central'
+import { guardRazorpay } from './razorpay-guard'
 
 /** The central (platform) Razorpay account, from the platform secrets. */
 export async function getCentralRazorpay(): Promise<Razorpay> {
   const c = await centralRazorpay()
   if (!c) throw new Error('The central Razorpay account is not set (controller > Central providers)')
-  return new Razorpay({ key_id: c.key_id, key_secret: c.key_secret })
+  return guardRazorpay(new Razorpay({ key_id: c.key_id, key_secret: c.key_secret }))
 }
 
 /** Per-tenant Razorpay client: uses the tenant's own key_id/key_secret when they have connected
@@ -21,7 +22,7 @@ export async function getRazorpayInstanceFor(tenantId?: string): Promise<{ insta
     throw new Error('Razorpay keys must be set (the store\'s own, or the central account)')
   }
   return {
-    instance: new Razorpay({ key_id: creds.key_id, key_secret: creds.key_secret }),
+    instance: guardRazorpay(new Razorpay({ key_id: creds.key_id, key_secret: creds.key_secret })),
     creds,
   }
 }
@@ -56,7 +57,7 @@ export async function getRazorpayForPayment(opts: { tenantId?: string | null; pa
     const { storedRazorpayKeys } = await import('@/lib/integrations/resolve')
     const keys = opts.tenantId ? await storedRazorpayKeys(opts.tenantId) : null
     if (!keys) throw new Error("This payment was collected on the store's own Razorpay account, whose keys are no longer saved")
-    return new Razorpay({ key_id: keys.key_id, key_secret: keys.key_secret })
+    return guardRazorpay(new Razorpay({ key_id: keys.key_id, key_secret: keys.key_secret }))
   }
   return (await getRazorpayInstanceFor(opts.tenantId ?? undefined)).instance
 }

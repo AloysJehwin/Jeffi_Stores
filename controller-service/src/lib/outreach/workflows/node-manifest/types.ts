@@ -3,6 +3,7 @@ export type NodeCategory = (typeof NODE_CATEGORIES)[number]
 
 export type FieldKind =
   | 'text' // one line, {{templates}} allowed
+  | 'phone' // a phone number or {{expression}}; rendered with a phone hint
   | 'textarea' // multi-line, {{templates}} allowed
   | 'number'
   | 'minutes' // a duration in minutes
@@ -22,7 +23,7 @@ export type FieldKind =
   | 'datetime' // a date and time, or a {{template}} that renders to one
   | 'multiselect' // several of `options`, stored as a list of their values
   | 'conditions' // rows of { field, op, value } on a list item's fields
-  | 'inputs' // a callable workflow's declared inputs: [{ name, type, required?, description? }]
+  | 'inputs' // the trigger's input schema: a WorkflowInput[] (see inputs.ts)
   | 'workflow_inputs' // name -> {{template}} for each input the chosen workflow (config.workflowId) declares
   | 'connection' // a workflow connection (workflow_connections.id)
   | 'workflows' // several outreach workflows (workflows.id[]), e.g. an agent's tools
@@ -35,6 +36,10 @@ export interface FieldSpec {
   help?: string
   options?: readonly { value: string; label: string }[]
   default?: unknown
+  /** Shown only while the sibling field `key` holds one of `in`. */
+  showIf?: { key: string; in: unknown[] }
+  /** On an `args` field: the editor offers "Fill from inputs" (one row per declared input). */
+  fillFromInputs?: boolean
 }
 
 export interface NodeSpec {
@@ -51,8 +56,9 @@ export interface NodeSpec {
   /** Touches the contact's phone (call, WhatsApp, SMS): runs under the per-phone lock and the outreach guards. */
   channel?: boolean
   /**
-   * Reads the run's contact: a run without one (subject 'none') fails it with no_contact, and publishing refuses it after
-   * a trigger that can start such runs. On a trigger, `false` marks one that may start runs without a contact.
+   * Needs a recipient phone; a non-empty `to` satisfies it. A run without a subject and without `to` fails it with no_contact,
+   * and publishing refuses it after a trigger that can start such runs. On a trigger, `false` marks one that may start runs
+   * without a subject.
    */
   needsContact?: boolean
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */

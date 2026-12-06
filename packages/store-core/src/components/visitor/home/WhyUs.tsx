@@ -1,5 +1,6 @@
+import { useTranslations } from 'next-intl'
 import IconByName from './IconByName'
-import { copyDefaultsFor, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
+import { tileDefaultsFor } from '@/lib/catalog/homepage-sections'
 
 
 export interface WhyUsItem {
@@ -15,20 +16,33 @@ interface WhyUsProps {
   items?: WhyUsItem[] | null
   flagshipCopy?: boolean
 }
-
+// The built-in tiles by their English title, translated; saved tiles show as written.
+const BUILT_IN = new Map([
+  ['Fast Delivery', 'fastDelivery'],
+  ['Wide Range', 'wideRange'],
+  ['24/7 Support', 'support'],
+  ['Packed with care', 'packed'],
+  ['Secure checkout', 'checkout'],
+  ['Here to help', 'help'],
+])
 
 export default function WhyUs({ title, eyebrow, items, flagshipCopy = true }: WhyUsProps = {}) {
-  const COPY = copyDefaultsFor('why_us', flagshipCopy)
-  const tiles = items && items.length > 0 ? items : ((tileDefaultsFor('why_us', flagshipCopy) ?? []) as unknown as WhyUsItem[])
+  const t = useTranslations('storefront.home.whyUs')
+  const builtIn = (item: WhyUsItem): WhyUsItem => {
+    const key = BUILT_IN.get(item.title)
+    // i18n-keys: storefront.home.whyUs.*
+    return key ? { ...item, title: t(`${key}.title`), desc: t(`${key}.desc`) } : item
+  }
+  const tiles = items && items.length > 0 ? items : ((tileDefaultsFor('why_us', flagshipCopy) ?? []) as unknown as WhyUsItem[]).map(builtIn)
 
   return (
     <section className="py-12 md:py-20 bg-surface-secondary">
       <div className="container mx-auto px-4">
         <div className="text-center mb-10">
           <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">
-            {eyebrow || COPY.eyebrow}
+            {eyebrow || t('eyebrow')}
           </p>
-          <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title || COPY.title}</h2>
+          <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title || (flagshipCopy ? t('title') : t('tenantTitle'))}</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">

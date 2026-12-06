@@ -5,6 +5,7 @@
 // prism height lifts the top face straight up. Painting order is by rotated depth, recomputed for every yaw.
 
 import { memo, useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { acc, dec1, dotFill, easeOut, fmtLong, GRID_LINE, NEUTRAL_FILL, nf, TIP_CLASS, usePrefersReducedMotion, useTween } from './viz'
 import { ActivityLegend } from './DotCalendar'
 
@@ -91,7 +92,12 @@ const Prism = memo(function Prism({ i, cell, count, H, rise, m, hot, onHover }: 
 })
 
 /** Isometric weeks x weekdays chart; `mode` morphs the columns into the DotCalendar's dots and back. */
-export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit = 'shipped', emptyText = 'No shipments in this range.', className = '' }: IsoColumnsProps) {
+export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unitProp, emptyText: emptyProp, className = '' }: IsoColumnsProps) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const subject = subjectProp ?? t('dashboard.iso.subject')
+  const unit = unitProp ?? t('dashboard.iso.unit')
+  const emptyText = emptyProp ?? t('dashboard.iso.empty')
   const reduced = usePrefersReducedMotion()
   const W = Math.max(1, Math.ceil(days.length / 7))
   const [yaw, setYaw] = useState(DEFAULT_YAW)
@@ -201,10 +207,11 @@ export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit
 
   const showPrisms = m < 1
   const showDots = m > 0
-  const summary = `${subject} per day over ${W} weeks: ${nf(total)} in total${busiest >= 0 ? `, busiest ${fmtLong(days[busiest].date)} with ${days[busiest].value}` : ''}.`
+  const totals = { subject, weeks: W, total: nf(total) }
+  const summary = busiest >= 0 ? t('dashboard.iso.summaryBusiest', { ...totals, date: fmtLong(days[busiest].date, locale), value: days[busiest].value }) : t('dashboard.iso.summary', totals)
   const empty = days.length === 0
   const shownParts = hotDay?.parts?.slice(0, 3) ?? []
-  const others = hotDay ? Math.round((hotDay.value - shownParts.reduce((s, t) => s + t.count, 0)) * 100) / 100 : 0
+  const others = hotDay ? Math.round((hotDay.value - shownParts.reduce((s, part) => s + part.count, 0)) * 100) / 100 : 0
   const hasNotes = days.some(d => d.note)
   const tipLeft = tip ? (tip.x > 62 ? '-105%' : tip.x < 20 ? '5%' : '-50%') : '0'
 
@@ -217,7 +224,7 @@ export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit
         className="relative select-none overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
         style={{ aspectRatio: `${VW} / ${VH}`, touchAction: mode === '3d' ? 'pan-y' : undefined }}
         role={mode === '3d' ? 'img' : 'group'}
-        aria-label={mode === '3d' ? `${summary} Use left and right arrow keys to rotate.` : summary}
+        aria-label={mode === '3d' ? t('dashboard.iso.rotate', { summary }) : summary}
         tabIndex={mode === '3d' ? 0 : undefined}
         onKeyDown={onKey}
         onPointerDown={onDown}
@@ -245,7 +252,7 @@ export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit
                   data-cell={mode === 'grid' ? i : undefined}
                   role={mode === 'grid' ? 'button' : undefined}
                   tabIndex={mode === 'grid' ? (cellFocus === i ? 0 : -1) : undefined}
-                  aria-label={mode === 'grid' ? `${fmtLong(d.date)}: ${nf(d.value)} ${unit}` : undefined}
+                  aria-label={mode === 'grid' ? t('dashboard.iso.cell', { date: fmtLong(d.date, locale), value: nf(d.value), unit }) : undefined}
                   opacity={clamp01((m - 0.45) / 0.55)}
                   onPointerEnter={() => setHot(i)}
                   onPointerLeave={() => setHot(null)}
@@ -265,29 +272,29 @@ export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit
         {tip && hotDay && (
           <div role="tooltip" data-tip="" className={`${TIP_CLASS} w-48`} style={{ left: `${tip.x}%`, top: `${tip.y}%`, transform: `translate(${tipLeft}, calc(-100% - 12px))` }}>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium opacity-80">{fmtLong(hotDay.date)}</span>
-              {hot === busiest && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white" style={{ background: acc(600) }}>Busiest</span>}
+              <span className="font-medium opacity-80">{fmtLong(hotDay.date, locale)}</span>
+              {hot === busiest && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white" style={{ background: acc(600) }}>{t('dashboard.iso.busiest')}</span>}
             </div>
             <div className="mt-1 text-lg font-semibold tabular-nums leading-none">{nf(hotDay.value)}</div>
             <div className="mb-1.5 mt-0.5 opacity-70">
-              {unit}{dailyAvg > 0 ? ` · ${dec1(hotDay.value / dailyAvg)}× daily avg` : ''}
+              {dailyAvg > 0 ? t('dashboard.iso.vsAverage', { unit, ratio: dec1(hotDay.value / dailyAvg) }) : unit}
             </div>
             {shownParts.length > 0 && (
               <ul className="space-y-0.5">
-                {shownParts.map((t, k) => (
-                  <li key={t.name} className="flex items-center justify-between gap-2">
+                {shownParts.map((part, k) => (
+                  <li key={part.name} className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: acc(TIP_SHADES[k]) }} />
-                      <span className="min-w-0 break-words">{t.name}</span>
+                      <span className="min-w-0 break-words">{part.name}</span>
                     </span>
-                    <span className="shrink-0 tabular-nums">{nf(t.count)}</span>
+                    <span className="shrink-0 tabular-nums">{nf(part.count)}</span>
                   </li>
                 ))}
                 {others > 0 && (
                   <li className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5">
                       <span className="h-2 w-2 shrink-0 rounded-full bg-surface opacity-50" />
-                      Others
+                      {t('dashboard.iso.others')}
                     </span>
                     <span className="tabular-nums">{nf(others)}</span>
                   </li>
@@ -299,16 +306,16 @@ export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit
         )}
       </div>
       <div className="mt-2 flex items-center justify-between text-[10px] text-foreground-muted">
-        <span>{mode === '3d' ? 'Hover a bar for details · drag to rotate' : 'Hover a cell for details'}</span>
+        <span>{mode === '3d' ? t('dashboard.iso.hintBar') : t('dashboard.iso.hintCell')}</span>
         <ActivityLegend />
       </div>
       <table className="sr-only">
         <caption>{summary}</caption>
         <thead>
           <tr>
-            <th>Date</th>
+            <th>{t('dashboard.iso.date')}</th>
             <th>{unit.charAt(0).toUpperCase() + unit.slice(1)}</th>
-            {hasNotes && <th>Details</th>}
+            {hasNotes && <th>{t('dashboard.iso.details')}</th>}
           </tr>
         </thead>
         <tbody>

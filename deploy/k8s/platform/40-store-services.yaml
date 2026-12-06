@@ -19,15 +19,24 @@ spec:
       labels: { app: storefront-service, jeffi.io/service: storefront, jeffi.io/tenant: jeffi-stores }
     spec:
       automountServiceAccountToken: false
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       terminationGracePeriodSeconds: 60
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: storefront-service, jeffi.io/tenant: jeffi-stores } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-storefront-service:latest
           ports: [{ name: http, containerPort: 3000 }]
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/store }
             - { name: SM_SECRET_FALLBACK_ID, value: jeffi/production }
             - { name: WEB_CONCURRENCY, value: '1' }
@@ -52,6 +61,7 @@ spec:
           startupProbe:
             httpGet: { path: /api/health, port: http, httpHeaders: [{ name: Host, value: localhost }] }
             periodSeconds: 5
+            timeoutSeconds: 5
             failureThreshold: 36
           readinessProbe:
             httpGet: { path: /api/ready, port: http, httpHeaders: [{ name: Host, value: localhost }] }
@@ -64,9 +74,11 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop: { exec: { command: [sleep, '10'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+            - { name: next-cache, mountPath: /app/storefront-service/.next/cache }
       volumes:
         - name: certs
           projected:
@@ -74,6 +86,9 @@ spec:
               - configMap: { name: rds-ca }
         - name: tmp
           emptyDir: { sizeLimit: 512Mi }
+        # Resized images and the fetch cache; Next keeps the images under 256 MB itself.
+        - name: next-cache
+          emptyDir: { sizeLimit: 1Gi }
 ---
 apiVersion: v1
 kind: Service
@@ -88,12 +103,15 @@ metadata: { name: jeffi-stores-storefront-service, namespace: jeffi, labels: { j
 spec:
   scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: jeffi-stores-storefront-service }
   minReplicas: 2
-  maxReplicas: 2
+  # A third pod under load; the flagship's connection budget allows no more (docs/plans/infra/K8S_WORKLOADS.md).
+  maxReplicas: 3
   metrics:
     - type: Resource
-      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+      resource: { name: cpu, target: { type: AverageValue, averageValue: 700m } }
+    - type: Resource
+      resource: { name: memory, target: { type: AverageValue, averageValue: 870Mi } }
   behavior:
-    scaleDown: { stabilizationWindowSeconds: 300 }
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 120 }] }
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -111,22 +129,31 @@ metadata:
 spec:
   # No replicas: the HPA owns the count.
   revisionHistoryLimit: 5
-  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   selector: { matchLabels: { app: admin-service, jeffi.io/tenant: jeffi-stores } }
   template:
     metadata:
       labels: { app: admin-service, jeffi.io/service: admin, jeffi.io/tenant: jeffi-stores }
     spec:
       automountServiceAccountToken: false
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       terminationGracePeriodSeconds: 60
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: admin-service, jeffi.io/tenant: jeffi-stores } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-admin-service:latest
           ports: [{ name: http, containerPort: 3000 }]
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/store }
             - { name: SM_SECRET_FALLBACK_ID, value: jeffi/production }
             - { name: WEB_CONCURRENCY, value: '1' }
@@ -155,6 +182,7 @@ spec:
           startupProbe:
             httpGet: { path: /api/health, port: http, httpHeaders: [{ name: Host, value: localhost }] }
             periodSeconds: 5
+            timeoutSeconds: 5
             failureThreshold: 36
           readinessProbe:
             httpGet: { path: /api/ready, port: http, httpHeaders: [{ name: Host, value: localhost }] }
@@ -167,9 +195,11 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop: { exec: { command: [sleep, '10'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+            - { name: next-cache, mountPath: /app/admin-service/.next/cache }
       volumes:
         - name: certs
           projected:
@@ -178,6 +208,9 @@ spec:
               - secret: { name: platform-ca-key }
         - name: tmp
           emptyDir: { sizeLimit: 512Mi }
+        # Resized images and the fetch cache; Next keeps the images under 256 MB itself.
+        - name: next-cache
+          emptyDir: { sizeLimit: 1Gi }
 ---
 apiVersion: v1
 kind: Service
@@ -197,9 +230,11 @@ spec:
   maxReplicas: 2
   metrics:
     - type: Resource
-      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+      resource: { name: cpu, target: { type: AverageValue, averageValue: 700m } }
+    - type: Resource
+      resource: { name: memory, target: { type: AverageValue, averageValue: 1200Mi } }
   behavior:
-    scaleDown: { stabilizationWindowSeconds: 300 }
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 120 }] }
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -217,22 +252,31 @@ metadata:
 spec:
   # No replicas: the HPA owns the count.
   revisionHistoryLimit: 5
-  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   selector: { matchLabels: { app: business-service, jeffi.io/tenant: jeffi-stores } }
   template:
     metadata:
       labels: { app: business-service, jeffi.io/service: business, jeffi.io/tenant: jeffi-stores }
     spec:
       automountServiceAccountToken: false
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       terminationGracePeriodSeconds: 60
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: business-service, jeffi.io/tenant: jeffi-stores } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-business-service:latest
           ports: [{ name: http, containerPort: 3000 }]
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/store }
             - { name: SM_SECRET_FALLBACK_ID, value: jeffi/production }
             - { name: WEB_CONCURRENCY, value: '1' }
@@ -257,6 +301,7 @@ spec:
           startupProbe:
             httpGet: { path: /api/health, port: http, httpHeaders: [{ name: Host, value: localhost }] }
             periodSeconds: 5
+            timeoutSeconds: 5
             failureThreshold: 36
           readinessProbe:
             httpGet: { path: /api/ready, port: http, httpHeaders: [{ name: Host, value: localhost }] }
@@ -269,9 +314,11 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop: { exec: { command: [sleep, '10'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+            - { name: next-cache, mountPath: /app/business-service/.next/cache }
       volumes:
         - name: certs
           projected:
@@ -279,6 +326,9 @@ spec:
               - configMap: { name: rds-ca }
         - name: tmp
           emptyDir: { sizeLimit: 512Mi }
+        # Resized images and the fetch cache; Next keeps the images under 256 MB itself.
+        - name: next-cache
+          emptyDir: { sizeLimit: 1Gi }
 ---
 apiVersion: v1
 kind: Service
@@ -297,9 +347,11 @@ spec:
   maxReplicas: 2
   metrics:
     - type: Resource
-      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+      resource: { name: cpu, target: { type: AverageValue, averageValue: 700m } }
+    - type: Resource
+      resource: { name: memory, target: { type: AverageValue, averageValue: 650Mi } }
   behavior:
-    scaleDown: { stabilizationWindowSeconds: 300 }
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 120 }] }
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import CopySku from '@/components/ui/CopySku'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
@@ -35,20 +37,24 @@ interface SyncStatus {
 
 const PAGE_SIZE = 50
 const STATUS_POLL_MS = 5000
+const DATE_TIME: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+
+type T = ReturnType<typeof useTranslations>
 
 function SyncErrors({ errors }: { errors: MerchantSyncError[] }) {
+  const t = useTranslations('admin.marketing')
   const groups = groupAmazonSyncErrors(errors)
   return (
     <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 space-y-2">
       <p className="text-xs font-semibold text-red-600 dark:text-red-400">
-        Last push had {countSyncErrorItems(errors).toLocaleString()} error(s) across {groups.length} reason(s).
+        {t('amazon.listings.lastPushErrors', { errors: formatNumber(countSyncErrorItems(errors)), reasons: String(groups.length) })}
       </p>
       <ul className="space-y-1.5">
         {groups.map(g => (
           <li key={g.reason} className="text-xs text-red-600 dark:text-red-400">
             <details>
               <summary className="cursor-pointer">
-                <span className="font-semibold">{g.count.toLocaleString()}</span> {g.reason}
+                <span className="font-semibold">{formatNumber(g.count)}</span> {g.reason}
               </summary>
               <p className="mt-1 font-mono text-[11px] text-foreground-secondary break-words">
                 {g.skus.join(', ')}
@@ -62,16 +68,28 @@ function SyncErrors({ errors }: { errors: MerchantSyncError[] }) {
   )
 }
 
-const LISTING_STATUS: StatusMap = {
-  approved: { label: 'approved', tone: 'green' },
-  disapproved: { label: 'disapproved', tone: 'red' },
-  pending: { label: 'pending', tone: 'amber' },
+const listingStatus = (t: T): StatusMap => ({
+  approved: { label: t('amazon.listings.status.approved'), tone: 'green' },
+  disapproved: { label: t('amazon.listings.status.disapproved'), tone: 'red' },
+  pending: { label: t('amazon.listings.status.pending'), tone: 'amber' },
+  unknown: { label: t('amazon.listings.status.unknown'), tone: 'muted' },
+})
+
+// i18n-keys: admin.marketing.amazon.listings.filters.*
+function listingFields(t: T) {
+  const tr = (key: string, fallback: string) => (t.has(`amazon.listings.filters.${key}`) ? t(`amazon.listings.filters.${key}`) : fallback)
+  return AMAZON_LISTING_FIELDS.map(f => ({
+    ...f,
+    label: tr(f.key, f.label),
+    section: f.section && tr('section', f.section),
+    options: f.options?.map(o => ({ ...o, label: tr(`options.${o.value}`, o.label) })),
+  }))
 }
 
-const LISTING_COLS: DataCol<Row>[] = [
+const listingCols = (t: T, statuses: StatusMap): DataCol<Row>[] => [
   {
     key: 'sku',
-    label: 'SKU',
+    label: t('amazon.cols.sku'),
     sortParam: 'sku',
     render: r => (
       <span className="inline-flex items-center gap-1 font-mono text-xs">
@@ -80,12 +98,17 @@ const LISTING_COLS: DataCol<Row>[] = [
       </span>
     ),
   },
-  { key: 'title', label: 'Title', sortParam: 'title', render: r => <span className="block max-w-md truncate" title={r.title || undefined}>{r.title || '-'}</span> },
-  { key: 'status', label: 'Status', sortParam: 'status', render: r => <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={LISTING_STATUS} /> },
-  { key: 'issue', label: 'Top issue', sortParam: 'issue', render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary" title={r.issues?.[0]?.message}>{r.issues?.[0]?.message || (r.status === 'approved' ? '-' : '')}</span> },
+  { key: 'title', label: t('amazon.cols.title'), sortParam: 'title', render: r => <span className="block max-w-md truncate" title={r.title || undefined}>{r.title || '-'}</span> },
+  { key: 'status', label: t('amazon.cols.status'), sortParam: 'status', render: r => <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} /> },
+  { key: 'issue', label: t('amazon.cols.topIssue'), sortParam: 'issue', render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary" title={r.issues?.[0]?.message}>{r.issues?.[0]?.message || (r.status === 'approved' ? '-' : '')}</span> },
 ]
 
 export default function AmazonMerchantPanel() {
+  const t = useTranslations('admin.marketing')
+  const statuses = useMemo(() => listingStatus(t), [t])
+  const cols = useMemo(() => listingCols(t, statuses), [t, statuses])
+  const fields = useMemo(() => listingFields(t), [t])
+  const search = useMemo(() => ({ ...AMAZON_LISTING_SEARCH, placeholder: t('amazon.listings.searchPlaceholder') }), [t])
   const [summary, setSummary] = useState<Summary | null>(null)
   // The filters live in the URL (next to ?tab=listings); the cards follow them.
   const filters = useFilterQuery(AMAZON_LISTING_FIELDS)
@@ -94,6 +117,7 @@ export default function AmazonMerchantPanel() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null)
   const [syncRunning, setSyncRunning] = useState(false)
   const { showToast } = useToast()
+  const locale = useLocale()
 
   const { sort, dir } = useListSort()
   const list = useInfiniteList<Row>({
@@ -131,8 +155,8 @@ export default function AmazonMerchantPanel() {
 
   useEffect(() => {
     if (!syncRunning || syncing) return
-    const t = setInterval(loadSyncStatus, STATUS_POLL_MS)
-    return () => clearInterval(t)
+    const timer = setInterval(loadSyncStatus, STATUS_POLL_MS)
+    return () => clearInterval(timer)
   }, [syncRunning, syncing, loadSyncStatus])
 
   const refresh = async () => {
@@ -145,13 +169,13 @@ export default function AmazonMerchantPanel() {
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Refresh failed', 'error')
+        showToast(data.error || t('amazon.listings.refreshFailed'), 'error')
         return
       }
       list.reload()
-      showToast('Refreshed from Amazon.', 'success')
+      showToast(t('amazon.listings.refreshed'), 'success')
     } catch {
-      showToast('Refresh failed.', 'error')
+      showToast(t('amazon.listings.refreshFailedDot'), 'error')
     } finally {
       setRefreshing(false)
     }
@@ -173,11 +197,11 @@ export default function AmazonMerchantPanel() {
       const data = await res.json().catch(() => ({}))
       if (res.status === 409) {
         setSyncRunning(true)
-        showToast(data.error || 'A sync is already running.', 'warning')
+        showToast(data.error || t('amazon.listings.alreadyRunning'), 'warning')
         return
       }
       if (!res.ok) {
-        showToast(data.error || 'Sync failed.', 'error')
+        showToast(data.error || t('amazon.listings.syncFailed'), 'error')
         return
       }
       setSyncStatus({
@@ -188,12 +212,12 @@ export default function AmazonMerchantPanel() {
       })
       setSyncRunning(false)
       if (data.errors?.length) {
-        showToast(`Sync finished with ${countSyncErrorItems(data.errors).toLocaleString()} error(s).`, 'warning')
+        showToast(t('amazon.listings.syncFinishedErrors', { count: formatNumber(countSyncErrorItems(data.errors)) }), 'warning')
       } else {
-        showToast(`Pushed ${data.synced ?? 0} items to Amazon.`, 'success')
+        showToast(t('amazon.listings.pushedItems', { count: String(data.synced ?? 0) }), 'success')
       }
     } catch {
-      showToast('Sync failed.', 'error')
+      showToast(t('amazon.listings.syncFailed'), 'error')
     } finally {
       setSyncing(false)
     }
@@ -206,10 +230,10 @@ export default function AmazonMerchantPanel() {
         <div className="flex items-center gap-2">
           {summary?.last_refreshed_at ? (
             <span className="text-xs text-foreground-muted">
-              Synced {new Date(summary.last_refreshed_at).toLocaleString()}
+              {t('amazon.listings.syncedAt', { date: formatDate(summary.last_refreshed_at, locale, DATE_TIME) })}
             </span>
           ) : (
-            <span className="text-xs text-foreground-muted">Not refreshed yet</span>
+            <span className="text-xs text-foreground-muted">{t('amazon.listings.notRefreshed')}</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -219,14 +243,14 @@ export default function AmazonMerchantPanel() {
               disabled={syncing || syncRunning}
               className={btnGhost}
             >
-              {syncing || syncRunning ? 'Pushing…' : 'Sync now (push to Amazon)'}
+              {syncing || syncRunning ? t('amazon.listings.pushing') : t('amazon.listings.syncNow')}
             </button>
             <button
               onClick={refresh}
               disabled={refreshing}
               className={btnPrimary}
             >
-              {refreshing ? 'Refreshing…' : 'Refresh from Amazon'}
+              {refreshing ? t('amazon.listings.refreshing') : t('amazon.listings.refreshFromAmazon')}
             </button>
           </RequireWrite>
         </div>
@@ -234,7 +258,7 @@ export default function AmazonMerchantPanel() {
 
       <div className="p-4 sm:p-5 space-y-4">
         {syncRunning && !syncing ? (
-          <p className="text-xs text-foreground-muted">A sync is running. This updates when it finishes.</p>
+          <p className="text-xs text-foreground-muted">{t('amazon.listings.running')}</p>
         ) : null}
         {syncStatus?.status === 'error' && syncStatus.errors?.length ? <SyncErrors errors={syncStatus.errors} /> : null}
 
@@ -249,21 +273,21 @@ export default function AmazonMerchantPanel() {
         />
 
         {list.loading && !summary ? (
-          <LoadingKpis labels={['Total listings', 'Approved', 'Pending', 'Blocked']} />
+          <LoadingKpis labels={[t('amazon.listings.totalListings'), t('amazon.listings.approved'), t('amazon.listings.pending'), t('amazon.listings.blocked')]} />
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Kpi label="Total listings" value={count(summary?.total ?? 0)} />
-            <Kpi label="Approved" value={count(summary?.approved ?? 0)} />
-            <Kpi label="Pending" value={count(summary?.pending ?? 0)} />
-            <Kpi label="Blocked" value={count(summary?.disapproved ?? 0)} />
+            <Kpi label={t('amazon.listings.totalListings')} value={count(summary?.total ?? 0)} />
+            <Kpi label={t('amazon.listings.approved')} value={count(summary?.approved ?? 0)} />
+            <Kpi label={t('amazon.listings.pending')} value={count(summary?.pending ?? 0)} />
+            <Kpi label={t('amazon.listings.blocked')} value={count(summary?.disapproved ?? 0)} />
           </div>
         )}
 
         <ListFilters
           entity="amazon.listings"
-          fields={AMAZON_LISTING_FIELDS}
-          search={AMAZON_LISTING_SEARCH}
-          noun="Listings"
+          fields={fields}
+          search={search}
+          noun={t('amazon.listings.noun')}
           tab="listings"
           exportable
         />
@@ -271,10 +295,10 @@ export default function AmazonMerchantPanel() {
         <DataTable
           rows={list.rows}
           infinite={list}
-          cols={LISTING_COLS}
+          cols={cols}
           rowKey={r => r.sku}
           exportKey="amazon.listings"
-          empty={summary?.last_refreshed_at ? 'No items match.' : 'No data yet. Click "Refresh from Amazon".'}
+          empty={summary?.last_refreshed_at ? t('amazon.listings.noMatch') : t('amazon.listings.noData')}
           mobileCard={r => (
             <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -282,7 +306,7 @@ export default function AmazonMerchantPanel() {
                   <span className="truncate" title={r.sku}>{r.sku}</span>
                   {r.sku && <CopySku sku={r.sku} />}
                 </span>
-                <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={LISTING_STATUS} />
+                <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />
               </div>
               <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
               {r.issues?.[0]?.message && <p className="text-xs text-foreground-muted">{r.issues[0].message}</p>}

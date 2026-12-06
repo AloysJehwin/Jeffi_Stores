@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { SECTIONS } from '@/lib/setup-guide/registry'
 
-const FILTERS = ['All', 'To do', 'Waiting', 'Needs attention', 'Done']
+const FILTERS = ['all', 'todo', 'waiting', 'needsAttention', 'done']
 
 /** The "N of M done" card with its bar. */
 export function ProgressLoading() {
@@ -31,19 +32,22 @@ function StepsLoading() {
 
 /** The store tab (progress, filters and sections) while the guide loads. */
 export default function SetupGuideLoading() {
+  const t = useTranslations('admin.core')
+  // i18n-keys: admin.core.setup.filters.*
+  // i18n-keys: admin.core.setup.sections.*
   return (
     <div className="space-y-4">
       <ProgressLoading />
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f, i) => (
           <span key={f} className={`rounded-full border px-3 py-1 text-xs font-medium ${i === 0 ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary'}`}>
-            {f}
+            {t(`setup.filters.${f}`)}
           </span>
         ))}
       </div>
       {SECTIONS.map((sec, i) => (
         <div key={sec.id} className="rounded-xl border border-border-default bg-surface-elevated p-5">
-          <span className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{sec.title}</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t.has(`setup.sections.${sec.id}`) ? t(`setup.sections.${sec.id}`) : sec.title}</span>
           {i < 2 && <StepsLoading />}
         </div>
       ))}

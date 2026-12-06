@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
@@ -18,6 +19,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** Configuration → Message pricing: what every provider charges per message, and what a store pays for it. */
 export default function MessagePricingClient() {
+  const t = useTranslations('controller.console')
   const canWrite = useCanWrite('ecom_billing:write')
   const toast = useActionToast()
   const [view, setView] = useState<View | null>(null)
@@ -43,9 +45,9 @@ export default function MessagePricingClient() {
     setSaving(true)
     const { ok, data } = await api<View>('/api/admin/ecom/message-pricing', { method: 'PUT', json: sheet })
     setSaving(false)
-    if (!ok) return toast.error((data as any).error || 'Could not save the message pricing.')
+    if (!ok) return toast.error((data as any).error || t('pricing.message.saveFailed'))
     load(data)
-    toast.success('Saved. New messages are priced with it within a minute.')
+    toast.success(t('pricing.message.saved'))
   }
 
   const num = (v: string) => (v === '' ? 0 : Number(v))
@@ -53,22 +55,20 @@ export default function MessagePricingClient() {
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-5 min-w-0">
       <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Message pricing</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.message.title')}</h2>
         <p className="mt-1 text-xs text-foreground-muted">
-          What each provider costs per message, and what a store pays from its wallet: the cost plus the margin. The processing fee is kept when a
-          message fails. With &quot;Provider&apos;s price&quot;, the charge is corrected to the price the provider reports once the message is
-          delivered (Twilio reports it), plus the margin; otherwise the fixed price stands. Every message, Jeffi Stores&apos; own included, carries the margin.
+          {t('pricing.message.intro')}
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-foreground-secondary">Margin (%)</span>
+          <span className="text-xs font-medium text-foreground-secondary">{t('pricing.message.margin')}</span>
           <input className={inputCls} type="number" min={0} max={500} step="1" value={sheet.marginPct} disabled={!canWrite} onChange={e => setSheet({ ...sheet, marginPct: num(e.target.value) })} />
         </label>
         <LiveUsdInr fx={view.fx} />
         <label className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-foreground-secondary">Image header fee (₹ per message)</span>
+          <span className="text-xs font-medium text-foreground-secondary">{t('pricing.message.mediaFee')}</span>
           <input className={inputCls} type="number" min={0} step="0.01" value={sheet.mediaInr} disabled={!canWrite} onChange={e => setSheet({ ...sheet, mediaInr: num(e.target.value) })} />
         </label>
       </div>
@@ -77,11 +77,11 @@ export default function MessagePricingClient() {
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted border-b border-border-default">
-              <th className="py-2 pl-4 sm:pl-0 pr-3 font-medium">Provider · channel</th>
-              <th className="py-2 pr-3 font-medium text-right">Cost (₹ / message)</th>
-              <th className="py-2 pr-3 font-medium text-right">Processing fee (₹)</th>
-              <th className="py-2 pr-3 font-medium">Charge</th>
-              <th className="py-2 pr-4 sm:pr-0 font-medium text-right">Store pays</th>
+              <th className="py-2 pl-4 sm:pl-0 pr-3 font-medium">{t('pricing.message.providerChannel')}</th>
+              <th className="py-2 pr-3 font-medium text-right">{t('pricing.message.cost')}</th>
+              <th className="py-2 pr-3 font-medium text-right">{t('pricing.message.processingFee')}</th>
+              <th className="py-2 pr-3 font-medium">{t('pricing.message.charge')}</th>
+              <th className="py-2 pr-4 sm:pr-0 font-medium text-right">{t('pricing.message.storePays')}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,7 +92,7 @@ export default function MessagePricingClient() {
                 <tr key={r.key} className="border-b border-border-default last:border-0">
                   <td className="py-2.5 pl-4 sm:pl-0 pr-3 whitespace-nowrap">
                     <span className="font-medium text-foreground">{r.label}</span>
-                    {live && <span className={`${badgeCls('green')} ml-2`}>In use</span>}
+                    {live && <span className={`${badgeCls('green')} ml-2`}>{t('pricing.message.inUse')}</span>}
                   </td>
                   <td className="py-2.5 pr-3 text-right">
                     <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
@@ -101,14 +101,14 @@ export default function MessagePricingClient() {
                     <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
                   </td>
                   <td className="py-2.5 pr-3">
-                    <label className={`inline-flex items-center gap-2 text-xs ${r.provider === 'twilio' ? '' : 'opacity-50'}`} title={r.provider === 'twilio' ? '' : 'Only Twilio reports a per-message price'}>
+                    <label className={`inline-flex items-center gap-2 text-xs ${r.provider === 'twilio' ? '' : 'opacity-50'}`} title={r.provider === 'twilio' ? '' : t('pricing.message.onlyTwilio')}>
                       <input type="checkbox" checked={rate.exact} disabled={!canWrite || r.provider !== 'twilio'} onChange={e => setRate(r.key, { exact: e.target.checked })} />
-                      Provider&apos;s price
+                      {t('pricing.message.providerPrice')}
                     </label>
                   </td>
                   <td className="py-2.5 pr-4 sm:pr-0 text-right font-medium text-foreground tabular-nums whitespace-nowrap">
                     {inr(storePays(rate.costInr))}
-                    {rate.exact && r.provider === 'twilio' && <span className="block text-[11px] font-normal text-foreground-muted">estimate; corrected on delivery</span>}
+                    {rate.exact && r.provider === 'twilio' && <span className="block text-[11px] font-normal text-foreground-muted">{t('pricing.message.estimate')}</span>}
                   </td>
                 </tr>
               )
@@ -120,14 +120,14 @@ export default function MessagePricingClient() {
       {canWrite && (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={btnPrimary} disabled={!changed || saving} onClick={save}>
-            {saving ? 'Saving…' : 'Save pricing'}
+            {saving ? t('pricing.message.saving') : t('pricing.message.save')}
           </button>
           <button type="button" className={btnGhost} disabled={!changed || saving} onClick={() => setSheet(JSON.parse(JSON.stringify(view.sheet)))}>
-            Discard changes
+            {t('pricing.message.discard')}
           </button>
           <button type="button" className={btnGhost} disabled={saving} onClick={() => setSheet(JSON.parse(JSON.stringify(view.defaults)))}>
             <RotateCcw className="w-3.5 h-3.5" />
-            Defaults
+            {t('pricing.message.defaults')}
           </button>
         </div>
       )}

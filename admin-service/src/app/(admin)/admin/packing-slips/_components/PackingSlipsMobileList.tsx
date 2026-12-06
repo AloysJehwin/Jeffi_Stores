@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
-import { DOC_META, docAvailable, docMissing, type DocKey, type DocOrder } from './order-documents'
+import { docAvailable, docMissing, type DocKey, type DocOrder } from './order-documents'
 import { TONE_CLS } from '@/components/admin/kit/tones'
 
 interface Order extends DocOrder {
@@ -29,14 +31,6 @@ interface Props {
   onDownload: (order: Order, docs: DocKey[] | 'set') => void
 }
 
-function fmtDate(s: string) {
-  return new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function fmtAmount(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
 export default function PackingSlipsMobileList({
   orders,
   statusColors,
@@ -48,34 +42,40 @@ export default function PackingSlipsMobileList({
   setReady,
   onDownload,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const fmtDate = (s: string) => f.date(s, { day: '2-digit', month: 'short', year: 'numeric' })
+  const fmtAmount = (n: number) => f.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const [selected, setSelected] = useState<Order | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
   function buildActions(order: Order): MobileAction[] {
     return [
       ...(setLabel
-        ? [{ key: 'set', label: `Download ${setLabel}`, disabled: !setReady(order), onSelect: () => onDownload(order, 'set') }]
+        ? [{ key: 'set', label: t('packingSlips.downloadDocs', { docs: setLabel }), disabled: !setReady(order), onSelect: () => onDownload(order, 'set') }]
         : []),
       ...docs.map(doc => ({
         key: doc,
+        // i18n-keys: admin.commerce.packingSlips.download.*
         label: docAvailable(order, doc)
-          ? `Download ${DOC_META[doc].label.toLowerCase()}`
+          ? t(`packingSlips.download.${doc}`)
           : doc === 'invoice' && order.ajio_invoice
-            ? docMissing(order, doc)
-            : `${DOC_META[doc].label}: ${docMissing(order, doc).toLowerCase()}`,
+            ? docMissing(order, doc, t)
+            : // i18n-keys: admin.commerce.packingSlips.mobile.missing.*
+              t(`packingSlips.mobile.missing.${doc}`),
         disabled: !docAvailable(order, doc),
         onSelect: () => onDownload(order, [doc]),
       })),
       {
         key: 'order',
-        label: 'View order',
+        label: t('packingSlips.mobile.viewOrder'),
         onSelect: () => {
           window.location.href = ap(`/admin/orders/${order.id}/view`)
         },
       },
       {
         key: 'select',
-        label: selectedIds.has(order.id) ? 'Deselect for bulk' : 'Select for bulk download',
+        label: selectedIds.has(order.id) ? t('packingSlips.mobile.deselect') : t('packingSlips.mobile.select'),
         onSelect: () => onToggleOne(order.id),
       },
     ]
@@ -87,7 +87,7 @@ export default function PackingSlipsMobileList({
         <MobileListCard
           key={order.id}
           accent={selectedIds.has(order.id)}
-          ariaLabel={`Open order ${order.order_number}`}
+          ariaLabel={t('packingSlips.mobile.openOrder', { number: order.order_number })}
           onTap={() => setSelected(order)}
         >
           <div className="flex items-start gap-2">
@@ -97,7 +97,7 @@ export default function PackingSlipsMobileList({
               onChange={() => onToggleOne(order.id)}
               onClick={e => e.stopPropagation()}
               className="mt-0.5 rounded border-border-default accent-secondary-500"
-              aria-label={`Select order ${order.order_number}`}
+              aria-label={t('packingSlips.mobile.selectOrder', { number: order.order_number })}
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -131,22 +131,22 @@ export default function PackingSlipsMobileList({
             onClick={() => setActionsOpen(true)}
             className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
           >
-            Actions
+            {t('packingSlips.mobile.actions')}
           </button>
         }
       >
         {selected && (
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3">
-              <span className="text-foreground-secondary">Customer</span>
+              <span className="text-foreground-secondary">{t('packingSlips.cols.customer')}</span>
               <span className="min-w-0 text-right text-foreground font-medium">{selected.customer_name || '-'}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Date</span>
+              <span className="text-foreground-secondary">{t('packingSlips.cols.date')}</span>
               <span className="text-foreground">{fmtDate(selected.created_at)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Status</span>
+              <span className="text-foreground-secondary">{t('packingSlips.cols.status')}</span>
               <span
                 className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusColors[selected.status] || TONE_CLS.muted}`}
               >
@@ -154,7 +154,7 @@ export default function PackingSlipsMobileList({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Total</span>
+              <span className="text-foreground-secondary">{t('packingSlips.cols.total')}</span>
               <span className="text-foreground font-semibold">&#8377;{fmtAmount(Number(selected.total_amount))}</span>
             </div>
           </div>

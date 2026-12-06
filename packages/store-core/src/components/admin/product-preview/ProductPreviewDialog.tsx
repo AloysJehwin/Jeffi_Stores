@@ -2,6 +2,8 @@
 
 import React, { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Maximize2, Package, Star } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
@@ -26,7 +28,12 @@ interface Props {
   onClose: () => void
 }
 
+// Stored stock_status values; shown translated.
+// i18n-keys: admin.commerce.shared.productPreview.stock.*
+const STOCK_KEY: Record<string, string> = { 'In Stock': 'inStock', 'Low Stock': 'lowStock', 'Out of Stock': 'outOfStock' }
+
 function ShelfLocationsSection({ productId }: { productId: string }) {
+  const t = useTranslations('admin.commerce')
   const [locations, setLocations] = useState<{ location_display_code: string; quantity: number }[] | null>(null)
 
   useEffect(() => {
@@ -40,14 +47,14 @@ function ShelfLocationsSection({ productId }: { productId: string }) {
   if (locations.length === 0)
     return (
       <div className="px-5 pb-4">
-        <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Shelf Locations</p>
-        <p className="text-xs text-foreground-muted italic">No stock assigned to any shelf location</p>
+        <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('shared.productPreview.shelfLocations')}</p>
+        <p className="text-xs text-foreground-muted italic">{t('shared.productPreview.noShelfStock')}</p>
       </div>
     )
 
   return (
     <div className="px-5 pb-5">
-      <p className="text-xs text-foreground-muted uppercase tracking-wide mb-2">Shelf Locations</p>
+      <p className="text-xs text-foreground-muted uppercase tracking-wide mb-2">{t('shared.productPreview.shelfLocations')}</p>
       <div className="flex flex-wrap gap-2">
         {locations.map(l => (
           <div
@@ -65,6 +72,9 @@ function ShelfLocationsSection({ productId }: { productId: string }) {
 }
 
 export default function ProductPreviewDialog({ product, onClose }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const host = useAdminHost()
   const [detail, setDetail] = useState<any>(null)
   const [failed, setFailed] = useState(false)
@@ -99,6 +109,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const activeImg = images[imgIdx] || primaryImg
   const variants: any[] = detail?.product_variants || []
   const stock = p.has_variants ? Number(p.variant_inventory_total ?? 0) : Number(p.inventory_quantity ?? 0)
+  const stockText = (v: string) => (STOCK_KEY[v] ? t(`shared.productPreview.stock.${STOCK_KEY[v]}`) : v)
 
   return (
     <Dialog
@@ -106,7 +117,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
       onClose={onClose}
       size="xl"
       zIndex="z-[1100]"
-      title={p.name || 'Product'}
+      title={p.name || t('shared.productPreview.fallbackTitle')}
       description={
         p.sku ? (
           <span className="inline-flex items-center gap-1 font-mono">
@@ -119,11 +130,11 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
         <Link
           href={ap(`/admin/products/${product.id}`, host || undefined)}
           onClick={onClose}
-          title="Open the full product page"
+          title={t('shared.productPreview.openFullPage')}
           className="control-sm whitespace-nowrap gap-1.5 px-2 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
         >
           <Maximize2 className="h-4 w-4" />
-          Expand
+          {t('shared.productPreview.expand')}
         </Link>
       }
     >
@@ -133,7 +144,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
           <div className="absolute inset-0 z-10 bg-surface-elevated/80 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
               <div className="w-8 h-8 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-foreground-muted">Loading details…</p>
+              <p className="text-sm text-foreground-muted">{t('shared.productPreview.loading')}</p>
             </div>
           </div>
         )}
@@ -184,21 +195,21 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   <span
                     className={badgeCls(p.is_active ? 'green' : 'muted')}
                   >
-                    {p.is_active ? 'Active' : 'Inactive'}
+                    {p.is_active ? tc('status.active') : tc('status.inactive')}
                   </span>
                   {p.is_featured && (
                     <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-                      <Star className="w-3 h-3 fill-current" /> Featured
+                      <Star className="w-3 h-3 fill-current" /> {t('shared.productPreview.featured')}
                     </span>
                   )}
                   {p.stock_status === 'Out of Stock' && (
                     <span className={badgeCls('red')}>
-                      Out of Stock
+                      {stockText(p.stock_status)}
                     </span>
                   )}
                   {p.stock_status === 'Low Stock' && (
                     <span className={badgeCls('amber')}>
-                      Low Stock
+                      {stockText(p.stock_status)}
                     </span>
                   )}
                 </div>
@@ -206,20 +217,18 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
 
                 {/* Price */}
                 <div>
-                  <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Price</p>
+                  <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.price')}</p>
                   {p.has_variants ? (
                     <p className="text-xl font-bold text-foreground">
-                      From Rs.{' '}
-                      {Number(p.variant_min_price || 0).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
+                      {t('shared.productPreview.fromPrice', {
+                        price: f.number(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
                       })}
                     </p>
                   ) : (
                     <div className="flex items-baseline gap-3">
                       <p className="text-xl font-bold text-foreground">
                         Rs.{' '}
-                        {Number(p.base_price || 0).toLocaleString('en-IN', {
+                        {f.number(Number(p.base_price || 0), {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
@@ -227,7 +236,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                       {p.mrp && Number(p.mrp) > Number(p.base_price) && (
                         <p className="text-sm text-foreground-muted line-through">
                           Rs.{' '}
-                          {Number(p.mrp).toLocaleString('en-IN', {
+                          {f.number(Number(p.mrp), {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -240,41 +249,41 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                 {/* Meta grid */}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                   <div>
-                    <p className="text-xs text-foreground-muted">Category</p>
+                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.category')}</p>
                     <p className="text-foreground font-medium">{p.categories?.name || '—'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-foreground-muted">Brand</p>
+                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.brand')}</p>
                     <p className="text-foreground font-medium">{p.brands?.name || '—'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-foreground-muted">Inventory Stock</p>
+                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.inventoryStock')}</p>
                     <p className="text-foreground font-medium">
                       {stock}
-                      {p.has_variants && <span className="ml-1 text-xs text-foreground-muted">(across variants)</span>}
+                      {p.has_variants && <span className="ml-1 text-xs text-foreground-muted">{t('shared.productPreview.acrossVariants')}</span>}
                     </p>
                   </div>
                   {!p.has_variants && (
                     <div>
-                      <p className="text-xs text-foreground-muted">Listed (Online)</p>
-                      <p className="text-foreground font-medium">{p.stock_status || '—'}</p>
+                      <p className="text-xs text-foreground-muted">{t('shared.productPreview.listedOnline')}</p>
+                      <p className="text-foreground font-medium">{p.stock_status ? stockText(p.stock_status) : '—'}</p>
                     </div>
                   )}
                   <div>
-                    <p className="text-xs text-foreground-muted">HSN Code</p>
+                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.hsnCode')}</p>
                     <p className="text-foreground font-medium">{p.hsn_code || '—'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-foreground-muted">GST Rate</p>
+                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.gstRate')}</p>
                     <p className="text-foreground font-medium">
                       {p.gst_percentage != null ? `${p.gst_percentage}%` : '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-foreground-muted">Base Price</p>
+                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.basePrice')}</p>
                     <p className="text-foreground font-medium">
                       {p.base_price
-                        ? `Rs. ${Number(p.base_price).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        ? `Rs. ${f.number(Number(p.base_price), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                         : '—'}
                     </p>
                   </div>
@@ -283,7 +292,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                 {/* Description */}
                 {p.description && (
                   <div>
-                    <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Description</p>
+                    <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.description')}</p>
                     <p className="text-sm text-foreground leading-relaxed line-clamp-4" title={p.description}>{p.description}</p>
                   </div>
                 )}
@@ -299,11 +308,11 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
               p.ai_who_uses_it ||
               p.ai_application) && (
               <div className="px-5 pb-4 border-t border-border-default pt-4">
-                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-3">AI Intelligence</p>
+                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-3">{t('shared.productPreview.aiIntelligence')}</p>
                 <div className="space-y-3">
                   {p.ai_product_type && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">Type</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">{t('shared.productPreview.type')}</p>
                       <span className="text-xs font-medium text-accent-500">
                         {p.ai_product_type}
                       </span>
@@ -311,32 +320,32 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   )}
                   {p.ai_description && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">AI Description</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">{t('shared.productPreview.aiDescription')}</p>
                       <p className="text-xs text-foreground leading-relaxed">{p.ai_description}</p>
                     </div>
                   )}
                   {p.ai_application && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">Application</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">{t('shared.productPreview.application')}</p>
                       <p className="text-xs text-foreground">{p.ai_application}</p>
                     </div>
                   )}
                   {p.ai_who_uses_it && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">Who Uses It</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-0.5">{t('shared.productPreview.whoUsesIt')}</p>
                       <p className="text-xs text-foreground">{p.ai_who_uses_it}</p>
                     </div>
                   )}
                   {p.ai_use_cases?.length > 0 && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">Use Cases</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.useCases')}</p>
                       <div className="flex flex-wrap gap-1">
-                        {p.ai_use_cases.map((t: string) => (
+                        {p.ai_use_cases.map((tag: string) => (
                           <span
-                            key={t}
+                            key={tag}
                             className="text-[10px] px-1.5 py-0.5 bg-accent-500/10 text-accent-500 rounded"
                           >
-                            {t}
+                            {tag}
                           </span>
                         ))}
                       </div>
@@ -344,14 +353,14 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   )}
                   {p.ai_keywords?.length > 0 && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">Keywords</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.keywords')}</p>
                       <div className="flex flex-wrap gap-1">
-                        {p.ai_keywords.map((t: string) => (
+                        {p.ai_keywords.map((tag: string) => (
                           <span
-                            key={t}
+                            key={tag}
                             className="text-[10px] px-1.5 py-0.5 bg-surface-secondary text-foreground-secondary rounded"
                           >
-                            {t}
+                            {tag}
                           </span>
                         ))}
                       </div>
@@ -359,14 +368,14 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   )}
                   {p.ai_features?.length > 0 && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">Features</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.features')}</p>
                       <div className="flex flex-wrap gap-1">
-                        {p.ai_features.map((t: string) => (
+                        {p.ai_features.map((tag: string) => (
                           <span
-                            key={t}
+                            key={tag}
                             className="text-[10px] px-1.5 py-0.5 bg-surface-secondary text-foreground-secondary rounded"
                           >
-                            {t}
+                            {tag}
                           </span>
                         ))}
                       </div>
@@ -374,14 +383,14 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   )}
                   {p.ai_search_tags?.length > 0 && (
                     <div>
-                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">Search Tags</p>
+                      <p className="text-[10px] text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.searchTags')}</p>
                       <div className="flex flex-wrap gap-1">
-                        {p.ai_search_tags.map((t: string) => (
+                        {p.ai_search_tags.map((tag: string) => (
                           <span
-                            key={t}
+                            key={tag}
                             className="text-[10px] px-1.5 py-0.5 bg-surface-secondary text-foreground-secondary rounded"
                           >
-                            {t}
+                            {tag}
                           </span>
                         ))}
                       </div>
@@ -397,23 +406,24 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
             {variants.length > 0 && (
               <div className="px-5 pb-5">
                 <p className="text-xs text-foreground-muted uppercase tracking-wide mb-2">
-                  Variants ({variants.length})
+                  {t('shared.productPreview.variantsHeading', { count: variants.length })}
                 </p>
                 <div className="rounded-lg border border-border-default overflow-x-auto">
                   <table className="w-full text-sm divide-y divide-border-default sm:table-fixed">
                     <thead className="bg-surface-secondary">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[26%]">Name</th>
+                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[26%]">{t('shared.productPreview.name')}</th>
+                        {/* i18n-ignore */}
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[16%]">SKU</th>
-                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[18%]">Price</th>
+                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[18%]">{t('shared.productPreview.price')}</th>
                         <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[12%]">
-                          Inventory
+                          {t('shared.productPreview.inventory')}
                         </th>
                         <th className="hidden sm:table-cell px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[16%]">
-                          Listed
+                          {t('shared.productPreview.listed')}
                         </th>
                         <th className="hidden sm:table-cell px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[12%]">
-                          Status
+                          {t('shared.productPreview.status')}
                         </th>
                       </tr>
                     </thead>
@@ -437,7 +447,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                 {v.variant_name}
                                 {hasSubs && (
                                   <span className="ml-1.5 text-[10px] font-normal text-foreground-muted">
-                                    ({subs.length} sub)
+                                    {t('shared.productPreview.subCount', { count: subs.length })}
                                   </span>
                                 )}
                               </td>
@@ -449,16 +459,16 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                               </td>
                               <td className="px-3 py-2 text-right tabular-nums text-foreground">
                                 {hasSubs
-                                  ? `From Rs. ${vMinPrice.toLocaleString('en-IN')}`
-                                  : `Rs. ${Number(v.price || 0).toLocaleString('en-IN')}`}
+                                  ? t('shared.productPreview.fromPrice', { price: f.number(vMinPrice) })
+                                  : `Rs. ${f.number(Number(v.price || 0))}`}
                               </td>
                               <td className="px-3 py-2 text-right tabular-nums text-foreground font-medium">{vInventory}</td>
-                              <td className="hidden sm:table-cell px-3 py-2 text-foreground-muted whitespace-nowrap">{vListed}</td>
+                              <td className="hidden sm:table-cell px-3 py-2 text-foreground-muted whitespace-nowrap">{stockText(vListed)}</td>
                               <td className="hidden sm:table-cell px-3 py-2">
                                 <span
                                   className={badgeCls(v.is_active ? 'green' : 'muted')}
                                 >
-                                  {v.is_active ? 'Active' : 'Off'}
+                                  {v.is_active ? tc('status.active') : t('shared.productPreview.off')}
                                 </span>
                               </td>
                             </tr>
@@ -481,19 +491,19 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                     </span>
                                   </td>
                                   <td className="px-3 py-1.5 text-right tabular-nums text-foreground">
-                                    {sv.price ? `Rs. ${Number(sv.price).toLocaleString('en-IN')}` : '—'}
+                                    {sv.price ? `Rs. ${f.number(Number(sv.price))}` : '—'}
                                   </td>
                                   <td className="px-3 py-1.5 text-right tabular-nums text-foreground font-medium">
                                     {sv.inventory_quantity ?? 0}
                                   </td>
                                   <td className="hidden sm:table-cell px-3 py-1.5 text-foreground-muted whitespace-nowrap">
-                                    {sv.stock_status || '—'}
+                                    {sv.stock_status ? stockText(sv.stock_status) : '—'}
                                   </td>
                                   <td className="hidden sm:table-cell px-3 py-1.5">
                                     <span
                                       className={badgeCls(sv.is_active ? 'green' : 'muted')}
                                     >
-                                      {sv.is_active ? 'Active' : 'Off'}
+                                      {sv.is_active ? tc('status.active') : t('shared.productPreview.off')}
                                     </span>
                                   </td>
                                 </tr>
@@ -511,7 +521,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
 
         {/* Placeholder height while loading so the dialog isn't tiny */}
         {loading && !detail && <div className="h-64" />}
-        {failed && !loading && <p className="p-5 text-sm text-foreground-muted">This product could not be loaded. It may have been deleted.</p>}
+        {failed && !loading && <p className="p-5 text-sm text-foreground-muted">{t('shared.productPreview.notLoaded')}</p>}
       </div>
     </Dialog>
   )

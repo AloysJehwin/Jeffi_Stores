@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { FlatList, Platform, Pressable, View, useWindowDimensions, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { ArrowDown } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Text } from '../../ui'
 import type { SupportMessage } from '../../types/support'
 import MessageBubble from './MessageBubble'
@@ -28,6 +29,7 @@ const keyOf = (m: SupportMessage) => (m.clientId ? `c:${m.clientId}` : m.id)
  * bubbles, and a "new messages" pill. It follows new messages only when you're already at the bottom.
  */
 export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, onOrder, footer }: Props) {
+  const tr = useTranslations('mobile.chat')
   const list = useRef<FlatList<SupportMessage>>(null)
   const { width } = useWindowDimensions()
   const maxWidth = Math.min(Math.round((width - 24) * 0.85), 520)
@@ -88,7 +90,8 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
         </View>
       )
     },
-    [messages, isMine, labelFor, showTicks, maxWidth, onRetry, onDecide, onChip, onOrder]
+    // `tr` changes with the language, so rows redraw their day labels.
+    [messages, isMine, labelFor, showTicks, maxWidth, onRetry, onDecide, onChip, onOrder, tr]
   )
 
   return (
@@ -112,9 +115,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
         <View pointerEvents="box-none" className="absolute bottom-3 left-0 right-0 items-center">
           <Pressable accessibilityRole="button" onPress={() => toBottom(true)} className="flex-row items-center gap-1.5 rounded-full bg-primary-500 px-3 py-1.5 shadow-lg active:bg-primary-600">
             <ArrowDown size={14} color="#ffffff" />
-            <Text className="text-xs font-semibold text-white">
-              {unseen} new message{unseen === 1 ? '' : 's'}
-            </Text>
+            <Text className="text-xs font-semibold text-white">{tr('message.newMessages', { count: unseen })}</Text>
           </Pressable>
         </View>
       ) : null}

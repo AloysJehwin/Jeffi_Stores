@@ -14,8 +14,12 @@ vi.mock('@controller/app/(controller)/controller/_components/overview/OverviewBo
 
 import ControllerOverviewPage from '@controller/app/(controller)/controller/(home)/page'
 import Loading from '@controller/app/(controller)/controller/(home)/loading'
-import { DESCRIPTION, GROUPS, HEADER_ICON } from '@controller/app/(controller)/controller/_components/overview/header'
+import { useTranslations } from 'next-intl'
+import { HEADER_ICON } from '@controller/app/(controller)/controller/_components/overview/header'
 import { KPI_LABELS } from '@controller/app/(controller)/controller/_components/overview/skeletons'
+
+const t = useTranslations('controller.console')
+const DESCRIPTION = t('overview.glance')
 
 const sp = (o: Record<string, string | string[] | undefined>) => ({ searchParams: Promise.resolve(o) })
 
@@ -56,7 +60,7 @@ describe('ControllerOverviewPage', () => {
 describe('header constants', () => {
   it('describes the page and its three groups', () => {
     expect(DESCRIPTION).toBe('The platform and its stores at a glance.')
-    expect(Object.values(GROUPS).map(g => g.title)).toEqual(['Stores & money', 'Usage & infrastructure', 'Activity'])
+    expect(['money', 'usage', 'activity'].map(g => t(`overview.groups.${g}.title`))).toEqual(['Stores & money', 'Usage & infrastructure', 'Activity'])
     expect(HEADER_ICON).toBeTruthy()
   })
 })
@@ -80,7 +84,7 @@ describe('Overview loading', () => {
   it('shows quick links and the group labels', () => {
     render(<Loading />)
     expect(screen.getByRole('navigation', { name: 'Quick links' })).toBeInTheDocument()
-    expect(screen.getByText(GROUPS.money.title)).toBeInTheDocument()
-    expect(screen.getByText(GROUPS.usage.title)).toBeInTheDocument()
+    expect(screen.getByText(t('overview.groups.money.title'))).toBeInTheDocument()
+    expect(screen.getByText(t('overview.groups.usage.title'))).toBeInTheDocument()
   })
 })

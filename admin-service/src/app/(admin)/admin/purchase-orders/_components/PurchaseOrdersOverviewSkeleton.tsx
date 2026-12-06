@@ -1,21 +1,34 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection } from '@/components/admin/kit/skeleton'
 
 /** The Purchase Orders overview body while its data loads. */
 export default function PurchaseOrdersOverviewSkeleton() {
+  const t = useTranslations('admin.commerce')
   return (
     <>
-      <LoadingKpis labels={['POs raised', 'Goods received', 'Avg PO value', 'Open POs', 'Overdue deliveries', 'Partially received', 'On-time (closed)', 'Payables due']} />
-      <LoadingSection title="Needs attention" lines={3} />
-      <LoadingChart title="Raised vs received" />
+      <LoadingKpis
+        labels={[
+          t('purchaseOrders.overview.kpi.raised'),
+          t('purchaseOrders.overview.kpi.goodsReceived'),
+          t('purchaseOrders.overview.kpi.avgValue'),
+          t('purchaseOrders.overview.kpi.openPos'),
+          t('purchaseOrders.overview.kpi.overdue'),
+          t('purchaseOrders.overview.kpi.partial'),
+          t('purchaseOrders.overview.kpi.onTime'),
+          t('purchaseOrders.overview.kpi.payables'),
+        ]}
+      />
+      <LoadingSection title={t('purchaseOrders.overview.needsAttention')} lines={3} />
+      <LoadingChart title={t('purchaseOrders.overview.raisedVsReceived')} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <LoadingSection title="Open POs by status" lines={4} />
-        <LoadingSection title="Top suppliers by spend" lines={4} />
+        <LoadingSection title={t('purchaseOrders.overview.openByStatus')} lines={4} />
+        <LoadingSection title={t('purchaseOrders.overview.topBySpend')} lines={4} />
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <LoadingSection title="Overdue deliveries" lines={4} />
-        <LoadingSection title="Partially received" lines={4} />
+        <LoadingSection title={t('purchaseOrders.overview.overdueTitle')} lines={4} />
+        <LoadingSection title={t('purchaseOrders.overview.partialTitle')} lines={4} />
       </div>
-      <LoadingSection title="Reorder suggestions" lines={4} />
+      <LoadingSection title={t('purchaseOrders.overview.reorderTitle')} lines={4} />
     </>
   )
 }

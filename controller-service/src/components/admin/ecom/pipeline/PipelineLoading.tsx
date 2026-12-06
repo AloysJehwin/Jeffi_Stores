@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 const JOBS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-3/5', 'w-1/2']
@@ -45,12 +46,13 @@ export function PipelineLoading() {
 
 /** The Refresh button and Live switch above the run. */
 export function PipelineToolbarLoading() {
+  const t = useTranslations('controller.console')
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Sk className="h-control w-24 rounded-lg" />
       <span className="flex items-center gap-2 text-sm text-foreground-muted">
         <span className="h-4 w-4 rounded border border-border-default" />
-        Live
+        {t('pipeline.live')}
       </span>
     </div>
   )

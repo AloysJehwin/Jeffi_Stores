@@ -92,6 +92,8 @@ export interface InboxNotice {
   image?: string | null
   source: 'campaign' | 'scenario'
   sourceRef: string
+  /** The language the copy was written in, when known. */
+  locale?: string | null
 }
 
 /** The inbox row for a marketing push. `reuse` returns the user's existing row for the same source (a broadcast). */
@@ -104,8 +106,8 @@ export async function writeInbox(userId: string, n: InboxNotice, reuse = false):
     if (hit) return hit.id
   }
   const row = await queryOne<{ id: string }>(
-    `INSERT INTO notifications (user_id, type, title, message, link, category, image_url, source, source_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    `INSERT INTO notifications (user_id, type, title, message, link, category, image_url, source, source_ref, locale)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
     [
       userId,
       n.type.slice(0, 50),
@@ -116,6 +118,7 @@ export async function writeInbox(userId: string, n: InboxNotice, reuse = false):
       n.image?.slice(0, 500) || null,
       n.source,
       n.sourceRef.slice(0, 120),
+      n.locale ?? null,
     ]
   )
   return row?.id ?? null

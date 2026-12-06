@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { NoteAttachment } from '@/lib/shared/customer-notes-shared'
 
 export default function NoteAttachments({
@@ -10,6 +11,7 @@ export default function NoteAttachments({
   attachments: NoteAttachment[]
   size?: 'sm' | 'md'
 }) {
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState<NoteAttachment | null>(null)
   if (!attachments || attachments.length === 0) return null
   const images = attachments.filter(a => a.kind === 'image')
@@ -26,11 +28,11 @@ export default function NoteAttachments({
               type="button"
               onClick={() => setOpen(a)}
               className={`${dim} rounded-lg overflow-hidden border border-border-default hover:ring-2 hover:ring-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500`}
-              title={a.originalName || 'Photo'}
+              title={a.originalName || t('notes.attachments.photo')}
             >
               <img
                 src={a.thumbnailUrl || a.url}
-                alt={a.originalName || 'Note photo'}
+                alt={a.originalName || t('notes.attachments.notePhoto')}
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
@@ -41,7 +43,7 @@ export default function NoteAttachments({
       {audio.map(a => (
         <div key={a.id} className="flex items-center gap-2">
           <audio controls preload="none" src={a.url} className="h-9 max-w-full" />
-          {a.durationSeconds ? <span className="text-[11px] text-foreground-muted">{a.durationSeconds}s</span> : null}
+          {a.durationSeconds ? <span className="text-[11px] text-foreground-muted">{t('notes.attachments.seconds', { n: a.durationSeconds })}</span> : null}
         </div>
       ))}
       {open && (
@@ -53,7 +55,7 @@ export default function NoteAttachments({
         >
           <img
             src={open.url}
-            alt={open.originalName || 'Note photo'}
+            alt={open.originalName || t('notes.attachments.notePhoto')}
             className="max-w-full max-h-full rounded-lg shadow-2xl"
             onClick={e => e.stopPropagation()}
           />
@@ -65,14 +67,14 @@ export default function NoteAttachments({
               onClick={e => e.stopPropagation()}
               className="text-xs px-3 py-1.5 rounded-lg bg-white/90 text-gray-900 font-medium"
             >
-              Open original
+              {t('notes.attachments.openOriginal')}
             </a>
             <button
               type="button"
               onClick={() => setOpen(null)}
               className="text-xs px-3 py-1.5 rounded-lg bg-white/90 text-gray-900 font-medium"
             >
-              Close
+              {t('notes.attachments.close')}
             </button>
           </div>
         </div>
