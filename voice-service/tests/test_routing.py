@@ -23,7 +23,7 @@ from voice_service.auth import callback_token, sign_service_token
 from voice_service.config import Settings
 from voice_service.provider_config import merge
 from voice_service.routing import FORWARDED, POD_FORGET_S, Directory, RedisDirectory, hops, pod_addr
-from voice_service.service import CallService
+from voice_service.service import CallService, InboundAnswer
 
 
 class FakeRedis:
@@ -212,6 +212,14 @@ async def test_a_provider_hangup_reaches_the_owner(settings: Settings, tmp_path:
 
 async def test_an_unknown_stream_is_still_refused(settings: Settings, tmp_path: Any) -> None:
     async with cluster(settings, tmp_path) as ([_, b], _r):
+        # Unknown to every pod, so it is treated as an incoming call that no workflow takes.
+        async def no_workflow(*_a: Any, **_k: Any) -> InboundAnswer:
+            return InboundAnswer(None)
+
+        async def refuse(websocket: Any, *_a: Any) -> None:
+            await websocket.close(code=1008)
+
+        b.svc.accept_inbound, b.svc.refuse_inbound_stream = no_workflow, refuse  # type: ignore[method-assign]
         async with connect(f"ws://{b.addr}/ws/exotel?k=wk") as ws:
             for m in EXOTEL_HANDSHAKE:
                 await ws.send(json.dumps(m))

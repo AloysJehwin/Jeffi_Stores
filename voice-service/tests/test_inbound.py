@@ -171,8 +171,8 @@ def test_an_exotel_stream_for_no_placed_call_is_an_incoming_one(settings: Settin
     async def parse(_ws: Any) -> tuple[str, dict[str, Any]]:
         return "exotel", {"call_id": "EX-1", "stream_id": "S-1", "from": CALLER, "to": "+911400000000"}
 
-    async def no_call(_pid: str, wait_s: float = 3.0) -> None:
-        return None
+    async def no_call(_pid: str, _call_id: str | None = None, wait_s: float = 3.0) -> tuple[None, None]:
+        return None, None
 
     async def run_stream(ws: Any, call: Any, stream_id: str) -> None:
         ran.append((call.call_id, stream_id))
@@ -182,7 +182,7 @@ def test_an_exotel_stream_for_no_placed_call_is_an_incoming_one(settings: Settin
         said.append(text)
 
     monkeypatch.setattr(pu, "parse_telephony_websocket", parse)
-    monkeypatch.setattr(svc, "find_streamed_call", no_call)
+    monkeypatch.setattr(svc, "locate_stream", no_call)
     monkeypatch.setattr(svc, "run_stream", run_stream)
     monkeypatch.setattr(pl, "run_apology_only", apology)
     with TestClient(create_app(settings, svc, manage=False)) as tc:

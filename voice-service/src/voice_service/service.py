@@ -137,6 +137,7 @@ class CallService:
     async def begin_drain(self) -> None:
         """No new calls from here; the live ones carry on."""
         self.draining = True
+        await self.advertise(force=True)  # 0 slots: peers stop handing this pod new calls
 
     async def stop(self) -> None:
         self.ready = False
@@ -173,6 +174,10 @@ class CallService:
         if existing is not None:
             return await self._existing(existing)
         if self.draining:
+            # Never claim here: a peer with a free slot takes it, else 503.
+            peer = await self.directory.spare_peer() if spill else None
+            if peer:
+                raise Elsewhere(peer, spill=True)
             raise Draining("voice-service is shutting down: no new calls")
         missing = self.settings.missing_base()
         if missing:
@@ -322,6 +327,11 @@ class CallService:
             rt.placed.set()
             self.runtimes[call_id] = rt
             self.registry.bind_provider_id(call, provider_call_id)
+            try:  # so a Twilio stream landing on another pod is forwarded here
+                await self.directory.claim(call_id)
+                await self.directory.bind(call_id, provider_call_id)
+            except Exception as e:  # noqa: BLE001
+                log.warning("inbound call routing unavailable", callId=call_id, error=type(e).__name__)
             rt.session_task = asyncio.ensure_future(self.controller.get_session(call_id))
             rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
             await self.mark_answered(call, self.clock())
@@ -512,7 +522,7 @@ class CallService:
         if not force and active == self._adv_active and now - self._adv_at < ADVERTISE_EVERY_S:
             return
         self._adv_active, self._adv_at = active, now
-        await self.directory.advertise(active, self.settings.max_concurrent_calls if self.ready else 0)
+        await self.directory.advertise(active, self.settings.max_concurrent_calls if self.ready and not self.draining else 0)
 
     async def sweep(self) -> None:
         await self.advertise()
