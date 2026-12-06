@@ -152,7 +152,8 @@ function sizeImages(v: unknown, key = ''): unknown {
   return v
 }
 
-const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length', 'x-jeffi-edge'])
+// The edge headers are dropped too: a direct hit could forge them, and upstreamHeaders sets its own.
+const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length', 'x-jeffi-edge', 'cloudfront-viewer-address', 'x-real-ip'])
 /** The caller's own headers as the storefront should see them. */
 function upstreamHeaders(req: FastifyRequest): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -161,9 +162,15 @@ function upstreamHeaders(req: FastifyRequest): Record<string, string> {
   headers.host = SITE_HOST
   headers['x-forwarded-host'] = SITE_HOST
   headers['x-forwarded-proto'] = 'https'
-  headers['x-forwarded-for'] = clientIp(req)
+  // The storefront's limiter reads x-real-ip first once it has the origin secret, so both carry the resolved caller.
+  const ip = clientIp(req)
+  headers['x-forwarded-for'] = ip
+  headers['x-real-ip'] = ip
   headers['x-request-id'] = req.id
   headers['x-jeffi-client'] = 'mobile'
+  // The storefront refuses jeffistores.in requests without the origin secret once EDGE_ORIGIN_ENFORCE is on; the site
+  // distribution uses this same value (site-cdn.sh stage copies it from jeffi/mobile/production).
+  if (EDGE_SECRET.length) headers['x-jeffi-edge'] = EDGE_SECRET.toString()
   return headers
 }
 async function forward(req: FastifyRequest, reply: FastifyReply) {

@@ -241,17 +241,23 @@ $jeffi$;"""
 # migra adds every CHECK as NOT VALID, so on the next run live (NOT VALID) differs from desired
 # (valid) and all of them come back: ~90 ALTER TABLEs taking AccessExclusiveLock on most of the
 # schema inside one transaction, every release. That deadlocked against live traffic. Only
-# touch a CHECK whose definition actually differs from what is on the table.
+# touch a CHECK whose definition actually differs from what is on the table. Casts and parentheses
+# are left out of the comparison: on a column that is text live but varchar in the files, Postgres
+# prints the same IN list with other casts, and that alone re-added the CHECK on every release.
+_CHECK_NORM = "lower(regexp_replace(regexp_replace({}, '::(text|character varying)(\\[\\])?|[()]', '', 'g'), '\\s+', ' ', 'g'))"
+
+
 def _check_adopt(_tbl, _con, _check, _add):
     _want = _check.replace("'", "''")
     _add = _add.replace("'", "''")
+    _have_n, _want_n = _CHECK_NORM.format('v_have'), _CHECK_NORM.format("'" + _want + "'")
     return f"""DO $jeffi$
 DECLARE v_have text;
 BEGIN
   SELECT regexp_replace(pg_get_constraintdef(c.oid), '\\s+NOT VALID$', '') INTO v_have
     FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
    WHERE n.nspname = 'public' AND t.relname = '{_tbl}' AND c.conname = '{_con}' AND c.contype = 'c';
-  IF v_have IS NOT NULL AND lower(regexp_replace(v_have, '\\s+', ' ', 'g')) = lower(regexp_replace('{_want}', '\\s+', ' ', 'g')) THEN
+  IF v_have IS NOT NULL AND {_have_n} = {_want_n} THEN
     RETURN;
   END IF;
   EXECUTE 'ALTER TABLE public.{_tbl} DROP CONSTRAINT IF EXISTS {_con}';

@@ -1,0 +1,8 @@
+{
+  "_phase": "baseline",
+  "Name": "aws-ip-reputation",
+  "Priority": 10,
+  "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesAmazonIpReputationList" } },
+  "OverrideAction": { "None": {} },
+  "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "jeffi-aws-ip-reputation" }
+}

@@ -35,6 +35,10 @@ c['env'] = c.get('env', []) + [{'name': k, 'value': v} for k, v in (e.split('=',
 pod['containers'] = [c]
 pod['restartPolicy'] = 'Never'
 pod.pop('terminationGracePeriodSeconds', None)
+# The release's manifests may name a PriorityClass the rollout has not applied yet (it runs after this Job), and the
+# API server refuses a pod whose class does not exist.
+pod.pop('priorityClassName', None)
+pod.pop('priority', None)
 labels = {'jeffi.io/release-job': job_name}
 json.dump({
     'apiVersion': 'batch/v1',

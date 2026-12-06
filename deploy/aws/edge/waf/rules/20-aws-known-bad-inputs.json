@@ -1,0 +1,8 @@
+{
+  "_phase": "baseline",
+  "Name": "aws-known-bad-inputs",
+  "Priority": 20,
+  "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesKnownBadInputsRuleSet" } },
+  "OverrideAction": { "None": {} },
+  "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "jeffi-aws-known-bad-inputs" }
+}

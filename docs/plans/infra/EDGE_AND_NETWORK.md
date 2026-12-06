@@ -99,7 +99,7 @@ received the request. Never on POST, auth, webhooks, payments or APIs.
 | Entry | Believes `X-Forwarded-*` from | Limits key on |
 |---|---|---|
 | core `web` (:80) | CloudFront ranges and the pod range `10.42.0.0/16` | CloudFront routes: last XFF entry |
-| core `websecure` | CloudFront ranges | the connection's address |
+| core `websecure` | CloudFront ranges | apex, www, forms (CloudFront routes, `-cf` chains): last XFF entry; every other host: the connection's address |
 | AWS edge | nobody (nothing proxies it) | the connection's address |
 
 CloudFront list: `https://d7uri8nf7uskq.cloudfront.net/tools/list-cloudfront-ips`, adjacent ranges merged. It

@@ -17,8 +17,8 @@ spec:
         publishedService: { enabled: true }
     ports:
       web:
-        # Forwarded headers are believed only from CloudFront (it reaches the apex over HTTP and the mobile app host
-        # over HTTPS): rate limits and the apps key on the address it appends to X-Forwarded-For.
+        # Forwarded headers are believed only from CloudFront (it reaches the origin over HTTPS for apex, www, forms
+        # and the mobile app host): rate limits and the apps key on the address it appends to X-Forwarded-For.
         # 10.42.0.0/16 (the pod range) is for ServiceLB, which may rewrite the source address to its own pod; drop it
         # only after the access log shows real client addresses (docs/plans/infra/EDGE_AND_NETWORK.md).
         # The CloudFront list is https://d7uri8nf7uskq.cloudfront.net/tools/list-cloudfront-ips, adjacent ranges merged.

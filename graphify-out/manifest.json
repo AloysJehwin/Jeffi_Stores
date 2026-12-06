@@ -435,8 +435,8 @@
     "semantic_hash": ""
   },
   "deploy/aws/cloudfront-www-to-apex.js": {
-    "mtime": 1790931247.6110878,
-    "ast_hash": "fa667c650554b98730056a85327c269d",
+    "mtime": 1796540901.8097045,
+    "ast_hash": "2f2754453959affe51bd172aacfa3aca",
     "semantic_hash": ""
   },
   "deploy/aws/ec2-iam-policy.json": {
@@ -555,8 +555,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/README.md": {
-    "mtime": 1796367762.3849497,
-    "ast_hash": "ca0322042a11cee973f5d27a02c3df88",
+    "mtime": 1796540901.813146,
+    "ast_hash": "471d9ab1ebeb3f78a84a14f3545e9c91",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/00-namespaces.yaml": {
@@ -565,8 +565,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/10-traefik.yaml": {
-    "mtime": 1796443517.31127,
-    "ast_hash": "bc6518d09d1146206c7595d4e75dd3e6",
+    "mtime": 1796541188.4510858,
+    "ast_hash": "2612cbbbcea51c2a5a3e9520df6dfcc5",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/20-cert-manager.yaml": {
@@ -580,8 +580,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/30-edge.yaml": {
-    "mtime": 1796443517.3205612,
-    "ast_hash": "257b6aed33f26e3877a2a9713f3e2b2f",
+    "mtime": 1796540901.8139107,
+    "ast_hash": "e6b0e40a5459a34e026f1796956625b5",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/41-redis.yaml": {
@@ -2660,8 +2660,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/db/10-platform-schema.sh": {
-    "mtime": 1794518173.8842483,
-    "ast_hash": "8885aa6fe019e4c766fa7d9ea46c7c50",
+    "mtime": 1796541821.1900342,
+    "ast_hash": "70c530f90dd050a2ea89b3d5ec027161",
     "semantic_hash": ""
   },
   "deploy/k8s/db/20-merge-control-plane.sh": {
@@ -2705,8 +2705,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/40-controller-service.yaml": {
-    "mtime": 1796442912.252608,
-    "ast_hash": "ee2726de8fd7b8526c5544a4e1e92dba",
+    "mtime": 1796541188.4331017,
+    "ast_hash": "3e7693b28e32049e755e469ac47c5a8c",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/45-messaging-service.yaml": {
@@ -3830,8 +3830,8 @@
     "semantic_hash": ""
   },
   "mobile-service/src/server.ts": {
-    "mtime": 1796477047.234791,
-    "ast_hash": "590a956d858fd0e9407f51414f3f5ae4",
+    "mtime": 1796541078.074284,
+    "ast_hash": "164d542457f4fa12856873b54376d4eb",
     "semantic_hash": ""
   },
   "mobile-service/tsconfig.json": {
@@ -10245,8 +10245,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/rate-limit.ts": {
-    "mtime": 1796333130.4997482,
-    "ast_hash": "883567612ff845026cf916cc55713a68",
+    "mtime": 1796540901.569537,
+    "ast_hash": "17d219fba2c27d8e54e19ee627673bb5",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/redirect.ts": {
@@ -10850,8 +10850,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/middleware.ts": {
-    "mtime": 1796443598.8717868,
-    "ast_hash": "64dbe364a0ca8f87f5c764e45be00ff5",
+    "mtime": 1796540901.570017,
+    "ast_hash": "764ad00cc9c0a56fca92756da2e7e6bb",
     "semantic_hash": ""
   },
   "packages/store-core/src/types/google.d.ts": {
@@ -17200,8 +17200,8 @@
     "semantic_hash": ""
   },
   "storefront-service/src/app/(storefront)/categories/[slug]/page.tsx": {
-    "mtime": 1796480823.039934,
-    "ast_hash": "b03f7e18722f2c12b27e57856a23ec1e",
+    "mtime": 1796540901.5733407,
+    "ast_hash": "d48d880cbab493112311d0ec3c311f5c",
     "semantic_hash": ""
   },
   "storefront-service/src/app/(storefront)/checkout/loading.tsx": {
@@ -21805,8 +21805,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/rate-limit.test.ts": {
-    "mtime": 1794518176.1824658,
-    "ast_hash": "cbc77c5d1b303dc2444d8ccc7dd7d90f",
+    "mtime": 1796540901.5712767,
+    "ast_hash": "82207fcf665ddc7f3f6bb9dd9cd6460d",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/razorpay-route-payload.test.ts": {
@@ -22200,8 +22200,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/middleware/middleware.test.ts": {
-    "mtime": 1796324070.2777426,
-    "ast_hash": "b561cb9bf86654d782075635354bb1d4",
+    "mtime": 1796540901.5716789,
+    "ast_hash": "6fde2708b21a40e1dbd60fae6766ec5c",
     "semantic_hash": ""
   },
   "packages/store-core/tests/middleware/session-tenant-db.test.ts": {
@@ -23435,8 +23435,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/k8s/platform-routes.test.ts": {
-    "mtime": 1796443517.2227502,
-    "ast_hash": "6d69e35a0e99fdd4c7fcf17e294b4c01",
+    "mtime": 1796540901.8093119,
+    "ast_hash": "4249ecf0b6cd4ba2f05a2111a92c7cf2",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/provisioning/layout-switch.test.ts": {
@@ -23445,8 +23445,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/gen-routes.ts": {
-    "mtime": 1796443517.306481,
-    "ast_hash": "eefb2b49554eb75ed70cee8bcab78ba6",
+    "mtime": 1796540901.8135993,
+    "ast_hash": "ffee8398abbafcfbd766cb4177333f1b",
     "semantic_hash": ""
   },
   "deploy/next-cluster-server.js": {
@@ -23465,13 +23465,13 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/40-store-services.yaml": {
-    "mtime": 1796442912.338626,
-    "ast_hash": "7fef37fd239f6e1b6eb4084f3002f153",
+    "mtime": 1796540901.8144975,
+    "ast_hash": "e1f72e164eb1e8eeff1573ca1b78d8c6",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/49-routes.yaml": {
-    "mtime": 1796443517.336949,
-    "ast_hash": "f531a44e9b51777ea8e9a66586669948",
+    "mtime": 1796540901.8148334,
+    "ast_hash": "ff3d10f479dca63894698be7e7663ec0",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/internal-http.ts": {
@@ -27595,8 +27595,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/bootstrap/release-job.py": {
-    "mtime": 1794567617.2562613,
-    "ast_hash": "847d12ba358d25cf0f3409417ee256d4",
+    "mtime": 1796541791.353181,
+    "ast_hash": "e1b1837415c04e878eb2763879bc00f3",
     "semantic_hash": ""
   },
   "messaging-service/database/platform-only/constraints.sql": {
@@ -32485,8 +32485,8 @@
     "semantic_hash": ""
   },
   "storefront-service/src/app/(storefront)/products/(index)/page.tsx": {
-    "mtime": 1796480823.0406647,
-    "ast_hash": "13d757c80718db6d5e42aa4f923454c3",
+    "mtime": 1796540901.5736434,
+    "ast_hash": "3e9bb4e85da9c00a827426f1acd872ae",
     "semantic_hash": ""
   },
   "docs/plans/SITE_EDITOR_PLAN.md": {
@@ -36350,8 +36350,8 @@
     "semantic_hash": ""
   },
   "mobile-service/test/api/forward.test.ts": {
-    "mtime": 1795504628.5693872,
-    "ast_hash": "ee4116e8723aa44223861f5058274a17",
+    "mtime": 1796541078.0748782,
+    "ast_hash": "20ccd412c93217ec0ed4ccf6f66164ca",
     "semantic_hash": ""
   },
   "mobile-service/test/api/harness.ts": {
@@ -36625,8 +36625,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-integrations/OwnAppPanel.test.tsx": {
-    "mtime": 1795512132.6728413,
-    "ast_hash": "a66d8f52a7af8fe4ecfc9b76fb26a398",
+    "mtime": 1796543236.2884645,
+    "ast_hash": "a71046ad3be4acdf0555565701e79697",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-marketplace/ConnectPanel.test.tsx": {
@@ -38370,8 +38370,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1796494630.531501,
-    "ast_hash": "ab5ad04b143e0cee195eccdfe29b9703",
+    "mtime": 1796540901.5726764,
+    "ast_hash": "09b412ff6840af56aad84cd18ac4d10a",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -49045,8 +49045,8 @@
     "semantic_hash": ""
   },
   "deploy/schema-diff.sh": {
-    "mtime": 1794518173.9524934,
-    "ast_hash": "f91b04ef92715af9b5965fcdd1e3ba37",
+    "mtime": 1796541821.1695778,
+    "ast_hash": "fc37b982ac7ff32efa4f92e80ef8d3fc",
     "semantic_hash": ""
   },
   "deploy/sync-cron-setup.sh": {
@@ -53530,8 +53530,8 @@
     "semantic_hash": ""
   },
   "docs/plans/infra/EDGE_AND_NETWORK.md": {
-    "mtime": 1796443517.3451624,
-    "ast_hash": "e82b9a37a1e3b441101274a6ccde88db",
+    "mtime": 1796540901.8151963,
+    "ast_hash": "07ab1c67e2d539731984b662be071dcd",
     "semantic_hash": ""
   },
   "docs/plans/infra/HEALTH_AND_SHUTDOWN.md": {
@@ -53652,6 +53652,121 @@
   "architecture/services/voice.html": {
     "mtime": 1796489923.4581518,
     "ast_hash": "2b92fc24b74251d5d5ec864caae1034f",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/cloudfront-ranges.sh": {
+    "mtime": 1796540901.8101382,
+    "ast_hash": "69208ff7210e4ed5e7af6ec5243e6784",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/pages/429.json": {
+    "mtime": 1796540901.8106608,
+    "ast_hash": "3b66ee362ccabeb9b1267fddea6a2846",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/site-cdn-edit.py": {
+    "mtime": 1796541118.1819718,
+    "ast_hash": "ccd9026996dbed959a74bf6a2893ac75",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/site-cdn.sh": {
+    "mtime": 1796541118.2371569,
+    "ast_hash": "3a4aa91dbeb2fa96bd6a744be8d047ab",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/acl.json": {
+    "mtime": 1796540901.8116262,
+    "ast_hash": "183b0ef8ffea65752c7ac90e6e1a7a8a",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/rules/10-aws-ip-reputation.json": {
+    "mtime": 1796540901.8118587,
+    "ast_hash": "6b77c7bd2f8495655315f31b94c36ca6",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/rules/20-aws-known-bad-inputs.json": {
+    "mtime": 1796540901.8120034,
+    "ast_hash": "3d951ad2899e04ca23cfbfa73c23699e",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/rules/30-aws-common-rules.json": {
+    "mtime": 1796540901.812129,
+    "ast_hash": "9f9712764d787c6b2956216dc9dcab99",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/rules/40-rate-auth.json": {
+    "mtime": 1796540901.8122694,
+    "ast_hash": "6e64986f0b3983066e5b3f943a47754d",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/rules/50-rate-api.json": {
+    "mtime": 1796540901.8124197,
+    "ast_hash": "d4f935c41fc516e9682442da3c8bcab0",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/waf/rules/60-rate-all.json": {
+    "mtime": 1796540901.8125668,
+    "ast_hash": "88e55e8e2f772018856230a72985bb09",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/edge/client-ip.ts": {
+    "mtime": 1796540901.567973,
+    "ast_hash": "bd1ceb677619d27de92ec04f4aee9d57",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/edge/origin-lock.ts": {
+    "mtime": 1796540901.568472,
+    "ast_hash": "5903a1d73faf4dd1b6f065767153b124",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/edge/page-cache.ts": {
+    "mtime": 1796540901.5686615,
+    "ast_hash": "ec8585c3783769f3358aefe1d2f0f538",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/edge/tracking-params.ts": {
+    "mtime": 1796540901.5688398,
+    "ast_hash": "524f880e3b6e1a2bc7cdc0585b6ba028",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/edge/client-ip.test.ts": {
+    "mtime": 1796540901.5703428,
+    "ast_hash": "b5f966ea1c248e55e208e3e8dc4406db",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/edge/origin-lock.test.ts": {
+    "mtime": 1796540901.5706482,
+    "ast_hash": "b54acad3e7dc557c6668f75d0d763123",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/edge/page-cache.test.ts": {
+    "mtime": 1796540901.5708463,
+    "ast_hash": "0a238c0363a752bf167c4486d713476f",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/edge/tracking-params.test.ts": {
+    "mtime": 1796540901.5710223,
+    "ast_hash": "6ef9ce4b13413dcdcb0e5a7d997bc347",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/README.md": {
+    "mtime": 1796541216.242445,
+    "ast_hash": "ea35ae3796c4967901afb141ac18a3fb",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/pages/429.html": {
+    "mtime": 1796540901.8104463,
+    "ast_hash": "536e1c3caa41e6189708d26d1cf3b7a2",
+    "semantic_hash": ""
+  },
+  "deploy/aws/edge/pages/503.html": {
+    "mtime": 1796540901.8109534,
+    "ast_hash": "78608a308522accc891283dad97759c1",
+    "semantic_hash": ""
+  },
+  "docs/plans/EDGE_CDN_RATE_LIMITING.md": {
+    "mtime": 1796541226.9581227,
+    "ast_hash": "e3695bb7e2392d1a91efe8e592021f2c",
     "semantic_hash": ""
   }
 }

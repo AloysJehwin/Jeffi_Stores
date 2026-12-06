@@ -1,0 +1,48 @@
+{
+  "_phase": "rates",
+  "Name": "rate-all",
+  "Priority": 60,
+  "Statement": {
+    "RateBasedStatement": {
+      "Limit": 6000,
+      "EvaluationWindowSec": 300,
+      "AggregateKeyType": "IP",
+      "ScopeDownStatement": {
+        "NotStatement": {
+          "Statement": {
+            "OrStatement": {
+              "Statements": [
+                {
+                  "ByteMatchStatement": {
+                    "SearchString": "/_next/static/",
+                    "FieldToMatch": { "UriPath": {} },
+                    "TextTransformations": [{ "Priority": 0, "Type": "NONE" }],
+                    "PositionalConstraint": "STARTS_WITH"
+                  }
+                },
+                {
+                  "ByteMatchStatement": {
+                    "SearchString": "/images/",
+                    "FieldToMatch": { "UriPath": {} },
+                    "TextTransformations": [{ "Priority": 0, "Type": "NONE" }],
+                    "PositionalConstraint": "STARTS_WITH"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "Action": {
+    "Block": {
+      "CustomResponse": {
+        "ResponseCode": 429,
+        "CustomResponseBodyKey": "rate-html",
+        "ResponseHeaders": [{ "Name": "Retry-After", "Value": "300" }, { "Name": "Cache-Control", "Value": "no-store" }]
+      }
+    }
+  },
+  "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "jeffi-rate-all" }
+}

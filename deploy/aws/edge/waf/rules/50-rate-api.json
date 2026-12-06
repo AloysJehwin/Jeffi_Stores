@@ -1,0 +1,30 @@
+{
+  "_phase": "rates",
+  "Name": "rate-api",
+  "Priority": 50,
+  "Statement": {
+    "RateBasedStatement": {
+      "Limit": 3000,
+      "EvaluationWindowSec": 300,
+      "AggregateKeyType": "IP",
+      "ScopeDownStatement": {
+        "ByteMatchStatement": {
+          "SearchString": "/api/",
+          "FieldToMatch": { "UriPath": {} },
+          "TextTransformations": [{ "Priority": 0, "Type": "LOWERCASE" }],
+          "PositionalConstraint": "STARTS_WITH"
+        }
+      }
+    }
+  },
+  "Action": {
+    "Block": {
+      "CustomResponse": {
+        "ResponseCode": 429,
+        "CustomResponseBodyKey": "rate-json",
+        "ResponseHeaders": [{ "Name": "Retry-After", "Value": "300" }, { "Name": "Cache-Control", "Value": "no-store" }]
+      }
+    }
+  },
+  "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "jeffi-rate-api" }
+}

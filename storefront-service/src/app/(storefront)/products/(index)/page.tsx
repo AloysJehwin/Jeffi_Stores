@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { listingMetadata } from '@/lib/catalog/listing-seo'
+import { isTrackingParam } from '@/lib/edge/tracking-params'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
 import FilterSidebar from '@/components/visitor/FilterSidebar'
 import { LISTING_PAGE_SIZE, buildListingModel, getListingProducts } from '@/lib/catalog/listing-model'
@@ -52,7 +53,7 @@ export async function generateMetadata({
   const sp = await searchParams
   const search = sp.search?.trim()
   const page = Number(sp.page) > 1 ? Number(sp.page) : 1
-  const filtered = Object.entries(sp).some(([k, v]) => !!v && !['page', 'sort', 'dir', 'order', 'layout'].includes(k))
+  const filtered = Object.entries(sp).some(([k, v]) => !!v && !['page', 'sort', 'dir', 'order', 'layout'].includes(k) && !isTrackingParam(k))
   const t = await getTranslations('storefront.listing')
   // Filter and search combinations collapse onto /products; result pages stay out of the index.
   return listingMetadata({
