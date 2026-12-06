@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useEffect, useState, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 import { formatDate, formatMoney } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -123,6 +124,7 @@ function getStatusColor(status: string) {
 export default function OrdersPage() {
   const { user, isLoading } = useAuth()
   const t = useTranslations('account')
+  const unitWord = useUnitWord()
   const locale = useLocale()
   const statusLabel = useOrderStatusLabel()
   const router = useLocaleRouter()
@@ -319,7 +321,7 @@ export default function OrdersPage() {
                                 {t('orders.qtyShort', {
                                   quantity:
                                     firstItem.buy_mode === 'weight' || firstItem.buy_mode === 'length'
-                                      ? `${Number(firstItem.quantity).toFixed(3)} ${firstItem.buy_unit ?? ''}`
+                                      ? `${Number(firstItem.quantity).toFixed(3)} ${unitWord(firstItem.buy_unit)}`
                                       : Math.round(Number(firstItem.quantity)),
                                 })}
                                 {extraItems > 0 && (
@@ -440,14 +442,14 @@ export default function OrdersPage() {
                                     {t('orders.quantity', {
                                       quantity:
                                         item.buy_mode === 'weight' || item.buy_mode === 'length'
-                                          ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}`
+                                          ? `${Number(item.quantity).toFixed(3)} ${unitWord(item.buy_unit)}`
                                           : Math.round(Number(item.quantity)),
                                     })}
                                   </p>
                                   <p className="text-sm font-semibold text-foreground mt-1">
                                     {fmt(item.unit_price)} ×{' '}
                                     {item.buy_mode === 'weight' || item.buy_mode === 'length'
-                                      ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}`
+                                      ? `${Number(item.quantity).toFixed(3)} ${unitWord(item.buy_unit)}`
                                       : Math.round(Number(item.quantity))}{' '}
                                     = {fmt(item.total_price)}
                                   </p>

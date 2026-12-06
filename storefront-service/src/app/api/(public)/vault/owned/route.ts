@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { vaultItemUrl } from '@/lib/vault/links'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Whether the signed-in buyer already holds active vault access to a product, plus its vault link. */
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const productId = request.nextUrl.searchParams.get('productId') || ''
   if (!UUID.test(productId)) return NextResponse.json({ error: 'Invalid productId' }, { status: 400 })
 
@@ -32,3 +33,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ owned: false, url: null }, { headers: { 'Cache-Control': 'no-store' } })
   }
 }
+
+export const GET = withApiErrors(get)

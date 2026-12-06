@@ -15,7 +15,13 @@ const TILE_LINK = 'mt-auto pt-4 text-sm text-accent-500 hover:text-accent-400 fo
 /** Company, recent orders, payments due, open quotes and the sales contact. */
 export default function BusinessAccount({ section }: { section: BusinessSection }) {
   const t = useTranslations('storefront.home.business')
+  const ta = useTranslations('account')
   const locale = useLocale()
+  // i18n-keys: account.orders.status.*
+  const statusLabel = (s: string) => {
+    const key = `orders.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
+    return ta.has(key) ? ta(key) : humanizeLabel(s)
+  }
   const { status, data, href } = useBusinessHome()
   const pub = businessSectionPublic(section)
   if (!pub?.account) return null
@@ -61,7 +67,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
                     <span className="min-w-0">
                       <span className="block font-semibold text-foreground truncate">{o.orderNumber}</span>
                       <span className="block text-xs text-foreground-muted">
-                        {humanizeLabel(o.status)} · {formatDate(o.createdAt, locale)}
+                        {statusLabel(o.status)} · {formatDate(o.createdAt, locale)}
                       </span>
                     </span>
                     <span className="font-semibold text-foreground shrink-0">{formatINR(o.total)}</span>

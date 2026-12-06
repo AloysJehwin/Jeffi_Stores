@@ -4,10 +4,11 @@ import { getLoyaltySummary } from '@/lib/loyalty/queries'
 import { reconcileLoyalty } from '@/lib/loyalty/reconcile'
 import { isLoyaltyEligible } from '@/lib/loyalty/redeem'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const authUser = await authenticateUser(request)
   if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -38,3 +39,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)

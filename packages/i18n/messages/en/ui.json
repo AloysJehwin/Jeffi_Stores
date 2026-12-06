@@ -130,7 +130,14 @@
       "notSent": "Not sent",
       "actionFailed": "Could not do that",
       "fileTooLarge": "File too large",
-      "uploadFailed": "Upload failed"
+      "uploadFailed": "Upload failed",
+      "startFailed": "Could not start the chat",
+      "onlyClose": "Only closing a chat is supported",
+      "closed": "This chat is closed",
+      "attachmentNotFound": "Attachment not found",
+      "fileTooBig": "Files can be up to 25 MB",
+      "noFile": "No file",
+      "unsupportedLanguage": "Unsupported language"
     }
   },
   "portal": {
@@ -660,7 +667,11 @@
     "method": {
       "cod": "Cash on Delivery",
       "bankTransfer": "Bank Transfer",
-      "unknown": "N/A"
+      "unknown": "N/A",
+      "card": "Card",
+      "netbanking": "Net banking",
+      "wallet": "Wallet",
+      "emi": "EMI"
     },
     "loadFailed": "Could not load transactions",
     "all": "All",
@@ -862,5 +873,14 @@
       "loading": "Loading",
       "loadingNamed": "Loading {title}"
     }
+  },
+  "units": {
+    "pc": "pc",
+    "box": "box",
+    "pack": "pack",
+    "set": "set",
+    "pair": "pair",
+    "roll": "roll",
+    "dozen": "dozen"
   }
 }

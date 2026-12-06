@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { getFeatureFlags, getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
 import { storeAddressLine } from '@/lib/catalog/brand'
@@ -26,7 +27,12 @@ async function ratingsFor(ids: string[]): Promise<Map<string, { rating: number; 
   return new Map(rows.map(r => [r.product_id, { rating: Math.round(Number(r.rating) * 10) / 10, count: Number(r.n) }]))
 }
 
-function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; count: number }>): ProductView {
+type BadgeT = Awaited<ReturnType<typeof getTranslations>>
+
+// Outside a request (studio sample renders, scripts) the badges stay English.
+const badgeT = () => getTranslations('storefront.siteProduct').catch(() => undefined)
+
+function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; count: number }>, t?: BadgeT): ProductView {
   const c = productCardProps(row, gst)
   const images = (Array.isArray(row.product_images) ? row.product_images : []) as { image_url?: string; is_primary?: boolean }[]
   const primary = (c.primaryImage as { image_url?: string } | null)?.image_url ?? null
@@ -43,7 +49,14 @@ function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; c
     price: money(c.displayPrice),
     mrp: c.mrp && c.mrp > c.displayPrice ? money(c.mrp) : null,
     discountPct: c.mrpDiscount,
-    badge: c.mrpDiscount >= 5 ? `${c.mrpDiscount}% off` : isNew ? 'New' : row.is_featured ? 'Featured' : null,
+    badge:
+      c.mrpDiscount >= 5
+        ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
+        : isNew
+          ? t ? t('badge.new') : 'New'
+          : row.is_featured
+            ? t ? t('badge.featured') : 'Featured'
+            : null,
     brand: c.brandName,
     category: c.categoryName,
     inStock: c.effectiveStock > 0 || c.isDigital,
@@ -62,8 +75,8 @@ async function products(q: ProductQuery): Promise<ProductView[]> {
   if (!parsed.success) return []
   const { gstEnabled } = await getFeatureFlags()
   const rows = await productsFor(parsed.data, gstEnabled)
-  const ratings = await ratingsFor(rows.map(r => r.id as string))
-  return rows.map(r => toView(r, gstEnabled, ratings))
+  const [ratings, t] = await Promise.all([ratingsFor(rows.map(r => r.id as string)), badgeT()])
+  return rows.map(r => toView(r, gstEnabled, ratings, t))
 }
 
 const attributesOf = (spec: unknown): { name: string; value: string }[] =>
@@ -78,7 +91,7 @@ async function product(slug: string): Promise<ProductDetailView | null> {
   const { gstEnabled } = await getFeatureFlags()
   const [row] = await productsFor({ slugs: [slug], sort: 'new', limit: 1 }, gstEnabled)
   if (!row) return null
-  const view = toView(row, gstEnabled, await ratingsFor([row.id]))
+  const view = toView(row, gstEnabled, await ratingsFor([row.id]), await badgeT())
   const images = ((row.product_images ?? []) as { image_url?: string }[]).map(i => i.image_url).filter((u): u is string => !!u)
   return {
     ...view,

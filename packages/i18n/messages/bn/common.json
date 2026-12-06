@@ -52,5 +52,17 @@
     "title": "এখানে এখনও কিছু নেই",
     "noResults": "কোনও ফলাফল পাওয়া যায়নি",
     "error": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।"
+  },
+  "apiErrors": {
+    "unauthorized": "অননুমোদিত",
+    "forbidden": "অনুমতি নেই",
+    "notFound": "পাওয়া যায়নি",
+    "internalError": "সার্ভারে অভ্যন্তরীণ ত্রুটি",
+    "failed": "ব্যর্থ হয়েছে",
+    "missingToken": "টোকেন নেই",
+    "invalidRequest": "অবৈধ অনুরোধ",
+    "validationFailed": "যাচাই ব্যর্থ হয়েছে",
+    "notAvailable": "উপলব্ধ নয়",
+    "logoutFailed": "লগআউট করা যায়নি"
   }
 }

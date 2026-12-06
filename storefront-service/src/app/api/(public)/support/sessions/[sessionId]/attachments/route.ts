@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { storeFile, logDriveAccess, DriveError } from '@/lib/drive/files'
 import { supportFolder } from '@/lib/drive/folders'
 import { customerChat } from '@/lib/support/http'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -10,7 +11,7 @@ const MAX_BYTES = 25 * 1024 * 1024
 
 // A file the customer is about to send: stored privately in the chat's Drive folder, then referenced
 // by id when the message is posted.
-export async function POST(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params
   const ctx = await customerChat(request, sessionId)
   if (ctx instanceof NextResponse) return ctx
@@ -41,3 +42,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

@@ -555,7 +555,26 @@
       "new": "নতুন",
       "featured": "বাছাই করা"
     },
-    "relatedProducts": "সম্পর্কিত পণ্য"
+    "relatedProducts": "সম্পর্কিত পণ্য",
+    "preview": {
+      "outOfFive": "5-এর মধ্যে {rating}",
+      "imageAlt": "{name} - ছবি {number}",
+      "ratingLine": "{rating} · {count}টি রিভিউ",
+      "addToCart": "কার্টে যোগ করুন",
+      "buyNow": "এখনই কিনুন",
+      "quantity": "পরিমাণ",
+      "outOfStock": "স্টকে নেই",
+      "enterPincode": "পিনকোড দিন",
+      "check": "যাচাই করুন",
+      "size": "সাইজ",
+      "colour": "রং",
+      "policy": {
+        "delivery": "ডেলিভারি",
+        "returns": "রিটার্ন",
+        "genuine": "আসল পণ্য",
+        "securePayment": "নিরাপদ পেমেন্ট"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "এই ফিল্টারগুলোর সঙ্গে কিছুই মিলছে না। সেগুলো বদলে দেখুন।",
@@ -1511,5 +1530,16 @@
     "yourPhone": "আপনার ফোন নম্বর",
     "chatGreeting": "নমস্কার! আজ আমরা আপনাকে কীভাবে সাহায্য করতে পারি?",
     "typeMessage": "আপনার বার্তা লিখুন…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "অবৈধ রেটিং",
+      "commentRequired": "মন্তব্য প্রয়োজন",
+      "tokenExpired": "টোকেনের মেয়াদ শেষ বা অবৈধ",
+      "alreadyReviewed": "আগেই রিভিউ দেওয়া হয়েছে"
+    },
+    "legal": {
+      "pdfFailed": "PDF তৈরি করা যায়নি"
+    }
   }
 }

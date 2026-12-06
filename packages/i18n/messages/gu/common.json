@@ -52,5 +52,17 @@
     "title": "અહીં હજી કંઈ નથી",
     "noResults": "કોઈ પરિણામ મળ્યું નથી",
     "error": "કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો."
+  },
+  "apiErrors": {
+    "unauthorized": "અનધિકૃત",
+    "forbidden": "પરવાનગી નથી",
+    "notFound": "મળ્યું નહીં",
+    "internalError": "સર્વરમાં આંતરિક ભૂલ",
+    "failed": "નિષ્ફળ",
+    "missingToken": "ટોકન નથી",
+    "invalidRequest": "અમાન્ય વિનંતી",
+    "validationFailed": "ચકાસણી નિષ્ફળ",
+    "notAvailable": "ઉપલબ્ધ નથી",
+    "logoutFailed": "લૉગઆઉટ થઈ શક્યું નહીં"
   }
 }

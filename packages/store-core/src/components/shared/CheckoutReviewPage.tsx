@@ -24,19 +24,7 @@ import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/d
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
+import UnitLabel from '@/components/shared/UnitLabel'
 
 interface CouponResult {
   couponId: string

@@ -52,5 +52,17 @@
     "title": "अभी यहाँ कुछ नहीं है",
     "noResults": "कोई परिणाम नहीं मिला",
     "error": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।"
+  },
+  "apiErrors": {
+    "unauthorized": "अनधिकृत",
+    "forbidden": "अनुमति नहीं है",
+    "notFound": "नहीं मिला",
+    "internalError": "सर्वर में आंतरिक त्रुटि",
+    "failed": "विफल",
+    "missingToken": "टोकन नहीं मिला",
+    "invalidRequest": "अमान्य अनुरोध",
+    "validationFailed": "जाँच में विफल",
+    "notAvailable": "उपलब्ध नहीं",
+    "logoutFailed": "लॉगआउट नहीं हो सका"
   }
 }

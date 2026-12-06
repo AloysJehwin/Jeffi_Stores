@@ -459,6 +459,38 @@
       "addFailed": "விருப்பப்பட்டியலில் சேர்க்க முடியவில்லை",
       "removed": "பொருள் விருப்பப்பட்டியலிலிருந்து அகற்றப்பட்டது",
       "removeFailed": "விருப்பப்பட்டியலிலிருந்து அகற்ற முடியவில்லை"
+    },
+    "sessions": {
+      "notFound": "அமர்வு கிடைக்கவில்லை"
+    },
+    "notifications": {
+      "notFound": "அறிவிப்பு கிடைக்கவில்லை"
+    },
+    "aiAssistant": {
+      "invalidSignal": "தவறான சமிக்ஞை",
+      "queryIdRequired": "aiQueryId தேவை",
+      "queryNotFound": "AI கேள்வி கிடைக்கவில்லை"
+    },
+    "businessHome": {
+      "loadFailed": "உங்கள் வணிக முகப்பை ஏற்ற முடியவில்லை"
+    },
+    "quotes": {
+      "pendingApproval": "கணக்கு ஒப்புதலுக்காகக் காத்திருக்கிறது",
+      "itemRequired": "குறைந்தது ஒரு பொருள் தேவை",
+      "cannotEdit": "இந்த விலைப்புள்ளியைத் திருத்த முடியாது",
+      "closed": "மூடப்பட்ட விலைப்புள்ளியில் செய்தி அனுப்ப முடியாது",
+      "messageRequired": "செய்தி தேவை",
+      "counterNotArray": "counter_items ஒரு array ஆக இருக்க வேண்டும்",
+      "counterInvalid": "ஒவ்வொரு எதிர் சலுகைப் பொருளுக்கும் rfq_item_id மற்றும் எதிர்மறையல்லாத offered_price தேவை",
+      "counterNotYours": "ஒன்று அல்லது அதற்கு மேற்பட்ட எதிர் சலுகைப் பொருட்கள் இந்த RFQ-க்கு உரியவை அல்ல",
+      "onlyRejectedResubmit": "நிராகரிக்கப்பட்ட RFQ-களை மட்டுமே மீண்டும் சமர்ப்பிக்க முடியும்",
+      "noItems": "மூல RFQ-இல் பொருட்கள் இல்லை"
+    },
+    "vault": {
+      "invalidFile": "தவறான கோப்பு",
+      "downloadUnavailable": "பதிவிறக்கம் கிடைக்கவில்லை",
+      "openFailed": "கோப்பைத் திறக்க முடியவில்லை",
+      "invalidProduct": "தவறான productId"
     }
   },
   "sidebar": {
@@ -543,7 +575,9 @@
       "pending": "நிலுவையில்",
       "reviewed": "பரிசீலிக்கப்பட்டது",
       "converted": "விலைப்புள்ளியாக மாற்றப்பட்டது",
-      "rejected": "நிராகரிக்கப்பட்டது"
+      "rejected": "நிராகரிக்கப்பட்டது",
+      "negotiating": "பேச்சுவார்த்தையில்",
+      "offerAccepted": "சலுகை ஏற்கப்பட்டது"
     },
     "items": "{count, plural, one {{count} பொருள்} other {{count} பொருட்கள்}}",
     "submitted": "{date} அன்று சமர்ப்பிக்கப்பட்டது",

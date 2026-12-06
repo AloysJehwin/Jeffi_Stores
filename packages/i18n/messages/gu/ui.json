@@ -130,7 +130,14 @@
       "notSent": "મોકલાયું નથી",
       "actionFailed": "તે કરી શકાયું નહીં",
       "fileTooLarge": "ફાઇલ ખૂબ મોટી છે",
-      "uploadFailed": "અપલોડ નિષ્ફળ"
+      "uploadFailed": "અપલોડ નિષ્ફળ",
+      "startFailed": "ચેટ શરૂ થઈ શકી નહીં",
+      "onlyClose": "ફક્ત ચેટ બંધ કરી શકાય છે",
+      "closed": "આ ચેટ બંધ છે",
+      "attachmentNotFound": "જોડાણ મળ્યું નહીં",
+      "fileTooBig": "ફાઇલો 25 MB સુધીની હોઈ શકે",
+      "noFile": "કોઈ ફાઇલ નથી",
+      "unsupportedLanguage": "અસમર્થિત ભાષા"
     }
   },
   "portal": {
@@ -660,7 +667,11 @@
     "method": {
       "cod": "કૅશ ઑન ડિલિવરી",
       "bankTransfer": "બૅન્ક ટ્રાન્સફર",
-      "unknown": "ઉપલબ્ધ નથી"
+      "unknown": "ઉપલબ્ધ નથી",
+      "card": "કાર્ડ",
+      "netbanking": "નેટ બૅન્કિંગ",
+      "wallet": "વૉલેટ",
+      "emi": "EMI"
     },
     "loadFailed": "વ્યવહારો લોડ થઈ શક્યા નહીં",
     "all": "બધા",
@@ -862,5 +873,14 @@
       "loading": "લોડ થાય છે",
       "loadingNamed": "{title} લોડ થાય છે"
     }
+  },
+  "units": {
+    "pc": "નંગ",
+    "box": "બૉક્સ",
+    "pack": "પૅક",
+    "set": "સેટ",
+    "pair": "જોડી",
+    "roll": "રોલ",
+    "dozen": "ડઝન"
   }
 }

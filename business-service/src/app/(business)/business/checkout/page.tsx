@@ -16,21 +16,9 @@ import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
 
 export default function CheckoutPageWrapper() {
   return (

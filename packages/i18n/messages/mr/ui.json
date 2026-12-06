@@ -130,7 +130,14 @@
       "notSent": "पाठवले गेले नाही",
       "actionFailed": "ते करता आले नाही",
       "fileTooLarge": "फाइल खूप मोठी आहे",
-      "uploadFailed": "अपलोड अयशस्वी"
+      "uploadFailed": "अपलोड अयशस्वी",
+      "startFailed": "चॅट सुरू करता आली नाही",
+      "onlyClose": "फक्त चॅट बंद करता येते",
+      "closed": "ही चॅट बंद आहे",
+      "attachmentNotFound": "अटॅचमेंट सापडले नाही",
+      "fileTooBig": "फाइल 25 MB पर्यंत असू शकतात",
+      "noFile": "फाइल नाही",
+      "unsupportedLanguage": "समर्थित नसलेली भाषा"
     }
   },
   "portal": {
@@ -660,7 +667,11 @@
     "method": {
       "cod": "कॅश ऑन डिलिव्हरी",
       "bankTransfer": "बँक ट्रान्सफर",
-      "unknown": "उपलब्ध नाही"
+      "unknown": "उपलब्ध नाही",
+      "card": "कार्ड",
+      "netbanking": "नेट बँकिंग",
+      "wallet": "वॉलेट",
+      "emi": "EMI"
     },
     "loadFailed": "व्यवहार लोड करता आले नाहीत",
     "all": "सर्व",
@@ -862,5 +873,14 @@
       "loading": "लोड होत आहे",
       "loadingNamed": "{title} लोड होत आहे"
     }
+  },
+  "units": {
+    "pc": "नग",
+    "box": "खोका",
+    "pack": "पॅक",
+    "set": "सेट",
+    "pair": "जोडी",
+    "roll": "रोल",
+    "dozen": "डझन"
   }
 }

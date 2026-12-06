@@ -4,6 +4,7 @@ import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,7 +45,7 @@ async function unsubscribe(token: string, campaignKind: string | null): Promise<
   return { ok: true, email: user.email }
 }
 
-export async function GET(req: NextRequest) {
+async function get(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
   const campaign = req.nextUrl.searchParams.get('campaign')
 
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest) {
   })
 }
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
   const campaign = req.nextUrl.searchParams.get('campaign')
 
@@ -98,3 +99,7 @@ export async function POST(req: NextRequest) {
   const result = await unsubscribe(token, campaign)
   return NextResponse.json({ success: result.ok })
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

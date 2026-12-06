@@ -6,6 +6,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getHomepagePlan } from '@/lib/catalog/homepage-plan'
 import { businessOffersConfig, type HomepageSection } from '@/lib/catalog/homepage-sections'
 import type { CardProps } from '@/lib/catalog/product-card-props'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ async function cardsFor(ids: string[], gstEnabled: boolean): Promise<CardProps[]
  * section ids, whose settings come from the published section. 401 for visitors, who see each
  * section's visitor state instead.
  */
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (user.approvalStatus !== 'approved') return NextResponse.json({ error: 'Account pending approval' }, { status: 403 })
@@ -180,3 +181,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to load your business home' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)

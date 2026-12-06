@@ -555,7 +555,26 @@
       "new": "പുതിയത്",
       "featured": "ഫീച്ചർ ചെയ്തത്"
     },
-    "relatedProducts": "അനുബന്ധ ഉൽപ്പന്നങ്ങൾ"
+    "relatedProducts": "അനുബന്ധ ഉൽപ്പന്നങ്ങൾ",
+    "preview": {
+      "outOfFive": "5-ൽ {rating}",
+      "imageAlt": "{name} - ചിത്രം {number}",
+      "ratingLine": "{rating} · {count} അവലോകനങ്ങൾ",
+      "addToCart": "കാർട്ടിലേക്ക് ചേർക്കുക",
+      "buyNow": "ഇപ്പോൾ വാങ്ങുക",
+      "quantity": "അളവ്",
+      "outOfStock": "സ്റ്റോക്കില്ല",
+      "enterPincode": "പിൻകോഡ് നൽകുക",
+      "check": "പരിശോധിക്കുക",
+      "size": "വലുപ്പം",
+      "colour": "നിറം",
+      "policy": {
+        "delivery": "ഡെലിവറി",
+        "returns": "റിട്ടേൺസ്",
+        "genuine": "യഥാർത്ഥ ഉൽപ്പന്നങ്ങൾ",
+        "securePayment": "സുരക്ഷിത പേയ്‌മെന്റ്"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "ഈ ഫിൽട്ടറുകളുമായി ഒന്നും പൊരുത്തപ്പെടുന്നില്ല. അവ മാറ്റി നോക്കൂ.",
@@ -1511,5 +1530,16 @@
     "yourPhone": "നിങ്ങളുടെ ഫോൺ നമ്പർ",
     "chatGreeting": "ഹായ്! ഇന്ന് ഞങ്ങൾക്ക് നിങ്ങളെ എങ്ങനെ സഹായിക്കാം?",
     "typeMessage": "നിങ്ങളുടെ സന്ദേശം ടൈപ്പ് ചെയ്യുക…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "അസാധുവായ റേറ്റിംഗ്",
+      "commentRequired": "അഭിപ്രായം ആവശ്യമാണ്",
+      "tokenExpired": "ടോക്കൺ കാലഹരണപ്പെട്ടു അല്ലെങ്കിൽ അസാധുവാണ്",
+      "alreadyReviewed": "ഇതിനകം അവലോകനം ചെയ്തു"
+    },
+    "legal": {
+      "pdfFailed": "PDF സൃഷ്ടിക്കാനായില്ല"
+    }
   }
 }

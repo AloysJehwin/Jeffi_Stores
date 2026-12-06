@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { logActivity } from '@/lib/shared/activity'
 import { closeSession, getSessionDto } from '@/lib/support/sessions'
 import { customerChat } from '@/lib/support/http'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+async function get(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params
   try {
     const ctx = await customerChat(request, sessionId)
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 // The customer ends their chat.
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+async function patch(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params
   try {
     const ctx = await customerChat(request, sessionId)
@@ -34,3 +35,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)
+
+export const PATCH = withApiErrors(patch)

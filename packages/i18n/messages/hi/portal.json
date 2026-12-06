@@ -167,5 +167,18 @@
     "savedProfileShared": "नोट अब {name} की प्रोफ़ाइल पर है और उनके साथ साझा किया गया है।",
     "addAnother": "{name} के लिए एक और जोड़ें",
     "newCustomer": "नया ग्राहक"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "फ़ॉर्म नहीं मिला",
+      "closed": "यह फ़ॉर्म अब जवाब नहीं ले रहा है",
+      "invalidData": "फ़ॉर्म का डेटा अमान्य है",
+      "emailRequired": "मान्य ईमेल पता ज़रूरी है",
+      "screenshotRequired": "स्क्रीनशॉट इमेज ज़रूरी है",
+      "screenshotTooLarge": "स्क्रीनशॉट 5MB से कम होना चाहिए",
+      "fieldRequired": "\"{label}\" ज़रूरी है",
+      "alreadySubmitted": "इस ईमेल से इस फ़ॉर्म के लिए समीक्षा पहले ही भेजी जा चुकी है",
+      "uploadFailed": "स्क्रीनशॉट अपलोड नहीं हो सका, कृपया फिर से कोशिश करें"
+    }
   }
 }

@@ -886,7 +886,10 @@
       "pending": "लंबित",
       "failed": "विफल",
       "refunded": "रिफ़ंड हो गया",
-      "partial": "आंशिक"
+      "partial": "आंशिक",
+      "cod_pending": "COD बाकी",
+      "cod_collected": "COD मिल गया",
+      "cancelled": "रद्द"
     },
     "detail": {
       "payment": "भुगतान: {status}",

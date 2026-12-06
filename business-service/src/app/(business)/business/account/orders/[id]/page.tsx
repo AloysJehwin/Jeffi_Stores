@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { use, useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 import { formatDate } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -199,11 +200,12 @@ const KNOWN_STATUSES = [
   'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancelled', 'cancel_requested',
   'cancel_rejected', 'return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned',
 ]
-const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded', 'partial']
+const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded', 'partial', 'cod_pending', 'cod_collected', 'cancelled']
 
 export default function BusinessOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('business')
+  const unitWord = useUnitWord()
   const locale = useLocale()
   // i18n-keys: business.order.status.*
   const statusLabel = (status: string) =>
@@ -722,9 +724,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                           ? CONTINUOUS_UNITS.has(item.buyUnit.toLowerCase())
                           : item.buyMode === 'weight' || item.buyMode === 'length'
                         const qtyDisplay = isFractional
-                          ? `${Number(item.quantity).toFixed(3)}${item.buyUnit ? ` ${item.buyUnit}` : ''}`
-                          : `${Math.round(Number(item.quantity))}${item.buyUnit && item.buyUnit !== 'unit' ? ` ${item.buyUnit}` : ''}`
-                        const priceUnitSuffix = item.buyUnit && item.buyUnit !== 'unit' ? ` / ${item.buyUnit}` : ''
+                          ? `${Number(item.quantity).toFixed(3)}${item.buyUnit ? ` ${unitWord(item.buyUnit)}` : ''}`
+                          : `${Math.round(Number(item.quantity))}${item.buyUnit && item.buyUnit !== 'unit' ? ` ${unitWord(item.buyUnit)}` : ''}`
+                        const priceUnitSuffix = item.buyUnit && item.buyUnit !== 'unit' ? ` / ${unitWord(item.buyUnit)}` : ''
                         return (
                           <>
                             <p className="text-sm text-foreground-secondary mt-1">{t('order.quantity', { value: qtyDisplay })}</p>

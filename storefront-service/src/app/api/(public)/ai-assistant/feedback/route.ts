@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { query, queryOne } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ const ALLOWED_SIGNALS = new Set([
   'purchased',
 ])
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const user = await authenticateUser(req)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -46,3 +47,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ ok: true }, { status: 200 })
 }
+
+export const POST = withApiErrors(post)

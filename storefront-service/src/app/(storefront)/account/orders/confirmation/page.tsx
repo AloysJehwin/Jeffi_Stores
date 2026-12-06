@@ -12,19 +12,7 @@ import OrderCelebration from './OrderCelebration'
 import ConfirmationSkeleton from './ConfirmationSkeleton'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import { trackPurchase } from '@/lib/client/analytics'
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
+import UnitLabel from '@/components/shared/UnitLabel'
 
 interface OrderDetails {
   id: string

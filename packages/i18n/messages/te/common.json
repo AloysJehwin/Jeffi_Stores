@@ -52,5 +52,17 @@
     "title": "ఇక్కడ ఇంకా ఏమీ లేదు",
     "noResults": "ఫలితాలు ఏవీ దొరకలేదు",
     "error": "ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి."
+  },
+  "apiErrors": {
+    "unauthorized": "అనధికారం",
+    "forbidden": "అనుమతి లేదు",
+    "notFound": "కనబడలేదు",
+    "internalError": "సర్వర్‌లో అంతర్గత లోపం",
+    "failed": "విఫలమైంది",
+    "missingToken": "టోకెన్ లేదు",
+    "invalidRequest": "చెల్లని అభ్యర్థన",
+    "validationFailed": "ధ్రువీకరణ విఫలమైంది",
+    "notAvailable": "అందుబాటులో లేదు",
+    "logoutFailed": "లాగౌట్ కాలేదు"
   }
 }

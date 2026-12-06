@@ -2,23 +2,11 @@
 
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import UnitLabel, { useUnitWord } from '@/components/shared/UnitLabel'
 
 /** Round to up to 6 decimal places, then strip trailing zeros. */
 function fmtQty(v: number, maxDecimals = 6): string {
   return Number(v.toFixed(maxDecimals)).toString()
-}
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
 }
 
 function QtyHint({
@@ -35,12 +23,13 @@ function QtyHint({
   defaultStep?: number
 }) {
   const t = useTranslations('ui.quantity')
+  const word = useUnitWord()
   const parts: string[] = []
   if (qtyMin > 0) parts.push(t('min', { value: fmtQty(qtyMin) }))
   if (qtyMax != null) parts.push(t('max', { value: fmtQty(qtyMax) }))
   if (qtyStep !== defaultStep) parts.push(t('step', { value: fmtQty(qtyStep) }))
   if (parts.length === 0) return null
-  const unit = unitLabel ? ` ${unitLabel}` : ''
+  const unit = unitLabel ? ` ${word(unitLabel)}` : ''
   return (
     <p className="text-xs text-foreground-muted mt-1">
       {parts.join(' · ')}

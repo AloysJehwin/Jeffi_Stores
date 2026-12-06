@@ -555,7 +555,26 @@
       "new": "కొత్తది",
       "featured": "ప్రత్యేకం"
     },
-    "relatedProducts": "సంబంధిత ఉత్పత్తులు"
+    "relatedProducts": "సంబంధిత ఉత్పత్తులు",
+    "preview": {
+      "outOfFive": "5కి {rating}",
+      "imageAlt": "{name} - చిత్రం {number}",
+      "ratingLine": "{rating} · {count} సమీక్షలు",
+      "addToCart": "కార్ట్‌కు జోడించు",
+      "buyNow": "ఇప్పుడే కొనండి",
+      "quantity": "పరిమాణం",
+      "outOfStock": "స్టాక్‌లో లేదు",
+      "enterPincode": "పిన్‌కోడ్ నమోదు చేయండి",
+      "check": "తనిఖీ చేయండి",
+      "size": "సైజు",
+      "colour": "రంగు",
+      "policy": {
+        "delivery": "డెలివరీ",
+        "returns": "రిటర్న్స్",
+        "genuine": "అసలైన ఉత్పత్తులు",
+        "securePayment": "సురక్షిత చెల్లింపు"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "ఈ ఫిల్టర్‌లకు ఏదీ సరిపోలడం లేదు. వాటిని మార్చి చూడండి.",
@@ -1511,5 +1530,16 @@
     "yourPhone": "మీ ఫోన్ నంబర్",
     "chatGreeting": "హాయ్! ఈరోజు మేము మీకు ఎలా సహాయం చేయగలం?",
     "typeMessage": "మీ సందేశం టైప్ చేయండి…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "చెల్లని రేటింగ్",
+      "commentRequired": "వ్యాఖ్య అవసరం",
+      "tokenExpired": "టోకెన్ గడువు ముగిసింది లేదా చెల్లదు",
+      "alreadyReviewed": "ఇప్పటికే సమీక్షించారు"
+    },
+    "legal": {
+      "pdfFailed": "PDF రూపొందించలేకపోయాం"
+    }
   }
 }

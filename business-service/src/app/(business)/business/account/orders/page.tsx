@@ -7,6 +7,7 @@ import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -92,6 +93,7 @@ const KNOWN_STATUSES = [
 
 export default function OrdersPage() {
   const t = useTranslations('business')
+  const unitWord = useUnitWord()
   const locale = useLocale()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (status: string) =>
@@ -295,7 +297,7 @@ export default function OrdersPage() {
                                 {t('orders.list.qty', {
                                   value:
                                     firstItem.buy_mode === 'weight' || firstItem.buy_mode === 'length'
-                                      ? `${Number(firstItem.quantity).toFixed(3)} ${firstItem.buy_unit ?? ''}`
+                                      ? `${Number(firstItem.quantity).toFixed(3)} ${unitWord(firstItem.buy_unit)}`
                                       : Math.round(Number(firstItem.quantity)),
                                 })}
                                 {extraItems > 0 && (
@@ -405,14 +407,14 @@ export default function OrdersPage() {
                                     {t('order.quantity', {
                                       value:
                                         item.buy_mode === 'weight' || item.buy_mode === 'length'
-                                          ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}`
+                                          ? `${Number(item.quantity).toFixed(3)} ${unitWord(item.buy_unit)}`
                                           : Math.round(Number(item.quantity)),
                                     })}
                                   </p>
                                   <p className="text-sm font-semibold text-foreground mt-1">
                                     ₹{fmt(item.unit_price)} ×{' '}
                                     {item.buy_mode === 'weight' || item.buy_mode === 'length'
-                                      ? `${Number(item.quantity).toFixed(3)} ${item.buy_unit ?? ''}`
+                                      ? `${Number(item.quantity).toFixed(3)} ${unitWord(item.buy_unit)}`
                                       : Math.round(Number(item.quantity))}{' '}
                                     = ₹{fmt(item.total_price)}
                                   </p>

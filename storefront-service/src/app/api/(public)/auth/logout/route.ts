@@ -5,8 +5,9 @@ import { revokeSession, revokeVaultSessionsFor } from '@/lib/auth/auth-sessions'
 import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { newGuestSessionId } from '@/lib/shared/guest-user'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const auth = await authenticateUser(request)
     if (auth?.userId) {
@@ -47,3 +48,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Logout failed' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)
