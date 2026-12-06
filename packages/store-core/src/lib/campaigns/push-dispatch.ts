@@ -2,8 +2,9 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { alreadySentForReference, canSendMarketing, recordSent, type CampaignKind } from '@/lib/shared/marketing'
 import { days } from '@/lib/campaigns/duration'
-import { campaignMessageRenderer, type CampaignWaVars } from '@/lib/campaigns/whatsapp-dispatch'
-import { headlineIn } from '@/lib/campaigns/headlines'
+import { campaignMessageRenderer, inTheirLanguage, type CampaignWaVars } from '@/lib/campaigns/whatsapp-dispatch'
+import { oneForRecipient } from '@/lib/messaging/content'
+import { CAMPAIGN_COPY } from '@/lib/i18n/content/entities/messaging'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { getTranslator } from '@jeffi/i18n/load'
 import type { Locale } from '@jeffi/i18n'
@@ -40,21 +41,24 @@ interface Notice {
 
 type Person = { email: string | null; first_name: string | null; last_name: string | null; preferred_locale?: string | null }
 
-// A title or body the admin wrote goes as written; the default copy is said in the recipient's language.
-// i18n-keys: messaging.push.scenario.*
-async function scenarioText(base: string, params: Record<string, unknown>, vars: CampaignWaVars, person: Person) {
+// A title or body the admin wrote goes in its translation for the recipient's language when there is one,
+// else as written; the default copy is said in their language. A push needs no approval, so the store's
+// content in it (product names) is theirs too. i18n-keys: messaging.push.scenario.*
+async function scenarioText(kind: string, base: string, params: Record<string, unknown>, vars: CampaignWaVars, person: Person) {
   const { render } = await campaignMessageRenderer(vars, person)
   const copy = scenarioPushCopy(base, params)
   const link = copy.link ? render(copy.link) : vars.url
   const typed = ['pushTitle', 'pushBody'].some(k => typeof params[k] === 'string' && String(params[k]).trim())
   const locale = await recipientLocale({ preferred: person.preferred_locale ?? null })
-  if (typed || locale === 'en') {
-    return { title: render(copy.title), body: render(copy.body), link, locale: typed ? null : ('en' as Locale) }
+  const t = locale === 'en' ? null : await getTranslator(locale, 'messaging')
+  if (typed) {
+    const own = await oneForRecipient({ kind, push_title: copy.title, push_body: copy.body }, locale, CAMPAIGN_COPY)
+    if (own.push_title === copy.title && own.push_body === copy.body) return { title: render(copy.title), body: render(copy.body), link, locale: null }
+    const theirs = await campaignMessageRenderer(t ? inTheirLanguage(vars, t) : vars, person, t ? { name: t('fallback.name'), headline: t('headline.offer') } : undefined)
+    return { title: theirs.render(own.push_title), body: theirs.render(own.push_body), link, locale }
   }
-  const t = await getTranslator(locale, 'messaging')
-  const { full } = await campaignMessageRenderer(
-    { ...vars, headline: vars.headline && (headlineIn(vars.headline.trim(), t) ?? vars.headline) },
-    person, { name: t('fallback.name'), headline: t('headline.offer') })
+  if (!t) return { title: render(copy.title), body: render(copy.body), link, locale: 'en' as Locale }
+  const { full } = await campaignMessageRenderer(inTheirLanguage(vars, t), person, { name: t('fallback.name'), headline: t('headline.offer') })
   const values = {
     firstName: '', items: '', productName: '', headline: '', couponCode: '', discountPercent: '', orderNumber: '',
     ...full, coupon: full.couponCode ? 'yes' : 'no',
@@ -141,7 +145,7 @@ export async function sendCampaignPush(
       `SELECT email, first_name, last_name, preferred_locale FROM users WHERE id = $1`,
       [userId]
     )
-    const text = await scenarioText(base, params, vars, user ?? { email: null, first_name: null, last_name: null })
+    const text = await scenarioText(kind, base, params, vars, user ?? { email: null, first_name: null, last_name: null })
     const { title, body, locale } = text
     const link = storefrontPath(text.link, await storeBaseUrlAsync().catch(() => null))
     const image = pushImage(vars.imageUrl)

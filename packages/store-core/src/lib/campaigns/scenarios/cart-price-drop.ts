@@ -2,6 +2,7 @@ import { queryMany } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -194,6 +195,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
 
     const factor = (100 - params.priceDropThresholdPct) / 100
     const items = await queryMany<{
+      product_id: string
       product_slug: string | null
       name: string
       old_price: number
@@ -201,7 +203,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
       image_url: string | null
     }>(
       `
-      SELECT p.slug AS product_slug, p.name,
+      SELECT p.id::text AS product_id, p.slug AS product_slug, p.name,
              ci.price_at_addition::float AS old_price,
              COALESCE(pv.price, p.base_price)::float AS new_price,
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
@@ -217,8 +219,9 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     )
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.map(i => ({
+      lines.items.map(i => ({
         name: i.name,
         price: i.new_price,
         imageUrl: i.image_url,
@@ -227,8 +230,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     )
 
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
-    const names = items.map(i => i.name)
-    const summary = names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '')
+    const names = lines.names()
 
     const emailResult = await sendCampaignEmail({
       campaign,
@@ -246,7 +248,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     })
 
     if (params.whatsappEnabled || (params as any).smsEnabled || params.pushEnabled) {
-      const msgVars = { items: summary, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: `${user.baseUrl}/cart` }
+      const msgVars = { items: names.value, localized: { items: names.localized }, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: `${user.baseUrl}/cart` }
       if (params.whatsappEnabled || (params as any).smsEnabled) sendCampaignWhatsApp(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
       if (params.pushEnabled) sendCampaignPush(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
     }

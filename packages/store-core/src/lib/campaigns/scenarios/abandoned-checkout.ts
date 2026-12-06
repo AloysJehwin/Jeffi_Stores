@@ -2,6 +2,7 @@ import { queryMany } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
 import { minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 import { verifyDraftToken } from '@/lib/orders/order-draft'
@@ -239,7 +240,8 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
       intent?.items ??
       (await queryMany<CheckoutItem>(
         `
-      SELECT oi.product_name AS name,
+      SELECT oi.product_id::text AS product_id,
+             oi.product_name AS name,
              oi.quantity::float AS quantity,
              oi.unit_price::float AS unit_price,
              p.slug AS product_slug,
@@ -252,8 +254,9 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
         [row.id]
       ))
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.map(i => ({
+      lines.items.map(i => ({
         name: i.name,
         quantity: i.quantity,
         price: i.unit_price,
@@ -288,9 +291,8 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
       },
     })
     if ((params as any).whatsappEnabled || (params as any).smsEnabled || params.pushEnabled) {
-      const names = items.map(i => i.name)
-      const summary = names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '')
-      const msgVars = { items: summary, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: ctaUrl }
+      const names = lines.names()
+      const msgVars = { items: names.value, localized: { items: names.localized }, imageUrl: items.find(i => i.image_url)?.image_url ?? undefined, url: ctaUrl }
       if ((params as any).whatsappEnabled || (params as any).smsEnabled) sendCampaignWhatsApp(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
       if (params.pushEnabled) sendCampaignPush(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
     }
@@ -299,6 +301,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
 }
 
 interface CheckoutItem {
+  product_id?: string | null
   name: string
   quantity: number
   unit_price: number
@@ -306,7 +309,7 @@ interface CheckoutItem {
   image_url: string | null
 }
 
-const PRODUCT_SQL = `p.name, p.slug AS product_slug,
+const PRODUCT_SQL = `p.id::text AS product_id, p.name, p.slug AS product_slug,
   (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url`
 
 /** What a payment attempt was for: the buy-now item in its draft, or the customer's cart (still holding the items). */

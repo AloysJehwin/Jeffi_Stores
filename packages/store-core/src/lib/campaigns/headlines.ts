@@ -15,11 +15,14 @@ const HEADLINES: Array<[string, RegExp]> = [
   ['priceDrop', /^(?<product>.+) is now (?<price>₹[\d,]+)$/],
 ]
 
-/** Undefined when the headline is not one of ours (the store wrote it). */
-export function headlineIn(headline: string, t: Translate): string | undefined {
+/** Undefined when the headline is not one of ours (the store wrote it). `values` replace matched parts
+ *  that are set (a product name in their language). */
+export function headlineIn(headline: string, t: Translate, values: Record<string, string | undefined> = {}): string | undefined {
   for (const [key, pattern] of HEADLINES) {
     const match = pattern.exec(headline)
-    if (match) return t(`headline.${key}`, { ...match.groups })
+    if (!match) continue
+    const set = Object.fromEntries(Object.entries(values).filter(([k, v]) => !!v && match.groups && k in match.groups))
+    return t(`headline.${key}`, { ...match.groups, ...set })
   }
   return undefined
 }
