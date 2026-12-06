@@ -26,7 +26,7 @@ vi.mock('@/components/shared/QuantityInput', () => ({
     </div>
   ),
 }))
-vi.mock('@/components/shared/InCartQtyHint', () => ({ default: ({ cap }: any) => (cap.inCart ? <p>{`${cap.inCart} already in cart`}</p> : null) }))
+vi.mock('@/components/shared/InCartQtyHint', async (orig: () => Promise<any>) => ({ ...(await orig()), default: ({ cap }: any) => (cap.inCart ? <p>{`${cap.inCart} already in cart`}</p> : null) }))
 vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding }: any) => <div data-testid="sticky">{`${name}:${adding}`}</div> }))
 vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
 
