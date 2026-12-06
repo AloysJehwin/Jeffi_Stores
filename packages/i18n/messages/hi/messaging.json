@@ -200,5 +200,10 @@
   },
   "items": {
     "more": "{list} और {count} अन्य"
+  },
+  "workflow": {
+    "tomorrow": "कल, {when}",
+    "inAnHour": "एक घंटे में",
+    "yourItems": "आपके सामान"
   }
 }

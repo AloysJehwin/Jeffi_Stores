@@ -200,5 +200,10 @@
   },
   "items": {
     "more": "{list} এবং আরও {count}টি"
+  },
+  "workflow": {
+    "tomorrow": "আগামীকাল, {when}",
+    "inAnHour": "এক ঘণ্টার মধ্যে",
+    "yourItems": "আপনার জিনিসগুলি"
   }
 }

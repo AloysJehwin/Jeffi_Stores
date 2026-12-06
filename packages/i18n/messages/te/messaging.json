@@ -200,5 +200,10 @@
   },
   "items": {
     "more": "{list} మరియు మరో {count}"
+  },
+  "workflow": {
+    "tomorrow": "రేపు, {when}",
+    "inAnHour": "ఒక గంటలో",
+    "yourItems": "మీ వస్తువులు"
   }
 }
