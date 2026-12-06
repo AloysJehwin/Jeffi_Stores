@@ -83,6 +83,21 @@ describe('GET /api/reviews', () => {
     expect(json.reviews).toHaveLength(1)
   })
 
+  it('reads approved reviews only for a guest', async () => {
+    mockQueryMany.mockResolvedValueOnce([])
+    await GET(makeGetRequest({ productId: PRODUCT_ID }) as any)
+    const [sql, params] = mockQueryMany.mock.calls[0]
+    expect(sql).toMatch(/pr\.is_approved = true OR/)
+    expect(params).toEqual([PRODUCT_ID, null])
+  })
+
+  it("adds the signed-in shopper's own pending review", async () => {
+    mockAuth.mockResolvedValueOnce({ userId: USER_ID } as any)
+    mockQueryMany.mockResolvedValueOnce([])
+    await GET(makeGetRequest({ productId: PRODUCT_ID }) as any)
+    expect(mockQueryMany.mock.calls[0][1]).toEqual([PRODUCT_ID, USER_ID])
+  })
+
   it('returns empty array when no reviews', async () => {
     mockQueryMany.mockResolvedValueOnce([])
     const res = await GET(makeGetRequest({ productId: PRODUCT_ID }) as any)

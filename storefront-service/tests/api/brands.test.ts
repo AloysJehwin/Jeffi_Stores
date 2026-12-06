@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+vi.mock('@/lib/i18n/content/overlay', async importOriginal => ({ ...(await importOriginal<object>()), contentLocaleForRequest: async () => null }))
 
 // ── hoisted mocks ────────────────────────────────────────────────────────────
 const { queryMock, queryOneMock, queryManyMock, queryCountMock, authenticateAdminMock } = vi.hoisted(() => ({

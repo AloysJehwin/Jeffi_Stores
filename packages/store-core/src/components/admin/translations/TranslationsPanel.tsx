@@ -31,7 +31,8 @@ const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g
 const humanize = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
 const MESSAGE_FIELDS = new Set(['subject', 'subject_template', 'email_subject', 'email_preheader', 'body_template', 'email_body', 'sms_template', 'push_title', 'push_body'])
 
-function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
+/** A translation's badge: its status key under `admin.content.translations.status` and tone (the glossary shares it). */
+export function statusOf(row: Pick<PanelRow, 'status' | 'origin'> | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
   if (!row) return { key: 'none', tone: 'muted' }
   if (row.status === 'pending') return { key: 'pending', tone: 'blue' }
   if (row.status === 'failed') return { key: 'failed', tone: 'red' }

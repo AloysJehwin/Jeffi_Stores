@@ -10,6 +10,10 @@ vi.mock('@/lib/i18n/content/overlay', () => ({
   localizeOne: vi.fn(async (row: unknown) => row ?? null),
   localizeGroups: vi.fn(async (rows: unknown[]) => rows),
 }))
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({
+  linkSlugs: vi.fn(async () => new Map()),
+  applyLinkSlugs: (rows: unknown[]) => rows,
+}))
 vi.mock('@/lib/i18n/content/site-content', () => ({
   HERO_SLIDE: [],
   localizeSectionRows: vi.fn(async (rows: unknown[]) => rows),

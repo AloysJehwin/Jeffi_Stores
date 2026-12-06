@@ -24,6 +24,8 @@ export interface HeroSlide {
   // Legacy category-derived fields (fallback path)
   name?: string
   slug?: string
+  /** The category's slug in the visitor's language; `slug` keys LEGACY_COPY. */
+  link_slug?: string
   hero_image_mobile?: string | null
   hero_image_desktop?: string | null
 }
@@ -73,7 +75,7 @@ function resolveSlide(s: HeroSlide, i: number, t: ReturnType<typeof useTranslati
   const badge = s.badge_text ?? (legacy ? t(`badges.${legacy.badge}`) : t('shopNow'))
   const badgeColor = s.badge_color ?? legacy?.badgeColor ?? 'bg-primary-500'
   const subtitle = s.subtitle ?? (legacy ? t(`subtitles.${legacy.subtitle}`) : '')
-  const href = s.href ?? (s.slug ? `/categories/${s.slug}` : '/products')
+  const href = s.href ?? (s.slug ? `/categories/${encodeURIComponent(s.link_slug ?? s.slug)}` : '/products')
   const mobileImg = s.image_url_mobile ?? s.image_url ?? s.hero_image_mobile ?? PLACEHOLDER
   const desktopImg = s.image_url ?? s.image_url_mobile ?? s.hero_image_desktop ?? s.hero_image_mobile ?? PLACEHOLDER
   // Mirrors the desktop image's fallback chain: the canvas sits under the <picture>, whose

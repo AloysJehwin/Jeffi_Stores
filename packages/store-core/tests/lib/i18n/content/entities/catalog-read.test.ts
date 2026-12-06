@@ -25,15 +25,19 @@ vi.mock('@/lib/i18n/content/source', () => ({ getContentLocales: () => getConten
 vi.mock('@/lib/service-routing', () => ({ currentApp: () => currentApp() }))
 
 import {
+  applyLinkSlugs,
   labelFacets,
   linkSlugs,
   localizeLineItems,
+  localizeOrderGroups,
+  localizeOrderLines,
   localizeProductCards,
   localizeProductPage,
   localizeReviews,
   localizedCards,
   productTermTexts,
   readerLocale,
+  withLinkSlugs,
   withProductTerms,
 } from '@/lib/i18n/content/entities/catalog-read'
 
@@ -233,5 +237,69 @@ describe('cards and line items', () => {
     contentLocaleForRequest.mockResolvedValue(null)
     const rows = [{ id: 'l1', products: { id: 'p1', name: 'Mug' } }]
     expect(await localizeLineItems(rows)).toBe(rows)
+  })
+})
+
+describe('link slugs beside store slugs', () => {
+  it('adds link_slug only where the language slug differs', () => {
+    const rows = [{ id: 'c1', slug: 'tools' }, { id: 'c2', slug: 'garden' }, { id: null, slug: 'x' }]
+    const out = applyLinkSlugs(rows, new Map([['c1', 'औज़ार'], ['c2', 'garden']]))
+    expect(out[0]).toEqual({ id: 'c1', slug: 'tools', link_slug: 'औज़ार' })
+    expect(out[1]).toBe(rows[1])
+    expect(out[2]).toBe(rows[2])
+    expect(applyLinkSlugs(rows, new Map())).toBe(rows)
+  })
+
+  it('reads by another id column', () => {
+    const [slide] = applyLinkSlugs([{ category_id: 'c1', slug: 'tools' }], new Map([['c1', 'औज़ार']]), 'category_id')
+    expect(slide.link_slug).toBe('औज़ार')
+  })
+
+  it('reads the slugs for the rows, and nothing in the content language', async () => {
+    localizeRows.mockImplementation(async (rows: any[]) => rows.map(r => ({ ...r, slug: 'औज़ार' })))
+    const [row] = await withLinkSlugs('category', [{ id: 'c1', slug: 'tools', name: 'Tools' }], 'hi')
+    expect(row).toEqual({ id: 'c1', slug: 'tools', name: 'Tools', link_slug: 'औज़ार' })
+    const rows = [{ id: 'c1', slug: 'tools' }]
+    expect(await withLinkSlugs('category', rows, null)).toBe(rows)
+  })
+})
+
+describe('order lines', () => {
+  const line = { id: 'oi1', product_id: 'p1', product_name: 'Bolt - M6 - Zinc', variant_name: 'M6 / Zinc', sub_variant_name: 'Zinc' }
+
+  it('translates variant and option names part by part and keeps the name suffix', async () => {
+    localizeRows.mockImplementation(async (rows: any[]) => rows.map(r => ({ ...r, product_name: 'बोल्ट' })))
+    termTranslations.mockResolvedValue(new Map([['zinc', 'जस्ता']]))
+    const [out] = await localizeOrderLines([line], 'hi')
+    expect(out.variant_name).toBe('M6 / जस्ता')
+    expect(out.sub_variant_name).toBe('जस्ता')
+    expect(out.product_name).toBe('बोल्ट - M6 - जस्ता')
+    expect(termTranslations.mock.calls[0][0]).toEqual(['M6', 'Zinc', 'Zinc'])
+  })
+
+  it('leaves a product name without a translation as stored', async () => {
+    termTranslations.mockResolvedValue(new Map([['zinc', 'जस्ता']]))
+    const [out] = await localizeOrderLines([line], 'hi')
+    expect(out.product_name).toBe('Bolt - M6 - Zinc')
+  })
+
+  it('returns the lines as they are in the content language', async () => {
+    expect(await localizeOrderLines([line], null)).toEqual([line])
+    expect(localizeRows).not.toHaveBeenCalled()
+  })
+
+  it('puts each order its own lines back', async () => {
+    termTranslations.mockResolvedValue(new Map([['zinc', 'जस्ता']]))
+    const orders = [
+      { id: 'o1', order_items: [line, { ...line, id: 'oi2', variant_name: 'Zinc', product_name: 'Nut - Zinc' }] },
+      { id: 'o2', order_items: [] },
+      { id: 'o3', order_items: [{ ...line, id: 'oi3' }] },
+    ]
+    const out = await localizeOrderGroups(orders, 'hi')
+    expect(out.map(o => o.order_items.map((l: any) => [l.id, l.variant_name]))).toEqual([
+      [['oi1', 'M6 / जस्ता'], ['oi2', 'जस्ता']],
+      [],
+      [['oi3', 'M6 / जस्ता']],
+    ])
   })
 })

@@ -24,7 +24,7 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
         <div className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 bg-accent-100 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400">
           <CategoryIcon iconName={cat.icon_name} categoryName={cat.name} className="w-6 h-6" />
         </div>
-        <Link href={cat.slug ? `/categories/${cat.slug}` : '/categories'} className="min-w-0 flex-1">
+        <Link href={cat.slug ? `/categories/${encodeURIComponent(cat.slug)}` : '/categories'} className="min-w-0 flex-1">
           <h3 className="font-semibold text-foreground group-hover:text-accent-600 transition-colors truncate">
             {cat.name}
           </h3>
@@ -63,7 +63,7 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
             {cat.subcategories.map(sub => (
               <Link
                 key={sub.id}
-                href={sub.slug ? `/categories/${sub.slug}` : '/categories'}
+                href={sub.slug ? `/categories/${encodeURIComponent(sub.slug)}` : '/categories'}
                 className="inline-flex items-center text-xs px-2.5 py-1 rounded-full border border-border-default text-foreground-secondary hover:border-accent-400 hover:text-accent-600 hover:bg-surface-secondary transition-colors"
               >
                 {sub.name}

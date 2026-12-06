@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
-import { ORDER_ITEM } from '@/lib/i18n/content/entities/mobile'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -164,7 +164,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     `,
       [orderId]
     )
-    const orderItems = await localizeRows(rawItems, await contentLocaleForRequest(request.nextUrl.searchParams.get('locale')), ORDER_ITEM)
+    const orderItems = await localizeOrderLines(rawItems, await contentLocaleForRequest(request.nextUrl.searchParams.get('locale')))
 
     // Pending variant-change request (admin-proposed swap awaiting this customer).
     const pendingVcr = await queryOne<any>(

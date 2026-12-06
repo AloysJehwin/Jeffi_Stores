@@ -7,6 +7,7 @@ import { getContentLocales } from '../source'
 import { detectScriptLocale } from '../language'
 import { PRODUCT_FAQ, PRODUCT_MEDIA, type SlugEntity } from './catalog'
 import { termLabel, termRecord, termTranslations } from './catalog-terms'
+import { ORDER_ITEM } from './mobile'
 
 type Row = Record<string, any>
 
@@ -151,6 +152,30 @@ export async function linkSlugs(
   return new Map(out.map(r => [r.id, r.slug]))
 }
 
+type LinkRow = Row & { slug?: string | null }
+
+/** Rows with `link_slug` where the language's slug differs; `slug` stays the store's (filter values, the app). Pure. */
+export function applyLinkSlugs<T extends LinkRow>(rows: readonly T[], slugs: ReadonlyMap<string, string>, idKey = 'id'): (T & { link_slug?: string })[] {
+  if (!slugs.size) return rows as T[]
+  return rows.map(r => {
+    const id = r?.[idKey]
+    const slug = id === null || id === undefined ? undefined : slugs.get(String(id))
+    return slug && slug !== r.slug ? { ...r, link_slug: slug } : r
+  })
+}
+
+/** applyLinkSlugs with the slugs read for these rows: records shared with filters or the app link by `link_slug`. */
+export async function withLinkSlugs<T extends LinkRow>(
+  entity: SlugEntity,
+  rows: readonly T[],
+  locale: Locale | null,
+  idKey = 'id'
+): Promise<(T & { link_slug?: string })[]> {
+  if (!locale || !rows.length) return rows as T[]
+  const slugs = await linkSlugs(entity, rows.map(r => ({ id: r?.[idKey], slug: r?.slug })), locale)
+  return applyLinkSlugs(rows, slugs, idKey)
+}
+
 /** Product cards with their attribute columns (material, finish, colour ...) translated too: compare tables. */
 export async function localizeProductCards<T extends Row>(rows: readonly T[], locale: Locale | null): Promise<T[]> {
   if (!locale || !rows.length) return rows as T[]
@@ -188,4 +213,40 @@ export async function localizeLineItems<T extends Row>(rows: readonly T[], expli
       ? { sub_variant: { ...r.sub_variant, sub_variant_name: termLabel(terms, r.sub_variant.sub_variant_name) } }
       : {}),
   }))
+}
+
+const VARIANT_SEP = ' / '
+const variantParts = (v: unknown): string[] => (typeof v === 'string' && v ? v.split(VARIANT_SEP) : [])
+
+/**
+ * Order lines (snapshots) in `locale`: the product's name (ORDER_ITEM) and the variant and option names, which
+ * the order stores as "Variant / Option" and are translated part by part as catalog terms. The snapshot's
+ * product name is "Product - Variant - Option"; a translated product name gets that suffix back, translated.
+ */
+export async function localizeOrderLines<T extends Row>(rows: readonly T[], locale: Locale | null): Promise<T[]> {
+  if (!locale || !rows.length) return rows as T[]
+  const [named, terms] = await Promise.all([
+    localizeRows(rows, locale, ORDER_ITEM),
+    termTranslations(rows.flatMap(r => [...variantParts(r?.variant_name), ...variantParts(r?.sub_variant_name)]), locale),
+  ])
+  const tl = (v: unknown) => (typeof v === 'string' && v ? variantParts(v).map(p => termLabel(terms, p)).join(VARIANT_SEP) : v)
+  return named.map((row, i) => {
+    const src = rows[i]
+    const out: Row = { ...row }
+    if ('variant_name' in out) out.variant_name = tl(out.variant_name)
+    if ('sub_variant_name' in out) out.sub_variant_name = tl(out.sub_variant_name)
+    const suffix = variantParts(src?.variant_name)
+    if (row.product_name !== src?.product_name && suffix.length && String(src?.product_name ?? '').endsWith(` - ${suffix.join(' - ')}`)) {
+      out.product_name = [row.product_name, ...suffix.map(p => termLabel(terms, p))].join(' - ')
+    }
+    return out as T
+  })
+}
+
+/** localizeOrderLines over the lines each order holds under `key` (the orders list). */
+export async function localizeOrderGroups<T extends Row>(orders: readonly T[], locale: Locale | null, key = 'order_items'): Promise<T[]> {
+  if (!locale || !orders.length) return orders as T[]
+  const lines = await localizeOrderLines(orders.flatMap(o => (Array.isArray(o?.[key]) ? o[key] : [])), locale)
+  let next = 0
+  return orders.map(o => (Array.isArray(o?.[key]) ? { ...o, [key]: o[key].map(() => lines[next++]) } : o))
 }

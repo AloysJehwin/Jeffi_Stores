@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { categoryProductCounts } from '@/lib/catalog/storefront-counts'
 import { CATEGORY, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { withLinkSlugs } from '@/lib/i18n/content/entities/catalog-read'
+import { decodeSlugParam, sourceSlugFor } from '@/lib/i18n/content/entities/catalog-slugs'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { getTranslations } from 'next-intl/server'
 
@@ -21,10 +23,14 @@ async function get(request: NextRequest) {
   const slug = params.get('slug')
   const locale = await contentLocaleForRequest(params.get('locale'))
   if (slug) {
-    const category = await queryOne<{ id: string }>(
-      `SELECT ${CATEGORY_DETAIL_COLUMNS} FROM categories WHERE slug = $1 AND is_active = true LIMIT 1`,
-      [slug]
-    )
+    const read = (s: string) =>
+      queryOne<{ id: string }>(`SELECT ${CATEGORY_DETAIL_COLUMNS} FROM categories WHERE slug = $1 AND is_active = true LIMIT 1`, [s])
+    // A link may carry a translated slug.
+    let category = await read(slug)
+    if (!category) {
+      const source = await sourceSlugFor('category', decodeSlugParam(slug))
+      if (source) category = await read(source)
+    }
     if (!category) return NextResponse.json({ error: (await getTranslations('common'))('apiErrors.categoryNotFound') }, { status: 404 })
     const faqs = await queryMany(
       `SELECT id, question, answer FROM category_faqs
@@ -47,7 +53,8 @@ async function get(request: NextRequest) {
     withCounts ? categoryProductCounts() : null,
   ])
 
-  const local = await localizeRows(categories || [], locale, CATEGORY)
+  // `slug` stays the store's (the app filters by it); `link_slug` is the page link in the request language.
+  const local = await withLinkSlugs('category', await localizeRows(categories || [], locale, CATEGORY), locale)
   return NextResponse.json({
     categories: counts ? local.map(c => ({ ...c, product_count: counts[c.id] || 0 })) : local,
   })

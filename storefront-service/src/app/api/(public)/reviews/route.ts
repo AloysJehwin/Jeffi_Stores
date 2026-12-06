@@ -43,6 +43,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: t('errors.reviews.productIdRequired') }, { status: 400 })
     }
 
+    // Approved reviews only, plus the signed-in shopper's own while it waits for approval (so they can edit it).
+    const viewer = await authenticateUser(request)
     const reviews = await queryMany(
       `
       SELECT
@@ -50,10 +52,10 @@ export async function GET(request: NextRequest) {
         json_build_object('first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM product_reviews pr
       LEFT JOIN users u ON pr.user_id = u.id
-      WHERE pr.product_id = $1
+      WHERE pr.product_id = $1 AND (pr.is_approved = true OR ($2::uuid IS NOT NULL AND pr.user_id = $2::uuid))
       ORDER BY pr.created_at DESC
     `,
-      [productId]
+      [productId, viewer?.userId ?? null]
     )
 
     const shown = await localizeReviews(reviews || [], await readerLocale(searchParams.get('locale'))).catch(() => reviews || [])
