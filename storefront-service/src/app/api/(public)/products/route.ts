@@ -11,10 +11,11 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
 import { publicProducts } from '@/lib/catalog/public-product'
 import { PRODUCT_CARD, contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const PAGE_SIZE = 21
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search')?.trim() || ''
@@ -115,3 +116,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)

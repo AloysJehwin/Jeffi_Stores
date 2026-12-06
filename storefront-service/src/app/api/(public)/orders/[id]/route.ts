@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
+import { ORDER_ITEM } from '@/lib/i18n/content/entities/mobile'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -129,7 +131,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
     }
 
-    const orderItems = await queryMany(
+    const rawItems = await queryMany(
       `
       SELECT oi.id, oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity, oi.unit_price, oi.total_price, oi.buy_mode, oi.buy_unit,
         oi.is_digital, oi.granted_at, oi.access_revoked_at,
@@ -161,6 +163,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     `,
       [orderId]
     )
+    const orderItems = await localizeRows(rawItems, await contentLocaleForRequest(request.nextUrl.searchParams.get('locale')), ORDER_ITEM)
 
     // Pending variant-change request (admin-proposed swap awaiting this customer).
     const pendingVcr = await queryOne<any>(
@@ -304,7 +307,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       pendingVariantChange: pendingVcr
         ? {
             id: pendingVcr.id,
-            productName: pendingVcr.product_name,
+            productName: orderItems.find((i: any) => i.id === pendingVcr.order_item_id)?.product_name ?? pendingVcr.product_name,
             oldVariantName: pendingVcr.old_variant_name,
             newVariantName: pendingVcr.new_variant_name,
             oldUnitPrice: parseFloat(pendingVcr.old_unit_price),

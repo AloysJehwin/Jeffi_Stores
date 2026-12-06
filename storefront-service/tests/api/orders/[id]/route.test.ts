@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+// No store language to lay over content: rows come back as stored, without the locale lookup touching the db mock.
+vi.mock('@/lib/i18n/content/overlay', async importOriginal => ({ ...(await importOriginal<object>()), contentLocaleForRequest: async () => null }))
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),

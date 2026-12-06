@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
 import { embedWithModel, runWithHnswTuning, LEGACY_EMBED_MODEL } from '@/lib/shared/rag'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
+import { contentLocaleForRequest, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { hasNonAsciiWord, translationMatchClause } from '@/lib/i18n/content/search'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,6 +60,12 @@ async function semanticSearch(q: string, limit: number, excludeId: string): Prom
   }
 }
 
+// Flat rows: the product's name and its category's, joined in as category_name.
+const PICKER_ROW: LocalizeSpec[] = [
+  { entity: 'product', fields: ['name'] },
+  { entity: 'category', id: 'category_id', columns: { name: 'category_name' }, fields: ['name'] },
+]
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const q = (searchParams.get('q') || '').trim()
@@ -68,6 +76,10 @@ export async function GET(req: NextRequest) {
   if (q.length < 2) return NextResponse.json([])
 
   const pattern = `%${q}%`
+  const locale = await contentLocaleForRequest(searchParams.get('locale'))
+  const answer = async (rows: any[]) => NextResponse.json(await localizeRows(rows, locale, PICKER_ROW))
+  // A name in the store's other languages matches too, for a shopper reading one or typing in an Indian script.
+  const matchTranslated = !!locale || hasNonAsciiWord(q)
 
   // Build a flat, predictable param list
   // $1 = pattern, $2 = excludeId (or repeat of pattern when no excludeId), $3 = categoryId (when present), $4 = limit
@@ -76,6 +88,9 @@ export async function GET(req: NextRequest) {
   if (categoryId) {
     // $1=pattern, $2=excludeId|null, $3=categoryId, $4=limit
     const params: any[] = [pattern, excludeId || null, categoryId, limit]
+    const tr = matchTranslated ? translationMatchClause('product', ['name'], 'p.id::text', q, 5) : null
+    if (tr) params.push(...tr.params)
+    const nameMatch = tr ? `(p.name ILIKE $1 OR ${tr.clause})` : 'p.name ILIKE $1'
     const sql = `
       (
         SELECT p.id, p.name, p.slug, p.has_variants,
@@ -96,7 +111,7 @@ export async function GET(req: NextRequest) {
           WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
         ) pi ON true
         WHERE p.is_active = true AND p.is_draft = false
-          AND p.name ILIKE $1
+          AND ${nameMatch}
           AND p.category_id = $3
           AND ($2::uuid IS NULL OR p.id != $2::uuid)
         LIMIT $4
@@ -121,7 +136,7 @@ export async function GET(req: NextRequest) {
           WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
         ) pi ON true
         WHERE p.is_active = true AND p.is_draft = false
-          AND p.name ILIKE $1
+          AND ${nameMatch}
           AND p.category_id != $3
           AND ($2::uuid IS NULL OR p.id != $2::uuid)
         LIMIT $4
@@ -130,11 +145,13 @@ export async function GET(req: NextRequest) {
       LIMIT $4
     `
     const rows = await queryMany(sql, params)
-    return NextResponse.json(rows)
+    return answer(rows)
   }
 
   // $1=pattern, $2=excludeId|null, $3=limit
   const params: any[] = [pattern, excludeId || null, limit]
+  const tr = matchTranslated ? translationMatchClause('product', ['name'], 'p.id::text', q, 4) : null
+  if (tr) params.push(...tr.params)
   const sql = `
     SELECT p.id, p.name, p.slug, p.has_variants,
       COALESCE(pv_min.price, p.base_price) AS price,
@@ -153,19 +170,19 @@ export async function GET(req: NextRequest) {
       WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
     ) pi ON true
     WHERE p.is_active = true AND p.is_draft = false
-      AND p.name ILIKE $1
+      AND ${tr ? `(p.name ILIKE $1 OR ${tr.clause})` : 'p.name ILIKE $1'}
       AND ($2::uuid IS NULL OR p.id != $2::uuid)
     ORDER BY name
     LIMIT $3
   `
   const rows = await queryMany(sql, params)
-  if (rows.length >= 3) return NextResponse.json(rows)
-  if (!(await storefrontAiAllowed().catch(() => false))) return NextResponse.json(rows)
+  if (rows.length >= 3) return answer(rows)
+  if (!(await storefrontAiAllowed().catch(() => false))) return answer(rows)
   // Semantic fallback when ILIKE finds too few results
   const semantic = await semanticSearch(q, limit, excludeId)
-  if (!semantic.length) return NextResponse.json(rows)
+  if (!semantic.length) return answer(rows)
   // Merge: ILIKE results first, then semantic results not already present
   const seen = new Set(rows.map((r: any) => r.id))
   const merged = [...rows, ...semantic.filter((r: any) => !seen.has(r.id))].slice(0, limit)
-  return NextResponse.json(merged)
+  return answer(merged)
 }

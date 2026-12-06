@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne, query } from '@/lib/shared/db'
 import { deleteObjectKey } from '@/lib/shared/s3'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const RECENT_WINDOW_MINUTES = 30
 
 // Deletes only the caller's own unverified, brand-new, order-less account; never an approved business.
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const auth = await authenticateAnyUser(request)
     if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -48,3 +49,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ deleted: false, reason: 'error' })
   }
 }
+
+export const POST = withApiErrors(post)
