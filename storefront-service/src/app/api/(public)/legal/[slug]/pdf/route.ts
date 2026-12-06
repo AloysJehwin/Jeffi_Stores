@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { getStorePolicyBySlug, getStoreLegalContext, policyPdfName, storeSealForPdf } from '@/lib/legals/store-policies'
 import { generatePolicyPDF } from '@/lib/documents/policy-pdf'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -17,7 +17,9 @@ async function get(_request: Request, { params }: { params: Promise<{ slug: stri
   try {
     const ctx = await getStoreLegalContext()
     const seal = await storeSealForPdf(ctx)
-    const pdf = await generatePolicyPDF(policy, seal === undefined ? undefined : { seal })
+    // The PDF's own words follow the reader's language, like the page it is opened from.
+    const locale = await getLocale().catch(() => null)
+    const pdf = await generatePolicyPDF(policy, seal === undefined ? undefined : { seal }, locale)
     const fileName = policyPdfName(ctx.slug, policy.slug)
     return new NextResponse(pdf as any, {
       status: 200,

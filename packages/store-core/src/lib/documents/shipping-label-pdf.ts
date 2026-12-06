@@ -15,6 +15,7 @@ import { code128Widths } from '@/lib/documents/label-codes'
 import { DOT_PT, barModuleDots } from '@/lib/documents/label-layout'
 import { ellipsize, wrapText } from '@/lib/documents/label-text'
 import { printAtActualSize } from '@/lib/documents/print-scaling'
+import { applyScriptFonts, scriptFonts, scriptsIn } from '@jeffi/i18n/pdf-fonts'
 
 const PDFDocument = eval('require')('pdfkit')
 
@@ -278,10 +279,15 @@ async function drawLabelPage(doc: any, input: LabelInput): Promise<void> {
 
 const PAGE: [number, number] = [4 * 72, 6 * 72]
 
+// The carrier's wording stays English; a name or address typed in an Indian script is drawn in its own font.
+const fontsFor = (labels: { pkg: any; orderRow: any; items: LabelItem[] }[]) =>
+  scriptFonts(scriptsIn('en', labels.map(l => [l.pkg, l.orderRow, l.items])))
+
 /** Single-label 4×6 PDF. */
 export async function buildLabelPDF(pkg: any, awb: string, orderRow: any, items: LabelItem[]): Promise<Buffer> {
   const doc = new PDFDocument({ size: PAGE, margin: 0, autoFirstPage: true })
   printAtActualSize(doc)
+  applyScriptFonts(doc, await fontsFor([{ pkg, orderRow, items }]))
   const chunks: Buffer[] = []
   doc.on('data', (c: Buffer) => chunks.push(c))
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -297,6 +303,7 @@ export async function buildLabelPDF(pkg: any, awb: string, orderRow: any, items:
 export async function buildMergedLabelsPDF(labels: LabelInput[]): Promise<Buffer> {
   const doc = new PDFDocument({ size: PAGE, margin: 0, autoFirstPage: false })
   printAtActualSize(doc)
+  applyScriptFonts(doc, await fontsFor(labels))
   const chunks: Buffer[] = []
   doc.on('data', (c: Buffer) => chunks.push(c))
   const done = new Promise<Buffer>((resolve, reject) => {

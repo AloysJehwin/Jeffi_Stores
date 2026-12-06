@@ -1183,6 +1183,7 @@
   "packages/store-core/src/lib/documents/delhivery-label.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/invoice-line-items.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/invoice.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/documents/item-names.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/label-codes.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/label-content.ts": ["admin"],
   "packages/store-core/src/lib/documents/label-layout.ts": ["controller","storefront","admin","business","showcase"],

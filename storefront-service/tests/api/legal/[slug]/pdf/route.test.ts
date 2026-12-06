@@ -78,7 +78,7 @@ describe('GET /api/legal/[slug]/pdf', () => {
     mockGeneratePDF.mockResolvedValueOnce(pdfBuffer as any)
 
     await GET(makeRequest() as any, params as any)
-    expect(mockGeneratePDF).toHaveBeenCalledWith(mockPolicy, undefined)
+    expect(mockGeneratePDF).toHaveBeenCalledWith(mockPolicy, undefined, 'en')
   })
 
   it("names a tenant's PDF after the store and stamps no platform seal", async () => {
@@ -89,6 +89,6 @@ describe('GET /api/legal/[slug]/pdf', () => {
 
     const res = await GET(makeRequest() as any, params as any)
     expect(res.headers.get('content-disposition')).toContain('acme-privacy-policy.pdf')
-    expect(mockGeneratePDF).toHaveBeenCalledWith(mockPolicy, { seal: null })
+    expect(mockGeneratePDF).toHaveBeenCalledWith(mockPolicy, { seal: null }, 'en')
   })
 })

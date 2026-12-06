@@ -10,6 +10,7 @@ import { generatePackingSlipPDF, loadStoreSettings, type PackingSlipOrder } from
 import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pdf'
 import { fetchDelhiveryA4Label, fetchDelhiveryPackages } from '@/lib/documents/delhivery-label'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { localeColumns } from '@jeffi/i18n/documents'
 
 /** Page order within one order's set. */
 export const ORDER_DOCS = ['invoice', 'packing_slip', 'label'] as const
@@ -53,6 +54,7 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
             o.awb_number, o.invoice_number, o.payment_mode, o.payment_status,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
+            ${localeColumns('users.id = o.user_id')},
             row_to_json(a) AS shipping_address,
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
