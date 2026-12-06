@@ -64,3 +64,18 @@ CREATE TABLE public.content_slugs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: text_translations; Type: TABLE; Schema: public; Owner: -
+-- On-demand translations of text one person wrote to another (RFQ notes and messages, quotation notes), keyed by the
+-- sha256 of the source and the language. Not store content: nothing sweeps or queues these.
+--
+
+CREATE TABLE public.text_translations (
+    source_hash character varying(64) NOT NULL,
+    locale character varying(10) NOT NULL,
+    text text NOT NULL,
+    model character varying(120),
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);

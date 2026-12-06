@@ -14,6 +14,7 @@ import CopySku from '@/components/ui/CopySku'
 import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { fmtQty } from '@/lib/shared/number-display'
 import { QuoteDetailSkeleton } from '../QuotesSkeletons'
+import TranslatableText from '@/components/shared/TranslatableText'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -425,7 +426,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               <p className="font-semibold mb-1">
                 {rfq.status === 'rejected' ? t('quote.rejectionReason') : t('quote.teamNote')}
               </p>
-              <p className="font-normal">{rfq.admin_note}</p>
+              <p className="font-normal">
+                <TranslatableText text={rfq.admin_note} kind="rfq_admin_note" id={rfq.id} endpoint="/api/business/translate" />
+              </p>
             </div>
           )}
 
@@ -832,7 +835,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             <div
                               className={`rounded-2xl px-4 py-2.5 text-sm ${isAdmin ? 'bg-surface rounded-tl-none border border-border-default' : 'bg-accent-500 text-white rounded-tr-none'}`}
                             >
-                              <p className="whitespace-pre-wrap leading-relaxed">{msg.message}</p>
+                              <p className="whitespace-pre-wrap leading-relaxed">
+                                {isAdmin ? <TranslatableText text={msg.message} kind="rfq_message" id={msg.id} endpoint="/api/business/translate" /> : msg.message}
+                              </p>
                             </div>
 
                             {msg.counter_items && msg.counter_items.length > 0 && (

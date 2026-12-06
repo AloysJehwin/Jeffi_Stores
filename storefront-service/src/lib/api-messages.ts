@@ -16,6 +16,7 @@ const MESSAGES: Record<string, string> = {
   'Validation failed': 'common.apiErrors.validationFailed',
   'Not available': 'common.apiErrors.notAvailable',
   'Logout failed': 'common.apiErrors.logoutFailed',
+  "Couldn't translate this text": 'common.apiErrors.translateFailed',
 
   'This file type is not allowed': 'common.apiErrors.drive.notAllowed',
   'The file is empty': 'common.apiErrors.drive.empty',

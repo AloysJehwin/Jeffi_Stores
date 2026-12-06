@@ -112,6 +112,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `channel_change_log` | `tables/channels.sql` | writes: admin 1 |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
+| `text_translations` | `tables/translations.sql` | new (on-demand translations of RFQ and quotation notes; admin and storefront write it) |
 | `controls_operation_log` | `tables/catalog.sql` | writes: admin 4 |
 | `coupon_drafts` | `tables/marketing.sql` | no writes found; follows marketing.sql |
 | `coupon_eligible_users` | `tables/marketing.sql` | writes: admin 5 |
