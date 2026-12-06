@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 
 let pushFrame: (f: any) => void = () => {}
 let pushStatus: (s: string) => void = () => {}
@@ -11,8 +11,10 @@ vi.mock('@/lib/client/admin-events-client', () => ({
     return unsubscribe
   },
 }))
+vi.mock('@/lib/client/draft-flush', () => ({ flushOpenDrafts: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/shared/admin-path', () => ({ ap: (p: string) => p }))
 
+import { flushOpenDrafts } from '@/lib/client/draft-flush'
 import NotificationBell from '@/components/admin/NotificationBell'
 
 const n = (o: Record<string, any> = {}) => ({
@@ -95,5 +97,84 @@ describe('NotificationBell', () => {
     const { unmount } = render(<NotificationBell />)
     unmount()
     expect(unsubscribe).toHaveBeenCalled()
+  })
+
+  describe('draft requests', () => {
+    beforeEach(() => {
+      vi.mocked(flushOpenDrafts).mockClear()
+    })
+    const ask = (o: Record<string, any> = {}) =>
+      n({ id: 'n9', type: 'draft_ask:req1', title: 'Asha asked for a draft', message: 'Drill 500W', link: '/admin/drafts', entity_type: 'product', entity_id: 'p1', ...o })
+    const lockPosts = () => fetchMock.mock.calls.filter(c => String(c[0]).startsWith('/api/admin/draft-locks/'))
+    const readPosts = () => fetchMock.mock.calls.filter(c => c[0] === '/api/admin/notifications/read')
+    const route = (post: { ok: boolean; body: any } = { ok: true, body: {} }, items: any[] = [ask()]) =>
+      fetchMock.mockImplementation(async (url: string) =>
+        String(url).startsWith('/api/admin/draft-locks/') ? { ok: post.ok, json: async () => post.body } : feed(items, items.filter(i => !i.is_read).length)
+      )
+    const open = async () => {
+      render(<NotificationBell />)
+      await screen.findByText('1')
+      fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+    }
+
+    it('an unread draft_ask row shows Approve and Decline', async () => {
+      route()
+      await open()
+      expect(screen.getByText('Asha asked for a draft')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Decline' })).toBeInTheDocument()
+    })
+
+    it('a draft_ask row without an entity, or already read, is a plain row', async () => {
+      route(undefined, [ask({ entity_type: null }), ask({ id: 'n8', is_read: true })])
+      render(<NotificationBell />)
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+      fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+      await screen.findAllByText('Asha asked for a draft')
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    })
+
+    it('Approve saves editors, posts to the draft with the request id, then marks the row read', async () => {
+      route()
+      await open()
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+      expect(await screen.findByText('Handed over')).toBeInTheDocument()
+      expect(flushOpenDrafts).toHaveBeenCalled()
+      const [url, init] = lockPosts()[0]
+      expect(url).toBe('/api/admin/draft-locks/product/p1')
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body)).toEqual({ action: 'approve', requestId: 'req1' })
+      await waitFor(() => expect(readPosts()).toHaveLength(1))
+      expect(JSON.parse(readPosts()[0][1].body)).toEqual({ ids: ['n9'] })
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+      await waitFor(() => expect(screen.queryByText('1')).not.toBeInTheDocument())
+    })
+
+    it('Decline posts the reply and shows Declined', async () => {
+      route()
+      await open()
+      fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
+      fireEvent.change(screen.getByPlaceholderText('Reply (optional)'), { target: { value: ' not now ' } })
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline' }))
+      expect(await screen.findByText('Declined')).toBeInTheDocument()
+      expect(flushOpenDrafts).not.toHaveBeenCalled()
+      expect(JSON.parse(lockPosts()[0][1].body)).toEqual({ action: 'decline', requestId: 'req1', response: 'not now' })
+      await waitFor(() => expect(readPosts()).toHaveLength(1))
+    })
+
+    it('a failed POST shows the error text and leaves the row unread', async () => {
+      route({ ok: false, body: { error: 'Already answered' } })
+      await open()
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+      expect(await screen.findByText('Already answered')).toBeInTheDocument()
+      expect(readPosts()).toHaveLength(0)
+      expect(screen.getByText('1')).toBeInTheDocument()
+    })
+
+    it('has a footer link to My drafts and requests', async () => {
+      route()
+      await open()
+      expect(screen.getByRole('link', { name: 'My drafts and requests' })).toHaveAttribute('href', '/admin/drafts')
+    })
   })
 })

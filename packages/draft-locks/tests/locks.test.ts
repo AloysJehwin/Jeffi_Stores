@@ -561,3 +561,31 @@ describe('dropLocksFor', () => {
     expect(c.first('DELETE FROM draft_locks')?.params).toEqual(['product', 'res-1'])
   })
 })
+
+describe('many drafts per admin', () => {
+  it('one admin acquires locks on three resources, with no per-admin cap', async () => {
+    const c = new FakeClient()
+      .on('INSERT INTO draft_locks', { rows: [{ epoch: 0 }] })
+      .on('FROM draft_locks l', { rows: [lockRow({ epoch: 0 })] })
+    const ids = ['res-a', 'res-b', 'res-c']
+    for (const id of ids) {
+      const res = await acquire(c, ACTOR, 'product', id)
+      expect(res.change).toBe('acquired')
+      expect(res.created).toBe(true)
+    }
+    expect(c.matching('INSERT INTO draft_locks').map(x => x.params[1])).toEqual(ids)
+    expect(c.matching('INSERT INTO draft_locks').every(x => x.params[2] === 'admin-1')).toBe(true)
+    // nothing counts the admin's existing locks
+    expect(c.calls.some(x => /count\s*\(/i.test(x.text))).toBe(false)
+  })
+
+  it('acquires across different resource types too', async () => {
+    const c = new FakeClient()
+      .on('INSERT INTO draft_locks', { rows: [{ epoch: 0 }] })
+      .on('FROM draft_locks l', { rows: [lockRow({ epoch: 0 })] })
+    for (const [t, id] of [['product', 'p1'], ['brand', 'b1'], ['invoice', 'i1']] as const) {
+      expect((await acquire(c, ACTOR, t, id)).change).toBe('acquired')
+    }
+    expect(c.matching('INSERT INTO draft_locks').length).toBe(3)
+  })
+})

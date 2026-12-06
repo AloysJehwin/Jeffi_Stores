@@ -58,7 +58,7 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
 }
 
 // Draft locks and sign-ins are about the editor, not the record.
-const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'export', 'login', 'logout']
+const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'request_approve', 'request_decline', 'request_cancel', 'request_expire', 'export', 'login', 'logout']
 // Columns that change as a side effect (image placeholders, search indexes), not edits worth reading.
 const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv)$/
 const GROUP_GAP_MS = 5_000

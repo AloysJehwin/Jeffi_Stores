@@ -54,6 +54,7 @@ export function groupShortLabel(group: string): string {
 export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/setup', label: 'Setup guide', scope: 'setup_guide:read', bottom: true },
   { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read', group: 'Overview' },
+  { href: '/admin/drafts', label: 'My drafts', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Overview' },
   { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Orders & fulfilment' },
   // Scanners without Orders only: everyone else uses the scan button in the Orders header.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchJson, type InfiniteControl } from '@/components/admin/kit/infinite'
 import { subscribeAdminEvents } from '@/lib/client/admin-events-client'
-import type { DraftLockView } from '@/lib/client/draft-lock-client'
+import type { DraftLockView, DraftRequestsView } from '@/lib/client/draft-lock-client'
 
 export type DraftsScope = 'mine' | 'all' | 'unclaimed'
 
@@ -22,6 +22,8 @@ export interface DraftListItem {
   canClaim: boolean
   canTakeOver: boolean
   canDiscard: boolean
+  /** The viewer's pending requests on this draft: asked of them (holder) and their own. */
+  requests?: DraftRequestsView
 }
 
 export interface DraftTypeOption {

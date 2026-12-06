@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...r }: any) => (
@@ -21,7 +21,8 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => true }))
 
 const lock: Record<string, any> = {}
-vi.mock('@/hooks/useDraftLock', () => ({ useDraftLock: () => lock }))
+let lockOpts: any = null
+vi.mock('@/hooks/useDraftLock', () => ({ useDraftLock: (o: any) => { lockOpts = o; return lock } }))
 const list = { rows: [] as any[], loading: false, infinite: undefined, refresh: vi.fn() }
 const counts = { value: { all: 2, mine: 1, unclaimed: 1 } as any, refresh: vi.fn() }
 const requestedScopes: string[] = []
@@ -45,7 +46,7 @@ describe('PageDrafts', () => {
   beforeEach(() => {
     canWrite = true
     requestedScopes.length = 0
-    Object.assign(lock, { isMine: false, claimable: false, closed: false, busy: false, canTakeOver: false, canDiscard: true, lock: { ownerId: 'a1', ownerName: 'Asha', ownerCanEdit: true }, claim: vi.fn().mockResolvedValue(true), release: vi.fn().mockResolvedValue(true), discard: vi.fn().mockResolvedValue(true), requestAccess: vi.fn(), handover: vi.fn(), takeover: vi.fn() })
+    Object.assign(lock, { isMine: false, claimable: false, closed: false, busy: false, canTakeOver: false, canDiscard: true, lock: { ownerId: 'a1', ownerName: 'Asha', ownerCanEdit: true }, claim: vi.fn().mockResolvedValue(true), release: vi.fn().mockResolvedValue(true), discard: vi.fn().mockResolvedValue(true), requestAccess: vi.fn().mockResolvedValue(true), cancelRequest: vi.fn().mockResolvedValue(true), approve: vi.fn().mockResolvedValue(true), decline: vi.fn().mockResolvedValue(true), requests: { incoming: [], mine: null }, handover: vi.fn(), takeover: vi.fn() })
     list.rows = [row()]
     list.loading = false
     list.refresh = vi.fn()
@@ -109,11 +110,53 @@ describe('PageDrafts', () => {
     await waitFor(() => expect(lock.release).toHaveBeenCalled())
   })
 
-  it('offers Request access when it cannot be taken over', () => {
+  it('offers Request access when it cannot be taken over, and sends the note', async () => {
     Object.assign(lock, { canDiscard: false, canTakeOver: false })
     render(<PageDrafts type="product" />)
+    expect(screen.queryByRole('button', { name: 'Take over' })).toBeNull()
     fireEvent.click(screen.getAllByRole('button', { name: 'Request access' })[0])
-    expect(lock.requestAccess).toHaveBeenCalled()
+    fireEvent.change(screen.getByPlaceholderText('Why you need it (optional)'), { target: { value: ' soon ' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send request' }))
+    await waitFor(() => expect(lock.requestAccess).toHaveBeenCalledWith('soon'))
+  })
+
+  it('an owner sees both Request access and Take over on a draft held by someone else', () => {
+    Object.assign(lock, { canDiscard: false, canTakeOver: true })
+    render(<PageDrafts type="product" />)
+    expect(screen.getAllByRole('button', { name: 'Request access' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Take over' }).length).toBeGreaterThan(0)
+  })
+
+  it('shows my pending request with Cancel request instead of Request access', () => {
+    Object.assign(lock, { canDiscard: false, requests: { incoming: [], mine: { id: 'r1', status: 'pending', message: null, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 5.5 * 3600e3).toISOString() } } })
+    render(<PageDrafts type="product" />)
+    expect(screen.queryByRole('button', { name: 'Request access' })).toBeNull()
+    expect(screen.getAllByText(/Requested just now/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel request' })[0])
+    expect(lock.cancelRequest).toHaveBeenCalled()
+  })
+
+  it('a holder row lists incoming requests and Approve hands over and refreshes the list', async () => {
+    const incoming = [{ id: 'r1', requesterName: 'Meera', message: 'need it', status: 'pending', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 5.5 * 3600e3).toISOString() }]
+    list.rows = [row({ isMine: true, requests: { incoming, mine: null } })]
+    Object.assign(lock, { isMine: true, canDiscard: false, requests: { incoming, mine: null } })
+    render(<PageDrafts type="product" />)
+    expect(lockOpts.initialRequests).toEqual({ incoming, mine: null })
+    expect(screen.getAllByText('Meera').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('“need it”').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0])
+    await waitFor(() => expect(lock.approve).toHaveBeenCalledWith('r1'))
+    await waitFor(() => expect(list.refresh).toHaveBeenCalled())
+  })
+
+  it('a holder can decline an incoming request with a reply', async () => {
+    const incoming = [{ id: 'r1', requesterName: 'Meera', message: null, status: 'pending', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 5.5 * 3600e3).toISOString() }]
+    Object.assign(lock, { isMine: true, canDiscard: false, requests: { incoming, mine: null } })
+    render(<PageDrafts type="product" />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Decline' })[0])
+    fireEvent.change(screen.getByPlaceholderText('Reply (optional)'), { target: { value: 'no' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline' }))
+    await waitFor(() => expect(lock.decline).toHaveBeenCalledWith('r1', 'no'))
   })
 
   it('hides the row actions without write permission', () => {

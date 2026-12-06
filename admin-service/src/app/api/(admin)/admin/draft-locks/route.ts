@@ -5,6 +5,7 @@ import { normalizeDir } from '@jeffi/list-filters'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
+import { draftRequestsByKey } from '@/lib/admin/draft-requests'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +41,8 @@ export async function GET(req: NextRequest) {
     hasScope,
     sort,
   })
-  const counts = await viewerCounts(db, rows.map(r => ({ type: r.resourceType, id: r.resourceId })))
+  const keys = rows.map(r => ({ type: r.resourceType, id: r.resourceId }))
+  const [counts, requests] = await Promise.all([viewerCounts(db, keys), draftRequestsByKey(admin.adminId, keys)])
   const owner = isPlatformOwner(admin.role)
   return NextResponse.json({
     page,
@@ -58,6 +60,7 @@ export async function GET(req: NextRequest) {
         typeLabel: DRAFT_RESOURCES[r.resourceType].label,
         writeScope,
         viewers: counts[`${r.resourceType}:${r.resourceId}`] ?? 0,
+        requests: requests[`${r.resourceType}:${r.resourceId}`] ?? { incoming: [], mine: null },
         isMine,
         canEdit: writer && (isMine || !held),
         canClaim: writer && !held,

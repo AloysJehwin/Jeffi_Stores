@@ -84,6 +84,8 @@ export class DraftLockError extends Error {
       error: this.message,
       code: this.code,
       lock: l && {
+        resourceType: l.resourceType,
+        resourceId: l.resourceId,
         ownerId: l.ownerId,
         ownerName: l.ownerName,
         since: l.acquiredAt,

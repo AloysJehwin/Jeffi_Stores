@@ -3,6 +3,7 @@
 export * from './registry'
 export * from './locks'
 export * from './presence'
+export * from './requests'
 
 /** Request header carrying the lock epoch the tab last saw (fences a stale tab after a handover). */
 export const DRAFT_LOCK_EPOCH_HEADER = 'x-draft-lock-epoch'

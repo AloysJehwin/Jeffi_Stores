@@ -1,5 +1,7 @@
 // Browser-side draft-lock plumbing shared by editors: the epoch fence header and 423 errors.
 
+import { flushOpenDrafts } from './draft-flush'
+
 export const DRAFT_LOCK_EPOCH_HEADER = 'x-draft-lock-epoch'
 
 export interface DraftLockView {
@@ -39,6 +41,70 @@ export interface DraftLockState {
   canEdit: boolean
   canTakeOver: boolean
   canDiscard: boolean
+}
+
+export type DraftRequestStatus = 'pending' | 'approved' | 'declined' | 'cancelled' | 'expired' | 'superseded'
+
+/** An admin asking the holder for a draft (the lock API's `requests`, the My drafts lists). */
+export interface DraftRequestView {
+  id: string
+  resourceType: string
+  resourceId: string
+  requesterId: string
+  requesterName: string | null
+  holderId: string
+  holderName: string | null
+  message: string | null
+  status: DraftRequestStatus
+  response: string | null
+  decidedById?: string | null
+  decidedByName?: string | null
+  createdAt: string
+  expiresAt: string
+  decidedAt: string | null
+  label?: string
+  typeLabel?: string
+  editHref?: string
+}
+
+/** Pending requests the viewer sees on one draft: asked of them (holder) and their own. */
+export interface DraftRequestsView {
+  incoming: DraftRequestView[]
+  mine: DraftRequestView | null
+}
+
+export const NO_REQUESTS: DraftRequestsView = { incoming: [], mine: null }
+
+export type DraftRequestAction = 'approve' | 'decline' | 'cancel_request'
+
+/** Answer or withdraw a request away from its editor (bell, My drafts). Approve saves open editors first. */
+export async function actOnDraftRequest(
+  req: Pick<DraftRequestView, 'id' | 'resourceType' | 'resourceId'>,
+  action: DraftRequestAction,
+  response?: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (action === 'approve') await flushOpenDrafts()
+    const r = await fetch(`/api/admin/draft-locks/${req.resourceType}/${req.resourceId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, requestId: req.id, response: response?.trim() || undefined }),
+    })
+    if (r.ok) return { ok: true }
+    const data = await r.json().catch(() => ({}))
+    return { ok: false, error: data.error || 'Could not update the request' }
+  } catch {
+    return { ok: false, error: 'Network error' }
+  }
+}
+
+/** "expires in 5h" for a pending request. */
+export function expiresIn(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const s = (new Date(iso).getTime() - Date.now()) / 1000
+  if (s <= 0) return 'expired'
+  if (s < 3600) return `expires in ${Math.max(1, Math.floor(s / 60))}m`
+  return `expires in ${Math.floor(s / 3600)}h`
 }
 
 const epochs = new Map<string, number>()

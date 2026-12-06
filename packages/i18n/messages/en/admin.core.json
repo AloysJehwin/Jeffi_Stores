@@ -435,7 +435,11 @@
       "nobodyHolds": "Nobody holds this draft — claim it instead",
       "deleteFailed": "Could not delete the draft",
       "invalidHeartbeat": "Invalid heartbeat",
-      "invalidType": "Invalid type"
+      "invalidType": "Invalid type",
+      "alreadyAsked": "You already asked for this draft",
+      "requestNotFound": "Request not found",
+      "notYourRequest": "This request is not yours to answer",
+      "requestNotPending": "This request is no longer pending"
     },
     "drive": {
       "documentUnavailable": "Document unavailable",

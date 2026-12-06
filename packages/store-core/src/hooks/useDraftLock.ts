@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { subscribeLockEvents } from '@/lib/client/admin-events-client'
-import { setLockEpoch, timeAgo, type DraftLockState, type DraftLockView } from '@/lib/client/draft-lock-client'
+import { NO_REQUESTS, setLockEpoch, timeAgo, type DraftLockState, type DraftLockView, type DraftRequestsView } from '@/lib/client/draft-lock-client'
+import { flushOpenDrafts, registerDraftFlush } from '@/lib/client/draft-flush'
 import { useActionToast } from '@/components/admin/kit/toast'
 
 export interface DraftViewer {
@@ -23,6 +24,10 @@ export interface UseDraftLockOptions {
   presence?: boolean
   /** Called when the lock moves away from this admin (takeover, handover, publish elsewhere). */
   onLost?: (lock: DraftLockView | null) => void
+  /** Save the editor's unsaved changes now; runs before this draft (or any other) is handed over on request. */
+  flush?: () => Promise<void> | void
+  /** Server-rendered pending requests, like `initial`. */
+  initialRequests?: DraftRequestsView | null
 }
 
 export interface UseDraftLockResult {
@@ -48,7 +53,14 @@ export interface UseDraftLockResult {
   release: () => Promise<boolean>
   handover: (toAdminId: string) => Promise<boolean>
   takeover: (reason: string) => Promise<boolean>
+  /** Pending requests on this draft: asked of the viewer (holder) and the viewer's own. */
+  requests: DraftRequestsView
   requestAccess: (message?: string) => Promise<boolean>
+  /** Holder: save open editors, then hand the draft to the requester. */
+  approve: (requestId: string, response?: string) => Promise<boolean>
+  decline: (requestId: string, response?: string) => Promise<boolean>
+  /** Requester: withdraw the pending request. */
+  cancelRequest: () => Promise<boolean>
   /** Delete the draft through its type's own discard (DELETE on the lock API). */
   discard: () => Promise<boolean>
   candidates: () => Promise<{ adminId: string; name: string }[]>
@@ -65,9 +77,10 @@ function newTabId() {
 }
 
 /** Per-admin draft lock for an editor: live holder, presence, and the lock actions. */
-export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit', presence = true, onLost }: UseDraftLockOptions): UseDraftLockResult {
+export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit', presence = true, onLost, flush, initialRequests }: UseDraftLockOptions): UseDraftLockResult {
   const toast = useActionToast()
   const [state, setState] = useState<DraftLockState | null>(initial ?? null)
+  const [requests, setRequests] = useState<DraftRequestsView>(initialRequests ?? NO_REQUESTS)
   const [viewers, setViewers] = useState<DraftViewer[]>([])
   const [busy, setBusy] = useState(false)
   const [unsaved, setUnsaved] = useState<string | null>(null)
@@ -79,11 +92,14 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
   const [me, setMe] = useState<string | null>(null)
   const onLostRef = useRef(onLost)
   onLostRef.current = onLost
+  const flushRef = useRef(flush)
+  flushRef.current = flush
   const base = resourceId ? `/api/admin/draft-locks/${resourceType}/${resourceId}` : null
 
   const apply = useCallback(
-    (next: DraftLockState & { viewers?: DraftViewer[]; me?: string }) => {
+    (next: DraftLockState & { viewers?: DraftViewer[]; me?: string; requests?: DraftRequestsView }) => {
       if (next.me) setMe(next.me)
+      if (next.requests) setRequests(next.requests)
       setState({
         lock: next.lock,
         draftExists: next.draftExists,
@@ -166,20 +182,18 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
         if (frame.viewers) setViewers(frame.viewers as DraftViewer[])
         return
       }
-      if (frame.type === 'request') {
-        if (wasMine.current) toast.info(`${frame.byName ?? 'An admin'} asked for this draft${frame.reason ? `: “${frame.reason}”` : ''} — use Hand over when you are done`)
-        return
-      }
+      if (frame.type === 'request' && wasMine.current) toast.info(`${frame.byName ?? 'An admin'} asked for this draft${frame.reason ? `: “${frame.reason}”` : ''}`)
       void refresh()
     })
   }, [resourceId, resourceType, refresh, toast])
 
-  // `null` payload = DELETE (discard the draft).
+  // `null` payload = DELETE (discard the draft). `save`: flush open editors first (handover on request).
   const act = useCallback(
-    async (payload: Record<string, unknown> | null, ok?: string): Promise<boolean> => {
+    async (payload: Record<string, unknown> | null, ok?: string, save = false): Promise<boolean> => {
       if (!base) return false
       setBusy(true)
       try {
+        if (save) await flushOpenDrafts()
         const r = await fetch(
           base,
           payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : { method: 'DELETE' }
@@ -211,6 +225,13 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
   const lock = state?.lock ?? null
   const closed = !!lock?.closedAt
   const isMine = !!state?.isMine
+  const hasFlush = !!flush
+
+  // While this tab holds the draft, a handover on request saves the editor first.
+  useEffect(() => {
+    if (!isMine || !hasFlush) return
+    return registerDraftFlush(() => flushRef.current?.())
+  }, [isMine, hasFlush])
   const claimable = !!state && !isMine && state.canEdit
   // Unloaded = optimistic (the server still enforces); loaded = read-only unless it is ours or free.
   const readOnly = !!resourceId && !!state && !isMine && !claimable
@@ -253,7 +274,14 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
       release: () => act({ action: 'release' }, 'Draft released'),
       handover: (toAdminId: string) => act({ action: 'handover', toAdminId }, 'Draft handed over'),
       takeover: (reason: string) => act({ action: 'takeover', reason }, 'You now hold this draft'),
-      requestAccess: (message?: string) => act({ action: 'request_access', message }, `Asked ${lock?.ownerName ?? 'the holder'} for this draft`),
+      requests,
+      requestAccess: (message?: string) => act({ action: 'request_access', message: message?.trim() || undefined }, `Asked ${lock?.ownerName ?? 'the holder'} for this draft`),
+      approve: (requestId: string, response?: string) => {
+        const who = requests.incoming.find(r => r.id === requestId)?.requesterName
+        return act({ action: 'approve', requestId, response: response?.trim() || undefined }, `Draft handed to ${who ?? 'them'}`, true)
+      },
+      decline: (requestId: string, response?: string) => act({ action: 'decline', requestId, response: response?.trim() || undefined }, 'Request declined'),
+      cancelRequest: () => act({ action: 'cancel_request', requestId: requests.mine?.id }, 'Request withdrawn'),
       discard: () => act(null, 'Draft deleted'),
       candidates: async () => {
         if (!base) return []
@@ -262,7 +290,7 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
         return Array.isArray(data.candidates) ? data.candidates : []
       },
     }),
-    [lock, state, isMine, claimable, readOnly, closed, viewers, me, busy, unsaved, refresh, markLocked, act, base]
+    [lock, state, isMine, claimable, readOnly, closed, viewers, me, busy, unsaved, refresh, markLocked, act, base, requests]
   )
 }
 

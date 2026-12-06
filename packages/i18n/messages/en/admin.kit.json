@@ -177,7 +177,8 @@
     "ownerLostAccess": "{name} can no longer edit this draft.",
     "theEditor": "The editor",
     "noEditor": "No one is editing this draft.",
-    "unsaved": "Your last unsaved changes weren't saved — <btn>Copy them</btn>"
+    "unsaved": "Your last unsaved changes weren't saved — <btn>Copy them</btn>",
+    "mineWithRequests": "You are editing this draft · {count, plural, one {{count} request} other {{count} requests}}"
   },
   "form": {
     "show": "Show",
