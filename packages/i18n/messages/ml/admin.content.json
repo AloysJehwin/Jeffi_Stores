@@ -25,6 +25,15 @@
       "failed": "പരാജയപ്പെട്ടു"
     },
     "fields": {
+      "subject": "വിഷയം",
+      "subject_template": "ഇമെയിൽ വിഷയം",
+      "email_subject": "ഇമെയിൽ വിഷയം",
+      "email_preheader": "പ്രിവ്യൂ വാചകം",
+      "body_template": "ഇമെയിൽ സന്ദേശം",
+      "email_body": "ഇമെയിൽ സന്ദേശം",
+      "sms_template": "SMS സന്ദേശം",
+      "push_title": "അറിയിപ്പിന്റെ തലക്കെട്ട്",
+      "push_body": "അറിയിപ്പിന്റെ വാചകം",
       "name": "പേര്",
       "short_description": "ചെറു വിവരണം",
       "description": "വിവരണം",
@@ -109,6 +118,8 @@
     "maxCost": "പരമാവധി ചെലവ്",
     "maxCostNote": "ഉയർന്ന പരിധി: ഏറ്റവും വിലയേറിയ മോഡലിന്റെ നിരക്കിൽ. യഥാർത്ഥ ചെലവ് സാധാരണ കുറവായിരിക്കും.",
     "entities": {
+      "campaign": "ഓട്ടോമേറ്റഡ് ക്യാമ്പെയ്‌നുകൾ",
+      "broadcast": "Mailer ബ്രോഡ്‌കാസ്റ്റുകൾ",
       "product": "ഉൽപ്പന്നങ്ങൾ",
       "category": "വിഭാഗങ്ങൾ",
       "site_page": "സൈറ്റ് ബിൽഡർ പേജുകൾ",

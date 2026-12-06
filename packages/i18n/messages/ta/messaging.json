@@ -25,6 +25,7 @@
     "offer": "{headline} — {code} குறியீட்டைப் பயன்படுத்துங்கள்.",
     "offerWithDiscount": "{headline} — {discount} பெற {code} குறியீட்டைப் பயன்படுத்துங்கள்.",
     "percentOff": "{percent}% தள்ளுபடி",
+    "amountOff": "{amount} தள்ளுபடி",
     "reviewRequest": "ஆர்டர் {orderNumber} எப்படி இருந்தது? ஒரு சிறு மதிப்புரை பகிருங்கள்: {url}"
   },
   "outreach": {
@@ -195,5 +196,8 @@
         "body": "{productName} எப்படி இருக்கிறது என்று மற்றவர்களுக்குக் காட்டுங்கள். மதிப்புரையில் படம் சேர்க்கவும்."
       }
     }
+  },
+  "items": {
+    "more": "{list} மற்றும் மேலும் {count}"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { wrapEmail } from '../src/mail-shell'
+import { shellIn, wrapEmail } from '../src/mail-shell'
 
 describe('wrapEmail', () => {
   it('passes full HTML documents through untouched', () => {
@@ -14,5 +14,21 @@ describe('wrapEmail', () => {
     expect(html).toContain('Halo Audio')
     expect(html).toContain('help@halo.test &lt;x&gt;')
     expect(html).toContain('On its way')
+  })
+
+  it('a mail sent in Hindi: lang on <html>, the reply line and default kicker in Hindi; a store kicker is kept', async () => {
+    const words = await shellIn('hi', 'Notifications')
+    expect(words.lang).toBe('hi')
+    expect(words.kicker).not.toBe('Notifications')
+    const html = wrapEmail('<p>x</p>', { brand: 'Halo Audio', replyHint: true, ...words })
+    expect(html).toContain('<html lang="hi">')
+    expect(html).toContain(words.replyHintText!)
+    expect(html).not.toContain('You can reply to this email')
+    expect((await shellIn('hi', 'Order update')).kicker).toBe('Order update')
+  })
+
+  it('English or no language: the shell as before', async () => {
+    expect(await shellIn('en', 'Notifications')).toEqual({ kicker: 'Notifications' })
+    expect(await shellIn(null)).toEqual({ kicker: undefined })
   })
 })

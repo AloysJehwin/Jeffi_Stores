@@ -25,6 +25,7 @@
     "offer": "{headline} — {code} કોડ વાપરો.",
     "offerWithDiscount": "{headline} — {discount} માટે {code} કોડ વાપરો.",
     "percentOff": "{percent}% છૂટ",
+    "amountOff": "{amount} છૂટ",
     "reviewRequest": "ઓર્ડર {orderNumber} કેવો રહ્યો? ટૂંકો રિવ્યૂ આપો: {url}"
   },
   "outreach": {
@@ -195,5 +196,8 @@
         "body": "{productName} કેવું દેખાય છે તે બીજાને બતાવો. રિવ્યૂમાં ફોટો ઉમેરો."
       }
     }
+  },
+  "items": {
+    "more": "{list} અને વધુ {count}"
   }
 }

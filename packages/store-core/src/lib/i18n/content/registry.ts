@@ -3,12 +3,18 @@
 import { CATALOG_ENTITIES } from './entities/catalog'
 import { SITE_ENTITIES } from './entities/site'
 import { COMMERCE_ENTITIES } from './entities/commerce'
+import { MESSAGING_ENTITIES } from './entities/messaging'
 
 export type FieldPolicy = 'translate' | 'transliterate' | 'keep'
 /** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept; lines: a text[] column, one item a line. */
 export type FieldKind = 'short' | 'long' | 'html' | 'lines'
 
-export type ContentField = { policy: FieldPolicy; kind: FieldKind }
+export type ContentField = {
+  policy: FieldPolicy
+  kind: FieldKind
+  /** SQL reading the source text when it is not a column of the field's name (a jsonb path). */
+  column?: string
+}
 
 /** Where a field sits, for the admin panel (dynamic fields): a group (block type, policy), a part and an item number. */
 export type FieldLabel = { group: string | null; part: string; n: number | null }
@@ -88,6 +94,7 @@ export const CONTENT_ENTITIES = {
   ...CATALOG_ENTITIES,
   ...SITE_ENTITIES,
   ...COMMERCE_ENTITIES,
+  ...MESSAGING_ENTITIES,
 } satisfies Record<string, ContentEntity>
 
 export type ContentEntityName = keyof typeof CONTENT_ENTITIES
@@ -121,6 +128,14 @@ export function fieldOf(name: ContentEntityName, field: string): ContentField | 
 /** Fields are paths found in each record, not a fixed list. */
 export function hasDynamicFields(name: ContentEntityName): boolean {
   return !!(CONTENT_ENTITIES[name] as ContentEntity).source?.field
+}
+
+/** SQL for a field's source text on its table; `alias` qualifies a plain column ('s.'). */
+// A lines field is a text[] column: one item a line.
+export function fieldSql(name: ContentEntityName, field: string, alias = ''): string {
+  const f = fieldOf(name, field)
+  if (f?.column) return `(${f.column})`
+  return f?.kind === 'lines' ? `array_to_string(${alias}"${field}", E'\\n')` : `${alias}"${field}"`
 }
 
 export const CONTENT_ENTITY_NAMES = Object.keys(CONTENT_ENTITIES) as ContentEntityName[]

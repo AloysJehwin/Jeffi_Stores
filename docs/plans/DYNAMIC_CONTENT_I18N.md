@@ -130,6 +130,31 @@ unchanged: a translated hit ranks like a fuzzy one. Callers passing `idCol`: the
 categories and brands for a query with no Latin word), the customer chat agent's product search and the WhatsApp
 catalog match. Admin searches stay on the source text.
 
+## Messages and documents
+
+A message goes in its recipient's language: their `preferred_locale`, else the store default (`recipientLocale`,
+`mailFor`). Store content inside it goes through the overlay in that language.
+
+- Registered in `entities/messaging.ts`: `campaign` (id `kind`: email subject and body, SMS, push title and text)
+  and `broadcast` (Mailer: subject, email subject and preview text, a rich-text body written in the composer, push).
+  jsonb copy is read through a field's `column` SQL. Library templates have their own copy per language and are not
+  registered. Campaign PATCH and publish and Mailer POST and PATCH queue translations; draft autosaves wait for the
+  sweep. The Translations panel is on the campaign view page and on a draft, scheduled or sending broadcast.
+- Sends use `lib/messaging/content.ts`. `forRecipient(rows, locale, specs)` overlays rows. `customerLines(items,
+  person)` gives the lines in the customer's language for the email, and `{ value, localized }` for WhatsApp, SMS
+  and push: `value` fills the approved English template, `localized` a translated one. A WhatsApp template in their
+  language goes out only when it is approved; otherwise the English template, with English values, so one message
+  never mixes languages.
+- Presets: `CAMPAIGN_COPY`, `BROADCAST_COPY`, `ITEM_NAME` (cart, wishlist and stock lines), `PRODUCT_LINE`,
+  `LINE_NAME` (order lines: the name kept on the line).
+- messaging-service: the email shell's `lang` and reply hint follow the template's language (`shellIn`).
+- document-service (`lib/item-names.ts`): a line's name is the product `name` translation whose `source_hash` matches
+  the name kept on the line, so a product renamed since shows only the name it was sold under. Tax invoices and
+  receipts keep that name and add the translation below it; quotations show the translation.
+- The prompt context keeps `{x}`, `{{x}}` and `{#if}` blocks as written.
+- Not translated: numbers, prices, codes, emails, phone numbers, URLs; values a store types for a broadcast's
+  WhatsApp or SMS template (they would mix languages); supplier purchase-order emails.
+
 ## Admin
 
 `TranslationsPanel` (`packages/store-core/src/components/admin/translations/`), on the product and category edit

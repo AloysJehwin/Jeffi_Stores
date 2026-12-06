@@ -25,6 +25,15 @@
       "failed": "தோல்வி"
     },
     "fields": {
+      "subject": "பொருள்",
+      "subject_template": "மின்னஞ்சல் பொருள்",
+      "email_subject": "மின்னஞ்சல் பொருள்",
+      "email_preheader": "முன்னோட்ட உரை",
+      "body_template": "மின்னஞ்சல் செய்தி",
+      "email_body": "மின்னஞ்சல் செய்தி",
+      "sms_template": "SMS செய்தி",
+      "push_title": "அறிவிப்புத் தலைப்பு",
+      "push_body": "அறிவிப்பு உரை",
       "name": "பெயர்",
       "short_description": "சுருக்க விளக்கம்",
       "description": "விளக்கம்",
@@ -109,6 +118,8 @@
     "maxCost": "அதிகபட்சச் செலவு",
     "maxCostNote": "மேல் வரம்பு: மிக விலையுயர்ந்த மாடலின் விலையில். உண்மையான செலவு பொதுவாகக் குறைவு.",
     "entities": {
+      "campaign": "தானியங்கு பிரச்சாரங்கள்",
+      "broadcast": "Mailer ஒளிபரப்புகள்",
       "product": "பொருட்கள்",
       "category": "வகைகள்",
       "site_page": "சைட் பில்டர் பக்கங்கள்",

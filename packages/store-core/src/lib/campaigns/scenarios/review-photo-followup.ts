@@ -8,6 +8,8 @@ import {
 } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
+import { PRODUCT_LINE } from '@/lib/i18n/content/entities/messaging'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -164,13 +166,16 @@ export const reviewPhotoFollowup: ScenarioModule<Params, Row> = {
   async send(row, { campaign, params }) {
     const user = await fetchUserContext(row.user_id)
     if (!user) return { ok: false, reason: 'no_user' }
+    const line = await customerLines([row], user, PRODUCT_LINE)
+    const mine = line.items[0]
+    const name = line.one(0, 'product_name')
 
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
     const imageUrl = await fetchProductImageUrl(row.product_id)
     const productUrl = row.product_slug ? `${user.baseUrl}/products/${row.product_slug}` : `${user.baseUrl}/products`
     // Opens the customer's own review ready for a photo (sign-in first if needed).
     const addPhotoUrl = row.product_slug ? `${user.baseUrl}/products/${row.product_slug}?review=edit` : productUrl
-    const productCard = renderHeroProduct({ name: row.product_name, imageUrl, productUrl })
+    const productCard = renderHeroProduct({ name: mine.product_name, imageUrl, productUrl })
 
     const emailResult = await sendCampaignEmail({
       campaign,
@@ -178,7 +183,7 @@ export const reviewPhotoFollowup: ScenarioModule<Params, Row> = {
       referenceId: row.review_id,
       vars: {
         firstName: user.first_name || 'there',
-        productName: row.product_name,
+        productName: mine.product_name,
         productCard,
         couponCode,
         discountPercent,
@@ -187,7 +192,7 @@ export const reviewPhotoFollowup: ScenarioModule<Params, Row> = {
     })
 
     if (params.whatsappEnabled || (params as any).smsEnabled || params.pushEnabled) {
-      const msgVars = { product: row.product_name }
+      const msgVars = { product: name.value, localized: { product: name.localized } }
       if (params.whatsappEnabled || (params as any).smsEnabled) sendCampaignWhatsApp(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
       if (params.pushEnabled) sendCampaignPush(campaign.kind, row.user_id, msgVars, cooldownMinutes(params)).catch(() => {})
     }

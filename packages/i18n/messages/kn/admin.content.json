@@ -25,6 +25,15 @@
       "failed": "ವಿಫಲವಾಗಿದೆ"
     },
     "fields": {
+      "subject": "ವಿಷಯ",
+      "subject_template": "ಇಮೇಲ್ ವಿಷಯ",
+      "email_subject": "ಇಮೇಲ್ ವಿಷಯ",
+      "email_preheader": "ಮುನ್ನೋಟ ಪಠ್ಯ",
+      "body_template": "ಇಮೇಲ್ ಸಂದೇಶ",
+      "email_body": "ಇಮೇಲ್ ಸಂದೇಶ",
+      "sms_template": "SMS ಸಂದೇಶ",
+      "push_title": "ಅಧಿಸೂಚನೆಯ ಶೀರ್ಷಿಕೆ",
+      "push_body": "ಅಧಿಸೂಚನೆಯ ಪಠ್ಯ",
       "name": "ಹೆಸರು",
       "short_description": "ಸಣ್ಣ ವಿವರಣೆ",
       "description": "ವಿವರಣೆ",
@@ -109,6 +118,8 @@
     "maxCost": "ಗರಿಷ್ಠ ವೆಚ್ಚ",
     "maxCostNote": "ಮೇಲಿನ ಮಿತಿ: ಅತ್ಯಂತ ದುಬಾರಿ ಮಾದರಿಯ ದರದಲ್ಲಿ. ನಿಜವಾದ ವೆಚ್ಚ ಸಾಮಾನ್ಯವಾಗಿ ಕಡಿಮೆ.",
     "entities": {
+      "campaign": "ಸ್ವಯಂಚಾಲಿತ ಅಭಿಯಾನಗಳು",
+      "broadcast": "Mailer ಪ್ರಸಾರಗಳು",
       "product": "ಉತ್ಪನ್ನಗಳು",
       "category": "ವರ್ಗಗಳು",
       "site_page": "ಸೈಟ್ ಬಿಲ್ಡರ್ ಪುಟಗಳು",

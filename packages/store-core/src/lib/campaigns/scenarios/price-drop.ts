@@ -10,6 +10,8 @@ import {
 } from '@/lib/shared/automation-emails'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
+import { customerLines } from '@/lib/messaging/content'
+import { PRODUCT_LINE } from '@/lib/i18n/content/entities/messaging'
 import {
   NOT_RECENTLY_EMAILED_SQL,
   SAVED_ITEMS_SQL,
@@ -103,6 +105,9 @@ export const priceDrop: ScenarioModule<Params, Row> = {
   async send(row, { campaign, params }) {
     const user = await fetchUserContext(row.user_id)
     if (!user) return { ok: false, reason: 'no_user' }
+    const line = await customerLines([row], user, PRODUCT_LINE)
+    const mine = line.items[0]
+    const name = line.one(0, 'product_name')
 
     const oldPrice = parseFloat(row.snapshot_price)
     const newPrice = parseFloat(row.current_price)
@@ -111,7 +116,7 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     const productImageUrl = await fetchProductImageUrl(row.product_id)
     const productUrl = `${user.baseUrl}/products/${row.product_slug}`
     const productCard = renderHeroProduct({
-      name: row.product_name,
+      name: mine.product_name,
       imageUrl: productImageUrl,
       productUrl,
       oldPrice,
@@ -124,8 +129,8 @@ export const priceDrop: ScenarioModule<Params, Row> = {
       referenceId: `${row.product_id}:${row.snapshot_price}`,
       vars: {
         firstName: user.first_name || 'there',
-        productName: row.product_name,
-        ...productContentVars(row),
+        productName: mine.product_name,
+        ...productContentVars(mine),
         productImageUrl,
         productCard,
         oldPrice: Math.round(oldPrice).toString(),
@@ -137,10 +142,11 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     })
 
     await settleWishlistEvent(result, row.user_id, row.product_id)
-    const headline = `${row.product_name} is now ₹${Math.round(newPrice).toLocaleString('en-IN')}`
+    const headline = `${name.value} is now ₹${Math.round(newPrice).toLocaleString('en-IN')}`
     if ((params.whatsappEnabled || (params as any).smsEnabled) && result.ok) {
       sendCampaignWhatsApp(campaign.kind, row.user_id, {
         headline,
+        localized: { product: name.localized },
         code: couponCode || '',
         discount: discountPercent ? String(discountPercent) : '',
       }, cooldownMinutes(params)).catch(() => {})
@@ -149,7 +155,7 @@ export const priceDrop: ScenarioModule<Params, Row> = {
       sendCampaignPush(
         campaign.kind,
         row.user_id,
-        { headline, product: row.product_name, imageUrl: productImageUrl ?? undefined, url: productUrl, code: couponCode || '', discount: discountPercent ? String(discountPercent) : '' },
+        { headline, product: name.value, localized: { product: name.localized }, imageUrl: productImageUrl ?? undefined, url: productUrl, code: couponCode || '', discount: discountPercent ? String(discountPercent) : '' },
         cooldownMinutes(params)
       ).catch(() => {})
     }

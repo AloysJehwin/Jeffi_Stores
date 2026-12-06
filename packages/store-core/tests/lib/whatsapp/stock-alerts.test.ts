@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn(), postMessage: vi.fn(), getMessage: vi.fn(), sendWa: vi.fn(), restock: vi.fn(), mail: vi.fn(), findUser: vi.fn(), chatPhone: vi.fn() }))
+const m = vi.hoisted(() => ({ query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn(), postMessage: vi.fn(), getMessage: vi.fn(), sendWa: vi.fn(), restock: vi.fn(), mail: vi.fn(), findUser: vi.fn(), chatPhone: vi.fn(), locale: vi.fn(), overlay: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: m.query, queryMany: m.queryMany, queryOne: m.queryOne }))
 vi.mock('@/lib/queries/shared', () => ({ PRODUCT_IN_STOCK_SQL: '(p.stock_status IS DISTINCT FROM \'Out of Stock\')' }))
 vi.mock('@/lib/catalog/brand', () => ({ storeBaseUrlAsync: async () => 'https://shop.example', currentBrandNameAsync: async () => 'Acme' }))
@@ -10,6 +10,8 @@ vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: m.mail }))
 vi.mock('@/lib/support/messages', () => ({ postMessage: m.postMessage, getMessage: m.getMessage }))
 vi.mock('@/lib/support/inbox/common', () => ({ chatPhone: m.chatPhone }))
 vi.mock('@/lib/support/inbox/context', () => ({ findUserByPhone: m.findUser }))
+vi.mock('@/lib/messaging/recipient-locale', () => ({ recipientLocale: m.locale }))
+vi.mock('@/lib/messaging/content', () => ({ oneForRecipient: m.overlay }))
 vi.mock('@/lib/whatsapp/products', () => ({ productLink: (u: string) => `${u}?utm_source=whatsapp&utm_medium=chat&utm_campaign=inbox` }))
 
 import { registerBackInStock, sweepBackInStock, withStock, pendingBackInStock } from '@/lib/whatsapp/stock-alerts'
@@ -25,6 +27,8 @@ beforeEach(() => {
   m.postMessage.mockResolvedValue({ id: 'msg1' })
   m.getMessage.mockResolvedValue({ message: { status: 'sent' } })
   m.sendWa.mockResolvedValue(true)
+  m.locale.mockResolvedValue('en')
+  m.overlay.mockImplementation(async (row: unknown) => row)
 })
 
 describe('withStock', () => {
@@ -112,6 +116,15 @@ describe('sweepBackInStock', () => {
     await sweepBackInStock()
     expect(m.sendWa).toHaveBeenCalledWith({ phone: '+919876543210', product: 'Brass Hook (2 in)', entity: { entityType: 'product', entityId: P1 } })
     expect(m.postMessage).not.toHaveBeenCalled()
+  })
+
+  it('a customer who reads Hindi: the English name for the approved template, theirs for the Hindi one', async () => {
+    rows([claimed({ variant_id: V1 })])
+    m.queryOne.mockResolvedValueOnce(null)
+    m.locale.mockResolvedValue('hi')
+    m.overlay.mockImplementation(async (row: any, locale: string) => (locale === 'hi' ? { ...row, name: 'पीतल का हुक' } : row))
+    await sweepBackInStock()
+    expect(m.sendWa).toHaveBeenCalledWith({ phone: '+919876543210', product: 'Brass Hook (2 in)', localized: 'पीतल का हुक (2 in)', entity: { entityType: 'product', entityId: P1 } })
   })
 
   it('releases only the rows nothing could be sent for (switch off, failed delivery)', async () => {

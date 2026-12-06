@@ -4,7 +4,7 @@ import { isLocale, type Locale } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { contentEntity, fieldOf, idColumnOf, queuedFields, type ContentEntityName, type FieldLabel } from './registry'
+import { contentEntity, fieldSql, idColumnOf, queuedFields, type ContentEntityName, type FieldLabel } from './registry'
 
 /** Language the store writes its content in, when it differs from the storefront default. */
 export const CONTENT_LOCALE_KEY = 'content_locale'
@@ -66,8 +66,7 @@ export async function loadSources(entity: ContentEntityName, ids: readonly strin
   }
   const idCol = idColumnOf(entity)
   const fields = queuedFields(entity)
-  // A lines field is a text[] column: one item a line.
-  const cols = fields.map(f => (fieldOf(entity, f)?.kind === 'lines' ? `array_to_string("${f}", E'\\n') AS "${f}"` : `"${f}"`)).join(', ')
+  const cols = fields.map(f => `${fieldSql(entity, f)} AS "${f}"`).join(', ')
   const live = opts.liveOnly === false ? '' : ` AND (${def.liveWhere})`
   const rows = await queryMany<Record<string, unknown>>(
     `SELECT "${idCol}"::text AS __id, ${cols} FROM ${def.table} WHERE "${idCol}"::text = ANY($1::text[])${live}`,

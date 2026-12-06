@@ -24,6 +24,8 @@ const READ_SCOPE: Record<ContentEntityName, string> = {
   coupon: 'coupons:read',
   offer: 'coupons:read',
   payment_offer: 'coupons:read',
+  campaign: 'campaigns:read',
+  broadcast: 'mailer:read',
 }
 const WRITE_SCOPE: Record<ContentEntityName, string> = {
   product: 'products:write',
@@ -42,6 +44,8 @@ const WRITE_SCOPE: Record<ContentEntityName, string> = {
   coupon: 'coupons:write',
   offer: 'coupons:write',
   payment_offer: 'coupons:write',
+  campaign: 'campaigns:write',
+  broadcast: 'mailer:write',
 }
 
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 })

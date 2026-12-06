@@ -1,5 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
+import { customerLines } from '@/lib/messaging/content'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
@@ -167,7 +168,7 @@ export const secondPurchaseNudge: ScenarioModule<Params, Row> = {
     }>(
       `
       SELECT DISTINCT ON (oi.product_id)
-        oi.product_name AS name,
+        oi.product_id::text AS product_id, oi.product_name AS name,
         p.slug AS product_slug,
         (SELECT image_url FROM product_images WHERE product_id = oi.product_id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM order_items oi
@@ -180,8 +181,9 @@ export const secondPurchaseNudge: ScenarioModule<Params, Row> = {
       [row.user_id]
     )
 
+    const lines = await customerLines(items, user)
     const itemsHtml = renderItemRows(
-      items.map(i => ({
+      lines.items.map(i => ({
         name: i.name,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,

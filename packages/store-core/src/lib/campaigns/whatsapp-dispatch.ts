@@ -17,6 +17,8 @@ import { smsTemplate } from '@/lib/messaging/sms-template'
 import { getTranslator } from '@jeffi/i18n/load'
 import type { Locale, Translate } from '@jeffi/i18n'
 import { CAMPAIGN_WA_KINDS, campaignSupportsWhatsApp } from '@/lib/campaigns/whatsapp-kinds'
+import { oneForRecipient } from '@/lib/messaging/content'
+import { CAMPAIGN_COPY } from '@/lib/i18n/content/entities/messaging'
 import {
   sendAbandonedCartWhatsApp,
   sendBackInStockWhatsApp,
@@ -45,6 +47,8 @@ export interface CampaignWaVars {
   orderNumber?: string // review / post_purchase
   url?: string // feedback URL / the campaign's link (WhatsApp button)
   imageUrl?: string // product photo (WhatsApp image header)
+  /** Store content in the recipient's language (customerLines), used when their translated template goes out. */
+  localized?: { items?: string; product?: string }
 }
 
 async function dispatch(
@@ -64,12 +68,12 @@ async function dispatch(
     case 'replenishment':
     case 'subscription_renewal':
       if (!vars.items) return false
-      return sendAbandonedCartWhatsApp({ phone, items: vars.items, entity })
+      return sendAbandonedCartWhatsApp({ phone, items: vars.items, localized: vars.localized?.items, entity })
     case 'restock':
     case 'review_photo_followup':
     case 'back_in_stock_wishlist':
       if (!vars.product) return false
-      return sendBackInStockWhatsApp({ phone, product: vars.product, entity })
+      return sendBackInStockWhatsApp({ phone, product: vars.product, localized: vars.localized?.product, entity })
     case 'winback_90':
     case 'winback_180':
     case 'price_drop':
@@ -85,6 +89,7 @@ async function dispatch(
         headline: vars.headline || 'A special offer for you',
         code: vars.code || '',
         discount: vars.discount || '',
+        localized: vars.localized,
         entity,
       })
     case 'review_request':
@@ -104,8 +109,9 @@ export async function campaignMessageRenderer(
   fallback: { name: string; headline: string } = { name: 'there', headline: 'A special offer for you' }
 ) {
   // Product names can carry stray whitespace ("Earthing Rod ?" in the SMS).
+  const { localized: _localized, ...plain } = vars
   const clean = Object.fromEntries(
-    Object.entries(vars).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
+    Object.entries(plain).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
   ) as CampaignWaVars
   const registered = await resolveTemplateVariables({
     recipient: { email: user.email ?? '', first_name: user.first_name, last_name: user.last_name },
@@ -124,6 +130,15 @@ export async function campaignMessageRenderer(
     return [...new Set([...live.matchAll(/\{\{?\s*([a-zA-Z_]\w*)\s*\}?\}/g)].map(m => m[1]).filter(k => !has(k)))]
   }
   return { clean, full, registered, render, missing }
+}
+
+/** Values for a translated template: the store's content in their language, our headlines in their words. */
+export function inTheirLanguage(vars: CampaignWaVars, t: Translate): CampaignWaVars {
+  const { localized, ...rest } = vars
+  const items = localized?.items?.trim() || rest.items
+  const product = localized?.product?.trim() || rest.product
+  const headline = rest.headline && (headlineIn(rest.headline.trim(), t, { product: localized?.product?.trim() }) ?? rest.headline)
+  return { ...rest, ...(items ? { items } : {}), ...(product ? { product } : {}), ...(headline ? { headline } : {}) }
 }
 
 export async function sendCampaignWhatsApp(
@@ -159,10 +174,9 @@ export async function sendCampaignWhatsApp(
     const { clean, render, missing } = await campaignMessageRenderer(vars, user)
     const locale = await recipientLocale({ preferred: user.preferred_locale ?? null })
     const t = await getTranslator(locale, 'messaging')
-    // The same values with our own words in their language, for a translated variant.
+    // The same values with our own words and the store's content in their language, for a translated variant.
     const translated = locale === 'en' ? null
-      : await campaignMessageRenderer({ ...vars, headline: vars.headline && (headlineIn(vars.headline.trim(), t) ?? vars.headline) },
-        user, { name: t('fallback.name'), headline: t('headline.offer') })
+      : await campaignMessageRenderer(inTheirLanguage(vars, t), user, { name: t('fallback.name'), headline: t('headline.offer') })
     const window = typeof cooldownMin === 'number' && cooldownMin > 0 ? cooldownMin : days(1)
 
     // Each channel dedups independently (wa:/sms:<kind> in email_campaigns_sent), recorded BEFORE sending
@@ -196,8 +210,12 @@ export async function sendCampaignWhatsApp(
         body = picked.template?.body ?? ''
         written = picked.locale
       }
-      // Text the store typed goes as written, in no language we know.
-      if (!body && row?.sms_template?.trim()) { body = row.sms_template; written = null }
+      // Text the store typed: its translation in their language when there is one, else as written.
+      if (!body && row?.sms_template?.trim()) {
+        const own = await oneForRecipient({ kind, sms_template: row.sms_template }, locale, CAMPAIGN_COPY)
+        body = own.sms_template
+        written = own.sms_template !== row.sms_template ? locale : null
+      }
       const gaps = body ? missing(body) : []
       if (gaps.length) console.warn(`[campaign-sms] ${kind}: template needs ${gaps.map(g => `{${g}}`).join(', ')} which this campaign can't fill — sending the built-in SMS`)
       const own = body && !gaps.length ? (translated && written === locale ? translated.render : render)(body) : ''

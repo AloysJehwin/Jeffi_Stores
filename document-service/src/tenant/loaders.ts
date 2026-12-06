@@ -5,6 +5,7 @@ import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, ty
 import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-pdf'
 import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '../lib/po-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
+import { inDocumentLanguage } from '../lib/item-names'
 
 export async function businessSettings(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%'`)
@@ -39,7 +40,9 @@ export async function loadInvoice(token: string) {
   return { order, items, settings: await businessSettings() }
 }
 
-export async function invoicePdf({ order, items, settings: s }: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>): Promise<{ buffer: Buffer; filename: string }> {
+export async function invoicePdf({ order, items: sold, settings: s }: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>): Promise<{ buffer: Buffer; filename: string }> {
+  // A tax record keeps the name it was sold under; the customer's language is added under it.
+  const items = await inDocumentLanguage(sold, order, 'product_name', 'both')
   const filename = `${order.invoice_number.replace(/\//g, '-')}.pdf`
   if (order.source === 'cash_sale') {
     const business: ReceiptBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', gstin: s.business_gstin || '' }
@@ -96,7 +99,7 @@ export async function loadQuotation(token: string) {
 
 export async function quotationPdf({ qt, items, settings }: NonNullable<Awaited<ReturnType<typeof loadQuotation>>>) {
   const business: QuotationBusiness = invoiceBusiness(settings)
-  const pdfItems = items.map((i: any) => ({
+  const pdfItems = (await inDocumentLanguage(items, qt, 'description', 'replace')).map((i: any) => ({
     description: i.description, hsn_code: i.hsn_code, gst_rate: Number(i.gst_rate), quantity: Number(i.quantity), unit: i.unit, rate: Number(i.rate), discount_pct: Number(i.discount_pct), amount: Number(i.amount),
   }))
   return { buffer: await generateQuotationPDF(qt, pdfItems, business), filename: `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf` }

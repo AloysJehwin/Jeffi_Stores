@@ -12,6 +12,8 @@ import {
   storeAddressLine,
 } from './shared'
 import { mailFor, type Mail } from './recipient'
+import { oneForRecipient } from '@/lib/messaging/content'
+import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 
 interface SubMailRow {
   id: string
@@ -28,6 +30,7 @@ interface SubMailRow {
   email: string | null
   first_name: string | null
   preferred_locale?: string | null
+  product_id?: string
   product_name: string
 }
 
@@ -36,7 +39,7 @@ async function loadSub(subscriptionId: string): Promise<SubMailRow | null> {
     `SELECT s.id::text, s.user_id::text, s.status, s.interval, s.quantity::text,
             s.unit_price_paise::text, s.shipping_paise::text, s.current_end::text,
             s.access_expires_at::text, s.cancel_at_cycle_end, s.is_digital,
-            u.email, u.first_name, u.preferred_locale, p.name AS product_name
+            u.email, u.first_name, u.preferred_locale, s.product_id::text AS product_id, p.name AS product_name
        FROM subscriptions s
        JOIN users u ON u.id = s.user_id
        JOIN products p ON p.id = s.product_id
@@ -73,7 +76,7 @@ async function send(
       mailFor('email.subscription', { kind: 'customer', userId: sub.user_id, preferred: sub.preferred_locale ?? null }),
     ])
     const manageUrl = await m.url(`${base}/account/subscriptions`)
-    const mail = build(sub, m, brand)
+    const mail = build(await oneForRecipient(sub, m.locale, LINE_NAME), m, brand)
     const html = mailShell({
       brand,
       ...m.frame,

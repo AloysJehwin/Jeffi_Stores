@@ -94,6 +94,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (locked) return locked
     throw err
   }
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('broadcast', [id])
 
   return NextResponse.json({ success: true })
 }

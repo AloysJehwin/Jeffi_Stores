@@ -2,7 +2,7 @@
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
-import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, hasDynamicFields, idColumnOf, queuedFields, type ContentEntityName, type FieldKind, type FieldLabel, type FieldPolicy } from './registry'
+import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, fieldSql, hasDynamicFields, idColumnOf, queuedFields, type ContentEntityName, type FieldKind, type FieldLabel, type FieldPolicy } from './registry'
 import { getContentLocales, loadSources, sourceHash, type ContentLocales } from './source'
 import { queueTranslations, readJobState, writeJobState, type BackfillState, type TranslationOrigin, type TranslationStatus } from './queue'
 import { TRANSLATION_FEATURE } from './translate'
@@ -275,7 +275,7 @@ async function entityWork(entity: ContentEntityName, targets: Locale[]) {
   if (def.source) return sourceWork(entity, targets)
   const idCol = idColumnOf(entity)
   const fields = queuedFields(entity)
-  const values = fields.map((f, i) => `($${i + 3}::text, s."${f}"::text)`).join(', ')
+  const values = fields.map((f, i) => `($${i + 3}::text, ${fieldSql(entity, f, 's.')}::text)`).join(', ')
   const row = await queryOne<{ rows: string; strings: string; chars: string }>(
     `WITH src AS (
        SELECT s."${idCol}"::text AS id, f.field, btrim(f.text) AS text

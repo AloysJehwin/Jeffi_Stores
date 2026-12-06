@@ -13,6 +13,8 @@ import {
 } from './shared'
 import { orderUrlById } from '@/lib/shared/customer-links'
 import { mailFor, sendStaffMail } from './recipient'
+import { forRecipient } from '@/lib/messaging/content'
+import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 
 export async function sendOrderConfirmationEmail(email: string, order: any, orderItems: any[]) {
   const contactLine = await storeContactLine().then(c => (c ? `<p>${c}</p>` : ''))
@@ -22,6 +24,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const address = await storeAddressLine()
   const m = await mailFor('email', { kind: 'customer', userId: order?.user_id, email })
   const { t, f } = m
+  const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
   const orderLink = orderPage ? await m.url(orderPage) : null
   const money = (n: unknown) => f.money(Number(n || 0))
   const subject = t('orderConfirmation.subject', { number: order.order_number })
@@ -68,7 +71,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
           </tr>
         </thead>
         <tbody>
-          ${orderItems
+          ${lines
             .map(
               item => `
             <tr>
@@ -170,6 +173,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
   try {
     const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {
       const { t, f } = m
+      const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
       const inr = (n: unknown) => f.money(Number(n || 0))
       const statusText = t.has(`newOrder.statusBadge.${status}`) ? t(`newOrder.statusBadge.${status}`) : status.replace(/_/g, ' ').toUpperCase()
       const paymentText = t('newOrder.paymentLine', {
@@ -213,7 +217,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
           </tr>
         </thead>
         <tbody>
-          ${orderItems
+          ${lines
             .map(
               item => `
             <tr>

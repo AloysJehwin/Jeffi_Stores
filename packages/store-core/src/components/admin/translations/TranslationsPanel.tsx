@@ -26,9 +26,10 @@ const KNOWN_PARTS = new Set([
 ])
 const OWN_GROUPS = new Set(['page', 'store', 'slide'])
 // Write scope domain per entity (site content is Settings).
-const WRITE_DOMAIN: Partial<Record<ContentEntityName, string>> = { product: 'products', category: 'categories', brand: 'brands', coupon: 'coupons', offer: 'coupons', payment_offer: 'coupons' }
+const WRITE_DOMAIN: Partial<Record<ContentEntityName, string>> = { product: 'products', category: 'categories', brand: 'brands', coupon: 'coupons', offer: 'coupons', payment_offer: 'coupons', campaign: 'campaigns', broadcast: 'mailer' }
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 const humanize = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
+const MESSAGE_FIELDS = new Set(['subject', 'subject_template', 'email_subject', 'email_preheader', 'body_template', 'email_body', 'sms_template', 'push_title', 'push_body'])
 
 function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
   if (!row) return { key: 'none', tone: 'muted' }
@@ -125,7 +126,7 @@ export default function TranslationsPanel({ entity, id, title, header }: { entit
     return tc.has(block) ? tc(block) : tc.has(section) ? tc(section) : humanize(group)
   }
   const fieldName = (field: string, label?: FieldLabel) => {
-    if (!label) return KNOWN_FIELDS.has(field) ? t(`fields.${field}`) : humanize(field)
+    if (!label) return KNOWN_FIELDS.has(field) || MESSAGE_FIELDS.has(field) ? t(`fields.${field}`) : humanize(field)
     return `${KNOWN_PARTS.has(label.part) ? t(`parts.${label.part}`) : humanize(label.part)}${label.n ? ` ${label.n}` : ''}`
   }
   // A page's fields sit under their block's name, once per block (the walk lists a block's texts together).
