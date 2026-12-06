@@ -600,6 +600,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           console.error('[product-edit] publishProductDraft failed for', productId, err)
           return { error: t('products.errors.publishFailed', { reason: productErrorMessage(err, t('products.errors.unknown')) }) }
         }
+        await (await import('@/lib/i18n/content/job')).translateAfterSave('product', [productId])
         revalidatePath('/admin/products')
         revalidatePath(`/admin/products/${productId}`)
         return finish(`/admin/products/${productId}`)
@@ -1257,6 +1258,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     const { syncProductToAmazon } = await import('@/lib/amazon/sync')
     syncProductToAmazon(productId).catch(e => console.error('[product-edit] amazon sync failed for', productId, e))
     await triggerEnrichment(productId).catch(e => console.error('[product-edit] enrichment failed for', productId, e))
+    await (await import('@/lib/i18n/content/job')).translateAfterSave('product', [productId])
 
     revalidatePath('/admin/products')
     revalidatePath(`/admin/products/${productId}/edit`)

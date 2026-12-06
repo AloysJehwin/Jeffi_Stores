@@ -14,6 +14,7 @@ import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { categoryDrafts } from '@/lib/catalog/category-draft'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 async function getCategory(id: string) {
   const data = await queryOne('SELECT * FROM categories WHERE id = $1', [id])
@@ -92,6 +93,7 @@ export default async function EditCategoryPage({
         isDraft={isDraft || isCreateDraft}
         discardAction={isDraft ? updateCategory.bind(null, id, lockId) : undefined}
       />
+      <TranslationsPanel entity="category" id={id} />
     </FormPage>
     </MobileEditBlock>
   )

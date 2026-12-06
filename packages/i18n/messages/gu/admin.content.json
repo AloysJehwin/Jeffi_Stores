@@ -1,0 +1,80 @@
+{
+  "translations": {
+    "title": "અનુવાદો",
+    "noTargets": "સ્ટોર બીજી ભાષા આપે કે તરત સામગ્રીનો અનુવાદ આપમેળે થશે.",
+    "loading": "અનુવાદો લોડ થઈ રહ્યા છે...",
+    "loadFailed": "અનુવાદો લોડ થઈ શક્યા નહીં.",
+    "languages": "ભાષા",
+    "source": "મૂળ",
+    "emptySource": "હજી અનુવાદ કરવા જેવું કંઈ નથી.",
+    "placeholder": "અનુવાદ",
+    "save": "સાચવો",
+    "saving": "સાચવી રહ્યા છીએ...",
+    "retranslate": "ફરી અનુવાદ કરો",
+    "retranslateAll": "બધાનો ફરી અનુવાદ કરો",
+    "saved": "અનુવાદ સાચવ્યો.",
+    "queued": "{count, plural, =0 {અનુવાદ કરવા જેવું કંઈ નથી.} one {# અનુવાદ કતારમાં છે.} other {# અનુવાદો કતારમાં છે.}}",
+    "failed": "કંઈક ખોટું થયું. ફરી પ્રયાસ કરો.",
+    "reviewHint": "આ લખાયા પછી મૂળ બદલાયું છે. એક વાર તપાસી લો.",
+    "status": {
+      "none": "અનુવાદ થયો નથી",
+      "pending": "અનુવાદ થઈ રહ્યો છે",
+      "machine": "મશીન અનુવાદ",
+      "human": "સંપાદિત",
+      "stale": "મૂળ બદલાયું",
+      "failed": "નિષ્ફળ"
+    },
+    "fields": {
+      "name": "નામ",
+      "short_description": "ટૂંકું વર્ણન",
+      "description": "વર્ણન",
+      "meta_title": "SEO શીર્ષક",
+      "meta_description": "SEO વર્ણન",
+      "short_name": "ટૂંકું નામ",
+      "tagline": "ટેગલાઇન",
+      "seo_content": "SEO સામગ્રી"
+    },
+    "footer": {
+      "pending": "{count, plural, one {# અનુવાદ ચાલુ છે} other {# અનુવાદો ચાલુ છે}}",
+      "failed": "{count} નિષ્ફળ",
+      "spend": "આ મહિને {amount} ખર્ચ થયો",
+      "paused": "આખા સ્ટોર માટે અનુવાદ થોભાવેલ છે."
+    },
+    "backfillToggle": "હાલની સામગ્રીનો અનુવાદ કરો"
+  },
+  "backfill": {
+    "title": "હાલની સામગ્રીનો અનુવાદ કરો",
+    "loading": "હજી કેટલો અનુવાદ બાકી છે તે ગણી રહ્યા છીએ...",
+    "loadFailed": "અંદાજ લોડ થઈ શક્યો નહીં.",
+    "noTargets": "સ્ટોર એક જ ભાષામાં છે, તેથી અનુવાદ કરવા જેવું કંઈ નથી.",
+    "languages": "ભાષાઓ",
+    "strings": "અનુવાદ કરવાના લખાણ",
+    "characters": "અક્ષરો",
+    "maxCost": "મહત્તમ ખર્ચ",
+    "maxCostNote": "ઉપલી મર્યાદા: સૌથી મોંઘા મોડેલના દરે. ખરો ખર્ચ સામાન્ય રીતે ઓછો હોય છે.",
+    "entities": {
+      "product": "ઉત્પાદનો",
+      "category": "શ્રેણીઓ"
+    },
+    "entityRow": "{strings, plural, one {# લખાણ} other {# લખાણ}}, {chars} અક્ષરો",
+    "nothingLeft": "બધું પહેલેથી અનુવાદિત છે.",
+    "start": "અનુવાદ શરૂ કરો",
+    "starting": "શરૂ થઈ રહ્યું છે...",
+    "pause": "થોભાવો",
+    "resume": "ફરી શરૂ કરો",
+    "started": "અનુવાદ શરૂ થયો.",
+    "paused": "અનુવાદ થોભાવ્યો.",
+    "resumed": "અનુવાદ ફરી શરૂ થયો.",
+    "failed": "કંઈક ખોટું થયું. ફરી પ્રયાસ કરો.",
+    "progress": {
+      "title": "પ્રગતિ",
+      "running": "ચાલુ છે",
+      "done": "પૂર્ણ",
+      "startedAt": "{time}એ શરૂ થયું",
+      "estimate": "શરૂઆતનો અંદાજ: {amount}",
+      "entityDone": "{entity}: પૂર્ણ",
+      "entityPending": "{entity}: ચાલુ છે",
+      "pausedNote": "થોભાવેલ છે. આગળ વધવા ફરી શરૂ કરો."
+    }
+  }
+}

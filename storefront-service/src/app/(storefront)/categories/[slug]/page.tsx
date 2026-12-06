@@ -17,15 +17,20 @@ import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
 import { EAGER_CARDS, productPageItems } from '@/components/visitor/listing/listing-sections'
 import { SeoContent } from '@/components/visitor/brand/BrandProfile'
 import { CategoryFaqs, listCategoryFaqs } from '@/components/visitor/category/CategoryFaqs'
+import { CATEGORY, CATEGORY_PAGE, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 
 const getCategoryBySlug = cache(async (slug: string) =>
-  queryOne(
-    `SELECT c.*, pc.name AS parent_name, pc.slug AS parent_slug
-       FROM categories c
-       LEFT JOIN categories pc ON pc.id = c.parent_category_id AND pc.is_active = true
-      WHERE c.slug = $1 AND c.is_active = true
-      LIMIT 1`,
-    [slug]
+  localizeOne(
+    await queryOne(
+      `SELECT c.*, pc.name AS parent_name, pc.slug AS parent_slug
+         FROM categories c
+         LEFT JOIN categories pc ON pc.id = c.parent_category_id AND pc.is_active = true
+        WHERE c.slug = $1 AND c.is_active = true
+        LIMIT 1`,
+      [slug]
+    ),
+    await contentLocaleForRequest(),
+    CATEGORY_PAGE
   )
 )
 
@@ -47,10 +52,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 async function getSubcategories(parentId: string) {
-  return queryMany(
+  const rows = await queryMany(
     'SELECT * FROM categories WHERE parent_category_id = $1 AND is_active = true ORDER BY display_order ASC',
     [parentId]
   )
+  return localizeRows(rows, await contentLocaleForRequest(), CATEGORY)
 }
 
 // Grid matches the page's full-width layout (no filter sidebar).

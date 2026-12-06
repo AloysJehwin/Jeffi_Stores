@@ -38,10 +38,14 @@ import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/
 import { publicProduct } from '@/lib/catalog/public-product'
 import { cachedProductPage } from '@/lib/catalog/catalog-cache'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
+import { PRODUCT_CARD, PRODUCT_PAGE, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 
 const gstFlag = async () => (await getFeatureFlags()).gstEnabled
 
-const getProductBySlug = cache((slug: string) => cachedProductPage(slug, gstFlag, gst => loadProduct(slug, gst)))
+// The cached row is the source text; the visitor's language is laid over it per request.
+const getProductBySlug = cache(async (slug: string) =>
+  localizeOne(await cachedProductPage(slug, gstFlag, gst => loadProduct(slug, gst)), await contentLocaleForRequest(), PRODUCT_PAGE)
+)
 
 async function loadProduct(slug: string, gst?: boolean) {
   const product = await getProductRowBySlug(slug, gst)
@@ -63,7 +67,7 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
         'return_window_days',      COALESCE(c.return_window_days,      pc.return_window_days),
         'replacement_allowed',     COALESCE(c.replacement_allowed,     pc.replacement_allowed),
         'replacement_window_days', COALESCE(c.replacement_window_days, pc.replacement_window_days),
-        'parent_name', pc.name, 'parent_slug', pc.slug
+        'parent_id', pc.id, 'parent_name', pc.name, 'parent_slug', pc.slug
       ) AS categories,
       json_build_object('id', b.id, 'name', b.name, 'slug', b.slug,
         'return_allowed', b.return_allowed, 'return_window_days', b.return_window_days,
@@ -366,7 +370,7 @@ export default async function ProductDetailPage({
   const { gstEnabled } = await getFeatureFlags()
 
   const [relatedProducts, deliverySettings, reviewSummary] = await Promise.all([
-    getRelatedProducts(product.id, product.category_id, product.name),
+    getRelatedProducts(product.id, product.category_id, product.name).then(async rows => localizeRows(rows, await contentLocaleForRequest(), PRODUCT_CARD)),
     // Use the authoritative delivery setting (same one checkout uses), not the
     // stale separate 'free_shipping_threshold' key.
     (await import('@/lib/shipping/delivery-settings')).getDeliverySettings(),

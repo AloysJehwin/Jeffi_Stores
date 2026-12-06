@@ -139,6 +139,7 @@ export async function updateCategory(categoryId: string, draftId: string | null,
     )
     await applyCategoryProfile(poolDb, categoryId, profile)
     if (publish) await closeAfter(actor, 'category', categoryId, 'published')
+    if (publish) await (await import('@/lib/i18n/content/job')).translateAfterSave('category', [categoryId])
     revalidatePath('/admin/categories')
     redirect(ap('/admin/categories', host))
   }
@@ -162,6 +163,7 @@ export async function updateCategory(categoryId: string, draftId: string | null,
       if (err instanceof DraftConflictError) redirect(ap(`${editPath}&merge=1`, host))
       throw err
     }
+    await (await import('@/lib/i18n/content/job')).translateAfterSave('category', [categoryId])
     revalidatePath('/admin/categories')
     redirect(ap(`/admin/categories`, host))
   }

@@ -279,6 +279,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'ai:storefront',
   },
   {
+    id: 'content_translation',
+    name: 'Store content translation',
+    path: '/api/cron/content-translation',
+    method: 'GET',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 190 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: 'ai:storefront',
+  },
+  {
     id: 'google_ads_sync',
     name: 'Google Ads nightly sync',
     path: '/api/cron/google-ads-sync',

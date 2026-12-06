@@ -55,7 +55,7 @@ async function resolveProductIds(query: string, limit: number): Promise<string[]
 
   if (productIds.length === 0) {
     // Main-DB fallback: full-text + pg_trgm fuzzy over name/sku (tolerates typos).
-    const sc = buildProductSearchClause(query, 'p.name', 'p.sku', 'p.search_vector', 1)
+    const sc = buildProductSearchClause(query, 'p.name', 'p.sku', 'p.search_vector', 1, { idCol: 'p.id::text' })
     const rows = await queryMany<{ id: string }>(
       `SELECT p.id::text FROM products p
         WHERE p.is_active = TRUE AND ${sc.clause}
