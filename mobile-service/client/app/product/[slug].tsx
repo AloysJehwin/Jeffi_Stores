@@ -20,7 +20,7 @@ import { showToast } from '../../src/stores/toastStore'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { useWishlistToggle } from '../../src/hooks/useWishlist'
 import { toCard } from '../../src/lib/card'
-import { SITE_URL } from '../../src/lib/links'
+import { sitePageUrl } from '../../src/lib/links'
 import { status, useTokens } from '../../src/theme'
 import {
   Badge, Button, Card, EmptyState, IconButton, KeyboardScroll, Screen, ScreenHeader, Skeleton, Text, TextField, Title, useBottomInset,
@@ -255,7 +255,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
     measure(ref, (y, h) => scrollRef.current?.scrollTo({ y: Math.max(0, center ? y - (viewportH - h) / 2 : y - 8), animated: true }))
 
   const handleShare = async () => {
-    const url = `${SITE_URL}/products/${product.slug}`
+    const url = sitePageUrl(`/products/${product.slug}`)
     try {
       await Share.share({ title: product.name, message: tr('shareMessage', { name: product.name, url }), url })
     } catch {}

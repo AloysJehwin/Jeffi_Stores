@@ -7,7 +7,7 @@ import { Check, Pencil, Star } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { getProductReviews, type PdpReview } from '../../api/pdp'
 import { fmtDate } from '../../lib/format'
-import { SITE_URL } from '../../lib/links'
+import { sitePageUrl } from '../../lib/links'
 import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
 import { primary, useTokens } from '../../theme'
@@ -174,7 +174,7 @@ export default function ProductReviews({
       router.push('/(auth)/login')
       return
     }
-    Linking.openURL(`${SITE_URL}/products/${productSlug}${ownReview ? '?review=edit' : ''}#reviews`)
+    Linking.openURL(sitePageUrl(`/products/${productSlug}${ownReview ? '?review=edit' : ''}#reviews`))
   }
 
   return (

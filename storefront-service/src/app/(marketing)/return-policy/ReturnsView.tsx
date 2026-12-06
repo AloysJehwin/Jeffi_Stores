@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { getStoreLegalContext, getStorePolicyBySlug, policyPdfName } from '@/lib/legals/store-policies'
 
@@ -12,6 +12,8 @@ export default async function ReturnsView() {
   const [policy, { slug: storeSlug }, t] = await Promise.all([
     getStorePolicyBySlug('return-refund-policy'), getStoreLegalContext(), getTranslations('marketing.returns'),
   ])
+  // The PDF link names the page's language: the cached copy is keyed on it.
+  const locale = await getLocale()
   return (
     <div className="container mx-auto px-4 py-6 md:py-10">
       <div className="max-w-4xl mx-auto space-y-4">
@@ -56,7 +58,7 @@ export default async function ReturnsView() {
           <p className="text-xs text-foreground-muted">
             {t('lastUpdated', { date: policy.lastUpdated })} ·{' '}
             <a
-              href={`/api/legal/${policy.slug}/pdf`}
+              href={`/api/legal/${policy.slug}/pdf?locale=${locale}`}
               download={policyPdfName(storeSlug, policy.slug)}
               className="font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400"
             >

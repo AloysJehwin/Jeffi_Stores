@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
@@ -80,6 +80,8 @@ const icons: Record<string, React.ReactNode> = {
 export default async function LegalIndexPage({ searchParams }: { searchParams: Promise<{ preview?: string; layout?: string }> }) {
   const [policies, { slug: storeSlug }, t] = await Promise.all([shopperPolicies(), getStoreLegalContext(), getTranslations('marketing.legal')])
   const listed = policies.filter(p => !p.unlisted)
+  // The PDF links name the page's language: the cached copy is keyed on it.
+  const locale = await getLocale()
   const main = (
     <div className="bg-surface min-h-screen">
       <div className="bg-surface-elevated border-b border-border-default">
@@ -130,7 +132,7 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
                   </div>
                 </Link>
                 <a
-                  href={`/api/legal/${policy.slug}/pdf`}
+                  href={`/api/legal/${policy.slug}/pdf?locale=${locale}`}
                   download={policyPdfName(storeSlug, policy.slug)}
                   title={t('downloadPdf')}
                   aria-label={t('downloadNamed', { title: policy.title })}
