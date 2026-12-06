@@ -106,8 +106,9 @@ const one = await localizeOne(product, locale, PRODUCT_PAGE)
 - Must run **outside** `cachedStoreRead` loaders: those keys hold no locale and their loaders may not read headers.
 
 Language of a request: storefront pages use the URL prefix (`x-jeffi-locale`); storefront APIs also take
-`?locale=xx` when the store offers it (mobile and partners); otherwise the cookie the middleware forwards. Admin
-reads and the admin API (and so public-api's admin gateway) always return the source.
+`?locale=xx` when the store offers it (mobile and partners); otherwise the cookie the middleware forwards. Edit
+forms, pickers and what the admin API hands to other tools (and so public-api's admin gateway) return the source.
+Read-only staff screens opt in to the staff member's own language (below).
 
 Wired for products and categories: product page (row, its category and parent, related products, metadata), the
 listing (cards, category sidebar, category banners), the categories index and category page (row, parent,
@@ -136,6 +137,18 @@ the write scope it is read-only. "Translate existing content" expands `ContentBa
 pause, resume, progress); it takes no props, so a Settings page can mount it on its own. Routes: `/api/admin/translations` (GET status, PUT human text, POST
 re-translate) and `/api/admin/translations/backfill` (GET estimate and progress, POST start or pause). Reading needs
 the entity's read scope, every change its write scope.
+
+## Staff screens
+
+`staff.ts`: `contentLocaleForStaff()` is the signed-in staff member's language when the store translates into it
+(never the content language itself), else null. `localizeForStaff(rows, specs)` and `localizeListsForStaff({...}, specs)`
+(several lists, one lookup) lay the translation over rows a read-only list or detail returns; the presets
+`STAFF_PRODUCT_LINE` (`product_id` / `product_name`), `STAFF_PRODUCT_NAMED` (`product_id` / `name`),
+`STAFF_PRODUCT_ROW`, `STAFF_PRODUCT_NESTED` (`products: { id, name }`) and `STAFF_VALUATION_ROW` name the shapes.
+Wired: the order detail's lines, the inventory's ledger, valuation and batch views, the inventory overview's lists and
+the reviews list. Never on an edit form, a picker whose value is saved, or a document for a customer or courier
+(invoices, packing slips, labels): those keep the source text. Filter option lists stay source too, since a filter
+matches the stored value.
 
 ## Cost
 
