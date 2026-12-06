@@ -20,7 +20,10 @@ cp "$PLAN" "$OUT_DIR/applied-schema-platform.sql"
 # sit behind live traffic (or deadlock with it), and try again — the diff is idempotent.
 apply_plan() { psql_app jeffi_stores -1 -q -c "SET lock_timeout = '20s'" -f "$PLAN"; }
 if [ -s "$PLAN" ]; then
-  for attempt in 1 2 3; do apply_plan && break; [ $attempt = 3 ] && exit 3; echo "apply attempt $attempt failed; retrying in 15s"; sleep 15; done
+  for attempt in 1 2 3 4 5; do
+    apply_plan && break; [ $attempt = 5 ] && exit 3
+    echo "apply attempt $attempt failed; retrying in $((attempt * 15))s"; sleep $((attempt * 15))
+  done
 else echo "(empty)"; fi
 say "manual.sql"
 psql_app jeffi_stores -q -f "$REPO/deploy/k8s/db/manual.sql"
