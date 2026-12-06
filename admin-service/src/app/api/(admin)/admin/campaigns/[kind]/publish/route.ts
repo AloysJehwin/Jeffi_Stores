@@ -138,5 +138,6 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (locked) return locked
     throw err
   }
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('campaign', [kind])
   return NextResponse.json({ success: true })
 }

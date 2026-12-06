@@ -194,6 +194,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ki
 
   vals.push(kind)
   await query(`UPDATE campaigns SET ${updates.join(', ')} WHERE kind = $${i}`, vals)
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('campaign', [kind])
 
   return NextResponse.json({ success: true })
 }

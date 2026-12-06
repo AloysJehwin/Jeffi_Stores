@@ -25,6 +25,15 @@
       "failed": "अयशस्वी"
     },
     "fields": {
+      "subject": "विषय",
+      "subject_template": "ईमेलचा विषय",
+      "email_subject": "ईमेलचा विषय",
+      "email_preheader": "पूर्वावलोकन मजकूर",
+      "body_template": "ईमेल संदेश",
+      "email_body": "ईमेल संदेश",
+      "sms_template": "SMS संदेश",
+      "push_title": "सूचनेचे शीर्षक",
+      "push_body": "सूचनेचा मजकूर",
       "name": "नाव",
       "short_description": "छोटे वर्णन",
       "description": "वर्णन",
@@ -53,6 +62,8 @@
     "maxCost": "कमाल खर्च",
     "maxCostNote": "वरची मर्यादा: सर्वात महाग मॉडेलच्या दराने. प्रत्यक्ष खर्च सहसा कमी असतो.",
     "entities": {
+      "campaign": "स्वयंचलित मोहिमा",
+      "broadcast": "Mailer प्रसारणे",
       "product": "उत्पादने",
       "category": "श्रेणी"
     },

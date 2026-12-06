@@ -25,6 +25,15 @@
       "failed": "विफल"
     },
     "fields": {
+      "subject": "विषय",
+      "subject_template": "ईमेल का विषय",
+      "email_subject": "ईमेल का विषय",
+      "email_preheader": "पूर्वावलोकन पाठ",
+      "body_template": "ईमेल संदेश",
+      "email_body": "ईमेल संदेश",
+      "sms_template": "SMS संदेश",
+      "push_title": "सूचना का शीर्षक",
+      "push_body": "सूचना का संदेश",
       "name": "नाम",
       "short_description": "छोटा विवरण",
       "description": "विवरण",
@@ -53,6 +62,8 @@
     "maxCost": "अधिकतम लागत",
     "maxCostNote": "ऊपरी सीमा: सबसे महँगे मॉडल की दर पर। असली लागत आमतौर पर कम होती है।",
     "entities": {
+      "campaign": "स्वचालित अभियान",
+      "broadcast": "Mailer ब्रॉडकास्ट",
       "product": "उत्पाद",
       "category": "श्रेणियाँ"
     },

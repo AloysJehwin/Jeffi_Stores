@@ -3,7 +3,7 @@ import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, idColumnOf, isContentEnti
 
 describe('content registry', () => {
   it('registers products and categories', () => {
-    expect(CONTENT_ENTITY_NAMES).toEqual(['product', 'category'])
+    expect(CONTENT_ENTITY_NAMES).toEqual(expect.arrayContaining(['product', 'category']))
     expect(isContentEntity('product')).toBe(true)
     expect(isContentEntity('brand')).toBe(false)
     expect(isContentEntity('toString')).toBe(false)

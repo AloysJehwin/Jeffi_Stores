@@ -25,6 +25,15 @@
       "failed": "નિષ્ફળ"
     },
     "fields": {
+      "subject": "વિષય",
+      "subject_template": "ઇમેઇલનો વિષય",
+      "email_subject": "ઇમેઇલનો વિષય",
+      "email_preheader": "પૂર્વાવલોકન લખાણ",
+      "body_template": "ઇમેઇલ સંદેશ",
+      "email_body": "ઇમેઇલ સંદેશ",
+      "sms_template": "SMS સંદેશ",
+      "push_title": "સૂચનાનું શીર્ષક",
+      "push_body": "સૂચનાનું લખાણ",
       "name": "નામ",
       "short_description": "ટૂંકું વર્ણન",
       "description": "વર્ણન",
@@ -53,6 +62,8 @@
     "maxCost": "મહત્તમ ખર્ચ",
     "maxCostNote": "ઉપલી મર્યાદા: સૌથી મોંઘા મોડેલના દરે. ખરો ખર્ચ સામાન્ય રીતે ઓછો હોય છે.",
     "entities": {
+      "campaign": "ઓટોમેટેડ ઝુંબેશો",
+      "broadcast": "Mailer બ્રોડકાસ્ટ",
       "product": "ઉત્પાદનો",
       "category": "શ્રેણીઓ"
     },

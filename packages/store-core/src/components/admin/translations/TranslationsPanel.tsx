@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { LOCALE_INFO, type Locale } from '@jeffi/i18n'
 import type { PanelRow, TranslationPanel } from '@/lib/i18n/content/admin'
+import { contentEntity, type ContentEntityName } from '@/lib/i18n/content/registry'
 import { Badge, api, type Tone } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
@@ -15,6 +16,7 @@ import ContentBackfill from './ContentBackfill'
 
 const KNOWN_FIELDS = new Set(['name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content'])
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+const MESSAGE_FIELDS = new Set(['subject', 'subject_template', 'email_subject', 'email_preheader', 'body_template', 'email_body', 'sms_template', 'push_title', 'push_body'])
 
 function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
   if (!row) return { key: 'none', tone: 'muted' }
@@ -24,10 +26,10 @@ function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machi
   return row.origin === 'human' ? { key: 'human', tone: 'green' } : { key: 'machine', tone: 'muted' }
 }
 
-export default function TranslationsPanel({ entity, id }: { entity: 'product' | 'category'; id: string }) {
+export default function TranslationsPanel({ entity, id }: { entity: ContentEntityName; id: string }) {
   const t = useTranslations('admin.content.translations')
   const toast = useActionToast()
-  const canWrite = useCanWrite(entity === 'product' ? 'products' : 'categories')
+  const canWrite = useCanWrite(contentEntity(entity).scopes.write)
   const [panel, setPanel] = useState<TranslationPanel | null>(null)
   const [error, setError] = useState(false)
   const [locale, setLocale] = useState<Locale | null>(null)
@@ -129,7 +131,7 @@ export default function TranslationsPanel({ entity, id }: { entity: 'product' | 
           const key = dirtyKey(f.field)
           const value = drafts[key] ?? row?.text ?? ''
           const dirty = key in drafts && drafts[key] !== (row?.text ?? '')
-          const label = KNOWN_FIELDS.has(f.field) ? t(`fields.${f.field}`) : f.field
+          const label = KNOWN_FIELDS.has(f.field) || MESSAGE_FIELDS.has(f.field) ? t(`fields.${f.field}`) : f.field
           return (
             <div key={f.field} className="space-y-2 border-t border-border-default pt-4 first:border-t-0 first:pt-0">
               <div className="flex flex-wrap items-center justify-between gap-2">

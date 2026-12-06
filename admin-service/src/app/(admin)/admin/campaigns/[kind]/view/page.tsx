@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { BackLink } from '@/components/admin/kit'
 import CampaignViewClient from './CampaignViewClient'
+import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne } from '@/lib/shared/db'
@@ -25,6 +26,7 @@ export default async function CampaignViewPage({ params }: { params: Promise<{ k
     <div className="p-4 sm:p-6 space-y-5">
       <BackLink href={ap('/admin/campaigns', host)} label={t('campaigns.page.title')} />
       <CampaignViewClient kind={kind} hasDraftInitial={hasDraft} heldDraft={held} />
+      <TranslationsPanel entity="campaign" id={kind} />
     </div>
   )
 }

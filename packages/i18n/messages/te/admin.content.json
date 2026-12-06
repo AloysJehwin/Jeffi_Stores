@@ -25,6 +25,15 @@
       "failed": "విఫలమైంది"
     },
     "fields": {
+      "subject": "విషయం",
+      "subject_template": "ఇమెయిల్ విషయం",
+      "email_subject": "ఇమెయిల్ విషయం",
+      "email_preheader": "ప్రివ్యూ పాఠ్యం",
+      "body_template": "ఇమెయిల్ సందేశం",
+      "email_body": "ఇమెయిల్ సందేశం",
+      "sms_template": "SMS సందేశం",
+      "push_title": "నోటిఫికేషన్ శీర్షిక",
+      "push_body": "నోటిఫికేషన్ పాఠ్యం",
       "name": "పేరు",
       "short_description": "చిన్న వివరణ",
       "description": "వివరణ",
@@ -53,6 +62,8 @@
     "maxCost": "గరిష్ఠ ఖర్చు",
     "maxCostNote": "ఎగువ పరిమితి: అత్యంత ఖరీదైన మోడల్ ధరతో. నిజమైన ఖర్చు సాధారణంగా తక్కువ.",
     "entities": {
+      "campaign": "ఆటోమేటెడ్ క్యాంపెయిన్‌లు",
+      "broadcast": "Mailer బ్రాడ్‌కాస్ట్‌లు",
       "product": "ఉత్పత్తులు",
       "category": "వర్గాలు"
     },

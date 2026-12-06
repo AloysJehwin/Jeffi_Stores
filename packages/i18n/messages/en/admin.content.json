@@ -25,6 +25,15 @@
       "failed": "Failed"
     },
     "fields": {
+      "subject": "Subject",
+      "subject_template": "Email subject",
+      "email_subject": "Email subject",
+      "email_preheader": "Preview text",
+      "body_template": "Email message",
+      "email_body": "Email message",
+      "sms_template": "Text message",
+      "push_title": "Notification title",
+      "push_body": "Notification text",
       "name": "Name",
       "short_description": "Short description",
       "description": "Description",
@@ -53,6 +62,8 @@
     "maxCost": "Maximum cost",
     "maxCostNote": "An upper bound: priced at the dearest model. The real cost is usually lower.",
     "entities": {
+      "campaign": "Automated campaigns",
+      "broadcast": "Mailer broadcasts",
       "product": "Products",
       "category": "Categories"
     },

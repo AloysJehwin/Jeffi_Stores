@@ -70,5 +70,6 @@ export async function POST(request: NextRequest) {
     )
   )
 
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('broadcast', [result.rows[0].id])
   return NextResponse.json({ id: result.rows[0].id }, { status: 201 })
 }

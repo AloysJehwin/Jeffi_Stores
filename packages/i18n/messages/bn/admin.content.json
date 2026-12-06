@@ -25,6 +25,15 @@
       "failed": "ব্যর্থ"
     },
     "fields": {
+      "subject": "বিষয়",
+      "subject_template": "ইমেলের বিষয়",
+      "email_subject": "ইমেলের বিষয়",
+      "email_preheader": "প্রিভিউ লেখা",
+      "body_template": "ইমেল বার্তা",
+      "email_body": "ইমেল বার্তা",
+      "sms_template": "SMS বার্তা",
+      "push_title": "বিজ্ঞপ্তির শিরোনাম",
+      "push_body": "বিজ্ঞপ্তির লেখা",
       "name": "নাম",
       "short_description": "সংক্ষিপ্ত বিবরণ",
       "description": "বিবরণ",
@@ -53,6 +62,8 @@
     "maxCost": "সর্বোচ্চ খরচ",
     "maxCostNote": "ঊর্ধ্বসীমা: সবচেয়ে দামি মডেলের দরে। আসল খরচ সাধারণত কম হয়।",
     "entities": {
+      "campaign": "স্বয়ংক্রিয় ক্যাম্পেইন",
+      "broadcast": "Mailer ব্রডকাস্ট",
       "product": "পণ্য",
       "category": "বিভাগ"
     },
