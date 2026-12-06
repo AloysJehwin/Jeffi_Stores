@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -31,6 +32,7 @@ function certStatus(admin: any): string {
 export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: Props) {
   const [selected, setSelected] = useState<any>(null)
   const t = useTranslations('admin.core')
+  const locale = useLocale()
   const tc = useTranslations('common')
   // Keyed by what certStatus() returns.
   const certLabels: Record<string, string> = {
@@ -128,7 +130,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
               <div>
                 <p className="text-xs text-foreground-muted">{t('team.mobile.lastLogin')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.last_login ? new Date(selected.last_login).toLocaleDateString('en-IN') : t('team.never')}
+                  {selected.last_login ? formatDate(selected.last_login, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }) : t('team.never')}
                 </p>
               </div>
             </div>

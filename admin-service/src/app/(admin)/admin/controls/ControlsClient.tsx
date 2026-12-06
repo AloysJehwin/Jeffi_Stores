@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import GalleryPicker from '@/components/admin/GalleryPicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
@@ -80,6 +81,8 @@ interface Product {
   variant_mrp_max: string | null
 }
 
+const APPLIED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+
 function fmt(v: string | null) {
   if (!v) return '—'
   const n = parseFloat(v)
@@ -153,6 +156,7 @@ export default function ControlsClient({
   const confirm = useConfirm()
   const canWrite = useCanWrite('controls:write')
   const t = useTranslations('admin.core')
+  const locale = useLocale()
   const tc = useTranslations('common')
 
   // ── filters ───────────────────────────────────────────────────────────────
@@ -1424,7 +1428,7 @@ export default function ControlsClient({
                               {childSummary ? ` (+ ${childSummary})` : ''}
                               {log.applied_by ? ` · ${log.applied_by}` : ''}
                               {' · '}
-                              {new Date(log.applied_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                              {formatDate(log.applied_at, locale, APPLIED_AT)}
                               {log.rolled_back_at ? ` · ${t('controls.history.rolledBack')}` : ''}
                             </p>
                           </div>
