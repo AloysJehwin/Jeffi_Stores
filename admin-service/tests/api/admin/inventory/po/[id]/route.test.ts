@@ -27,7 +27,7 @@ describe('inventory/po/[id]', () => {
 
   it('GET ?view=1 shows item names in the staff language; the plain GET keeps the source', async () => {
     const body = { purchase_order: { id: 'po1' }, items: [{ product_id: 'p1', product_name: 'Rice' }] }
-    vi.mocked(proxyAdminDocs).mockResolvedValue(NextResponse.json(body))
+    vi.mocked(proxyAdminDocs).mockImplementation(async () => NextResponse.json(body))
     const view = await GET(new NextRequest('http://localhost/api/admin/inventory/po/po1?view=1'), ctx)
     expect((await view.json()).items[0].product_name).toBe('hi:Rice')
     expect((await (await GET(req('GET'), ctx)).json()).items[0].product_name).toBe('Rice')

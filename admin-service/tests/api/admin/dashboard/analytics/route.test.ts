@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/queries', () => ({ getDashboardAnalytics: vi.fn() }))
+vi.mock('@/lib/i18n/content/staff-lists', () => ({ staffDashboardAnalytics: vi.fn(async (a: unknown) => a) }))
 
 import { GET } from '@admin/app/api/(admin)/admin/dashboard/analytics/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'

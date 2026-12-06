@@ -614,7 +614,8 @@
       "wallet": "ওয়ালেট",
       "inflationPricing": "মূল্যবৃদ্ধি অনুযায়ী দাম",
       "proposedTools": "প্রস্তাবিত টুল",
-      "homepage": "হোমপেজ"
+      "homepage": "হোমপেজ",
+      "glossary": "শব্দকোষ"
     },
     "groups": {
       "overview": "ওভারভিউ",

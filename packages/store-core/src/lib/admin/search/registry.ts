@@ -23,6 +23,7 @@ export const EXTRA_PAGES: ExtraPage[] = [
   { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment' },
   { href: '/admin/agent/proposed-tools', label: 'Proposed tools', scope: 'agent:read', group: 'AI assistant' },
   { href: '/admin/settings/homepage', label: 'Homepage', scope: 'settings:write', group: 'Online store' },
+  { href: '/admin/products/glossary', label: 'Glossary', scope: 'products:read', group: 'Catalog' },
 ]
 
 interface QuickAction {

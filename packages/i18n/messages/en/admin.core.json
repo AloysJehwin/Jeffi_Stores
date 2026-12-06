@@ -614,7 +614,8 @@
       "wallet": "Wallet",
       "inflationPricing": "Inflation pricing",
       "proposedTools": "Proposed tools",
-      "homepage": "Homepage"
+      "homepage": "Homepage",
+      "glossary": "Glossary"
     },
     "groups": {
       "overview": "Overview",

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getTranslations } from 'next-intl/server'
 import { attentionText } from '@/lib/overview/attention-text'
@@ -56,8 +56,8 @@ describe('attention rows from the other overview builders', () => {
 })
 
 describe('attention keys in the overview builders', () => {
-  const root = fileURLToPath(new URL('../../../../i18n/messages/', import.meta.url))
-  const src = fileURLToPath(new URL('../../../src/lib/overviews/', import.meta.url))
+  const root = join(__dirname, '../../../../i18n/messages/')
+  const src = join(__dirname, '../../../src/lib/overviews/')
   const locales = readdirSync(root).filter(d => !d.includes('.'))
   const used = new Set<string>()
   for (const file of readdirSync(src).filter(f => f.endsWith('.ts'))) {
