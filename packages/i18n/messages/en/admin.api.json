@@ -145,5 +145,11 @@
   "subVariantPriceTooLarge": "Sub-variant \"{name}\": {field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} is too large.",
   "subVariantDiscountRange": "Sub-variant \"{name}\": discount must be between 0 and 100%.",
   "subVariantPriceAboveMrp": "Sub-variant \"{name}\": selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
-  "subVariantPriceExGstAboveMrp": "Sub-variant \"{name}\": selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp})."
+  "subVariantPriceExGstAboveMrp": "Sub-variant \"{name}\": selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp}).",
+  "cannotPublishYet": "Cannot publish yet: {first} Open the draft to complete it.",
+  "failedToPublishDraft": "Failed to publish draft",
+  "failedToCreateDraft": "Failed to create draft",
+  "autosaveFailed": "Autosave failed",
+  "failedToDiscardDraft": "Failed to discard draft",
+  "failedToCreateDraftProduct": "Failed to create draft product"
 }

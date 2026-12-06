@@ -145,5 +145,11 @@
   "subVariantPriceTooLarge": "সাব-ভ্যারিয়েন্ট \"{name}\": {field, select, price {বিক্রয়মূল্য} mrp {MRP} priceExGst {বিক্রয়মূল্য (GST ছাড়া)} mrpExGst {MRP (GST ছাড়া)} cost {ক্রয়মূল্য} other {ক্রয়মূল্য}} অনেক বড়।",
   "subVariantDiscountRange": "সাব-ভ্যারিয়েন্ট \"{name}\": ছাড় ০ থেকে ১০০% এর মধ্যে হতে হবে।",
   "subVariantPriceAboveMrp": "সাব-ভ্যারিয়েন্ট \"{name}\": বিক্রয়মূল্য (₹{price}) MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।",
-  "subVariantPriceExGstAboveMrp": "সাব-ভ্যারিয়েন্ট \"{name}\": GST ছাড়া বিক্রয়মূল্য (₹{price}) GST ছাড়া MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।"
+  "subVariantPriceExGstAboveMrp": "সাব-ভ্যারিয়েন্ট \"{name}\": GST ছাড়া বিক্রয়মূল্য (₹{price}) GST ছাড়া MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।",
+  "cannotPublishYet": "এখনও প্রকাশ করা যাচ্ছে না: {first} সম্পূর্ণ করতে খসড়াটি খুলুন।",
+  "failedToPublishDraft": "খসড়া প্রকাশ করা যায়নি",
+  "failedToCreateDraft": "খসড়া তৈরি করা যায়নি",
+  "autosaveFailed": "অটোসেভ ব্যর্থ হয়েছে",
+  "failedToDiscardDraft": "খসড়া বাতিল করা যায়নি",
+  "failedToCreateDraftProduct": "খসড়া পণ্য তৈরি করা যায়নি"
 }

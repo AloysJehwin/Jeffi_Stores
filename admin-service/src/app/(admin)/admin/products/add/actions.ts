@@ -14,16 +14,18 @@ import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/inter
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import {
   DRAFT_NAME_PLACEHOLDER,
-  gstError,
+  gstMsg,
+  msgText,
   parseJsonField,
-  priceErrors,
-  productErrorMessage,
-  publishShippingError,
-  skuConflictError,
+  priceMsgs,
+  productErrorText,
+  productScope,
+  publishShippingMsg,
+  skuConflictMsg,
   toAmount,
   txDb,
   uniqueProductSlug,
-  variantSkuCollisionError,
+  variantSkuCollisionMsg,
 } from '@/lib/catalog/product-validation'
 import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
 
@@ -93,7 +95,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
     )
   } catch (e: any) {
     console.error('[product-create] malformed form data', e)
-    return { error: e.message }
+    return { error: productErrorText(t, e, String(e?.message ?? '')) }
   }
 
   // ── Validation: drafts accept partial data; publish needs the full product.
@@ -103,11 +105,11 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
     if (!categoryId) errors.push(t('products.errors.categoryRequired'))
     if (hasVariants && variants.length === 0) errors.push(t('products.errors.variantRequired'))
   }
-  const gstErr = gstError(gstRaw)
-  if (gstErr) errors.push(gstErr)
+  const gstErr = gstMsg(gstRaw)
+  if (gstErr) errors.push(msgText(t, gstErr))
   errors.push(
-    ...priceErrors(
-      'Pricing',
+    ...priceMsgs(
+      productScope.pricing(),
       hasVariants
         ? { cost: formData.get('cost_price') as string, discountPct: formData.get('discount_pct') as string }
         : {
@@ -119,19 +121,19 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
             discountPct: formData.get('discount_pct') as string,
           },
       { requirePrice: isPublish && !hasVariants }
-    )
+    ).map(m => msgText(t, m))
   )
   for (const v of variants) {
     errors.push(
-      ...priceErrors(
-        `Variant "${v.variant_name}"`,
+      ...priceMsgs(
+        productScope.variant(v.variant_name),
         { price: v.price, mrp: v.mrp, priceExGst: v.price_ex_gst, mrpExGst: v.mrp_ex_gst, cost: v.cost_price },
         { requirePrice: isPublish }
-      )
+      ).map(m => msgText(t, m))
     )
   }
   if (isPublish) {
-    const shipErr = publishShippingError({
+    const shipErr = publishShippingMsg({
       isDigital,
       hasVariants,
       product: {
@@ -143,7 +145,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
       },
       variants: variants.map(v => ({ ...v, label: v.variant_name || v.sku || '' })),
     })
-    if (shipErr) errors.push(shipErr)
+    if (shipErr) errors.push(msgText(t, shipErr))
   }
   const totalCycles = normalizeCycleCount(formData.get('subscription_total_cycles'))
   const minCycles = normalizeCycleCount(formData.get('subscription_min_cycles'))
@@ -189,17 +191,17 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
     }
   }
   const variantSkuFor = (n: string) => generateVariantSku(sku, n)
-  const collision = variantSkuCollisionError(
+  const collision = variantSkuCollisionMsg(
     variants.map(v => String(v.variant_name)),
     variantSkuFor
   )
-  if (collision) return { error: collision }
+  if (collision) return { error: msgText(t, collision) }
   try {
-    const conflict = await skuConflictError(
+    const conflict = await skuConflictMsg(
       { query },
       { productSku: sku, variantSkus: variants.map(v => variantSkuFor(String(v.variant_name))) }
     )
-    if (conflict) return { error: conflict }
+    if (conflict) return { error: msgText(t, conflict) }
   } catch (e) {
     console.error('[product-create] SKU pre-check failed for', productId, e)
   }
@@ -392,7 +394,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   } catch (err: any) {
     console.error('[product-create] createProduct failed for', productId, 'intent=', intent, err)
     await cleanupS3()
-    return { error: productErrorMessage(err, t('products.errors.createFailed')) }
+    return { error: productErrorText(t, err, t('products.errors.createFailed')) }
   }
   // The create form writes product_images; product_media mirrors it (same ids).
   await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMediaSafe(productId)

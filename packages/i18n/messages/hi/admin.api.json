@@ -145,5 +145,11 @@
   "subVariantPriceTooLarge": "सब-वेरिएंट \"{name}\": {field, select, price {विक्रय मूल्य} mrp {MRP} priceExGst {विक्रय मूल्य (GST के बिना)} mrpExGst {MRP (GST के बिना)} cost {लागत मूल्य} other {लागत मूल्य}} बहुत बड़ा है।",
   "subVariantDiscountRange": "सब-वेरिएंट \"{name}\": छूट 0 से 100% के बीच होनी चाहिए।",
   "subVariantPriceAboveMrp": "सब-वेरिएंट \"{name}\": विक्रय मूल्य (₹{price}) MRP (₹{mrp}) से ज़्यादा नहीं हो सकता।",
-  "subVariantPriceExGstAboveMrp": "सब-वेरिएंट \"{name}\": GST के बिना विक्रय मूल्य (₹{price}) GST के बिना MRP (₹{mrp}) से ज़्यादा नहीं हो सकता।"
+  "subVariantPriceExGstAboveMrp": "सब-वेरिएंट \"{name}\": GST के बिना विक्रय मूल्य (₹{price}) GST के बिना MRP (₹{mrp}) से ज़्यादा नहीं हो सकता।",
+  "cannotPublishYet": "अभी प्रकाशित नहीं हो सकता: {first} इसे पूरा करने के लिए ड्राफ़्ट खोलें।",
+  "failedToPublishDraft": "ड्राफ़्ट प्रकाशित नहीं हो सका",
+  "failedToCreateDraft": "ड्राफ़्ट नहीं बन सका",
+  "autosaveFailed": "ऑटोसेव विफल रहा",
+  "failedToDiscardDraft": "ड्राफ़्ट हटाया नहीं जा सका",
+  "failedToCreateDraftProduct": "ड्राफ़्ट उत्पाद नहीं बन सका"
 }

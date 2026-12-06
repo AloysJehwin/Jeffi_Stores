@@ -1117,6 +1117,7 @@
   "packages/store-core/src/lib/catalog/product-label.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/product-media-shared.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/product-media.ts": ["controller","storefront","admin","business"],
+  "packages/store-core/src/lib/catalog/product-msg.ts": ["controller","admin"],
   "packages/store-core/src/lib/catalog/product-offers-shared.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/product-offers.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/product-sort.ts": ["storefront","business"],

@@ -7042,5 +7042,64 @@
     "preview": "1 {unit} = {factor} {measure}",
     "unitFallback": "unit",
     "saving": "Saving…"
+  },
+  "productValidation": {
+    "scope": {
+      "pricing": "Pricing",
+      "variant": "Variant \"{name}\"",
+      "subVariant": "Sub-variant \"{name}\"",
+      "subVariantOf": "Sub-variant \"{name}\" of \"{variant}\""
+    },
+    "price": {
+      "notNumber": "{field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} must be a number.",
+      "negative": "{field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} cannot be negative.",
+      "tooLarge": "{field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} is too large.",
+      "discountRange": "discount must be between 0 and 100%.",
+      "priceRequired": "selling price is required to publish.",
+      "aboveMrp": "selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
+      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp})."
+    },
+    "gst": {
+      "slab": "GST rate must be one of {rates}%."
+    },
+    "shipping": {
+      "weight": "Shipping weight is required and must be greater than 0.",
+      "dims": "Dimensions required for this package type",
+      "noSubVariants": "Variant \"{variant}\" has sub-variants enabled but none added. Add a sub-variant or turn off \"Has sub-variants\".",
+      "subVariantWeight": "Shipping weight is required for sub-variant \"{name}\" of \"{variant}\" and must be greater than 0.",
+      "subVariantDims": "Dimensions required for this package type (sub-variant \"{name}\" of \"{variant}\")",
+      "variantWeight": "Shipping weight is required for variant \"{variant}\" and must be greater than 0.",
+      "variantDims": "Dimensions required for this package type (variant \"{variant}\")"
+    },
+    "sku": {
+      "variantTwice": "Variant \"{label}\" is listed twice. Variant names must be unique.",
+      "sameSku": "Variants \"{first}\" and \"{second}\" both have SKU \"{sku}\". Rename one of them.",
+      "nameNeedsAlnum": "Variant name \"{name}\" must contain letters or numbers (it forms the SKU).",
+      "usedByProduct": "SKU \"{sku}\" is already used by product \"{name}\". Use a different SKU.",
+      "usedByOther": "SKU \"{sku}\" is already used by a {kind, select, variant {variant} other {sub-variant}} of \"{name}\". Change this product's SKU or rename the variant."
+    },
+    "db": {
+      "skuExists": "A product with SKU \"{value}\" already exists. Use a different SKU.",
+      "slugExists": "Another product already uses the URL \"{value}\". Change the product name slightly.",
+      "variantSkuExists": "Variant SKU \"{value}\" is already used by another variant. Change the product SKU or rename the variant.",
+      "subVariantSkuExists": "Sub-variant SKU \"{value}\" is already used by another sub-variant. Rename the sub-variant.",
+      "alreadySaved": "This product was already saved. Reload the page to continue editing it.",
+      "valueInUse": "\"{value}\" is already in use. Use a different value.",
+      "recordExists": "A record with these details already exists.",
+      "requiredMissing": "Required field \"{column}\" is missing.",
+      "selectionGone": "A selected category, brand or supplier no longer exists. Re-select it and save again.",
+      "selectionInvalid": "A selected category, brand or supplier is invalid. Re-select it and save again.",
+      "numberInvalid": "A number field contains an invalid value. Check prices, weights and quantities.",
+      "numberTooLarge": "A number is too large. Check prices, weights and quantities.",
+      "digitalNoVariants": "Digital products cannot have variants.",
+      "cyclesPositive": "Subscription cycle counts must be greater than 0.",
+      "outOfRange": "A value is outside the allowed range."
+    },
+    "form": {
+      "malformed": "The form sent malformed data for \"{field, select, uploadedImages {uploaded images} galleryImages {gallery images} imageOrder {image order} variants {variants} suppliers {suppliers} imagesToKeep {images to keep} specifications {specifications} stockAssignment {stock assignment} other {{label}}}\". Reload the page and try again."
+    },
+    "publish": {
+      "notFound": "Product not found."
+    }
   }
 }

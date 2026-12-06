@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { normalizeExtraFields } from '@/lib/catalog/product-extra-fields'
-import { productErrorMessage, roundMoneyFields } from '@/lib/catalog/product-validation'
+import { productErrorText, roundMoneyFields } from '@/lib/catalog/product-validation'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { applyDraftSubVariantPrices, parseSubVariantPriceEntries } from '@/lib/subscriptions/sub-variant-prices'
 import {
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const locked = draftLockResponse(err)
     if (locked) return locked
     console.error('[product-draft] create failed for', id, err)
-    return NextResponse.json({ error: productErrorMessage(err, 'Failed to create draft') }, { status: 500 })
+    return NextResponse.json({ error: productErrorText(await getTranslations('admin.commerce'), err, await adminApi('failedToCreateDraft')) }, { status: 500 })
   }
 }
 
@@ -158,7 +159,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const locked = draftLockResponse(err)
     if (locked) return locked
     console.error('[product-draft] autosave failed for', id, err)
-    return NextResponse.json({ error: productErrorMessage(err, 'Autosave failed') }, { status: 500 })
+    return NextResponse.json({ error: productErrorText(await getTranslations('admin.commerce'), err, await adminApi('autosaveFailed')) }, { status: 500 })
   }
 }
 
@@ -176,6 +177,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return discardReply(await discardProductDraft(actor, id, draftId))
   } catch (err: unknown) {
     console.error('[product-draft] discard failed for', id, err)
-    return NextResponse.json({ error: productErrorMessage(err, 'Failed to discard draft') }, { status: 500 })
+    return NextResponse.json({ error: productErrorText(await getTranslations('admin.commerce'), err, await adminApi('failedToDiscardDraft')) }, { status: 500 })
   }
 }
