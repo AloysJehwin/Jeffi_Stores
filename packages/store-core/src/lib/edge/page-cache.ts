@@ -3,6 +3,7 @@
 import type { NextRequest, NextResponse } from 'next/server'
 import { LOCALE_COOKIE, matchLocale } from '@jeffi/i18n'
 import { surfaceForUA } from '@/lib/catalog/web-surface'
+import { isTrackingParam } from './tracking-params'
 
 export const EDGE_PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400'
 
@@ -16,8 +17,6 @@ const LISTING_PARAMS = new Set([
   'grade', 'material', 'finish', 'compliance', 'origin', 'minRating', 'variantType', 'variantValue', 'specKey', 'specValue', 'page',
   'sku',
 ])
-// CloudFront leaves these out of the cache key, so nothing on the page may read them.
-const TRACKING_PARAM = /^(?:utm_[a-z0-9_]+|fbclid|gclid|gbraid|wbraid|msclkid)$/
 
 // Client-router fetches (not documents) and Server Actions; x-site-preview is the Site Builder's draft view.
 const NEVER_CACHED_HEADERS = ['rsc', 'next-router-prefetch', 'next-router-state-tree', 'next-router-segment-prefetch', 'next-action', 'x-site-preview']
@@ -34,7 +33,7 @@ export function edgeCacheControl(request: EdgeRequest, storefrontHost: boolean):
   if (!PUBLIC_PATH.test(nextUrl.pathname)) return null
   if (NEVER_CACHED_HEADERS.some(name => headers.has(name))) return null
   if (cookies.getAll().some(c => /_sid$/i.test(c.name))) return null
-  for (const key of nextUrl.searchParams.keys()) if (!LISTING_PARAMS.has(key) && !TRACKING_PARAM.test(key)) return null
+  for (const key of nextUrl.searchParams.keys()) if (!LISTING_PARAMS.has(key) && !isTrackingParam(key)) return null
   // Only values the cache key can hold: the locale cookie is part of it, so a junk value would mint a junk entry.
   const locale = cookies.get(LOCALE_COOKIE)?.value
   if (locale !== undefined && !matchLocale(locale)) return null
