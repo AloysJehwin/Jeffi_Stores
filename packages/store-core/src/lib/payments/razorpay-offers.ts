@@ -134,11 +134,19 @@ export async function getOffersWithSettings(): Promise<{ offers: AdminOffer[]; f
  */
 export async function getPublicOffers(): Promise<PublicOffer[]> {
   const { offers } = await getOffersWithSettings().catch(() => ({ offers: [] as AdminOffer[] }))
-  return offers
-    .filter(o => o.isVisible)
+  const visible = offers.filter(o => o.isVisible)
+  // Only an override is the store's own text; Razorpay's titles have no row to translate.
+  const custom = visible.filter(o => o.titleOverride)
+  let translated = new Map<string, string>()
+  if (custom.length) {
+    const { contentLocaleForRequest, localizeRows } = await import('@/lib/i18n/content/overlay')
+    const rows = await localizeRows(custom.map(o => ({ id: o.id, title_override: o.titleOverride as string })), await contentLocaleForRequest(), [{ entity: 'payment_offer' }])
+    translated = new Map(rows.map(r => [r.id, r.title_override]))
+  }
+  return visible
     .map(({ id, title, titleOverride, methods, issuers, endsAt, terms }) => ({
       id,
-      title: titleOverride || title,
+      title: translated.get(id) || titleOverride || title,
       methods,
       issuers,
       endsAt,

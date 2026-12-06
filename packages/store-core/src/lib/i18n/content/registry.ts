@@ -1,5 +1,6 @@
 // What store content is translated, field by field (docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
+import { COMMERCE_ENTITIES } from './entities/commerce'
 
 export type FieldPolicy = 'translate' | 'transliterate' | 'keep'
 /** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept. */
@@ -54,6 +55,7 @@ export const CONTENT_ENTITIES = {
       seo_content: translate('html'),
     },
   },
+  ...COMMERCE_ENTITIES,
 } satisfies Record<string, ContentEntity>
 
 export type ContentEntityName = keyof typeof CONTENT_ENTITIES

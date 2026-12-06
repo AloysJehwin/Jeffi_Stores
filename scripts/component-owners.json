@@ -1377,6 +1377,7 @@
   "packages/store-core/src/lib/i18n/api-text.ts": ["controller","admin"],
   "packages/store-core/src/lib/i18n/code-label.ts": ["controller","admin"],
   "packages/store-core/src/lib/i18n/content/admin.ts": ["admin"],
+  "packages/store-core/src/lib/i18n/content/entities/commerce.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/job.ts": ["admin"],
   "packages/store-core/src/lib/i18n/content/overlay.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/queue.ts": ["admin"],

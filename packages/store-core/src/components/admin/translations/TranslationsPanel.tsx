@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { LOCALE_INFO, type Locale } from '@jeffi/i18n'
 import type { PanelRow, TranslationPanel } from '@/lib/i18n/content/admin'
+import { contentEntity, type ContentEntityName } from '@/lib/i18n/content/registry'
 import { Badge, api, type Tone } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
@@ -13,7 +14,7 @@ import ContentBackfill from './ContentBackfill'
 
 // Per-record translations: pick a language, read the original, edit or re-translate each field.
 
-const KNOWN_FIELDS = new Set(['name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content'])
+const KNOWN_FIELDS = new Set(['name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content', 'title', 'subtitle', 'badge_text', 'cta_label', 'title_override'])
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 
 function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
@@ -24,10 +25,10 @@ function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machi
   return row.origin === 'human' ? { key: 'human', tone: 'green' } : { key: 'machine', tone: 'muted' }
 }
 
-export default function TranslationsPanel({ entity, id }: { entity: 'product' | 'category'; id: string }) {
+export default function TranslationsPanel({ entity, id }: { entity: ContentEntityName; id: string }) {
   const t = useTranslations('admin.content.translations')
   const toast = useActionToast()
-  const canWrite = useCanWrite(entity === 'product' ? 'products' : 'categories')
+  const canWrite = useCanWrite(contentEntity(entity).scopes.write)
   const [panel, setPanel] = useState<TranslationPanel | null>(null)
   const [error, setError] = useState(false)
   const [locale, setLocale] = useState<Locale | null>(null)
