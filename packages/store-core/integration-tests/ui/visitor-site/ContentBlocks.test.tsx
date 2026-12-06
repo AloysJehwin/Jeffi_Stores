@@ -26,6 +26,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getStorefrontContent: vi.fn(),
 }))
 vi.mock('@/lib/catalog/brand', () => ({ storeAddressLine: vi.fn() }))
+vi.mock('@/lib/i18n/content/site-content', () => ({ shopperStorefrontContent: vi.fn() }))
 
 // eslint-disable-next-line import/first
 import { ContentBlock } from '@/components/visitor/site/ContentBlocks'

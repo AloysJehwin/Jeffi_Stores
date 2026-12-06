@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mergeRunState, planQueue, type ExistingRow, type JobState } from '@/lib/i18n/content/queue'
+import { dynamicFieldList, mergeRunState, planQueue, type ExistingRow, type JobState } from '@/lib/i18n/content/queue'
 import { sourceHash } from '@/lib/i18n/content/source'
 
 const HAMMER = sourceHash('Hammer')
@@ -55,6 +55,29 @@ describe('planQueue', () => {
     expect(plan({ name: '' }, [row({})]).remove).toEqual(['r1'])
     expect(plan({ name: '' }, [row({ origin: 'human' })]).stale).toEqual(['r1'])
     expect(plan({ name: '' }, []).insert).toEqual([])
+  })
+})
+
+describe('dynamicFieldList', () => {
+  it('joins the fields a record has now with those it had', () => {
+    expect(dynamicFieldList([{ id: '1', values: { 'b.a.title': 'Hi', title: 'Home' } }, { id: '2', values: { 'b.c.body': 'Text' } }], [{ field: 'b.a.title' }, { field: 'b.gone.heading' }])).toEqual([
+      'b.a.title',
+      'title',
+      'b.c.body',
+      'b.gone.heading',
+    ])
+    expect(dynamicFieldList([], [])).toEqual([])
+  })
+
+  it('removes the machine rows of a field that is gone', () => {
+    const out = planQueue({
+      sources: [{ id: 'p1', values: { 'b.a.title': 'Hammer' } }],
+      existing: [row({ field: 'b.a.title' }), row({ id: 'r2', field: 'b.gone.heading' })],
+      fields: ['b.a.title', 'b.gone.heading'],
+      targets: ['hi'] as any,
+    })
+    expect(out.remove).toEqual(['r2'])
+    expect(out.insert).toEqual([])
   })
 })
 

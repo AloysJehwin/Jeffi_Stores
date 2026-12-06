@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, idColumnOf, isContentEntity, queuedFields } from '@/lib/i18n/content/registry'
+import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, hasDynamicFields, idColumnOf, isContentEntity, queuedFields } from '@/lib/i18n/content/registry'
 
 describe('content registry', () => {
-  it('registers products and categories', () => {
-    expect(CONTENT_ENTITY_NAMES).toEqual(['product', 'category'])
+  it('registers products, categories and site content', () => {
+    expect(CONTENT_ENTITY_NAMES).toEqual(expect.arrayContaining(['product', 'category', 'site_page', 'homepage_section', 'hero_slide', 'store_text', 'store_policy']))
     expect(isContentEntity('product')).toBe(true)
     expect(isContentEntity('brand')).toBe(false)
     expect(isContentEntity('toString')).toBe(false)
@@ -28,5 +28,39 @@ describe('content registry', () => {
     expect(fieldOf('product', 'description')).toEqual({ policy: 'translate', kind: 'html' })
     expect(fieldOf('product', 'sku')).toBeNull()
     expect(fieldOf('product', 'constructor')).toBeNull()
+  })
+
+  it('guards site content with the settings scopes', () => {
+    for (const name of ['site_page', 'homepage_section', 'hero_slide', 'store_text', 'store_policy'] as const) {
+      expect(contentEntity(name).scopes).toEqual({ read: 'settings:read', write: 'settings:write' })
+    }
+    expect(idColumnOf('store_text')).toBe('key')
+    expect(idColumnOf('store_policy')).toBe('key')
+  })
+
+  it('resolves the path keys of site content', () => {
+    expect(hasDynamicFields('site_page')).toBe(true)
+    expect(hasDynamicFields('hero_slide')).toBe(false)
+    expect(fieldOf('site_page', 'b.hero1.title')).toEqual({ policy: 'translate', kind: 'long' })
+    expect(fieldOf('site_page', 'b.code1~r.0')).toEqual({ policy: 'translate', kind: 'html' })
+    expect(fieldOf('site_page', '#~r0123456789abcdef01234567')).toEqual({ policy: 'translate', kind: 'html' })
+    expect(fieldOf('site_page', '#0123456789abcdef01234567')).toEqual({ policy: 'translate', kind: 'long' })
+    expect(fieldOf('site_page', 'seo.title')).toBeNull()
+    expect(fieldOf('site_page', 'b.x y')).toBeNull()
+    expect(fieldOf('site_page', `b.${'x'.repeat(60)}`)).toBeNull()
+    expect(fieldOf('homepage_section', 'title')).toEqual({ policy: 'translate', kind: 'short' })
+    expect(fieldOf('homepage_section', 'config.tabs.0.label')).toEqual({ policy: 'translate', kind: 'long' })
+    expect(fieldOf('homepage_section', 'display_order')).toBeNull()
+    expect(fieldOf('store_text', 'stats.2.label')).toEqual({ policy: 'translate', kind: 'long' })
+    expect(fieldOf('store_text', 'stats.2.value')).toBeNull()
+    expect(fieldOf('store_policy', 's.3.body.1')).toEqual({ policy: 'translate', kind: 'long' })
+    expect(fieldOf('store_policy', 'last_updated')).toBeNull()
+  })
+
+  it('lists the fixed records of site content through their source', () => {
+    expect(typeof contentEntity('store_text').source?.all).toBe('function')
+    expect(typeof contentEntity('store_policy').source?.all).toBe('function')
+    expect(contentEntity('site_page').source?.all).toBeUndefined()
+    expect(queuedFields('hero_slide')).toEqual(['title', 'subtitle', 'badge_text', 'cta_label'])
   })
 })
