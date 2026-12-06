@@ -320,9 +320,9 @@ function invalidateFor(keys: string[]) {
   invalidateSiteControlsCache()
 }
 
-/** Queues the storefront texts' translations; a failure never fails the save. */
+/** Queues the storefront texts' and policies' translations; a failure never fails the save. */
 async function translateStoreTexts(keys: string[]) {
-  await import('@/lib/i18n/content/site-content').then(m => m.queueStoreTextTranslations(keys)).catch(() => {})
+  await import('@/lib/i18n/content/site-content').then(m => m.queueSettingTranslations(keys)).catch(() => {})
 }
 
 export async function PATCH(request: NextRequest) {

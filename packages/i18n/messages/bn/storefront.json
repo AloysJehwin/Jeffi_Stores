@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "স্ক্র্যাচ কার্ড: {prize}",
       "youGot": "আপনি পেলেন",
       "scratchToReveal": "দেখতে স্ক্র্যাচ করুন",
-      "reveal": "দেখান"
+      "reveal": "দেখান",
+      "couponDescription": "পুরস্কার খেলা: {prize}"
     },
     "preview": {
       "move": "↕ সরান",

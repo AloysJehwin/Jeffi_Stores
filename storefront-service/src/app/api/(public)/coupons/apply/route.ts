@@ -8,6 +8,7 @@ import { parseBody, zNonEmpty, zCurrency } from '@/lib/shared/validate'
 import { round2 } from '@/lib/catalog/gst'
 import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
 import { COUPON } from '@/lib/i18n/content/entities/commerce'
+import { REWARD_GAME_CAMPAIGN_PREFIX, wonCouponDescriptions } from '@/lib/rewards/game'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const ApplyCouponSchema = z.union([
@@ -43,6 +44,7 @@ async function post(request: NextRequest) {
       valid_until: string | null
       is_active: boolean
       generated_for_user_id: string | null
+      generated_for_campaign?: string | null
     }>(
       lookupId ? `SELECT * FROM coupons WHERE id = $1` : `SELECT * FROM coupons WHERE code = $1`,
       lookupId ? [lookupId] : [code!.toUpperCase().trim()]
@@ -117,11 +119,16 @@ async function post(request: NextRequest) {
     discountAmount = Math.min(discountAmount, orderSubtotal)
     discountAmount = round2(discountAmount)
 
-    const shown = await localizeOne({ id: coupon.id, description: coupon.description }, await contentLocaleForRequest(new URL(request.url).searchParams.get('locale')), COUPON)
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
+    // A game win's line is built from the catalog around the translated prize; other coupons through the overlay.
+    const won = coupon.generated_for_campaign?.startsWith(REWARD_GAME_CAMPAIGN_PREFIX)
+      ? (await wonCouponDescriptions([coupon.id], locale).catch(() => new Map<string, string>())).get(coupon.id)
+      : undefined
+    const shown = won ? null : await localizeOne({ id: coupon.id, description: coupon.description }, locale, COUPON)
     return NextResponse.json({
       couponId: coupon.id,
       code: coupon.code,
-      description: shown?.description ?? coupon.description,
+      description: won ?? shown?.description ?? coupon.description,
       discountType: coupon.discount_type,
       discountValue: Number(coupon.discount_value),
       discountAmount,

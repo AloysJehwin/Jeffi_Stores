@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "ஸ்கிராட்ச் கார்டு: {prize}",
       "youGot": "உங்களுக்குக் கிடைத்தது",
       "scratchToReveal": "பார்க்கச் சுரண்டுங்கள்",
-      "reveal": "காட்டு"
+      "reveal": "காட்டு",
+      "couponDescription": "பரிசு விளையாட்டு: {prize}"
     },
     "preview": {
       "move": "↕ நகர்த்து",

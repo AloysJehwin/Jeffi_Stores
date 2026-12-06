@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { customerProgramsAllowed } from '@/lib/loyalty/settings'
-import { findLiveGame, playGame } from '@/lib/rewards/game'
+import { findLiveGame, localizePlayResult, playGame } from '@/lib/rewards/game'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +19,8 @@ async function post(request: NextRequest, { params }: { params: Promise<{ gameKe
   const game = await findLiveGame(gameKey.toLowerCase())
   if (!game) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const result = await playGame(game, user.userId)
-  return NextResponse.json(result)
+  const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+  return NextResponse.json(await localizePlayResult(result, game.gameKey, locale))
 }
 
 export const POST = withApiErrors(post)

@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "ಸ್ಕ್ರ್ಯಾಚ್ ಕಾರ್ಡ್: {prize}",
       "youGot": "ನಿಮಗೆ ಸಿಕ್ಕಿದ್ದು",
       "scratchToReveal": "ನೋಡಲು ಸ್ಕ್ರ್ಯಾಚ್ ಮಾಡಿ",
-      "reveal": "ತೋರಿಸಿ"
+      "reveal": "ತೋರಿಸಿ",
+      "couponDescription": "ಬಹುಮಾನ ಆಟ: {prize}"
     },
     "preview": {
       "move": "↕ ಸರಿಸಿ",

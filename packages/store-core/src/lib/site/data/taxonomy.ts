@@ -1,6 +1,8 @@
 import * as React from 'react'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { listBrandsWithCounts } from '@/lib/catalog/storefront-counts'
+import { CATEGORY, contentLocaleForRequest, localizeOne, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { BRAND, CATEGORY_FAQ } from '@/lib/i18n/content/entities/catalog'
 import { safeHref, safeSrc } from '../code/allow'
 import type { BrandIndexView, BrandPageView, CategoryIndexView, CategoryPageView, SubCategoryView } from './types'
 
@@ -10,6 +12,10 @@ import type { BrandIndexView, BrandPageView, CategoryIndexView, CategoryPageView
 
 type Row = Record<string, any>
 type Faq = { id: string; question: string; answer: string }
+
+// The loaders lay the visitor's language over the text (none in admin, previews or a one-language store); the views
+// map whatever rows they get, so the storefront routes pass rows they localized themselves. Slugs stay the store's own.
+const CATEGORY_ROW: LocalizeSpec[] = [...CATEGORY, { entity: 'category', id: 'parent_category_id', columns: { name: 'parent_name' }, fields: ['name'] }]
 
 // React's per-request cache, so a part's count and its render share one query; a plain call where it is missing.
 const reactCache = (React as unknown as { cache?: <F extends (...a: never[]) => unknown>(fn: F) => F }).cache
@@ -171,19 +177,27 @@ export function brandPageView(row: Row, productCount: number): BrandPageView {
 
 export const loadCategoryPage = perRequest(async (slug: string): Promise<CategoryPageView | null> => {
   if (!slug || slug.length > 120) return null
-  const row = await queryOne<Row>(
-    `SELECT c.*, pc.name AS parent_name, pc.slug AS parent_slug
-       FROM categories c
-       LEFT JOIN categories pc ON pc.id = c.parent_category_id AND pc.is_active = true
-      WHERE c.slug = $1 AND c.is_active = true
-      LIMIT 1`,
-    [slug]
-  )
+  const [found, locale] = await Promise.all([
+    queryOne<Row>(
+      `SELECT c.*, pc.name AS parent_name, pc.slug AS parent_slug
+         FROM categories c
+         LEFT JOIN categories pc ON pc.id = c.parent_category_id AND pc.is_active = true
+        WHERE c.slug = $1 AND c.is_active = true
+        LIMIT 1`,
+      [slug]
+    ),
+    contentLocaleForRequest(),
+  ])
+  const row = await localizeOne(found, locale, CATEGORY_ROW)
   if (!row) return null
   const [children, faqs] = await Promise.all([
-    queryMany<Row>('SELECT id, name, slug, image_url FROM categories WHERE parent_category_id = $1 AND is_active = true ORDER BY display_order ASC', [row.id]),
+    queryMany<Row>('SELECT id, name, slug, image_url FROM categories WHERE parent_category_id = $1 AND is_active = true ORDER BY display_order ASC', [row.id]).then(r =>
+      localizeRows(r, locale, CATEGORY)
+    ),
     // As the category page lists them (CategoryFaqs' listCategoryFaqs).
-    queryMany<Faq>('SELECT id, question, answer FROM category_faqs WHERE category_id = $1 AND published = true ORDER BY sort_order ASC, created_at ASC', [row.id]),
+    queryMany<Faq>('SELECT id, question, answer FROM category_faqs WHERE category_id = $1 AND published = true ORDER BY sort_order ASC, created_at ASC', [row.id]).then(r =>
+      localizeRows(r, locale, CATEGORY_FAQ)
+    ),
   ])
   const [counts, photos] = await Promise.all([categoryCounts([String(row.id), ...children.map(c => String(c.id))]), withPhotos(children, c => c.image_url)])
   return categoryPageView(row, children, faqs, counts, photos)
@@ -191,15 +205,20 @@ export const loadCategoryPage = perRequest(async (slug: string): Promise<Categor
 
 export const loadBrandPage = perRequest(async (slug: string): Promise<BrandPageView | null> => {
   if (!slug || slug.length > 120) return null
-  const row = await queryOne<Row>('SELECT * FROM brands WHERE slug = $1 AND is_active = true LIMIT 1', [slug])
+  const [found, locale] = await Promise.all([queryOne<Row>('SELECT * FROM brands WHERE slug = $1 AND is_active = true LIMIT 1', [slug]), contentLocaleForRequest()])
+  const row = await localizeOne(found, locale, BRAND)
   return row ? brandPageView(row, await brandProductCount(String(row.id))) : null
 })
 
 /** Every top-level category with its subcategories, in the store's order (as the built-in /categories lists them). */
 export const loadCategoryIndex = perRequest(async (): Promise<CategoryIndexView[]> => {
-  const rows = await queryMany<Row>(
-    'SELECT id, name, slug, description, tagline, image_url, hero_image_desktop, parent_category_id FROM categories WHERE is_active = true ORDER BY display_order ASC, name ASC'
-  )
+  const [found, locale] = await Promise.all([
+    queryMany<Row>(
+      'SELECT id, name, slug, description, tagline, image_url, hero_image_desktop, parent_category_id FROM categories WHERE is_active = true ORDER BY display_order ASC, name ASC'
+    ),
+    contentLocaleForRequest(),
+  ])
+  const rows = await localizeRows(found, locale, CATEGORY)
   const [counts, photos] = await Promise.all([categoryCounts(rows.map(r => String(r.id))), withPhotos(rows, r => r.image_url ?? (r.parent_category_id ? null : r.hero_image_desktop))])
   const kids = new Map<string, Row[]>()
   for (const r of rows) if (r.parent_category_id) kids.set(String(r.parent_category_id), [...(kids.get(String(r.parent_category_id)) ?? []), r])
@@ -215,8 +234,9 @@ export const loadCategoryIndex = perRequest(async (): Promise<CategoryIndexView[
 })
 
 /** Every active brand, featured first, with its product count. */
-export const loadBrandIndex = perRequest(async (): Promise<BrandIndexView[]> =>
-  (await listBrandsWithCounts()).map(b => ({
+export const loadBrandIndex = perRequest(async (): Promise<BrandIndexView[]> => {
+  const [found, locale] = await Promise.all([listBrandsWithCounts(), contentLocaleForRequest()])
+  return (await localizeRows(found, locale, BRAND)).map(b => ({
     id: String(b.id),
     slug: b.slug,
     name: b.name,
@@ -227,4 +247,4 @@ export const loadBrandIndex = perRequest(async (): Promise<BrandIndexView[]> =>
     productCount: Number(b.product_count) || 0,
     featured: !!b.is_featured,
   }))
-)
+})

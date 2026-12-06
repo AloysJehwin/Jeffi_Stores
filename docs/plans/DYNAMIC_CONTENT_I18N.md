@@ -260,18 +260,34 @@ keys stored are the keys looked up).
   `siteLayoutState(surface, locale)` for Site Builder; `shopperSections` and `loadSectionData` in
   `homepage-model.ts` for the tables and hero slides; `shopperStorefrontContent()` for RootLayout, ContentBlocks,
   the site data layer and the support page, `localizeStorefrontContent` in `/api/store-config`; `shopperPolicies()`
-  and `shopperPolicyBySlug()` for `/legal`. Previews, the canvas and admin read the store's own words.
+  and `shopperPolicyBySlug()` for `/legal` and the app's `/api/legal` JSON (`?locale=` honoured; private, `Vary:
+  Accept-Language, Cookie`). Previews, the canvas and admin read the store's own words.
+- **Built-in copy**: the flagship's default About story and figures come from `storefront.home.about` catalog keys
+  in `loadSectionData` (`ABOUT_STAT_KEYS` maps the stored English labels), so the app's home JSON reads like the web;
+  the legacy category hero's names go through the `category` overlay (its badges were catalog keys already).
+- **Rewards game**: prize labels live in the section's `config.prizes.<n>.label` (`homepage_section`).
+  `prizeTranslations(gameKey, locale)` and `translatePlay` lay them over a play's stored `prize_label` (a prize
+  renamed since keeps the label it was won with) in the game routes, `/api/account/coupons`, `/api/coupons/apply` and
+  `/api/user/review-coupons`. A won coupon's description is built from `storefront.home.rewards.couponDescription`:
+  written in the store's content language, shown in the shopper's (`wonCouponDescriptions`).
+- **Site data layer** (`lib/site/data`, code sections and the AI site builder's pages): `dbSiteData` and the taxonomy
+  loaders overlay products, the product page (and its attribute names and values through catalog terms),
+  categories, category pages and FAQs, brand pages and the brand index, reviews and offers. Slugs stay the store's
+  own there: its links and lookups go by them.
   `resolvePageSections` (the Redis layout cache behind the skeletons) stays untranslated: it carries types only.
 - **Writes**: `publishSiteDraft` and `rollbackPage` queue the pages they wrote; the homepage publish route queues
-  every live section and slide; the settings route queues `store_text` when one of its keys changes. The sweep finds
-  the rest by `updated_at` (imports, onboarding, the studio). Policies are generated from templates and the store's
-  identity: the backfill and the sweep's `all()` pick them up.
+  every live section and slide; the settings route queues `store_text` when one of its keys changes, and every policy
+  when a store identity field a policy uses changes (`POLICY_INPUT_KEYS`; only once the store translates policies:
+  one that never did gets them from the backfill, with its estimate). The sweep finds the rest by `updated_at`
+  (imports, onboarding, the studio) and re-plans every policy id once the store has policy rows, which covers a
+  release that changes a template and identity written by the controller.
 - **Admin**: `SiteTranslationsCard` (a picker plus `TranslationsPanel`) on Site Builder (pages), Homepage (sections
   and slides, when no draft is open) and Site Controls' storefront tab (store texts and policies). A page's fields
   sit under their block's name. Scope `settings:read` / `settings:write`.
-- Not here: offers (`product_offers`, the commerce entities), the policy PDF and `/api/legal` JSON (Indic fonts in
-  the PDF, the app reads the JSON), `site_pages.seo` (shoppers never read it), Showcase sites (no store languages),
-  the flagship's built-in English defaults, and search (site content is not searched by shoppers).
+- Not here: offers (`product_offers`, the commerce entities), the policy PDF (the messaging work, with its Indic
+  font), `site_pages.seo` (shoppers never read it), Showcase sites (no store languages), the data of composed blocks
+  and the homepage's own data sections (`loadComposedData`, `loadSectionExtras`), and search (site content is not
+  searched by shoppers).
 
 ## Adding an entity
 

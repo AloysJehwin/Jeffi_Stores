@@ -13,10 +13,18 @@ import { categoryPhotos, loadBrandIndex, loadBrandPage, loadCategoryIndex, loadC
 import { safeSrc } from '../code/allow'
 import type { ProductDetailView, ProductQuery, ProductView, SiteData } from './types'
 import { mapsUrl, parseHours, phoneUrl } from '@/lib/site/hours'
+import { CATEGORY, contentLocaleForRequest, localizeOne, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { OFFER } from '@/lib/i18n/content/entities/commerce'
+import { termLabel, termTranslations } from '@/lib/i18n/content/entities/catalog-terms'
 
 // The live store as a SiteData source: the composed block's bound-parameter queries, mapped to views.
 
 const NEW_DAYS = 30
+
+// The visitor's language over the text (none in admin, previews or a one-language store). Slugs stay the store's
+// own: the links and the lookups here go by them.
+const PRODUCT_TEXT: LocalizeSpec[] = [{ entity: 'product' }, { entity: 'category', at: 'categories', fields: ['name'] }]
+const REVIEW_TEXT: LocalizeSpec[] = [{ entity: 'review' }]
 
 async function ratingsFor(ids: string[]): Promise<Map<string, { rating: number; count: number }>> {
   if (!ids.length) return new Map()
@@ -74,8 +82,8 @@ function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; c
 async function products(q: ProductQuery): Promise<ProductView[]> {
   const parsed = ProductQuerySchema.safeParse(q)
   if (!parsed.success) return []
-  const { gstEnabled } = await getFeatureFlags()
-  const rows = await productsFor(parsed.data, gstEnabled)
+  const [{ gstEnabled }, locale] = await Promise.all([getFeatureFlags(), contentLocaleForRequest()])
+  const rows = await localizeRows(await productsFor(parsed.data, gstEnabled), locale, PRODUCT_TEXT)
   const [ratings, t] = await Promise.all([ratingsFor(rows.map(r => r.id as string)), badgeT()])
   return rows.map(r => toView(r, gstEnabled, ratings, t))
 }
@@ -89,17 +97,20 @@ const attributesOf = (spec: unknown): { name: string; value: string }[] =>
 
 async function product(slug: string): Promise<ProductDetailView | null> {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(slug)) return null
-  const { gstEnabled } = await getFeatureFlags()
-  const [row] = await productsFor({ slugs: [slug], sort: 'new', limit: 1 }, gstEnabled)
+  const [{ gstEnabled }, locale] = await Promise.all([getFeatureFlags(), contentLocaleForRequest()])
+  const [found] = await productsFor({ slugs: [slug], sort: 'new', limit: 1 }, gstEnabled)
+  const row = await localizeOne(found, locale, PRODUCT_TEXT)
   if (!row) return null
-  const view = toView(row, gstEnabled, await ratingsFor([row.id]), await badgeT())
+  const attributes = attributesOf(row.specifications)
+  const [ratings, t, terms] = await Promise.all([ratingsFor([row.id]), badgeT(), termTranslations(attributes.flatMap(a => [a.name, a.value]), locale)])
+  const view = toView(row, gstEnabled, ratings, t)
   const images = ((row.product_images ?? []) as { image_url?: string }[]).map(i => i.image_url).filter((u): u is string => !!u)
   return {
     ...view,
     description: String(row.description ?? ''),
     shortDescription: String(row.short_description ?? ''),
     images,
-    attributes: attributesOf(row.specifications),
+    attributes: attributes.map(a => ({ name: termLabel(terms, a.name), value: termLabel(terms, a.value) })),
   }
 }
 
@@ -108,7 +119,8 @@ export function dbSiteData(): SiteData {
     products,
     product,
     async categories(q) {
-      const rows = await categoriesFor({ parent: q.parent ?? null, slugs: q.slugs, limit: q.limit })
+      const [found, locale] = await Promise.all([categoriesFor({ parent: q.parent ?? null, slugs: q.slugs, limit: q.limit }), contentLocaleForRequest()])
+      const rows = await localizeRows(found, locale, CATEGORY)
       // A category without a picture of its own shows its products' photo.
       const photos = await categoryPhotos(rows.filter(c => !safeSrc(c.image_url)).map(c => c.id)).catch(() => new Map<string, string>())
       return rows.map(c => ({ id: c.id, slug: c.slug, name: c.name, url: `/categories/${c.slug}`, image: safeSrc(c.image_url) ? c.image_url : (photos.get(c.id) ?? null) }))
@@ -122,11 +134,13 @@ export function dbSiteData(): SiteData {
     allCategories: loadCategoryIndex,
     allBrands: loadBrandIndex,
     async reviews(q) {
-      const rows = await reviewsFor({ productSlug: q.productSlug, minRating: q.minRating, limit: q.limit })
+      const [found, locale] = await Promise.all([reviewsFor({ productSlug: q.productSlug, minRating: q.minRating, limit: q.limit }), contentLocaleForRequest()])
+      const rows = await localizeRows(found, locale, REVIEW_TEXT)
       return rows.map(r => ({ ...r, stars: stars(r.rating), productUrl: `/products/${r.productSlug}` }))
     },
     async offers(q) {
-      const rows = (await listActiveOffers()).slice(0, q.limit)
+      const [all, locale] = await Promise.all([listActiveOffers(), contentLocaleForRequest()])
+      const rows = await localizeRows(all.slice(0, q.limit), locale, OFFER)
       return rows.map(o => ({
         id: o.id,
         slug: o.slug,

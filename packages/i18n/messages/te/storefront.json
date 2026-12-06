@@ -1139,7 +1139,8 @@
       "scratchCardPrize": "స్క్రాచ్ కార్డ్: {prize}",
       "youGot": "మీకు వచ్చింది",
       "scratchToReveal": "చూడటానికి స్క్రాచ్ చేయండి",
-      "reveal": "చూపించు"
+      "reveal": "చూపించు",
+      "couponDescription": "రివార్డ్ గేమ్: {prize}"
     },
     "preview": {
       "move": "↕ జరపండి",
