@@ -53,7 +53,10 @@ spec:
             # Edge page cache (docs/plans/EDGE_CDN_RATE_LIMITING.md): '1' lets the middleware send a public Cache-Control on
             # anonymous catalog pages; set it with `site-cdn.sh cache-on`. EDGE_ORIGIN_SECRET is not listed here: it comes
             # with the rest of jeffi/store (SM_SECRET_ID; jeffi-store in Key Vault) and is optional, so pods start without it.
+            # EDGE_ORIGIN_ENFORCE '1' answers 403 to a request on a CloudFront host (apex, www, forms) that lacks the
+            # X-Jeffi-Edge header; set it only once EDGE_ORIGIN_SECRET is loaded (deploy/aws/edge/README.md).
             - { name: EDGE_PAGE_CACHE, value: '0' }
+            - { name: EDGE_ORIGIN_ENFORCE, value: '0' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
             - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }
@@ -175,6 +178,8 @@ spec:
             - { name: OTEL_TRACES_SAMPLER, value: parentbased_traceidratio }
             - { name: OTEL_TRACES_SAMPLER_ARG, value: '1.0' }
             - { name: NODE_OPTIONS, value: --max-old-space-size=1024 }
+            # The apex also serves this app's paths (/admin, /api/admin): the same X-Jeffi-Edge check as the storefront's.
+            - { name: EDGE_ORIGIN_ENFORCE, value: '0' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
             - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }
@@ -294,6 +299,8 @@ spec:
             - { name: OTEL_TRACES_SAMPLER, value: parentbased_traceidratio }
             - { name: OTEL_TRACES_SAMPLER_ARG, value: '1.0' }
             - { name: NODE_OPTIONS, value: --max-old-space-size=512 }
+            # The apex also serves this app's paths (/business): the same X-Jeffi-Edge check as the storefront's.
+            - { name: EDGE_ORIGIN_ENFORCE, value: '0' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
             - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }
