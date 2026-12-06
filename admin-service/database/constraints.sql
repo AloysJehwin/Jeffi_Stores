@@ -424,6 +424,42 @@ ALTER TABLE ONLY public.categories
 
 
 --
+-- Name: content_translations content_translations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: content_translations content_translations_entity_field_locale_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_entity_field_locale_key UNIQUE (entity, entity_id, field, locale);
+
+
+
+--
+-- Name: content_translations content_translations_origin_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_origin_check CHECK (((origin)::text = ANY ((ARRAY['machine'::character varying, 'human'::character varying])::text[])));
+
+
+
+--
+-- Name: content_translations content_translations_status_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'ready'::character varying, 'stale'::character varying, 'failed'::character varying])::text[])));
+
+
+
+--
 -- Name: coupon_eligible_users coupon_eligible_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

@@ -296,6 +296,32 @@ CREATE INDEX idx_ceu_user_id ON public.coupon_eligible_users USING btree (user_i
 
 
 --
+-- Name: idx_content_translations_queue; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_content_translations_queue ON public.content_translations USING btree (queued_at) WHERE ((status)::text = 'pending'::text);
+
+
+
+--
+-- Name: idx_content_translations_read; Type: INDEX; Schema: public; Owner: -
+-- The overlay reads one language for a page of ids.
+--
+
+CREATE INDEX idx_content_translations_read ON public.content_translations USING btree (entity, locale, entity_id);
+
+
+
+--
+-- Name: idx_content_translations_search; Type: INDEX; Schema: public; Owner: -
+-- Storefront search in any language ('simple': no stemming, any script).
+--
+
+CREATE INDEX idx_content_translations_search ON public.content_translations USING gin (to_tsvector('simple'::regconfig, COALESCE(text, ''::text)));
+
+
+
+--
 -- Name: idx_coupons_generated_for; Type: INDEX; Schema: public; Owner: -
 --
 

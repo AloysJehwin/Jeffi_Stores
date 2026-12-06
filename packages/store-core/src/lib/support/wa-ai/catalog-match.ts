@@ -130,7 +130,7 @@ async function resolveProducts(q: string, limit: number): Promise<{ ids: string[
     // vector store unavailable: keyword search below
   }
   if (!ids.length) {
-    const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', 1)
+    const sc = buildProductSearchClause(q, 'p.name', 'p.sku', 'p.search_vector', 1, { idCol: 'p.id::text' })
     const rows = await queryMany<{ id: string }>(
       `SELECT p.id::text FROM products p WHERE p.is_active = TRUE AND ${sc.clause} ORDER BY similarity(p.name, $${sc.nextIdx}::text) DESC LIMIT $${sc.nextIdx + 1}`,
       [...sc.params, q, limit * 2]

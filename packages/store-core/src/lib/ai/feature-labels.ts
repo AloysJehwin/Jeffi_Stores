@@ -10,6 +10,7 @@ const LABELS: Record<string, string> = {
   product_image: 'Product image',
   product_copy: 'Product copy',
   enrichment: 'Catalog enrichment',
+  content_translation: 'Content translation',
   ads_image: 'Ad image',
   email_hero: 'Email hero image',
   email_copy: 'Email copy',

@@ -1,4 +1,5 @@
 import { prefixTsQuery as tsQuery, type SearchClause } from '@jeffi/list-filters'
+import { hasNonAsciiWord, translationMatchClause } from '@/lib/i18n/content/search'
 
 export type { SearchClause }
 // Shared with document-service; the substring part escapes LIKE wildcards.
@@ -12,6 +13,10 @@ export { buildSearchClause, buildVectorSearchClause } from '@jeffi/list-filters'
 // long product name, so it tolerates typos that whole-string similarity misses.
 const WORD_SIM_THRESHOLD = 0.5
 
+const TRANSLATED_SEARCH_FIELDS = ['name', 'short_description']
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, c => `\\${c}`)
+
 function searchWords(raw: string): string[] {
   return raw
     .trim()
@@ -20,27 +25,38 @@ function searchWords(raw: string): string[] {
     .filter(Boolean)
 }
 
+/** `idCol` (the product id as text, e.g. 'p.id::text') also matches the product's names in the store's other languages. */
 export function buildProductSearchClause(
   raw: string,
   nameCol: string,
   skuCol: string,
   vectorCol: string,
-  startIdx: number
+  startIdx: number,
+  opts: { idCol?: string } = {}
 ): SearchClause {
   const q = raw.trim()
   if (!q) return { clause: 'TRUE', params: [], nextIdx: startIdx }
 
   const tsq = tsQuery(q)
-  if (!tsq) return { clause: 'TRUE', params: [], nextIdx: startIdx }
+  // The English path keeps ASCII words only; a query in an Indian script searches by substring and translations.
+  const nonAscii = hasNonAsciiWord(q)
+  if (!tsq && !nonAscii) return { clause: 'TRUE', params: [], nextIdx: startIdx }
 
   const params: unknown[] = []
   let i = startIdx
   const parts: string[] = []
 
   // Full-text prefix search (fast, index-backed).
-  parts.push(`${vectorCol} @@ to_tsquery('english', $${i})`)
-  params.push(tsq)
-  i++
+  if (tsq) {
+    parts.push(`${vectorCol} @@ to_tsquery('english', $${i})`)
+    params.push(tsq)
+    i++
+  }
+  if (nonAscii) {
+    parts.push(`${nameCol} ILIKE $${i}`)
+    params.push(`%${escapeLike(q)}%`)
+    i++
+  }
   // Whole-query fuzzy fallback.
   parts.push(`similarity(${nameCol}, $${i}::text) > 0.12`)
   params.push(q)
@@ -54,6 +70,14 @@ export function buildProductSearchClause(
     parts.push(`word_similarity($${i}::text, ${nameCol}) > ${WORD_SIM_THRESHOLD}`)
     params.push(w)
     i++
+  }
+  if (opts.idCol) {
+    const translated = translationMatchClause('product', TRANSLATED_SEARCH_FIELDS, opts.idCol, q, i)
+    if (translated) {
+      parts.push(translated.clause)
+      params.push(...translated.params)
+      i = translated.nextIdx
+    }
   }
 
   return { clause: `(${parts.join(' OR ')})`, params, nextIdx: i }

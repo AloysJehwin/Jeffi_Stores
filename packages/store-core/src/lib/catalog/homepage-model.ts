@@ -63,6 +63,7 @@ import { publicProducts } from '@/lib/catalog/public-product'
 import { siteLayoutState } from '@/lib/site/store'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { SHELL, cachedProductRow } from '@/lib/catalog/catalog-cache'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
 
 /** What each home section reads (SectionRenderer's data prop). */
 export interface SectionData {
@@ -376,7 +377,15 @@ export async function loadSectionData(
       return [key, products] as const
     })
   )
-  const rowsByKey = new Map(rowResults)
+  // Cached reads hold the source text; the visitor's language is laid over them here, once per request.
+  const locale = await contentLocaleForRequest()
+  const localizedRows = await localizeGroups(rowResults.map(([key, products]) => ({ key, products })), locale, [], 'products', PRODUCT_CARD)
+  const rowsByKey = new Map(localizedRows.map(r => [r.key, r.products] as const))
+  const [localMainCategories, localShowcase, localDeals] = await Promise.all([
+    localizeRows(mainCategories, locale, CATEGORY),
+    localizeGroups(categoryShowcase, locale, CATEGORY, 'products', PRODUCT_CARD),
+    localizeRows(dealOfTheDay, locale, PRODUCT_CARD),
+  ])
   const extras = await extrasPromise
   const productRows = new Map<string, any[]>()
   for (const s of sections) {
@@ -395,10 +404,10 @@ export async function loadSectionData(
   return {
     heroSlides,
     offers,
-    mainCategories,
+    mainCategories: localMainCategories,
     topBrands,
-    categoryShowcase,
-    dealOfTheDay,
+    categoryShowcase: localShowcase,
+    dealOfTheDay: localDeals,
     productRows,
     freeShippingThreshold,
     gstEnabled,

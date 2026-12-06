@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+vi.mock('@/lib/i18n/content/overlay', () => ({
+  PRODUCT_CARD: [],
+  PRODUCT_PAGE: [],
+  CATEGORY: [],
+  CATEGORY_PAGE: [],
+  contentLocaleForRequest: vi.fn(async () => null),
+  localizeRows: vi.fn(async (rows: unknown[]) => rows),
+  localizeOne: vi.fn(async (row: unknown) => row ?? null),
+  localizeGroups: vi.fn(async (rows: unknown[]) => rows),
+}))
 vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn().mockResolvedValue([]),
   queryOne: vi.fn().mockResolvedValue(null),

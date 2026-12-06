@@ -10,6 +10,7 @@ import {
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
 import { publicProducts } from '@/lib/catalog/public-product'
+import { PRODUCT_CARD, contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
 
 const PAGE_SIZE = 21
 
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     let idx = 1
 
     if (search) {
-      const sc = buildProductSearchClause(search, 'p.name', 'p.sku', 'p.search_vector', idx)
+      const sc = buildProductSearchClause(search, 'p.name', 'p.sku', 'p.search_vector', idx, { idCol: 'p.id::text' })
       conditions.push(sc.clause)
       params.push(...sc.params)
       idx = sc.nextIdx
@@ -101,7 +102,9 @@ export async function GET(request: NextRequest) {
     )
 
     // Public route: never return the store's cost price, supplier link or search index.
-    const publicRows = publicProducts(products || [])
+    // ?locale= for callers without the locale header (the app); otherwise the visitor's language.
+    const locale = await contentLocaleForRequest(searchParams.get('locale'))
+    const publicRows = await localizeRows(publicProducts(products || []), locale, PRODUCT_CARD)
     return NextResponse.json({
       products: publicRows,
       total,
