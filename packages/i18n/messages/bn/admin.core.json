@@ -6682,5 +6682,41 @@
   "suggest": {
     "orders": "{count, plural, one {{count}টি অর্ডার} other {{count}টি অর্ডার}}",
     "couponOff": "{kind, select, percentage {{value}% ছাড়} other {₹{value} ছাড়}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count}টি অর্ডার {days} দিনের ডিসপ্যাচ সময়সীমা পেরিয়ে গেছে} other {{count}টি অর্ডার {days} দিনের ডিসপ্যাচ সময়সীমা পেরিয়ে গেছে}}",
+        "sub": "নিশ্চিত বা প্রসেসিংয়ে আছে, এখনও শিপ হয়নি"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {পর্যালোচনার জন্য {count}টি বাতিলের অনুরোধ} other {পর্যালোচনার জন্য {count}টি বাতিলের অনুরোধ}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count}টি অর্ডার নিশ্চিত হওয়ার জন্য এক দিনের বেশি অপেক্ষা করছে} other {{count}টি অর্ডার নিশ্চিত হওয়ার জন্য এক দিনের বেশি অপেক্ষা করছে}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count}টি শিপমেন্ট প্রতিশ্রুত ডেলিভারির তারিখ পেরিয়ে গেছে} other {{count}টি শিপমেন্ট প্রতিশ্রুত ডেলিভারির তারিখ পেরিয়ে গেছে}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count}টি অর্ডারে রিটার্নের অনুরোধ আছে} other {{count}টি অর্ডারে রিটার্নের অনুরোধ আছে}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count}টি প্রিপেইড অর্ডারের মূল্য এক দিনের বেশি সময় ধরে পরিশোধ হয়নি} other {{count}টি প্রিপেইড অর্ডারের মূল্য এক দিনের বেশি সময় ধরে পরিশোধ হয়নি}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count}টি সাবমিশন পর্যালোচনার অপেক্ষায়} other {{count}টি সাবমিশন পর্যালোচনার অপেক্ষায়}}",
+        "sub": "{days, plural, one {সবচেয়ে পুরনোটি {days} দিনের পুরনো; গ্রাহকরা তাদের কুপনের জন্য অপেক্ষা করছেন।} other {সবচেয়ে পুরনোটি {days} দিনের পুরনো; গ্রাহকরা তাদের কুপনের জন্য অপেক্ষা করছেন।}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count}টি সক্রিয় ফর্মে কোনো রিওয়ার্ড কুপন নেই} other {{count}টি সক্রিয় ফর্মে কোনো রিওয়ার্ড কুপন নেই}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count}টি সক্রিয় ফর্মে এই সময়ে কোনো সাবমিশন আসেনি} other {{count}টি সক্রিয় ফর্মে এই সময়ে কোনো সাবমিশন আসেনি}}",
+        "sub": "সাম্প্রতিক ক্রেতাদের বার্তায় ফর্মের লিঙ্ক শেয়ার করুন।"
+      }
+    }
   }
 }

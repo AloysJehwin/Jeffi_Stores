@@ -6682,5 +6682,41 @@
   "suggest": {
     "orders": "{count, plural, one {{count} ఆర్డర్} other {{count} ఆర్డర్లు}}",
     "couponOff": "{kind, select, percentage {{value}% తగ్గింపు} other {₹{value} తగ్గింపు}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ఆర్డర్లు {days} రోజుల డిస్పాచ్ గడువు దాటాయి} other {{count} ఆర్డర్లు {days} రోజుల డిస్పాచ్ గడువు దాటాయి}}",
+        "sub": "నిర్ధారించబడింది లేదా ప్రాసెసింగ్‌లో ఉంది, ఇంకా షిప్ కాలేదు"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {సమీక్షించాల్సిన {count} రద్దు అభ్యర్థనలు} other {సమీక్షించాల్సిన {count} రద్దు అభ్యర్థనలు}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ఆర్డర్లు నిర్ధారణ కోసం ఒక రోజుకు పైగా వేచి ఉన్నాయి} other {{count} ఆర్డర్లు నిర్ధారణ కోసం ఒక రోజుకు పైగా వేచి ఉన్నాయి}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} షిప్‌మెంట్లు వాగ్దానం చేసిన డెలివరీ తేదీ దాటాయి} other {{count} షిప్‌మెంట్లు వాగ్దానం చేసిన డెలివరీ తేదీ దాటాయి}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ఆర్డర్లకు రిటర్న్ అభ్యర్థన ఉంది} other {{count} ఆర్డర్లకు రిటర్న్ అభ్యర్థన ఉంది}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} ప్రీపెయిడ్ ఆర్డర్లకు ఒక రోజుకు పైగా చెల్లింపు లేదు} other {{count} ప్రీపెయిడ్ ఆర్డర్లకు ఒక రోజుకు పైగా చెల్లింపు లేదు}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} సబ్మిషన్లు సమీక్ష కోసం వేచి ఉన్నాయి} other {{count} సబ్మిషన్లు సమీక్ష కోసం వేచి ఉన్నాయి}}",
+        "sub": "{days, plural, one {అత్యంత పాతది {days} రోజుల క్రితం; కస్టమర్లు తమ కూపన్ కోసం వేచి ఉన్నారు.} other {అత్యంత పాతది {days} రోజుల క్రితం; కస్టమర్లు తమ కూపన్ కోసం వేచి ఉన్నారు.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} యాక్టివ్ ఫారమ్‌లకు రివార్డ్ కూపన్ లేదు} other {{count} యాక్టివ్ ఫారమ్‌లకు రివార్డ్ కూపన్ లేదు}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} యాక్టివ్ ఫారమ్‌లకు ఈ కాలంలో సబ్మిషన్లు రాలేదు} other {{count} యాక్టివ్ ఫారమ్‌లకు ఈ కాలంలో సబ్మిషన్లు రాలేదు}}",
+        "sub": "ఇటీవలి కొనుగోలుదారులకు సందేశంలో ఫారమ్ లింక్‌ను షేర్ చేయండి."
+      }
+    }
   }
 }

@@ -6682,5 +6682,41 @@
   "suggest": {
     "orders": "{count, plural, one {{count} ઑર્ડર} other {{count} ઑર્ડર}}",
     "couponOff": "{kind, select, percentage {{value}% છૂટ} other {₹{value} છૂટ}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ઓર્ડર {days} દિવસની ડિસ્પેચ મર્યાદા વટાવી ગયા છે} other {{count} ઓર્ડર {days} દિવસની ડિસ્પેચ મર્યાદા વટાવી ગયા છે}}",
+        "sub": "કન્ફર્મ અથવા પ્રોસેસિંગમાં, હજી શિપ થયા નથી"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {સમીક્ષા માટે {count} રદ કરવાની વિનંતીઓ} other {સમીક્ષા માટે {count} રદ કરવાની વિનંતીઓ}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ઓર્ડર કન્ફર્મ થવા માટે એક દિવસથી વધુ સમયથી રાહ જોઈ રહ્યા છે} other {{count} ઓર્ડર કન્ફર્મ થવા માટે એક દિવસથી વધુ સમયથી રાહ જોઈ રહ્યા છે}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} શિપમેન્ટ વચન આપેલી ડિલિવરી તારીખ વટાવી ગયા છે} other {{count} શિપમેન્ટ વચન આપેલી ડિલિવરી તારીખ વટાવી ગયા છે}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ઓર્ડર પર રિટર્નની વિનંતી છે} other {{count} ઓર્ડર પર રિટર્નની વિનંતી છે}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} પ્રીપેડ ઓર્ડરની એક દિવસથી વધુ સમયથી ચુકવણી થઈ નથી} other {{count} પ્રીપેડ ઓર્ડરની એક દિવસથી વધુ સમયથી ચુકવણી થઈ નથી}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} સબમિશન સમીક્ષાની રાહ જોઈ રહ્યા છે} other {{count} સબમિશન સમીક્ષાની રાહ જોઈ રહ્યા છે}}",
+        "sub": "{days, plural, one {સૌથી જૂનું {days} દિવસ જૂનું છે; ગ્રાહકો તેમના કૂપનની રાહ જોઈ રહ્યા છે.} other {સૌથી જૂનું {days} દિવસ જૂનું છે; ગ્રાહકો તેમના કૂપનની રાહ જોઈ રહ્યા છે.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} સક્રિય ફોર્મમાં રિવૉર્ડ કૂપન નથી} other {{count} સક્રિય ફોર્મમાં રિવૉર્ડ કૂપન નથી}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} સક્રિય ફોર્મમાં આ સમયગાળામાં કોઈ સબમિશન આવ્યું નથી} other {{count} સક્રિય ફોર્મમાં આ સમયગાળામાં કોઈ સબમિશન આવ્યું નથી}}",
+        "sub": "તાજેતરના ખરીદદારોને સંદેશમાં ફોર્મની લિંક શેર કરો."
+      }
+    }
   }
 }

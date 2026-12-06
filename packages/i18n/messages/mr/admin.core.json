@@ -6682,5 +6682,41 @@
   "suggest": {
     "orders": "{count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}",
     "couponOff": "{kind, select, percentage {{value}% सूट} other {₹{value} सूट}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ऑर्डर {days} दिवसांची डिस्पॅच मर्यादा ओलांडून गेले आहेत} other {{count} ऑर्डर {days} दिवसांची डिस्पॅच मर्यादा ओलांडून गेले आहेत}}",
+        "sub": "कन्फर्म किंवा प्रोसेसिंगमध्ये, अजून शिप झाले नाहीत"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {पुनरावलोकनासाठी {count} रद्दीकरण विनंत्या} other {पुनरावलोकनासाठी {count} रद्दीकरण विनंत्या}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ऑर्डर कन्फर्म होण्यासाठी एका दिवसापेक्षा जास्त वेळ वाट पाहत आहेत} other {{count} ऑर्डर कन्फर्म होण्यासाठी एका दिवसापेक्षा जास्त वेळ वाट पाहत आहेत}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} शिपमेंट वचन दिलेल्या डिलिव्हरी तारखेपेक्षा पुढे गेले आहेत} other {{count} शिपमेंट वचन दिलेल्या डिलिव्हरी तारखेपेक्षा पुढे गेले आहेत}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ऑर्डरवर रिटर्नची विनंती आहे} other {{count} ऑर्डरवर रिटर्नची विनंती आहे}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} प्रीपेड ऑर्डरचे एका दिवसापेक्षा जास्त काळ पैसे दिलेले नाहीत} other {{count} प्रीपेड ऑर्डरचे एका दिवसापेक्षा जास्त काळ पैसे दिलेले नाहीत}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} सबमिशन पुनरावलोकनाची वाट पाहत आहेत} other {{count} सबमिशन पुनरावलोकनाची वाट पाहत आहेत}}",
+        "sub": "{days, plural, one {सर्वात जुने {days} दिवस जुने आहे; ग्राहक त्यांच्या कूपनची वाट पाहत आहेत.} other {सर्वात जुने {days} दिवस जुने आहे; ग्राहक त्यांच्या कूपनची वाट पाहत आहेत.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} सक्रिय फॉर्ममध्ये रिवॉर्ड कूपन नाही} other {{count} सक्रिय फॉर्ममध्ये रिवॉर्ड कूपन नाही}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} सक्रिय फॉर्मवर या कालावधीत एकही सबमिशन आले नाही} other {{count} सक्रिय फॉर्मवर या कालावधीत एकही सबमिशन आले नाही}}",
+        "sub": "अलीकडील खरेदीदारांना संदेशात फॉर्मची लिंक शेअर करा."
+      }
+    }
   }
 }

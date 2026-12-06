@@ -6682,5 +6682,41 @@
   "suggest": {
     "orders": "{count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}",
     "couponOff": "{kind, select, percentage {{value}% की छूट} other {₹{value} की छूट}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ऑर्डर {days} दिन की डिस्पैच सीमा से आगे निकल गए} other {{count} ऑर्डर {days} दिन की डिस्पैच सीमा से आगे निकल गए}}",
+        "sub": "कन्फ़र्म या प्रोसेसिंग में, अभी तक शिप नहीं हुए"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {{count} रद्दीकरण अनुरोध समीक्षा के लिए} other {{count} रद्दीकरण अनुरोध समीक्षा के लिए}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ऑर्डर कन्फ़र्म होने के लिए एक दिन से ज़्यादा से इंतज़ार में} other {{count} ऑर्डर कन्फ़र्म होने के लिए एक दिन से ज़्यादा से इंतज़ार में}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} शिपमेंट वादा की गई डिलीवरी तिथि से आगे} other {{count} शिपमेंट वादा की गई डिलीवरी तिथि से आगे}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ऑर्डर पर रिटर्न का अनुरोध} other {{count} ऑर्डर पर रिटर्न का अनुरोध}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} प्रीपेड ऑर्डर एक दिन से ज़्यादा से अनपेड} other {{count} प्रीपेड ऑर्डर एक दिन से ज़्यादा से अनपेड}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} सबमिशन समीक्षा की प्रतीक्षा में} other {{count} सबमिशन समीक्षा की प्रतीक्षा में}}",
+        "sub": "{days, plural, one {सबसे पुराना {days} दिन पुराना है; ग्राहक अपने कूपन का इंतज़ार कर रहे हैं।} other {सबसे पुराना {days} दिन पुराना है; ग्राहक अपने कूपन का इंतज़ार कर रहे हैं।}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} सक्रिय फ़ॉर्म में कोई रिवॉर्ड कूपन नहीं है} other {{count} सक्रिय फ़ॉर्म में कोई रिवॉर्ड कूपन नहीं है}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} सक्रिय फ़ॉर्म पर इस अवधि में कोई सबमिशन नहीं आया} other {{count} सक्रिय फ़ॉर्म पर इस अवधि में कोई सबमिशन नहीं आया}}",
+        "sub": "हाल के खरीदारों को संदेश में फ़ॉर्म का लिंक भेजें।"
+      }
+    }
   }
 }

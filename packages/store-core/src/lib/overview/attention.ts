@@ -10,4 +10,7 @@ export interface AttentionItem {
   percent?: number
   names?: string
   more?: number
+  /** Keys under `admin.core` `attention.*` that word `title` and `sub` in the reader's language, with their values.
+   *  `title` and `sub` stay as the English fallback (and for exports and the assistant). */
+  i18n?: { title: string; sub?: string; params?: Record<string, string | number> }
 }

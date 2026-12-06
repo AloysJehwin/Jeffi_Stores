@@ -128,6 +128,7 @@ export function reviewFormAttention(
         age >= 1
           ? `Oldest is ${age} day${age === 1 ? '' : 's'} old; customers are waiting for their coupon.`
           : undefined,
+      i18n: { title: 'reviewForms.pending.title', sub: age >= 1 ? 'reviewForms.pending.sub' : undefined, params: { count: state.pending, days: age } },
       href: top ? `/admin/review-forms/${top.id}/submissions` : '/admin/review-forms?tab=list',
     })
   }
@@ -136,6 +137,7 @@ export function reviewFormAttention(
       key: 'no_coupon',
       severity: 'info',
       title: `${state.no_coupon} active form${state.no_coupon === 1 ? ' has' : 's have'} no reward coupon`,
+      i18n: { title: 'reviewForms.noCoupon.title', params: { count: state.no_coupon } },
       href: '/admin/review-forms?tab=list',
     })
   const idle = forms.filter(f => f.active && f.submissions === 0)
@@ -145,6 +147,7 @@ export function reviewFormAttention(
       severity: 'info',
       title: `${idle.length} active form${idle.length === 1 ? '' : 's'} got no submissions this period`,
       sub: 'Share the form link in a message to recent buyers.',
+      i18n: { title: 'reviewForms.idle.title', sub: 'reviewForms.idle.sub', params: { count: idle.length } },
       href: '/admin/marketing/messaging/new',
     })
   return out

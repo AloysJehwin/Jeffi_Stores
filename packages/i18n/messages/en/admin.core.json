@@ -6682,5 +6682,41 @@
   "suggest": {
     "orders": "{count, plural, one {{count} order} other {{count} orders}}",
     "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} order} other {{count} orders}} past the {days}-day dispatch window",
+        "sub": "Confirmed or processing and not shipped yet"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {{count} cancellation request} other {{count} cancellation requests}} to review"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} order} other {{count} orders}} waiting over a day to be confirmed"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} shipment} other {{count} shipments}} past the promised delivery date"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} order} other {{count} orders}} with a return requested"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} prepaid order} other {{count} prepaid orders}} unpaid for over a day"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} submission} other {{count} submissions}} waiting for review",
+        "sub": "Oldest is {days, plural, one {{days} day} other {{days} days}} old; customers are waiting for their coupon."
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} active form has} other {{count} active forms have}} no reward coupon"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} active form} other {{count} active forms}} got no submissions this period",
+        "sub": "Share the form link in a message to recent buyers."
+      }
+    }
   }
 }
