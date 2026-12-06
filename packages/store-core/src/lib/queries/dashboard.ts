@@ -248,7 +248,7 @@ export interface DashboardAnalytics extends DashboardSeries {
   }[]
   trendBucket: 'hour' | 'day' | 'week' | 'month'
   payment: { online: number; cod: number; other: number; codOutstanding: number; codOutstandingCount: number }
-  topCategories: { name: string; units: number; revenue: number }[]
+  topCategories: { id: string; name: string; units: number; revenue: number }[]
   topBrands: { name: string; units: number; revenue: number }[]
   customerSplit: { newCustomers: number; returningCustomers: number }
   buyerSplit: { business: number; consumer: number; businessRevenue: number; consumerRevenue: number }
@@ -330,13 +330,13 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
     `),
       // Top categories
       queryMany<Record<string, string>>(`
-      SELECT c.name AS name, SUM(oi.quantity) AS units, SUM(oi.total_price) AS revenue
+      SELECT c.id AS category_id, c.name AS name, SUM(oi.quantity) AS units, SUM(oi.total_price) AS revenue
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       JOIN products p ON p.id = oi.product_id
       JOIN categories c ON c.id = p.category_id
       WHERE o.created_at >= ${startExpr}
-      GROUP BY c.name ORDER BY revenue DESC LIMIT 6
+      GROUP BY c.id, c.name ORDER BY revenue DESC LIMIT 6
     `),
       // Top brands
       queryMany<Record<string, string>>(`
@@ -529,6 +529,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       codOutstandingCount: int(payRow?.cod_outstanding_count),
     },
     topCategories: topCats.map(c => ({
+      id: c.category_id,
       name: c.name || 'Uncategorized',
       units: num(c.units),
       revenue: num(c.revenue),

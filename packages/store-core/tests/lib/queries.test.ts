@@ -1366,6 +1366,17 @@ describe('getDashboardAnalytics — additional ranges', () => {
     expect(result.topCategories[0].name).toBe('Uncategorized')
   })
 
+  it('topCategories carry the category id, grouped by it', async () => {
+    mockQueryOne.mockResolvedValue(null)
+    mockQueryMany
+      .mockResolvedValueOnce([]) // trendRows
+      .mockResolvedValueOnce([{ category_id: 'cat-1', name: 'Tools', units: '5', revenue: '100' }]) // topCats
+      .mockResolvedValue([])
+    const result = await getDashboardAnalytics('7d')
+    expect(result.topCategories[0]).toMatchObject({ id: 'cat-1', name: 'Tools' })
+    expect(String(mockQueryMany.mock.calls[1][0])).toContain('GROUP BY c.id, c.name')
+  })
+
   it('topBrands uses No brand for null name', async () => {
     mockQueryOne.mockResolvedValue(null)
     mockQueryMany
