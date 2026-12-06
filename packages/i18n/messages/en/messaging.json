@@ -205,5 +205,8 @@
     "tomorrow": "tomorrow, {when}",
     "inAnHour": "in one hour",
     "yourItems": "your items"
+  },
+  "support": {
+    "assistantUnavailable": "Our assistant is unavailable right now, so your message has gone to our team. A person will reply here."
   }
 }

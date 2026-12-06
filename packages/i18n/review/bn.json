@@ -33720,6 +33720,7 @@
   "messaging.staffOnly.reply": "claude (session translation)",
   "messaging.staffOnly.theStore": "claude (session translation)",
   "messaging.stock.backInStock": "claude (session translation)",
+  "messaging.support.assistantUnavailable": "claude (session translation)",
   "messaging.workflow.inAnHour": "claude (session translation)",
   "messaging.workflow.tomorrow": "claude (session translation)",
   "messaging.workflow.yourItems": "claude (session translation)",

@@ -9,6 +9,8 @@ import { getSessionRow, type SessionRow } from '../sessions'
 import { listMessages, postMessage } from '../messages'
 import { publishSupportEvent } from '../events'
 import { handOffToHuman } from '../handoff'
+import { resolveRecipientLocale } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { detectLang } from '../translate'
 import { languageLabel, type OrderCardPayload, type SupportMessage, type SupportPayload } from '../types'
 import { SUPPORT_TOOLS, runSupportTool, type SupportToolCtx } from './tools'
@@ -221,11 +223,12 @@ async function aiTurn(s: SessionRow, rows: Array<{ m: SupportMessage; t: Record<
   return true
 }
 
-export const ASSISTANT_UNAVAILABLE_TEXT = 'Our assistant is unavailable right now, so your message has gone to our team. A person will reply here.'
-
 /** No model could answer: say so and pass the chat to a person, never a scripted stand-in for the assistant. */
 async function assistantUnavailable(s: SessionRow, last: SupportMessage): Promise<void> {
-  await postMessage({ session: s, sender: 'system', text: ASSISTANT_UNAVAILABLE_TEXT, lang: 'en' })
+  // In the chat's language; one outside the catalog (Punjabi, Urdu, Odia) gets English.
+  const lang = resolveRecipientLocale({ preferred: s.customer_lang ?? detectLang(last.text, null) })
+  const t = await getTranslator(lang, 'messaging')
+  await postMessage({ session: s, sender: 'system', text: t('support.assistantUnavailable'), lang })
   await handOffToHuman(s.id, 'Assistant unavailable', `The AI could not answer. Customer wrote: "${last.text.slice(0, 300)}"`)
 }
 
