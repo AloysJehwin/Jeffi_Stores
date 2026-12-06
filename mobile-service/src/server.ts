@@ -11,7 +11,7 @@ import Redis from 'ioredis'
 import { request as undici } from 'undici'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type pg from 'pg'
-import { isLocale } from '@jeffi/i18n'
+import { LOCALE_COOKIE, isLocale, matchLocale, parseAcceptLanguage, type Locale } from '@jeffi/i18n'
 import { mainPool } from '@jeffi/tenancy'
 import { onClose } from '@jeffi/tenancy/src/lifecycle'
 import { shutdownTelemetry } from '@jeffi/telemetry'
@@ -154,6 +154,12 @@ function sizeImages(v: unknown, key = ''): unknown {
 
 // The edge headers are dropped too: a direct hit could forge them, and upstreamHeaders sets its own.
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length', 'x-jeffi-edge', 'cloudfront-viewer-address', 'x-real-ip'])
+// Storefront API routes answer in the language of the jeffi_locale cookie (its middleware turns it into x-jeffi-locale)
+// and never read Accept-Language. The app names its language in Accept-Language, so it rides on as that cookie.
+function withLocaleCookie(cookie: string | undefined, locale: Locale): string {
+  const rest = (cookie ?? '').split(';').map(c => c.trim()).filter(c => c && !c.startsWith(`${LOCALE_COOKIE}=`))
+  return [...rest, `${LOCALE_COOKIE}=${locale}`].join('; ')
+}
 /** The caller's own headers as the storefront should see them. */
 function upstreamHeaders(req: FastifyRequest): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -168,6 +174,8 @@ function upstreamHeaders(req: FastifyRequest): Record<string, string> {
   headers['x-real-ip'] = ip
   headers['x-request-id'] = req.id
   headers['x-jeffi-client'] = 'mobile'
+  const locale = matchLocale(parseAcceptLanguage(headers['accept-language'])[0])
+  if (locale) headers.cookie = withLocaleCookie(headers.cookie, locale)
   // The storefront refuses jeffistores.in requests without the origin secret once EDGE_ORIGIN_ENFORCE is on; the site
   // distribution uses this same value (site-cdn.sh stage copies it from jeffi/mobile/production).
   if (EDGE_SECRET.length) headers['x-jeffi-edge'] = EDGE_SECRET.toString()

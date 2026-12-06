@@ -25,17 +25,30 @@ const day = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const time = dateFormat({ hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 const Gap = () => <View style={{ height: 12 }} />
 
-// The filter holds the key; the words are picked when drawn.
-const methodKey = (method: string, gateway: string) => (gateway === 'razorpay' ? 'razorpay' : method || 'na')
+// The filter holds the key; the words are picked when drawn. Razorpay's QR and link gateways read as Razorpay.
+const methodKey = (method: string, gateway: string) => ((gateway || '').startsWith('razorpay') ? 'razorpay' : method || 'na')
 
+// Brand names stay as written. i18n-keys: mobile.transactions.method.*
+const BRAND: Record<string, string> = { razorpay: 'Razorpay', upi: 'UPI', upi_manual: 'UPI', phonepe: 'PhonePe' }
+const METHOD: Record<string, string> = {
+  cod: 'cod',
+  bank_transfer: 'bankTransfer',
+  na: 'na',
+  unknown: 'na',
+  cash: 'cash',
+  cheque: 'cheque',
+  card: 'card',
+  netbanking: 'netbanking',
+  wallet: 'wallet',
+  manual: 'manual',
+  other: 'other',
+  razorpay_dispute: 'razorpayDispute',
+  razorpay_dashboard: 'razorpayDashboard',
+}
 function methodLabel(key: string) {
-  const tr = getTranslations('mobile.transactions.method')
-  if (key === 'razorpay') return 'Razorpay'
-  if (key === 'upi') return 'UPI'
-  if (key === 'cod') return tr('cod')
-  if (key === 'bank_transfer') return tr('bankTransfer')
-  if (key === 'na') return tr('na')
-  return key.charAt(0).toUpperCase() + key.slice(1)
+  if (BRAND[key]) return BRAND[key]
+  if (METHOD[key]) return getTranslations('mobile.transactions.method')(METHOD[key])
+  return key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ')
 }
 
 // Status chips, then transaction cards: badges, amount + order, date.

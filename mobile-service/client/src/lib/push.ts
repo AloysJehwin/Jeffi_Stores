@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications'
 import { appVersionLabel } from './appVersion'
 import { registerPushDevice, unregisterPushDevice, type NotificationCategory } from '../api/notifications'
 import { openPushPrompt, type PushPromptReason } from '../stores/pushPromptStore'
-import { getTranslations } from '../i18n'
+import { currentLocale, getTranslations } from '../i18n'
 
 // Push on the device: Android channels (ids = the server's categories), the foreground handler,
 // FCM token registration, and the soft-ask bookkeeping. PushBootstrap wires it up at the root.
@@ -100,7 +100,8 @@ function deviceInfo() {
     platform: (Platform.OS === 'ios' ? 'ios' : 'android') as 'android' | 'ios',
     app_version: appVersionLabel(),
     os_version: os.slice(0, 40),
-    locale: intl?.locale ?? null,
+    // The app's language (push_devices.locale), not the phone's.
+    locale: currentLocale(),
     timezone: intl?.timeZone ?? null,
   }
 }

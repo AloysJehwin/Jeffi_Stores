@@ -1,5 +1,5 @@
 import { getTranslations } from '../i18n'
-import { APP_USER_AGENT, BASE_URL, api, authHeaders } from './client'
+import { BASE_URL, api, appHeaders, authHeaders } from './client'
 import type { SupportMessage, SupportSession, SupportUpload } from '../types/support'
 
 // Info pages: About categories, legal policies, and the support chat (same /api routes the web uses).
@@ -93,7 +93,7 @@ export async function uploadSupportAttachment(
   file: { uri: string; name: string; type: string },
   onProgress: (pct: number) => void
 ): Promise<SupportUpload> {
-  const headers = { 'User-Agent': APP_USER_AGENT, ...(await authHeaders()) }
+  const headers = { ...appHeaders(), ...(await authHeaders()) }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${BASE_URL}${S}/${id}/attachments`)
@@ -130,7 +130,7 @@ export async function supportStream(id: string): Promise<{ url: string; headers:
 export const supportFileUrl = (url: string) => (url.startsWith('/') ? `${BASE_URL}${url}` : url)
 
 export async function supportFileHeaders(): Promise<Record<string, string>> {
-  return { 'User-Agent': APP_USER_AGENT, ...(await authHeaders()) }
+  return { ...appHeaders(), ...(await authHeaders()) }
 }
 
 /**

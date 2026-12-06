@@ -1,12 +1,16 @@
 import { Platform } from 'react-native'
 import { appVersion } from '../lib/appVersion'
 import * as SecureStore from 'expo-secure-store'
+import { currentLocale } from '../i18n/store'
 
 // The mobile backend (mobile-service pod). Override for a local run: EXPO_PUBLIC_API_URL=http://<mac-ip>:3103
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://mobile.jeffistores.in').replace(/\/$/, '')
 
 // Names the app and its OS in sessions and logs, instead of the bare okhttp/CFNetwork agent.
 export const APP_USER_AGENT = `JeffiStoresApp/${appVersion().version}${appVersion().build ? `+${appVersion().build}` : ''} (${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version})`
+
+/** On every call: who is calling, and the app's language, which mobile-service hands on so server text comes back in it. */
+export const appHeaders = (): Record<string, string> => ({ 'User-Agent': APP_USER_AGENT, 'Accept-Language': currentLocale() })
 
 /** Which account a session belongs to: a customer, or a business (a separate account, as on the web). */
 export type AuthPortal = 'customer' | 'business'
@@ -66,7 +70,7 @@ export async function api<T>(
     ...rest,
     headers: {
       'Content-Type': 'application/json',
-      'User-Agent': APP_USER_AGENT,
+      ...appHeaders(),
       // This build sizes its own images (useImageSource); older ones get them sized by mobile-service.
       'X-Jeffi-Image-Sizing': 'client',
       ...(await authHeaders(token)),

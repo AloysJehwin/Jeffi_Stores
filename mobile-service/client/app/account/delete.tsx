@@ -25,6 +25,11 @@ export default function DeleteAccountScreen() {
   const { data, isLoading } = useQuery({ queryKey: ['account-deletion'], queryFn: checkAccountDeletion })
   const blockers = late.length ? late : data?.blockers || []
   const ready = typed === 'DELETE' && !blockers.length && !busy
+  // The server's sentence is English. i18n-keys: mobile.deleteAccount.blockers.*
+  const blockerText = (b: DeletionBlocker) => {
+    const key = `blockers.${b.kind.replace(/_(\w)/g, (_m, c: string) => c.toUpperCase())}`
+    return tr.has(key) ? tr(key, { count: b.count }) : b.message
+  }
 
   async function askToDelete() {
     if (await confirm({ title: tr('confirmTitle'), message: tr('confirmMessage'), confirmLabel: common('actions.delete'), destructive: true })) run()
@@ -79,7 +84,7 @@ export default function DeleteAccountScreen() {
           <View className="gap-1">
             {blockers.map(b => (
               <Text key={b.kind} className="text-sm leading-5 text-orange-800 dark:text-orange-300">
-                {b.message}
+                {blockerText(b)}
               </Text>
             ))}
           </View>

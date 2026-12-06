@@ -40,6 +40,13 @@ const formatMoney = (amount: number) =>
   amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })
 const formatDate = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
+/** A built-in tier name (the key, capitalised) in the app's language; one the store renamed stays as written. */
+function tierLabel(t: { key: string; name: string }): string {
+  const tr = getTranslations('mobile.rewards')
+  // i18n-keys: mobile.rewards.tier.names.*
+  return t.name.trim().toLowerCase() === t.key && tr.has(`tier.names.${t.key}`) ? tr(`tier.names.${t.key}`) : t.name
+}
+
 function historyLabel(e: RewardsHistoryEntry): string {
   const tr = getTranslations('mobile.rewards')
   const number = e.orderNumber
@@ -78,7 +85,7 @@ function TierCard({ data }: { data: RewardsData }) {
       <View className="p-5">
         <View className="flex-row items-center justify-between gap-3">
           <View className="px-3 py-1 rounded-full bg-white/60 dark:bg-black/30">
-            <Text className={`text-xs font-semibold ${tier.text}`}>{tr('tier.name', { name: data.tier.name })}</Text>
+            <Text className={`text-xs font-semibold ${tier.text}`}>{tr('tier.name', { name: tierLabel(data.tier) })}</Text>
           </View>
           {data.tier.multiplier > 1 && <Text className={`text-xs font-medium opacity-80 ${tier.text}`}>{tr('tier.multiplier', { multiplier: data.tier.multiplier })}</Text>}
         </View>
@@ -91,15 +98,15 @@ function TierCard({ data }: { data: RewardsData }) {
             <View className={`h-full rounded-full opacity-70 ${tier.bar}`} style={{ width: `${progress}%` }} />
           </View>
           <Text className={`mt-2 text-sm opacity-80 ${tier.text}`}>
-            {data.nextTier ? tr('tier.toNext', { points: data.nextTier.pointsToGo.toLocaleString('en-IN'), tier: data.nextTier.name }) : tr('tier.highest')}
+            {data.nextTier ? tr('tier.toNext', { count: data.nextTier.pointsToGo, points: data.nextTier.pointsToGo.toLocaleString('en-IN'), tier: tierLabel(data.nextTier) }) : tr('tier.highest')}
           </Text>
         </View>
         {data.pending.points > 0 && (
           <View className="mt-4 border-t border-black/10 dark:border-white/20 pt-3">
             <Text className={`text-sm opacity-80 ${tier.text}`}>
               {data.pending.nextCreditAt
-                ? tr('tier.pendingNext', { points: data.pending.points.toLocaleString('en-IN'), date: formatDate(data.pending.nextCreditAt) })
-                : tr('tier.pending', { points: data.pending.points.toLocaleString('en-IN') })}
+                ? tr('tier.pendingNext', { count: data.pending.points, points: data.pending.points.toLocaleString('en-IN'), date: formatDate(data.pending.nextCreditAt) })
+                : tr('tier.pending', { count: data.pending.points, points: data.pending.points.toLocaleString('en-IN') })}
             </Text>
           </View>
         )}
@@ -137,7 +144,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
     <Card>
       <Heading>{tr('redeem.title')}</Heading>
       <BodySmall className="mt-1">
-        {tr('redeem.intro', { value: formatMoney(pointValue), points: minRedeemPoints.toLocaleString('en-IN') })}
+        {tr('redeem.intro', { value: formatMoney(pointValue), count: minRedeemPoints, points: minRedeemPoints.toLocaleString('en-IN') })}
       </BodySmall>
       {canRedeem ? (
         <View className="mt-4 gap-3">
@@ -147,7 +154,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
             value={input}
             onChangeText={v => setInput(v.replace(/\D/g, '').slice(0, 7))}
             placeholder={String(minRedeemPoints)}
-            error={input !== '' && !valid ? (points > data.points ? tr('redeem.tooMany') : tr('redeem.atLeast', { points: minRedeemPoints.toLocaleString('en-IN') })) : null}
+            error={input !== '' && !valid ? (points > data.points ? tr('redeem.tooMany') : tr('redeem.atLeast', { count: minRedeemPoints, points: minRedeemPoints.toLocaleString('en-IN') })) : null}
           />
           <Button
             label={valid ? tr('redeem.getAmount', { amount: formatMoney(points * pointValue) }) : tr('redeem.get')}
@@ -160,7 +167,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
           />
         </View>
       ) : (
-        <Text className="mt-4 text-sm text-foreground-muted">{tr('redeem.need', { points: (minRedeemPoints - Math.max(0, data.points)).toLocaleString('en-IN') })}</Text>
+        <Text className="mt-4 text-sm text-foreground-muted">{tr('redeem.need', { count: minRedeemPoints - Math.max(0, data.points), points: (minRedeemPoints - Math.max(0, data.points)).toLocaleString('en-IN') })}</Text>
       )}
     </Card>
   )
@@ -304,7 +311,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
             <View key={tier.key} className="flex-row items-center border-t border-border-default py-2.5">
               <View className="flex-1 pr-4 items-start">
                 <View className={`px-2 py-0.5 rounded-full ${b.bg}`}>
-                  <Text className={`text-xs font-medium ${b.text}`}>{tier.name}</Text>
+                  <Text className={`text-xs font-medium ${b.text}`}>{tierLabel(tier)}</Text>
                 </View>
               </View>
               <Text className="flex-1 pr-4 text-sm text-foreground-secondary">{tier.minPoints.toLocaleString('en-IN')}</Text>
