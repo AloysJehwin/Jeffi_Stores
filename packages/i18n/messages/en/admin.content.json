@@ -13,7 +13,7 @@
     "retranslate": "Re-translate",
     "retranslateAll": "Re-translate all",
     "saved": "Translation saved.",
-    "queued": "{count, plural, =0 {Nothing to translate.} one {# translation queued.} other {# translations queued.}}",
+    "queued": "{count, plural, =0 {Nothing to translate.} one {{count} translation queued.} other {{count} translations queued.}}",
     "failed": "Something went wrong. Try again.",
     "reviewHint": "The original changed after this was written. Review it.",
     "status": {
@@ -38,7 +38,7 @@
       "return_policy_note": "Return policy note"
     },
     "footer": {
-      "pending": "{count, plural, one {# translation in progress} other {# translations in progress}}",
+      "pending": "{count, plural, one {{count} translation in progress} other {{count} translations in progress}}",
       "failed": "{count} failed",
       "spend": "{amount} spent this month",
       "paused": "Translation is paused for the whole store."
@@ -59,7 +59,7 @@
       "product": "Products",
       "category": "Categories"
     },
-    "entityRow": "{strings, plural, one {# string} other {# strings}}, {chars} characters",
+    "entityRow": "{strings, plural, one {{strings} string} other {{strings} strings}}, {chars} characters",
     "nothingLeft": "Everything is already translated.",
     "start": "Start translating",
     "starting": "Starting...",

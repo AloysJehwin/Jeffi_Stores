@@ -13,7 +13,7 @@
     "retranslate": "ફરી અનુવાદ કરો",
     "retranslateAll": "બધાનો ફરી અનુવાદ કરો",
     "saved": "અનુવાદ સાચવ્યો.",
-    "queued": "{count, plural, =0 {અનુવાદ કરવા જેવું કંઈ નથી.} one {# અનુવાદ કતારમાં છે.} other {# અનુવાદો કતારમાં છે.}}",
+    "queued": "{count, plural, =0 {અનુવાદ કરવા જેવું કંઈ નથી.} one {{count} અનુવાદ કતારમાં છે.} other {{count} અનુવાદો કતારમાં છે.}}",
     "failed": "કંઈક ખોટું થયું. ફરી પ્રયાસ કરો.",
     "reviewHint": "આ લખાયા પછી મૂળ બદલાયું છે. એક વાર તપાસી લો.",
     "status": {
@@ -38,7 +38,7 @@
       "return_policy_note": "રિટર્ન નીતિ નોંધ"
     },
     "footer": {
-      "pending": "{count, plural, one {# અનુવાદ ચાલુ છે} other {# અનુવાદો ચાલુ છે}}",
+      "pending": "{count, plural, one {{count} અનુવાદ ચાલુ છે} other {{count} અનુવાદો ચાલુ છે}}",
       "failed": "{count} નિષ્ફળ",
       "spend": "આ મહિને {amount} ખર્ચ થયો",
       "paused": "આખા સ્ટોર માટે અનુવાદ થોભાવેલ છે."
@@ -59,7 +59,7 @@
       "product": "ઉત્પાદનો",
       "category": "શ્રેણીઓ"
     },
-    "entityRow": "{strings, plural, one {# લખાણ} other {# લખાણ}}, {chars} અક્ષરો",
+    "entityRow": "{strings, plural, one {{strings} લખાણ} other {{strings} લખાણ}}, {chars} અક્ષરો",
     "nothingLeft": "બધું પહેલેથી અનુવાદિત છે.",
     "start": "અનુવાદ શરૂ કરો",
     "starting": "શરૂ થઈ રહ્યું છે...",

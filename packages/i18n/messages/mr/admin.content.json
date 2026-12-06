@@ -13,7 +13,7 @@
     "retranslate": "पुन्हा भाषांतर करा",
     "retranslateAll": "सर्वांचे पुन्हा भाषांतर करा",
     "saved": "भाषांतर जतन झाले.",
-    "queued": "{count, plural, =0 {भाषांतर करण्यासारखे काही नाही.} one {# भाषांतर रांगेत आहे.} other {# भाषांतरे रांगेत आहेत.}}",
+    "queued": "{count, plural, =0 {भाषांतर करण्यासारखे काही नाही.} one {{count} भाषांतर रांगेत आहे.} other {{count} भाषांतरे रांगेत आहेत.}}",
     "failed": "काहीतरी चुकले. पुन्हा प्रयत्न करा.",
     "reviewHint": "हे लिहिल्यानंतर मूळ मजकूर बदलला आहे. एकदा तपासा.",
     "status": {
@@ -38,7 +38,7 @@
       "return_policy_note": "परतावा धोरण टीप"
     },
     "footer": {
-      "pending": "{count, plural, one {# भाषांतर सुरू आहे} other {# भाषांतरे सुरू आहेत}}",
+      "pending": "{count, plural, one {{count} भाषांतर सुरू आहे} other {{count} भाषांतरे सुरू आहेत}}",
       "failed": "{count} अयशस्वी",
       "spend": "या महिन्यात {amount} खर्च",
       "paused": "संपूर्ण स्टोअरसाठी भाषांतर थांबवले आहे."
@@ -59,7 +59,7 @@
       "product": "उत्पादने",
       "category": "श्रेणी"
     },
-    "entityRow": "{strings, plural, one {# मजकूर} other {# मजकूर}}, {chars} अक्षरे",
+    "entityRow": "{strings, plural, one {{strings} मजकूर} other {{strings} मजकूर}}, {chars} अक्षरे",
     "nothingLeft": "सर्व काही आधीच भाषांतरित आहे.",
     "start": "भाषांतर सुरू करा",
     "starting": "सुरू होत आहे...",

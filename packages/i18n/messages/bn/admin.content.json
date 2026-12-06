@@ -13,7 +13,7 @@
     "retranslate": "আবার অনুবাদ করুন",
     "retranslateAll": "সব আবার অনুবাদ করুন",
     "saved": "অনুবাদ সংরক্ষিত হয়েছে।",
-    "queued": "{count, plural, =0 {অনুবাদ করার মতো কিছু নেই।} one {# টি অনুবাদ সারিতে আছে।} other {# টি অনুবাদ সারিতে আছে।}}",
+    "queued": "{count, plural, =0 {অনুবাদ করার মতো কিছু নেই।} one {{count} টি অনুবাদ সারিতে আছে।} other {{count} টি অনুবাদ সারিতে আছে।}}",
     "failed": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
     "reviewHint": "এটি লেখার পরে মূল বদলে গেছে। একবার দেখে নিন।",
     "status": {
@@ -38,7 +38,7 @@
       "return_policy_note": "রিটার্ন নীতির নোট"
     },
     "footer": {
-      "pending": "{count, plural, one {# টি অনুবাদ চলছে} other {# টি অনুবাদ চলছে}}",
+      "pending": "{count, plural, one {{count} টি অনুবাদ চলছে} other {{count} টি অনুবাদ চলছে}}",
       "failed": "{count} টি ব্যর্থ",
       "spend": "এই মাসে {amount} খরচ হয়েছে",
       "paused": "পুরো স্টোরের জন্য অনুবাদ বন্ধ রাখা আছে।"
@@ -59,7 +59,7 @@
       "product": "পণ্য",
       "category": "বিভাগ"
     },
-    "entityRow": "{strings, plural, one {# টি লেখা} other {# টি লেখা}}, {chars} অক্ষর",
+    "entityRow": "{strings, plural, one {{strings} টি লেখা} other {{strings} টি লেখা}}, {chars} অক্ষর",
     "nothingLeft": "সবকিছু আগেই অনুবাদ করা হয়েছে।",
     "start": "অনুবাদ শুরু করুন",
     "starting": "শুরু হচ্ছে...",

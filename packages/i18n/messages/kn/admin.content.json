@@ -13,7 +13,7 @@
     "retranslate": "ಮತ್ತೆ ಅನುವಾದಿಸಿ",
     "retranslateAll": "ಎಲ್ಲವನ್ನೂ ಮತ್ತೆ ಅನುವಾದಿಸಿ",
     "saved": "ಅನುವಾದ ಉಳಿಸಲಾಗಿದೆ.",
-    "queued": "{count, plural, =0 {ಅನುವಾದಿಸಲು ಏನೂ ಇಲ್ಲ.} one {# ಅನುವಾದ ಸರತಿಯಲ್ಲಿದೆ.} other {# ಅನುವಾದಗಳು ಸರತಿಯಲ್ಲಿವೆ.}}",
+    "queued": "{count, plural, =0 {ಅನುವಾದಿಸಲು ಏನೂ ಇಲ್ಲ.} one {{count} ಅನುವಾದ ಸರತಿಯಲ್ಲಿದೆ.} other {{count} ಅನುವಾದಗಳು ಸರತಿಯಲ್ಲಿವೆ.}}",
     "failed": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "reviewHint": "ಇದನ್ನು ಬರೆದ ನಂತರ ಮೂಲ ಬದಲಾಗಿದೆ. ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ.",
     "status": {
@@ -38,7 +38,7 @@
       "return_policy_note": "ಹಿಂತಿರುಗಿಸುವ ನೀತಿ ಟಿಪ್ಪಣಿ"
     },
     "footer": {
-      "pending": "{count, plural, one {# ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ} other {# ಅನುವಾದಗಳು ನಡೆಯುತ್ತಿವೆ}}",
+      "pending": "{count, plural, one {{count} ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ} other {{count} ಅನುವಾದಗಳು ನಡೆಯುತ್ತಿವೆ}}",
       "failed": "{count} ವಿಫಲ",
       "spend": "ಈ ತಿಂಗಳು {amount} ಖರ್ಚಾಗಿದೆ",
       "paused": "ಇಡೀ ಅಂಗಡಿಗೆ ಅನುವಾದವನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ."
@@ -59,7 +59,7 @@
       "product": "ಉತ್ಪನ್ನಗಳು",
       "category": "ವರ್ಗಗಳು"
     },
-    "entityRow": "{strings, plural, one {# ಪಠ್ಯ} other {# ಪಠ್ಯಗಳು}}, {chars} ಅಕ್ಷರಗಳು",
+    "entityRow": "{strings, plural, one {{strings} ಪಠ್ಯ} other {{strings} ಪಠ್ಯಗಳು}}, {chars} ಅಕ್ಷರಗಳು",
     "nothingLeft": "ಎಲ್ಲವೂ ಈಗಾಗಲೇ ಅನುವಾದಗೊಂಡಿದೆ.",
     "start": "ಅನುವಾದ ಆರಂಭಿಸಿ",
     "starting": "ಆರಂಭವಾಗುತ್ತಿದೆ...",
