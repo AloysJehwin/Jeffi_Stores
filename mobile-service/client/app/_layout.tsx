@@ -30,7 +30,7 @@ import { MenuSheetHost } from '../src/components/layout/MenuSheet'
 import { useTokens } from '../src/theme'
 import { I18nProvider, useLocaleStore } from '../src/i18n'
 import { syncAccountLocale } from '../src/i18n/account'
-import { renamePushChannels } from '../src/lib/push'
+import { renamePushChannels, syncPushDevice } from '../src/lib/push'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -134,8 +134,14 @@ function LocaleSync() {
   useEffect(() => {
     if (hydrated && userId) void syncAccountLocale(userId)
   }, [hydrated, userId])
+  const shown = useRef(locale)
   useEffect(() => {
     void renamePushChannels().catch(() => {})
+    if (shown.current === locale) return
+    shown.current = locale
+    // Server text (statuses, messages, translated catalog) comes again in the new language.
+    void queryClient.invalidateQueries()
+    void syncPushDevice()
   }, [locale])
   return null
 }

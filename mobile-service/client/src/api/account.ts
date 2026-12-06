@@ -1,4 +1,4 @@
-import { api, APP_USER_AGENT, authHeaders, BASE_URL } from './client'
+import { api, appHeaders, authHeaders, BASE_URL } from './client'
 import type { User } from '../types'
 import { getMe } from './auth'
 import type { CardProduct } from '../types/home'
@@ -107,7 +107,7 @@ export const getMeFull = () => getMe() as Promise<AccountUser | null>
 export async function postJson<T = any>(path: string, body: unknown, method = 'POST'): Promise<{ ok: boolean; status: number; data: T & { error?: string } }> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'User-Agent': APP_USER_AGENT, ...(await authHeaders()) },
+    headers: { 'Content-Type': 'application/json', ...appHeaders(), ...(await authHeaders()) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
@@ -367,7 +367,7 @@ export const getTracking = (orderId: string, trackPath = 'track') =>
 export async function postForm<T = any>(path: string, form: FormData, method = 'POST'): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
-    headers: { 'User-Agent': APP_USER_AGENT, ...(await authHeaders()) },
+    headers: { ...appHeaders(), ...(await authHeaders()) },
     body: form,
   })
   const data = await res.json().catch(() => ({}))
