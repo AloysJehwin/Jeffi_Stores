@@ -171,7 +171,7 @@ describe('getPublicOffers', () => {
     vi.mocked(queryMany).mockResolvedValue([
       { offer_id: 'p3', is_visible: true, title_override: 'Shiny', display_order: 0, updated_at: 'n' },
     ] as any)
-    vi.mocked(localizeRows).mockImplementationOnce(async (rows: any[]) => rows.map(r => ({ ...r, title_override: 'चमकदार' })))
+    vi.mocked(localizeRows).mockImplementationOnce(async (rows: readonly any[]) => rows.map(r => ({ ...r, title_override: 'चमकदार' })))
     expect(await getPublicOffers()).toEqual([expect.objectContaining({ id: 'p3', title: 'चमकदार' })])
   })
 

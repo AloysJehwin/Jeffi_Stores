@@ -1,4 +1,5 @@
 {
+  "qty": "प्रमाण: {qty}",
   "fallback": {
     "name": "ग्राहक",
     "courier": "कुरिअर"

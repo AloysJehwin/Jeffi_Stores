@@ -44,7 +44,7 @@ const PAGE_SIZE = 25
 
 // The brand's name stays as it is in every language; its tagline, story and SEO text are translated.
 const getBrandBySlug = cache(async (slug: string) =>
-  localizeOne(await queryOne('SELECT * FROM brands WHERE slug = $1 AND is_active = true LIMIT 1', [slug]), await contentLocaleForRequest(), BRAND)
+  localizeOne(await queryOne<any>('SELECT * FROM brands WHERE slug = $1 AND is_active = true LIMIT 1', [slug]), await contentLocaleForRequest(), BRAND)
 )
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

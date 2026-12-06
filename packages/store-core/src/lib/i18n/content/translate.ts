@@ -58,7 +58,7 @@ const NUMBERS = /\d+(?:[.,]\d+)*/g
 const TAGS = /<\/?([a-z][a-z0-9-]*)\b[^>]*>/gi
 
 const tagList = (s: string) => [...s.matchAll(TAGS)].map(m => m[1].toLowerCase()).sort().join(',')
-const numberList = (s: string) => (s.match(NUMBERS) ?? []).sort()
+const numberList = (s: string): string[] => [...(s.match(NUMBERS) ?? [])].sort()
 const lineCount = (s: string) => s.split('\n').filter(l => l.trim()).length
 
 /** A reply value is kept only when it is real text that carries the source's numbers (and tags for html). */

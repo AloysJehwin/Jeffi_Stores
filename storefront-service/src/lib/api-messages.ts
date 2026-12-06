@@ -124,7 +124,7 @@ export function apiMessage(message: string, t: Translate): string {
 }
 
 /** Puts a JSON response's `error`, `message` and `fields` texts into the shopper's language; status, the rest and headers stay. */
-export async function translateApiError(response: Response): Promise<Response> {
+export async function translateApiError<R extends Response>(response: R): Promise<R | NextResponse> {
   if (!response.headers.get('content-type')?.includes('application/json')) return response
   const body = await response.clone().json().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return response
@@ -146,6 +146,6 @@ export async function translateApiError(response: Response): Promise<Response> {
   return NextResponse.json(next, { status: response.status, headers: response.headers })
 }
 
-export function withApiErrors<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {
-  return async (...args: A): Promise<Response> => translateApiError(await handler(...args))
+export function withApiErrors<A extends unknown[], R extends Response>(handler: (...args: A) => Promise<R>) {
+  return async (...args: A): Promise<R | NextResponse> => translateApiError(await handler(...args))
 }

@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   refusal: vi.fn(),
   isTest: vi.fn(),
   upsert: vi.fn(),
-  cancelJob: vi.fn(async () => undefined),
+  cancelJob: vi.fn(async (..._a: unknown[]) => undefined),
 }))
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))

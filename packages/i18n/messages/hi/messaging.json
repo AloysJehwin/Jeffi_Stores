@@ -1,4 +1,5 @@
 {
+  "qty": "मात्रा: {qty}",
   "fallback": {
     "name": "जी",
     "courier": "कूरियर"

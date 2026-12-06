@@ -373,7 +373,7 @@ export async function loadSectionData(
     await Promise.all([
       needs.mainCategories ? cachedStoreRead('home.categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
       needs.heroSlides
-        ? getHeroSlides(surface, audience, draft?.heroSlides).then(slides => (draft ? slides : localizeRows(slides, locale, HERO_SLIDE)))
+        ? getHeroSlides(surface, audience, draft?.heroSlides).then(slides => (draft ? slides : (localizeRows<(typeof slides)[number]>(slides, locale, HERO_SLIDE) as Promise<typeof slides>)))
         : Promise.resolve([]),
       needs.offerSlider
         ? pickedOfferIds.length > 0

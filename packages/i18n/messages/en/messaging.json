@@ -1,4 +1,5 @@
 {
+  "qty": "Qty: {qty}",
   "fallback": {
     "name": "there",
     "courier": "courier"

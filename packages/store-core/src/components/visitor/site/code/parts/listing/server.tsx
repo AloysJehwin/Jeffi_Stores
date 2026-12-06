@@ -110,7 +110,7 @@ export async function renderListingPreview(name: string, ctx: RenderCtx, props: 
       )
     case 'ResultCount': {
       const n = (await ctx.data.products({ sort: 'featured', limit: 24 })).length
-      return <p className={className ?? 'text-sm text-foreground-muted'}>{t('siteListing.count', { total: n, noun: (own(props.noun) ?? 'products') === 'products' ? t('listing.productsNoun') : own(props.noun) })}</p>
+      return <p className={className ?? 'text-sm text-foreground-muted'}>{t('siteListing.count', { total: n, noun: (own(props.noun) ?? 'products') === 'products' ? t('listing.productsNoun') : (own(props.noun) ?? '') })}</p>
     }
     default:
       return null

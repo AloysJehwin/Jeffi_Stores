@@ -147,7 +147,7 @@ async function fetchSlugsUncached(locale: Locale, request: string): Promise<Map<
   return new Map(rows.map(r => [lookupKey(r.entity, r.entity_id, 'slug'), r.slug]))
 }
 
-const fetchSlugs = cache(fetchSlugsUncached)
+const fetchSlugs = memo(fetchSlugsUncached)
 
 async function slugsFor(locale: Locale, rows: readonly Row[], specs: readonly LocalizeSpec[]): Promise<Map<string, string>> {
   const withSlug = specs.filter(s => s.slug)
