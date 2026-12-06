@@ -64,6 +64,19 @@ describe('GET /api/legal/[slug]/pdf', () => {
     expect(res.headers.get('cache-control')).toContain('max-age=3600')
   })
 
+  it('caches publicly only when the URL names the language', async () => {
+    mockGetPolicy.mockResolvedValueOnce(mockPolicy as any).mockResolvedValueOnce(mockPolicy as any)
+    mockGeneratePDF.mockResolvedValueOnce(Buffer.from('pdf') as any).mockResolvedValueOnce(Buffer.from('pdf') as any)
+
+    const named = await GET(makeRequest('?locale=hi') as any, params as any)
+    expect(named.headers.get('cache-control')).toBe('public, max-age=3600')
+    expect(named.headers.get('vary')).toBeNull()
+
+    const fromCookie = await GET(makeRequest() as any, params as any)
+    expect(fromCookie.headers.get('cache-control')).toBe('private, max-age=3600')
+    expect(fromCookie.headers.get('vary')).toBe('Accept-Language, Cookie')
+  })
+
   it('returns 500 when generatePolicyPDF throws', async () => {
     mockGetPolicy.mockResolvedValueOnce(mockPolicy as any)
     mockGeneratePDF.mockRejectedValueOnce(new Error('pdf generation failed'))
@@ -93,6 +106,7 @@ describe('GET /api/legal/[slug]/pdf', () => {
 
     // A language the store does not offer reads in the request's own.
     await GET(makeRequest('?locale=te') as any, params as any)
+    expect(mockGetPolicy).toHaveBeenLastCalledWith('privacy-policy', null)
     expect(mockGeneratePDF).toHaveBeenLastCalledWith(mockPolicy, undefined, 'en')
   })
 

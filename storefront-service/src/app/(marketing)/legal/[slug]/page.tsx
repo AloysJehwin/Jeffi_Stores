@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
@@ -24,6 +24,8 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
   const { slug } = await params
   const [policy, { slug: storeSlug }, t] = await Promise.all([shopperPolicyBySlug(slug), getStoreLegalContext(), getTranslations('marketing.legal')])
   if (!policy) notFound()
+  // The PDF link names the page's language: the cached copy is keyed on it.
+  const locale = await getLocale()
 
   const main = (
     <div className="bg-surface min-h-screen">
@@ -47,7 +49,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
               <p className="text-foreground-muted text-xs mt-1">{t('lastUpdated', { date: policy.lastUpdated })}</p>
             </div>
             <a
-              href={`/api/legal/${policy.slug}/pdf`}
+              href={`/api/legal/${policy.slug}/pdf?locale=${locale}`}
               download={policyPdfName(storeSlug, policy.slug)}
               className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors"
             >
