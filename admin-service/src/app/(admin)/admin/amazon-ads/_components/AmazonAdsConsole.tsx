@@ -4,6 +4,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Pause, Play, RefreshCw, Unplug } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
@@ -285,7 +286,7 @@ function ConnectPanel({
                 <span className="min-w-0 truncate" title={p.name}>
                   {p.name}{' '}
                   <span className="text-xs text-foreground-muted">
-                    ({p.countryCode}, {p.type})
+                    ({p.countryCode}, {codeLabel(t, 'amazonAds.profileType', p.type)})
                   </span>
                 </span>
                 <span className="shrink-0 text-xs text-foreground-muted">{p.profileId}</span>
@@ -455,7 +456,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             empty={t('amazonAds.campaigns.empty')}
             cols={[
               { key: 'name', label: t('amazonAds.cols.campaign'), render: (r: any) => r.name },
-              { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{r.state}</Badge> },
+              { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{codeLabel(t, 'amazonAds.state', r.state)}</Badge> },
               { key: 'type', label: t('amazonAds.cols.targeting'), render: (r: any) => r.targeting ?? '-' },
               {
                 key: 'budget',
@@ -527,7 +528,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                   </span>
                 ),
               },
-              { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{r.state}</Badge> },
+              { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{codeLabel(t, 'amazonAds.state', r.state)}</Badge> },
               {
                 key: 'bid',
                 label: t('amazonAds.cols.bid'),

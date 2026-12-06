@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { AGENT_STATUSES, SkillError, archiveSkill, getSkillDetail, updateSkill } from '@controller/lib/outreach/agent/skill/store'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid skill id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidSkillId') }, { status: 400 })
   try {
     const detail = await getSkillDetail(id)
     return detail ? NextResponse.json(detail) : NextResponse.json({ error: 'Skill not found' }, { status: 404 })
@@ -37,7 +38,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid skill id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidSkillId') }, { status: 400 })
   const parsed = PatchSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {
@@ -52,7 +53,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid skill id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidSkillId') }, { status: 400 })
   try {
     await archiveSkill(id, admin)
     return NextResponse.json({ ok: true })

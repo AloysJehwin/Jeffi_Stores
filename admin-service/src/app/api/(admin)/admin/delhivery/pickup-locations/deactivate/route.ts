@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { deactivateDelhiveryPickupLocation } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const name = String(body?.name || '').trim()
-  if (!name) return NextResponse.json({ error: 'Warehouse name is required.' }, { status: 400 })
+  if (!name) return NextResponse.json({ error: await adminApi('warehouseNameIsRequired') }, { status: 400 })
 
   // Guard: the current default warehouse cannot be removed. Promote another warehouse to
   // default first so the store always retains a ship-from origin.

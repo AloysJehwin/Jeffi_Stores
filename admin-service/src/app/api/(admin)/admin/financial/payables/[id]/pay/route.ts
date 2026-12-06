@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { z } from 'zod'
 import { parseBody, zCurrency, zNonEmpty } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       'SELECT id, total_amount, status FROM expenses WHERE id = $1',
       [id]
     )
-    if (!expense) return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
+    if (!expense) return NextResponse.json({ error: await adminApi('expenseNotFound') }, { status: 404 })
 
     await query(
       `INSERT INTO expense_payments (expense_id, amount, payment_date, payment_method, reference, notes)

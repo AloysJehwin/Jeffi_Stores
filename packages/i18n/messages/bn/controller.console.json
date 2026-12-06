@@ -5496,5 +5496,30 @@
       "followCurrent": "বর্তমান সংস্করণ অনুসরণ করুন",
       "pin": "{version} পিন করুন"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "প্রাথমিক পরীক্ষা",
+    "createParamGroup": "ডেটাবেস প্যারামিটার তৈরি করা",
+    "createDbInstance": "ডেটাবেস সার্ভার তৈরি করা",
+    "waitDbAvailable": "ডেটাবেস প্রস্তুত হওয়ার অপেক্ষা",
+    "loadSchema": "স্কিমা লোড করা",
+    "restoreData": "ডেটা পুনরুদ্ধার করা",
+    "seedData": "প্রাথমিক ডেটা ভরা",
+    "createBucket": "স্টোরেজ বাকেট তৈরি করা",
+    "writeInfra": "ইনফ্রা রেকর্ড সংরক্ষণ করা",
+    "generateLegals": "আইনি পাতা তৈরি করা",
+    "activate": "স্টোর চালু করা",
+    "attachDbDisk": "ডেটাবেস ডিস্ক সংযুক্ত করা",
+    "buildSite": "সাইট তৈরি করা",
+    "configureDns": "DNS সেট করা",
+    "connectCrons": "নির্ধারিত কাজ সংযুক্ত করা",
+    "createDatabase": "ডেটাবেস তৈরি করা",
+    "ensureCompute": "সার্ভার প্রস্তুত করা",
+    "issueOwnerCertificate": "মালিকের সার্টিফিকেট ইস্যু করা",
+    "launchServer": "সার্ভার চালু করা",
+    "seedSettings": "প্রাথমিক সেটিংস ভরা",
+    "setupDelhivery": "Delhivery সেট করা",
+    "startPostgres": "ডেটাবেস চালু করা",
+    "verifyServing": "স্টোর চলছে কি না যাচাই করা"
   }
 }

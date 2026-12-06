@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { uploadBrandingImage } from '@/lib/shared/s3'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,14 +13,14 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const formData = await request.formData().catch(() => null)
-  if (!formData) return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
+  if (!formData) return NextResponse.json({ error: await controllerApi('invalidFormData') }, { status: 400 })
 
   const file = formData.get('file')
   const kind = formData.get('kind')
-  if (!file || typeof file === 'string') return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+  if (!file || typeof file === 'string') return NextResponse.json({ error: await controllerApi('noFileProvided') }, { status: 400 })
   if (kind !== 'logo' && kind !== 'seal')
     return NextResponse.json({ error: 'kind must be logo or seal' }, { status: 400 })
 

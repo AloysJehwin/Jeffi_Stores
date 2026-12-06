@@ -8,6 +8,7 @@ import {
   changedUnitFields,
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,13 +51,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   if (!(await ensureVariant(id, variantId))) {
-    return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
   }
   const existing = await ensureUnitOwnership(unitId, variantId)
-  if (!existing) return NextResponse.json({ error: 'Unit not found' }, { status: 404 })
+  if (!existing) return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 404 })
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   const guardErr = await assertUnitChangeAllowed(
     { query },
@@ -70,14 +71,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   let i = 1
   if (body.unit !== undefined) {
     const u = String(body.unit).trim()
-    if (!u) return NextResponse.json({ error: 'unit cannot be empty' }, { status: 400 })
+    if (!u) return NextResponse.json({ error: await adminApi('unitCannotBeEmpty') }, { status: 400 })
     updates.push(`unit = $${i++}`)
     vals.push(u)
   }
   if (body.factor !== undefined) {
     const f = Number(body.factor)
     if (!Number.isFinite(f) || f <= 0) {
-      return NextResponse.json({ error: 'factor must be a positive number' }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('factorMustBeAPositiveNumber') }, { status: 400 })
     }
     updates.push(`factor = $${i++}`)
     vals.push(f)
@@ -93,7 +94,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (body.dimension !== undefined) {
     const allowed = ['count', 'length', 'area', 'volume', 'weight', 'custom']
     if (!allowed.includes(body.dimension)) {
-      return NextResponse.json({ error: `dimension must be one of ${allowed.join(', ')}` }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('dimensionMustBeOneOf', { value: String(allowed.join(', ')) }) }, { status: 400 })
     }
     updates.push(`dimension = $${i++}`)
     vals.push(body.dimension)
@@ -108,7 +109,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
   if (body.min_qty !== undefined) {
     const v = Number(body.min_qty)
-    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: 'min_qty must be positive' }, { status: 400 })
+    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: await adminApi('minQtyMustBePositive') }, { status: 400 })
     updates.push(`min_qty = $${i++}`)
     vals.push(v)
   }
@@ -117,14 +118,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     else {
       const v = Number(body.max_qty)
       if (!Number.isFinite(v) || v <= 0)
-        return NextResponse.json({ error: 'max_qty must be positive' }, { status: 400 })
+        return NextResponse.json({ error: await adminApi('maxQtyMustBePositive') }, { status: 400 })
       updates.push(`max_qty = $${i++}`)
       vals.push(v)
     }
   }
   if (body.qty_step !== undefined) {
     const v = Number(body.qty_step)
-    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: 'qty_step must be positive' }, { status: 400 })
+    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: await adminApi('qtyStepMustBePositive') }, { status: 400 })
     const serialRow = await queryOne<{ serialized: boolean }>(`SELECT serialized FROM products WHERE id = $1`, [id])
     if (serialRow?.serialized) {
       const stepErr = validateSerializedUnitStep(v)
@@ -196,10 +197,10 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   }
 
   if (!(await ensureVariant(id, variantId))) {
-    return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
   }
   const existing = await ensureUnitOwnership(unitId, variantId)
-  if (!existing) return NextResponse.json({ error: 'Unit not found' }, { status: 404 })
+  if (!existing) return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 404 })
 
   // For the base unit, only allow deletion when it's the sole variant unit —
   // deleting it falls back to inheriting the product-level unit.
@@ -210,7 +211,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     )
     if (sibling) {
       return NextResponse.json(
-        { error: 'Cannot delete the base unit. Make another unit the base first.' },
+        { error: await adminApi('cannotDeleteTheBaseUnitMakeAnother') },
         { status: 400 }
       )
     }

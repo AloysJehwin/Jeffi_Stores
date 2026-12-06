@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { hasService, listServiceApprovals, blockedServices } from '@/lib/tenant-registry'
 import { fetchService } from '@/lib/ecom/service-client'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +12,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ serv
   if (service !== 'messaging' && service !== 'documents') return NextResponse.json({ error: 'Unknown service' }, { status: 404 })
   const ctx = await ownerApi(request)
   if (ctx instanceof NextResponse) return ctx
-  if (!hasService(ctx.tenant, service)) return NextResponse.json({ error: `${service} is not enabled for this workspace` }, { status: 403 })
+  if (!hasService(ctx.tenant, service)) return NextResponse.json({ error: await controllerApi('isNotEnabledForThisWorkspace', { service: String(service) }) }, { status: 403 })
   // Sends and renders wait for Jeffi's approval; browsing, templates and previews don't.
   if (request.method === 'POST' && (path[0] === 'messages' || path[0] === 'documents')) {
     const gate = blockedServices(await listServiceApprovals(ctx.tenant.id)).get(service)

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { aiDenial } from '@/lib/auth/ai-scope'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
   const scenarioTrigger = typeof body.scenarioTrigger === 'string' ? body.scenarioTrigger : ''
   const discountPercent = typeof body.discountPercent === 'number' ? body.discountPercent : 0
 
-  if (!prompt) return NextResponse.json({ error: 'prompt is required' }, { status: 400 })
+  if (!prompt) return NextResponse.json({ error: await adminApi('promptIsRequired') }, { status: 400 })
 
   const { storeDescriptorForPrompt } = await import('@/lib/catalog/brand')
   const systemPrompt = `You write ONE email-campaign template for ${await storeDescriptorForPrompt()}.

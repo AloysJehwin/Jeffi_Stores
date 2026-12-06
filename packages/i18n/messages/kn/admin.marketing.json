@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen ಜಾಹೀರಾತುಗಳಿಗೆ ಲೋಗೋ ಬೇಕು: Site Controls ನಲ್ಲಿ ಸ್ಟೋರ್ ಲೋಗೋ ಸೇರಿಸಿ",
         "assetLogo": "Site Controls ನಲ್ಲಿ ಸ್ಟೋರ್ ಲೋಗೋ ಸೇರಿಸಿ, ಅಥವಾ ಉತ್ಪನ್ನ ಫೀಡ್ ಮಾತ್ರ ಬಳಸಿ"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "ಹುಡುಕಾಟ",
+        "shopping": "ಶಾಪಿಂಗ್",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "ಡಿಸ್‌ಪ್ಲೇ",
+        "video": "ವೀಡಿಯೊ",
+        "local": "ಸ್ಥಳೀಯ",
+        "smart": "ಸ್ಮಾರ್ಟ್"
+      },
+      "bidding": {
+        "maximizeConversions": "ಕನ್ವರ್ಷನ್‌ಗಳನ್ನು ಗರಿಷ್ಠಗೊಳಿಸಿ",
+        "maximizeConversionValue": "ಕನ್ವರ್ಷನ್ ಮೌಲ್ಯವನ್ನು ಗರಿಷ್ಠಗೊಳಿಸಿ",
+        "manualCpc": "ಮ್ಯಾನ್ಯುವಲ್ CPC",
+        "maximizeClicks": "ಕ್ಲಿಕ್‌ಗಳನ್ನು ಗರಿಷ್ಠಗೊಳಿಸಿ",
+        "targetSpend": "ಕ್ಲಿಕ್‌ಗಳನ್ನು ಗರಿಷ್ಠಗೊಳಿಸಿ",
+        "targetCpa": "ಗುರಿ CPA",
+        "targetRoas": "ಗುರಿ ROAS",
+        "targetImpressionShare": "ಗುರಿ ಇಂಪ್ರೆಶನ್ ಷೇರ್",
+        "manualCpm": "ಮ್ಯಾನ್ಯುವಲ್ CPM",
+        "enhancedCpc": "ವರ್ಧಿತ CPC",
+        "percentCpc": "ಶೇಕಡಾ CPC"
+      },
+      "experimentStatus": {
+        "setup": "ಹೊಂದಿಸಲಾಗುತ್ತಿದೆ",
+        "initiated": "ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ",
+        "enabled": "ಚಾಲನೆಯಲ್ಲಿದೆ",
+        "halted": "ಸ್ಥಗಿತಗೊಂಡಿದೆ",
+        "removed": "ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
+        "unspecified": "ತಿಳಿದಿಲ್ಲ",
+        "graduated": "ಗ್ರಾಜುಯೇಟ್ ಆಗಿದೆ",
+        "promoted": "ಪ್ರಮೋಟ್ ಆಗಿದೆ"
+      },
+      "promoteStatus": {
+        "notApplicable": "ಅನ್ವಯಿಸುವುದಿಲ್ಲ",
+        "promoting": "ಪ್ರಮೋಟ್ ಆಗುತ್ತಿದೆ",
+        "promoteFailed": "ಪ್ರಮೋಟ್ ವಿಫಲವಾಗಿದೆ",
+        "promoted": "ಪ್ರಮೋಟ್ ಆಗಿದೆ"
+      }
     }
   },
   "socialPosts": {
@@ -3587,6 +3628,10 @@
       "loadFailed": "FBA ದಾಸ್ತಾನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
       "note": "Amazon ಗೋದಾಮುಗಳಲ್ಲಿರುವ ಯೂನಿಟ್‌ಗಳು, ಮಾಹಿತಿಗಾಗಿ ಮಾತ್ರ: ಅವು ನಿಮ್ಮ ಸ್ಟಾಕ್ ಅನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸುವುದಿಲ್ಲ. ಅಪ್‌ಡೇಟ್: {time}.",
       "empty": "FBA ಸ್ಟಾಕ್ ಕಂಡುಬಂದಿಲ್ಲ. ಇದನ್ನು ಪ್ರತಿ 6 ಗಂಟೆಗೆ, ಅಥವಾ ನೀವು ವರದಿಗಳನ್ನು ಸಂಗ್ರಹಿಸಿದಾಗ (ಮೇಲೆ ಬಲಭಾಗದಲ್ಲಿ) ಓದಲಾಗುತ್ತದೆ."
+    },
+    "severity": {
+      "error": "ದೋಷ",
+      "warning": "ಎಚ್ಚರಿಕೆ"
     }
   },
   "amazonAds": {
@@ -3715,6 +3760,16 @@
       "budget": "ಬಜೆಟ್",
       "bid": "ಬಿಡ್",
       "preview": "ಮುನ್ನೋಟ"
+    },
+    "profileType": {
+      "seller": "ಮಾರಾಟಗಾರ",
+      "vendor": "ವೆಂಡರ್",
+      "agency": "ಏಜೆನ್ಸಿ"
+    },
+    "state": {
+      "enabled": "ಸಕ್ರಿಯ",
+      "paused": "ವಿರಾಮದಲ್ಲಿದೆ",
+      "archived": "ಆರ್ಕೈವ್"
     }
   },
   "metaAds": {

@@ -5,6 +5,7 @@ import { getProgram } from '@controller/lib/outreach/programs/_registry'
 import { getProgramState } from '@controller/lib/outreach/program-state'
 import { builtinTemplates } from '@controller/lib/outreach/agent/skill/template-info'
 import { SkillError, createSkill, listSkills } from '@controller/lib/outreach/agent/skill/store'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const program = req.nextUrl.searchParams.get('program') || DEFAULT_PROGRAM
-  if (!getProgram(program)) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+  if (!getProgram(program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
   try {
     const [skills, state] = await Promise.all([
       listSkills({ tenantId: null, program, includeArchived: req.nextUrl.searchParams.get('archived') === '1' }),
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const parsed = CreateSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
-  if (!getProgram(parsed.data.program)) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+  if (!getProgram(parsed.data.program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
   try {
     const out = await createSkill({ tenantId: null, program: parsed.data.program, content: parsed.data.content, actor: admin })
     return NextResponse.json(out, { status: 201 })

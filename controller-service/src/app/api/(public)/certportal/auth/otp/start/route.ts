@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateOTP, storeOTP, checkSendOtpRateLimit, recordSendOtp } from '@/lib/auth/otp'
 import { sendAdminOTPEmail } from '@/lib/email'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,13 +15,13 @@ export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json().catch(() => ({}))
     if (!email || typeof email !== 'string' || !EMAIL_RE.test(email)) {
-      return NextResponse.json({ error: 'A valid email is required' }, { status: 400 })
+      return NextResponse.json({ error: await controllerApi('aValidEmailIsRequired') }, { status: 400 })
     }
     const key = certPortalOtpKey(email)
     const rate = await checkSendOtpRateLimit(key)
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: 'Please wait before requesting another code.', retryAfter: rate.retryAfter },
+        { error: await controllerApi('pleaseWaitBeforeRequestingAnotherCode'), retryAfter: rate.retryAfter },
         { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } }
       )
     }
@@ -29,10 +30,10 @@ export async function POST(request: NextRequest) {
     await sendAdminOTPEmail(email, otp, undefined, { anyAccount: true })
     await recordSendOtp(key)
     return NextResponse.json({
-      message: 'A verification code has been sent to your email.',
+      message: await controllerApi('aVerificationCodeHasBeenSentTo'),
       nextCooldown: rate.nextCooldown,
     })
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('internalServerError') }, { status: 500 })
   }
 }

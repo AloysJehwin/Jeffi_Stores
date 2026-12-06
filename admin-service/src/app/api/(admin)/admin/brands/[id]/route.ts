@@ -10,6 +10,7 @@ import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { applyBrandProfile, brandContentOf } from '@/lib/catalog/brand-draft'
 import { BRAND_PROFILE_FIELDS } from '@/lib/catalog/brand-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
@@ -68,7 +69,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     replacement_window_days,
   } = body
 
-  if (!name?.trim()) return NextResponse.json({ error: 'name required' }, { status: 400 })
+  if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
   const parsed = parseBody(patchSchema, { name: body.name, slug: body.slug })
   if (!parsed.ok) return parsed.response

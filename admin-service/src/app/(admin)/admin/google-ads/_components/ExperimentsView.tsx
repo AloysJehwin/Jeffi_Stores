@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { FlaskConical, Loader2, RefreshCw } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -45,7 +46,6 @@ const STRATEGY_KEY: Record<BidStrategy, string> = {
   MAXIMIZE_CLICKS: 'maximizeClicks',
 }
 
-const humanize = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase()) : '-')
 const fmt = (v: number | null, m: MetricResult, currency: string) =>
   v == null ? '-' : m.money ? money(v, currency) : formatNumber(v, { maximumFractionDigits: 2 })
 
@@ -128,8 +128,8 @@ function ExperimentCard({
             <FlaskConical className="w-4 h-4 shrink-0 text-accent-600" /> {e.name}
           </p>
           <p className="text-xs text-foreground-muted mt-0.5">
-            {humanize(e.status)}
-            {e.promoteStatus && e.promoteStatus !== 'UNSPECIFIED' ? ` · ${t('googleAds.experiments.promotion', { status: humanize(e.promoteStatus).toLowerCase() })}` : ''} · {e.baseCampaignName || t('googleAds.experiments.campaignId', { id: e.baseCampaignId ?? '-' })}
+            {codeLabel(t, 'googleAds.enums.experimentStatus', e.status, '-')}
+            {e.promoteStatus && e.promoteStatus !== 'UNSPECIFIED' ? ` · ${t('googleAds.experiments.promotion', { status: codeLabel(t, 'googleAds.enums.promoteStatus', e.promoteStatus).toLowerCase() })}` : ''} · {e.baseCampaignName || t('googleAds.experiments.campaignId', { id: e.baseCampaignId ?? '-' })}
             {e.trafficSplit != null ? ` · ${t('googleAds.experiments.trialGets', { pct: e.trafficSplit })}` : ''}
             {e.startDate && e.endDate
               ? ` · ${t('googleAds.reports.dateRange', { from: e.startDate, to: e.endDate })}`
@@ -284,7 +284,7 @@ function NewExperiment({ campaigns, onCreated }: { campaigns: CampaignOption[]; 
             label={t('googleAds.experiments.campaignField')}
             value={campaignId}
             placeholder={t('googleAds.experiments.pickCampaign')}
-            options={campaigns.map(c => ({ value: c.campaignId, label: `${c.name} (${humanize(c.channelType)}, ${humanize(c.biddingStrategy)})` }))}
+            options={campaigns.map(c => ({ value: c.campaignId, label: `${c.name} (${codeLabel(t, 'googleAds.enums.campaignType', c.channelType, '-')}, ${codeLabel(t, 'googleAds.enums.bidding', c.biddingStrategy, '-')})` }))}
             onChange={v => {
               setCampaignId(v)
               const c = campaigns.find(x => x.campaignId === v)

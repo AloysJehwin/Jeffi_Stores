@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { outreachGuard, serverError } from '@controller/lib/outreach/guard'
 import { ImportError } from '@controller/lib/outreach/import'
 import { agentListSpec, templateCsv, templateXlsx } from '@controller/lib/outreach/list-schema'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const agent = (req.nextUrl.searchParams.get('agent') || 'default').trim()
   const format = req.nextUrl.searchParams.get('format') === 'xlsx' ? 'xlsx' : 'csv'
-  if (agent !== 'default' && !UUID.test(agent)) return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+  if (agent !== 'default' && !UUID.test(agent)) return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
   try {
     const spec = await agentListSpec(agent === 'default' ? null : agent)
     const base = `${(spec.skillId ? spec.title : 'showcase').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'list'}-template`

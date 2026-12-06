@@ -11,6 +11,7 @@ import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { applyCategoryProfile, categoryContentOf, reorderIntervalDays } from '@/lib/catalog/category-draft'
 import { CATEGORY_PROFILE_FIELDS } from '@/lib/catalog/category-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
@@ -64,7 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     hero_image_desktop,
   } = body
 
-  if (!name?.trim()) return NextResponse.json({ error: 'name required' }, { status: 400 })
+  if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
   const slug = name
     .toLowerCase()

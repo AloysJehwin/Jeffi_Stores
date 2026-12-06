@@ -13,6 +13,7 @@ import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const STATUS_SYNC: Record<
   string,
@@ -117,7 +118,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     if (!order.awb_number || order.status === 'granted') return NextResponse.json({ tracking: null })
 
     // Default: return DB-cached shipment_status without hitting Delhivery.
@@ -155,14 +156,14 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: 'Tracking service not configured' }, { status: 503 })
+    if (!TOKEN) return NextResponse.json({ error: await adminApi('trackingServiceNotConfigured') }, { status: 503 })
 
     const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${order.awb_number}`, {
       headers: { Authorization: `Token ${TOKEN}` },
       next: { revalidate: 60 },
     })
 
-    if (!res.ok) return NextResponse.json({ error: 'Tracking unavailable' }, { status: 502 })
+    if (!res.ok) return NextResponse.json({ error: await adminApi('trackingUnavailable') }, { status: 502 })
 
     const data = await res.json()
     const shipment = data?.ShipmentData?.[0]?.Shipment

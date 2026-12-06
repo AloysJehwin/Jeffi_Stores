@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getTenant, purgeTenant } from '@/lib/tenant-registry'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { id } = await params
   const tenant = await getTenant(id)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const body = await request.json().catch(() => null)
   if (body?.confirm !== true) {

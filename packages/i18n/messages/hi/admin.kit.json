@@ -1167,5 +1167,39 @@
     "badLink": "अपने स्टोर का कोई पेज इस्तेमाल करें: / (जैसे /products) या # से शुरू करें।",
     "reading": "सेक्शन पढ़ा जा रहा है…",
     "nothing": "इस सेक्शन में अपने कोई शब्द, लिंक या तस्वीरें नहीं हैं: यह आपके स्टोर का डेटा दिखाता है। इसे बदलने के लिए AI से कहें।"
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "लंबित",
+      "confirmed": "पुष्टि हो गई",
+      "processing": "प्रोसेस हो रहा है",
+      "shipped": "भेज दिया गया",
+      "outForDelivery": "डिलीवरी के लिए निकला",
+      "delivered": "डिलीवर हो गया",
+      "granted": "एक्सेस दे दिया गया",
+      "cancelRequested": "रद्द करने का अनुरोध",
+      "cancelled": "रद्द",
+      "returned": "लौटाया गया",
+      "refunded": "रिफ़ंड हो गया",
+      "cancelRejected": "रद्द करने का अनुरोध अस्वीकार",
+      "returnRequested": "रिटर्न का अनुरोध",
+      "returnApproved": "रिटर्न मंज़ूर",
+      "returnReceived": "रिटर्न मिल गया",
+      "returnRejected": "रिटर्न अस्वीकार",
+      "draft": "ड्राफ़्ट"
+    },
+    "paymentStatus": {
+      "paid": "भुगतान हुआ",
+      "codCollected": "COD राशि मिली",
+      "partial": "आंशिक भुगतान",
+      "pending": "लंबित",
+      "cod": "COD",
+      "codPending": "COD बकाया",
+      "unpaid": "भुगतान बाकी",
+      "failed": "विफल",
+      "refunded": "रिफ़ंड हो गया",
+      "cancelled": "रद्द",
+      "completed": "पूरा हुआ"
+    }
   }
 }

@@ -8,6 +8,7 @@ import { DOCS, GENERAL, SELLING_CATEGORIES, categoryDocs, cleanDocNumber, docPro
 import { listComplianceDocuments, submitComplianceDocument } from '@controller/lib/catalog/compliance-docs'
 import { alertDocumentSubmitted } from '@controller/lib/catalog/compliance-notify'
 import { kycKeyPrefix } from '@controller/lib/catalog/kyc-upload'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,18 +29,18 @@ const Schema = z.object({
 export async function PUT(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const parsed = Schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
   const b = parsed.data
 
   const tenant = (await getOwnerTenants(owner.id)).find(t => t.id === b.tenantId && t.status !== 'terminated')
-  if (!tenant) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('storeNotFound') }, { status: 404 })
   if (!hasService(tenant, 'store')) return NextResponse.json({ error: 'Licences are kept for stores.' }, { status: 400 })
 
   const doc = Object.prototype.hasOwnProperty.call(DOCS, b.docType) ? DOCS[b.docType] : null
-  if (!doc) return NextResponse.json({ error: 'Unknown document type' }, { status: 400 })
+  if (!doc) return NextResponse.json({ error: await controllerApi('unknownDocumentType') }, { status: 400 })
 
   const existing = (await listComplianceDocuments(tenant.id)).find(d => d.doc_type === b.docType)
   const knownCategory = b.category === GENERAL || SELLING_CATEGORIES.includes(b.category)

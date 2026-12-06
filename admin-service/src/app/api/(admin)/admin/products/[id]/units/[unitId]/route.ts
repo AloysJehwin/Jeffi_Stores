@@ -8,6 +8,7 @@ import {
   changedUnitFields,
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,10 +42,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   const existing = await ensureProductUnit(id, unitId)
-  if (!existing) return NextResponse.json({ error: 'Unit not found' }, { status: 404 })
+  if (!existing) return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 404 })
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   // Batches and serials carry no unit reference — the live unit row is what gives
   // their bare numbers meaning. Refuse edits that would reinterpret existing stock.
@@ -60,13 +61,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   let i = 1
   if (body.unit !== undefined) {
     const u = String(body.unit).trim()
-    if (!u) return NextResponse.json({ error: 'unit cannot be empty' }, { status: 400 })
+    if (!u) return NextResponse.json({ error: await adminApi('unitCannotBeEmpty') }, { status: 400 })
     updates.push(`unit = $${i++}`)
     vals.push(u)
   }
   if (body.factor !== undefined) {
     const f = Number(body.factor)
-    if (!Number.isFinite(f) || f <= 0) return NextResponse.json({ error: 'factor must be positive' }, { status: 400 })
+    if (!Number.isFinite(f) || f <= 0) return NextResponse.json({ error: await adminApi('factorMustBePositive') }, { status: 400 })
     updates.push(`factor = $${i++}`)
     vals.push(f)
   }
@@ -93,7 +94,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
   if (body.min_qty !== undefined) {
     const v = Number(body.min_qty)
-    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: 'min_qty must be positive' }, { status: 400 })
+    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: await adminApi('minQtyMustBePositive') }, { status: 400 })
     updates.push(`min_qty = $${i++}`)
     vals.push(v)
   }
@@ -102,14 +103,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     else {
       const v = Number(body.max_qty)
       if (!Number.isFinite(v) || v <= 0)
-        return NextResponse.json({ error: 'max_qty must be positive' }, { status: 400 })
+        return NextResponse.json({ error: await adminApi('maxQtyMustBePositive') }, { status: 400 })
       updates.push(`max_qty = $${i++}`)
       vals.push(v)
     }
   }
   if (body.qty_step !== undefined) {
     const v = Number(body.qty_step)
-    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: 'qty_step must be positive' }, { status: 400 })
+    if (!Number.isFinite(v) || v <= 0) return NextResponse.json({ error: await adminApi('qtyStepMustBePositive') }, { status: 400 })
     const serialRow = await queryOne<{ serialized: boolean }>(`SELECT serialized FROM products WHERE id = $1`, [id])
     if (serialRow?.serialized) {
       const stepErr = validateSerializedUnitStep(v)
@@ -164,7 +165,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     if (msg.includes('duplicate key')) {
-      return NextResponse.json({ error: 'A unit with this name already exists for this product' }, { status: 409 })
+      return NextResponse.json({ error: await adminApi('aUnitWithThisNameAlreadyExists') }, { status: 409 })
     }
     return NextResponse.json({ error: msg || 'Failed to update unit' }, { status: 500 })
   }
@@ -178,10 +179,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   const existing = await ensureProductUnit(id, unitId)
-  if (!existing) return NextResponse.json({ error: 'Unit not found' }, { status: 404 })
+  if (!existing) return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 404 })
   if (existing.is_base) {
     return NextResponse.json(
-      { error: 'Cannot delete the base unit. Make another unit the base first.' },
+      { error: await adminApi('cannotDeleteTheBaseUnitMakeAnother') },
       { status: 400 }
     )
   }

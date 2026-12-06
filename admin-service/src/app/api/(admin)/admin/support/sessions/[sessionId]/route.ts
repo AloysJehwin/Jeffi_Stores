@@ -3,6 +3,7 @@ import { getSessionDto } from '@/lib/support/sessions'
 import { closeChat } from '@/lib/support/admin'
 import { adminChat, agentRef } from '@/lib/support/http'
 import { isMetaWaChat, waChatHref } from '@/lib/whatsapp/scope'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('[support] admin close', err)
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failed') }, { status: 500 })
   }
 }

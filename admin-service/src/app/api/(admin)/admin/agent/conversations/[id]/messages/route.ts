@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { conversationAccess, conversationMeta } from '@/lib/admin-agent/conversations'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,8 +17,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   // Own chats, or one another admin has shared (read-only).
   const access = await conversationAccess(admin.adminId, id)
-  if (access === 'none') return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
-  if (access === 'denied') return NextResponse.json({ error: 'Not your conversation' }, { status: 403 })
+  if (access === 'none') return NextResponse.json({ error: await adminApi('conversationNotFound') }, { status: 404 })
+  if (access === 'denied') return NextResponse.json({ error: await adminApi('notYourConversation') }, { status: 403 })
 
   const messages = await queryMany<{
     id: string

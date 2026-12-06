@@ -6,6 +6,7 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { getOwnerTenants } from '@/lib/tenant-registry'
 import { TENANT_COOKIE } from '@controller/lib/ecom/owner-context'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,14 +16,14 @@ const Schema = z.object({ slug: z.string().min(1).max(64) })
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const parsed = Schema.safeParse(await request.json().catch(() => ({})))
   if (!parsed.success) return NextResponse.json({ error: 'slug required' }, { status: 400 })
 
   const tenants = await getOwnerTenants(owner.id)
   if (!tenants.find(t => t.slug === parsed.data.slug)) {
-    return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+    return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   }
 
   const res = NextResponse.json({ ok: true })

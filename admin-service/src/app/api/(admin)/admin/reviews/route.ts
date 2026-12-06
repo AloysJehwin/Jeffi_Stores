@@ -4,6 +4,7 @@ import { REVIEWS_ENTITY } from '@/lib/filters/entities/reviews'
 import { queryMany, query, queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ reviews: reviews || [], total, page, pageSize })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Failed to fetch reviews' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToFetchReviews') }, { status: 500 })
   }
 }
 
@@ -74,10 +75,10 @@ export async function PATCH(request: NextRequest) {
       await query('DELETE FROM product_reviews WHERE id = $1', [reviewId])
       return NextResponse.json({ message: 'Review deleted successfully' })
     } else {
-      return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('invalidAction') }, { status: 400 })
     }
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Failed to update review' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToUpdateReview') }, { status: 500 })
   }
 }

@@ -20,6 +20,7 @@ import { saveDesiredCompute, patchTenantCompute } from '@controller/lib/compute/
 import { priceInrMonthForPlan } from '@controller/lib/compute/pricing-month'
 import { specKey } from '@/lib/compute/presets'
 import { paymentRequired } from '@/lib/billing/payment-required'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,7 +46,7 @@ const Body = z.object({
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
   const { tenantId, planSlug, spec, billingInterval: wantInterval, applyMode } = parsed.data
   const tenants = await getOwnerTenants(owner.id)
   const tenant = tenants.find(t => t.id === tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('storeNotFound') }, { status: 404 })
   const billed = paymentRequired(tenant)
   if (billed && !tenant.razorpay_subscription_id) return NextResponse.json({ error: 'No active subscription found' }, { status: 400 })
 
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
     result = await changeStorePlan(tenantId, { planSlug, interval: billingInterval, priceInrMonth: newPrice, spec, applyMode, ownerId: owner.id }, payer)
   } catch (e: any) {
     console.error('[plan] subscription change failed', e?.message || e)
-    return NextResponse.json({ error: 'Could not update your subscription. Please try again.' }, { status: 502 })
+    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
   }
 
   if (result.status === 'checkout') {

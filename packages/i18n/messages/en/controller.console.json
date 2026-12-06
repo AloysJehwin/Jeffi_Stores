@@ -5496,5 +5496,30 @@
       "followCurrent": "Follow current",
       "pin": "Pin {version}"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "Pre-flight checks",
+    "createParamGroup": "Creating the database parameters",
+    "createDbInstance": "Creating the database server",
+    "waitDbAvailable": "Waiting for the database",
+    "loadSchema": "Loading the schema",
+    "restoreData": "Restoring data",
+    "seedData": "Seeding data",
+    "createBucket": "Creating the storage bucket",
+    "writeInfra": "Saving the infrastructure record",
+    "generateLegals": "Generating legal pages",
+    "activate": "Activating the store",
+    "attachDbDisk": "Attaching the database disk",
+    "buildSite": "Building the site",
+    "configureDns": "Configuring DNS",
+    "connectCrons": "Connecting scheduled jobs",
+    "createDatabase": "Creating the database",
+    "ensureCompute": "Preparing the server",
+    "issueOwnerCertificate": "Issuing the owner certificate",
+    "launchServer": "Launching the server",
+    "seedSettings": "Seeding settings",
+    "setupDelhivery": "Setting up Delhivery",
+    "startPostgres": "Starting the database",
+    "verifyServing": "Verifying the store is serving"
   }
 }

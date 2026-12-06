@@ -4,6 +4,7 @@ import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach
 import { getProgram, listPrograms } from '@controller/lib/outreach/programs/_registry'
 import { getProgramState, updateProgramState, ProgramStateError } from '@controller/lib/outreach/program-state'
 import { statusCounts } from '@controller/lib/outreach/contacts'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const key = req.nextUrl.searchParams.get('program') || DEFAULT_PROGRAM
   const def = getProgram(key)
-  if (!def) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+  if (!def) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
   try {
     const [state, counts] = await Promise.all([getProgramState(key), statusCounts(key)])
     return NextResponse.json({ program: def, programs: listPrograms().map(p => ({ key: p.key, title: p.title })), state, counts })
@@ -43,7 +44,7 @@ export async function PATCH(req: NextRequest) {
   const parsed = PatchSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   const { program, ...patch } = parsed.data
-  if (!getProgram(program)) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+  if (!getProgram(program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
   try {
     return NextResponse.json({ state: await updateProgramState(program, patch, admin) })
   } catch (e) {

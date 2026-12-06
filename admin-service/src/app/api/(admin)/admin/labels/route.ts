@@ -6,6 +6,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { queryMany } from '@/lib/shared/db'
 import { generateLabelPDF, generateLabelSheetPDF, LABEL_SIZES, LabelProduct, LabelSize } from '@/lib/documents/label-pdf'
 import { scanQuery } from '@/lib/documents/label-content'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
     const { product_ids, size, copies, sheet, showPrice, qrAction, codes } = await request.json()
 
     if (!Array.isArray(product_ids) || product_ids.length === 0) {
-      return NextResponse.json({ error: 'product_ids required' }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('productIdsRequired') }, { status: 400 })
     }
     // A per-item quantity arrives as repeated ids, so the item limit counts distinct ones.
     if (new Set(product_ids).size > 200 || product_ids.length > 2000) {
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (results.length === 0) {
-      return NextResponse.json({ error: 'No products found' }, { status: 404 })
+      return NextResponse.json({ error: await adminApi('noProductsFound') }, { status: 404 })
     }
 
     const ordered = product_ids.map(id => results.find(r => r.id === id)).filter(Boolean) as LabelProduct[]

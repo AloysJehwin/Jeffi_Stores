@@ -5496,5 +5496,30 @@
       "followCurrent": "હાલના વર્ઝન સાથે ચાલો",
       "pin": "{version} પિન કરો"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "શરૂઆતની તપાસ",
+    "createParamGroup": "ડેટાબેઝ પેરામીટર બનાવવા",
+    "createDbInstance": "ડેટાબેઝ સર્વર બનાવવું",
+    "waitDbAvailable": "ડેટાબેઝ તૈયાર થવાની રાહ",
+    "loadSchema": "સ્કીમા લોડ કરવી",
+    "restoreData": "ડેટા પુનઃસ્થાપિત કરવો",
+    "seedData": "શરૂઆતનો ડેટા ભરવો",
+    "createBucket": "સ્ટોરેજ બકેટ બનાવવું",
+    "writeInfra": "ઇન્ફ્રા રેકોર્ડ સાચવવો",
+    "generateLegals": "કાનૂની પાનાં બનાવવાં",
+    "activate": "સ્ટોર સક્રિય કરવો",
+    "attachDbDisk": "ડેટાબેઝ ડિસ્ક જોડવી",
+    "buildSite": "સાઇટ બનાવવી",
+    "configureDns": "DNS ગોઠવવું",
+    "connectCrons": "નિર્ધારિત કામો જોડવા",
+    "createDatabase": "ડેટાબેઝ બનાવવો",
+    "ensureCompute": "સર્વર તૈયાર કરવો",
+    "issueOwnerCertificate": "માલિકનું પ્રમાણપત્ર આપવું",
+    "launchServer": "સર્વર શરૂ કરવો",
+    "seedSettings": "શરૂઆતના સેટિંગ ભરવા",
+    "setupDelhivery": "Delhivery ગોઠવવું",
+    "startPostgres": "ડેટાબેઝ શરૂ કરવો",
+    "verifyServing": "સ્ટોર ચાલે છે કે નહીં તે ચકાસવું"
   }
 }

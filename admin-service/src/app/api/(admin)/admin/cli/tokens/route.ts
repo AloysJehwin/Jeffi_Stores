@@ -4,6 +4,7 @@ import { signedInAdmin } from '@/lib/auth/admin-principal'
 import { clientInfoFrom, createAdminToken, grantableScopes, listApiTokens, tokenTtlSeconds } from '@/lib/auth/api-tokens'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: tk('api.cli.grantHeldScopesOnly') }, { status: 400 })
   }
   const ttl = tokenTtlSeconds(body.ttl ?? '24h', admin)
-  if (!ttl) return NextResponse.json({ error: 'ttl must be 1h, 12h, 24h or 7d' }, { status: 400 })
+  if (!ttl) return NextResponse.json({ error: await adminApi('ttlMustBe1h12h24hOr') }, { status: 400 })
 
   const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : kind === 'extension' ? 'Browser extension' : 'Personal token'
   const t = await createAdminToken({ tenantId: admin.tenantId, adminId: admin.adminId, adminRole: admin.role, kind, scopes, ttlSeconds: ttl, client: clientInfoFrom(request, name) })

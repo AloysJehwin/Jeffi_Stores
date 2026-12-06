@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantWallet } from '@/lib/payments/wallet'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const tenantId = await billingTenantId().catch(() => null)
-  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  if (!tenantId) return NextResponse.json({ error: await adminApi('storeUnavailable') }, { status: 503 })
 
   const wallet = await getTenantWallet(tenantId)
   return NextResponse.json(wallet)

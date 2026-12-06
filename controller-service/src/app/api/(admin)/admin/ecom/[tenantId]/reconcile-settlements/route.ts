@@ -4,6 +4,7 @@ import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getTenant } from '@/lib/tenant-registry'
 import { reconcileCapturedTransactions } from '@/lib/payments/route-settlement'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const result = await reconcileCapturedTransactions({ tenantId, olderThanMinutes: 0, limit: 500 })
   return NextResponse.json(result)

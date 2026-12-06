@@ -7,6 +7,7 @@ import { getKybRecord, setGstCertKey, upsertKybDocument } from '@controller/lib/
 import { analyzeDocument } from '@controller/lib/kyb/analyze'
 import { loadKybView } from '@controller/lib/kyb/view'
 import { allow } from '@controller/lib/kyb/throttle'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -24,15 +25,15 @@ export async function POST(request: NextRequest) {
   const ctx = await ownerApi(request)
   if (ctx instanceof NextResponse) return ctx
   const form = await request.formData().catch(() => null)
-  if (!form) return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
+  if (!form) return NextResponse.json({ error: await controllerApi('invalidFormData') }, { status: 400 })
 
   const docType = String(form.get('docType') ?? '')
   const spec = KYB_DOCS[docType]
-  if (!spec) return NextResponse.json({ error: 'Unknown document type' }, { status: 400 })
+  if (!spec) return NextResponse.json({ error: await controllerApi('unknownDocumentType') }, { status: 400 })
   const file = form.get('file')
   if (!file || typeof file === 'string') return NextResponse.json({ error: 'Choose a file to upload.' }, { status: 400 })
-  if (file.size > MAX_SIZE) return NextResponse.json({ error: 'The file is over 5 MB. Upload a smaller copy.' }, { status: 400 })
-  if (!TYPES.includes(file.type)) return NextResponse.json({ error: 'Upload a PDF, JPG, PNG or WebP file.' }, { status: 400 })
+  if (file.size > MAX_SIZE) return NextResponse.json({ error: await controllerApi('theFileIsOver5MbUpload') }, { status: 400 })
+  if (!TYPES.includes(file.type)) return NextResponse.json({ error: await controllerApi('uploadAPdfJpgPngOrWebp') }, { status: 400 })
 
   const kyc = await getKybRecord(ctx.tenant.id)
   // The PAN card and GST certificate are checked against the PAN and GSTIN in the business details.

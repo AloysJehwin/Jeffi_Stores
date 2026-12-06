@@ -7,6 +7,7 @@ import { getOwnerTenants, saveIntegrationCredential } from '@/lib/tenant-registr
 import { hasOwnDelhiveryToken } from '@/lib/integrations/resolve'
 import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
 import { encryptToken } from '@/lib/crypto/token-cipher'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,10 +19,10 @@ const PutSchema = z.object({
 async function ownedTenant(request: NextRequest, tenantId: string | null) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return { error: NextResponse.json({ error: 'Not signed in' }, { status: 401 }) }
-  if (!tenantId) return { error: NextResponse.json({ error: 'tenantId required' }, { status: 400 }) }
+  if (!owner) return { error: NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 }) }
+  if (!tenantId) return { error: NextResponse.json({ error: await controllerApi('tenantidRequired') }, { status: 400 }) }
   const tenant = (await getOwnerTenants(owner.id)).find(t => t.id === tenantId)
-  if (!tenant) return { error: NextResponse.json({ error: 'Tenant not found' }, { status: 404 }) }
+  if (!tenant) return { error: NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 }) }
   return { tenant }
 }
 

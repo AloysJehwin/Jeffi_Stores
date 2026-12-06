@@ -17,6 +17,7 @@ import {
 import { productDraftIdFor, startProductDraft } from '@/lib/catalog/product-draft-id'
 import { closeProductSessions, discardProductDraft } from '@/lib/catalog/product-draft-discard'
 import { discardReply } from '@/lib/admin/discard-rows'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       [id]
     )
     if (!product) {
-      return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+      return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
     }
 
     const body = await req.json().catch(() => ({}))
@@ -69,14 +70,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   try {
     const body = await req.json().catch(() => null)
-    if (!body) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    if (!body) return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
     const fields = body?.fields
     if (!fields || typeof fields !== 'object') {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
     }
 
     const draftId = await productDraftIdFor(req, id, admin.adminId)
-    if (!draftId) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+    if (!draftId) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
     Object.assign(fields, normalizeExtraFields(fields))
 
     // Build image snapshot: take live product_images, apply order/primary from client state

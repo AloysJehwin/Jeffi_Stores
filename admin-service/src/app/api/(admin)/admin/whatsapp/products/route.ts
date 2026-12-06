@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminFor } from '@/lib/support/http'
 import { productSearch } from '@/lib/support/inbox/api/ops'
 import { withStock } from '@/lib/whatsapp/stock-alerts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,6 +17,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ products: await withStock(Array.isArray(products) ? products : []) })
   } catch (err) {
     console.error('[whatsapp] products GET', err)
-    return NextResponse.json({ error: 'Search failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('searchFailed') }, { status: 500 })
   }
 }

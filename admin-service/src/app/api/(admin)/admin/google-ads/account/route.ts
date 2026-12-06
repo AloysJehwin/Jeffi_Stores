@@ -7,6 +7,7 @@ import { formatCustomerId } from '@/lib/google-ads/client'
 import { getAdsConnectionStatus } from '@/lib/google-ads/connection'
 import { BILLING_URL, NEW_ACCOUNT_CURRENCY, NEW_ACCOUNT_TIME_ZONE, createStoreAccount } from '@/lib/google-ads/account-create'
 import { adsErrorResponse, readJson, withCampaignPlan } from '@/lib/google-ads/manage-route'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
   const mgr = managerClient()
   if (!mgr) {
     return NextResponse.json(
-      { error: 'The platform manager account is not configured.' },
+      { error: await adminApi('thePlatformManagerAccountIsNotConfigured') },
       { status: 503 }
     )
   }

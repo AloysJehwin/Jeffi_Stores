@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { deleteConversation, updateConversation } from '@/lib/admin-agent/conversations'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (typeof body.title === 'string') patch.title = body.title
   if (typeof body.shared === 'boolean') patch.shared = body.shared
   if (!(await updateConversation(admin.adminId, id, patch))) {
-    return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('conversationNotFound') }, { status: 404 })
   }
   return NextResponse.json({ ok: true })
 }
@@ -31,7 +32,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   if (!(await deleteConversation(admin.adminId, id))) {
-    return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('conversationNotFound') }, { status: 404 })
   }
   return NextResponse.json({ ok: true })
 }

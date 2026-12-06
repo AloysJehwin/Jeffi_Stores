@@ -6,6 +6,7 @@ import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/sellin
 import { DIGITAL_UNIT_MESSAGE } from '@/lib/catalog/digital-units'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
+import { adminApi } from '@/lib/i18n/api-text'
 
 // Write the units column under the draft lock: a 423 response when someone else holds the draft.
 async function saveUnits(
@@ -14,7 +15,7 @@ async function saveUnits(
   draftId: string | null,
   units: unknown[]
 ): Promise<NextResponse | null> {
-  if (!draftId) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!draftId) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
   try {
     await withDraftWrite(
       actorOf(admin),
@@ -149,7 +150,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const subVariantId = req.nextUrl.searchParams.get('sub_variant_id')
 
   const body = await req.json().catch(() => null)
-  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+  if (!body || typeof body !== 'object') return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
   const override = body.override === true
 
   // Block a base-unit change when stock recorded under the current unit would be

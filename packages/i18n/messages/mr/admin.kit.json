@@ -1167,5 +1167,39 @@
     "badLink": "तुमच्या स्टोअरचे एखादे पेज वापरा: / (जसे /products) किंवा # ने सुरुवात करा.",
     "reading": "विभाग वाचत आहे…",
     "nothing": "या विभागात स्वतःचे शब्द, लिंक किंवा चित्रे नाहीत: तो तुमच्या स्टोअरचा डेटा दाखवतो. तो बदलण्यासाठी AI ला सांगा."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "प्रलंबित",
+      "confirmed": "निश्चित झाले",
+      "processing": "प्रक्रिया सुरू आहे",
+      "shipped": "पाठवले",
+      "outForDelivery": "डिलिव्हरीसाठी निघाले",
+      "delivered": "डिलिव्हर झाले",
+      "granted": "अ‍ॅक्सेस दिला",
+      "cancelRequested": "रद्द करण्याची विनंती",
+      "cancelled": "रद्द",
+      "returned": "परत आले",
+      "refunded": "परतावा दिला",
+      "cancelRejected": "रद्द करणे नाकारले",
+      "returnRequested": "रिटर्नची विनंती",
+      "returnApproved": "रिटर्न मंजूर",
+      "returnReceived": "रिटर्न मिळाले",
+      "returnRejected": "रिटर्न नाकारले",
+      "draft": "मसुदा"
+    },
+    "paymentStatus": {
+      "paid": "भरले",
+      "codCollected": "COD रक्कम मिळाली",
+      "partial": "अंशतः भरले",
+      "pending": "प्रलंबित",
+      "cod": "COD",
+      "codPending": "COD बाकी",
+      "unpaid": "न भरलेले",
+      "failed": "अयशस्वी",
+      "refunded": "परतावा दिला",
+      "cancelled": "रद्द",
+      "completed": "पूर्ण झाले"
+    }
   }
 }

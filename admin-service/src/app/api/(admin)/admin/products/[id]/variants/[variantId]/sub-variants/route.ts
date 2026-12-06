@@ -6,6 +6,7 @@ import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { generateVariantSku } from '@/lib/catalog/sku'
 import { isDigitalProduct } from '@/lib/catalog/digital-guard'
 import { parseBody, zNonEmpty, zCurrency, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const PostSchema = z.object({
   sub_variant_name: zNonEmpty,
@@ -68,16 +69,16 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   if (await isDigitalProduct(id))
-    return NextResponse.json({ error: 'Digital products cannot have variants' }, { status: 409 })
+    return NextResponse.json({ error: await adminApi('digitalProductsCannotHaveVariants') }, { status: 409 })
 
   const variant = await queryOne<{ id: string; sku: string }>(
     `SELECT id, sku FROM product_variants WHERE id = $1 AND product_id = $2`,
     [variantId, id]
   )
-  if (!variant) return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+  if (!variant) return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
 
   const raw = await request.json().catch(() => null)
-  if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!raw) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsed = parseBody(PostSchema, raw)
   if (!parsed.ok) return parsed.response
   const {
@@ -136,7 +137,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const rawPut = await request.json().catch(() => null)
-  if (!rawPut) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawPut) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedPut = parseBody(PutSchema, rawPut)
   if (!parsedPut.ok) return parsedPut.response
   const {
@@ -205,7 +206,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       package_type ?? null,
     ]
   )
-  if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!row) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   return NextResponse.json({ sub_variant: row })
 }
 
@@ -217,7 +218,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const rawDel = await request.json().catch(() => null)
-  if (!rawDel) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawDel) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedDel = parseBody(DeleteSchema, rawDel)
   if (!parsedDel.ok) return parsedDel.response
   const { id } = parsedDel.data

@@ -2955,7 +2955,11 @@
       "cancel": "Cancel",
       "approve": "Approve and register",
       "reject": "Reject",
-      "noun": "tools"
+      "noun": "tools",
+      "kind": {
+        "readonly_sql": "Read-only query",
+        "templated_email": "Email template"
+      }
     },
     "overview": {
       "kpi": {

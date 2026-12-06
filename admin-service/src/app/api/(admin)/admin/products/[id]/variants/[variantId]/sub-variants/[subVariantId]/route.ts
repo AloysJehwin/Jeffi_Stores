@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { setSubVariantActive } from '@/lib/orders/variant-status'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function PATCH(
     if (!parsed.ok) return parsed.response
 
     const updated = await setSubVariantActive(id, variantId, subVariantId, parsed.data.is_active)
-    if (!updated) return NextResponse.json({ error: 'Sub-variant not found' }, { status: 404 })
+    if (!updated) return NextResponse.json({ error: await adminApi('subVariantNotFound') }, { status: 404 })
     return NextResponse.json({ success: true, is_active: parsed.data.is_active })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed to update sub-variant' }, { status: 500 })

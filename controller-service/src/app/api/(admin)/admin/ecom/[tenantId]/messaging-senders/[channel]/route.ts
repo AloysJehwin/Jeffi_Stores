@@ -8,6 +8,7 @@ import { getTenant } from '@/lib/tenant-registry'
 import { audiencesFor, deleteTenantSender, invalidateTenantSenders, isSenderAudience, listTenantSenders, saveTenantSender, type SenderAudience } from '@/lib/messaging/tenant-senders'
 import { getMessagingAddon, invalidateMessagingEntitlement, messagingEntitlement } from '@/lib/billing/messaging-addon'
 import { SenderPutSchema as PutSchema } from '@/lib/messaging/sender-schema'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,11 +26,11 @@ async function gate(request: NextRequest, { params }: Params) {
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const { tenantId, channel: raw } = await params
   const channel = Channel.safeParse(raw)
-  if (!channel.success) return NextResponse.json({ error: 'Unknown channel' }, { status: 400 })
+  if (!channel.success) return NextResponse.json({ error: await controllerApi('unknownChannel') }, { status: 400 })
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   const audience = request.nextUrl.searchParams.get('audience') || 'customer'
-  if (!isSenderAudience(audience) || !audiencesFor(tenantId).includes(audience)) return NextResponse.json({ error: 'Unknown audience' }, { status: 400 })
+  if (!isSenderAudience(audience) || !audiencesFor(tenantId).includes(audience)) return NextResponse.json({ error: await controllerApi('unknownAudience') }, { status: 400 })
   return { admin, tenantId, channel: channel.data, audience }
 }
 
@@ -53,7 +54,7 @@ export async function PUT(request: NextRequest, ctx: Params) {
   if (!parsed.ok) return parsed.response
   const { provider, sender, config } = parsed.data
   if (provider === 'aws' && g.channel === 'whatsapp' && !(config as Record<string, string | undefined>).whatsapp_phone_number_id)
-    return NextResponse.json({ error: 'AWS WhatsApp needs the phone number id.' }, { status: 400 })
+    return NextResponse.json({ error: await controllerApi('awsWhatsappNeedsThePhoneNumberId') }, { status: 400 })
   try {
     await saveTenantSender({ tenantId: g.tenantId, channel: g.channel, audience: g.audience, provider, sender, config, createdBy: g.admin.adminId })
   } catch (e: any) {

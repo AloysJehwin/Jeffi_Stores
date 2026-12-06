@@ -2955,7 +2955,11 @@
       "cancel": "રદ કરો",
       "approve": "મંજૂર કરી નોંધો",
       "reject": "નામંજૂર કરો",
-      "noun": "ટૂલ"
+      "noun": "ટૂલ",
+      "kind": {
+        "readonly_sql": "ફક્ત-વાંચન ક્વેરી",
+        "templated_email": "ઇમેઇલ ટેમ્પલેટ"
+      }
     },
     "overview": {
       "kpi": {

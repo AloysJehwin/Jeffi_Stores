@@ -7,6 +7,7 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { parseBody, zNonEmpty, zCurrency, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const patchSchema = z
   .object({
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const [media, faqs] = await Promise.all([loadProductMedia(id), loadProductFaqs(id)])
     return NextResponse.json({ ...product, media, faqs })
   } catch (err: any) {
-    if (err.message === 'Product not found') return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (err.message === 'Product not found') return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const body = raw
   const { category_id } = body
-  if (!category_id) return NextResponse.json({ error: 'category_id required' }, { status: 400 })
+  if (!category_id) return NextResponse.json({ error: await adminApi('categoryIdRequired') }, { status: 400 })
 
   await query('UPDATE products SET category_id = $1, updated_at = $2 WHERE id = $3', [
     category_id,
@@ -74,7 +75,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: 'Only platform owners can delete products' }, { status: 403 })
 
     const product = await query<{ is_digital: boolean }>(`SELECT is_digital FROM products WHERE id = $1`, [id])
-    if (!product.rowCount) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    if (!product.rowCount) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
 
     // Digital products with order/PO history are deactivated, not cascaded — their
     // entitlements/vault rows must outlive the catalog entry (mirrors retireProduct).
@@ -124,6 +125,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
         { status: 409 }
       )
     }
-    return NextResponse.json({ error: 'Failed to delete product' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToDeleteProduct') }, { status: 500 })
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
 import { markEmailVerified } from '@/lib/tenant-registry'
 import { accountOwner } from '@controller/lib/ecom/phone-auth'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,8 +20,8 @@ export async function POST(request: NextRequest) {
     await markEmailVerified(owner.id)
     await deleteOTP(owner.email)
     await resetSendOtpCounter(owner.email)
-    return NextResponse.json({ message: 'Email verified', emailVerified: true })
+    return NextResponse.json({ message: await controllerApi('emailVerified'), emailVerified: true })
   } catch {
-    return NextResponse.json({ error: 'Failed to verify OTP' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToVerifyOtp') }, { status: 500 })
   }
 }

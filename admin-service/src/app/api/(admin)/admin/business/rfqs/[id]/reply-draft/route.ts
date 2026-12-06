@@ -4,6 +4,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { actorOf, draftLockResponse, withDraftCreate, withDraftWrite } from '@/lib/admin/draft-locks'
 import { clearReplyDraft } from '@/lib/admin/rfq-reply-drafts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function PUT(request: NextRequest, { params }: Ctx) {
   const { id } = await params
   const admin = await requireAdminScope(request, 'business_rfqs:write')
   if (admin instanceof NextResponse) return admin
-  if (!isUuid(id)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!isUuid(id)) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   const body = await request.json().catch(() => ({}))
   const message = typeof body.message === 'string' ? body.message.slice(0, 5000) : ''
   const prices: Record<string, string> = {}
@@ -39,7 +40,7 @@ export async function PUT(request: NextRequest, { params }: Ctx) {
   }
   const showCounter = body.show_counter === true
   const rfq = await queryOne(`SELECT 1 FROM business_rfqs WHERE id = $1`, [id])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
   const actor = actorOf(admin)
   const existing = await queryOne<{ id: string }>(`SELECT id FROM rfq_reply_drafts WHERE rfq_id = $1 AND admin_id = $2`, [id, admin.adminId])

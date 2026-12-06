@@ -7,6 +7,7 @@ import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
 import { getWalletBalance } from '@/lib/payments/wallet'
 import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,14 +24,14 @@ export async function POST(request: NextRequest) {
   if (stepUp) return stepUp
 
   const tenantId = await billingTenantId().catch(() => null)
-  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  if (!tenantId) return NextResponse.json({ error: await adminApi('storeUnavailable') }, { status: 503 })
   const tenant = { tenantId, slug: (await resolveTenant())?.slug ?? 'platform' }
   if ((await getWalletBalance(tenantId)).unlimited) {
     return NextResponse.json({ error: 'This wallet is unlimited and never needs a top-up.' }, { status: 409 })
   }
 
   if (!(await isRazorpayEnabled())) {
-    return NextResponse.json({ error: 'Online payments are not available' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('onlinePaymentsAreNotAvailable') }, { status: 400 })
   }
 
   const body = await request.json().catch(() => ({}))

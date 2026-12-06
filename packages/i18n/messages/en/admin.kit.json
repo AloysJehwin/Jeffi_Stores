@@ -1167,5 +1167,39 @@
     "badLink": "Use a page of your store: start with / (like /products) or #.",
     "reading": "Reading the section…",
     "nothing": "This section has no words, links or pictures of its own: it shows your store’s data. Ask the AI to change it."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "outForDelivery": "Out for delivery",
+      "delivered": "Delivered",
+      "granted": "Access granted",
+      "cancelRequested": "Cancellation requested",
+      "cancelled": "Cancelled",
+      "returned": "Returned",
+      "refunded": "Refunded",
+      "cancelRejected": "Cancellation rejected",
+      "returnRequested": "Return requested",
+      "returnApproved": "Return approved",
+      "returnReceived": "Return received",
+      "returnRejected": "Return rejected",
+      "draft": "Draft"
+    },
+    "paymentStatus": {
+      "paid": "Paid",
+      "codCollected": "COD collected",
+      "partial": "Partially paid",
+      "pending": "Pending",
+      "cod": "COD",
+      "codPending": "COD pending",
+      "unpaid": "Unpaid",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    }
   }
 }

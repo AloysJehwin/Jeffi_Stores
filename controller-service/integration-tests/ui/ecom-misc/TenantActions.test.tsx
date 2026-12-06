@@ -58,13 +58,13 @@ describe('TenantActions', () => {
   })
 
   it('a failed job (not rolled back) offers Retry from the last step', () => {
-    render(<TenantActions {...base({ status: 'provisioning', jobStatus: 'failed', jobStep: 'rds', rolledBack: false })} />)
-    expect(screen.getByRole('button', { name: /Retry from rds/ })).toBeInTheDocument()
+    render(<TenantActions {...base({ status: 'provisioning', jobStatus: 'failed', jobStep: 'createDbInstance', rolledBack: false })} />)
+    expect(screen.getByRole('button', { name: /Retry from Creating the database server/ })).toBeInTheDocument()
   })
 
   it('a run in flight shows the Provisioning pill with the step and hides Provision', () => {
-    render(<TenantActions {...base({ status: 'provisioning', jobStatus: 'running', jobStep: 'dns' })} />)
-    expect(screen.getByText(/Provisioning: dns/)).toBeInTheDocument()
+    render(<TenantActions {...base({ status: 'provisioning', jobStatus: 'running', jobStep: 'configureDns' })} />)
+    expect(screen.getByText(/Provisioning: Configuring DNS/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Provision infrastructure' })).not.toBeInTheDocument()
   })
 

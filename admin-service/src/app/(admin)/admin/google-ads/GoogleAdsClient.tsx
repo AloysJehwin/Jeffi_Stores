@@ -4,6 +4,7 @@ import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
 import { btnGhost, Tabs } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -316,7 +317,7 @@ export default function GoogleAdsClient({
                 icon={<Megaphone className="h-4 w-4" />}
                 writeScope="google_ads_campaigns"
                 label={d => d.title || t('googleAds.drafts.untitled')}
-                detail={d => (d.campaign_type ? String(d.campaign_type).replace(/_/g, ' ').toLowerCase() : null)}
+                detail={d => (d.campaign_type ? codeLabel(t, 'googleAds.enums.campaignType', String(d.campaign_type)) : null)}
                 onResume={id => {
                   const params = new URLSearchParams(searchParams.toString())
                   params.set('draft', id)

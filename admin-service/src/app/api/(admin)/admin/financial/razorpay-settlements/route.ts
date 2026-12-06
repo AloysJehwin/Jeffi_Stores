@@ -3,6 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isDate, MAX_SPAN_DAYS, spanDays } from '@/lib/overview/period'
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { settlementOverview } from '@/lib/payments/rzp-settlement-report'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'financial:read')
   if (admin instanceof NextResponse) return admin
   const account = await razorpayAccountFor()
-  if (account.kind === 'route') return NextResponse.json({ error: 'This store is paid out through Route.' }, { status: 404 })
+  if (account.kind === 'route') return NextResponse.json({ error: await adminApi('thisStoreIsPaidOutThroughRoute') }, { status: 404 })
 
   const sp = request.nextUrl.searchParams
   const from = sp.get('from')

@@ -7,6 +7,7 @@ import { isDigitalProduct } from '@/lib/catalog/digital-guard'
 import { priceErrors, roundMoneyFields } from '@/lib/catalog/product-validation'
 import { actorOf, assertDraftHolder, draftLockResponse, epochFrom, type DraftActor } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -165,7 +166,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   const draftId = await productDraftIdFor(req, id, actor?.adminId)
 
   const variantId = req.nextUrl.searchParams.get('variant_id')
-  if (!variantId) return NextResponse.json({ error: 'variant_id required' }, { status: 400 })
+  if (!variantId) return NextResponse.json({ error: await adminApi('variantIdRequired') }, { status: 400 })
 
   try {
     const all = await getAllDraftSubVariants(draftId)

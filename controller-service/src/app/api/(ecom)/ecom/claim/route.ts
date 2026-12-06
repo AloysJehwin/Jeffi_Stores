@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { redeemClaim, type ClaimCode } from '@controller/lib/outreach/claim'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 // Claim an outreach Showcase for the signed-in owner: body { token }. Rate-limited per IP in the middleware
 // (lib/shared/rate-limit.ts). No tenant needed: a new owner gets one from the claim. The token is never logged.
@@ -18,10 +19,10 @@ export async function POST(request: NextRequest) {
       from = new URL(origin).host
     } catch {}
     const hosts = [request.headers.get('x-forwarded-host'), request.headers.get('host')].filter(Boolean)
-    if (!hosts.includes(from)) return NextResponse.json({ error: 'Not allowed' }, { status: 403 })
+    if (!hosts.includes(from)) return NextResponse.json({ error: await controllerApi('notAllowed') }, { status: 403 })
   }
   const owner = await resolveOwnerSession((await cookies()).get(OWNER_COOKIE)?.value, extractSessionSignals(request)).catch(() => null)
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   let token: unknown
   try {

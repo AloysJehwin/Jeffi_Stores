@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen விளம்பரங்களுக்கு லோகோ தேவை: Site Controls-இல் ஸ்டோர் லோகோ சேர்க்கவும்",
         "assetLogo": "Site Controls-இல் ஸ்டோர் லோகோ சேர்க்கவும், அல்லது தயாரிப்பு ஃபீடை மட்டும் பயன்படுத்தவும்"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "தேடல்",
+        "shopping": "ஷாப்பிங்",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "டிஸ்ப்ளே",
+        "video": "வீடியோ",
+        "local": "உள்ளூர்",
+        "smart": "ஸ்மார்ட்"
+      },
+      "bidding": {
+        "maximizeConversions": "கன்வர்ஷன்களை அதிகரி",
+        "maximizeConversionValue": "கன்வர்ஷன் மதிப்பை அதிகரி",
+        "manualCpc": "கைமுறை CPC",
+        "maximizeClicks": "கிளிக்குகளை அதிகரி",
+        "targetSpend": "கிளிக்குகளை அதிகரி",
+        "targetCpa": "இலக்கு CPA",
+        "targetRoas": "இலக்கு ROAS",
+        "targetImpressionShare": "இலக்கு இம்ப்ரெஷன் பங்கு",
+        "manualCpm": "கைமுறை CPM",
+        "enhancedCpc": "மேம்படுத்தப்பட்ட CPC",
+        "percentCpc": "சதவீத CPC"
+      },
+      "experimentStatus": {
+        "setup": "அமைக்கப்படுகிறது",
+        "initiated": "தொடங்குகிறது",
+        "enabled": "இயங்குகிறது",
+        "halted": "நிறுத்தி வைக்கப்பட்டது",
+        "removed": "அகற்றப்பட்டது",
+        "unspecified": "தெரியவில்லை",
+        "graduated": "தனி கேம்பெய்னாக மாற்றப்பட்டது",
+        "promoted": "உயர்த்தப்பட்டது"
+      },
+      "promoteStatus": {
+        "notApplicable": "பொருந்தாது",
+        "promoting": "உயர்த்தப்படுகிறது",
+        "promoteFailed": "உயர்த்த முடியவில்லை",
+        "promoted": "உயர்த்தப்பட்டது"
+      }
     }
   },
   "socialPosts": {
@@ -3587,6 +3628,10 @@
       "loadFailed": "FBA இருப்பை ஏற்ற முடியவில்லை",
       "note": "Amazon கிடங்குகளில் உள்ள அலகுகள், தகவலுக்கு மட்டும்: அவை உங்கள் இருப்பை ஒருபோதும் மாற்றாது. புதுப்பித்தது: {time}.",
       "empty": "FBA இருப்பு எதுவும் இல்லை. இது ஒவ்வொரு 6 மணிநேரமும், அல்லது அறிக்கைகளைச் சேகரிக்கும்போதும் (மேல் வலது) படிக்கப்படும்."
+    },
+    "severity": {
+      "error": "பிழை",
+      "warning": "எச்சரிக்கை"
     }
   },
   "amazonAds": {
@@ -3715,6 +3760,16 @@
       "budget": "பட்ஜெட்",
       "bid": "ஏலத்தொகை",
       "preview": "முன்னோட்டம்"
+    },
+    "profileType": {
+      "seller": "விற்பனையாளர்",
+      "vendor": "வெண்டர்",
+      "agency": "முகமை"
+    },
+    "state": {
+      "enabled": "இயக்கத்தில்",
+      "paused": "இடைநிறுத்தப்பட்டது",
+      "archived": "காப்பகம்"
     }
   },
   "metaAds": {

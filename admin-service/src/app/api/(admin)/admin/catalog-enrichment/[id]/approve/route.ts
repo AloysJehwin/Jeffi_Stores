@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
 import { ENRICH_LOG_SELECT, promoteEnrichment, reEmbedProduct, type EnrichmentLogRow } from '@/lib/catalog/enrichment'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,9 +19,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     `SELECT ${ENRICH_LOG_SELECT}, status FROM product_ai_enrichment_log WHERE id = $1::uuid`,
     [id]
   )
-  if (!row) return NextResponse.json({ error: 'Enrichment not found' }, { status: 404 })
+  if (!row) return NextResponse.json({ error: await adminApi('enrichmentNotFound') }, { status: 404 })
   if (row.status !== 'proposed') {
-    return NextResponse.json({ error: `Already ${row.status}` }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('already', { status: String(row.status) }) }, { status: 400 })
   }
 
   await query(

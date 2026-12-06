@@ -6,6 +6,7 @@ import { auditSupport } from '@controller/lib/owner-support/audit'
 import { tenantExists } from '@controller/lib/owner-support/store'
 import { extendTrial, resendOwnerEmail, retryProvisioning, type ActionResult } from '@controller/lib/owner-support/actions'
 import { MAX_TRIAL_EXTENSION_DAYS, RESENDABLE_EMAILS } from '@controller/lib/owner-support/types'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params
   const parsed = parseBody(Action, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
-  if (!(await tenantExists(id))) return NextResponse.json({ ok: false, message: 'Store not found' }, { status: 404 })
+  if (!(await tenantExists(id))) return NextResponse.json({ ok: false, message: await controllerApi('storeNotFound') }, { status: 404 })
   const a = parsed.data
 
   let r: ActionResult

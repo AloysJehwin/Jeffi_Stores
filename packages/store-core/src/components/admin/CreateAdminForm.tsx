@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { assignableScopes } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import { FormFooter } from '@/components/admin/kit/form'
@@ -14,6 +15,7 @@ export default function CreateAdminForm({
   allowedScopeKeys?: string[]
 }) {
   const t = useTranslations('admin.core')
+  const locale = useLocale()
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -147,7 +149,7 @@ export default function CreateAdminForm({
             <div>
               <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.expires')}</p>
               <p className="text-green-800 dark:text-green-300">
-                {new Date(certInfo.expiresAt).toLocaleDateString('en-IN')}
+                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}
               </p>
             </div>
           )}

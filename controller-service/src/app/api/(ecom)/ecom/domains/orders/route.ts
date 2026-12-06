@@ -4,6 +4,7 @@ import { ownerDomainsState, ownerOrderView, ownerSite, ownerStore } from '@contr
 import { buyDomain } from '@controller/lib/domains/orders'
 import { ContactSchema, firstIssue } from '@controller/lib/domains/contact'
 import { showcaseDomainInUse } from '@/lib/showcase/domain'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
   const auth = siteId ? await ownerSite(request, siteId) : await ownerStore(request, parsed.data.tenantId)
   if (auth instanceof NextResponse) return auth
   if (siteId) {
-    if (auth.tenant.id !== parsed.data.tenantId) return NextResponse.json({ error: 'Site not found' }, { status: 404 })
+    if (auth.tenant.id !== parsed.data.tenantId) return NextResponse.json({ error: await controllerApi('siteNotFound2') }, { status: 404 })
     const inUse = await showcaseDomainInUse(siteId)
     if (inUse) return NextResponse.json({ error: `This site already has ${inUse}. Remove it first.` }, { status: 409 })
   } else if (!(auth.tenant.service_types ?? []).includes('store')) return NextResponse.json({ error: 'Domains are for stores.' }, { status: 400 })

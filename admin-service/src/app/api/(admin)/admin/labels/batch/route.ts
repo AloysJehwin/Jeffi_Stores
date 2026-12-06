@@ -6,6 +6,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { queryMany } from '@/lib/shared/db'
 import { generateBatchLabelPDF, generateSerialLabelPDF, type LabelBatch, type LabelSerial } from '@/lib/documents/label-pdf'
 import { scanQuery } from '@/lib/documents/label-content'
+import { adminApi } from '@/lib/i18n/api-text'
 
 function buildQrUrl(host: string, productId: string, variantId?: string | null): string {
   const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
          ORDER BY pb.lot_number`,
         [batchIds]
       )
-      if (!rows.length) return NextResponse.json({ error: 'No batches found' }, { status: 404 })
+      if (!rows.length) return NextResponse.json({ error: await adminApi('noBatchesFound') }, { status: 404 })
       // Count per batch: from `batches[]` if given, else 1 each.
       const countById = new Map(batchCounts.map(b => [b.id, b.count]))
       const batches: LabelBatch[] = []

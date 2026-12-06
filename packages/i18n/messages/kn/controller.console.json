@@ -5496,5 +5496,30 @@
       "followCurrent": "ಪ್ರಸ್ತುತವನ್ನು ಅನುಸರಿಸಿ",
       "pin": "{version} ಪಿನ್ ಮಾಡಿ"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "ಆರಂಭಿಕ ತಪಾಸಣೆಗಳು",
+    "createParamGroup": "ಡೇಟಾಬೇಸ್ ನಿಯತಾಂಕಗಳನ್ನು ರಚಿಸುವುದು",
+    "createDbInstance": "ಡೇಟಾಬೇಸ್ ಸರ್ವರ್ ರಚಿಸುವುದು",
+    "waitDbAvailable": "ಡೇಟಾಬೇಸ್ ಸಿದ್ಧವಾಗುವವರೆಗೆ ಕಾಯುವುದು",
+    "loadSchema": "ಸ್ಕೀಮಾ ಲೋಡ್ ಮಾಡುವುದು",
+    "restoreData": "ಡೇಟಾ ಮರುಸ್ಥಾಪಿಸುವುದು",
+    "seedData": "ಆರಂಭಿಕ ಡೇಟಾ ತುಂಬುವುದು",
+    "createBucket": "ಸಂಗ್ರಹಣೆ ಬಕೆಟ್ ರಚಿಸುವುದು",
+    "writeInfra": "ಮೂಲಸೌಕರ್ಯ ದಾಖಲೆ ಉಳಿಸುವುದು",
+    "generateLegals": "ಕಾನೂನು ಪುಟಗಳನ್ನು ರಚಿಸುವುದು",
+    "activate": "ಅಂಗಡಿಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುವುದು",
+    "attachDbDisk": "ಡೇಟಾಬೇಸ್ ಡಿಸ್ಕ್ ಜೋಡಿಸುವುದು",
+    "buildSite": "ಸೈಟ್ ನಿರ್ಮಿಸುವುದು",
+    "configureDns": "DNS ಹೊಂದಿಸುವುದು",
+    "connectCrons": "ನಿಗದಿತ ಕೆಲಸಗಳನ್ನು ಸಂಪರ್ಕಿಸುವುದು",
+    "createDatabase": "ಡೇಟಾಬೇಸ್ ರಚಿಸುವುದು",
+    "ensureCompute": "ಸರ್ವರ್ ಸಿದ್ಧಪಡಿಸುವುದು",
+    "issueOwnerCertificate": "ಮಾಲೀಕರ ಪ್ರಮಾಣಪತ್ರ ನೀಡುವುದು",
+    "launchServer": "ಸರ್ವರ್ ಆರಂಭಿಸುವುದು",
+    "seedSettings": "ಆರಂಭಿಕ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತುಂಬುವುದು",
+    "setupDelhivery": "Delhivery ಹೊಂದಿಸುವುದು",
+    "startPostgres": "ಡೇಟಾಬೇಸ್ ಆರಂಭಿಸುವುದು",
+    "verifyServing": "ಅಂಗಡಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸುವುದು"
   }
 }

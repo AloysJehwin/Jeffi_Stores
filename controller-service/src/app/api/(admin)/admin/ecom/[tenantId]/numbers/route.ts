@@ -8,6 +8,7 @@ import { getTenant } from '@/lib/tenant-registry'
 import { PLATFORM_TENANT_ID, audiencesFor, listTenantSenders, type SenderAudience } from '@/lib/messaging/tenant-senders'
 import { invalidateMessagingEntitlement, messagingEntitlement } from '@/lib/billing/messaging-addon'
 import { provisionTenantNumber, refreshTenantNumbers, releaseTenantNumber, retryWhatsApp } from '@controller/lib/messaging/tenant-numbers'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +36,7 @@ async function gate(request: NextRequest, { params }: Params) {
   // The flagship has no tenants row.
   if (tenantId === PLATFORM_TENANT_ID) return { admin, tenantId, slug: 'jeffi' }
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   return { admin, tenantId, slug: tenant.slug ?? tenantId.slice(0, 8) }
 }
 
@@ -100,7 +101,7 @@ export async function DELETE(request: NextRequest, ctx: Params) {
   const g = await gate(request, ctx)
   if (g instanceof NextResponse) return g
   const audience = Audience.safeParse(request.nextUrl.searchParams.get('audience'))
-  if (!audience.success) return NextResponse.json({ error: 'Unknown audience' }, { status: 400 })
+  if (!audience.success) return NextResponse.json({ error: await controllerApi('unknownAudience') }, { status: 400 })
   const bad = audienceError(g.tenantId, audience.data)
   if (bad) return bad
   try {

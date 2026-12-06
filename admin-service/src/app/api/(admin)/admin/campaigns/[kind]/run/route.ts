@@ -7,6 +7,7 @@ import { getScenario } from '@/lib/campaigns/scenarios/_registry'
 import { runCustomScenario } from '@/lib/campaigns/custom-runner'
 import { getCampaign } from '@/lib/shared/marketing'
 import type { SweepResult } from '@/lib/campaigns/types'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ kin
       `SELECT scenario_kind, enabled FROM campaigns WHERE kind = $1`,
       [kind]
     )
-    if (!row) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
+    if (!row) return NextResponse.json({ error: await adminApi('campaignNotFound') }, { status: 404 })
     if (!row.enabled) {
       return NextResponse.json({ error: 'Enable the campaign before running it.' }, { status: 400 })
     }
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ kin
         return NextResponse.json({ error: 'No runnable scenario for this campaign.' }, { status: 400 })
       }
       const campaign = await getCampaign(kind)
-      if (!campaign) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
+      if (!campaign) return NextResponse.json({ error: await adminApi('campaignNotFound') }, { status: 404 })
       result = await runCustomScenario(scenarioKind, campaign)
     }
 

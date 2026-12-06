@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { ShieldOff } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -26,6 +27,8 @@ interface Props {
   canWrite: boolean
 }
 
+const DMY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric' }
+
 function relativeTime(date: string | null, t: ReturnType<typeof useTranslations>): string {
   if (!date) return t('serviceAccounts.never')
   const diff = Date.now() - new Date(date).getTime()
@@ -42,6 +45,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   const t = useTranslations('admin.core')
+  const locale = useLocale()
   const tc = useTranslations('common')
 
   const [selected, setSelected] = useState<ServiceAccount | null>(null)
@@ -155,7 +159,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
               <div>
                 <p className="text-xs text-foreground-muted">{t('serviceAccounts.columns.created')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {new Date(selected.created_at).toLocaleDateString('en-IN')}
+                  {formatDate(selected.created_at, locale, DMY)}
                 </p>
               </div>
               <div>

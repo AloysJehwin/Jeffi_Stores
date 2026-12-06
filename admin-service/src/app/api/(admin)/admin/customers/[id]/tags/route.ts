@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryMany } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .trim()
     .toLowerCase()
     .slice(0, 60)
-  if (!trimmed) return NextResponse.json({ error: 'Tag is required' }, { status: 400 })
+  if (!trimmed) return NextResponse.json({ error: await adminApi('tagIsRequired') }, { status: 400 })
 
   await query(
     `INSERT INTO customer_tags (user_id, tag, created_by) VALUES ($1, $2, $3)

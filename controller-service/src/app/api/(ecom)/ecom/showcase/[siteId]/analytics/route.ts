@@ -5,6 +5,7 @@ import { showcaseHost } from '@/lib/showcase/host'
 import { trafficPeriod } from '@/lib/traffic/period'
 import { leadsCsv, showcaseLeadRows, showcaseReport } from '@/lib/traffic/showcase-report'
 import { SHOWCASE_TABS, type ShowcaseTab } from '@/lib/traffic/showcase-types'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (ctx instanceof NextResponse) return ctx
   const { siteId } = await params
   const site = UUID_RE.test(siteId) ? await getOwnedShowcase(siteId, ctx.owner.id) : null
-  if (!site) return NextResponse.json({ error: 'Site not found.' }, { status: 404 })
+  if (!site) return NextResponse.json({ error: await controllerApi('siteNotFound') }, { status: 404 })
 
   const sp = request.nextUrl.searchParams
   const period = trafficPeriod(sp.get('from'), sp.get('to'))
@@ -45,6 +46,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ tab, ...data })
   } catch (err) {
     console.error('[ecom/showcase/analytics]', site.id, err)
-    return NextResponse.json({ error: 'Failed to load analytics' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToLoadAnalytics') }, { status: 500 })
   }
 }

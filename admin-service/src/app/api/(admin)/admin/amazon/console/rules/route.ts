@@ -4,6 +4,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { actorOf, readJson, withPlan } from '@/lib/channels/route'
 import { runChange } from '@/lib/channels/change-log'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,7 +58,7 @@ export async function DELETE(request: NextRequest) {
   const admin = await withPlan(await requireAdminScope(request, 'amazon_pricing:write'), 'amazon_pricing:write', 'Amazon pricing')
   if (admin instanceof NextResponse) return admin
   const id = request.nextUrl.searchParams.get('id') ?? ''
-  if (!/^\d+$/.test(id)) return NextResponse.json({ error: 'Invalid rule' }, { status: 400 })
+  if (!/^\d+$/.test(id)) return NextResponse.json({ error: await adminApi('invalidRule') }, { status: 400 })
   const out = await runChange(
     {
       channel: 'amazon',

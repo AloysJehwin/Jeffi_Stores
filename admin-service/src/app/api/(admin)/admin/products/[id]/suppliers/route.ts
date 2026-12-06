@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   if (!(await ensureProduct(id))) {
-    return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   }
 
   const suppliers = await queryMany<any>(
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   const supplierId = String(body.supplier_id || '').trim()
   const unitCost = Number(body.unit_cost)
@@ -82,10 +83,10 @@ export async function POST(request: NextRequest, { params }: Params) {
     )
   }
   if (!Number.isFinite(unitCost) || unitCost < 0) {
-    return NextResponse.json({ error: 'unit_cost must be a non-negative number' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
   }
   if (!(await ensureProduct(id))) {
-    return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   }
 
   const isPreferred = !!body.is_preferred

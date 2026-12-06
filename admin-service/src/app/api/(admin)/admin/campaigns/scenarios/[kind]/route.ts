@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, query } from '@/lib/shared/db'
 import { getScenario } from '@/lib/campaigns/scenarios/_registry'
 import { UNIVERSAL_DEFAULTS, UNIVERSAL_SCHEMA } from '@/lib/campaigns/universal-params'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,7 +62,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
        FROM custom_scenarios WHERE kind = $1`,
       [kind]
     )
-    if (!custom) return NextResponse.json({ error: 'Scenario not found' }, { status: 404 })
+    if (!custom) return NextResponse.json({ error: await adminApi('scenarioNotFound') }, { status: 404 })
     scenarioPayload = {
       kind: custom.kind,
       name: custom.name,
@@ -120,7 +121,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ki
   }
 
   const exists = await queryOne(`SELECT kind FROM custom_scenarios WHERE kind = $1`, [kind])
-  if (!exists) return NextResponse.json({ error: 'Scenario not found' }, { status: 404 })
+  if (!exists) return NextResponse.json({ error: await adminApi('scenarioNotFound') }, { status: 404 })
 
   const body = await req.json().catch(() => ({}))
   const updates: string[] = ['updated_at = NOW()']
@@ -164,7 +165,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ k
   }
 
   const exists = await queryOne(`SELECT kind FROM custom_scenarios WHERE kind = $1`, [kind])
-  if (!exists) return NextResponse.json({ error: 'Scenario not found' }, { status: 404 })
+  if (!exists) return NextResponse.json({ error: await adminApi('scenarioNotFound') }, { status: 404 })
 
   const linkedCampaigns = await queryOne<{ count: string }>(
     `SELECT COUNT(*)::text AS count FROM campaigns WHERE scenario_kind = $1`,

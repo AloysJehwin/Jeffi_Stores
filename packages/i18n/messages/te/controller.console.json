@@ -5496,5 +5496,30 @@
       "followCurrent": "ప్రస్తుత వెర్షన్‌ను అనుసరించండి",
       "pin": "{version} పిన్ చేయండి"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "ప్రారంభ తనిఖీలు",
+    "createParamGroup": "డేటాబేస్ పారామితులను సృష్టించడం",
+    "createDbInstance": "డేటాబేస్ సర్వర్‌ను సృష్టించడం",
+    "waitDbAvailable": "డేటాబేస్ సిద్ధమయ్యే వరకు వేచి ఉండటం",
+    "loadSchema": "స్కీమాను లోడ్ చేయడం",
+    "restoreData": "డేటాను పునరుద్ధరించడం",
+    "seedData": "ప్రారంభ డేటాను నింపడం",
+    "createBucket": "స్టోరేజ్ బకెట్‌ను సృష్టించడం",
+    "writeInfra": "ఇన్‌ఫ్రా రికార్డును సేవ్ చేయడం",
+    "generateLegals": "చట్టపరమైన పేజీలను రూపొందించడం",
+    "activate": "స్టోర్‌ను యాక్టివేట్ చేయడం",
+    "attachDbDisk": "డేటాబేస్ డిస్క్‌ను జోడించడం",
+    "buildSite": "సైట్‌ను నిర్మించడం",
+    "configureDns": "DNS సెట్ చేయడం",
+    "connectCrons": "షెడ్యూల్డ్ జాబ్‌లను కనెక్ట్ చేయడం",
+    "createDatabase": "డేటాబేస్‌ను సృష్టించడం",
+    "ensureCompute": "సర్వర్‌ను సిద్ధం చేయడం",
+    "issueOwnerCertificate": "యజమాని సర్టిఫికెట్ జారీ చేయడం",
+    "launchServer": "సర్వర్‌ను ప్రారంభించడం",
+    "seedSettings": "ప్రారంభ సెట్టింగ్‌లను నింపడం",
+    "setupDelhivery": "Delhivery సెట్ చేయడం",
+    "startPostgres": "డేటాబేస్‌ను ప్రారంభించడం",
+    "verifyServing": "స్టోర్ పనిచేస్తోందో ధృవీకరించడం"
   }
 }

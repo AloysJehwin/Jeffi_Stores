@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
      WHERE u.id = $1`,
     [id]
   )
-  if (!customer) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!customer) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
   const discounts = await queryMany<any>(
     `SELECT bd.id, bd.category_id, c.name AS category_name, bd.discount_pct

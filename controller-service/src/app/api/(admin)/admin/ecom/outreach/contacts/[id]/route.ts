@@ -9,6 +9,7 @@ import { liveJobOf } from '@controller/lib/outreach/agent/jobs'
 import { transition, InvalidTransitionError, ContactNotFoundError, RESTORABLE } from '@controller/lib/outreach/state'
 import { callContactNow, CallNowError } from '@controller/lib/outreach/worker'
 import { eraseContact, EraseRefusedError } from '@controller/lib/outreach/erase'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,10 +19,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!isId(id)) return NextResponse.json({ error: 'Invalid contact id' }, { status: 400 })
+  if (!isId(id)) return NextResponse.json({ error: await controllerApi('invalidContactId') }, { status: 400 })
   try {
     const detail = await getContactDetail(id)
-    if (!detail) return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
+    if (!detail) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     return NextResponse.json(detail)
   } catch (e) {
     return serverError(e)
@@ -40,13 +41,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!isId(id)) return NextResponse.json({ error: 'Invalid contact id' }, { status: 400 })
+  if (!isId(id)) return NextResponse.json({ error: await controllerApi('invalidContactId') }, { status: 400 })
   const parsed = Patch.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   const { action, note } = parsed.data
   try {
     const detail = await getContactDetail(id)
-    if (!detail) return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
+    if (!detail) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     const { contact } = detail
     if (action === 'call_now') {
       await callContactNow(id, admin.label)
@@ -74,7 +75,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   } catch (e) {
     if (e instanceof InvalidTransitionError || e instanceof RestoreRefusedError) return NextResponse.json({ error: e.message }, { status: 409 })
     if (e instanceof CallNowError) return NextResponse.json({ error: e.message }, { status: e.status })
-    if (e instanceof ContactNotFoundError) return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
+    if (e instanceof ContactNotFoundError) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     return serverError(e)
   }
 }
@@ -86,10 +87,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!isId(id)) return NextResponse.json({ error: 'Invalid contact id' }, { status: 400 })
+  if (!isId(id)) return NextResponse.json({ error: await controllerApi('invalidContactId') }, { status: 400 })
   try {
     const r = await eraseContact(id, admin.label)
-    if (!r) return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
+    if (!r) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     return NextResponse.json({ ok: true, ...r })
   } catch (e) {
     if (e instanceof EraseRefusedError) return NextResponse.json({ error: e.message }, { status: 409 })

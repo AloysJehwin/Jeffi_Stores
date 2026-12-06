@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { query, queryMany } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'business_customers:read')
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url)
   const userId = searchParams.get('user_id')
-  if (!userId) return NextResponse.json({ error: 'user_id required' }, { status: 400 })
+  if (!userId) return NextResponse.json({ error: await adminApi('userIdRequired') }, { status: 400 })
 
   const discounts = await queryMany<any>(
     `SELECT bd.id, bd.user_id, bd.category_id, c.name AS category_name, bd.discount_pct, bd.updated_at

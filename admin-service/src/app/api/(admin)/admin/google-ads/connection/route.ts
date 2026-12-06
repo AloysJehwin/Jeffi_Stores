@@ -15,6 +15,7 @@ import { GoogleAdsClient, GoogleAdsApiError, isValidCustomerId, normalizeCustome
 import { verifyAccount } from '@/lib/google-ads/accounts'
 import { getAdsConnectionStatus } from '@/lib/google-ads/connection'
 import { isAdsSyncRunning } from '@/lib/google-ads/sync'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
       const mgr = managerClient({ retryDelays: [] })
       if (!mgr) {
         return NextResponse.json(
-          { error: 'The platform manager account is not configured.' },
+          { error: await adminApi('thePlatformManagerAccountIsNotConfigured') },
           { status: 503 }
         )
       }
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
     } else {
       const existing = body.action === 'select' ? await readAdsConfig(tenantKey) : null
       const refreshToken = body.action === 'manual' ? body.refreshToken : existing?.oauth_refresh_token
-      if (!refreshToken) return NextResponse.json({ error: 'Sign in with Google first.' }, { status: 400 })
+      if (!refreshToken) return NextResponse.json({ error: await adminApi('signInWithGoogleFirst') }, { status: 400 })
       // A pending sign-in carries any own developer token it kept; manual entry brings its own.
       const own =
         body.action === 'manual'

@@ -11,6 +11,7 @@ import {
   setNoteShared,
   MAX_ATTACHMENTS,
 } from '@/lib/shared/customer-notes'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const ct = req.headers.get('content-type') || ''
   if (ct.includes('multipart/form-data')) {
     const fd = await req.formData().catch(() => null)
-    if (!fd) return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
+    if (!fd) return NextResponse.json({ error: await adminApi('invalidFormData') }, { status: 400 })
     title = String(fd.get('title') || '').trim()
     body = String(fd.get('body') || '').trim()
     tags = fd.getAll('tags').length ? fd.getAll('tags').map(String) : parseTags(fd.get('tags'))
@@ -121,7 +122,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'noteId and shared (boolean) are required' }, { status: 400 })
   }
   const ok = await setNoteShared(noteId, id, shared)
-  if (!ok) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!ok) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   return NextResponse.json({ success: true, shared })
 }
 

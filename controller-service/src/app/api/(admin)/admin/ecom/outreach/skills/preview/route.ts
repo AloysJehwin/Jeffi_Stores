@@ -10,6 +10,7 @@ import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from '@
 import { getVersion } from '@controller/lib/outreach/agent/skill/store'
 import { validateSkill } from '@controller/lib/outreach/agent/skill/validate'
 import type { InputSpec, RenderContext, ResolvedRefs } from '@controller/lib/outreach/agent/types'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     let ctx: Omit<RenderContext, 'channel' | 'language' | 'personaName' | 'scriptVersion'> & { language?: string | null }
     if (body.contactId) {
       const c = await getContact(body.contactId)
-      if (!c) return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
+      if (!c) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
       const [known, answered] = await Promise.all([
         knownBrief(c.id),
         outreachPool().query(`SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND answered_at IS NOT NULL LIMIT 1`, [c.id]),

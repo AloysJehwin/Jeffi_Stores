@@ -8,6 +8,7 @@ import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { listDelhiveryPickupLocations } from '@/lib/shipping/delhivery'
 import { walletBlocksShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { EXCLUDE_STATUSES, loadPickupLists } from '@/lib/shipping/delhivery-pickups'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const DELHIVERY_PICKUP_URL = 'https://track.delhivery.com/fm/request/new/'
 
@@ -59,13 +60,13 @@ export async function GET(request: NextRequest) {
     const pollId = request.nextUrl.searchParams.get('poll')
     if (pollId) {
       const token = await resolveDelhiveryToken(await billingTenantId())
-      if (!token) return NextResponse.json({ error: 'Tracking service not configured' }, { status: 503 })
+      if (!token) return NextResponse.json({ error: await adminApi('trackingServiceNotConfigured') }, { status: 503 })
 
       const req = await queryOne<{ id: string; awbs: string[]; pickup_status: string }>(
         `SELECT id, awbs, pickup_status FROM delhivery_pickup_requests WHERE id = $1`,
         [pollId]
       )
-      if (!req) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      if (!req) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
       if (req.awbs.length === 0) return NextResponse.json({ pickup_status: req.pickup_status, updated: false })
 
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
         headers: { Authorization: `Token ${token}` },
         next: { revalidate: 0 },
       })
-      if (!res.ok) return NextResponse.json({ error: 'Tracking unavailable' }, { status: 502 })
+      if (!res.ok) return NextResponse.json({ error: await adminApi('trackingUnavailable') }, { status: 502 })
 
       const data = await res.json()
       const shipments: any[] = data?.ShipmentData ?? []
@@ -210,7 +211,7 @@ export async function POST(request: NextRequest) {
     const tenantId = await billingTenantId()
 
     const token = await resolveDelhiveryToken(tenantId)
-    if (!token) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
+    if (!token) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
 
     const bv = await getBusinessValues()
 

@@ -41,13 +41,14 @@ import { formatDocNumber } from '@controller/lib/kyb/requirements'
 import { listKybDocuments, saveKybProfile, setGstCertKey, setOwnerNote, upsertKybDocument } from '@controller/lib/kyb/store'
 import { queueRecheck } from '@controller/lib/kyb/analyze'
 import { REVIEW_STEP } from '@controller/app/(ecom)/ecom/onboard/steps'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   // One store per owner. A services workspace without a store applies for one on its own tenant.
   // A terminated (deprovisioned) store does not count: its owner may apply again.
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
   }
 
   const raw = await request.json().catch(() => null)
-  if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!raw) return NextResponse.json({ error: await controllerApi('invalidJson') }, { status: 400 })
   const parsed = OnboardSchema.safeParse(raw)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
 
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
   // shape with only its database chosen (on the server or RDS). Always saved with its price: approval and
   // the dashboard read tenant_compute.price_inr_month.
   const plan = await planCompute(d.planSlug)
-  if (!plan) return NextResponse.json({ error: 'Unknown plan' }, { status: 400 })
+  if (!plan) return NextResponse.json({ error: await controllerApi('unknownPlan') }, { status: 400 })
   const compute: ComputeSpec =
     d.planSlug === 'basic'
       ? computeSpecEnabled() && d.compute?.db.mode === 'dedicated'

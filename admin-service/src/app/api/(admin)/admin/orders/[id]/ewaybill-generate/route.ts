@@ -7,6 +7,7 @@ import { generateEWayBill, EWayBillPayload } from '@/lib/shipping/ewaybill'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { parseBody } from '@/lib/shared/validate'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const Schema = z
   .object({
@@ -43,8 +44,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    if (!order.invoice_number) return NextResponse.json({ error: 'Invoice not generated yet' }, { status: 422 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
+    if (!order.invoice_number) return NextResponse.json({ error: await adminApi('invoiceNotGeneratedYet') }, { status: 422 })
     if (order.eway_bill_no) {
       return NextResponse.json({ error: 'E-way bill already generated', ewbNo: order.eway_bill_no }, { status: 409 })
     }

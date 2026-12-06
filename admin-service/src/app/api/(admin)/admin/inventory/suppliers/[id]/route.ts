@@ -6,6 +6,7 @@ import { queryOne, query } from '@/lib/shared/db'
 import { parseBody } from '@/lib/shared/validate'
 import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { supplierContentOf } from '@/lib/admin/supplier-drafts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const PatchSchema = z
   .object({
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    if (!supplier) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!supplier) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
     return NextResponse.json({ supplier })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
@@ -60,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const raw = await request.json().catch(() => null)
-    if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    if (!raw) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
     const parsed = parseBody(PatchSchema, raw)
     if (!parsed.ok) return parsed.response
     const {
