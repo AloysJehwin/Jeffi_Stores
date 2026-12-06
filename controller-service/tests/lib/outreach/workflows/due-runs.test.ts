@@ -68,6 +68,14 @@ describe('advanceDueRuns', () => {
     expect(new Set(advanced).size).toBe(40)
     expect(a.advanced + b.advanced).toBe(40)
   })
+
+  it('takes test runs only when testOnly is set (the local tick)', async () => {
+    h.query.mockResolvedValue({ rows: [] })
+    await advanceDueRuns(new Date(), {})
+    await advanceDueRuns(new Date(), { testOnly: true })
+    expect(h.query.mock.calls[0][0]).not.toContain('is_test')
+    expect(h.query.mock.calls[1][0]).toContain('AND is_test')
+  })
 })
 
 describe('oldestOverdueSeconds', () => {

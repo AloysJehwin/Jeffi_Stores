@@ -483,8 +483,8 @@ export async function cancelRun(runId: string, actor: WorkflowActor, reason?: st
 
 /**
  * Advances a run parked on a hold (a busy phone, the calling hours, a cap) or a pause now, instead of at its wake time:
- * the node's checks run again. For the run page's "Try again now"; a local dev server runs no workflow worker, so a
- * held test run otherwise never moves. Null when the run is not parked that way.
+ * the node's checks run again. For the run page's "Try again now"; a local dev server runs no workflow worker unless
+ * LOCAL_WORKFLOW_WORKER=1 (local-tick.ts). Null when the run is not parked that way.
  */
 export async function continueRun(runId: string, actor: WorkflowActor): Promise<{ status: WorkflowRunStatus } | null> {
   const r = await outreachPool().query(
