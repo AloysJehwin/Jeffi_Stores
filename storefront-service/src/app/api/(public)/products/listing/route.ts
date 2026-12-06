@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildListingModel, toListingModelJson, type ListingSearchParams } from '@/lib/catalog/listing-model'
+import { withApiErrors } from '@storefront/lib/api-messages'
+import { getTranslations } from 'next-intl/server'
 
 // The storefront /products listing as JSON for the mobile app: the same query params, filters, sort,
 // paging, facets and offers the web page uses. Products leave as card props only. `slim=1` returns just
@@ -8,7 +10,7 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204 })
 }
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const params: ListingSearchParams = {}
   request.nextUrl.searchParams.forEach((value, key) => {
     if (key !== 'slim' && params[key] === undefined) params[key] = value
@@ -32,6 +34,8 @@ export async function GET(request: NextRequest) {
       headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
     })
   } catch {
-    return NextResponse.json({ error: 'Failed to load products' }, { status: 500 })
+    return NextResponse.json({ error: (await getTranslations('common'))('apiErrors.productsLoadFailed') }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)

@@ -1291,7 +1291,13 @@
     "retrying": "Retrying…",
     "myOrders": "Go to My Orders",
     "processing": "Processing...",
-    "placing": "Placing Order..."
+    "placing": "Placing Order...",
+    "razorpay": {
+      "orderPayment": "Order Payment",
+      "withLabel": "{label} — Order #{number}",
+      "orderChanges": "Order changes",
+      "variantChange": "Variant change"
+    }
   },
   "coupons": {
     "terms": {
@@ -1536,6 +1542,14 @@
       "gone": "This chat is no longer available",
       "load": "Could not load the chat",
       "noChat": "No chat"
+    },
+    "starterText": {
+      "whereOrder": "Where is my order?",
+      "cancel": "I want to cancel an order",
+      "returnRefund": "I want to return an item",
+      "changeAddress": "I need to change the delivery address on my order",
+      "payment": "I have a problem with a payment",
+      "person": "I would like to talk to a person"
     }
   },
   "info": {
@@ -2775,5 +2789,18 @@
       "openCount": "Open quotes · {count}",
       "itemsDate": "{count, plural, one {{count} item} other {{count} items}} · {date}"
     }
+  },
+  "server": {
+    "signIn": "Sign in to continue",
+    "unsupportedLanguage": "This store does not offer that language",
+    "notFound": "No such endpoint",
+    "rateLimited": "Too many requests; slow down",
+    "badRequest": "The request was not valid",
+    "unreachable": "The store is not reachable right now"
+  },
+  "errors": {
+    "server": "Something went wrong on our side. Please try again.",
+    "request": "That didn't work ({status}). Please try again.",
+    "network": "Can't reach the store. Check your connection and try again."
   }
 }

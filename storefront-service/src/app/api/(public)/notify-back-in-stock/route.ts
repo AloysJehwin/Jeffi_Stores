@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
+import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const body = await req.json()
   const { productId, email } = body ?? {}
 
@@ -11,7 +13,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'productId required' }, { status: 400 })
   }
   if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: 'valid email required' }, { status: 400 })
+    return NextResponse.json({ error: (await getTranslations('portal'))('errors.forms.emailRequired') }, { status: 400 })
   }
 
   await query(
@@ -23,3 +25,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ ok: true })
 }
+
+export const POST = withApiErrors(post)

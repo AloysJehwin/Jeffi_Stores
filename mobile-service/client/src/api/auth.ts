@@ -1,4 +1,4 @@
-import { api, appHeaders, BASE_URL, getAuthPortal } from './client'
+import { api, appFetch, appHeaders, BASE_URL, getAuthPortal, readableBody } from './client'
 import { getTranslations } from '../i18n'
 import type { User } from '../types'
 
@@ -59,13 +59,13 @@ export type OtpChannel = 'email' | 'sms' | 'whatsapp'
 
 /** An unauthenticated POST that keeps the status and body when it fails. */
 async function authPost<T>(path: string, body: unknown): Promise<{ ok: boolean; status: number; data: T & { error?: string } }> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await appFetch(`${BASE_URL}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...appHeaders() },
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  return { ok: res.ok, status: res.status, data }
+  return { ok: res.ok, status: res.status, data: readableBody(data, res.ok) }
 }
 
 export interface SendOtpResult {

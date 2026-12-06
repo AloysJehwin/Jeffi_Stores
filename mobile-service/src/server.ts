@@ -11,7 +11,8 @@ import Redis from 'ioredis'
 import { request as undici } from 'undici'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type pg from 'pg'
-import { LOCALE_COOKIE, isLocale, matchLocale, parseAcceptLanguage, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, LOCALES, LOCALE_COOKIE, isLocale, matchLocale, parseAcceptLanguage, type Locale } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { mainPool } from '@jeffi/tenancy'
 import { onClose } from '@jeffi/tenancy/src/lifecycle'
 import { shutdownTelemetry } from '@jeffi/telemetry'
@@ -43,7 +44,13 @@ app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body,
   try { done(null, body ? JSON.parse(body as string) : {}) } catch (e: any) { e.statusCode = 400; done(e, undefined) }
 })
 
-const fail = (reply: FastifyReply, status: number, error: string, message: string) => reply.code(status).send({ error, message })
+// The app's language rides on Accept-Language; `error` stays a stable code, `message` is said in that language.
+// i18n-keys: mobile.server.*
+const callerLocale = (req: FastifyRequest): Locale => matchLocale(parseAcceptLanguage(req.headers['accept-language'])[0]) ?? DEFAULT_LOCALE
+async function fail(req: FastifyRequest, reply: FastifyReply, status: number, error: string, key: string) {
+  const t = await getTranslator(callerLocale(req), 'mobile.server')
+  return reply.code(status).send({ error, message: t(key) })
+}
 
 // Behind CloudFront the peer is an edge, so the user is in CloudFront-Viewer-Address ("ip:port"). Trusted only when
 // the request carries the origin secret CloudFront adds; anything else (direct hits) keeps the socket address.
@@ -114,18 +121,39 @@ async function imageResizeReady(): Promise<boolean> {
   resizeProbe = { at: Date.now(), ok }
   return ok
 }
-const SETTING_KEYS = ['business_name', 'business_logo_url', 'business_phone', 'business_email', 'feature_razorpay_enabled', 'feature_cod_enabled']
+// The store's languages (Settings → Languages), as the storefront reads them: the default is always offered and
+// nothing set means English only. The app offers no other language and saves none.
+const LOCALE_KEYS = ['locale_default', 'locales_enabled']
+type StoreLocales = { default: Locale; enabled: Locale[] }
+function parseStoreLocales(def: string | undefined, listed: string | undefined): StoreLocales {
+  const wanted = (listed ?? '').split(',').map(v => v.trim())
+  const d = isLocale(def) ? def : DEFAULT_LOCALE
+  return { default: d, enabled: LOCALES.filter(l => l === d || wanted.includes(l)) }
+}
+let localesCache: { at: number; value: StoreLocales } | null = null
+async function storeLocales(): Promise<StoreLocales> {
+  if (localesCache && Date.now() - localesCache.at < 60_000) return localesCache.value
+  const rows = (await db().query<{ key: string; value: string | null }>(`SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`, [LOCALE_KEYS])).rows
+  const m = new Map(rows.map(r => [r.key, r.value ?? '']))
+  localesCache = { at: Date.now(), value: parseStoreLocales(m.get('locale_default'), m.get('locales_enabled')) }
+  return localesCache.value
+}
+
+const SETTING_KEYS = ['business_name', 'business_logo_url', 'business_phone', 'business_email', 'feature_razorpay_enabled', 'feature_cod_enabled', ...LOCALE_KEYS]
 let configCache: { at: number; value: unknown } | null = null
 app.get('/v1/app/config', async (_req, reply) => {
   if (configCache && Date.now() - configCache.at < 60_000) return reply.header('cache-control', 'public, max-age=60').send(configCache.value)
   const rows = (await db().query<{ key: string; value: string | null }>(`SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`, [SETTING_KEYS])).rows
   const m = new Map(rows.map(r => [r.key, r.value ?? '']))
   const bool = (k: string, def: boolean) => (m.get(k) ? m.get(k)!.toLowerCase() === 'true' : def)
+  const locales = parseStoreLocales(m.get('locale_default'), m.get('locales_enabled'))
+  localesCache = { at: Date.now(), value: locales }
   const value = {
     min_app_version: MIN_APP_VERSION,
     site_url: PUBLIC_SITE_URL,
     store: { name: m.get('business_name') || 'Jeffi Stores', logo_url: m.get('business_logo_url') || '', phone: m.get('business_phone') || '', email: m.get('business_email') || '' },
     features: { razorpay: bool('feature_razorpay_enabled', true), cod: bool('feature_cod_enabled', true) },
+    locales,
     image_resize: await imageResizeReady(),
   }
   configCache = { at: Date.now(), value }
@@ -250,25 +278,25 @@ async function callerId(req: FastifyRequest): Promise<string | null> {
 }
 app.get('/v1/app/locale', async (req, reply) => {
   const id = await callerId(req)
-  if (!id) return fail(reply, 401, 'unauthorized', 'Sign in to continue')
+  if (!id) return fail(req, reply, 401, 'unauthorized', 'signIn')
   const row = (await db().query<{ preferred_locale: string | null }>(`SELECT preferred_locale FROM users WHERE id = $1`, [id])).rows[0]
   return { locale: isLocale(row?.preferred_locale) ? row.preferred_locale : null }
 })
 app.put('/v1/app/locale', async (req, reply) => {
   const locale = (req.body as { locale?: unknown } | null)?.locale
-  if (!isLocale(locale)) return fail(reply, 400, 'bad_request', 'Unsupported language')
+  if (!isLocale(locale) || !(await storeLocales()).enabled.includes(locale)) return fail(req, reply, 400, 'bad_request', 'unsupportedLanguage')
   const id = await callerId(req)
-  if (!id) return fail(reply, 401, 'unauthorized', 'Sign in to continue')
+  if (!id) return fail(req, reply, 401, 'unauthorized', 'signIn')
   await db().query(`UPDATE users SET preferred_locale = $2 WHERE id = $1`, [id, locale])
   return { locale }
 })
 
-app.setNotFoundHandler((_req, reply) => fail(reply, 404, 'not_found', 'No such endpoint'))
+app.setNotFoundHandler((req, reply) => fail(req, reply, 404, 'not_found', 'notFound'))
 app.setErrorHandler((err: any, req, reply) => {
-  if (err.statusCode === 429) return reply.code(429).send({ error: 'rate_limited', message: 'Too many requests; slow down' })
-  if (err.statusCode && err.statusCode < 500) return fail(reply, err.statusCode, 'bad_request', err.message)
+  if (err.statusCode === 429) return fail(req, reply, 429, 'rate_limited', 'rateLimited')
+  if (err.statusCode && err.statusCode < 500) return fail(req, reply, err.statusCode, 'bad_request', 'badRequest')
   req.log.error(err)
-  return fail(reply, 502, 'upstream_error', 'The store is not reachable right now')
+  return fail(req, reply, 502, 'upstream_error', 'unreachable')
 })
 
 const port = Number(process.env.PORT || 3103)

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { getTranslations } from 'next-intl/server'
+import { contentLocaleForRequest, localizeGroups } from '@/lib/i18n/content/overlay'
+import { ORDER_ITEM } from '@/lib/i18n/content/entities/mobile'
 
 const PAGE_SIZE = 10
 
@@ -97,7 +99,9 @@ export async function GET(request: NextRequest) {
       queryCount(countClause, countParams),
     ])
 
-    return NextResponse.json({ orders, total, page, pageSize: PAGE_SIZE })
+    const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+    const local = await localizeGroups(orders, locale, [], 'order_items', ORDER_ITEM)
+    return NextResponse.json({ orders: local, total, page, pageSize: PAGE_SIZE })
   } catch {
     return NextResponse.json({ error: t('errors.orders.internal') }, { status: 500 })
   }

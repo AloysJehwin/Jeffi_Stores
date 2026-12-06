@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl'
 import { Chip, IconButton, Spinner, Text, confirm, toast } from '../../ui'
 import { primary, useTokens } from '../../theme'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
+import { currentLocale } from '../../i18n'
 import { closeSupportSession, getOpenSupportSession, startSupportSession } from '../../api/info'
 import { isActive, isSupportLanguage, type SupportMessage } from '../../types/support'
 import Composer from '../chat/Composer'
@@ -19,18 +20,14 @@ import { useSupportChat, type ReadyAttachment } from '../chat/useSupportChat'
 // Mirror of controller-service components/visitor/SupportChat.tsx: the store's assistant answers first,
 // and a person joins when needed. A full screen with its own header; the composer rides the keyboard.
 
-// The chip label is translated; `text` is what gets sent, kept as written.
+// A chip sends its sentence in the shopper's language, as the web does; the chat translates it for the team.
 // i18n-keys: mobile.chat.starters.*
-const STARTERS = [
-  { id: 'whereOrder', text: 'Where is my order?' },
-  { id: 'cancel', text: 'I want to cancel an order' },
-  { id: 'returnRefund', text: 'I want to return an item' },
-  { id: 'changeAddress', text: 'I need to change the delivery address on my order' },
-  { id: 'payment', text: 'I have a problem with a payment' },
-  { id: 'person', text: 'I would like to talk to a person' },
-]
+// i18n-keys: mobile.chat.starterText.*
+const STARTERS = ['whereOrder', 'cancel', 'returnRefund', 'changeAddress', 'payment', 'person']
 
+/** The chat's language: the app's, else the phone's. */
 function deviceLang(): string | null {
+  if (isSupportLanguage(currentLocale())) return currentLocale()
   try {
     const l = Intl.DateTimeFormat().resolvedOptions().locale?.slice(0, 2)
     return isSupportLanguage(l) ? l : null
@@ -89,7 +86,8 @@ export default function SupportChat() {
       queued.current = { text: first, attachments: [] }
       setSessionId(d.session.id)
     } catch (e) {
-      toast.error(e instanceof Error && e.message !== 'Failed' ? e.message : tr('screen.startFailed'))
+      // A server fault reads as ours; anything else (signed out, offline) as the server or app said it.
+      toast.error(e instanceof Error && !(Number((e as { status?: number }).status) >= 500) ? e.message : tr('screen.startFailed'))
     } finally {
       startingRef.current = false
       setStarting(false)
@@ -203,7 +201,7 @@ export default function SupportChat() {
               </View>
               <View className="mt-1 flex-row flex-wrap justify-center gap-2">
                 {STARTERS.map(c => (
-                  <Chip key={c.id} size="sm" label={tr(`starters.${c.id}`)} disabled={starting} onPress={() => say(c.text)} />
+                  <Chip key={c} size="sm" label={tr(`starters.${c}`)} disabled={starting} onPress={() => say(tr(`starterText.${c}`))} />
                 ))}
               </View>
             </View>

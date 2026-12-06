@@ -39,6 +39,15 @@ describe('PUT /v1/app/locale', () => {
     expect(writes()[0][1]).toEqual(['u1', 'hi'])
   })
 
+  it("400s a language the store doesn't offer, in the caller's language, before asking who is calling", async () => {
+    const res = await (await boot()).inject({ method: 'PUT', url: '/v1/app/locale', headers: { ...auth, 'accept-language': 'ta' }, payload: { locale: 'te' } })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error).toBe('bad_request')
+    expect(res.json().message).not.toBe('This store does not offer that language')
+    expect(undiciMock).not.toHaveBeenCalledWith(expect.stringContaining('/api/auth/me'), expect.anything())
+    expect(writes()).toEqual([])
+  })
+
   it('400s an unsupported language and 401s a caller with no session, writing nothing', async () => {
     const app = await boot()
     expect((await app.inject({ method: 'PUT', url: '/v1/app/locale', headers: auth, payload: { locale: 'fr' } })).statusCode).toBe(400)

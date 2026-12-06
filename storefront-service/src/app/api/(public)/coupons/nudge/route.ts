@@ -4,6 +4,7 @@ import { queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { round2 } from '@/lib/catalog/gst'
 import { zCurrency } from '@/lib/shared/validate'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -83,7 +84,7 @@ function pickNudge(coupons: PublicCoupon[], subtotal: number): Nudge | null {
  * The best public coupon for a cart subtotal: one that applies now, else the nearest one to unlock
  * (only when it at most doubles the cart). Returns just the code and amounts the nudge shows.
  */
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const parsed = QuerySchema.safeParse({ subtotal: new URL(request.url).searchParams.get('subtotal') ?? undefined })
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
   const { subtotal } = parsed.data
@@ -99,3 +100,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ nudge: null }, { headers })
   }
 }
+
+export const GET = withApiErrors(get)

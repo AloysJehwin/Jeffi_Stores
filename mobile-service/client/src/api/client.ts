@@ -2,6 +2,7 @@ import { Platform } from 'react-native'
 import { appVersion } from '../lib/appVersion'
 import * as SecureStore from 'expo-secure-store'
 import { currentLocale } from '../i18n/store'
+import { getTranslations } from '../i18n'
 
 // The mobile backend (mobile-service pod). Override for a local run: EXPO_PUBLIC_API_URL=http://<mac-ip>:3103
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://mobile.jeffistores.in').replace(/\/$/, '')
@@ -60,13 +61,43 @@ export async function authHeaders(token?: string | null): Promise<Record<string,
   return portal === 'business' ? { Authorization: `Bearer ${t}`, 'X-Auth-Portal': 'business' } : { Authorization: `Bearer ${t}` }
 }
 
+/**
+ * A failed call's words for the shopper. Storefront routes put them, already in the app's language, in `error`;
+ * mobile-service answers `{ error: 'not_found', message }`, a code for code and a message for people.
+ */
+// i18n-keys: mobile.errors.*
+export function errorText(body: unknown, status: number): string {
+  const b = (body ?? {}) as { error?: unknown; message?: unknown }
+  const error = typeof b.error === 'string' ? b.error : ''
+  if (typeof b.message === 'string' && b.message && (!error || /^[a-z]+(_[a-z]+)*$/.test(error))) return b.message
+  if (error) return error
+  return getTranslations('mobile.errors')(status >= 500 ? 'server' : 'request', { status })
+}
+
+/** For helpers that hand the body back: on a failure, a coded `error` gives way to the server's message. */
+export function readableBody<T extends object>(data: T, ok: boolean): T {
+  const b = data as { error?: unknown; message?: unknown }
+  if (ok || typeof b.error !== 'string' || !/^[a-z]+(_[a-z]+)*$/.test(b.error) || typeof b.message !== 'string' || !b.message) return data
+  return { ...data, code: b.error, error: b.message }
+}
+
+/** fetch() that fails with words: a dropped connection throws a TypeError, kept as one, in the app's language. */
+export async function appFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (e) {
+    if (e instanceof TypeError) throw Object.assign(new TypeError(getTranslations('mobile.errors')('network')), { cause: e })
+    throw e
+  }
+}
+
 export async function api<T>(
   path: string,
   options: RequestInit & { token?: string | null } = {}
 ): Promise<T> {
   const { token, ...rest } = options
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await appFetch(`${BASE_URL}${path}`, {
     ...rest,
     headers: {
       'Content-Type': 'application/json',
@@ -80,7 +111,7 @@ export async function api<T>(
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw Object.assign(new Error((err as any).error || `HTTP ${res.status}`), { status: res.status })
+    throw Object.assign(new Error(errorText(err, res.status)), { status: res.status })
   }
 
   return res.json()

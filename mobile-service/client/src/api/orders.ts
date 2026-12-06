@@ -1,4 +1,4 @@
-import { api, appHeaders, authHeaders, BASE_URL } from './client'
+import { api, appFetch, appHeaders, authHeaders, BASE_URL, readableBody } from './client'
 import type { Order, ReturnRequest } from '../types'
 
 interface OrdersResponse {
@@ -35,13 +35,13 @@ export interface PostResult<T> {
 }
 
 async function post<T>(path: string, body: unknown): Promise<PostResult<T>> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await appFetch(`${BASE_URL}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...appHeaders(), ...(await authHeaders()) },
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  return { ok: res.ok, status: res.status, data }
+  return { ok: res.ok, status: res.status, data: readableBody(data, res.ok) }
 }
 
 export async function listOrders(page = 1): Promise<OrdersResponse> {
