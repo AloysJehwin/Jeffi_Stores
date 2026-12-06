@@ -6,6 +6,7 @@ const contentLocaleForRequest = vi.fn()
 const termTranslations = vi.fn()
 const getContentLocales = vi.fn()
 const currentApp = vi.fn()
+const isPreviewRequest = vi.fn(() => false)
 vi.mock('@/lib/i18n/content/overlay', () => ({
   PRODUCT_CARD: [{ entity: 'product', slug: true }],
   PRODUCT_PAGE: [{ entity: 'product', slug: true }],
@@ -23,6 +24,7 @@ vi.mock('@/lib/i18n/content/entities/catalog-terms', async () => {
 })
 vi.mock('@/lib/i18n/content/source', () => ({ getContentLocales: () => getContentLocales() }))
 vi.mock('@/lib/service-routing', () => ({ currentApp: () => currentApp() }))
+vi.mock('@/lib/i18n/content/preview-scope', () => ({ isPreviewRequest: () => isPreviewRequest() }))
 
 import {
   applyLinkSlugs,
@@ -51,6 +53,7 @@ beforeEach(() => {
   termTranslations.mockResolvedValue(new Map())
   getContentLocales.mockResolvedValue({ source: 'en', targets: ['hi'] })
   currentApp.mockReturnValue('storefront')
+  isPreviewRequest.mockReturnValue(false)
 })
 
 const product = {
@@ -166,6 +169,12 @@ describe('readerLocale', () => {
     contentLocaleForRequest.mockResolvedValue(null)
     expect(await readerLocale()).toBe('en')
     getContentLocales.mockResolvedValue({ source: 'en', targets: [] })
+    expect(await readerLocale()).toBeNull()
+  })
+
+  it('is null on an admin preview (the draft reads as written)', async () => {
+    contentLocaleForRequest.mockResolvedValue(null)
+    isPreviewRequest.mockReturnValue(true)
     expect(await readerLocale()).toBeNull()
   })
 

@@ -12,9 +12,17 @@ const h = vi.hoisted(() => ({
   localizeRows: vi.fn(async (rows: unknown[]) => rows),
   localizeOne: vi.fn(async (row: unknown) => row ?? null),
   termTranslations: vi.fn(async () => new Map<string, string>()),
+  localizeReviews: vi.fn(async (rows: unknown[]) => rows),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: h.queryMany, queryOne: h.queryOne, query: vi.fn(), withTransaction: vi.fn() }))
-vi.mock('@/lib/site/composed-data', () => ({ productsFor: h.productsFor, categoriesFor: h.categoriesFor, brandsFor: vi.fn(async () => []), reviewsFor: h.reviewsFor }))
+vi.mock('@/lib/site/composed-data', () => ({
+  productsFor: h.productsFor,
+  categoriesFor: h.categoriesFor,
+  brandsFor: vi.fn(async () => []),
+  reviewsFor: h.reviewsFor,
+  REVIEW_QUOTE_PRODUCT: [{ entity: 'product', id: 'productId', columns: { name: 'productName' }, fields: ['name'] }],
+}))
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ readerLocale: async () => 'hi', localizeReviews: h.localizeReviews }))
 vi.mock('@/lib/catalog/product-offers', () => ({ listActiveOffers: h.listActiveOffers }))
 vi.mock('@/lib/catalog/storefront-counts', () => ({ listBrandsWithCounts: h.listBrandsWithCounts }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: false }), getStoreIdentity: vi.fn() }))
@@ -78,10 +86,14 @@ describe('dbSiteData in the visitor language', () => {
     expect(h.localizeRows).toHaveBeenLastCalledWith(expect.any(Array), 'hi', [{ entity: 'category' }])
   })
 
-  it('translates review quotes', async () => {
-    h.reviewsFor.mockResolvedValueOnce([{ id: 'r1', rating: 5, title: 'Great', comment: 'Boils fast and pours well', author: 'A', productName: 'Kettle', productSlug: 'kettle' }])
-    await dbSiteData().reviews({ minRating: 4, limit: 3 })
-    expect(h.localizeRows).toHaveBeenLastCalledWith(expect.any(Array), 'hi', [{ entity: 'review' }])
+  it("translates review quotes and their product's name, keeping the store's link", async () => {
+    h.reviewsFor.mockResolvedValueOnce([{ id: 'r1', rating: 5, title: 'Great', comment: 'Boils fast and pours well', author: 'A', productId: 'p1', productName: 'Kettle', productSlug: 'kettle' }])
+    h.localizeRows.mockImplementationOnce(async (rows: unknown[]) => (rows as object[]).map(r => ({ ...r, productName: 'केतली' })))
+    const [quote] = await dbSiteData().reviews({ minRating: 4, limit: 3 })
+    expect(quote).toMatchObject({ productName: 'केतली', productUrl: '/products/kettle' })
+    expect(h.localizeReviews).toHaveBeenCalledWith([expect.objectContaining({ id: 'r1' })], 'hi')
+    const specs = specsOf(h.localizeRows.mock.calls[0] as unknown[]) as unknown as { id?: string }[]
+    expect(specs[0]).toMatchObject({ entity: 'product', id: 'productId' })
   })
 })
 

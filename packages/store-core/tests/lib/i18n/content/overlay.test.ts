@@ -5,12 +5,14 @@ const currentApp = vi.fn()
 const getContentLocales = vi.fn()
 const getStoreLocales = vi.fn()
 const headerGet = vi.fn()
+const isPreviewRequest = vi.fn(() => false)
 vi.mock('react', async () => ({ ...(await vi.importActual<any>('react')), cache: (fn: any) => fn }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: (...a: unknown[]) => queryMany(...a) }))
 vi.mock('@/lib/service-routing', () => ({ currentApp: () => currentApp() }))
 vi.mock('@/lib/i18n/content/source', () => ({ getContentLocales: () => getContentLocales() }))
 vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: () => getStoreLocales() }))
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => headerGet(k) }) }))
+vi.mock('@/lib/i18n/content/preview-scope', () => ({ isPreviewRequest: () => isPreviewRequest() }))
 
 import {
   CATEGORY,
@@ -33,6 +35,7 @@ beforeEach(() => {
   getContentLocales.mockResolvedValue({ source: 'en', targets: ['hi', 'ta'] })
   getStoreLocales.mockResolvedValue({ defaultLocale: 'en', enabled: ['en', 'hi', 'ta'] })
   headerGet.mockReturnValue(null)
+  isPreviewRequest.mockReturnValue(false)
 })
 
 const card = { id: 'p1', name: 'Hammer', slug: 'hammer', sku: 'HM-500', base_price: 250, short_description: '', categories: { id: 'c1', name: 'Tools', slug: 'tools' } }
@@ -174,6 +177,11 @@ describe('contentLocaleForRequest', () => {
     expect(await contentLocaleForRequest('en')).toBeNull()
     expect(await contentLocaleForRequest('gu')).toBeNull()
     getContentLocales.mockResolvedValue({ source: 'en', targets: [] })
+    expect(await contentLocaleForRequest('hi')).toBeNull()
+  })
+
+  it('keeps the source on an admin preview', async () => {
+    isPreviewRequest.mockReturnValue(true)
     expect(await contentLocaleForRequest('hi')).toBeNull()
   })
 
