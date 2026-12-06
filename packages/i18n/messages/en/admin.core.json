@@ -6518,6 +6518,34 @@
       "mr": "Marathi",
       "bn": "Bengali",
       "gu": "Gujarati"
+    },
+    "content": {
+      "title": "Content language",
+      "hint": "The language you write your product names, descriptions and page text in. Other languages are translated from it.",
+      "label": "Language you write in",
+      "sameAsDefault": "Same as the default language ({language})",
+      "currentHint": "Writing in {language}",
+      "needsTwo": "Offer a second language above to translate your content.",
+      "changeWarning": "Pick the language your existing text is already written in. Changing this does not translate or rewrite anything: shoppers who use this language see your text as it is, and other languages are translated from it.",
+      "saved": "Content language saved",
+      "saveFailed": "Could not save the content language",
+      "backfillTitle": "Translate existing content",
+      "backfillHint": "Translate what your store already has into the languages it offers. New and edited content is translated on its own.",
+      "status": {
+        "title": "Translation status",
+        "hint": "Translated from {language}. Counts are one per field and language.",
+        "unavailable": "The translation status is not available yet.",
+        "noTargets": "Offer a second language to see translation status.",
+        "paused": "Paused",
+        "ready": "Translated",
+        "pending": "In progress",
+        "failed": "Failed",
+        "month": "AI cost this month",
+        "language": "Language",
+        "stale": "Needs review",
+        "human": "Edited by hand",
+        "entityRow": "{ready} translated · {pending} in progress · {failed} failed"
+      }
     }
   }
 }
