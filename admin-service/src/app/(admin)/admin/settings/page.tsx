@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { Card } from '@/components/admin/kit'
 import { resolveSettingsHubTab, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { contentScopes } from '@/lib/i18n/content/settings'
 import SettingsHub from '@/components/admin/SettingsHub'
 import ProvidersPage from '@/components/admin/providers/ProvidersPage'
 import CliTokensPanel from './_components/CliTokensPanel'
@@ -43,7 +44,7 @@ export default async function SettingsPage({
     return (
       <>
         <SettingsHub active="languages" />
-        <LanguagesPanel canWrite={hasScope(role, scopes, 'settings:write')} />
+        <LanguagesPanel canWrite={hasScope(role, scopes, 'settings:write')} canTranslate={contentScopes('read').every(s => hasScope(role, scopes, s))} />
       </>
     )
   }

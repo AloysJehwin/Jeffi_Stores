@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
         entityType: 'product',
         entityId: null,
         summary: `Disconnected the Google Sheet; ${released} synced product(s) are now managed manually`,
+        i18n: { key: 'sheetDisconnected', params: { count: released } },
         metadata: { released, unlinked, cancelled },
         request,
       })

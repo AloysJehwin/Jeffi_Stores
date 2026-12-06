@@ -80,7 +80,7 @@
   "missingRequiredHeader": "ആവശ്യമായ ഹെഡർ ഇല്ല",
   "noAwbNumberForThisOrder": "ഈ ഓർഡറിന് AWB നമ്പർ ഇല്ല",
   "variantIdRequired": "variant_id ആവശ്യമാണ്",
-  "already": "ഇതിനകം {status}",
+  "already": "{status, select, approved {ഇതിനകം അംഗീകരിച്ചു} rejected {ഇതിനകം നിരസിച്ചു} retired {ഇതിനകം നിർത്തലാക്കി} failed {ഇതിനകം പരാജയപ്പെട്ടു} proposed {ഇതിനകം നിർദ്ദേശിച്ചു} other {ഇതിനകം {status}}}",
   "ruleNotFound": "നിയമം കണ്ടെത്തിയില്ല",
   "digitalProductsCannotHaveVariants": "ഡിജിറ്റൽ ഉൽപ്പന്നങ്ങൾക്ക് വേരിയന്റുകൾ ഉണ്ടാകില്ല",
   "factorMustBeAPositiveNumber": "factor ഒരു പോസിറ്റീവ് സംഖ്യ ആയിരിക്കണം",

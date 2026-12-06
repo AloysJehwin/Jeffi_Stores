@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "Members signed in",
       "actions": "Actions"
+    },
+    "zod": {
+      "gstUsername": "Enter the API username",
+      "gstPassword": "Enter the API password",
+      "gstClientId": "Enter the client ID",
+      "gstClientSecret": "Enter the client secret",
+      "adsClientSecret": "Paste the OAuth client secret",
+      "adsRefreshToken": "Paste the OAuth refresh token",
+      "adsAccountName": "Name the account",
+      "amazonAdsBoth": "Enter both the Client ID and the Client Secret of your Amazon Ads app.",
+      "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand)."
     }
   },
   "nav": {
@@ -2010,6 +2021,45 @@
       "merchant_sync_report": "Merchant sync report",
       "amazon_alert": "Amazon alert",
       "abandoned_cart": "Abandoned cart"
+    },
+    "summary": {
+      "anotherAdmin": "another admin",
+      "auto": {
+        "entity": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} {entity} \"{name}\"",
+        "child": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} {entity} \"{name}\" on \"{product}\"",
+        "image": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} image for \"{name}\"",
+        "variantImage": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} variant image for \"{product}\" / {variant}"
+      },
+      "customerErased": "Erased customer account and personal data",
+      "siteBuilderOn": "Turned Site Builder on ({count, plural, one {{count} layout} other {{count} layouts}} imported)",
+      "siteBuilderOff": "Turned Site Builder off",
+      "siteBuilderPublished": "Published a Site Builder draft ({pages, plural, one {{pages} page} other {{pages} pages}}{theme, select, yes {, theme} other {}})",
+      "rolledBack": "Rolled {key} back to version {version}",
+      "adminThemeOn": "Admin panel now uses the site theme",
+      "adminThemeOff": "Admin panel back to its own look",
+      "offerUpdated": "Offer display updated: {title}",
+      "adsConversionApi": "Google Ads conversion uploads now use the {api, select, ads_api {Google Ads API} other {Data Manager API}}",
+      "sheetImportQueued": "Queued Google Sheet product import ({rows, plural, one {{rows} row} other {{rows} rows}})",
+      "sheetDisconnected": "Disconnected the Google Sheet; {count, plural, one {{count} synced product is} other {{count} synced products are}} now managed manually",
+      "sheetCreated": "Created a Google Sheet from the product import template",
+      "sheetConnected": "Connected the Google Sheet sync with {mode, select, oauth {its own OAuth client} other {a service account}}",
+      "templateDownloaded": "Downloaded product bulk-import template ({format})",
+      "importQueued": "Queued bulk product import ({rows, plural, one {{rows} row} other {{rows} rows}})",
+      "stockAdjusted": "Adjusted stock for \"{product}\" from {before} to {after}{entered, select, none {} other { (entered {entered})}}{scope, select, sub { (sub-variant)} variant { (variant)} other {}}",
+      "invoiceCancelled": "Invoice {number} cancelled",
+      "paymentStatus": "{override, select, yes {Payment status override on {number}: {before} → {after}} other {Payment status on {number}: {before} → {after}}}",
+      "vaultAccess": "{action, select, grant {Re-granted} other {Revoked}} vault access on {number} ({count, plural, one {{count} line} other {{count} lines}})",
+      "deliveryCharge": "Delivery charge {kind, select, corrected {corrected} other {set}} to ₹{total} (quoted ₹{quoted}) — {basis, select, entered {entered} other {calculated at {kg} kg}}",
+      "homepageDraftDiscarded": "Discarded a homepage draft",
+      "homepageDraftPublished": "Published a homepage draft",
+      "draft": {
+        "started": "Started editing {entity} draft",
+        "discarded": "Discarded {owner}'s {entity} draft",
+        "released": "Released {entity} draft",
+        "handedOver": "Handed {entity} draft to {owner}",
+        "tookOver": "Took over {entity} draft",
+        "requested": "Requested {owner}'s {entity} draft"
+      }
     }
   },
   "dataSource": {
@@ -6518,6 +6568,155 @@
       "mr": "Marathi",
       "bn": "Bengali",
       "gu": "Gujarati"
+    },
+    "content": {
+      "title": "Content language",
+      "hint": "The language you write your product names, descriptions and page text in. Other languages are translated from it.",
+      "label": "Language you write in",
+      "sameAsDefault": "Same as the default language ({language})",
+      "currentHint": "Writing in {language}",
+      "needsTwo": "Offer a second language above to translate your content.",
+      "changeWarning": "Pick the language your existing text is already written in. Changing this does not translate or rewrite anything: shoppers who use this language see your text as it is, and other languages are translated from it.",
+      "saved": "Content language saved",
+      "saveFailed": "Could not save the content language",
+      "backfillTitle": "Translate existing content",
+      "backfillHint": "Translate what your store already has into the languages it offers. New and edited content is translated on its own.",
+      "status": {
+        "title": "Translation status",
+        "hint": "Translated from {language}. Counts are one per field and language.",
+        "unavailable": "The translation status is not available yet.",
+        "noTargets": "Offer a second language to see translation status.",
+        "paused": "Paused",
+        "ready": "Translated",
+        "pending": "In progress",
+        "failed": "Failed",
+        "month": "AI cost this month",
+        "language": "Language",
+        "stale": "Needs review",
+        "human": "Edited by hand",
+        "entityRow": "{ready} translated · {pending} in progress · {failed} failed"
+      }
+    }
+  },
+  "aiFeatures": {
+    "text": "Text (other)",
+    "embed": "Search embeddings",
+    "social_caption": "Social caption",
+    "social_hashtags": "Social hashtags",
+    "social_image": "Social image",
+    "social_video": "Social video",
+    "product_image": "Product image",
+    "product_copy": "Product copy",
+    "enrichment": "Catalog enrichment",
+    "content_translation": "Content translation",
+    "ads_image": "Ad image",
+    "email_hero": "Email hero image",
+    "email_copy": "Email copy",
+    "hero_image": "Homepage hero image",
+    "offer_image": "Offer banner image",
+    "meta_ads_image": "Meta ad image",
+    "generate_image": "Image generation",
+    "homepage_image": "Homepage image",
+    "homepage_video": "Homepage video",
+    "offer_video": "Offer video",
+    "brand_image": "Brand logo",
+    "category_image": "Category image",
+    "logo_image": "Store logo",
+    "campaign_image": "Campaign image",
+    "template_image": "Template header image",
+    "template_video": "Template header video",
+    "admin_agent": "Admin agent",
+    "storefront_assistant": "Storefront assistant",
+    "storefront_pitch": "Product page pitch",
+    "storefront_cart_insight": "Cart insight",
+    "storefront_recap": "Checkout recap",
+    "storefront_affirmation": "Order confirmation note",
+    "review_draft": "Review draft",
+    "recommendations": "Recommendations",
+    "customer_summary": "Customer summary",
+    "daily_briefing": "Daily briefing",
+    "icon_suggest": "Category icon",
+    "support_agent": "Support assistant",
+    "support_translate": "Support translation",
+    "owner_support_draft": "Owner support reply draft",
+    "reply_reader": "Customer reply reading",
+    "campaign_scenario": "Campaign scenario",
+    "form_fill": "AI form fill",
+    "site_builder": "Site Builder AI",
+    "outreach_call": "Outreach calls",
+    "outreach_sketch_image": "Outreach sketch pictures",
+    "site_generation": "Site generation",
+    "showcase_generation": "Showcase generation",
+    "vision": "Vision / OCR",
+    "quotation_ocr": "Quotation OCR",
+    "wa_inbox_analyze": "WhatsApp inbox: reading messages",
+    "wa_inbox_transcribe": "WhatsApp inbox: voice notes",
+    "wa_inbox_vision": "WhatsApp inbox: images",
+    "wa_inbox_reply": "WhatsApp inbox: suggested replies",
+    "wa_inbox_summary": "WhatsApp inbox: chat summary",
+    "wa_inbox_followup": "WhatsApp inbox: follow-ups",
+    "wa_inbox_quote": "WhatsApp inbox: quotation from chat"
+  },
+  "aiCapabilities": {
+    "text": "Text",
+    "embed": "Embeddings",
+    "vision": "Vision",
+    "image": "Images",
+    "video": "Video",
+    "audio": "Audio"
+  },
+  "walletDetail": {
+    "aiUsage": "AI usage",
+    "aiNote": "AI: {label}",
+    "email": "Email",
+    "units": {
+      "tokensIn": "{amount} in",
+      "tokensOut": "{amount} out",
+      "images": "{count, plural, one {{count} image} other {{count} images}}",
+      "video": "{amount} s video",
+      "audio": "{amount} min audio",
+      "chars": "{amount} chars",
+      "calls": "{count, plural, one {{count} call} other {{count} calls}}"
+    }
+  },
+  "suggest": {
+    "orders": "{count, plural, one {{count} order} other {{count} orders}}",
+    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} order} other {{count} orders}} past the {days}-day dispatch window",
+        "sub": "Confirmed or processing and not shipped yet"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {{count} cancellation request} other {{count} cancellation requests}} to review"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} order} other {{count} orders}} waiting over a day to be confirmed"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} shipment} other {{count} shipments}} past the promised delivery date"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} order} other {{count} orders}} with a return requested"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} prepaid order} other {{count} prepaid orders}} unpaid for over a day"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} submission} other {{count} submissions}} waiting for review",
+        "sub": "Oldest is {days, plural, one {{days} day} other {{days} days}} old; customers are waiting for their coupon."
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} active form has} other {{count} active forms have}} no reward coupon"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} active form} other {{count} active forms}} got no submissions this period",
+        "sub": "Share the form link in a message to recent buyers."
+      }
     }
   }
 }

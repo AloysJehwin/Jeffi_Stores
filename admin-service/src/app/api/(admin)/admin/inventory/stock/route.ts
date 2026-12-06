@@ -12,6 +12,7 @@ import { addDays, istToday } from '@/lib/overview/period'
 import { LEDGER_ENTITY, VALUATION_ENTITY } from '@/lib/filters/entities/inventory'
 import { LEDGER_DEFAULT_DAYS } from '@/lib/filters/fields/inventory'
 import { adminApi } from '@/lib/i18n/api-text'
+import { localizeForStaff, STAFF_PRODUCT_LINE, STAFF_VALUATION_ROW } from '@/lib/i18n/content/staff'
 
 const PatchSchema = z
   .object({
@@ -107,7 +108,7 @@ export async function GET(request: NextRequest) {
           params
         )
       )
-      return NextResponse.json({ batches: rows || [] })
+      return NextResponse.json({ batches: await localizeForStaff(rows || [], STAFF_PRODUCT_LINE) })
     }
 
     if (view === 'valuation') {
@@ -123,7 +124,7 @@ export async function GET(request: NextRequest) {
         dir: searchParams.get('dir') || undefined,
         scope: filterScope(VALUATION_ENTITY, q, { omit: ['search'] }),
       })
-      return NextResponse.json({ ...data, page: valPage, limit: valLimit })
+      return NextResponse.json({ ...data, products: await localizeForStaff(data.products ?? [], STAFF_VALUATION_ROW), page: valPage, limit: valLimit })
     }
 
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
@@ -146,7 +147,7 @@ export async function GET(request: NextRequest) {
     })
 
     return NextResponse.json({
-      transactions: ledger.rows,
+      transactions: await localizeForStaff(ledger.rows, STAFF_PRODUCT_LINE),
       total: ledger.total,
       capped: !!ledger.capped,
       page,
@@ -325,6 +326,7 @@ export async function PATCH(request: NextRequest) {
         entityType: 'inventory',
         entityId: product_id,
         summary: `Adjusted stock for "${product?.name || 'product'}" from ${currentQty} to ${newQuantityBase}${quantityInUnit !== null ? ` (entered ${quantityInUnit} ${unitLabel})` : ''}${sub_variant_id ? ' (sub-variant)' : variant_id ? ' (variant)' : ''}`,
+        i18n: { key: 'stockAdjusted', params: { product: product?.name || 'product', before: currentQty, after: newQuantityBase, entered: quantityInUnit !== null ? `${quantityInUnit} ${unitLabel}` : 'none', scope: sub_variant_id ? 'sub' : variant_id ? 'variant' : 'product' } },
         diff: { quantity: { from: currentQty, to: newQuantityBase } },
         metadata: {
           product_id,

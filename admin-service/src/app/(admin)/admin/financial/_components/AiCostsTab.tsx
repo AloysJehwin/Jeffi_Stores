@@ -10,7 +10,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { AiCostsTabSkeleton } from './FinanceSkeletons'
 import { delta } from '@/lib/overview/period'
-import { AI_CAPABILITY_LABEL, aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { aiCapabilityText, aiFeatureText } from '@/lib/ai/feature-labels'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { SplitRow } from '@/components/admin/kit'
 
@@ -55,20 +55,21 @@ export function AiCostsTab() {
 
 function Body({ d }: { d: AiCosts }) {
   const t = useTranslations('admin.commerce')
+  const core = useTranslations('admin.core')
   const c = d.current
   const p = d.previous
   const amt = (row: { price_inr: number }) => row.price_inr
   const label = t('financial.kpi.chargedToWallet')
 
   const cols: Col<Grouped>[] = [
-    { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureLabel(r.key) },
+    { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureText(core, r.key) },
     { key: 'calls', label: t('financial.col.calls'), num: true, render: r => count(r.calls) },
     { key: 'amount', label, num: true, render: r => money(amt(r), 2) },
     { key: 'failed', label: t('financial.col.failed'), num: true, render: r => count(r.failed) },
   ]
   const refCols: Col<AiCosts['top_refs'][number]>[] = [
     { key: 'ref', label: t('financial.col.reference'), render: r => <span className="font-mono text-xs">{r.ref}</span> },
-    { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureLabel(r.feature) },
+    { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureText(core, r.feature) },
     { key: 'calls', label: t('financial.col.calls'), num: true, render: r => count(r.calls) },
     { key: 'amount', label, num: true, render: r => money(amt(r), 2) },
   ]
@@ -79,7 +80,7 @@ function Body({ d }: { d: AiCosts }) {
         <Kpi label={label} value={money(amt(c), 2)} delta={delta(amt(c), amt(p))} invert highlight />
         <Kpi label={t('financial.kpi.calls')} value={count(c.calls)} delta={delta(c.calls, p.calls)} />
         {d.by_capability.slice(0, 3).map(g => (
-          <Kpi key={g.key} label={AI_CAPABILITY_LABEL[g.key] ?? g.key} value={money(amt(g), 2)} sub={t('financial.overview.callCount', { count: count(g.calls) })} />
+          <Kpi key={g.key} label={aiCapabilityText(core, g.key)} value={money(amt(g), 2)} sub={t('financial.overview.callCount', { count: count(g.calls) })} />
         ))}
         <Kpi label={t('financial.kpi.failed')} value={count(c.failed)} sub={t('financial.aiCosts.refundedToZero')} />
         <Kpi label={t('financial.kpi.unpaid')} value={count(c.unpaid)} sub={t('financial.aiCosts.shortWallet')} />
@@ -109,7 +110,7 @@ function Body({ d }: { d: AiCosts }) {
             title={t('financial.section.byCapability')}
             segments={d.by_capability
               .filter(g => amt(g) > 0)
-              .map(g => ({ label: AI_CAPABILITY_LABEL[g.key] ?? g.key, value: amt(g), color: CAP_COLOR[g.key] ?? 'rgb(148 163 184)' }))}
+              .map(g => ({ label: aiCapabilityText(core, g.key), value: amt(g), color: CAP_COLOR[g.key] ?? 'rgb(148 163 184)' }))}
             total={money(amt(c))}
             totalLabel={label}
           />

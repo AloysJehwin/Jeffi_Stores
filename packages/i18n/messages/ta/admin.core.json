@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "உள்நுழைந்த உறுப்பினர்கள்",
       "actions": "செயல்கள்"
+    },
+    "zod": {
+      "gstUsername": "API பயனர்பெயரை உள்ளிடவும்",
+      "gstPassword": "API கடவுச்சொல்லை உள்ளிடவும்",
+      "gstClientId": "கிளையன்ட் ஐடியை உள்ளிடவும்",
+      "gstClientSecret": "கிளையன்ட் ரகசியத்தை உள்ளிடவும்",
+      "adsClientSecret": "OAuth கிளையன்ட் ரகசியத்தை ஒட்டவும்",
+      "adsRefreshToken": "OAuth புதுப்பிப்பு டோக்கனை ஒட்டவும்",
+      "adsAccountName": "கணக்கிற்குப் பெயரிடவும்",
+      "amazonAdsBoth": "உங்கள் Amazon Ads ஆப்ஸின் கிளையன்ட் ஐடி மற்றும் கிளையன்ட் ரகசியம் இரண்டையும் உள்ளிடவும்.",
+      "amazonAdsProfile": "Amazon Ads சுயவிவர ஐடியைக் கொடுக்கவும் (கைமுறையாக உள்ளிடும்போது புதுப்பிப்பு டோக்கனுடன்)."
     }
   },
   "nav": {
@@ -2010,6 +2021,45 @@
       "merchant_sync_report": "Merchant ஒத்திசைவு அறிக்கை",
       "amazon_alert": "Amazon எச்சரிக்கை",
       "abandoned_cart": "கைவிடப்பட்ட கார்ட்"
+    },
+    "summary": {
+      "anotherAdmin": "மற்றொரு நிர்வாகி",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}",
+        "image": "\"{name}\" தொடர்பான படம் {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}",
+        "variantImage": "\"{product}\" / {variant} மாறுபாட்டின் படம் {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}"
+      },
+      "customerErased": "வாடிக்கையாளர் கணக்கு மற்றும் தனிப்பட்ட தரவு அழிக்கப்பட்டது",
+      "siteBuilderOn": "சைட் பில்டர் இயக்கப்பட்டது ({count, plural, one {{count} லேஅவுட்} other {{count} லேஅவுட்கள்}} இறக்குமதி செய்யப்பட்டன)",
+      "siteBuilderOff": "சைட் பில்டர் அணைக்கப்பட்டது",
+      "siteBuilderPublished": "சைட் பில்டர் வரைவு வெளியிடப்பட்டது ({pages, plural, one {{pages} பக்கம்} other {{pages} பக்கங்கள்}}{theme, select, yes {, தீம்} other {}})",
+      "rolledBack": "{key}: பதிப்பு {version}க்கு மீட்டமைக்கப்பட்டது",
+      "adminThemeOn": "நிர்வாகப் பலகம் இப்போது தளத்தின் தீமைப் பயன்படுத்துகிறது",
+      "adminThemeOff": "நிர்வாகப் பலகம் மீண்டும் தனது சொந்தத் தோற்றத்தில்",
+      "offerUpdated": "சலுகைக் காட்சி புதுப்பிக்கப்பட்டது: {title}",
+      "adsConversionApi": "Google Ads கன்வர்ஷன் பதிவேற்றங்கள் இப்போது {api, select, ads_api {Google Ads API} other {Data Manager API}} ஐப் பயன்படுத்துகின்றன",
+      "sheetImportQueued": "Google Sheet தயாரிப்பு இறக்குமதி வரிசையில் சேர்க்கப்பட்டது ({rows, plural, one {{rows} வரிசை} other {{rows} வரிசைகள்}})",
+      "sheetDisconnected": "Google Sheet துண்டிக்கப்பட்டது; ஒத்திசைக்கப்பட்ட {count, plural, one {{count} தயாரிப்பு} other {{count} தயாரிப்புகள்}} இப்போது கைமுறையாக நிர்வகிக்கப்படுகின்றன",
+      "sheetCreated": "தயாரிப்பு இறக்குமதி டெம்ப்ளேட்டிலிருந்து Google Sheet உருவாக்கப்பட்டது",
+      "sheetConnected": "Google Sheet ஒத்திசைவு {mode, select, oauth {சொந்த OAuth கிளையன்ட்} other {சர்வீஸ் அக்கவுண்ட்}} மூலம் இணைக்கப்பட்டது",
+      "templateDownloaded": "தயாரிப்பு மொத்த இறக்குமதி டெம்ப்ளேட் பதிவிறக்கப்பட்டது ({format})",
+      "importQueued": "தயாரிப்புகளின் மொத்த இறக்குமதி வரிசையில் சேர்க்கப்பட்டது ({rows, plural, one {{rows} வரிசை} other {{rows} வரிசைகள்}})",
+      "stockAdjusted": "\"{product}\" இருப்பு {before} இலிருந்து {after} ஆக மாற்றப்பட்டது{entered, select, none {} other { (உள்ளிட்டது: {entered})}}{scope, select, sub { (துணை மாறுபாடு)} variant { (மாறுபாடு)} other {}}",
+      "invoiceCancelled": "இன்வாய்ஸ் {number} ரத்து செய்யப்பட்டது",
+      "paymentStatus": "{override, select, yes {{number} இல் கட்டண நிலை மேலெழுதல்: {before} → {after}} other {{number} இல் கட்டண நிலை: {before} → {after}}}",
+      "vaultAccess": "{number} இல் வால்ட் அணுகல் {action, select, grant {மீண்டும் வழங்கப்பட்டது} other {திரும்பப் பெறப்பட்டது}} ({count, plural, one {{count} வரி} other {{count} வரிகள்}})",
+      "deliveryCharge": "டெலிவரி கட்டணம் {kind, select, corrected {திருத்தப்பட்டது} other {நிர்ணயிக்கப்பட்டது}}: ₹{total} (மேற்கோள் ₹{quoted}) — {basis, select, entered {உள்ளிடப்பட்டது} other {{kg} கிலோவில் கணக்கிடப்பட்டது}}",
+      "homepageDraftDiscarded": "முகப்புப் பக்க வரைவு நிராகரிக்கப்பட்டது",
+      "homepageDraftPublished": "முகப்புப் பக்க வரைவு வெளியிடப்பட்டது",
+      "draft": {
+        "started": "{entity} வரைவைத் திருத்தத் தொடங்கினார்",
+        "discarded": "{entity} வரைவு நிராகரிக்கப்பட்டது ({owner})",
+        "released": "{entity} வரைவு விடுவிக்கப்பட்டது",
+        "handedOver": "{entity} வரைவு ஒப்படைக்கப்பட்டது: {owner}",
+        "tookOver": "{entity} வரைவின் பொறுப்பை ஏற்றார்",
+        "requested": "{entity} வரைவுக்கு அணுகல் கோரப்பட்டது ({owner})"
+      }
     }
   },
   "dataSource": {
@@ -6518,6 +6568,155 @@
       "mr": "மராத்தி",
       "bn": "வங்காளம்",
       "gu": "குஜராத்தி"
+    },
+    "content": {
+      "title": "உள்ளடக்க மொழி",
+      "hint": "உங்கள் தயாரிப்புப் பெயர்கள், விளக்கங்கள் மற்றும் பக்க உரையை எழுதும் மொழி. மற்ற மொழிகள் இதிலிருந்தே மொழிபெயர்க்கப்படும்.",
+      "label": "நீங்கள் எழுதும் மொழி",
+      "sameAsDefault": "இயல்புநிலை மொழியே ({language})",
+      "currentHint": "{language} மொழியில் எழுதுகிறீர்கள்",
+      "needsTwo": "உங்கள் உள்ளடக்கத்தை மொழிபெயர்க்க மேலே இரண்டாவது மொழியைச் சேர்க்கவும்.",
+      "changeWarning": "உங்கள் தற்போதைய உரை ஏற்கனவே எழுதப்பட்டுள்ள மொழியைத் தேர்ந்தெடுக்கவும். இதை மாற்றுவதால் எதுவும் மொழிபெயர்க்கப்படாது, மீண்டும் எழுதப்படாது: இந்த மொழியைப் பயன்படுத்தும் வாடிக்கையாளர்கள் உங்கள் உரையை இருப்பதுபோலவே பார்ப்பார்கள்; மற்ற மொழிகள் இதிலிருந்து மொழிபெயர்க்கப்படும்.",
+      "saved": "உள்ளடக்க மொழி சேமிக்கப்பட்டது",
+      "saveFailed": "உள்ளடக்க மொழியைச் சேமிக்க முடியவில்லை",
+      "backfillTitle": "இருக்கும் உள்ளடக்கத்தை மொழிபெயர்",
+      "backfillHint": "உங்கள் ஸ்டோரில் ஏற்கனவே உள்ளதை, நீங்கள் வழங்கும் மொழிகளில் மொழிபெயர்க்கவும். புதிய மற்றும் திருத்திய உள்ளடக்கம் தானாகவே மொழிபெயர்க்கப்படும்.",
+      "status": {
+        "title": "மொழிபெயர்ப்பு நிலை",
+        "hint": "{language} மொழியிலிருந்து மொழிபெயர்க்கப்பட்டது. ஒவ்வொரு புலத்திற்கும் மொழிக்கும் ஒரு எண்ணிக்கை.",
+        "unavailable": "மொழிபெயர்ப்பு நிலை இன்னும் கிடைக்கவில்லை.",
+        "noTargets": "மொழிபெயர்ப்பு நிலையைப் பார்க்க இரண்டாவது மொழியைச் சேர்க்கவும்.",
+        "paused": "இடைநிறுத்தப்பட்டது",
+        "ready": "மொழிபெயர்க்கப்பட்டது",
+        "pending": "நடந்துகொண்டிருக்கிறது",
+        "failed": "தோல்வி",
+        "month": "இந்த மாத AI செலவு",
+        "language": "மொழி",
+        "stale": "மதிப்பாய்வு தேவை",
+        "human": "கையால் திருத்தியது",
+        "entityRow": "{ready} மொழிபெயர்க்கப்பட்டது · {pending} நடந்துகொண்டிருக்கிறது · {failed} தோல்வி"
+      }
+    }
+  },
+  "aiFeatures": {
+    "text": "உரை (மற்றவை)",
+    "embed": "தேடல் எம்பெடிங்குகள்",
+    "social_caption": "சமூக வலைதள தலைப்பு",
+    "social_hashtags": "சமூக வலைதள ஹேஷ்டேக்குகள்",
+    "social_image": "சமூக வலைதளப் படம்",
+    "social_video": "சமூக வலைதள வீடியோ",
+    "product_image": "தயாரிப்புப் படம்",
+    "product_copy": "தயாரிப்பு விளக்க உரை",
+    "enrichment": "பட்டியல் மேம்பாடு",
+    "content_translation": "உள்ளடக்க மொழிபெயர்ப்பு",
+    "ads_image": "விளம்பரப் படம்",
+    "email_hero": "மின்னஞ்சல் ஹீரோ படம்",
+    "email_copy": "மின்னஞ்சல் உரை",
+    "hero_image": "முகப்புப் பக்க ஹீரோ படம்",
+    "offer_image": "சலுகை பேனர் படம்",
+    "meta_ads_image": "Meta விளம்பரப் படம்",
+    "generate_image": "படம் உருவாக்கம்",
+    "homepage_image": "முகப்புப் பக்கப் படம்",
+    "homepage_video": "முகப்புப் பக்க வீடியோ",
+    "offer_video": "சலுகை வீடியோ",
+    "brand_image": "பிராண்ட் லோகோ",
+    "category_image": "வகைப் படம்",
+    "logo_image": "கடை லோகோ",
+    "campaign_image": "பிரச்சாரப் படம்",
+    "template_image": "டெம்ப்ளேட் தலைப்புப் படம்",
+    "template_video": "டெம்ப்ளேட் தலைப்பு வீடியோ",
+    "admin_agent": "நிர்வாக உதவியாளர்",
+    "storefront_assistant": "கடை முகப்பு உதவியாளர்",
+    "storefront_pitch": "தயாரிப்புப் பக்க அறிமுகம்",
+    "storefront_cart_insight": "கார்ட் நுண்ணறிவு",
+    "storefront_recap": "செக்அவுட் சுருக்கம்",
+    "storefront_affirmation": "ஆர்டர் உறுதிக் குறிப்பு",
+    "review_draft": "மதிப்பாய்வு வரைவு",
+    "recommendations": "பரிந்துரைகள்",
+    "customer_summary": "வாடிக்கையாளர் சுருக்கம்",
+    "daily_briefing": "தினசரி சுருக்கம்",
+    "icon_suggest": "வகை ஐகான்",
+    "support_agent": "ஆதரவு உதவியாளர்",
+    "support_translate": "ஆதரவு மொழிபெயர்ப்பு",
+    "owner_support_draft": "உரிமையாளர் ஆதரவுப் பதில் வரைவு",
+    "reply_reader": "வாடிக்கையாளர் பதில் வாசிப்பு",
+    "campaign_scenario": "பிரச்சாரச் சூழல்",
+    "form_fill": "AI படிவ நிரப்பல்",
+    "site_builder": "சைட் பில்டர் AI",
+    "outreach_call": "அவுட்ரீச் அழைப்புகள்",
+    "outreach_sketch_image": "அவுட்ரீச் வரைபடப் படங்கள்",
+    "site_generation": "தள உருவாக்கம்",
+    "showcase_generation": "ஷோகேஸ் உருவாக்கம்",
+    "vision": "விஷன் / OCR",
+    "quotation_ocr": "விலைப்புள்ளி OCR",
+    "wa_inbox_analyze": "WhatsApp இன்பாக்ஸ்: செய்திகளை வாசித்தல்",
+    "wa_inbox_transcribe": "WhatsApp இன்பாக்ஸ்: குரல் குறிப்புகள்",
+    "wa_inbox_vision": "WhatsApp இன்பாக்ஸ்: படங்கள்",
+    "wa_inbox_reply": "WhatsApp இன்பாக்ஸ்: பரிந்துரைக்கப்பட்ட பதில்கள்",
+    "wa_inbox_summary": "WhatsApp இன்பாக்ஸ்: அரட்டைச் சுருக்கம்",
+    "wa_inbox_followup": "WhatsApp இன்பாக்ஸ்: பின்தொடர்தல்கள்",
+    "wa_inbox_quote": "WhatsApp இன்பாக்ஸ்: அரட்டையிலிருந்து விலைப்புள்ளி"
+  },
+  "aiCapabilities": {
+    "text": "உரை",
+    "embed": "எம்பெடிங்குகள்",
+    "vision": "விஷன்",
+    "image": "படங்கள்",
+    "video": "வீடியோ",
+    "audio": "ஆடியோ"
+  },
+  "walletDetail": {
+    "aiUsage": "AI பயன்பாடு",
+    "aiNote": "AI: {label}",
+    "email": "மின்னஞ்சல்",
+    "units": {
+      "tokensIn": "{amount} உள்ளீடு",
+      "tokensOut": "{amount} வெளியீடு",
+      "images": "{count, plural, one {{count} படம்} other {{count} படங்கள்}}",
+      "video": "{amount} வினாடி வீடியோ",
+      "audio": "{amount} நிமிட ஆடியோ",
+      "chars": "{amount} எழுத்துகள்",
+      "calls": "{count, plural, one {{count} அழைப்பு} other {{count} அழைப்புகள்}}"
+    }
+  },
+  "suggest": {
+    "orders": "{count, plural, one {{count} ஆர்டர்} other {{count} ஆர்டர்கள்}}",
+    "couponOff": "{kind, select, percentage {{value}% தள்ளுபடி} other {₹{value} தள்ளுபடி}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ஆர்டர்கள் {days} நாள் அனுப்பும் கால வரம்பைத் தாண்டிவிட்டன} other {{count} ஆர்டர்கள் {days} நாள் அனுப்பும் கால வரம்பைத் தாண்டிவிட்டன}}",
+        "sub": "உறுதிசெய்யப்பட்டது அல்லது செயலாக்கத்தில் உள்ளது, இன்னும் அனுப்பப்படவில்லை"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {மதிப்பாய்வுக்கு {count} ரத்து கோரிக்கைகள்} other {மதிப்பாய்வுக்கு {count} ரத்து கோரிக்கைகள்}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ஆர்டர்கள் உறுதிசெய்யப்படுவதற்காக ஒரு நாளுக்கு மேல் காத்திருக்கின்றன} other {{count} ஆர்டர்கள் உறுதிசெய்யப்படுவதற்காக ஒரு நாளுக்கு மேல் காத்திருக்கின்றன}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} ஷிப்மென்ட்கள் உறுதியளித்த டெலிவரி தேதியைத் தாண்டிவிட்டன} other {{count} ஷிப்மென்ட்கள் உறுதியளித்த டெலிவரி தேதியைத் தாண்டிவிட்டன}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ஆர்டர்களுக்கு திருப்பி அனுப்பும் கோரிக்கை உள்ளது} other {{count} ஆர்டர்களுக்கு திருப்பி அனுப்பும் கோரிக்கை உள்ளது}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} ப்ரீபெய்டு ஆர்டர்கள் ஒரு நாளுக்கு மேல் பணம் செலுத்தப்படாமல் உள்ளன} other {{count} ப்ரீபெய்டு ஆர்டர்கள் ஒரு நாளுக்கு மேல் பணம் செலுத்தப்படாமல் உள்ளன}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} சமர்ப்பிப்புகள் மதிப்பாய்வுக்காகக் காத்திருக்கின்றன} other {{count} சமர்ப்பிப்புகள் மதிப்பாய்வுக்காகக் காத்திருக்கின்றன}}",
+        "sub": "{days, plural, one {மிகப் பழையது {days} நாள் பழையது; வாடிக்கையாளர்கள் தங்கள் கூப்பனுக்காகக் காத்திருக்கிறார்கள்.} other {மிகப் பழையது {days} நாள் பழையது; வாடிக்கையாளர்கள் தங்கள் கூப்பனுக்காகக் காத்திருக்கிறார்கள்.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} செயலில் உள்ள படிவங்களுக்கு வெகுமதி கூப்பன் இல்லை} other {{count} செயலில் உள்ள படிவங்களுக்கு வெகுமதி கூப்பன் இல்லை}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} செயலில் உள்ள படிவங்களுக்கு இந்தக் காலத்தில் சமர்ப்பிப்புகள் இல்லை} other {{count} செயலில் உள்ள படிவங்களுக்கு இந்தக் காலத்தில் சமர்ப்பிப்புகள் இல்லை}}",
+        "sub": "சமீபத்திய வாங்குபவர்களுக்கு செய்தியில் படிவ இணைப்பைப் பகிருங்கள்."
+      }
     }
   }
 }

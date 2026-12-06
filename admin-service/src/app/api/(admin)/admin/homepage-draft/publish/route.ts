@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
     entityType: 'homepage',
     entityId: draftId,
     summary: 'Published a homepage draft',
+    i18n: { key: 'homepageDraftPublished' },
     metadata: { revision: published.revision },
     request,
   }).catch(() => {})

@@ -73,6 +73,7 @@ export async function POST(request: NextRequest) {
         entityType: 'product',
         entityId: null,
         summary: 'Created a Google Sheet from the product import template',
+        i18n: { key: 'sheetCreated' },
         metadata: { spreadsheetId: (result.body as { spreadsheetId: string }).spreadsheetId },
         request,
       })

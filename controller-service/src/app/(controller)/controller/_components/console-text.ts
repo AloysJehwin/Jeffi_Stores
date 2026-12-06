@@ -32,14 +32,15 @@ const ATTENTION_KEY: Record<string, string> = {
   dlt_unverified: 'dltUnverified',
 }
 
-// lib/overviews words these in English ("3 stores …", "a, b, c and 2 more"): re-worded by kind, else shown as sent.
+// lib/overviews words these in English and sends the parts (count, percent, names, more): re-worded by kind from the
+// parts; items built without them are read back from the English, else shown as sent.
 // i18n-keys: controller.console.overview.attention.*
 export function attentionItems(t: Translate, items: AttentionItem[]): AttentionItem[] {
   return items.map(it => {
     const key = ATTENTION_KEY[it.key]
-    const count = parseInt(it.title, 10)
-    const percent = / at (\d+)% /.exec(it.title)?.[1] ?? ''
-    const more = it.sub ? /^(.*) and (\d+) more$/.exec(it.sub) : null
+    const count = it.count ?? parseInt(it.title, 10)
+    const percent = it.percent ?? / at (\d+)% /.exec(it.title)?.[1] ?? ''
+    const more = it.more !== undefined && it.names ? [it.sub ?? '', it.names, String(it.more)] : it.sub ? /^(.*) and (\d+) more$/.exec(it.sub) : null
     return {
       ...it,
       title: key && Number.isFinite(count) ? t(`overview.attention.${key}`, { count, percent }) : it.title,

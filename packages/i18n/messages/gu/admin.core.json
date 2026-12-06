@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "સાઇન ઇન થયેલા સભ્યો",
       "actions": "ક્રિયાઓ"
+    },
+    "zod": {
+      "gstUsername": "API યુઝરનેમ દાખલ કરો",
+      "gstPassword": "API પાસવર્ડ દાખલ કરો",
+      "gstClientId": "ક્લાયન્ટ ID દાખલ કરો",
+      "gstClientSecret": "ક્લાયન્ટ સીક્રેટ દાખલ કરો",
+      "adsClientSecret": "OAuth ક્લાયન્ટ સીક્રેટ પેસ્ટ કરો",
+      "adsRefreshToken": "OAuth રિફ્રેશ ટોકન પેસ્ટ કરો",
+      "adsAccountName": "ખાતાને નામ આપો",
+      "amazonAdsBoth": "તમારી Amazon Ads એપનો ક્લાયન્ટ ID અને ક્લાયન્ટ સીક્રેટ, બંને દાખલ કરો.",
+      "amazonAdsProfile": "Amazon Ads પ્રોફાઇલ ID આપો (હાથે દાખલ કરતી વખતે રિફ્રેશ ટોકન સાથે)."
     }
   },
   "nav": {
@@ -2010,6 +2021,45 @@
       "merchant_sync_report": "Merchant સિંક રિપોર્ટ",
       "amazon_alert": "Amazon એલર્ટ",
       "abandoned_cart": "છોડેલી કાર્ટ"
+    },
+    "summary": {
+      "anotherAdmin": "બીજો એડમિન",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {બનાવ્યું} update {અપડેટ કર્યું} delete {કાઢી નાખ્યું} other {બદલ્યું}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {બનાવ્યું} update {અપડેટ કર્યું} delete {કાઢી નાખ્યું} other {બદલ્યું}}",
+        "image": "\"{name}\" માટેની છબી {action, select, create {બનાવી} update {અપડેટ કરી} delete {કાઢી નાખી} other {બદલી}}",
+        "variantImage": "\"{product}\" / {variant} ની વેરિઅન્ટ છબી {action, select, create {બનાવી} update {અપડેટ કરી} delete {કાઢી નાખી} other {બદલી}}"
+      },
+      "customerErased": "ગ્રાહકનું ખાતું અને અંગત ડેટા ભૂંસી નાખ્યો",
+      "siteBuilderOn": "સાઇટ બિલ્ડર ચાલુ કર્યું ({count, plural, one {{count} લેઆઉટ} other {{count} લેઆઉટ}} આયાત કર્યા)",
+      "siteBuilderOff": "સાઇટ બિલ્ડર બંધ કર્યું",
+      "siteBuilderPublished": "સાઇટ બિલ્ડરનો ડ્રાફ્ટ પ્રકાશિત કર્યો ({pages, plural, one {{pages} પેજ} other {{pages} પેજ}}{theme, select, yes {, થીમ} other {}})",
+      "rolledBack": "{key}: આવૃત્તિ {version} પર પાછું લઈ ગયા",
+      "adminThemeOn": "એડમિન પૅનલ હવે સાઇટની થીમ વાપરે છે",
+      "adminThemeOff": "એડમિન પૅનલ ફરી પોતાના દેખાવમાં",
+      "offerUpdated": "ઑફરનું પ્રદર્શન અપડેટ કર્યું: {title}",
+      "adsConversionApi": "Google Ads કન્વર્ઝન અપલોડ હવે {api, select, ads_api {Google Ads API} other {Data Manager API}} વાપરે છે",
+      "sheetImportQueued": "Google Sheet ઉત્પાદન આયાત કતારમાં ({rows, plural, one {{rows} પંક્તિ} other {{rows} પંક્તિઓ}})",
+      "sheetDisconnected": "Google Sheet ડિસ્કનેક્ટ કર્યું; સિંક થયેલ {count, plural, one {{count} ઉત્પાદન} other {{count} ઉત્પાદનો}} હવે મેન્યુઅલી મેનેજ થાય છે",
+      "sheetCreated": "ઉત્પાદન આયાત ટેમ્પ્લેટમાંથી Google Sheet બનાવી",
+      "sheetConnected": "Google Sheet સિંક {mode, select, oauth {પોતાના OAuth ક્લાયન્ટથી} other {સર્વિસ એકાઉન્ટથી}} જોડ્યું",
+      "templateDownloaded": "ઉત્પાદન બલ્ક-ઇમ્પોર્ટ ટેમ્પ્લેટ ડાઉનલોડ કર્યું ({format})",
+      "importQueued": "ઉત્પાદનોની બલ્ક આયાત કતારમાં ({rows, plural, one {{rows} પંક્તિ} other {{rows} પંક્તિઓ}})",
+      "stockAdjusted": "\"{product}\" નો સ્ટૉક {before} થી {after} કર્યો{entered, select, none {} other { (દાખલ કરેલ: {entered})}}{scope, select, sub { (સબ-વેરિઅન્ટ)} variant { (વેરિઅન્ટ)} other {}}",
+      "invoiceCancelled": "ઇન્વૉઇસ {number} રદ કર્યું",
+      "paymentStatus": "{override, select, yes {{number} પર પેમેન્ટ સ્ટેટસ ઓવરરાઇડ: {before} → {after}} other {{number} નું પેમેન્ટ સ્ટેટસ: {before} → {after}}}",
+      "vaultAccess": "{number} પર વૉલ્ટ એક્સેસ {action, select, grant {ફરી આપ્યો} other {રદ કર્યો}} ({count, plural, one {{count} લાઇન} other {{count} લાઇન}})",
+      "deliveryCharge": "ડિલિવરી ચાર્જ {kind, select, corrected {સુધારવામાં આવ્યો} other {નક્કી કરવામાં આવ્યો}}: ₹{total} (ઉલ્લેખિત ₹{quoted}) — {basis, select, entered {દાખલ કરેલ} other {{kg} કિગ્રા માટે ગણતરી કરેલ}}",
+      "homepageDraftDiscarded": "હોમપેજનો ડ્રાફ્ટ રદ કર્યો",
+      "homepageDraftPublished": "હોમપેજનો ડ્રાફ્ટ પ્રકાશિત કર્યો",
+      "draft": {
+        "started": "{entity} ડ્રાફ્ટનું સંપાદન શરૂ કર્યું",
+        "discarded": "{entity} ડ્રાફ્ટ રદ કર્યો ({owner})",
+        "released": "{entity} ડ્રાફ્ટ છોડ્યો",
+        "handedOver": "{entity} ડ્રાફ્ટ સોંપ્યો: {owner}",
+        "tookOver": "{entity} ડ્રાફ્ટ હાથમાં લીધો",
+        "requested": "{entity} ડ્રાફ્ટ માટે વિનંતી કરી ({owner})"
+      }
     }
   },
   "dataSource": {
@@ -6518,6 +6568,155 @@
       "mr": "મરાઠી",
       "bn": "બંગાળી",
       "gu": "ગુજરાતી"
+    },
+    "content": {
+      "title": "સામગ્રીની ભાષા",
+      "hint": "તમે જે ભાષામાં ઉત્પાદનનાં નામ, વર્ણન અને પેજનું લખાણ લખો છો તે ભાષા. બીજી ભાષાઓમાં અનુવાદ આમાંથી જ થાય છે.",
+      "label": "તમે જે ભાષામાં લખો છો",
+      "sameAsDefault": "ડિફૉલ્ટ ભાષા જેવી જ ({language})",
+      "currentHint": "{language} માં લખાઈ રહ્યું છે",
+      "needsTwo": "તમારી સામગ્રીનો અનુવાદ કરવા માટે ઉપર બીજી ભાષા ઉમેરો.",
+      "changeWarning": "તમારું હાલનું લખાણ જે ભાષામાં પહેલેથી લખાયેલું છે તે ભાષા પસંદ કરો. આ બદલવાથી કંઈ અનુવાદિત કે ફરી લખાતું નથી: આ ભાષા વાપરતા ગ્રાહકોને તમારું લખાણ જેવું છે તેવું જ દેખાય છે, અને બીજી ભાષાઓનો અનુવાદ આમાંથી થાય છે.",
+      "saved": "સામગ્રીની ભાષા સાચવી",
+      "saveFailed": "સામગ્રીની ભાષા સાચવી શકાઈ નહીં",
+      "backfillTitle": "હાલની સામગ્રીનો અનુવાદ કરો",
+      "backfillHint": "તમારા સ્ટોરમાં પહેલેથી જે છે તેનો તમે આપો છો તે ભાષાઓમાં અનુવાદ કરો. નવી અને બદલેલી સામગ્રીનો અનુવાદ આપોઆપ થાય છે.",
+      "status": {
+        "title": "અનુવાદની સ્થિતિ",
+        "hint": "{language} માંથી અનુવાદિત. ગણતરી દરેક ફીલ્ડ અને ભાષા માટે એક છે.",
+        "unavailable": "અનુવાદની સ્થિતિ હજી ઉપલબ્ધ નથી.",
+        "noTargets": "અનુવાદની સ્થિતિ જોવા બીજી ભાષા ઉમેરો.",
+        "paused": "થોભાવેલ",
+        "ready": "અનુવાદિત",
+        "pending": "ચાલુ છે",
+        "failed": "નિષ્ફળ",
+        "month": "આ મહિનાનો AI ખર્ચ",
+        "language": "ભાષા",
+        "stale": "સમીક્ષા જરૂરી",
+        "human": "હાથથી સંપાદિત",
+        "entityRow": "{ready} અનુવાદિત · {pending} ચાલુ છે · {failed} નિષ્ફળ"
+      }
+    }
+  },
+  "aiFeatures": {
+    "text": "ટેક્સ્ટ (અન્ય)",
+    "embed": "સર્ચ એમ્બેડિંગ",
+    "social_caption": "સોશિયલ કૅપ્શન",
+    "social_hashtags": "સોશિયલ હૅશટૅગ",
+    "social_image": "સોશિયલ છબી",
+    "social_video": "સોશિયલ વિડિઓ",
+    "product_image": "ઉત્પાદન છબી",
+    "product_copy": "ઉત્પાદન કૉપિ",
+    "enrichment": "કૅટલોગ એનરિચમેન્ટ",
+    "content_translation": "કન્ટેન્ટ અનુવાદ",
+    "ads_image": "જાહેરાત છબી",
+    "email_hero": "ઇમેઇલ હીરો છબી",
+    "email_copy": "ઇમેઇલ કૉપિ",
+    "hero_image": "હોમપેજ હીરો છબી",
+    "offer_image": "ઑફર બેનર છબી",
+    "meta_ads_image": "Meta જાહેરાત છબી",
+    "generate_image": "છબી જનરેશન",
+    "homepage_image": "હોમપેજ છબી",
+    "homepage_video": "હોમપેજ વિડિઓ",
+    "offer_video": "ઑફર વિડિઓ",
+    "brand_image": "બ્રાન્ડ લોગો",
+    "category_image": "શ્રેણી છબી",
+    "logo_image": "સ્ટોર લોગો",
+    "campaign_image": "કૅમ્પેઇન છબી",
+    "template_image": "ટેમ્પ્લેટ હેડર છબી",
+    "template_video": "ટેમ્પ્લેટ હેડર વિડિઓ",
+    "admin_agent": "એડમિન એજન્ટ",
+    "storefront_assistant": "સ્ટોરફ્રન્ટ આસિસ્ટન્ટ",
+    "storefront_pitch": "ઉત્પાદન પેજ પિચ",
+    "storefront_cart_insight": "કાર્ટ ઇનસાઇટ",
+    "storefront_recap": "ચેકઆઉટ સારાંશ",
+    "storefront_affirmation": "ઑર્ડર પુષ્ટિ સંદેશ",
+    "review_draft": "સમીક્ષા ડ્રાફ્ટ",
+    "recommendations": "ભલામણો",
+    "customer_summary": "ગ્રાહક સારાંશ",
+    "daily_briefing": "દૈનિક બ્રીફિંગ",
+    "icon_suggest": "શ્રેણી આઇકન",
+    "support_agent": "સપોર્ટ આસિસ્ટન્ટ",
+    "support_translate": "સપોર્ટ અનુવાદ",
+    "owner_support_draft": "માલિકના સપોર્ટ જવાબનો ડ્રાફ્ટ",
+    "reply_reader": "ગ્રાહક જવાબ વાંચન",
+    "campaign_scenario": "કૅમ્પેઇન પરિસ્થિતિ",
+    "form_fill": "AI ફૉર્મ ભરવું",
+    "site_builder": "સાઇટ બિલ્ડર AI",
+    "outreach_call": "આઉટરીચ કૉલ",
+    "outreach_sketch_image": "આઉટરીચ સ્કેચ ચિત્રો",
+    "site_generation": "સાઇટ જનરેશન",
+    "showcase_generation": "શોકેસ જનરેશન",
+    "vision": "વિઝન / OCR",
+    "quotation_ocr": "કોટેશન OCR",
+    "wa_inbox_analyze": "WhatsApp ઇનબૉક્સ: સંદેશા વાંચવા",
+    "wa_inbox_transcribe": "WhatsApp ઇનબૉક્સ: વૉઇસ નોટ",
+    "wa_inbox_vision": "WhatsApp ઇનબૉક્સ: છબીઓ",
+    "wa_inbox_reply": "WhatsApp ઇનબૉક્સ: સૂચવેલા જવાબ",
+    "wa_inbox_summary": "WhatsApp ઇનબૉક્સ: ચૅટ સારાંશ",
+    "wa_inbox_followup": "WhatsApp ઇનબૉક્સ: ફૉલો-અપ",
+    "wa_inbox_quote": "WhatsApp ઇનબૉક્સ: ચૅટમાંથી કોટેશન"
+  },
+  "aiCapabilities": {
+    "text": "ટેક્સ્ટ",
+    "embed": "એમ્બેડિંગ",
+    "vision": "વિઝન",
+    "image": "છબીઓ",
+    "video": "વિડિઓ",
+    "audio": "ઑડિઓ"
+  },
+  "walletDetail": {
+    "aiUsage": "AI ઉપયોગ",
+    "aiNote": "AI: {label}",
+    "email": "ઇમેઇલ",
+    "units": {
+      "tokensIn": "{amount} ઇનપુટ",
+      "tokensOut": "{amount} આઉટપુટ",
+      "images": "{count, plural, one {{count} છબી} other {{count} છબી}}",
+      "video": "{amount} સેકન્ડ વિડિઓ",
+      "audio": "{amount} મિનિટ ઑડિઓ",
+      "chars": "{amount} અક્ષર",
+      "calls": "{count, plural, one {{count} કૉલ} other {{count} કૉલ}}"
+    }
+  },
+  "suggest": {
+    "orders": "{count, plural, one {{count} ઑર્ડર} other {{count} ઑર્ડર}}",
+    "couponOff": "{kind, select, percentage {{value}% છૂટ} other {₹{value} છૂટ}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ઓર્ડર {days} દિવસની ડિસ્પેચ મર્યાદા વટાવી ગયા છે} other {{count} ઓર્ડર {days} દિવસની ડિસ્પેચ મર્યાદા વટાવી ગયા છે}}",
+        "sub": "કન્ફર્મ અથવા પ્રોસેસિંગમાં, હજી શિપ થયા નથી"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {સમીક્ષા માટે {count} રદ કરવાની વિનંતીઓ} other {સમીક્ષા માટે {count} રદ કરવાની વિનંતીઓ}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ઓર્ડર કન્ફર્મ થવા માટે એક દિવસથી વધુ સમયથી રાહ જોઈ રહ્યા છે} other {{count} ઓર્ડર કન્ફર્મ થવા માટે એક દિવસથી વધુ સમયથી રાહ જોઈ રહ્યા છે}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} શિપમેન્ટ વચન આપેલી ડિલિવરી તારીખ વટાવી ગયા છે} other {{count} શિપમેન્ટ વચન આપેલી ડિલિવરી તારીખ વટાવી ગયા છે}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ઓર્ડર પર રિટર્નની વિનંતી છે} other {{count} ઓર્ડર પર રિટર્નની વિનંતી છે}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} પ્રીપેડ ઓર્ડરની એક દિવસથી વધુ સમયથી ચુકવણી થઈ નથી} other {{count} પ્રીપેડ ઓર્ડરની એક દિવસથી વધુ સમયથી ચુકવણી થઈ નથી}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} સબમિશન સમીક્ષાની રાહ જોઈ રહ્યા છે} other {{count} સબમિશન સમીક્ષાની રાહ જોઈ રહ્યા છે}}",
+        "sub": "{days, plural, one {સૌથી જૂનું {days} દિવસ જૂનું છે; ગ્રાહકો તેમના કૂપનની રાહ જોઈ રહ્યા છે.} other {સૌથી જૂનું {days} દિવસ જૂનું છે; ગ્રાહકો તેમના કૂપનની રાહ જોઈ રહ્યા છે.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} સક્રિય ફોર્મમાં રિવૉર્ડ કૂપન નથી} other {{count} સક્રિય ફોર્મમાં રિવૉર્ડ કૂપન નથી}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} સક્રિય ફોર્મમાં આ સમયગાળામાં કોઈ સબમિશન આવ્યું નથી} other {{count} સક્રિય ફોર્મમાં આ સમયગાળામાં કોઈ સબમિશન આવ્યું નથી}}",
+        "sub": "તાજેતરના ખરીદદારોને સંદેશમાં ફોર્મની લિંક શેર કરો."
+      }
     }
   }
 }

@@ -68,6 +68,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       entityType: 'order',
       entityId: id,
       summary: `Payment status${override ? ' override' : ''} on ${order.order_number}: ${order.payment_status} → ${payment_status}`,
+      i18n: { key: 'paymentStatus', params: { override, number: order.order_number, before: order.payment_status, after: payment_status } },
       diff: { payment_status: { from: order.payment_status, to: payment_status } },
       metadata: {
         ...(override ? { override: true, reason, role: admin.role } : {}),

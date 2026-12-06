@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "साइन इन केलेले सदस्य",
       "actions": "क्रिया"
+    },
+    "zod": {
+      "gstUsername": "API युजरनेम टाका",
+      "gstPassword": "API पासवर्ड टाका",
+      "gstClientId": "क्लायंट ID टाका",
+      "gstClientSecret": "क्लायंट सीक्रेट टाका",
+      "adsClientSecret": "OAuth क्लायंट सीक्रेट पेस्ट करा",
+      "adsRefreshToken": "OAuth रिफ्रेश टोकन पेस्ट करा",
+      "adsAccountName": "खात्याला नाव द्या",
+      "amazonAdsBoth": "तुमच्या Amazon Ads अ‍ॅपचा क्लायंट ID आणि क्लायंट सीक्रेट, दोन्ही टाका.",
+      "amazonAdsProfile": "Amazon Ads प्रोफाइल ID द्या (हाताने टाकताना रिफ्रेश टोकनसह)."
     }
   },
   "nav": {
@@ -2010,6 +2021,45 @@
       "merchant_sync_report": "Merchant सिंक अहवाल",
       "amazon_alert": "Amazon अलर्ट",
       "abandoned_cart": "सोडलेली कार्ट"
+    },
+    "summary": {
+      "anotherAdmin": "दुसरा अ‍ॅडमिन",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {तयार केले} update {अद्ययावत केले} delete {हटवले} other {बदलले}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {तयार केले} update {अद्ययावत केले} delete {हटवले} other {बदलले}}",
+        "image": "\"{name}\" साठीची प्रतिमा {action, select, create {तयार केली} update {अद्ययावत केली} delete {हटवली} other {बदलली}}",
+        "variantImage": "\"{product}\" / {variant} ची व्हेरियंट प्रतिमा {action, select, create {तयार केली} update {अद्ययावत केली} delete {हटवली} other {बदलली}}"
+      },
+      "customerErased": "ग्राहकाचे खाते आणि वैयक्तिक डेटा मिटवला",
+      "siteBuilderOn": "साइट बिल्डर चालू केले ({count, plural, one {{count} लेआउट} other {{count} लेआउट}} आयात केले)",
+      "siteBuilderOff": "साइट बिल्डर बंद केले",
+      "siteBuilderPublished": "साइट बिल्डरचा मसुदा प्रकाशित केला ({pages, plural, one {{pages} पान} other {{pages} पाने}}{theme, select, yes {, थीम} other {}})",
+      "rolledBack": "{key}: आवृत्ती {version} वर परत नेले",
+      "adminThemeOn": "अ‍ॅडमिन पॅनल आता साइटची थीम वापरते",
+      "adminThemeOff": "अ‍ॅडमिन पॅनल पुन्हा स्वतःच्या रूपात",
+      "offerUpdated": "ऑफरचे प्रदर्शन अपडेट केले: {title}",
+      "adsConversionApi": "Google Ads कन्व्हर्जन अपलोड आता {api, select, ads_api {Google Ads API} other {Data Manager API}} वापरतात",
+      "sheetImportQueued": "Google Sheet मधील उत्पादन आयात रांगेत ({rows, plural, one {{rows} ओळ} other {{rows} ओळी}})",
+      "sheetDisconnected": "Google Sheet डिस्कनेक्ट केले; सिंक केलेले {count, plural, one {{count} उत्पादन} other {{count} उत्पादने}} आता मॅन्युअली व्यवस्थापित आहेत",
+      "sheetCreated": "उत्पादन आयात टेम्पलेटवरून Google Sheet तयार केली",
+      "sheetConnected": "Google Sheet सिंक {mode, select, oauth {स्वतःच्या OAuth क्लायंटने} other {सर्व्हिस अकाउंटने}} जोडले",
+      "templateDownloaded": "उत्पादन बल्क-इम्पोर्ट टेम्पलेट डाउनलोड केले ({format})",
+      "importQueued": "उत्पादनांचे बल्क आयात रांगेत ({rows, plural, one {{rows} ओळ} other {{rows} ओळी}})",
+      "stockAdjusted": "\"{product}\" चा स्टॉक {before} वरून {after} केला{entered, select, none {} other { (नोंदवलेले: {entered})}}{scope, select, sub { (सब-व्हेरियंट)} variant { (व्हेरियंट)} other {}}",
+      "invoiceCancelled": "इनव्हॉइस {number} रद्द केले",
+      "paymentStatus": "{override, select, yes {{number} वरील पेमेंट स्थिती ओव्हरराइड: {before} → {after}} other {{number} ची पेमेंट स्थिती: {before} → {after}}}",
+      "vaultAccess": "{number} वरील व्हॉल्ट अ‍ॅक्सेस {action, select, grant {पुन्हा दिला} other {रद्द केला}} ({count, plural, one {{count} ओळ} other {{count} ओळी}})",
+      "deliveryCharge": "डिलिव्हरी शुल्क {kind, select, corrected {दुरुस्त केले} other {ठरवले}}: ₹{total} (उद्धृत ₹{quoted}) — {basis, select, entered {नोंदवलेले} other {{kg} किलोसाठी मोजलेले}}",
+      "homepageDraftDiscarded": "होमपेजचा मसुदा रद्द केला",
+      "homepageDraftPublished": "होमपेजचा मसुदा प्रकाशित केला",
+      "draft": {
+        "started": "{entity} मसुद्याचे संपादन सुरू केले",
+        "discarded": "{entity} मसुदा रद्द केला ({owner})",
+        "released": "{entity} मसुदा सोडला",
+        "handedOver": "{entity} मसुदा सुपूर्द केला: {owner}",
+        "tookOver": "{entity} मसुदा ताब्यात घेतला",
+        "requested": "{entity} मसुद्यासाठी विनंती केली ({owner})"
+      }
     }
   },
   "dataSource": {
@@ -6518,6 +6568,155 @@
       "mr": "मराठी",
       "bn": "बंगाली",
       "gu": "गुजराती"
+    },
+    "content": {
+      "title": "मजकुराची भाषा",
+      "hint": "तुम्ही उत्पादनांची नावे, वर्णने आणि पेजचा मजकूर ज्या भाषेत लिहिता ती भाषा. इतर भाषांमध्ये भाषांतर यातूनच केले जाते.",
+      "label": "तुम्ही ज्या भाषेत लिहिता ती भाषा",
+      "sameAsDefault": "डीफॉल्ट भाषेप्रमाणेच ({language})",
+      "currentHint": "{language} मध्ये लिहिले जात आहे",
+      "needsTwo": "तुमच्या मजकुराचे भाषांतर करण्यासाठी वर दुसरी भाषा जोडा.",
+      "changeWarning": "तुमचा सध्याचा मजकूर ज्या भाषेत आधीच लिहिलेला आहे ती भाषा निवडा. हे बदलल्याने काहीही भाषांतरित किंवा पुन्हा लिहिले जात नाही: या भाषेतील ग्राहकांना तुमचा मजकूर आहे तसाच दिसतो आणि इतर भाषांचे भाषांतर यातूनच होते.",
+      "saved": "मजकुराची भाषा सेव्ह झाली",
+      "saveFailed": "मजकुराची भाषा सेव्ह करता आली नाही",
+      "backfillTitle": "सध्याच्या मजकुराचे भाषांतर करा",
+      "backfillHint": "तुमच्या स्टोअरमध्ये आधीपासून असलेल्या मजकुराचे तुम्ही देत असलेल्या भाषांमध्ये भाषांतर करा. नवीन आणि बदललेल्या मजकुराचे भाषांतर आपोआप होते.",
+      "status": {
+        "title": "भाषांतराची स्थिती",
+        "hint": "{language} मधून भाषांतरित. मोजणी प्रत्येक फील्ड आणि भाषेसाठी एक आहे.",
+        "unavailable": "भाषांतराची स्थिती अजून उपलब्ध नाही.",
+        "noTargets": "भाषांतराची स्थिती पाहण्यासाठी दुसरी भाषा जोडा.",
+        "paused": "थांबवले",
+        "ready": "भाषांतरित",
+        "pending": "सुरू आहे",
+        "failed": "अयशस्वी",
+        "month": "या महिन्याचा AI खर्च",
+        "language": "भाषा",
+        "stale": "तपासणी हवी",
+        "human": "हाताने संपादित",
+        "entityRow": "{ready} भाषांतरित · {pending} सुरू आहे · {failed} अयशस्वी"
+      }
+    }
+  },
+  "aiFeatures": {
+    "text": "मजकूर (इतर)",
+    "embed": "शोध एम्बेडिंग",
+    "social_caption": "सोशल कॅप्शन",
+    "social_hashtags": "सोशल हॅशटॅग",
+    "social_image": "सोशल प्रतिमा",
+    "social_video": "सोशल व्हिडिओ",
+    "product_image": "उत्पादन प्रतिमा",
+    "product_copy": "उत्पादन कॉपी",
+    "enrichment": "कॅटलॉग समृद्धीकरण",
+    "content_translation": "मजकूर भाषांतर",
+    "ads_image": "जाहिरात प्रतिमा",
+    "email_hero": "ईमेल हिरो प्रतिमा",
+    "email_copy": "ईमेल कॉपी",
+    "hero_image": "होमपेज हिरो प्रतिमा",
+    "offer_image": "ऑफर बॅनर प्रतिमा",
+    "meta_ads_image": "Meta जाहिरात प्रतिमा",
+    "generate_image": "प्रतिमा निर्मिती",
+    "homepage_image": "होमपेज प्रतिमा",
+    "homepage_video": "होमपेज व्हिडिओ",
+    "offer_video": "ऑफर व्हिडिओ",
+    "brand_image": "ब्रँड लोगो",
+    "category_image": "श्रेणी प्रतिमा",
+    "logo_image": "स्टोअर लोगो",
+    "campaign_image": "मोहीम प्रतिमा",
+    "template_image": "टेम्पलेट हेडर प्रतिमा",
+    "template_video": "टेम्पलेट हेडर व्हिडिओ",
+    "admin_agent": "अ‍ॅडमिन एजंट",
+    "storefront_assistant": "स्टोअरफ्रंट सहाय्यक",
+    "storefront_pitch": "उत्पादन पृष्ठ पिच",
+    "storefront_cart_insight": "कार्ट अंतर्दृष्टी",
+    "storefront_recap": "चेकआउट सारांश",
+    "storefront_affirmation": "ऑर्डर पुष्टी संदेश",
+    "review_draft": "समीक्षा मसुदा",
+    "recommendations": "शिफारसी",
+    "customer_summary": "ग्राहक सारांश",
+    "daily_briefing": "दैनिक ब्रीफिंग",
+    "icon_suggest": "श्रेणी आयकॉन",
+    "support_agent": "सपोर्ट सहाय्यक",
+    "support_translate": "सपोर्ट भाषांतर",
+    "owner_support_draft": "मालकाच्या सपोर्ट उत्तराचा मसुदा",
+    "reply_reader": "ग्राहक उत्तर वाचन",
+    "campaign_scenario": "मोहीम परिस्थिती",
+    "form_fill": "AI फॉर्म भरणे",
+    "site_builder": "साइट बिल्डर AI",
+    "outreach_call": "आउटरीच कॉल",
+    "outreach_sketch_image": "आउटरीच स्केच चित्रे",
+    "site_generation": "साइट निर्मिती",
+    "showcase_generation": "शोकेस निर्मिती",
+    "vision": "व्हिजन / OCR",
+    "quotation_ocr": "कोटेशन OCR",
+    "wa_inbox_analyze": "WhatsApp इनबॉक्स: संदेश वाचणे",
+    "wa_inbox_transcribe": "WhatsApp इनबॉक्स: व्हॉइस नोट्स",
+    "wa_inbox_vision": "WhatsApp इनबॉक्स: प्रतिमा",
+    "wa_inbox_reply": "WhatsApp इनबॉक्स: सुचवलेली उत्तरे",
+    "wa_inbox_summary": "WhatsApp इनबॉक्स: चॅट सारांश",
+    "wa_inbox_followup": "WhatsApp इनबॉक्स: फॉलो-अप",
+    "wa_inbox_quote": "WhatsApp इनबॉक्स: चॅटवरून कोटेशन"
+  },
+  "aiCapabilities": {
+    "text": "मजकूर",
+    "embed": "एम्बेडिंग",
+    "vision": "व्हिजन",
+    "image": "प्रतिमा",
+    "video": "व्हिडिओ",
+    "audio": "ऑडिओ"
+  },
+  "walletDetail": {
+    "aiUsage": "AI वापर",
+    "aiNote": "AI: {label}",
+    "email": "ईमेल",
+    "units": {
+      "tokensIn": "{amount} इनपुट",
+      "tokensOut": "{amount} आउटपुट",
+      "images": "{count, plural, one {{count} प्रतिमा} other {{count} प्रतिमा}}",
+      "video": "{amount} सेकंद व्हिडिओ",
+      "audio": "{amount} मिनिटे ऑडिओ",
+      "chars": "{amount} अक्षरे",
+      "calls": "{count, plural, one {{count} कॉल} other {{count} कॉल}}"
+    }
+  },
+  "suggest": {
+    "orders": "{count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}",
+    "couponOff": "{kind, select, percentage {{value}% सूट} other {₹{value} सूट}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ऑर्डर {days} दिवसांची डिस्पॅच मर्यादा ओलांडून गेले आहेत} other {{count} ऑर्डर {days} दिवसांची डिस्पॅच मर्यादा ओलांडून गेले आहेत}}",
+        "sub": "कन्फर्म किंवा प्रोसेसिंगमध्ये, अजून शिप झाले नाहीत"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {पुनरावलोकनासाठी {count} रद्दीकरण विनंत्या} other {पुनरावलोकनासाठी {count} रद्दीकरण विनंत्या}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ऑर्डर कन्फर्म होण्यासाठी एका दिवसापेक्षा जास्त वेळ वाट पाहत आहेत} other {{count} ऑर्डर कन्फर्म होण्यासाठी एका दिवसापेक्षा जास्त वेळ वाट पाहत आहेत}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} शिपमेंट वचन दिलेल्या डिलिव्हरी तारखेपेक्षा पुढे गेले आहेत} other {{count} शिपमेंट वचन दिलेल्या डिलिव्हरी तारखेपेक्षा पुढे गेले आहेत}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ऑर्डरवर रिटर्नची विनंती आहे} other {{count} ऑर्डरवर रिटर्नची विनंती आहे}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} प्रीपेड ऑर्डरचे एका दिवसापेक्षा जास्त काळ पैसे दिलेले नाहीत} other {{count} प्रीपेड ऑर्डरचे एका दिवसापेक्षा जास्त काळ पैसे दिलेले नाहीत}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} सबमिशन पुनरावलोकनाची वाट पाहत आहेत} other {{count} सबमिशन पुनरावलोकनाची वाट पाहत आहेत}}",
+        "sub": "{days, plural, one {सर्वात जुने {days} दिवस जुने आहे; ग्राहक त्यांच्या कूपनची वाट पाहत आहेत.} other {सर्वात जुने {days} दिवस जुने आहे; ग्राहक त्यांच्या कूपनची वाट पाहत आहेत.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} सक्रिय फॉर्ममध्ये रिवॉर्ड कूपन नाही} other {{count} सक्रिय फॉर्ममध्ये रिवॉर्ड कूपन नाही}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} सक्रिय फॉर्मवर या कालावधीत एकही सबमिशन आले नाही} other {{count} सक्रिय फॉर्मवर या कालावधीत एकही सबमिशन आले नाही}}",
+        "sub": "अलीकडील खरेदीदारांना संदेशात फॉर्मची लिंक शेअर करा."
+      }
     }
   }
 }

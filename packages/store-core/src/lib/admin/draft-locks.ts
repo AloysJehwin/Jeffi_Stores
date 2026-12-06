@@ -78,6 +78,7 @@ async function announce(actor: NonNullable<DraftActor>, type: DraftResourceType,
         entityType: type,
         entityId: id,
         summary: `Started editing ${entityLabel(type)} draft`,
+        i18n: { key: 'draft.started' },
         metadata: { via: res.lock?.via, epoch: res.lock?.epoch, previousOwnerId: res.previousOwnerId ?? null },
       })
     }
@@ -296,6 +297,7 @@ export async function canDiscard(
       entityType: type,
       entityId: id,
       summary: `Discarded ${lock.ownerName ?? 'another admin'}'s ${entityLabel(type)} draft`,
+      i18n: { key: 'draft.discarded', params: { owner: lock.ownerName } },
       metadata: { ownerId: lock.ownerId },
     })
     await createAdminNotification({
@@ -501,6 +503,7 @@ export async function releaseDraftLock(actor: NonNullable<DraftActor>, type: Dra
     entityType: type,
     entityId: id,
     summary: `Released ${entityLabel(type)} draft`,
+    i18n: { key: 'draft.released' },
     request: request as any,
   })
   return res
@@ -515,6 +518,7 @@ export async function handoverDraftLock(actor: NonNullable<DraftActor>, type: Dr
     entityType: type,
     entityId: id,
     summary: `Handed ${entityLabel(type)} draft to ${res.lock?.ownerName ?? 'another admin'}`,
+    i18n: { key: 'draft.handedOver', params: { owner: res.lock?.ownerName } },
     metadata: { toAdminId, epoch: res.lock?.epoch },
     request: request as any,
   })
@@ -541,6 +545,7 @@ export async function takeoverDraftLock(actor: NonNullable<DraftActor>, type: Dr
     entityType: type,
     entityId: id,
     summary: `Took over ${entityLabel(type)} draft`,
+    i18n: { key: 'draft.tookOver' },
     metadata: { reason, previousOwnerId: res.previousOwnerId ?? null, epoch: res.lock?.epoch },
     request: request as any,
   })
@@ -590,6 +595,7 @@ export async function requestDraftAccess(actor: NonNullable<DraftActor> & { disp
     entityType: type,
     entityId: id,
     summary: `Requested ${lock.ownerName ?? 'the holder'}'s ${entityLabel(type)} draft`,
+    i18n: { key: 'draft.requested', params: { owner: lock.ownerName } },
     request: request as any,
   })
   await publishLockEvent({ type: 'request', resourceType: type, resourceId: id, lock, by: actor.adminId, byName: actor.displayName ?? null, reason: message ?? null })

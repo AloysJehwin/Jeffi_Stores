@@ -37,6 +37,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       entityType: 'customer',
       entityId: id,
       summary: 'Erased customer account and personal data',
+      i18n: { key: 'customerErased' },
       metadata: { reason, summary: result.summary },
       request,
     })

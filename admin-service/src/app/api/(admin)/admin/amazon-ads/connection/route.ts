@@ -5,6 +5,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { channelError, readJson, withPlan } from '@/lib/channels/route'
 import { storeOAuthInfo } from '@/lib/integrations/oauth'
 import { isPlatformClient } from '@/lib/integrations/platform-clients'
+import { adminZod } from '@/lib/i18n/api-text'
 import { adsApp, adsAppReady, adsEnvReady, amazonAdsTenantKey, disconnectAmazonAds, listProfiles, readAmazonAdsConfig, saveAmazonAdsConfig } from '@/lib/amazon-ads/client'
 
 export const dynamic = 'force-dynamic'
@@ -46,8 +47,8 @@ const Body = z
     clientId: z.string().trim().regex(/^[\w.-]{8,200}$/).optional(),
     clientSecret: z.string().trim().min(8).max(500).optional(),
   })
-  .refine(b => !!b.clientId === !!b.clientSecret, { message: 'Enter both the Client ID and the Client Secret of your Amazon Ads app.' })
-  .refine(b => !!(b.profileId || b.refreshToken), { message: 'Give an Amazon Ads profile id (and a refresh token when entering by hand).' })
+  .refine(b => !!b.clientId === !!b.clientSecret, { message: 'amazonAdsBoth' })
+  .refine(b => !!(b.profileId || b.refreshToken), { message: 'amazonAdsProfile' })
 
 /** Choose the profile for a pending sign-in, or connect by hand with a refresh token (and the owner's own
  * app client id/secret). Without a profile id the entry is saved pending so a profile can be picked. */
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
   const admin = await withPlan(await requireAdminScope(request, 'amazon_ads:write'), 'amazon_ads:write', 'Amazon Ads')
   if (admin instanceof NextResponse) return admin
   const parsed = Body.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminZod(parsed.error) }, { status: 400 })
   const b = parsed.data
   const current = await readAmazonAdsConfig()
   const refreshToken = b.refreshToken ?? current?.refresh_token

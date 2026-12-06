@@ -80,7 +80,7 @@
   "missingRequiredHeader": "అవసరమైన హెడర్ లేదు",
   "noAwbNumberForThisOrder": "ఈ ఆర్డర్‌కు AWB నంబర్ లేదు",
   "variantIdRequired": "variant_id అవసరం",
-  "already": "ఇప్పటికే {status}",
+  "already": "{status, select, approved {ఇప్పటికే ఆమోదించబడింది} rejected {ఇప్పటికే తిరస్కరించబడింది} retired {ఇప్పటికే నిలిపివేయబడింది} failed {ఇప్పటికే విఫలమైంది} proposed {ఇప్పటికే ప్రతిపాదించబడింది} other {ఇప్పటికే {status}}}",
   "ruleNotFound": "నియమం కనుగొనబడలేదు",
   "digitalProductsCannotHaveVariants": "డిజిటల్ ఉత్పత్తులకు వేరియంట్‌లు ఉండవు",
   "factorMustBeAPositiveNumber": "factor ధన సంఖ్య అయి ఉండాలి",

@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
     action: 'export',
     entityType: 'product',
     summary: `Downloaded product bulk-import template (${csv ? 'csv' : 'xlsx'})`,
+    i18n: { key: 'templateDownloaded', params: { format: csv ? 'csv' : 'xlsx' } },
     request,
   })
 

@@ -120,6 +120,7 @@ export function ordersAttention(s: OrdersSnapshot, handlingDays: number, filters
       severity: 'critical',
       title: `${plural(s.lateToShip, 'order')} past the ${handlingDays}-day dispatch window`,
       sub: 'Confirmed or processing and not shipped yet',
+      i18n: { title: 'orders.lateToShip.title', sub: 'orders.lateToShip.sub', params: { count: s.lateToShip, days: handlingDays } },
       href: list('late_to_ship=true'),
     })
   if (s.cancelRequests)
@@ -127,6 +128,7 @@ export function ordersAttention(s: OrdersSnapshot, handlingDays: number, filters
       key: 'cancel_requests',
       severity: 'warning',
       title: `${plural(s.cancelRequests, 'cancellation request')} to review`,
+      i18n: { title: 'orders.cancelRequests.title', params: { count: s.cancelRequests } },
       href: list('status=cancel_requested'),
     })
   if (s.toConfirmStale)
@@ -134,6 +136,7 @@ export function ordersAttention(s: OrdersSnapshot, handlingDays: number, filters
       key: 'to_confirm',
       severity: 'warning',
       title: `${plural(s.toConfirmStale, 'order')} waiting over a day to be confirmed`,
+      i18n: { title: 'orders.toConfirm.title', params: { count: s.toConfirmStale } },
       href: list('status=pending'),
     })
   if (s.overdueDelivery)
@@ -141,6 +144,7 @@ export function ordersAttention(s: OrdersSnapshot, handlingDays: number, filters
       key: 'overdue_delivery',
       severity: 'warning',
       title: `${plural(s.overdueDelivery, 'shipment')} past the promised delivery date`,
+      i18n: { title: 'orders.overdueDelivery.title', params: { count: s.overdueDelivery } },
       href: list('overdue=true'),
     })
   if (s.returnRequests)
@@ -148,6 +152,7 @@ export function ordersAttention(s: OrdersSnapshot, handlingDays: number, filters
       key: 'return_requests',
       severity: 'info',
       title: `${plural(s.returnRequests, 'order')} with a return requested`,
+      i18n: { title: 'orders.returnRequests.title', params: { count: s.returnRequests } },
       href: '/admin/returns?tab=list',
     })
   if (s.unpaidPrepaid)
@@ -155,6 +160,7 @@ export function ordersAttention(s: OrdersSnapshot, handlingDays: number, filters
       key: 'unpaid',
       severity: 'info',
       title: `${plural(s.unpaidPrepaid, 'prepaid order')} unpaid for over a day`,
+      i18n: { title: 'orders.unpaid.title', params: { count: s.unpaidPrepaid } },
       href: list('unpaid_stale=true'),
     })
   return out

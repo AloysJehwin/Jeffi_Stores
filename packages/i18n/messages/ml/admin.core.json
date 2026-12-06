@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "സൈൻ ഇൻ ചെയ്ത അംഗങ്ങൾ",
       "actions": "പ്രവർത്തനങ്ങൾ"
+    },
+    "zod": {
+      "gstUsername": "API യൂസർനെയിം നൽകുക",
+      "gstPassword": "API പാസ്‌വേഡ് നൽകുക",
+      "gstClientId": "ക്ലയന്റ് ID നൽകുക",
+      "gstClientSecret": "ക്ലയന്റ് സീക്രട്ട് നൽകുക",
+      "adsClientSecret": "OAuth ക്ലയന്റ് സീക്രട്ട് പേസ്റ്റ് ചെയ്യുക",
+      "adsRefreshToken": "OAuth റിഫ്രഷ് ടോക്കൺ പേസ്റ്റ് ചെയ്യുക",
+      "adsAccountName": "അക്കൗണ്ടിന് പേര് നൽകുക",
+      "amazonAdsBoth": "നിങ്ങളുടെ Amazon Ads ആപ്പിന്റെ ക്ലയന്റ് ID, ക്ലയന്റ് സീക്രട്ട് എന്നിവ രണ്ടും നൽകുക.",
+      "amazonAdsProfile": "Amazon Ads പ്രൊഫൈൽ ID നൽകുക (കൈകൊണ്ട് നൽകുമ്പോൾ റിഫ്രഷ് ടോക്കണും)."
     }
   },
   "nav": {
@@ -2010,6 +2021,45 @@
       "merchant_sync_report": "Merchant സിങ്ക് റിപ്പോർട്ട്",
       "amazon_alert": "Amazon അലർട്ട്",
       "abandoned_cart": "ഉപേക്ഷിച്ച കാർട്ട്"
+    },
+    "summary": {
+      "anotherAdmin": "മറ്റൊരു അഡ്മിൻ",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "image": "\"{name}\" എന്നതിന്റെ ചിത്രം {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "variantImage": "\"{product}\" / {variant} വേരിയന്റിന്റെ ചിത്രം {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}"
+      },
+      "customerErased": "ഉപഭോക്താവിന്റെ അക്കൗണ്ടും വ്യക്തിഗത ഡാറ്റയും മായ്ച്ചു",
+      "siteBuilderOn": "സൈറ്റ് ബിൽഡർ ഓണാക്കി ({count, plural, one {{count} ലേഔട്ട്} other {{count} ലേഔട്ടുകൾ}} ഇറക്കുമതി ചെയ്തു)",
+      "siteBuilderOff": "സൈറ്റ് ബിൽഡർ ഓഫാക്കി",
+      "siteBuilderPublished": "സൈറ്റ് ബിൽഡർ ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിച്ചു ({pages, plural, one {{pages} പേജ്} other {{pages} പേജുകൾ}}{theme, select, yes {, തീം} other {}})",
+      "rolledBack": "{key}: പതിപ്പ് {version}-ലേക്ക് തിരികെ മാറ്റി",
+      "adminThemeOn": "അഡ്മിൻ പാനൽ ഇപ്പോൾ സൈറ്റ് തീം ഉപയോഗിക്കുന്നു",
+      "adminThemeOff": "അഡ്മിൻ പാനൽ വീണ്ടും സ്വന്തം രൂപത്തിൽ",
+      "offerUpdated": "ഓഫർ പ്രദർശനം പുതുക്കി: {title}",
+      "adsConversionApi": "Google Ads കൺവേർഷൻ അപ്‌ലോഡുകൾ ഇപ്പോൾ {api, select, ads_api {Google Ads API} other {Data Manager API}} ഉപയോഗിക്കുന്നു",
+      "sheetImportQueued": "Google Sheet ഉൽപ്പന്ന ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
+      "sheetDisconnected": "Google Sheet വിച്ഛേദിച്ചു; സമന്വയിപ്പിച്ച {count, plural, one {{count} ഉൽപ്പന്നം} other {{count} ഉൽപ്പന്നങ്ങൾ}} ഇപ്പോൾ സ്വമേധയാ കൈകാര്യം ചെയ്യുന്നു",
+      "sheetCreated": "ഉൽപ്പന്ന ഇറക്കുമതി ടെംപ്ലേറ്റിൽ നിന്ന് Google Sheet സൃഷ്ടിച്ചു",
+      "sheetConnected": "Google Sheet സമന്വയം {mode, select, oauth {സ്വന്തം OAuth ക്ലയന്റ്} other {സർവീസ് അക്കൗണ്ട്}} ഉപയോഗിച്ച് ബന്ധിപ്പിച്ചു",
+      "templateDownloaded": "ഉൽപ്പന്ന ബൾക്ക്-ഇംപോർട്ട് ടെംപ്ലേറ്റ് ഡൗൺലോഡ് ചെയ്തു ({format})",
+      "importQueued": "ഉൽപ്പന്നങ്ങളുടെ ബൾക്ക് ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
+      "stockAdjusted": "\"{product}\" സ്റ്റോക്ക് {before}-ൽ നിന്ന് {after} ആയി ക്രമീകരിച്ചു{entered, select, none {} other { (നൽകിയത്: {entered})}}{scope, select, sub { (സബ്-വേരിയന്റ്)} variant { (വേരിയന്റ്)} other {}}",
+      "invoiceCancelled": "ഇൻവോയ്സ് {number} റദ്ദാക്കി",
+      "paymentStatus": "{override, select, yes {{number} പേയ്‌മെന്റ് നില ഓവർറൈഡ്: {before} → {after}} other {{number} പേയ്‌മെന്റ് നില: {before} → {after}}}",
+      "vaultAccess": "{number}-ലെ വോൾട്ട് ആക്സസ് {action, select, grant {വീണ്ടും നൽകി} other {പിൻവലിച്ചു}} ({count, plural, one {{count} വരി} other {{count} വരികൾ}})",
+      "deliveryCharge": "ഡെലിവറി ചാർജ് {kind, select, corrected {തിരുത്തി} other {നിശ്ചയിച്ചു}}: ₹{total} (ക്വോട്ട് ചെയ്തത് ₹{quoted}) — {basis, select, entered {നൽകിയത്} other {{kg} കിലോയ്ക്ക് കണക്കാക്കിയത്}}",
+      "homepageDraftDiscarded": "ഹോംപേജ് ഡ്രാഫ്റ്റ് ഉപേക്ഷിച്ചു",
+      "homepageDraftPublished": "ഹോംപേജ് ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിച്ചു",
+      "draft": {
+        "started": "{entity} ഡ്രാഫ്റ്റ് എഡിറ്റ് ചെയ്യാൻ തുടങ്ങി",
+        "discarded": "{entity} ഡ്രാഫ്റ്റ് ഉപേക്ഷിച്ചു ({owner})",
+        "released": "{entity} ഡ്രാഫ്റ്റ് റിലീസ് ചെയ്തു",
+        "handedOver": "{entity} ഡ്രാഫ്റ്റ് കൈമാറി: {owner}",
+        "tookOver": "{entity} ഡ്രാഫ്റ്റ് ഏറ്റെടുത്തു",
+        "requested": "{entity} ഡ്രാഫ്റ്റിന് അഭ്യർത്ഥിച്ചു ({owner})"
+      }
     }
   },
   "dataSource": {
@@ -6518,6 +6568,155 @@
       "mr": "മറാത്തി",
       "bn": "ബംഗാളി",
       "gu": "ഗുജറാത്തി"
+    },
+    "content": {
+      "title": "ഉള്ളടക്ക ഭാഷ",
+      "hint": "നിങ്ങൾ ഉൽപ്പന്നങ്ങളുടെ പേരുകളും വിവരണങ്ങളും പേജ് ടെക്സ്റ്റും എഴുതുന്ന ഭാഷ. മറ്റ് ഭാഷകൾ ഇതിൽ നിന്നാണ് വിവർത്തനം ചെയ്യുന്നത്.",
+      "label": "നിങ്ങൾ എഴുതുന്ന ഭാഷ",
+      "sameAsDefault": "ഡിഫോൾട്ട് ഭാഷ തന്നെ ({language})",
+      "currentHint": "{language} ഭാഷയിലാണ് എഴുതുന്നത്",
+      "needsTwo": "നിങ്ങളുടെ ഉള്ളടക്കം വിവർത്തനം ചെയ്യാൻ മുകളിൽ രണ്ടാമതൊരു ഭാഷ ചേർക്കുക.",
+      "changeWarning": "നിങ്ങളുടെ നിലവിലെ ടെക്സ്റ്റ് ഇതിനകം എഴുതിയിരിക്കുന്ന ഭാഷ തിരഞ്ഞെടുക്കുക. ഇത് മാറ്റുന്നത് ഒന്നും വിവർത്തനം ചെയ്യുകയോ വീണ്ടും എഴുതുകയോ ചെയ്യില്ല: ഈ ഭാഷ ഉപയോഗിക്കുന്ന ഉപഭോക്താക്കൾ നിങ്ങളുടെ ടെക്സ്റ്റ് അതുപോലെ കാണും; മറ്റ് ഭാഷകൾ ഇതിൽ നിന്ന് വിവർത്തനം ചെയ്യപ്പെടും.",
+      "saved": "ഉള്ളടക്ക ഭാഷ സേവ് ചെയ്തു",
+      "saveFailed": "ഉള്ളടക്ക ഭാഷ സേവ് ചെയ്യാനായില്ല",
+      "backfillTitle": "നിലവിലുള്ള ഉള്ളടക്കം വിവർത്തനം ചെയ്യുക",
+      "backfillHint": "നിങ്ങളുടെ സ്റ്റോറിൽ ഇതിനകം ഉള്ളത് നിങ്ങൾ നൽകുന്ന ഭാഷകളിലേക്ക് വിവർത്തനം ചെയ്യുക. പുതിയതും തിരുത്തിയതുമായ ഉള്ളടക്കം സ്വയം വിവർത്തനം ചെയ്യപ്പെടും.",
+      "status": {
+        "title": "വിവർത്തന നില",
+        "hint": "{language} ഭാഷയിൽ നിന്ന് വിവർത്തനം ചെയ്തത്. ഓരോ ഫീൽഡിനും ഭാഷയ്ക്കും ഒരു എണ്ണം.",
+        "unavailable": "വിവർത്തന നില ഇതുവരെ ലഭ്യമല്ല.",
+        "noTargets": "വിവർത്തന നില കാണാൻ രണ്ടാമതൊരു ഭാഷ ചേർക്കുക.",
+        "paused": "നിർത്തിവച്ചു",
+        "ready": "വിവർത്തനം ചെയ്തത്",
+        "pending": "പുരോഗമിക്കുന്നു",
+        "failed": "പരാജയപ്പെട്ടു",
+        "month": "ഈ മാസത്തെ AI ചെലവ്",
+        "language": "ഭാഷ",
+        "stale": "അവലോകനം ആവശ്യം",
+        "human": "കൈകൊണ്ട് തിരുത്തിയത്",
+        "entityRow": "{ready} വിവർത്തനം ചെയ്തത് · {pending} പുരോഗമിക്കുന്നു · {failed} പരാജയം"
+      }
+    }
+  },
+  "aiFeatures": {
+    "text": "ടെക്സ്റ്റ് (മറ്റുള്ളവ)",
+    "embed": "തിരയൽ എംബെഡിംഗുകൾ",
+    "social_caption": "സോഷ്യൽ ക്യാപ്ഷൻ",
+    "social_hashtags": "സോഷ്യൽ ഹാഷ്ടാഗുകൾ",
+    "social_image": "സോഷ്യൽ ചിത്രം",
+    "social_video": "സോഷ്യൽ വീഡിയോ",
+    "product_image": "ഉൽപ്പന്ന ചിത്രം",
+    "product_copy": "ഉൽപ്പന്ന കോപ്പി",
+    "enrichment": "കാറ്റലോഗ് എൻറിച്ച്മെന്റ്",
+    "content_translation": "ഉള്ളടക്ക വിവർത്തനം",
+    "ads_image": "പരസ്യ ചിത്രം",
+    "email_hero": "ഇമെയിൽ ഹീറോ ചിത്രം",
+    "email_copy": "ഇമെയിൽ കോപ്പി",
+    "hero_image": "ഹോംപേജ് ഹീറോ ചിത്രം",
+    "offer_image": "ഓഫർ ബാനർ ചിത്രം",
+    "meta_ads_image": "Meta പരസ്യ ചിത്രം",
+    "generate_image": "ചിത്ര ജനറേഷൻ",
+    "homepage_image": "ഹോംപേജ് ചിത്രം",
+    "homepage_video": "ഹോംപേജ് വീഡിയോ",
+    "offer_video": "ഓഫർ വീഡിയോ",
+    "brand_image": "ബ്രാൻഡ് ലോഗോ",
+    "category_image": "വിഭാഗ ചിത്രം",
+    "logo_image": "സ്റ്റോർ ലോഗോ",
+    "campaign_image": "കാമ്പയിൻ ചിത്രം",
+    "template_image": "ടെംപ്ലേറ്റ് ഹെഡർ ചിത്രം",
+    "template_video": "ടെംപ്ലേറ്റ് ഹെഡർ വീഡിയോ",
+    "admin_agent": "അഡ്മിൻ ഏജന്റ്",
+    "storefront_assistant": "സ്റ്റോർഫ്രണ്ട് അസിസ്റ്റന്റ്",
+    "storefront_pitch": "ഉൽപ്പന്ന പേജ് പിച്ച്",
+    "storefront_cart_insight": "കാർട്ട് ഇൻസൈറ്റ്",
+    "storefront_recap": "ചെക്ക്ഔട്ട് സംഗ്രഹം",
+    "storefront_affirmation": "ഓർഡർ സ്ഥിരീകരണ കുറിപ്പ്",
+    "review_draft": "റിവ്യൂ ഡ്രാഫ്റ്റ്",
+    "recommendations": "ശുപാർശകൾ",
+    "customer_summary": "ഉപഭോക്തൃ സംഗ്രഹം",
+    "daily_briefing": "ദിനംപ്രതി ബ്രീഫിംഗ്",
+    "icon_suggest": "വിഭാഗ ഐക്കൺ",
+    "support_agent": "സപ്പോർട്ട് അസിസ്റ്റന്റ്",
+    "support_translate": "സപ്പോർട്ട് വിവർത്തനം",
+    "owner_support_draft": "ഉടമയുടെ സപ്പോർട്ട് മറുപടി ഡ്രാഫ്റ്റ്",
+    "reply_reader": "ഉപഭോക്തൃ മറുപടി വായന",
+    "campaign_scenario": "കാമ്പയിൻ സാഹചര്യം",
+    "form_fill": "AI ഫോം പൂരിപ്പിക്കൽ",
+    "site_builder": "സൈറ്റ് ബിൽഡർ AI",
+    "outreach_call": "ഔട്ട്റീച്ച് കോളുകൾ",
+    "outreach_sketch_image": "ഔട്ട്റീച്ച് സ്കെച്ച് ചിത്രങ്ങൾ",
+    "site_generation": "സൈറ്റ് ജനറേഷൻ",
+    "showcase_generation": "ഷോകേസ് ജനറേഷൻ",
+    "vision": "വിഷൻ / OCR",
+    "quotation_ocr": "ക്വട്ടേഷൻ OCR",
+    "wa_inbox_analyze": "WhatsApp ഇൻബോക്സ്: സന്ദേശങ്ങൾ വായിക്കൽ",
+    "wa_inbox_transcribe": "WhatsApp ഇൻബോക്സ്: വോയ്സ് നോട്ടുകൾ",
+    "wa_inbox_vision": "WhatsApp ഇൻബോക്സ്: ചിത്രങ്ങൾ",
+    "wa_inbox_reply": "WhatsApp ഇൻബോക്സ്: നിർദ്ദേശിച്ച മറുപടികൾ",
+    "wa_inbox_summary": "WhatsApp ഇൻബോക്സ്: ചാറ്റ് സംഗ്രഹം",
+    "wa_inbox_followup": "WhatsApp ഇൻബോക്സ്: ഫോളോ-അപ്പുകൾ",
+    "wa_inbox_quote": "WhatsApp ഇൻബോക്സ്: ചാറ്റിൽ നിന്നുള്ള ക്വട്ടേഷൻ"
+  },
+  "aiCapabilities": {
+    "text": "ടെക്സ്റ്റ്",
+    "embed": "എംബെഡിംഗുകൾ",
+    "vision": "വിഷൻ",
+    "image": "ചിത്രങ്ങൾ",
+    "video": "വീഡിയോ",
+    "audio": "ഓഡിയോ"
+  },
+  "walletDetail": {
+    "aiUsage": "AI ഉപയോഗം",
+    "aiNote": "AI: {label}",
+    "email": "ഇമെയിൽ",
+    "units": {
+      "tokensIn": "{amount} ഇൻപുട്ട്",
+      "tokensOut": "{amount} ഔട്ട്പുട്ട്",
+      "images": "{count, plural, one {{count} ചിത്രം} other {{count} ചിത്രങ്ങൾ}}",
+      "video": "{amount} സെക്കൻഡ് വീഡിയോ",
+      "audio": "{amount} മിനിറ്റ് ഓഡിയോ",
+      "chars": "{amount} അക്ഷരങ്ങൾ",
+      "calls": "{count, plural, one {{count} കോൾ} other {{count} കോളുകൾ}}"
+    }
+  },
+  "suggest": {
+    "orders": "{count, plural, one {{count} ഓർഡർ} other {{count} ഓർഡറുകൾ}}",
+    "couponOff": "{kind, select, percentage {{value}% കിഴിവ്} other {₹{value} കിഴിവ്}}"
+  },
+  "attention": {
+    "orders": {
+      "lateToShip": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾ {days} ദിവസത്തെ ഡിസ്പാച്ച് സമയപരിധി കഴിഞ്ഞു} other {{count} ഓർഡറുകൾ {days} ദിവസത്തെ ഡിസ്പാച്ച് സമയപരിധി കഴിഞ്ഞു}}",
+        "sub": "സ്ഥിരീകരിച്ചു അല്ലെങ്കിൽ പ്രോസസ്സിംഗിലാണ്, ഇതുവരെ ഷിപ്പ് ചെയ്തിട്ടില്ല"
+      },
+      "cancelRequests": {
+        "title": "{count, plural, one {അവലോകനം ചെയ്യേണ്ട {count} റദ്ദാക്കൽ അഭ്യർത്ഥനകൾ} other {അവലോകനം ചെയ്യേണ്ട {count} റദ്ദാക്കൽ അഭ്യർത്ഥനകൾ}}"
+      },
+      "toConfirm": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾ സ്ഥിരീകരണത്തിനായി ഒരു ദിവസത്തിലേറെയായി കാത്തിരിക്കുന്നു} other {{count} ഓർഡറുകൾ സ്ഥിരീകരണത്തിനായി ഒരു ദിവസത്തിലേറെയായി കാത്തിരിക്കുന്നു}}"
+      },
+      "overdueDelivery": {
+        "title": "{count, plural, one {{count} ഷിപ്പ്‌മെന്റുകൾ വാഗ്ദാനം ചെയ്ത ഡെലിവറി തീയതി കഴിഞ്ഞു} other {{count} ഷിപ്പ്‌മെന്റുകൾ വാഗ്ദാനം ചെയ്ത ഡെലിവറി തീയതി കഴിഞ്ഞു}}"
+      },
+      "returnRequests": {
+        "title": "{count, plural, one {{count} ഓർഡറുകൾക്ക് റിട്ടേൺ അഭ്യർത്ഥനയുണ്ട്} other {{count} ഓർഡറുകൾക്ക് റിട്ടേൺ അഭ്യർത്ഥനയുണ്ട്}}"
+      },
+      "unpaid": {
+        "title": "{count, plural, one {{count} പ്രീപെയ്ഡ് ഓർഡറുകൾക്ക് ഒരു ദിവസത്തിലേറെയായി പണം നൽകിയിട്ടില്ല} other {{count} പ്രീപെയ്ഡ് ഓർഡറുകൾക്ക് ഒരു ദിവസത്തിലേറെയായി പണം നൽകിയിട്ടില്ല}}"
+      }
+    },
+    "reviewForms": {
+      "pending": {
+        "title": "{count, plural, one {{count} സമർപ്പണങ്ങൾ അവലോകനത്തിനായി കാത്തിരിക്കുന്നു} other {{count} സമർപ്പണങ്ങൾ അവലോകനത്തിനായി കാത്തിരിക്കുന്നു}}",
+        "sub": "{days, plural, one {ഏറ്റവും പഴയത് {days} ദിവസം പഴക്കമുള്ളതാണ്; ഉപഭോക്താക്കൾ അവരുടെ കൂപ്പണിനായി കാത്തിരിക്കുന്നു.} other {ഏറ്റവും പഴയത് {days} ദിവസം പഴക്കമുള്ളതാണ്; ഉപഭോക്താക്കൾ അവരുടെ കൂപ്പണിനായി കാത്തിരിക്കുന്നു.}}"
+      },
+      "noCoupon": {
+        "title": "{count, plural, one {{count} സജീവ ഫോമുകൾക്ക് റിവാർഡ് കൂപ്പൺ ഇല്ല} other {{count} സജീവ ഫോമുകൾക്ക് റിവാർഡ് കൂപ്പൺ ഇല്ല}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} സജീവ ഫോമുകൾക്ക് ഈ കാലയളവിൽ സമർപ്പണങ്ങളൊന്നും ലഭിച്ചില്ല} other {{count} സജീവ ഫോമുകൾക്ക് ഈ കാലയളവിൽ സമർപ്പണങ്ങളൊന്നും ലഭിച്ചില്ല}}",
+        "sub": "സമീപകാല വാങ്ങുന്നവർക്ക് സന്ദേശത്തിൽ ഫോം ലിങ്ക് പങ്കിടുക."
+      }
     }
   }
 }

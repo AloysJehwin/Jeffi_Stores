@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
     entityType: 'site_builder',
     entityId: parsed.data.key,
     summary: `Rolled ${parsed.data.key} back to version ${parsed.data.version}`,
+    i18n: { key: 'rolledBack', params: { key: parsed.data.key, version: parsed.data.version } },
     request,
   }).catch(() => {})
   return NextResponse.json({ version })

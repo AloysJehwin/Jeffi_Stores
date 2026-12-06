@@ -5,6 +5,7 @@ import { queryMany, query, queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { adminApi } from '@/lib/i18n/api-text'
+import { localizeForStaff, STAFF_PRODUCT_NESTED } from '@/lib/i18n/content/staff'
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
       SELECT
         pr.*,
         json_build_object('first_name', u.first_name, 'last_name', u.last_name, 'email', u.email) AS users,
-        json_build_object('name', p.name, 'slug', p.slug) AS products
+        json_build_object('id', p.id, 'name', p.name, 'slug', p.slug) AS products
       FROM product_reviews pr
       LEFT JOIN users u ON pr.user_id = u.id
       LEFT JOIN products p ON pr.product_id = p.id
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     const reviews = await queryMany(sql, [...params, pageSize, offset])
 
-    return NextResponse.json({ reviews: reviews || [], total, page, pageSize })
+    return NextResponse.json({ reviews: await localizeForStaff(reviews || [], STAFF_PRODUCT_NESTED), total, page, pageSize })
   } catch (err) {
     console.error('[route]', err)
     return NextResponse.json({ error: await adminApi('failedToFetchReviews') }, { status: 500 })

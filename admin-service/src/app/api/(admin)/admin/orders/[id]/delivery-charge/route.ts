@@ -145,6 +145,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     summary:
       `Delivery charge ${isCorrection ? 'corrected' : 'set'} to ₹${total} (quoted ₹${quoted})` +
       (chargedAmount != null ? ' — entered' : ` — calculated at ${chargedWeightKg} kg`),
+    i18n: { key: 'deliveryCharge', params: { kind: isCorrection ? 'corrected' : 'set', total, quoted, basis: chargedAmount != null ? 'entered' : 'calculated', kg: chargedWeightKg } },
     diff: {
       delhivery_charged_weight_kg: {
         from: order.delhivery_charged_weight_kg,

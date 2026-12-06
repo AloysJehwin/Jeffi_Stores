@@ -6,7 +6,8 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
 }))
 
-import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest } from '@/lib/admin/suggest-queries'
+import { queryMany } from '@/lib/shared/db'
+import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest, suggestCoupons, suggestOrderCustomers } from '@/lib/admin/suggest-queries'
 
 describe('suggest scope map', () => {
   it('covers exactly the handler types', () => {
@@ -42,5 +43,25 @@ describe('canSuggest', () => {
 
   it('lets the platform administrator use every known type', () => {
     for (const t of Object.keys(SUGGEST_HANDLERS)) expect(canSuggest('administrator', [], t)).toBe(true)
+  })
+})
+
+describe('suggest sublabels', () => {
+  it('counts a customer\'s orders with the right plural', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([
+      { email: 'a@x.in', name: 'Asha', phone: '99', n: '1' },
+      { email: 'b@x.in', name: null, phone: null, n: '3' },
+    ] as never)
+    const items = await suggestOrderCustomers('a')
+    expect(items.map(i => i.sublabel)).toEqual(['a@x.in · 99 · 1 order', 'b@x.in · 3 orders'])
+  })
+
+  it('words a coupon discount as a percentage or an amount', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([
+      { id: '1', code: 'TEN', discount_type: 'percentage', discount_value: '10' },
+      { id: '2', code: 'FLAT', discount_type: 'fixed', discount_value: '50' },
+    ] as never)
+    const items = await suggestCoupons('c')
+    expect(items.map(i => i.sublabel)).toEqual(['10% off', '₹50 off'])
   })
 })

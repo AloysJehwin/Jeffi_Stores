@@ -80,7 +80,7 @@
   "missingRequiredHeader": "Missing required header",
   "noAwbNumberForThisOrder": "No AWB number for this order",
   "variantIdRequired": "variant_id required",
-  "already": "Already {status}",
+  "already": "{status, select, approved {Already approved} rejected {Already rejected} retired {Already retired} failed {Already failed} proposed {Already proposed} other {Already {status}}}",
   "ruleNotFound": "Rule not found",
   "digitalProductsCannotHaveVariants": "Digital products cannot have variants",
   "factorMustBeAPositiveNumber": "factor must be a positive number",

@@ -7,6 +7,7 @@ import {
   buildSearchClause,
 } from '@/lib/catalog/search'
 import { hasScope } from '@/lib/auth/scopes'
+import { getTranslations } from 'next-intl/server'
 
 export type SuggestItem = {
   id: string
@@ -258,10 +259,11 @@ export async function suggestOrderCustomers(q: string): Promise<SuggestItem[]> {
       GROUP BY lower(o.customer_email) ORDER BY count(*) DESC, max(o.created_at) DESC LIMIT 8`,
     sc.params
   )
+  const t = await getTranslations('admin.core')
   return (rows || []).map(r => ({
     id: r.email,
     label: r.name || r.email,
-    sublabel: [r.email, r.phone, `${r.n} order${r.n === '1' ? '' : 's'}`].filter(Boolean).join(' · '),
+    sublabel: [r.email, r.phone, t('suggest.orders', { count: Number(r.n) })].filter(Boolean).join(' · '),
   }))
 }
 
@@ -338,10 +340,11 @@ export async function suggestCoupons(q: string): Promise<SuggestItem[]> {
     `SELECT id, code, discount_type, discount_value FROM coupons WHERE ${sc.clause} ORDER BY code ASC LIMIT 6`,
     sc.params
   )
+  const t = await getTranslations('admin.core')
   return (rows || []).map(r => ({
     id: r.id,
     label: r.code,
-    sublabel: `${r.discount_type === 'percentage' ? r.discount_value + '%' : '₹' + r.discount_value} off`,
+    sublabel: t('suggest.couponOff', { kind: r.discount_type === 'percentage' ? 'percentage' : 'amount', value: r.discount_value }),
   }))
 }
 
