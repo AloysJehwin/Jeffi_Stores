@@ -7,6 +7,7 @@ import { listMessages, localize } from '@/lib/support/messages'
 import { ensureTranslations } from '@/lib/support/translate'
 import { agentAttachments, agentReply } from '@/lib/support/admin'
 import { adminChat, adminLanguage, agentRef } from '@/lib/support/http'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     })
   } catch (err) {
     console.error('[support] admin messages GET', err)
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failed') }, { status: 500 })
   }
 }
 
@@ -50,11 +51,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const ctx = await adminChat(request, sessionId, 'customers:write')
     if (ctx instanceof NextResponse) return ctx
-    if (ctx.session.status !== 'open') return NextResponse.json({ error: 'This chat is closed' }, { status: 409 })
+    if (ctx.session.status !== 'open') return NextResponse.json({ error: await adminApi('thisChatIsClosed') }, { status: 409 })
     const parsed = parseBody(postSchema, await request.json().catch(() => ({})))
     if (!parsed.ok) return parsed.response
     const attachments = await agentAttachments({ adminId: ctx.admin.adminId, role: ctx.admin.role, scopes: ctx.admin.scopes ?? [] }, parsed.data.attachmentIds ?? [])
-    if (!attachments) return NextResponse.json({ error: 'Attachment not found' }, { status: 400 })
+    if (!attachments) return NextResponse.json({ error: await adminApi('attachmentNotFound') }, { status: 400 })
     const message = await agentReply(
       ctx.session,
       await agentRef(ctx.admin),
@@ -63,6 +64,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ message })
   } catch (err) {
     console.error('[support] admin messages POST', err)
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failed') }, { status: 500 })
   }
 }

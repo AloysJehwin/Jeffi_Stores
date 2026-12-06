@@ -8,6 +8,7 @@ import { queryMany, queryOne, getClient } from '@/lib/shared/db'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import { cooldownDays as resolveCooldownDays } from '@/lib/campaigns/duration'
 import { emptyWindowProblem } from '@/lib/campaigns/window-check'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
   }
 
   const campaign = await getCampaign(kind as any)
-  if (!campaign) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
+  if (!campaign) return NextResponse.json({ error: await adminApi('campaignNotFound') }, { status: 404 })
 
   const scenarioKind = (campaign as any).scenario_kind || kind
 

@@ -10,6 +10,7 @@ import { AUDIT_ENTITY } from '@/lib/filters/entities/audit'
 import { LOG_COUNT_CAP } from '@/lib/filters/fields/audit'
 import { cappedCount } from '@/lib/filters/run'
 import { listWindow } from '@/lib/filters/window'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
   }
 
   const validActions = [

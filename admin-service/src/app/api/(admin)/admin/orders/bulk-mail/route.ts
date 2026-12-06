@@ -8,6 +8,7 @@ import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { orderListMailTemplates } from '@/lib/orders/customer-mail'
 import { BULK_MAIL_CAP, BULK_MAIL_INLINE, bulkMailSummary, ordersForMail, sendOrdersMail, type BulkMailResult } from '@/lib/orders/bulk-mail'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
   const { orders, capped } = await matching(request)
   if (capped)
     return NextResponse.json({ error: `More than ${BULK_MAIL_CAP} orders match. Narrow the filters and send in smaller batches.` }, { status: 400 })
-  if (!orders.length) return NextResponse.json({ error: 'No orders match these filters.' }, { status: 400 })
+  if (!orders.length) return NextResponse.json({ error: await adminApi('noOrdersMatchTheseFilters') }, { status: 400 })
   if (orders.length !== count)
     return NextResponse.json(
       { error: `The list changed: ${orders.length} orders match these filters now, not ${count}. Check and send again.`, count: orders.length },

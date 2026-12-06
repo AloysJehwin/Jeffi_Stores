@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, getProvisioningJob, setTenantInstanceState } from '@/lib/tenant-registry'
 import { getProvisioningProvider } from '@controller/lib/provisioning'
 import { dbInstanceId } from '@controller/lib/provisioning/steps'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,8 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { id } = await params
   const tenant = await getTenant(id)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
-  if (tenant.kind === 'flagship') return NextResponse.json({ error: 'Jeffi Stores is not provisioned or managed by the controller' }, { status: 409 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
+  if (tenant.kind === 'flagship') return NextResponse.json({ error: await controllerApi('jeffiStoresIsNotProvisionedOrManaged') }, { status: 409 })
 
   // HARD GATE: only the test tenant can be toggled.
   if (tenant.slug !== 'test') {

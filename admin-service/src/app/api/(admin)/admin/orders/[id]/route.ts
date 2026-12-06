@@ -15,6 +15,7 @@ import { isFulfilledStatus } from '@/lib/orders/fulfilled-status'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 import { mailFor } from '@/lib/email/recipient'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
     const items = await queryMany<any>(
       `

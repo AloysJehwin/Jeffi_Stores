@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const categoryId = searchParams.get('category_id')
   const brandId = searchParams.get('brand_id') || null
-  if (!categoryId) return NextResponse.json({ error: 'category_id required' }, { status: 400 })
+  if (!categoryId) return NextResponse.json({ error: await adminApi('categoryIdRequired') }, { status: 400 })
 
   const params: unknown[] = [categoryId]
   let brandClause = ''

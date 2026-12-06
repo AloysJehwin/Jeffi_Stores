@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +22,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const row = await queryOne<{ status: string }>(`SELECT status FROM admin_agent_proposed_tools WHERE id = $1::uuid`, [
     id,
   ])
-  if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!row) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   if (row.status !== 'proposed') {
-    return NextResponse.json({ error: `Already ${row.status}` }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('already', { status: String(row.status) }) }, { status: 400 })
   }
 
   await query(

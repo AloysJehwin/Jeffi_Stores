@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { rerunRun } from '@controller/lib/outreach/workflows/runs'
 import { failure, UUID } from '../../../_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 type Ctx = { params: Promise<{ runId: string }> }
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { runId } = await params
-  if (!UUID.test(runId)) return NextResponse.json({ error: 'Invalid run id' }, { status: 400 })
+  if (!UUID.test(runId)) return NextResponse.json({ error: await controllerApi('invalidRunId') }, { status: 400 })
   const parsed = Body.safeParse(await req.json().catch(() => ({})))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {

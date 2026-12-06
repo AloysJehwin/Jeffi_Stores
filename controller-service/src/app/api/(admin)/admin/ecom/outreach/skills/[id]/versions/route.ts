@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { SkillError, addSkillVersion } from '@controller/lib/outreach/agent/skill/store'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Invalid skill id' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: await controllerApi('invalidSkillId') }, { status: 400 })
   const parsed = Schema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {

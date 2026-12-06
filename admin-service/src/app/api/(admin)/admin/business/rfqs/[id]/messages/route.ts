@@ -3,6 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query, withTransaction } from '@/lib/shared/db'
 import { clearReplyDraft } from '@/lib/admin/rfq-reply-drafts'
 import { notifyRfqReply } from '@/lib/business/rfq-notify'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (admin instanceof NextResponse) return admin
 
   const rfq = await queryOne<any>(`SELECT id FROM business_rfqs WHERE id = $1`, [id])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
   const messages = await queryMany<any>(
     `SELECT id, sender, message, counter_items, created_at FROM rfq_messages
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   try {
     const rfq = await queryOne<any>(`SELECT id, status FROM business_rfqs WHERE id = $1`, [id])
-    if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!rfq) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
     if (['converted', 'rejected'].includes(rfq.status)) {
       return NextResponse.json({ error: 'Cannot message on a closed quote' }, { status: 400 })
     }

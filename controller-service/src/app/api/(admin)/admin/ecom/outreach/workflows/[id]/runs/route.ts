@@ -4,6 +4,7 @@ import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { createExecution, ExecutionInputError, ROWS_MAX } from '@controller/lib/outreach/workflows/executions'
 import { listRuns } from '@controller/lib/outreach/workflows/runs'
 import { failure, UUID, type IdCtx } from '../../_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -15,10 +16,10 @@ export async function GET(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidWorkflowId') }, { status: 400 })
   const q = req.nextUrl.searchParams
   const status = q.get('status')
-  if (status && !(STATUSES as readonly string[]).includes(status)) return NextResponse.json({ error: 'Unknown status' }, { status: 400 })
+  if (status && !(STATUSES as readonly string[]).includes(status)) return NextResponse.json({ error: await controllerApi('unknownStatus') }, { status: 400 })
   try {
     const runs = await listRuns(id, { status: (status as (typeof STATUSES)[number]) || undefined, before: q.get('before') || undefined, limit: Math.min(Number(q.get('limit')) || 50, 200) })
     return NextResponse.json({ runs })
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  if (!UUID.test(id)) return NextResponse.json({ error: await controllerApi('invalidWorkflowId') }, { status: 400 })
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {

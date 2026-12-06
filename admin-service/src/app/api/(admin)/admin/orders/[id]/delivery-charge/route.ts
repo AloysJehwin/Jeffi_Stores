@@ -9,6 +9,7 @@ import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { tenantShipsOnPlatform } from '@/lib/payments/wallet'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     [id]
   )
 
-  if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
   if (!order.awb_number) return NextResponse.json({ error: 'Order has no AWB' }, { status: 400 })
   if (!order.dest_pin) return NextResponse.json({ error: 'Order has no destination pincode' }, { status: 400 })
 

@@ -7,6 +7,7 @@ import { LEGACY_STEP_IDS } from '@controller/lib/provisioning/pipeline'
 import { getProvisioningProvider } from '@controller/lib/provisioning'
 import { requireInfrastructure } from '@controller/lib/infrastructure/access'
 import { auditInfrastructure } from '@controller/lib/infrastructure/audit'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,9 +24,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!parsed.ok) return parsed.response
 
   const job = await getProvisioningJobById(jobId)
-  if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
+  if (!job) return NextResponse.json({ error: await controllerApi('jobNotFound') }, { status: 404 })
   const latest = await getProvisioningJob(job.tenant_id)
-  if (latest?.id !== job.id) return NextResponse.json({ error: 'A newer job exists for this store. Refresh the page.' }, { status: 409 })
+  if (latest?.id !== job.id) return NextResponse.json({ error: await controllerApi('aNewerJobExistsForThisStore') }, { status: 409 })
 
   const resumed = await resumeProvisioningJob(job.tenant_id, { fromStep: parsed.data.fromStep, legacySteps: LEGACY_STEP_IDS })
   if (!resumed.ok) return NextResponse.json({ error: resumed.detail, reason: resumed.reason }, { status: 409 })

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { signedInAdmin } from '@/lib/auth/admin-principal'
 import { approveDeviceAuth, grantableScopes, tokenTtlSeconds } from '@/lib/auth/api-tokens'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: tk('api.cli.grantHeldScopesOnly') }, { status: 400 })
     }
     const t = tokenTtlSeconds(body.ttl, admin)
-    if (!t) return NextResponse.json({ error: 'ttl must be 1h, 12h, 24h or 7d' }, { status: 400 })
+    if (!t) return NextResponse.json({ error: await adminApi('ttlMustBe1h12h24hOr') }, { status: 400 })
     scopes = s
     ttl = t
   }

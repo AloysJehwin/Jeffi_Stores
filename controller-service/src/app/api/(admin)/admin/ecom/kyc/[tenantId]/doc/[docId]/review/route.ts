@@ -7,6 +7,7 @@ import { getOwnerById, getTenant } from '@/lib/tenant-registry'
 import { todayIst } from '@controller/lib/catalog/compliance'
 import { getComplianceDocument, reviewComplianceDocument } from '@controller/lib/catalog/compliance-docs'
 import { CONSOLE_STATUSES, notifyDocumentRejected } from '@controller/lib/catalog/compliance-notify'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,12 +31,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { tenantId, docId } = await params
   const doc = await getComplianceDocument(tenantId, docId)
-  if (!doc) return NextResponse.json({ error: 'No such document on file' }, { status: 404 })
+  if (!doc) return NextResponse.json({ error: await controllerApi('noSuchDocumentOnFile') }, { status: 404 })
   const stale = NextResponse.json({ error: 'The owner sent a new copy meanwhile. Reload to review it.' }, { status: 409 })
   if (parsed.data.version && parsed.data.version !== doc.s3_key) return stale
   const today = todayIst()
   if (decision === 'approved' && doc.expires_on && doc.expires_on < today)
-    return NextResponse.json({ error: 'It has expired: only the renewed one the owner sends can be approved.' }, { status: 409 })
+    return NextResponse.json({ error: await controllerApi('itHasExpiredOnlyTheRenewedOne') }, { status: 409 })
 
   const updated = await reviewComplianceDocument(tenantId, docId, decision, admin.email ?? 'admin', note, parsed.data.version ?? null, today)
   if (!updated) return stale

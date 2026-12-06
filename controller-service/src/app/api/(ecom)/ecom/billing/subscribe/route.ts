@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { lineLabels } from '@controller/lib/billing/lines'
 import { migrationQuote, startMigration } from '@controller/lib/billing/migrate'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,10 +30,10 @@ export async function POST(request: NextRequest) {
   if (!q.legacy.length) return NextResponse.json({ error: 'Nothing is paid from the wallet any more.' }, { status: 409 })
   try {
     const r = await startMigration(ctx.tenant.id, { email: ctx.owner.email, name: ctx.owner.name })
-    if (r.status !== 'checkout') return NextResponse.json({ error: 'Nothing to subscribe to.' }, { status: 409 })
+    if (r.status !== 'checkout') return NextResponse.json({ error: await controllerApi('nothingToSubscribeTo') }, { status: 409 })
     return NextResponse.json({ checkoutUrl: r.checkoutUrl })
   } catch (e: any) {
     console.error('[billing:subscribe]', e?.message || e)
-    return NextResponse.json({ error: 'Could not start the subscription. Please try again.' }, { status: 502 })
+    return NextResponse.json({ error: await controllerApi('couldNotStartTheSubscriptionPleaseTry') }, { status: 502 })
   }
 }

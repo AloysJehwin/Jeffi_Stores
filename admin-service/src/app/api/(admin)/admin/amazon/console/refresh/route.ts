@@ -6,6 +6,7 @@ import { AMAZON_RULES } from '@/lib/amazon/alerts'
 import { refreshFees, refreshOffers } from '@/lib/amazon/console'
 import { refreshAmazonStatusSnapshot } from '@/lib/amazon/status'
 import { runAmazonReports } from '@/lib/amazon/reports'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     if (kind === 'status') {
       const r = await refreshAmazonStatusSnapshot()
-      if ('locked' in r) return NextResponse.json({ error: 'A status refresh is already running.' }, { status: 409 })
+      if ('locked' in r) return NextResponse.json({ error: await adminApi('aStatusRefreshIsAlreadyRunning') }, { status: 409 })
       return NextResponse.json({ status: 'success', summary: r, alerts: await runChannelAlerts(AMAZON_RULES) })
     }
     if (kind === 'reports') {

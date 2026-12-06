@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { resolveShipmentStatus } from '@/lib/shipping/shipment-status'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -20,14 +21,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!rr?.rvp_awb_number) return NextResponse.json({ tracking: null })
     const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: 'Tracking service not configured' }, { status: 503 })
+    if (!TOKEN) return NextResponse.json({ error: await adminApi('trackingServiceNotConfigured') }, { status: 503 })
 
     const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${rr.rvp_awb_number}`, {
       headers: { Authorization: `Token ${TOKEN}` },
       next: { revalidate: 60 },
     })
 
-    if (!res.ok) return NextResponse.json({ error: 'Tracking unavailable' }, { status: 502 })
+    if (!res.ok) return NextResponse.json({ error: await adminApi('trackingUnavailable') }, { status: 502 })
 
     const data = await res.json()
     const shipment = data?.ShipmentData?.[0]?.Shipment

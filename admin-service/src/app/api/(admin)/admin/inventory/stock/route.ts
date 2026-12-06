@@ -11,6 +11,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { addDays, istToday } from '@/lib/overview/period'
 import { LEDGER_ENTITY, VALUATION_ENTITY } from '@/lib/filters/entities/inventory'
 import { LEDGER_DEFAULT_DAYS } from '@/lib/filters/fields/inventory'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const PatchSchema = z
   .object({
@@ -165,7 +166,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const raw = await request.json().catch(() => null)
-    if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    if (!raw) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
     const parsed = parseBody(PatchSchema, raw, 'PATCH /api/admin/inventory/stock')
     if (!parsed.ok) return parsed.response
     const { product_id, variant_id, sub_variant_id, notes } = parsed.data
@@ -184,7 +185,7 @@ export async function PATCH(request: NextRequest) {
         unit: string
         dimension: string
       }>('SELECT id, factor, display_label, unit, dimension FROM product_units WHERE id = $1', [parsed.data.unit_id])
-      if (!unitRow) return NextResponse.json({ error: 'Unit not found' }, { status: 400 })
+      if (!unitRow) return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 400 })
       unitId = unitRow.id
       unitLabel = unitRow.display_label || unitRow.unit
       unitFactor = parseFloat(unitRow.factor as any) || 1

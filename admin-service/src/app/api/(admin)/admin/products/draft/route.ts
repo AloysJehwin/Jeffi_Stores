@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { friendlyProductDbError } from '@/lib/catalog/product-validation'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { actorOf, lockNewDraft } from '@/lib/admin/draft-locks'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const createDraftSchema = z.object({
   name: zNonEmpty,
@@ -19,13 +20,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const rawBody = await request.json().catch(() => null)
-    if (!rawBody) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    if (!rawBody) return NextResponse.json({ error: await adminApi('invalidJsonBody') }, { status: 400 })
 
     const parsed = parseBody(createDraftSchema, rawBody)
     if (!parsed.ok) return parsed.response
 
     const { name } = rawBody
-    if (!name?.trim()) return NextResponse.json({ error: 'name required' }, { status: 400 })
+    if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
     const trimmed = name.trim()
     const slug =

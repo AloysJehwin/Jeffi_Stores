@@ -13,6 +13,7 @@ import { queryMany } from '@/lib/shared/db'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { orderUrlById } from '@/lib/shared/customer-links'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
       [orderId]
     )
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     // Guard: only confirmed, pre-shipment orders.
     if (order.status !== 'confirmed' || order.awb_number) {
       return NextResponse.json(

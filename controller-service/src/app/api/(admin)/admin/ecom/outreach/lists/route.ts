@@ -6,6 +6,7 @@ import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach
 import { getProgram } from '@controller/lib/outreach/programs/_registry'
 import { listLists } from '@controller/lib/outreach/lists'
 import { createSheetList, importUpload, ImportError } from '@controller/lib/outreach/import'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const program = req.nextUrl.searchParams.get('program') || DEFAULT_PROGRAM
-  if (!getProgram(program)) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+  if (!getProgram(program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
   try {
     return NextResponse.json({ lists: await listLists(program) })
   } catch (e) {
@@ -59,15 +60,15 @@ export async function POST(req: NextRequest) {
   try {
     if ((req.headers.get('content-type') || '').includes('multipart/form-data')) {
       const declared = Number(req.headers.get('content-length'))
-      if (declared > IMPORT_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: 'File is larger than 15 MB. Split it into smaller files.' }, { status: 413 })
+      if (declared > IMPORT_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: await controllerApi('fileIsLargerThan15MbSplit') }, { status: 413 })
       const form = await readForm(req, 'admin/ecom/outreach/lists')
       const file = formFile(form, 'file', 'admin/ecom/outreach/lists')
-      if (!file) return NextResponse.json({ error: 'No file received. Choose a .xlsx or .csv file.' }, { status: 400 })
+      if (!file) return NextResponse.json({ error: await controllerApi('noFileReceivedChooseAXlsxOr') }, { status: 400 })
       const agent = agentField(form?.get('agent_id'))
-      if (agent === 'bad') return NextResponse.json({ error: 'Invalid agent id' }, { status: 400 })
+      if (agent === 'bad') return NextResponse.json({ error: await controllerApi('invalidAgentId') }, { status: 400 })
       if (agent !== undefined) {
         const name = String(form?.get('name') || file.name || '').trim().slice(0, 120)
-        if (!name) return NextResponse.json({ error: 'name is required' }, { status: 400 })
+        if (!name) return NextResponse.json({ error: await controllerApi('nameIsRequired') }, { status: 400 })
         let mapping: unknown = {}
         const rawMap = form?.get('mapping')
         if (rawMap) {
@@ -83,9 +84,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(await importMappedUpload({ skillId: agent, name, fileName: file.name || 'list.csv', buf: Buffer.from(await file.arrayBuffer()), mapping: m.data, actor: admin }), { status: 201 })
       }
       const program = String(form?.get('program') || DEFAULT_PROGRAM)
-      if (!getProgram(program)) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+      if (!getProgram(program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
       const name = String(form?.get('name') || file.name || '').trim().slice(0, 120)
-      if (!name) return NextResponse.json({ error: 'name is required' }, { status: 400 })
+      if (!name) return NextResponse.json({ error: await controllerApi('nameIsRequired') }, { status: 400 })
       const out = await importUpload({ program, name, fileName: file.name || 'contacts.csv', buf: Buffer.from(await file.arrayBuffer()), actor: admin })
       return NextResponse.json(out, { status: 201 })
     }
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
     }
     const parsed = SheetSchema.safeParse(body)
     if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
-    if (!getProgram(parsed.data.program)) return NextResponse.json({ error: 'Unknown program' }, { status: 404 })
+    if (!getProgram(parsed.data.program)) return NextResponse.json({ error: await controllerApi('unknownProgram') }, { status: 404 })
     return NextResponse.json(await createSheetList({ ...parsed.data, actor: admin }), { status: 201 })
   } catch (e) {
     if (e instanceof ImportError) return NextResponse.json({ error: e.message }, { status: e.status })

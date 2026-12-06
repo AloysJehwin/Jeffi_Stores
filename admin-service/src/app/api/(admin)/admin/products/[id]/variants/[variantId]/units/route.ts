@@ -9,6 +9,7 @@ import {
   changedUnitFields,
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   }
 
   if (!(await ensureVariant(id, variantId))) {
-    return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
   }
 
   const variantUnits = await queryMany(
@@ -83,20 +84,20 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   if (await isDigitalProduct(id))
-    return NextResponse.json({ error: 'Digital products cannot have variants' }, { status: 409 })
+    return NextResponse.json({ error: await adminApi('digitalProductsCannotHaveVariants') }, { status: 409 })
 
   const unit = String(body.unit || '').trim()
   const factor = Number(body.factor)
-  if (!unit) return NextResponse.json({ error: 'unit is required' }, { status: 400 })
+  if (!unit) return NextResponse.json({ error: await adminApi('unitIsRequired') }, { status: 400 })
   if (!Number.isFinite(factor) || factor <= 0) {
-    return NextResponse.json({ error: 'factor must be a positive number' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('factorMustBeAPositiveNumber') }, { status: 400 })
   }
 
   if (!(await ensureVariant(id, variantId))) {
-    return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
   }
 
   const isBase = !!body.is_base
@@ -193,6 +194,6 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (msg.includes('uniq_product_units_one_base_per_variant')) {
       return NextResponse.json({ error: 'A base unit already exists for this variant' }, { status: 409 })
     }
-    return NextResponse.json({ error: 'Failed to create unit' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToCreateUnit') }, { status: 500 })
   }
 }

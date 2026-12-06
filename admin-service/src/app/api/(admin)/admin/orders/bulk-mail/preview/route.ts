@@ -10,6 +10,7 @@ import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { orderMailVars, unfilledTokens } from '@/lib/orders/customer-mail'
 import { ordersForMail } from '@/lib/orders/bulk-mail'
 import { PAGES } from '@/lib/messaging/placements'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,11 +21,11 @@ export async function POST(request: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'orders:read')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   if (!hasScope(admin.role, admin.scopes, 'mailer:write'))
-    return NextResponse.json({ error: 'Custom customer emails are not included in your plan.' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('customCustomerEmailsAreNotIncludedIn') }, { status: 403 })
 
   const sp = request.nextUrl.searchParams
   const { orders } = await ordersForMail(normalizeQuery(ORDERS_ENTITY, sp), { sort: sp.get('sort') ?? undefined, dir: sp.get('dir') ?? undefined, cap: 1 })
-  if (!orders[0]) return NextResponse.json({ error: 'No orders match these filters.' }, { status: 404 })
+  if (!orders[0]) return NextResponse.json({ error: await adminApi('noOrdersMatchTheseFilters') }, { status: 404 })
 
   const b = await request.json().catch(() => ({}))
   const subject = String(b.subject ?? '')
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
   const preheader = String(b.preheader ?? '')
   const texts = [subject, body, preheader]
   const ctx = await orderMailVars(orders[0].id, { usesPaymentLink: texts.some(t => /payment_url/i.test(t)) })
-  if (!ctx) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!ctx) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
   const scenario = PAGES.order.scenarios.find(s => s.id === b.scenario) ?? null
   const finalSubject = renderTemplate(subject.trim(), ctx.vars)

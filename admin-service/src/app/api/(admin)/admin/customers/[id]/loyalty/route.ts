@@ -7,6 +7,7 @@ import { adjustPoints, isLoyaltyEligible, type AdjustFailure } from '@/lib/loyal
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { tierName } from '@/lib/loyalty/tiers'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,12 +45,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!hasScope(admin.role, admin.scopes, 'customers:read')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
-  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
+  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: await adminApi('customerNotFound') }, { status: 404 })
 
   try {
     return NextResponse.json(await loadView(id))
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
   }
 }
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!hasScope(admin.role, admin.scopes, 'customers:write')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
-  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
+  if (!zUuid.safeParse(id).success) return NextResponse.json({ error: await adminApi('customerNotFound') }, { status: 404 })
 
   const parsed = parseBody(AdjustSchema, await req.json().catch(() => null))
   if (!parsed.ok) return parsed.response
@@ -73,6 +74,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
     return NextResponse.json(await loadView(id))
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('internalServerError') }, { status: 500 })
   }
 }

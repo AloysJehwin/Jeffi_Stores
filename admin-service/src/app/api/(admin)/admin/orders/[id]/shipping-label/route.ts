@@ -5,6 +5,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pdf'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { DelhiveryLabelError, fetchDelhiveryA4Label } from '@/lib/documents/delhivery-label'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const TOKEN = await resolveDelhiveryToken()
-    if (!TOKEN) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
+    if (!TOKEN) return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
 
     const order = await queryOne<any>(
       `SELECT o.order_number, o.awb_number, o.total_amount,
@@ -34,8 +35,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    if (!order.awb_number) return NextResponse.json({ error: 'No AWB number for this order' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
+    if (!order.awb_number) return NextResponse.json({ error: await adminApi('noAwbNumberForThisOrder') }, { status: 404 })
 
     const itemRows = await queryMany<any>(
       `SELECT product_name, variant_name, quantity, unit_price, total_price

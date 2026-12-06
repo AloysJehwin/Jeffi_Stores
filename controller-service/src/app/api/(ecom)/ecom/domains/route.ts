@@ -7,6 +7,7 @@ import { getOwnerTenants, listCustomDomains, addCustomDomain } from '@/lib/tenan
 import { connectShowcaseDomain, listShowcaseDomains } from '@/lib/showcase/domain'
 import { showcaseHost } from '@/lib/showcase/host'
 import { ownerSite } from '@controller/lib/domains/owner-api'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,14 +37,14 @@ export async function GET(request: NextRequest) {
   }
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const tenantId = request.nextUrl.searchParams.get('tenantId')
-  if (!tenantId) return NextResponse.json({ error: 'tenantId required' }, { status: 400 })
+  if (!tenantId) return NextResponse.json({ error: await controllerApi('tenantidRequired') }, { status: 400 })
 
   // Ownership check
   const tenants = await getOwnerTenants(owner.id)
-  if (!tenants.find(t => t.id === tenantId)) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenants.find(t => t.id === tenantId)) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const domains = await listCustomDomains(tenantId)
   return NextResponse.json({ domains, ...targets(tenants.find(t => t.id === tenantId)!.slug) })
@@ -56,14 +57,14 @@ export async function POST(request: NextRequest) {
 
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const parsed = AddSchema.safeParse(raw)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
 
   const tenants = await getOwnerTenants(owner.id)
   const tenant = tenants.find(t => t.id === parsed.data.tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const result = await addCustomDomain(parsed.data.tenantId, parsed.data.domain)
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })

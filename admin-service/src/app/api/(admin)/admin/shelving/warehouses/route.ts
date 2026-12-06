@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { listWarehouses, createWarehouse, getOrCreateOpenShelf } from '@/lib/catalog/shelf'
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,8 +35,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const { name, code, address } = await request.json()
-    if (!name?.trim()) return NextResponse.json({ error: 'name required' }, { status: 400 })
-    if (!code?.trim()) return NextResponse.json({ error: 'code required' }, { status: 400 })
+    if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
+    if (!code?.trim()) return NextResponse.json({ error: await adminApi('codeRequired') }, { status: 400 })
 
     const parsed = parseBody(postSchema, { name, address })
     if (!parsed.ok) return parsed.response

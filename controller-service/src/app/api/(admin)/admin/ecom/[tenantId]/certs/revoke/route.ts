@@ -8,6 +8,7 @@ import { getTenant } from '@/lib/tenant-registry'
 import { revokeTenantAdminCert } from '@/lib/tenancy/tenant-ca'
 import { revokePortalCerts } from '@/lib/tenancy/portal-certs'
 import { markTenantDbCertsRevoked } from '@controller/lib/tenancy/tenant-admin-provision'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const parsed = parseBody(Body, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response

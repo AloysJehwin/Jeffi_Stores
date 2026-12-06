@@ -9,6 +9,7 @@ import {
 } from '@/lib/merchant/sync'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { parsePushScope } from '@/lib/channels/brand-approvals'
+import { adminApi } from '@/lib/i18n/api-text'
 
 function isSameOriginRequest(request: NextRequest): boolean {
   const origin = request.headers.get('origin')
@@ -30,10 +31,10 @@ function isSameOriginRequest(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
-    return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('crossOriginRequestRejected') }, { status: 403 })
   }
   if (request.headers.get('x-requested-with') !== 'jeffi-admin') {
-    return NextResponse.json({ error: 'Missing required header' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('missingRequiredHeader') }, { status: 403 })
   }
 
   const admin = await authenticateAdmin(request)

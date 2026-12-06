@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { backfillAsins } from '@/lib/amazon/asin-backfill'
+import { adminApi } from '@/lib/i18n/api-text'
 
 // Backfill Amazon ASINs onto variants/products by matching the live catalog. Read-only vs Amazon,
 // but a DB write when dryRun=false, so gated behind products:write + CSRF. maxDuration=300 —
@@ -27,10 +28,10 @@ function isSameOriginRequest(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
-    return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('crossOriginRequestRejected') }, { status: 403 })
   }
   if (request.headers.get('x-requested-with') !== 'jeffi-admin') {
-    return NextResponse.json({ error: 'Missing required header' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('missingRequiredHeader') }, { status: 403 })
   }
 
   const admin = await authenticateAdmin(request)

@@ -3,6 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { loadMargins, marginFactor } from '@/lib/billing/margins'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -67,7 +68,7 @@ export async function PATCH(req: NextRequest) {
   const admin = platformOnly(await requireAdminScope(req, 'ecom_billing:write'))
   if (admin instanceof NextResponse) return admin
   const b = await req.json().catch(() => ({}))
-  if (typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(b.id)) return NextResponse.json({ error: 'id is required' }, { status: 400 })
+  if (typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(b.id)) return NextResponse.json({ error: await controllerApi('idIsRequired') }, { status: 400 })
   const sets: string[] = []
   const vals: unknown[] = [b.id]
   if (b.cost_inr !== undefined) {
@@ -82,13 +83,13 @@ export async function PATCH(req: NextRequest) {
     vals.push(b.active)
     sets.push(`active = $${vals.length}`)
   }
-  if (!sets.length) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+  if (!sets.length) return NextResponse.json({ error: await controllerApi('nothingToUpdate') }, { status: 400 })
   try {
     const r = await controlPlanePool().query(
       `UPDATE ai_price_list SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 RETURNING ${COLS}`,
       vals
     )
-    if (!r.rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!r.rowCount) return NextResponse.json({ error: await controllerApi('notFound') }, { status: 404 })
     return NextResponse.json({ row: r.rows[0] })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })

@@ -12,6 +12,7 @@ import {
   deleteFile,
   VaultFileError,
 } from '@/lib/vault/files'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ async function draftOf(req: NextRequest, productId: string, admin: { adminId?: s
   const asked = req.nextUrl.searchParams.get('draft')
   if (!asked) return { draftId: null as string | null }
   const row = await queryOne<{ id: string }>(`SELECT id FROM product_drafts WHERE id = $1 AND product_id = $2`, [asked, productId])
-  if (!row) return { draftId: null, res: NextResponse.json({ error: 'Draft not found' }, { status: 404 }) }
+  if (!row) return { draftId: null, res: NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 }) }
   if (write) {
     try {
       await withDraftWrite(actorOf(admin), 'product', row.id, async () => {}, { epoch: epochFrom(req) })
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'vault:read'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  if (!(await productExists(id))) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!(await productExists(id))) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   try {
     const d = await draftOf(request, id, admin, false)
     if (d.res) return d.res
@@ -79,8 +80,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
-  if (!(await productExists(id))) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
+  if (!(await productExists(id))) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   if (!(await canHoldVaultFiles(id)))
     return NextResponse.json({ error: 'Product is not digital' }, { status: 409 })
   const d = await draftOf(request, id, admin, true)
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       })
       return NextResponse.json({ file })
     }
-    return NextResponse.json({ error: 'unknown action' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('unknownAction2') }, { status: 400 })
   } catch (err) {
     return fail(err)
   }
@@ -130,12 +131,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const body = await request.json().catch(() => null)
-  if (!body?.file_id) return NextResponse.json({ error: 'file_id required' }, { status: 400 })
+  if (!body?.file_id) return NextResponse.json({ error: await adminApi('fileIdRequired') }, { status: 400 })
   const d = await draftOf(request, id, admin, true)
   if (d.res) return d.res
   try {
     const ok = await setDownloadable(id, String(body.file_id), !!body.downloadable, d.draftId)
-    if (!ok) return NextResponse.json({ error: 'File not found' }, { status: 404 })
+    if (!ok) return NextResponse.json({ error: await adminApi('fileNotFound') }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (err) {
     return fail(err)
@@ -151,12 +152,12 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const fileId = request.nextUrl.searchParams.get('file_id')
-  if (!fileId) return NextResponse.json({ error: 'file_id required' }, { status: 400 })
+  if (!fileId) return NextResponse.json({ error: await adminApi('fileIdRequired') }, { status: 400 })
   const d = await draftOf(request, id, admin, true)
   if (d.res) return d.res
   try {
     const ok = await deleteFile(id, fileId, d.draftId)
-    if (!ok) return NextResponse.json({ error: 'File not found' }, { status: 404 })
+    if (!ok) return NextResponse.json({ error: await adminApi('fileNotFound') }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (err) {
     return fail(err)

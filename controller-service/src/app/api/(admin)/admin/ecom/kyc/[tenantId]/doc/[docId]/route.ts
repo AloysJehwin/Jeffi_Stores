@@ -4,6 +4,7 @@ import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getKycDocumentStream } from '@controller/lib/catalog/kyc-upload'
 import { getComplianceDocument } from '@controller/lib/catalog/compliance-docs'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { tenantId, docId } = await params
   const doc = await getComplianceDocument(tenantId, docId)
-  if (!doc) return NextResponse.json({ error: 'No such document on file' }, { status: 404 })
+  if (!doc) return NextResponse.json({ error: await controllerApi('noSuchDocumentOnFile') }, { status: 404 })
 
   const { body, contentType } = await getKycDocumentStream(doc.s3_key)
   return new NextResponse(body, {

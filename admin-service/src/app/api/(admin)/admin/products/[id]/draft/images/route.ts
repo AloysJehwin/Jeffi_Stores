@@ -12,6 +12,7 @@ import {
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { actorOf, assertDraftHolder, draftLockResponse, epochFrom, type DraftActor } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
+import { adminApi } from '@/lib/i18n/api-text'
 
 // Draft-scoped MAIN product images. Uploads go to S3 immediately, but the ROW is
 // staged in product_drafts.images — NOT in live product_images. publishProductDraft()
@@ -118,11 +119,11 @@ export async function POST(request: NextRequest, { params }: Params) {
     let staged: any
     if (contentType.includes('application/json')) {
       const rawJson = await request.json().catch(() => null)
-      if (!rawJson) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+      if (!rawJson) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
       const parsedJson = parseBody(GalleryPostSchema, rawJson)
       if (!parsedJson.ok) return parsedJson.response
       const gimg = await queryOne<any>(`SELECT * FROM gallery_images WHERE id = $1`, [parsedJson.data.gallery_image_id])
-      if (!gimg) return NextResponse.json({ error: 'Gallery image not found' }, { status: 404 })
+      if (!gimg) return NextResponse.json({ error: await adminApi('galleryImageNotFound') }, { status: 404 })
       if (!gimg.s3_key) return NextResponse.json({ error: 'Gallery image has no usable source' }, { status: 400 })
       const copied = await copyGalleryImageToProduct(gimg.s3_key, gimg.s3_thumbnail_key, id)
       staged = {
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     } else {
       const formData = await request.formData()
       const file = formData.get('file') as File | null
-      if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+      if (!file) return NextResponse.json({ error: await adminApi('noFileProvided') }, { status: 400 })
       const result = await uploadProductImage(file, id)
       staged = {
         id: `draft-img-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -189,7 +190,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   const draftId = await productDraftIdFor(request, id, admin.adminId)
 
   const rawDel = await request.json().catch(() => null)
-  if (!rawDel) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawDel) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedDel = parseBody(DeleteSchema, rawDel)
   if (!parsedDel.ok) return parsedDel.response
   const { imageId } = parsedDel.data
@@ -223,7 +224,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const draftId = await productDraftIdFor(request, id, admin.adminId)
 
   const rawPatch = await request.json().catch(() => null)
-  if (!rawPatch) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawPatch) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedPatch = parseBody(PatchSchema, rawPatch)
   if (!parsedPatch.ok) return parsedPatch.response
   const { imageId, isPrimary, displayOrder } = parsedPatch.data

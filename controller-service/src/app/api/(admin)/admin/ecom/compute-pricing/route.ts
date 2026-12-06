@@ -9,6 +9,7 @@ import { PRESET_RANK } from '@/lib/compute/validate'
 import { monthlyTotal, quoteSpec, UnknownPriceError } from '@controller/lib/compute/pricing'
 import type { ComputeSpec, PresetKey, PricingSettings } from '@/lib/compute/spec'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -144,7 +145,7 @@ export async function PATCH(req: NextRequest) {
       sets.push(`monthly_price_inr = $${vals.length}`)
     }
     const r = await pool.query(`UPDATE plans SET ${sets.join(', ')}, updated_at = now() WHERE slug = $1 AND product = 'store'`, vals)
-    if (!r.rowCount) return NextResponse.json({ error: 'Unknown plan' }, { status: 404 })
+    if (!r.rowCount) return NextResponse.json({ error: await controllerApi('unknownPlan') }, { status: 404 })
     await invalidateTag(PLANS_TAG)
   } else {
     const code = typeof b.code === 'string' ? b.code : ''

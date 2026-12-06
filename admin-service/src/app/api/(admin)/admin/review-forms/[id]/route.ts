@@ -11,6 +11,7 @@ import {
   type DraftDb,
 } from '@/lib/admin/draft-locks'
 import { deleteReviewFormRow, discardReply } from '@/lib/admin/discard-rows'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const form = await queryOne('SELECT * FROM review_forms WHERE id = $1', [id])
-  if (!form) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!form) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   return NextResponse.json({ form })
 }
 
@@ -56,7 +57,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
   }
 
-  if (!updates.length) return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+  if (!updates.length) return NextResponse.json({ error: await adminApi('noFieldsToUpdate') }, { status: 400 })
 
   values.push(id)
   const sql = `UPDATE review_forms SET ${updates.join(', ')} WHERE id = $${i} RETURNING *`
@@ -77,7 +78,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (locked) return locked
     throw err
   }
-  if (!result.length) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!result.length) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   return NextResponse.json({ form: result[0] })
 }
 

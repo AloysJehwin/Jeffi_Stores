@@ -3,6 +3,7 @@ import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { hasService } from '@/lib/tenant-registry'
 import { uploadTemplateAsset, StorageCapExceededError } from '@jeffi/tenancy'
 import { readUpload } from '@/lib/shared/form-file'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -18,8 +19,8 @@ export async function POST(req: NextRequest) {
   const up = await readUpload(req, 'ecom/messaging/assets')
   if ('error' in up) return NextResponse.json({ error: up.error }, { status: 400 })
   const mime = up.mime
-  if (!ALLOWED.has(mime)) return NextResponse.json({ error: `unsupported type: ${mime}` }, { status: 400 })
-  if (up.bytes.length > MAX_BYTES) return NextResponse.json({ error: 'file too large (max 5MB)' }, { status: 413 })
+  if (!ALLOWED.has(mime)) return NextResponse.json({ error: await controllerApi('unsupportedType', { mime: String(mime) }) }, { status: 400 })
+  if (up.bytes.length > MAX_BYTES) return NextResponse.json({ error: await controllerApi('fileTooLargeMax5mb') }, { status: 413 })
 
   try {
     const result = await uploadTemplateAsset(up.bytes, up.field('templateId') || null, mime)

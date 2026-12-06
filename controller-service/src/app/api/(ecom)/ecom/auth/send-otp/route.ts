@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { generateOTP, storeOTP, checkSendOtpRateLimit, recordSendOtp } from '@/lib/auth/otp'
 import { sendOwnerOTPEmail } from '@/lib/shared/ecom-emails'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 // Ecom OWNER send-otp. Reuses the shared OTP lib (Redis-backed, rate-limited); the code goes out as Jeffi Commerce.
 // Owner-agnostic to signup vs signin — findOrCreateOwner upserts on verify, so the same OTP works for a new or
@@ -25,22 +26,22 @@ export async function POST(request: NextRequest) {
   try {
     const { email, name } = await request.json()
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'Valid email is required' }, { status: 400 })
+      return NextResponse.json({ error: await controllerApi('validEmailIsRequired') }, { status: 400 })
     }
     const rl = await checkSendOtpRateLimit(email)
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: `Please wait ${rl.retryAfter}s before requesting another OTP.`, retryAfter: rl.retryAfter },
+        { error: await controllerApi('pleaseWaitSBeforeRequestingAnotherOtp', { retryAfter: String(rl.retryAfter) }), retryAfter: rl.retryAfter },
         { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } }
       )
     }
     const otp = generateOTP()
     await storeOTP(email, otp)
     const sent = await sendOwnerOTPEmail(email, otp, await greetingName(email, name))
-    if (!sent.success) return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+    if (!sent.success) return NextResponse.json({ error: await controllerApi('failedToSendOtp') }, { status: 500 })
     await recordSendOtp(email)
-    return NextResponse.json({ message: 'OTP sent', email: email.toLowerCase(), nextCooldown: rl.nextCooldown })
+    return NextResponse.json({ message: await controllerApi('otpSent'), email: email.toLowerCase(), nextCooldown: rl.nextCooldown })
   } catch {
-    return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToSendOtp') }, { status: 500 })
   }
 }

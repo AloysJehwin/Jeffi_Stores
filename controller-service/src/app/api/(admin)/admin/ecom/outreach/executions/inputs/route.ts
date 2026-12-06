@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { outreachGuard } from '@controller/lib/outreach/guard'
 import { executionInputs } from '@controller/lib/outreach/workflows/executions'
 import { failure, UUID } from '../../workflows/_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const workflowId = req.nextUrl.searchParams.get('workflowId') ?? ''
-  if (!UUID.test(workflowId)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  if (!UUID.test(workflowId)) return NextResponse.json({ error: await controllerApi('invalidWorkflowId') }, { status: 400 })
   const draft = ['1', 'true'].includes(req.nextUrl.searchParams.get('draft') ?? '')
   try {
     return NextResponse.json(await executionInputs(workflowId, draft))

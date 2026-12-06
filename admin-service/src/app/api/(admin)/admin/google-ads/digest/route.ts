@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { collectDigest, sendWeeklyDigest } from '@/lib/google-ads/digest'
 import { readJson } from '@/lib/google-ads/manage-route'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const body = (await readJson(request)) as { to?: string } | null
   const all = body?.to === 'all'
-  if (!all && !admin.email) return NextResponse.json({ error: 'Your account has no email address' }, { status: 400 })
+  if (!all && !admin.email) return NextResponse.json({ error: await adminApi('yourAccountHasNoEmailAddress') }, { status: 400 })
   try {
     return NextResponse.json(await sendWeeklyDigest(all ? { force: true } : { to: [admin.email!] }))
   } catch (e) {

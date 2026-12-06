@@ -17,6 +17,7 @@ import {
 import { actorOf, draftLockResponse, epochFrom, withDraftPublish } from '@/lib/admin/draft-locks'
 import { draftConflictResponse } from '@/lib/admin/draft-branches'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       const createDraft = await queryOne<{ id: string }>(`SELECT id FROM products WHERE id = $1 AND is_draft = true`, [
         id,
       ])
-      if (!createDraft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+      if (!createDraft) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
 
       // Same publish rules as the form: name, category, prices, weight / package dims.
       const errors = await storedProductPublishErrors({ query }, id)
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       if (blockingCd.length > 0) {
         return NextResponse.json(
           {
-            error: `Cannot publish: ${blockingCd.length} open order(s) (${blockingCd.join(', ')}) are pending/confirmed. Move them past 'confirmed' or cancel them first.`,
+            error: await adminApi('cannotPublishOpenOrderSArePending', { length: String(blockingCd.length), value: String(blockingCd.join(', ')) }),
             openOrders: blockingCd,
           },
           { status: 409 }
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (blocking.length > 0) {
       return NextResponse.json(
         {
-          error: `Cannot publish: ${blocking.length} open order(s) (${blocking.join(', ')}) are pending/confirmed. Move them past 'confirmed' or cancel them first.`,
+          error: await adminApi('cannotPublishOpenOrderSArePending', { length: String(blocking.length), value: String(blocking.join(', ')) }),
           openOrders: blocking,
         },
         { status: 409 }

@@ -4,6 +4,7 @@ import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { verifyPortalToken, PORTAL_COOKIE } from '@/lib/auth/portal-session'
 import { certNeedsMobileCheck, inCertStore } from '@controller/lib/auth/cert-mobile'
 import { maskMobile } from '@/lib/auth/admin-mobile'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic'
 // or password is returned here — only status, so the list is safe to render.
 export async function GET(request: NextRequest) {
   const session = await verifyPortalToken(request.cookies.get(PORTAL_COOKIE)?.value).catch(() => null)
-  if (!session) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!session) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
   const { rows } = await controlPlanePool().query(
     `SELECT serial, tenant_id::text, common_name, role, store_name, expires_at, downloaded_at, revoked_at

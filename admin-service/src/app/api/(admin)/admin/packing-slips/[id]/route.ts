@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { generatePackingSlipPDF, loadStoreSettings, PackingSlipOrder } from '@/lib/documents/packing-slip-pdf'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { adminApi } from '@/lib/i18n/api-text'
 
 async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
   const row = await queryOne(
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const [order, store] = await Promise.all([fetchOrder(id), loadStoreSettings()])
-  if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
   // Filter null items that json_agg produces when there are no matching rows
   order.items = (order.items || []).filter(Boolean)

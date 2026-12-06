@@ -15,6 +15,7 @@ import {
   UploadValidationError,
 } from '@/lib/shared/s3'
 import { getMediaLimits } from '@/lib/catalog/product-media'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -66,14 +67,14 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!hasScope(admin.role, admin.scopes, 'products:write'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   if (!(await queryOne(`SELECT 1 FROM products WHERE id = $1`, [id])))
-    return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   const limits = await getMediaLimits()
 
   try {
     if ((req.headers.get('content-type') || '').includes('multipart/form-data')) {
       const fd = await req.formData()
       const file = fd.get('file')
-      if (!(file instanceof File)) return NextResponse.json({ error: 'No file' }, { status: 400 })
+      if (!(file instanceof File)) return NextResponse.json({ error: await adminApi('noFile') }, { status: 400 })
       if (file.size > limits.imageMb * 1024 * 1024)
         return NextResponse.json({ error: `Images are limited to ${limits.imageMb} MB` }, { status: 413 })
       const up = await uploadProductImage(file, id)
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const gallery = Gallery.safeParse(body)
     if (gallery.success) {
       const g = await queryOne<any>(`SELECT * FROM gallery_images WHERE id = $1`, [gallery.data.gallery_image_id])
-      if (!g) return NextResponse.json({ error: 'Gallery image not found' }, { status: 404 })
+      if (!g) return NextResponse.json({ error: await adminApi('galleryImageNotFound') }, { status: 404 })
       const c = await copyGalleryImageToProduct(g.s3_key, g.s3_thumbnail_key, id)
       return NextResponse.json({
         item: {
@@ -141,10 +142,10 @@ export async function POST(req: NextRequest, { params }: Params) {
       return NextResponse.json({ url: await getS3Url(key), key, size: obj.size })
     }
 
-    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
   } catch (err) {
     if (err instanceof UploadValidationError) return NextResponse.json({ error: err.message }, { status: 400 })
     console.error('[product-media] upload failed for', id, err)
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('uploadFailed') }, { status: 500 })
   }
 }

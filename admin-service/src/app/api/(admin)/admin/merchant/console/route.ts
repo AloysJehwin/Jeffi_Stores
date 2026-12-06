@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { channelError, withPlan } from '@/lib/channels/route'
 import { MERCHANT_TABS, loadMerchantTab, type MerchantTab } from '@/lib/merchant/console-data'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,10 +13,10 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const sp = request.nextUrl.searchParams
   const tab = (sp.get('tab') ?? 'overview') as MerchantTab
-  if (!MERCHANT_TABS.includes(tab)) return NextResponse.json({ error: 'Unknown tab' }, { status: 400 })
+  if (!MERCHANT_TABS.includes(tab)) return NextResponse.json({ error: await adminApi('unknownTab') }, { status: 400 })
   const from = sp.get('from') ?? ''
   const to = sp.get('to') ?? ''
-  if (!DATE.test(from) || !DATE.test(to) || from > to) return NextResponse.json({ error: 'Invalid date range' }, { status: 400 })
+  if (!DATE.test(from) || !DATE.test(to) || from > to) return NextResponse.json({ error: await adminApi('invalidDateRange') }, { status: 400 })
   try {
     return NextResponse.json({ data: await loadMerchantTab(tab, { from, to }) })
   } catch (e) {

@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem } from '@/lib/documents/receipt-pdf'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { id } = await params
 
     const sale = await queryOne<any>(`SELECT * FROM cash_sales WHERE id = $1`, [id])
-    if (!sale) return NextResponse.json({ error: 'Sale not found' }, { status: 404 })
+    if (!sale) return NextResponse.json({ error: await adminApi('saleNotFound') }, { status: 404 })
 
     const [saleItems, settingsRows] = await Promise.all([
       queryMany(`SELECT * FROM cash_sale_items WHERE sale_id = $1 ORDER BY created_at`, [id]),

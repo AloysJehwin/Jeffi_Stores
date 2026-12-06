@@ -4,6 +4,7 @@ import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { adFreeState } from '@controller/lib/ecom/ad-free-state'
 import { clearRequestedAddon } from '@/lib/billing/requested-addons'
 import { addLine, removeLine } from '@controller/lib/billing/subscription'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +22,9 @@ export async function POST(request: NextRequest) {
   const ctx = await ownerApi(request)
   if (ctx instanceof NextResponse) return ctx
   const parsed = Schema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await controllerApi('unknownAction') }, { status: 400 })
   const { tenant, owner } = ctx
-  if (tenant.status !== 'active') return NextResponse.json({ error: 'Your store is not live yet.' }, { status: 409 })
+  if (tenant.status !== 'active') return NextResponse.json({ error: await controllerApi('yourStoreIsNotLiveYet') }, { status: 409 })
   const payer = { email: owner.email, name: owner.name }
 
   let checkoutUrl: string | null = null
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
   } catch (e: any) {
     console.error('[billing:ad-free]', e?.message || e)
-    return NextResponse.json({ error: 'Could not update your subscription. Please try again.' }, { status: 502 })
+    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
   }
   return NextResponse.json({ ...(await adFreeState(tenant.id)), ...(checkoutUrl ? { checkoutUrl } : {}) })
 }

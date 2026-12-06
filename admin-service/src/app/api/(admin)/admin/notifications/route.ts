@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { listAdminNotifications } from '@/lib/shared/admin-notify'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,6 +14,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ items, unreadCount })
   } catch (err) {
     console.error('[notifications]', err)
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failed') }, { status: 500 })
   }
 }

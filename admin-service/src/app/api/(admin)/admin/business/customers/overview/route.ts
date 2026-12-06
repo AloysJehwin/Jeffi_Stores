@@ -4,6 +4,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { parsePeriod } from '@/lib/overview/period'
 import { getB2bCustomerOverview } from '@/lib/overviews/business-customers'
 import { B2B_ENTITY } from '@/lib/filters/entities/business-customers'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await getB2bCustomerOverview(parsePeriod(sp.get('from'), sp.get('to')), undefined, scope))
   } catch (err) {
     console.error('[business-customers overview]', err)
-    return NextResponse.json({ error: 'Failed to load overview' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToLoadOverview') }, { status: 500 })
   }
 }

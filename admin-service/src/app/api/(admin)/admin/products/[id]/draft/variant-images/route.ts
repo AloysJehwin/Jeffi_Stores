@@ -7,6 +7,7 @@ import { uploadVariantImage, getS3Url, currentBucket, deleteProductImage, Upload
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
+import { adminApi } from '@/lib/i18n/api-text'
 
 // Draft-scoped variant images. Uploads go to S3 immediately (a file must physically
 // exist before publish), but the ROW is staged in product_drafts.variant_images —
@@ -49,7 +50,7 @@ async function saveStage(
   draftId: string | null,
   stage: any[]
 ): Promise<NextResponse | null> {
-  if (!draftId) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!draftId) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
   try {
     await withDraftWrite(
       actorOf(admin),
@@ -77,7 +78,7 @@ function forVariant(stage: any[], variantId: string): any[] {
 export async function GET(request: NextRequest, { params }: Params) {
   const { id } = await params
   const variantId = getVariantId(request)
-  if (!variantId) return NextResponse.json({ error: 'variant_id required' }, { status: 400 })
+  if (!variantId) return NextResponse.json({ error: await adminApi('variantIdRequired') }, { status: 400 })
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'products:read'))
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   const { id } = await params
   const variantId = getVariantId(request)
-  if (!variantId) return NextResponse.json({ error: 'variant_id required' }, { status: 400 })
+  if (!variantId) return NextResponse.json({ error: await adminApi('variantIdRequired') }, { status: 400 })
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'products:write'))
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const stage = await getStage(draftId)
     const existing = forVariant(stage, variantId)
     if (existing.length >= MAX_IMAGES) {
-      return NextResponse.json({ error: `Maximum ${MAX_IMAGES} images per variant` }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('maximumImagesPerVariant', { MAX_IMAGES: String(MAX_IMAGES) }) }, { status: 400 })
     }
     const isPrimary = existing.length === 0
     const contentType = request.headers.get('content-type') || ''
@@ -111,13 +112,13 @@ export async function POST(request: NextRequest, { params }: Params) {
     let staged: any
     if (contentType.includes('application/json')) {
       const rawJson = await request.json().catch(() => null)
-      if (!rawJson) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+      if (!rawJson) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
       const parsedJson = parseBody(GalleryPostSchema, rawJson)
       if (!parsedJson.ok) return parsedJson.response
       const gimg = await queryOne<any>(`SELECT * FROM gallery_images WHERE id = $1`, [parsedJson.data.gallery_image_id])
-      if (!gimg) return NextResponse.json({ error: 'Gallery image not found' }, { status: 404 })
+      if (!gimg) return NextResponse.json({ error: await adminApi('galleryImageNotFound') }, { status: 404 })
       const imageUrl = gimg.image_url || (gimg.s3_key ? await getS3Url(gimg.s3_key) : null)
-      if (!imageUrl) return NextResponse.json({ error: 'Gallery image has no usable URL' }, { status: 400 })
+      if (!imageUrl) return NextResponse.json({ error: await adminApi('galleryImageHasNoUsableUrl') }, { status: 400 })
       staged = {
         id: `draft-vi-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         variant_id: variantId,
@@ -138,7 +139,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     } else {
       const formData = await request.formData()
       const file = formData.get('file') as File | null
-      if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+      if (!file) return NextResponse.json({ error: await adminApi('noFileProvided') }, { status: 400 })
       const result = await uploadVariantImage(file, variantId)
       staged = {
         id: `draft-vi-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -175,7 +176,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 export async function DELETE(request: NextRequest, { params }: Params) {
   const { id } = await params
   const variantId = getVariantId(request)
-  if (!variantId) return NextResponse.json({ error: 'variant_id required' }, { status: 400 })
+  if (!variantId) return NextResponse.json({ error: await adminApi('variantIdRequired') }, { status: 400 })
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'products:write'))
@@ -183,7 +184,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   const draftId = await productDraftIdFor(request, id, admin.adminId)
 
   const rawDel = await request.json().catch(() => null)
-  if (!rawDel) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawDel) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedDel = parseBody(DeleteSchema, rawDel)
   if (!parsedDel.ok) return parsedDel.response
   const { imageId } = parsedDel.data
@@ -209,7 +210,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 export async function PATCH(request: NextRequest, { params }: Params) {
   const { id } = await params
   const variantId = getVariantId(request)
-  if (!variantId) return NextResponse.json({ error: 'variant_id required' }, { status: 400 })
+  if (!variantId) return NextResponse.json({ error: await adminApi('variantIdRequired') }, { status: 400 })
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'products:write'))
@@ -217,7 +218,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const draftId = await productDraftIdFor(request, id, admin.adminId)
 
   const rawPatch = await request.json().catch(() => null)
-  if (!rawPatch) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawPatch) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedPatch = parseBody(PatchSchema, rawPatch)
   if (!parsedPatch.ok) return parsedPatch.response
   const { imageId, isPrimary, displayOrder } = parsedPatch.data

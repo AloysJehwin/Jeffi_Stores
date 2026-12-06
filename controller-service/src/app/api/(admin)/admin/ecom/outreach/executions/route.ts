@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { createExecution, EXECUTION_STATUSES, ExecutionInputError, listExecutions, ROWS_MAX, type ExecutionStatus } from '@controller/lib/outreach/workflows/executions'
 import { failure, UUID } from '../workflows/_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -13,9 +14,9 @@ export async function GET(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const q = req.nextUrl.searchParams
   const workflowId = q.get('workflowId')
-  if (workflowId && !UUID.test(workflowId)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  if (workflowId && !UUID.test(workflowId)) return NextResponse.json({ error: await controllerApi('invalidWorkflowId') }, { status: 400 })
   const status = q.get('status')
-  if (status && !(EXECUTION_STATUSES as readonly string[]).includes(status)) return NextResponse.json({ error: 'Unknown status' }, { status: 400 })
+  if (status && !(EXECUTION_STATUSES as readonly string[]).includes(status)) return NextResponse.json({ error: await controllerApi('unknownStatus') }, { status: 400 })
   try {
     const executions = await listExecutions({ workflowId: workflowId || undefined, status: (status as ExecutionStatus) || undefined, before: q.get('before') || undefined, limit: Math.min(Number(q.get('limit')) || 50, 200) })
     return NextResponse.json({ executions })

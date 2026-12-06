@@ -15,6 +15,7 @@ import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -119,7 +120,7 @@ async function handle(request: NextRequest) {
 
   const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId)
   if (!DELHIVERY_TOKEN) {
-    return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
+    return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
   }
 
 

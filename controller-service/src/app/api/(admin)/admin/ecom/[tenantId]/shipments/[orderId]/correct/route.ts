@@ -9,6 +9,7 @@ import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { queryOne, query } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { settleDelhiveryCostToWallet, correctWalletDebitForAwb } from '@/lib/payments/wallet'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,7 +35,7 @@ export async function POST(
 
   const { tenantId, orderId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
   if (tenant.own_delhivery === true) {
     return NextResponse.json(
       { error: 'Own-Delhivery tenants are billed by Delhivery directly; no wallet correction applies.' },

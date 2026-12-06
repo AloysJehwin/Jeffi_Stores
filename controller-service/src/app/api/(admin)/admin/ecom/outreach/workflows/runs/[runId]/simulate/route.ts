@@ -5,6 +5,7 @@ import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-man
 import { advanceRun } from '@controller/lib/outreach/workflows/engine'
 import { getRun } from '@controller/lib/outreach/workflows/runs'
 import { failure, UUID } from '../../../_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 type Ctx = { params: Promise<{ runId: string }> }
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { runId } = await params
-  if (!UUID.test(runId)) return NextResponse.json({ error: 'Invalid run id' }, { status: 400 })
+  if (!UUID.test(runId)) return NextResponse.json({ error: await controllerApi('invalidRunId') }, { status: 400 })
   try {
     const w = await waiting(runId)
     if ('error' in w) return NextResponse.json({ error: w.error }, { status: w.status })
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { runId } = await params
-  if (!UUID.test(runId)) return NextResponse.json({ error: 'Invalid run id' }, { status: 400 })
+  if (!UUID.test(runId)) return NextResponse.json({ error: await controllerApi('invalidRunId') }, { status: 400 })
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   const { nodeId, port, payload } = parsed.data

@@ -11,6 +11,7 @@ import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
 import { fallbackShippingRate } from '@/lib/shipping/shipping'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!account.ok) return NextResponse.json({ error: account.error }, { status: 409 })
     const TOKEN = await resolveDelhiveryToken(tenantId)
     if (!TOKEN) {
-      return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
+      return NextResponse.json({ error: await adminApi('delhiveryApiKeyNotConfigured') }, { status: 503 })
     }
 
     // Return destination: honour the posted warehouse only if it belongs to this account's
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [id]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     const marketplace = marketplaceRefusal(order.source, 'return_pickup')
     if (marketplace) return NextResponse.json({ error: marketplace }, { status: 409 })
 
@@ -167,7 +168,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       returnRequest.id,
     ])
 
-    return NextResponse.json({ awb, message: `RVP shipment created. AWB: ${awb}` })
+    return NextResponse.json({ awb, message: await adminApi('rvpShipmentCreatedAwb', { awb: String(awb) }) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }

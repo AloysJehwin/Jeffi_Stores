@@ -5,6 +5,7 @@ import { queryOne } from '@/lib/shared/db'
 import { actorOf, closeAfter, discardGuard, draftLockChips, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { createDraft, discardDraftRow, draftConflictResponse, draftsOf, getDraftRow, saveDraftContent } from '@/lib/admin/draft-branches'
 import { supplierDrafts } from '@/lib/admin/supplier-drafts'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const { admin, res } = await guard(req)
   if (!admin) return res
   const body = await req.json().catch(() => ({}))
-  if (!(await queryOne(`SELECT 1 FROM suppliers WHERE id = $1`, [id]))) return NextResponse.json({ error: 'Supplier not found' }, { status: 404 })
+  if (!(await queryOne(`SELECT 1 FROM suppliers WHERE id = $1`, [id]))) return NextResponse.json({ error: await adminApi('supplierNotFound') }, { status: 404 })
   try {
     if (!body?.new) {
       const mine = (await draftsOf(supplierDrafts, id)).find(d => d.authorId === admin.adminId)
@@ -62,9 +63,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!admin) return res
   const body = await req.json().catch(() => null)
   const draftId = body?.draftId as string | undefined
-  if (!draftId || !body?.fields || typeof body.fields !== 'object') return NextResponse.json({ error: 'Missing draftId or fields' }, { status: 400 })
+  if (!draftId || !body?.fields || typeof body.fields !== 'object') return NextResponse.json({ error: await adminApi('missingDraftidOrFields') }, { status: 400 })
   const row = await getDraftRow(supplierDrafts, draftId)
-  if (!row || row.supplier_id !== id) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!row || row.supplier_id !== id) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
   try {
     await withDraftWrite(
       actorOf(admin),
@@ -87,9 +88,9 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   const { admin, res } = await guard(req)
   if (!admin) return res
   const draftId = req.nextUrl.searchParams.get('draft')
-  if (!draftId) return NextResponse.json({ error: 'Missing draft' }, { status: 400 })
+  if (!draftId) return NextResponse.json({ error: await adminApi('missingDraft') }, { status: 400 })
   const row = await getDraftRow(supplierDrafts, draftId)
-  if (!row || row.supplier_id !== id) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!row || row.supplier_id !== id) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
   const actor = actorOf(admin)
   const denied = await discardGuard(actor, 'supplier', draftId)
   if (denied) return denied

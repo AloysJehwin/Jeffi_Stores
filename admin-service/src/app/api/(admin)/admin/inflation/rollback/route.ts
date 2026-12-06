@@ -3,6 +3,7 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp } from '@/lib/auth/account-security'
 import { hasScope } from '@/lib/auth/scopes'
+import { adminApi } from '@/lib/i18n/api-text'
 
 // Columns captured in snapshot — product col name → variant col name
 const COL_MAP: Record<string, string> = {
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (stepUp) return stepUp
 
   const { log_id } = await request.json()
-  if (!log_id) return NextResponse.json({ error: 'log_id required' }, { status: 400 })
+  if (!log_id) return NextResponse.json({ error: await adminApi('logIdRequired') }, { status: 400 })
 
   const log = await queryOne(
     `SELECT id, category_id, category_name, percentage, applied_fields, snapshot, is_rollback, rolled_back_at
@@ -29,12 +30,12 @@ export async function POST(request: NextRequest) {
     [log_id]
   )
 
-  if (!log) return NextResponse.json({ error: 'Log entry not found' }, { status: 404 })
+  if (!log) return NextResponse.json({ error: await adminApi('logEntryNotFound') }, { status: 404 })
   if (!log.snapshot || log.snapshot.length === 0)
     return NextResponse.json({ error: 'No snapshot available for this entry' }, { status: 400 })
   if (log.rolled_back_at)
     return NextResponse.json({ error: 'This inflation has already been rolled back' }, { status: 400 })
-  if (log.is_rollback) return NextResponse.json({ error: 'Cannot roll back a rollback entry' }, { status: 400 })
+  if (log.is_rollback) return NextResponse.json({ error: await adminApi('cannotRollBackARollbackEntry') }, { status: 400 })
 
   const snapshot: any[] = log.snapshot
   const appliedCols = Object.keys(COL_MAP)

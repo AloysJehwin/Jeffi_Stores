@@ -33,6 +33,7 @@ import { startStore } from '@controller/lib/provisioning/start-store'
 import { approveComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
 import { listServiceApprovals } from '@/lib/tenant-registry'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (!tenant) return NextResponse.json({ error: await controllerApi('tenantNotFound') }, { status: 404 })
 
   const kyc = await getKyc(tenantId)
   if (!kyc) return NextResponse.json({ error: 'KYC record not found' }, { status: 404 })

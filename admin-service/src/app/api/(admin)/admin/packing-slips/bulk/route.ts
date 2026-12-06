@@ -4,6 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { generateBulkPackingSlipPDF, loadStoreSettings, PackingSlipOrder } from '@/lib/documents/packing-slip-pdf'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
 
   const { order_ids } = await request.json()
   if (!Array.isArray(order_ids) || order_ids.length === 0) {
-    return NextResponse.json({ error: 'order_ids required' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('orderIdsRequired') }, { status: 400 })
   }
   if (order_ids.length > 100) {
     return NextResponse.json({ error: 'Maximum 100 orders per bulk download' }, { status: 400 })
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
   ])
 
   if (!rows || rows.length === 0) {
-    return NextResponse.json({ error: 'No orders found' }, { status: 404 })
+    return NextResponse.json({ error: await adminApi('noOrdersFound') }, { status: 404 })
   }
 
   // Digital lines are excluded above; an all-digital order then has nothing to pack.

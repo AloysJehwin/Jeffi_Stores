@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { renderProductCard, persistCardToBucket } from '@/lib/social/card'
 import { currentBrandNameAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { id } = await params
   const built = await buildCard(id)
-  if (!built) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!built) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
 
   // Timestamped key: regenerating after a price change must not be served from a CDN copy of
   // the old card.

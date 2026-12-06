@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const product = await queryOne<{ id: string }>(`SELECT id FROM products WHERE id = $1`, [id])
-  if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!product) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
 
   const offers = await queryMany(
     `SELECT o.id, o.slug, o.title
@@ -42,7 +43,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const product = await queryOne<{ id: string }>(`SELECT id FROM products WHERE id = $1`, [id])
-  if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!product) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
 
   const parsed = parseBody(putSchema, await request.json())
   if (!parsed.ok) return parsed.response

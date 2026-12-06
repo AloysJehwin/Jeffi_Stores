@@ -8,6 +8,7 @@ import { storeMailTheme } from '@/lib/catalog/brand'
 import { orderMailVars, unfilledTokens } from '@/lib/orders/customer-mail'
 import { PAGES } from '@/lib/messaging/placements'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // Writing to a customer by hand is the mailer module. The route lives under /orders/, which
   // every plan has, so without this check the plan restriction could be bypassed from here.
   if (!hasScope(admin.role, admin.scopes, 'mailer:write'))
-    return NextResponse.json({ error: 'Custom customer emails are not included in your plan.' }, { status: 403 })
+    return NextResponse.json({ error: await adminApi('customCustomerEmailsAreNotIncludedIn') }, { status: 403 })
 
   const mpRefusal = await marketplaceRefusalFor(id, 'customer_mail')
   if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const preheader = String(b.preheader ?? '')
   const texts = [subject, body, preheader]
   const ctx = await orderMailVars(id, { itemId: b.itemId || null, usesPaymentLink: texts.some(t => /payment_url/i.test(t)) })
-  if (!ctx) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (!ctx) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
 
   const scenario = PAGES.order.scenarios.find(s => s.id === b.scenario) ?? null
   const finalSubject = renderTemplate(subject.trim(), ctx.vars)

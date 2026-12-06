@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { findOwnerByVerifiedPhone, normalizeOwnerPhone } from '@/lib/tenant-registry'
 import { accountOwner, sendPhoneCode } from '@controller/lib/ecom/phone-auth'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,13 +12,13 @@ export async function POST(request: NextRequest) {
     if (owner instanceof NextResponse) return owner
     const { phone } = await request.json().catch(() => ({}))
     const p = normalizeOwnerPhone(String(phone || ''))
-    if (!p) return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+    if (!p) return NextResponse.json({ error: await controllerApi('enterAValid10DigitMobileNumber') }, { status: 400 })
     const holder = await findOwnerByVerifiedPhone(p.e164)
     if (holder && holder.id !== owner.id) {
-      return NextResponse.json({ error: 'This mobile number is already in use by another account.' }, { status: 409 })
+      return NextResponse.json({ error: await controllerApi('thisMobileNumberIsAlreadyInUse') }, { status: 409 })
     }
     return (await sendPhoneCode(request, phone, { email: owner.email, name: owner.name })).res
   } catch {
-    return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToSendOtp') }, { status: 500 })
   }
 }

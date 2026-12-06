@@ -10,6 +10,7 @@ import { GSTIN_MESSAGE, GSTIN_SHAPE, PAN_MESSAGE, PAN_SHAPE } from '@controller/
 import { KybProfileFields } from '@controller/lib/catalog/onboard-schema'
 import { checkGstin, checkPan, kycBusinessType } from '@controller/lib/kyb/ids'
 import { saveKybProfile } from '@controller/lib/kyb/store'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,7 +44,7 @@ const Schema = z
 export async function POST(request: NextRequest) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
-  if (!owner) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
   if ((await getOwnerTenants(owner.id)).length > 0) return NextResponse.json({ error: 'You already have a workspace.' }, { status: 400 })
 
   const parsed = parseBody(Schema, await request.json().catch(() => null))

@@ -7,6 +7,7 @@ import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { creditTopup } from '@/lib/billing/topup'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
   }
 
   const tenantId = await billingTenantId().catch(() => null)
-  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  if (!tenantId) return NextResponse.json({ error: await adminApi('storeUnavailable') }, { status: 503 })
   const tenant = { tenantId }
 
   const body = await request.json().catch(() => ({}))
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     .update(`${razorpay_order_id}|${razorpay_payment_id}`)
     .digest('hex')
   if (expected !== razorpay_signature) {
-    return NextResponse.json({ error: 'Invalid payment signature' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('invalidPaymentSignature') }, { status: 400 })
   }
 
   // Idempotency is enforced by uq_wallet_ledger_tenant_external_ref inside rechargeWallet (via

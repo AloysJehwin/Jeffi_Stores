@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { actorOf, draftLockResponse, epochFrom } from '@/lib/admin/draft-locks'
 import { draftConflictResponse, getDraftRow } from '@/lib/admin/draft-branches'
 import { categoryDrafts, publishCategoryDraft } from '@/lib/catalog/category-draft'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -20,9 +21,9 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
   const body = await req.json().catch(() => ({}))
   const draftId = req.nextUrl.searchParams.get('draft') ?? body?.draftId
-  if (!draftId) return NextResponse.json({ error: 'Missing draft' }, { status: 400 })
+  if (!draftId) return NextResponse.json({ error: await adminApi('missingDraft') }, { status: 400 })
   const row = await getDraftRow(categoryDrafts, draftId)
-  if (!row || row.category_id !== id) return NextResponse.json({ error: 'No draft to publish' }, { status: 404 })
+  if (!row || row.category_id !== id) return NextResponse.json({ error: await adminApi('noDraftToPublish') }, { status: 404 })
 
   try {
     const r = await publishCategoryDraft(draftId, { actor: actorOf(admin), resolutions: body?.resolutions, epoch: epochFrom(req) })

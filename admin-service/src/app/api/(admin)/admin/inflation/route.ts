@@ -6,6 +6,7 @@ import { requireStepUp } from '@/lib/auth/account-security'
 import { hasScope } from '@/lib/auth/scopes'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const postSchema = z.object({
   percentage: z.number().gt(0, 'percentage must be greater than 0'),
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
   const productIdsParam = searchParams.get('product_ids')
   const productIds = productIdsParam ? productIdsParam.split(',').filter(Boolean) : null
 
-  if (!categoryId) return NextResponse.json({ error: 'category_id required' }, { status: 400 })
+  if (!categoryId) return NextResponse.json({ error: await adminApi('categoryIdRequired') }, { status: 400 })
   if (!pct || pct <= 0) return NextResponse.json({ error: 'percentage must be > 0' }, { status: 400 })
 
   const products = await queryMany(
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
   )
 
   if (!products || products.length === 0) {
-    return NextResponse.json({ error: 'No active products found in this category' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('noActiveProductsFoundInThisCategory') }, { status: 400 })
   }
 
   const productIds = products.map((p: any) => p.id)

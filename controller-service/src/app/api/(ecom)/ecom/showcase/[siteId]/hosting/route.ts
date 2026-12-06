@@ -5,6 +5,7 @@ import { getOwnedShowcase, pauseShowcase, publishShowcase } from '@/lib/showcase
 import { addShowcaseToSubscription, goLiveShowcase, payShowcaseNow, type ShowcaseCharge } from '@controller/lib/showcase/billing'
 import { showcaseConsoleState } from '@controller/lib/showcase/state'
 import { applyChange } from '@controller/lib/billing/subscription'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   const ctx = await ownerApi(request)
   if (ctx instanceof NextResponse) return ctx
   const parsed = Schema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await controllerApi('unknownAction') }, { status: 400 })
   const site = await owned((await params).siteId, ctx.owner.id)
   if (!site) return NOT_FOUND()
 

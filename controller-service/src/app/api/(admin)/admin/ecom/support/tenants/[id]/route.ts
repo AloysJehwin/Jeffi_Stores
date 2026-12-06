@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supportGate } from '@controller/lib/owner-support/access'
 import { loadTenant360 } from '@controller/lib/owner-support/tenant360'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,6 +11,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (p instanceof NextResponse) return p
   const { id } = await params
   const data = await loadTenant360(id)
-  if (!data) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  if (!data) return NextResponse.json({ error: await controllerApi('storeNotFound') }, { status: 404 })
   return NextResponse.json(data)
 }

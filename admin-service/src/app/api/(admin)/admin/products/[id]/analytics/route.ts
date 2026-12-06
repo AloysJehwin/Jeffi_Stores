@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getProductAnalyticsData } from '@/lib/shared/admin-product-analytics'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,6 +15,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const days = Math.min(Math.max(parseInt(req.nextUrl.searchParams.get('days') || '30'), 1), 365)
   const data = await getProductAnalyticsData(id, days)
-  if (!data) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  if (!data) return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })
   return NextResponse.json(data)
 }

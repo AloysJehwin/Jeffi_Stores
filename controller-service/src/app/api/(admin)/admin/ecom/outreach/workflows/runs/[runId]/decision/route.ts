@@ -5,6 +5,7 @@ import { recordEvent } from '@controller/lib/outreach/events'
 import { emitWorkflowEvent } from '@controller/lib/outreach/workflows/engine'
 import { getRun } from '@controller/lib/outreach/workflows/runs'
 import { failure, UUID } from '../../../_shared'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 type Ctx = { params: Promise<{ runId: string }> }
@@ -16,13 +17,13 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const { runId } = await params
-  if (!UUID.test(runId)) return NextResponse.json({ error: 'Invalid run id' }, { status: 400 })
+  if (!UUID.test(runId)) return NextResponse.json({ error: await controllerApi('invalidRunId') }, { status: 400 })
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   const { nodeId, decision, note } = parsed.data
   try {
     const found = await getRun(runId)
-    if (!found) return NextResponse.json({ error: 'Run not found' }, { status: 404 })
+    if (!found) return NextResponse.json({ error: await controllerApi('runNotFound') }, { status: 404 })
     const { run } = found
     if (run.status !== 'waiting' || run.wait?.event !== 'approval.decided' || run.wait.nodeId !== nodeId) {
       return NextResponse.json({ error: 'This run is not waiting for that approval' }, { status: 409 })

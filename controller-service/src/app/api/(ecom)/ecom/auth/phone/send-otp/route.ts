@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { controlPlanePool, normalizeOwnerPhone } from '@/lib/tenant-registry'
 import { sendPhoneCode } from '@controller/lib/ecom/phone-auth'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +21,6 @@ export async function POST(request: NextRequest) {
     const sent = await sendPhoneCode(request, phone, { email })
     return sent.res
   } catch {
-    return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+    return NextResponse.json({ error: await controllerApi('failedToSendOtp') }, { status: 500 })
   }
 }

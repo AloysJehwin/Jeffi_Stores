@@ -14,6 +14,7 @@ import {
   storeGstin,
   validGstBaseUrl,
 } from '@/lib/shipping/gst-api-creds'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -88,7 +89,7 @@ export async function DELETE(request: NextRequest) {
   const admin = await requireAdminScope(request, 'gst:write')
   if (admin instanceof NextResponse) return admin
   const parsed = z.object({ provider }).safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Unknown provider' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await adminApi('unknownProvider') }, { status: 400 })
   const tenantId = await gstApiStore()
   await deleteIntegrationCredential(tenantId, parsed.data.provider)
   await audit(request, admin.adminId, `Removed the ${GST_API_LABEL[parsed.data.provider]} API credentials`)

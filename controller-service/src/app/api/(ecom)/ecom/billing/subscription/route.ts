@@ -4,6 +4,7 @@ import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { hasService } from '@/lib/tenant-registry'
 import { billingOverview } from '@controller/lib/billing/overview'
 import { cancelAll, payNow } from '@controller/lib/billing/subscription'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
   const ctx = await ownerApi(request)
   if (ctx instanceof NextResponse) return ctx
   const parsed = Schema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+  if (!parsed.success) return NextResponse.json({ error: await controllerApi('unknownAction') }, { status: 400 })
   const { tenant, owner } = ctx
   const payer = { email: owner.email, name: owner.name }
   try {
@@ -36,6 +37,6 @@ export async function POST(request: NextRequest) {
     const msg = String(e?.message || e)
     if (msg === 'Nothing is overdue.') return NextResponse.json({ error: msg }, { status: 409 })
     console.error('[billing:subscription]', msg)
-    return NextResponse.json({ error: 'Could not update your subscription. Please try again.' }, { status: 502 })
+    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
   }
 }

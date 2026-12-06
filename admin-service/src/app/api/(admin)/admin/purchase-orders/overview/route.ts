@@ -3,6 +3,7 @@ import { PO_FIELDS, PURCHASE_ORDERS_ENTITY, canonicalQuery, filterScope, normali
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { parsePeriod } from '@/lib/overview/period'
 import { getPurchaseOrderOverview } from '@/lib/overviews/purchase-orders'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,6 @@ export async function GET(request: NextRequest) {
     )
   } catch (err) {
     console.error('[purchase-orders overview]', err)
-    return NextResponse.json({ error: 'Failed to load overview' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('failedToLoadOverview') }, { status: 500 })
   }
 }

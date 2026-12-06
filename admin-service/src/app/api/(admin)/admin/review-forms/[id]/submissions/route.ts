@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { listFormSubmissions } from '@/lib/review-forms/submissions'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -30,13 +31,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { submissionId, status } = await request.json()
   if (!submissionId || !['pending', 'approved', 'rejected'].includes(status)) {
-    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('invalidRequest') }, { status: 400 })
   }
 
   const result = await queryOne(
     `UPDATE review_form_submissions SET status = $1 WHERE id = $2 AND form_id = $3 RETURNING *`,
     [status, submissionId, id]
   )
-  if (!result) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!result) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   return NextResponse.json({ submission: result })
 }

@@ -8,6 +8,7 @@ import { recordOwnerSignIn } from '@controller/lib/attribution/persist'
 import { fireAndForget } from '@controller/lib/attribution/fire'
 import { deletePhoneTicket, EMAIL_RE, readPhoneTicket } from '@controller/lib/ecom/phone-auth'
 import { attachOutreachSitesByPhone } from '@controller/lib/outreach/claim'
+import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,12 +19,12 @@ export async function POST(request: NextRequest) {
   try {
     const { ticket, email, code, name } = await request.json().catch(() => ({}))
     const phone = await readPhoneTicket(ticket)
-    if (!phone) return NextResponse.json({ error: 'Your phone check expired. Start again.' }, { status: 410 })
+    if (!phone) return NextResponse.json({ error: await controllerApi('yourPhoneCheckExpiredStartAgain') }, { status: 410 })
     if (typeof email !== 'string' || !EMAIL_RE.test(email.trim()) || !code) {
-      return NextResponse.json({ error: 'Email and code are required' }, { status: 400 })
+      return NextResponse.json({ error: await controllerApi('emailAndCodeAreRequired') }, { status: 400 })
     }
     const addr = email.trim().toLowerCase()
-    if (isSystemOwnerEmail(addr)) return NextResponse.json({ error: 'This account cannot sign in' }, { status: 400 })
+    if (isSystemOwnerEmail(addr)) return NextResponse.json({ error: await controllerApi('thisAccountCannotSignIn') }, { status: 400 })
 
     const result = await verifyOTP(addr, String(code))
     if (!result.valid) return NextResponse.json({ error: result.message }, { status: 400 })
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     } else {
       const set = await setOwnerPhone(owner.id, phone, { verified: true })
       if (!set.ok) {
-        return NextResponse.json({ error: 'This mobile number is already in use by another account.' }, { status: 409 })
+        return NextResponse.json({ error: await controllerApi('thisMobileNumberIsAlreadyInUse') }, { status: 409 })
       }
     }
     await markEmailVerified(owner.id)
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
     await Promise.all([deletePhoneTicket(ticket), deleteOTP(addr), resetSendOtpCounter(addr)])
 
     const res = NextResponse.json({
-      message: 'Signed in',
+      message: await controllerApi('signedIn'),
       phoneLinked,
       owner: { id: owner.id, email: owner.email, name: owner.name },
     })

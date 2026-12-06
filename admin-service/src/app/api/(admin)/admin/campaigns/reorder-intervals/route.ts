@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { listReorderIntervals, ReorderIntervalsInputSchema, saveReorderIntervals } from '@/lib/campaigns/reorder-intervals'
 import { parseBody } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   try {
     return NextResponse.json({ categories: await listReorderIntervals() })
   } catch {
-    return NextResponse.json({ error: 'Could not load the categories' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('couldNotLoadTheCategories') }, { status: 500 })
   }
 }
 
@@ -33,6 +34,6 @@ export async function PUT(req: NextRequest) {
     const updated = await saveReorderIntervals(parsed.data)
     return NextResponse.json({ updated, categories: await listReorderIntervals() })
   } catch {
-    return NextResponse.json({ error: 'Could not save the reorder intervals' }, { status: 500 })
+    return NextResponse.json({ error: await adminApi('couldNotSaveTheReorderIntervals') }, { status: 500 })
   }
 }

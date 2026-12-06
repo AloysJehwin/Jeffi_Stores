@@ -6,6 +6,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { uploadVariantImage, deleteProductImage, getS3Url, currentBucket } from '@/lib/shared/s3'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const GalleryPostSchema = z.object({ gallery_image_id: zUuid })
 const DeleteSchema = z.object({ imageId: zUuid })
@@ -42,11 +43,11 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   try {
     const variant = await queryOne(`SELECT id FROM product_variants WHERE id = $1 AND product_id = $2`, [variantId, id])
-    if (!variant) return NextResponse.json({ error: 'Variant not found' }, { status: 404 })
+    if (!variant) return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
 
     const existing = await queryMany(`SELECT id FROM variant_images WHERE variant_id = $1`, [variantId])
     if (existing.length >= MAX_IMAGES) {
-      return NextResponse.json({ error: `Maximum ${MAX_IMAGES} images per variant` }, { status: 400 })
+      return NextResponse.json({ error: await adminApi('maximumImagesPerVariant', { MAX_IMAGES: String(MAX_IMAGES) }) }, { status: 400 })
     }
 
     const contentType = request.headers.get('content-type') || ''
@@ -54,15 +55,15 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     if (contentType.includes('application/json')) {
       const rawJson = await request.json().catch(() => null)
-      if (!rawJson) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+      if (!rawJson) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
       const parsedJson = parseBody(GalleryPostSchema, rawJson)
       if (!parsedJson.ok) return parsedJson.response
       const { gallery_image_id } = parsedJson.data
       const gimg = await queryOne(`SELECT * FROM gallery_images WHERE id = $1`, [gallery_image_id])
-      if (!gimg) return NextResponse.json({ error: 'Gallery image not found' }, { status: 404 })
+      if (!gimg) return NextResponse.json({ error: await adminApi('galleryImageNotFound') }, { status: 404 })
       const imageUrl = gimg.image_url || (gimg.s3_key ? await getS3Url(gimg.s3_key) : null)
       const thumbnailUrl = gimg.thumbnail_url || (gimg.s3_thumbnail_key ? await getS3Url(gimg.s3_thumbnail_key) : null)
-      if (!imageUrl) return NextResponse.json({ error: 'Gallery image has no usable URL' }, { status: 400 })
+      if (!imageUrl) return NextResponse.json({ error: await adminApi('galleryImageHasNoUsableUrl') }, { status: 400 })
 
       try {
         const head = await fetch(imageUrl, { method: 'HEAD' })
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const formData = await request.formData()
     const file = formData.get('file') as File | null
-    if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+    if (!file) return NextResponse.json({ error: await adminApi('noFileProvided') }, { status: 400 })
 
     const result = await uploadVariantImage(file, variantId)
 
@@ -151,7 +152,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const rawDel = await request.json().catch(() => null)
-  if (!rawDel) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawDel) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedDel = parseBody(DeleteSchema, rawDel)
   if (!parsedDel.ok) return parsedDel.response
   const { imageId } = parsedDel.data
@@ -183,7 +184,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const rawPatch = await request.json().catch(() => null)
-  if (!rawPatch) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!rawPatch) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
   const parsedPatch = parseBody(PatchSchema, rawPatch)
   if (!parsedPatch.ok) return parsedPatch.response
   const { imageId, isPrimary, displayOrder } = parsedPatch.data

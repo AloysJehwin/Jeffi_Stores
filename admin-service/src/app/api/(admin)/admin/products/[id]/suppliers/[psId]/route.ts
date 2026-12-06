@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, withTransaction } from '@/lib/shared/db'
+import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,17 +22,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
 
   const existing = await queryOne<any>(
     `SELECT * FROM product_suppliers WHERE id = $1 AND product_id = $2 AND is_active = true`,
     [psId, id]
   )
-  if (!existing) return NextResponse.json({ error: 'Supplier link not found' }, { status: 404 })
+  if (!existing) return NextResponse.json({ error: await adminApi('supplierLinkNotFound') }, { status: 404 })
 
   const newCost = body.unit_cost != null ? Number(body.unit_cost) : Number(existing.unit_cost)
   if (!Number.isFinite(newCost) || newCost < 0) {
-    return NextResponse.json({ error: 'unit_cost must be a non-negative number' }, { status: 400 })
+    return NextResponse.json({ error: await adminApi('unitCostMustBeANonNegative') }, { status: 400 })
   }
   const isPreferred = body.is_preferred != null ? !!body.is_preferred : existing.is_preferred
   const currency = body.currency != null ? String(body.currency).slice(0, 3) : existing.currency
@@ -115,6 +116,6 @@ export async function DELETE(request: NextRequest, { params }: Params) {
      RETURNING id`,
     [psId, id]
   )
-  if (!res) return NextResponse.json({ error: 'Supplier link not found' }, { status: 404 })
+  if (!res) return NextResponse.json({ error: await adminApi('supplierLinkNotFound') }, { status: 404 })
   return NextResponse.json({ success: true })
 }
