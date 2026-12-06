@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import type { Locale } from '@jeffi/i18n'
 import {
   emptyDoc,
   mergeDocs,
@@ -110,6 +111,7 @@ export async function setSiteBuilderEnabled(on: boolean): Promise<void> {
 // ── Published documents ───────────────────────────────────────────────────────────────────────────
 
 interface PublishedRow {
+  id: string
   audience: SiteAudience
   surface: SiteSurface
   page_key: string
@@ -122,16 +124,27 @@ interface PublishedRow {
 const publishedOn = (surface: SiteSurface) =>
   cached(pageCache, `pages:${surface}`, () =>
     queryMany<PublishedRow>(
-      `SELECT audience, surface, page_key, slug, published_doc, version, title FROM site_pages WHERE surface = $1`,
+      `SELECT id::text AS id, audience, surface, page_key, slug, published_doc, version, title FROM site_pages WHERE surface = $1`,
       [surface]
     ).catch(() => [])
   )
 
-export async function getPublishedPage(ref: PageRef): Promise<{ doc: PageDoc; version: number; title: string | null } | null> {
+export async function getPublishedPage(ref: PageRef): Promise<{ id: string; doc: PageDoc; version: number; title: string | null } | null> {
   const row = (await publishedOn(ref.surface)).find(
     r => r.audience === ref.audience && r.page_key === ref.page && r.slug === (ref.slug ?? '')
   )
-  return row ? { doc: normalizeDoc(row.published_doc), version: row.version, title: row.title ?? null } : null
+  return row ? { id: row.id, doc: normalizeDoc(row.published_doc), version: row.version, title: row.title ?? null } : null
+}
+
+/** A published page as the shopper reads it: in the request's language when the store has it translated. */
+export async function getShopperPage(ref: PageRef): Promise<{ id: string; doc: PageDoc; version: number; title: string | null } | null> {
+  const page = await getPublishedPage(ref)
+  if (!page) return null
+  const [{ localizeSitePage }, { contentLocaleForRequest }] = await Promise.all([
+    import('@/lib/i18n/content/site-content'),
+    import('@/lib/i18n/content/overlay'),
+  ])
+  return localizeSitePage(page, await contentLocaleForRequest())
 }
 
 /** Custom pages (`/p/<slug>`) that have a published layout, for the editor's page picker. */
@@ -145,11 +158,14 @@ export function listCustomPages(): Promise<{ slug: string; title: string | null 
  * The homepage-pipeline rows for one surface (every homepage page, both audiences) from its published documents, or
  * null while Site Builder is off or nothing is imported yet (the caller then reads the homepage tables).
  */
-export async function siteLayoutState(surface: SiteSurface): Promise<HomepageDraftState | null> {
+export async function siteLayoutState(surface: SiteSurface, locale: Locale | null = null): Promise<HomepageDraftState | null> {
   if (!(await siteBuilderEnabled())) return null
   const rows = await publishedOn(surface)
   if (rows.length === 0) return null
-  return docsToState(rows.map(r => ({ ref: { audience: r.audience, surface: r.surface, page: r.page_key as PageRef['page'], slug: r.slug }, doc: r.published_doc })))
+  const docs = rows.map(r => ({ id: r.id, ref: { audience: r.audience, surface: r.surface, page: r.page_key as PageRef['page'], slug: r.slug }, doc: r.published_doc }))
+  if (!locale) return docsToState(docs)
+  const { localizeSiteDocs } = await import('@/lib/i18n/content/site-content')
+  return docsToState(await localizeSiteDocs(docs, locale))
 }
 
 function docsToState(docs: { ref: PageRef; doc: PageDoc }[]): HomepageDraftState {
@@ -391,16 +407,30 @@ async function recordVersion(client: PoolClient, target: 'page' | 'theme', key: 
 
 const titleFromSlug = (slug: string) => slug.split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
 
-async function writePage(client: PoolClient, ref: PageRef, doc: PageDoc, version: number, adminId: string | null) {
-  await client.query(
+async function writePage(client: PoolClient, ref: PageRef, doc: PageDoc, version: number, adminId: string | null): Promise<string | null> {
+  const res = await client.query<{ id: string }>(
     `INSERT INTO site_pages (audience, surface, page_key, slug, published_doc, version, published_at, published_by, title)
      VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8)
      ON CONFLICT (audience, surface, page_key, slug)
      DO UPDATE SET published_doc = EXCLUDED.published_doc, version = EXCLUDED.version, published_at = now(),
-                   published_by = EXCLUDED.published_by, title = COALESCE(site_pages.title, EXCLUDED.title), updated_at = now()`,
+                   published_by = EXCLUDED.published_by, title = COALESCE(site_pages.title, EXCLUDED.title), updated_at = now()
+     RETURNING id::text AS id`,
     [ref.audience, ref.surface, ref.page, ref.slug ?? '', JSON.stringify(doc), version, adminId, ref.slug ? titleFromSlug(ref.slug) : null]
   )
   await recordVersion(client, 'page', pageRefKey(ref), version, doc, adminId)
+  return res?.rows?.[0]?.id ?? null
+}
+
+/** Queues the translations of pages just published (the cron's change sweep would find them later anyway). */
+async function translatePages(ids: (string | null)[]): Promise<void> {
+  const list = ids.filter((id): id is string => !!id)
+  if (!list.length) return
+  try {
+    const { translateAfterSave } = await import('@/lib/i18n/content/job')
+    await translateAfterSave('site_page', list)
+  } catch (err) {
+    console.warn('[site] translation queueing failed:', (err as Error).message)
+  }
 }
 
 /**
@@ -409,6 +439,7 @@ async function writePage(client: PoolClient, ref: PageRef, doc: PageDoc, version
  * the blocks both sides changed (the draft's version won).
  */
 export async function publishSiteDraft(draftId: string, adminId: string | null) {
+  const written: (string | null)[] = []
   const result = await withTransaction(async client => {
     const draft = (await client.query<SiteDraft>(`SELECT * FROM site_drafts WHERE id = $1 FOR UPDATE`, [draftId])).rows[0]
     if (!draft) return null
@@ -421,7 +452,7 @@ export async function publishSiteDraft(draftId: string, adminId: string | null) 
       const base = draft.base.pages?.[key]?.doc ?? emptyDoc()
       const merged = mergeDocs(normalizeDoc(base), live?.doc ?? emptyDoc(), normalizeDoc(draftDoc))
       if (merged.conflicts.length) conflicts[key] = merged.conflicts
-      await writePage(client, ref, merged.doc, (live?.version ?? 0) + 1, adminId)
+      written.push(await writePage(client, ref, merged.doc, (live?.version ?? 0) + 1, adminId))
       pages.push(key)
     }
     for (const [audience, tokens] of Object.entries(draft.docs.theme ?? {})) {
@@ -440,6 +471,7 @@ export async function publishSiteDraft(draftId: string, adminId: string | null) 
     return { pages, conflicts, theme: Object.keys(draft.docs.theme ?? {}) }
   })
   invalidateSiteCache()
+  if (result) await translatePages(written)
   return result
 }
 
@@ -452,6 +484,7 @@ export function listPageVersions(ref: PageRef) {
 
 /** Republishes an earlier version of a page as its newest version. */
 export async function rollbackPage(ref: PageRef, version: number, adminId: string | null): Promise<number | null> {
+  let written: string | null = null
   const next = await withTransaction(async client => {
     const old = (
       await client.query<{ doc: PageDoc }>(`SELECT doc FROM site_versions WHERE target = 'page' AND target_key = $1 AND version = $2`, [pageRefKey(ref), version])
@@ -459,9 +492,10 @@ export async function rollbackPage(ref: PageRef, version: number, adminId: strin
     if (!old) return null
     const live = await getLivePage(ref, client)
     const v = (live?.version ?? 0) + 1
-    await writePage(client, ref, normalizeDoc(old.doc), v, adminId)
+    written = await writePage(client, ref, normalizeDoc(old.doc), v, adminId)
     return v
   })
   invalidateSiteCache()
+  if (next !== null) await translatePages([written])
   return next
 }

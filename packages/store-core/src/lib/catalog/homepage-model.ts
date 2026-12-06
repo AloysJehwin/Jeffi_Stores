@@ -64,6 +64,8 @@ import { siteLayoutState } from '@/lib/site/store'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { SHELL, cachedProductRow } from '@/lib/catalog/catalog-cache'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
+import { HERO_SLIDE, localizeSectionRows, localizeStorefrontContent } from '@/lib/i18n/content/site-content'
+import type { Locale } from '@jeffi/i18n'
 
 /** What each home section reads (SectionRenderer's data prop). */
 export interface SectionData {
@@ -275,10 +277,22 @@ export interface PageModelOptions {
  * With Site Builder on, the published documents stand in for the homepage tables (the same way a preview's rows do);
  * an explicit draft (a preview) wins.
  */
-async function withSite<T extends Pick<PageModelOptions, 'surface' | 'draft'>>(opts: T): Promise<T> {
+async function withSite<T extends Pick<PageModelOptions, 'surface' | 'draft'>>(opts: T, locale: Locale | null = null): Promise<T> {
   if (opts.draft) return opts
-  const site = await siteLayoutState(opts.surface ?? 'web').catch(() => null)
+  const site = await siteLayoutState(opts.surface ?? 'web', locale).catch(() => null)
   return site ? { ...opts, draft: site } : opts
+}
+
+/**
+ * The sections a shopper reads, in their language: Site Builder's come translated with their documents, the homepage
+ * table's rows are laid over here. A preview (an explicit draft) keeps the store's own words.
+ */
+async function shopperSections(opts: PageModelOptions) {
+  const locale = opts.draft ? null : await contentLocaleForRequest()
+  const resolved = await withSite(opts, locale)
+  const served = await resolveWith(resolved)
+  const sections = resolved.draft ? served.sections : await localizeSectionRows(served.sections, locale)
+  return { resolved, audience: served.audience, sections }
 }
 
 /**
@@ -314,13 +328,12 @@ async function resolveWith({
 
 /** The sections a page shows: its layout for the surface, minus the types the plan doesn't include. */
 export async function getPageSections(opts: PageModelOptions = {}): Promise<HomepageSection[]> {
-  return (await resolvePageSections(opts)).sections
+  return (await shopperSections(opts)).sections
 }
 
 /** Everything a page's sections render: the sections plus the data each one needs. */
 export async function buildHomeModel(opts: PageModelOptions = {}): Promise<HomeModel> {
-  const resolved = await withSite(opts)
-  const { audience, sections } = await resolveWith(resolved)
+  const { resolved, audience, sections } = await shopperSections(opts)
   return { audience, sections, data: await loadSectionData(sections, { ...resolved, audience }) }
 }
 
@@ -329,8 +342,10 @@ export async function loadSectionData(
   sections: HomepageSection[],
   opts: Pick<PageModelOptions, 'surface' | 'page' | 'audience' | 'draft'> = {}
 ): Promise<SectionData> {
-  const { surface = 'web', page = 'home', audience = 'store', draft } = await withSite(opts)
-  const storefront = await getStorefrontContent()
+  // Cached reads hold the source text; the visitor's language is laid over them here, once per request.
+  const locale = await contentLocaleForRequest()
+  const { surface = 'web', page = 'home', audience = 'store', draft } = await withSite(opts, locale)
+  const storefront = await localizeStorefrontContent(await getStorefrontContent(), locale)
   const { gstEnabled, codEnabled } = await getFeatureFlags()
 
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
@@ -356,7 +371,9 @@ export async function loadSectionData(
   const [mainCategories, heroSlides, offers, categoryShowcase, topBrands, dealOfTheDay, freeShippingThreshold] =
     await Promise.all([
       needs.mainCategories ? cachedStoreRead('home.categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
-      needs.heroSlides ? getHeroSlides(surface, audience, draft?.heroSlides) : Promise.resolve([]),
+      needs.heroSlides
+        ? getHeroSlides(surface, audience, draft?.heroSlides).then(slides => (draft ? slides : localizeRows(slides, locale, HERO_SLIDE)))
+        : Promise.resolve([]),
       needs.offerSlider
         ? pickedOfferIds.length > 0
           ? listOffersByIds(pickedOfferIds)
@@ -377,8 +394,6 @@ export async function loadSectionData(
       return [key, products] as const
     })
   )
-  // Cached reads hold the source text; the visitor's language is laid over them here, once per request.
-  const locale = await contentLocaleForRequest()
   const localizedRows = await localizeGroups(rowResults.map(([key, products]) => ({ key, products })), locale, [], 'products', PRODUCT_CARD)
   const rowsByKey = new Map(localizedRows.map(r => [r.key, r.products] as const))
   const [localMainCategories, localShowcase, localDeals] = await Promise.all([

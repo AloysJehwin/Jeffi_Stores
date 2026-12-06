@@ -3,10 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const getSiteControls = vi.hoisted(() => vi.fn())
 const storefrontAiAllowed = vi.hoisted(() => vi.fn())
 const resolveTenant = vi.hoisted(() => vi.fn())
+const contentLocaleForRequest = vi.hoisted(() => vi.fn())
+const localizeStorefrontContent = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/catalog/site-controls', () => ({ getSiteControls }))
 vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant }))
+vi.mock('@/lib/i18n/content/overlay', () => ({ contentLocaleForRequest }))
+vi.mock('@/lib/i18n/content/site-content', () => ({ localizeStorefrontContent }))
 
 import { GET } from '@storefront/app/api/(public)/store-config/route'
 
@@ -22,6 +26,8 @@ describe('GET /api/store-config', () => {
     getSiteControls.mockResolvedValue(controls())
     storefrontAiAllowed.mockResolvedValue(true)
     resolveTenant.mockResolvedValue({ slug: 'acme' })
+    contentLocaleForRequest.mockResolvedValue(null)
+    localizeStorefrontContent.mockImplementation(async (content: unknown) => content)
   })
 
   it('returns the public config uncached, without unlisted fields', async () => {
@@ -38,6 +44,15 @@ describe('GET /api/store-config', () => {
     expect(JSON.stringify(body)).not.toContain('leak')
     expect(body.flags).not.toHaveProperty('hiddenFlag')
     expect(body.identity).not.toHaveProperty('secretField')
+  })
+
+  it('serves the tagline in the shopper language', async () => {
+    contentLocaleForRequest.mockResolvedValue('hi')
+    localizeStorefrontContent.mockImplementation(async (content: Record<string, unknown>) => ({ ...content, metaTagline: 'टैग' }))
+    const body = await (await GET()).json()
+    expect(localizeStorefrontContent).toHaveBeenCalledWith(controls().storefront, 'hi')
+    expect(body.storefront.metaTagline).toBe('टैग')
+    expect(body.storefront.featuredLimit).toBe(8)
   })
 
   it('falls back when the AI gate or tenant lookup fails', async () => {

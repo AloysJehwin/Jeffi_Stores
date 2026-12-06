@@ -203,10 +203,56 @@ store's wallet like any AI feature, so Finance's AI costs show it per store. The
 - Storefront API answers depend on the cookie or `?locale=`; they are not in `PUBLIC_PATH`. If they ever are, the
   key must hold `locale`.
 
+## Site content
+
+Store-written site text: entities in `content/entities/site.ts`, sources and overlays in `content/site-content.ts`,
+both through the walkers in `lib/site/translatable.ts` (one walk lists the texts and puts translations back, so the
+keys stored are the keys looked up).
+
+| Entity | Record | What is translated |
+|---|---|---|
+| `site_page` | a `site_pages` row (Site Builder) | its title and every block of `published_doc`: headings, body, buttons, captions, alt text, link labels, menus, footer, announcement bar, hero slides, section config copy, composed trees, code sections |
+| `homepage_section` | a `homepage_sections` row (Site Builder off) | `title`, `subtitle`, `eyebrow`, `cta_label` and the copy in `config` (category tabs, spotlight, countdown deals, ...) |
+| `hero_slide` | a `hero_slides` row | `title`, `subtitle`, `badge_text`, `cta_label` |
+| `store_text` | one record, `storefront` | Site Controls' tagline, store description, about copy, opening hours and the stat labels |
+| `store_policy` | a policy slug | the generated policy: title, description, each heading and body line |
+
+- **Sources.** An entity whose text is not plain columns has a `source` in the registry: `load(ids)` returns each
+  record's texts by field key, with a label for the admin panel; `field(key)` accepts a dynamic key (the queue, the
+  sweep and the PUT validate through it); `all()` lists a fixed set of ids (store texts, policies) for the sweep,
+  the backfill and orphan cleanup, which have no rows to page through.
+- **Field keys are paths**: `b.<blockId>.<prop>`, `b.<id>.config.<path>`, `b.<id>.slides.<i>.<col>`,
+  `b.<id>.<list>.<i>.<key>`; in code sections `b.<id>~t.<node>` (text), `b.<id>~r.<node>` (a rich paragraph, as
+  html) and `b.<id>~a.<node>.<attr>`; rows `title`, `config.<path>`; policies `s.<n>.heading`, `s.<n>.body.<line>`;
+  store texts `meta_tagline`, `stats.<n>.label`. A path over 60 characters is stored as `#` plus 24 hex of its
+  sha256 (`#~r` for html). Only copy keys are walked (`TEXT_KEYS`); links, images, icons, colours, ids, slugs and
+  lone lowercase tokens never are. A translated rich paragraph must parse back with the source's marks, and links
+  keep the source's href, or the source shows.
+- **Translation memory** (`memory.ts`): after planning, a pending machine row whose source hash matches a ready row
+  (any record or entity, human first) takes that text instead of a gateway call
+  (`idx_content_translations_memory`). The same footer on three layouts is paid for once.
+- **Reads**, outside the cached loaders: `getShopperPage` (page.ts, chrome.ts, code-chrome, card.ts) and
+  `siteLayoutState(surface, locale)` for Site Builder; `shopperSections` and `loadSectionData` in
+  `homepage-model.ts` for the tables and hero slides; `shopperStorefrontContent()` for RootLayout, ContentBlocks,
+  the site data layer and the support page, `localizeStorefrontContent` in `/api/store-config`; `shopperPolicies()`
+  and `shopperPolicyBySlug()` for `/legal`. Previews, the canvas and admin read the store's own words.
+  `resolvePageSections` (the Redis layout cache behind the skeletons) stays untranslated: it carries types only.
+- **Writes**: `publishSiteDraft` and `rollbackPage` queue the pages they wrote; the homepage publish route queues
+  every live section and slide; the settings route queues `store_text` when one of its keys changes. The sweep finds
+  the rest by `updated_at` (imports, onboarding, the studio). Policies are generated from templates and the store's
+  identity: the backfill and the sweep's `all()` pick them up.
+- **Admin**: `SiteTranslationsCard` (a picker plus `TranslationsPanel`) on Site Builder (pages), Homepage (sections
+  and slides, when no draft is open) and Site Controls' storefront tab (store texts and policies). A page's fields
+  sit under their block's name. Scope `settings:read` / `settings:write`.
+- Not here: offers (`product_offers`, the commerce entities), the policy PDF and `/api/legal` JSON (Indic fonts in
+  the PDF, the app reads the JSON), `site_pages.seo` (shoppers never read it), Showcase sites (no store languages),
+  the flagship's built-in English defaults, and search (site content is not searched by shoppers).
+
 ## Adding an entity
 
 1. Add it to `CONTENT_ENTITIES` in `registry.ts`: table, id column, `changedColumn`, `liveWhere`, scopes, prompt
    context, fields with policy and kind. Brand and people names: `keep` or `transliterate`.
+   Text inside JSON or generated documents: a `source` (`load`, `field`, `all`) and path keys, as in "Site content".
 2. Reads: wrap the rows where the data layer returns them, outside any cached loader:
    `await localizeRows(rows, await contentLocaleForRequest(), [{ entity: 'banner' }])`. Nested or joined columns use
    `at` or `id`/`columns`. Add a preset to `overlay.ts` when more than one place needs it.
@@ -216,6 +262,6 @@ store's wallet like any AI feature, so Finance's AI costs show it per store. The
 5. Search, only if shoppers search it: `translationMatchClause('banner', ['title'], 'b.id::text', q, idx)`.
 6. Tests: a registry entry is covered by `registry.test.ts`; add an overlay test for a new spec shape.
 
-Not covered yet (phase 2): CMS and homepage blocks, banners, collections, policy pages, shipping and
-payment method labels, notifications and emails (they use the recipient's language), B2B. A Settings control for `content_locale` (the content
+Not covered yet (phase 2): shipping and payment method labels, notifications and emails (they use the
+recipient's language), B2B. A Settings control for `content_locale` (the content
 language when it is not the store default) belongs to the language settings work.

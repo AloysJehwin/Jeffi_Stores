@@ -99,6 +99,38 @@ describe('TranslationsPanel', () => {
     expect(screen.queryByRole('button', { name: 'Re-translate all' })).not.toBeInTheDocument()
   })
 
+  it('groups a page\'s fields under their block names and shows the header', async () => {
+    fetchMock.mockResolvedValue(
+      ok(
+        panel({
+          entity: 'site_page',
+          id: '9',
+          fields: [
+            { field: 'title', policy: 'translate', kind: 'long', source: 'About', label: { group: 'page', part: 'pageTitle', n: null } },
+            { field: 'b.f1.heading', policy: 'translate', kind: 'long', source: 'Questions', label: { group: 'faq', part: 'heading', n: null } },
+            { field: 'b.f1.items.0.q', policy: 'translate', kind: 'long', source: 'Do you ship?', label: { group: 'faq', part: 'q', n: 1 } },
+            { field: 'b.t1.heading', policy: 'translate', kind: 'long', source: 'Our story', label: { group: 'rich_text', part: 'heading', n: null } },
+          ],
+          rows: [],
+        })
+      )
+    )
+    render(<TranslationsPanel entity="site_page" id="9" title="Page translations" header={<p>picker</p>} />)
+    expect(await screen.findByText('Questions and answers')).toBeInTheDocument()
+    expect(screen.getAllByText('Questions and answers')).toHaveLength(1)
+    expect(screen.getByText('Text')).toBeInTheDocument()
+    expect(screen.getByText('Question 1')).toBeInTheDocument()
+    expect(screen.getByText('picker')).toBeInTheDocument()
+    expect(screen.getByText('Page translations')).toBeInTheDocument()
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/translations?entity=site_page&id=9')
+  })
+
+  it('says so when a record has no text', async () => {
+    fetchMock.mockResolvedValue(ok(panel({ entity: 'store_text', id: 'storefront', fields: [], rows: [] })))
+    render(<TranslationsPanel entity="store_text" id="storefront" />)
+    expect(await screen.findByText('Nothing to translate yet.')).toBeInTheDocument()
+  })
+
   it('opens the backfill inline', async () => {
     render(<TranslationsPanel entity="product" id="p1" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Translate existing content' }))

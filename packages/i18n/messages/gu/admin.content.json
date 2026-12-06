@@ -35,7 +35,15 @@
       "seo_content": "SEO સામગ્રી",
       "story": "કથા",
       "warranty_terms": "વોરંટી શરતો",
-      "return_policy_note": "રિટર્ન નીતિ નોંધ"
+      "return_policy_note": "રિટર્ન નીતિ નોંધ",
+      "title": "શીર્ષક",
+      "subtitle": "ઉપશીર્ષક",
+      "eyebrow": "ઉપરની નાની લાઇન",
+      "cta_label": "બટન લેબલ",
+      "badge_text": "બેજ",
+      "meta_tagline": "ટેગલાઇન",
+      "about_copy": "સ્ટોર વિશે",
+      "business_hours": "ખુલવાનો સમય"
     },
     "footer": {
       "pending": "{count, plural, one {{count} અનુવાદ ચાલુ છે} other {{count} અનુવાદો ચાલુ છે}}",
@@ -43,7 +51,51 @@
       "spend": "આ મહિને {amount} ખર્ચ થયો",
       "paused": "આખા સ્ટોર માટે અનુવાદ થોભાવેલ છે."
     },
-    "backfillToggle": "હાલની સામગ્રીનો અનુવાદ કરો"
+    "backfillToggle": "હાલની સામગ્રીનો અનુવાદ કરો",
+    "parts": {
+      "title": "શીર્ષક",
+      "subtitle": "ઉપશીર્ષક",
+      "eyebrow": "ઉપરની નાની લાઇન",
+      "cta_label": "બટન લેબલ",
+      "ctaLabel": "બટન લેબલ",
+      "badge_text": "બેજ",
+      "badge": "બેજ",
+      "text": "લખાણ",
+      "heading": "હેડિંગ",
+      "subheading": "સબ-હેડિંગ",
+      "body": "લખાણ",
+      "description": "વર્ણન",
+      "label": "લેબલ",
+      "caption": "કૅપ્શન",
+      "alt": "ચિત્રનું વર્ણન",
+      "question": "પ્રશ્ન",
+      "answer": "જવાબ",
+      "q": "પ્રશ્ન",
+      "a": "જવાબ",
+      "quote": "અવતરણ",
+      "note": "નોંધ",
+      "message": "સંદેશ",
+      "placeholder": "પ્લેસહોલ્ડર",
+      "pageTitle": "પેજ શીર્ષક",
+      "statLabel": "આંકડાનું લેબલ",
+      "meta_tagline": "ટેગલાઇન",
+      "meta_description": "સ્ટોરનું વર્ણન",
+      "about_copy": "સ્ટોર વિશે",
+      "business_hours": "ખુલવાનો સમય"
+    },
+    "groups": {
+      "page": "પેજ",
+      "store": "સ્ટોર",
+      "slide": "સ્લાઇડ"
+    },
+    "site": {
+      "pick": "અનુવાદ માટેનું લખાણ",
+      "storeTexts": "સ્ટોરનું લખાણ (ટેગલાઇન, પરિચય, સમય)",
+      "slide": "હીરો સ્લાઇડ",
+      "pagesTitle": "પેજના અનુવાદો",
+      "homepageTitle": "હોમપેજના અનુવાદો",
+      "storeTitle": "સ્ટોરના લખાણ અને નીતિઓના અનુવાદો"
+    }
   },
   "backfill": {
     "title": "હાલની સામગ્રીનો અનુવાદ કરો",
@@ -57,7 +109,12 @@
     "maxCostNote": "ઉપલી મર્યાદા: સૌથી મોંઘા મોડેલના દરે. ખરો ખર્ચ સામાન્ય રીતે ઓછો હોય છે.",
     "entities": {
       "product": "ઉત્પાદનો",
-      "category": "શ્રેણીઓ"
+      "category": "શ્રેણીઓ",
+      "site_page": "સાઇટ બિલ્ડર પેજ",
+      "homepage_section": "હોમપેજ વિભાગો",
+      "hero_slide": "હીરો સ્લાઇડ",
+      "store_text": "સ્ટોરનું લખાણ",
+      "store_policy": "નીતિઓ"
     },
     "entityRow": "{strings, plural, one {{strings} લખાણ} other {{strings} લખાણ}}, {chars} અક્ષરો",
     "nothingLeft": "બધું પહેલેથી અનુવાદિત છે.",

@@ -304,6 +304,15 @@ CREATE INDEX idx_content_translations_queue ON public.content_translations USING
 
 
 --
+-- Name: idx_content_translations_memory; Type: INDEX; Schema: public; Owner: -
+-- Translation memory: a ready translation of the same source text in the same language (lib/i18n/content/memory.ts).
+--
+
+CREATE INDEX idx_content_translations_memory ON public.content_translations USING btree (locale, source_hash) WHERE ((status)::text = 'ready'::text);
+
+
+
+--
 -- Name: idx_content_translations_read; Type: INDEX; Schema: public; Owner: -
 -- The overlay reads one language for a page of ids.
 --

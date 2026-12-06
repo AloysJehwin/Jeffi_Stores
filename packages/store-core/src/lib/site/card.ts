@@ -27,7 +27,7 @@ export function cardOf(doc: unknown): SiteCardSection | null {
 
 async function loadLive(): Promise<SiteCardSection | null> {
   try {
-    const [{ getPublishedPage, getSiteDraft, siteBuilderEnabled }, { verifyHomepagePreviewToken }, { getWebSurface }, { headers }] = await Promise.all([
+    const [{ getShopperPage, getSiteDraft, siteBuilderEnabled }, { verifyHomepagePreviewToken }, { getWebSurface }, { headers }] = await Promise.all([
       import('./store'),
       import('@/lib/catalog/homepage-preview-token'),
       import('@/lib/catalog/web-surface'),
@@ -44,7 +44,7 @@ async function loadLive(): Promise<SiteCardSection | null> {
       if (own) return cardOf(own)
     } else if (!(await siteBuilderEnabled())) return null
     for (const s of surfaces) {
-      const page = await getPublishedPage(ref(s))
+      const page = await getShopperPage(ref(s))
       if (page) return cardOf(page.doc)
     }
     return null

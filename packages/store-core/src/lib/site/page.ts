@@ -1,7 +1,7 @@
 import { emptyDoc, normalizeDoc, pageRefKey, type PageDoc, type PageKey, type SiteAudience, type SiteSurface } from '@jeffi/site-blocks'
 import { verifyHomepagePreviewToken } from '@/lib/catalog/homepage-preview-token'
 import { getWebSurface } from '@/lib/catalog/web-surface'
-import { canvasDoc, getPublishedPage, getSiteDraft, siteBuilderEnabled } from './store'
+import { canvasDoc, getPublishedPage, getShopperPage, getSiteDraft, siteBuilderEnabled } from './store'
 
 export interface SitePageRef {
   audience: SiteAudience
@@ -33,6 +33,6 @@ export async function loadSitePage(
   }
   if (!(await siteBuilderEnabled())) return null
   const surface: SiteSurface = (await getWebSurface()) === 'web' ? 'web' : 'web_mobile'
-  const page = (await getPublishedPage(at(surface))) ?? (surface === 'web_mobile' ? await getPublishedPage(at('web')) : null)
+  const page = (await getShopperPage(at(surface))) ?? (surface === 'web_mobile' ? await getShopperPage(at('web')) : null)
   return page ? { doc: page.doc, surface, selectable: false, title: page.title } : null
 }

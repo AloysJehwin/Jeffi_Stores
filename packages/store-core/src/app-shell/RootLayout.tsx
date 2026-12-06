@@ -4,7 +4,9 @@ import ConditionalLayout from '@/components/ConditionalLayout'
 import SessionGuard from '@/components/security/SessionGuard'
 import Script from 'next/script'
 import { getHost } from '@/lib/tenancy/get-host'
-import { getStoreIdentity, getSiteControls, getStorefrontContent } from '@/lib/catalog/site-controls'
+import { getStoreIdentity, getSiteControls } from '@/lib/catalog/site-controls'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { localizeStorefrontContent, shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { cssVarsRule, googleFontsHref, themeCssVars } from '@jeffi/site-blocks'
 import { getPublishedTheme, getSiteDraft } from '@/lib/site/store'
 import { adminUsesSiteTheme } from '@/lib/site/admin-theme'
@@ -33,7 +35,7 @@ import { PATH_HEADER } from '@jeffi/i18n'
 
 export async function generateMetadata() {
   const identity = await getStoreIdentity()
-  const content = await getStorefrontContent()
+  const content = await shopperStorefrontContent()
 
   // Tagline and description described the flagship's trade ("Industrial Hardware & Tools"),
   // so every tenant store — whatever it sells — inherited a hardware shop's title and meta
@@ -217,7 +219,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     storefront: {
       featuredLimit: c.storefront.featuredLimit,
       newArrivalsLimit: c.storefront.newArrivalsLimit,
-      metaTagline: c.storefront.metaTagline,
+      metaTagline: (await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())).metaTagline,
     },
     chrome: siteChrome,
   }

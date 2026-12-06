@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
-import { getStorePolicyBySlug, getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
+import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
+import { shopperPolicyBySlug } from '@/lib/i18n/content/site-content'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import AccountDeletionPanel from '@/components/visitor/account/AccountDeletionPanel'
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const [policy, identity] = await Promise.all([getStorePolicyBySlug(slug), getStoreIdentity()])
+  const [policy, identity] = await Promise.all([shopperPolicyBySlug(slug), getStoreIdentity()])
   if (!policy) return {}
   return {
     title: `${policy.title} | ${identity.name}`,
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // One policy; see the legal index page for the Site Builder wrapping.
 export default async function PolicyPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; layout?: string }> }) {
   const { slug } = await params
-  const [policy, { slug: storeSlug }, t] = await Promise.all([getStorePolicyBySlug(slug), getStoreLegalContext(), getTranslations('marketing.legal')])
+  const [policy, { slug: storeSlug }, t] = await Promise.all([shopperPolicyBySlug(slug), getStoreLegalContext(), getTranslations('marketing.legal')])
   if (!policy) notFound()
 
   const main = (

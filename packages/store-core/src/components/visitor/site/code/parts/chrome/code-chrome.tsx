@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { normalizeDoc, pageRefKey, type PageDoc, type SiteAudience, type SiteSurface } from '@jeffi/site-blocks'
-import { canvasDoc, getPublishedPage, getSiteDraft, siteBuilderEnabled } from '@/lib/site/store'
+import { canvasDoc, getPublishedPage, getShopperPage, getSiteDraft, siteBuilderEnabled } from '@/lib/site/store'
 import { codeComponents } from '../cart/page-parts'
 
 // The AI-written header, footer and announcement bar, for the layout to render in place of the built-in ones. Only a
@@ -20,10 +20,12 @@ export async function loadCodeChrome(audience: SiteAudience, surface: SiteSurfac
   const at = async (page: 'header' | 'footer' | 'announcement') => {
     const ref = { audience, page, slug: '' }
     const own = (s: SiteSurface): PageDoc | undefined => draft?.docs.pages?.[pageRefKey({ ...ref, surface: s })]
+    // The canvas shows the store's own words; shoppers read the published page in their language.
+    const live = draft ? getPublishedPage : getShopperPage
     const doc =
       own(surface) ??
-      (await getPublishedPage({ ...ref, surface }))?.doc ??
-      (surface === 'web_mobile' ? (own('web') ?? (await getPublishedPage({ ...ref, surface: 'web' }))?.doc) : undefined)
+      (await live({ ...ref, surface }))?.doc ??
+      (surface === 'web_mobile' ? (own('web') ?? (await live({ ...ref, surface: 'web' }))?.doc) : undefined)
     const d = doc ? normalizeDoc(doc) : null
     return d && codeComponents(d) ? (draft ? canvasDoc(d, page) : d) : null
   }

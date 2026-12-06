@@ -1,9 +1,10 @@
 // Queueing: which (entity, id, field, language) rows need a translation after a source changes.
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { CONTENT_ENTITY_NAMES, contentEntity, idColumnOf, queuedFields, type ContentEntityName } from './registry'
+import { CONTENT_ENTITY_NAMES, contentEntity, hasDynamicFields, idColumnOf, queuedFields, type ContentEntityName } from './registry'
 import { detectScriptLocale } from './language'
 import { entityTargets, getContentLocales, loadSources, sourceHash, type SourceRow } from './source'
+import { reuseTranslations } from './memory'
 
 export type TranslationStatus = 'pending' | 'ready' | 'stale' | 'failed'
 export type TranslationOrigin = 'machine' | 'human'
@@ -102,6 +103,11 @@ async function applyPlan(entity: ContentEntityName, plan: QueuePlan): Promise<vo
 
 const planSize = (p: QueuePlan) => p.insert.length + p.requeue.length
 
+/** A record's fields now plus those it had: a field that is gone reads as empty (its machine rows go). */
+export function dynamicFieldList(sources: SourceRow[], existing: Pick<ExistingRow, 'field'>[]): string[] {
+  return [...new Set([...sources.flatMap(s => Object.keys(s.values)), ...existing.map(r => r.field)])]
+}
+
 /** Queues what changed for these ids. Returns how many rows now wait for a machine translation. */
 export async function queueTranslations(entity: ContentEntityName, ids: readonly string[]): Promise<number> {
   const unique = [...new Set(ids.map(String))].filter(Boolean)
@@ -119,9 +125,13 @@ export async function queueTranslations(entity: ContentEntityName, ids: readonly
   const sourceLocale = contentEntity(entity).perRowLanguage
     ? (s: SourceRow) => detectScriptLocale(Object.values(s.values).join(' '), targets)
     : undefined
-  const plan = planQueue({ sources, existing, fields: queuedFields(entity), targets, sourceLocale })
+  const fields = hasDynamicFields(entity) ? dynamicFieldList(sources, existing) : queuedFields(entity)
+  const plan = planQueue({ sources, existing, fields, targets, sourceLocale })
   await applyPlan(entity, plan)
-  return planSize(plan)
+  if (!planSize(plan)) return 0
+  // Text translated before (the same words on another layout or record) is copied instead of paid for again.
+  const reused = await reuseTranslations(entity, sources, targets).catch(() => 0)
+  return Math.max(planSize(plan) - reused, 0)
 }
 
 // Job state, one site_settings row. The cron_ prefix keeps job bookkeeping from voiding the settings cache.
@@ -185,6 +195,14 @@ export async function sweepChanges(state: JobState): Promise<{ state: JobState; 
   for (const entity of CONTENT_ENTITY_NAMES) {
     const def = contentEntity(entity)
     const since = cursors[entity]
+    if (since && def.source?.all) {
+      // No change column: re-plan the ids already translated (new ones are the backfill's or the save's).
+      const known = await queryMany<{ id: string }>(`SELECT DISTINCT entity_id AS id FROM content_translations WHERE entity = $1`, [entity])
+      const live = new Set(await def.source.all().catch(() => [] as string[]))
+      queued += await queueTranslations(entity, known.map(r => r.id).filter(id => live.has(id)))
+      cursors[entity] = (await queryOne<{ now: string }>(`SELECT now()::text AS now`))?.now ?? new Date().toISOString()
+      continue
+    }
     if (!since) {
       const now = await queryOne<{ now: string }>(`SELECT now()::text AS now`)
       cursors[entity] = now?.now ?? new Date().toISOString()
@@ -215,6 +233,11 @@ export async function backfillStep(state: JobState, pages = 2): Promise<{ state:
   for (const entity of CONTENT_ENTITY_NAMES) {
     if (done[entity]) continue
     const def = contentEntity(entity)
+    if (def.source?.all) {
+      queued += await queueTranslations(entity, await def.source.all())
+      done[entity] = true
+      continue
+    }
     const idCol = idColumnOf(entity)
     for (let page = 0; page < pages; page++) {
       const rows = await queryMany<{ id: string }>(
@@ -242,6 +265,14 @@ export async function removeOrphans(): Promise<number> {
   let removed = 0
   for (const entity of CONTENT_ENTITY_NAMES) {
     const def = contentEntity(entity)
+    if (def.source?.all) {
+      // An empty or failed list never wipes the entity.
+      const ids = await def.source.all().catch(() => [] as string[])
+      if (!ids.length) continue
+      const gone = await query(`DELETE FROM content_translations WHERE entity = $1 AND NOT (entity_id = ANY($2::text[]))`, [entity, ids])
+      removed += gone.rowCount ?? 0
+      continue
+    }
     const res = await query(
       `DELETE FROM content_translations ct WHERE ct.entity = $1
           AND NOT EXISTS (SELECT 1 FROM ${def.table} s WHERE s."${idColumnOf(entity)}"::text = ct.entity_id)`,

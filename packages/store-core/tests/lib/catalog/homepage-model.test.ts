@@ -10,6 +10,11 @@ vi.mock('@/lib/i18n/content/overlay', () => ({
   localizeOne: vi.fn(async (row: unknown) => row ?? null),
   localizeGroups: vi.fn(async (rows: unknown[]) => rows),
 }))
+vi.mock('@/lib/i18n/content/site-content', () => ({
+  HERO_SLIDE: [],
+  localizeSectionRows: vi.fn(async (rows: unknown[]) => rows),
+  localizeStorefrontContent: vi.fn(async (content: unknown) => content),
+}))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 vi.mock('@/lib/catalog/hero-slides', () => ({ heroSlideHref: vi.fn(() => '/hero') }))
 vi.mock('@/lib/queries', () => ({
@@ -63,6 +68,8 @@ import { loadSectionExtras as _lse } from '@/lib/catalog/homepage-extras'
 import { queryMany as _queryMany } from '@/lib/shared/db'
 import { cardPropsFor as _cardPropsFor } from '@/lib/catalog/product-card-props'
 import { siteLayoutState as _siteLayoutState } from '@/lib/site/store'
+import { contentLocaleForRequest as _locale } from '@/lib/i18n/content/overlay'
+import { localizeSectionRows as _localizeSectionRows } from '@/lib/i18n/content/site-content'
 
 const getAudienceSections = vi.mocked(_gas)
 const planDataNeeds = vi.mocked(_pdn)
@@ -74,6 +81,8 @@ const loadSectionExtras = vi.mocked(_lse)
 const queryMany = vi.mocked(_queryMany)
 const cardPropsFor = vi.mocked(_cardPropsFor)
 const siteLayoutState = vi.mocked(_siteLayoutState)
+const contentLocale = vi.mocked(_locale)
+const localizeSectionRows = vi.mocked(_localizeSectionRows)
 
 const section = (over: Partial<HomepageSection> = {}): HomepageSection => ({
   id: over.id ?? 's1',
@@ -146,6 +155,32 @@ describe('resolvePageSections / getPageSections', () => {
     await resolvePageSections({ surface: 'web' })
     // draft (4th arg) came from the site state.
     expect(getAudienceSections.mock.calls[0][3]).toEqual([section({ id: 'site', type: 'hero' })])
+  })
+
+  it('lays the shopper language over the homepage table rows', async () => {
+    contentLocale.mockResolvedValueOnce('hi')
+    getAudienceSections.mockResolvedValue({ audience: 'store', sections: [section({ id: 'x', title: 'New in' })] } as never)
+    localizeSectionRows.mockImplementationOnce(async rows => rows.map(r => ({ ...r, title: 'नया' })))
+    const out = await getPageSections()
+    expect(siteLayoutState).toHaveBeenCalledWith('web', 'hi')
+    expect(localizeSectionRows).toHaveBeenCalledWith([section({ id: 'x', title: 'New in' })], 'hi')
+    expect(out[0].title).toBe('नया')
+  })
+
+  it('leaves Site Builder sections to their translated documents', async () => {
+    contentLocale.mockResolvedValueOnce('ta')
+    siteLayoutState.mockResolvedValue({ sections: [section({ id: 'site' })], heroSlides: [] } as never)
+    getAudienceSections.mockResolvedValue({ audience: 'store', sections: [section({ id: 'site' })] } as never)
+    await getPageSections()
+    expect(siteLayoutState).toHaveBeenCalledWith('web', 'ta')
+    expect(localizeSectionRows).not.toHaveBeenCalled()
+  })
+
+  it('keeps a preview in the store language', async () => {
+    getAudienceSections.mockResolvedValue({ audience: 'store', sections: [section({ id: 'p' })] } as never)
+    await getPageSections({ draft: { sections: [section({ id: 'p' })], heroSlides: [] } } as never)
+    expect(contentLocale).not.toHaveBeenCalled()
+    expect(localizeSectionRows).not.toHaveBeenCalled()
   })
 })
 

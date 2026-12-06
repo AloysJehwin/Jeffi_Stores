@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
-import { getFeatureFlags, getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
+import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
+import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import { productCardProps } from '@/lib/catalog/product-card-props'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
@@ -140,7 +141,7 @@ export function dbSiteData(): SiteData {
       }))
     },
     async store() {
-      const [identity, content, address] = await Promise.all([getStoreIdentity(), getStorefrontContent(), storeAddressLine().catch(() => '')])
+      const [identity, content, address] = await Promise.all([getStoreIdentity(), shopperStorefrontContent(), storeAddressLine().catch(() => '')])
       return {
         name: identity.name,
         tagline: content.metaTagline,
