@@ -164,7 +164,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     `,
       [orderId]
     )
-    const orderItems = await localizeRows(rawItems, await contentLocaleForRequest(request.nextUrl.searchParams.get('locale')), ORDER_ITEM)
+    const orderItems = await localizeRows(rawItems, await contentLocaleForRequest(new URL(request.url).searchParams.get('locale')), ORDER_ITEM)
 
     // Pending variant-change request (admin-proposed swap awaiting this customer).
     const pendingVcr = await queryOne<any>(

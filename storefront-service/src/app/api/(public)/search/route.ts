@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
       ),
     ])
 
-    const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
     const [productsArr, categoriesArr] = await Promise.all([
       localizeRows(products || [], locale, PRODUCT_CARD),
       localizeRows(categories || [], locale, CATEGORY),

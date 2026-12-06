@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
       queryCount(countClause, countParams),
     ])
 
-    const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
     const local = await localizeGroups(orders, locale, [], 'order_items', ORDER_ITEM)
     return NextResponse.json({ orders: local, total, page, pageSize: PAGE_SIZE })
   } catch {

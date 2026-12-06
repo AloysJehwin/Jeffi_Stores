@@ -76,7 +76,7 @@ async function handleGet(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: await localizeLineItems(wishlistItems || [], request.nextUrl.searchParams.get('locale')) })
+    return NextResponse.json({ items: await localizeLineItems(wishlistItems || [], new URL(request.url).searchParams.get('locale')) })
   } catch (error) {
     console.error('[wishlist] GET failed:', error)
     const t = await getTranslations('account')

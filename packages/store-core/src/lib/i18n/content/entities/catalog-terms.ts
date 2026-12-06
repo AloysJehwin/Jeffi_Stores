@@ -1,6 +1,6 @@
 // Attribute, spec and variant option texts: harvested into catalog_terms (translated once each, entity catalog_term)
 // and read back as a term -> translation map for one language.
-import { cache } from 'react'
+import * as React from 'react'
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { getContentLocales } from '../source'
@@ -102,7 +102,9 @@ async function termTranslationsUncached(locale: Locale, idsJson: string): Promis
   return new Map(rows.map(r => [r.entity_id, r.text]))
 }
 
-const termTranslationsCached = cache(termTranslationsUncached)
+// React.cache exists only in server builds; plain call elsewhere (tests, scripts).
+const memo = (React as unknown as { cache?: <F>(fn: F) => F }).cache ?? (<F>(fn: F) => fn)
+const termTranslationsCached = memo(termTranslationsUncached)
 
 /** Translations of these texts in `locale`, keyed by termId. Empty for the content language or on any failure. */
 export async function termTranslations(texts: Iterable<unknown>, locale: Locale | null): Promise<Map<string, string>> {

@@ -74,7 +74,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Variant and option names in the visitor's language.
-    const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
     const variants = withProductTerms(product, await termTranslations(productTermTexts(product), locale)).product_variants
     return NextResponse.json({
       product_variants: variants ?? [],

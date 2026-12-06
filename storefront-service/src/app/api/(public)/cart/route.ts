@@ -186,7 +186,7 @@ async function handleGet(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: await localizeLineItems(cartItems || [], request.nextUrl.searchParams.get('locale')) })
+    return NextResponse.json({ items: await localizeLineItems(cartItems || [], new URL(request.url).searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')

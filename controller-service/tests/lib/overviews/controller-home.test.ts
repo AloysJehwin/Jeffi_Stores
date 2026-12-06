@@ -117,8 +117,8 @@ describe('needs attention', () => {
     const items = await loadAttention(pool)
     expect(calls).toHaveLength(2)
     expect(items).toEqual([
-      { key: 'failed_payment', severity: 'critical', title: '2 stores with a failed subscription payment (halted)', sub: 'Halo, Mint', href: '/billing?tab=list' },
-      { key: 'dlt_unverified', severity: 'warning', title: '1 SMS sender waiting for DLT verification', sub: 'The flagship', href: '/numbers' },
+      { key: 'failed_payment', severity: 'critical', title: '2 stores with a failed subscription payment (halted)', sub: 'Halo, Mint', href: '/billing?tab=list', count: 2, names: 'Halo, Mint' },
+      { key: 'dlt_unverified', severity: 'warning', title: '1 SMS sender waiting for DLT verification', sub: 'The flagship', href: '/numbers', count: 1, names: 'The flagship' },
     ])
   })
 })
