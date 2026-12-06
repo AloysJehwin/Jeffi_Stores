@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} ಸ್ಟಾರ್} other {{stars} ಸ್ಟಾರ್}} ಇರುವ {count, plural, one {{count} ವಿಮರ್ಶೆ} other {{count} ವಿಮರ್ಶೆಗಳು}} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
     "verified": "ಪರಿಶೀಲಿತ",
     "readMore": "ಇನ್ನಷ್ಟು ಓದಿ",
+    "translatedFrom": "{language} ಭಾಷೆಯಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ",
+    "showOriginal": "ಮೂಲವನ್ನು ತೋರಿಸಿ",
+    "showTranslation": "ಅನುವಾದವನ್ನು ತೋರಿಸಿ",
     "noneWithStars": "{stars} ಸ್ಟಾರ್ ವಿಮರ್ಶೆಗಳಿಲ್ಲ",
     "showMore": "ಇನ್ನಷ್ಟು ವಿಮರ್ಶೆಗಳನ್ನು ತೋರಿಸಿ ({count} ಬಾಕಿ)",
     "words": {

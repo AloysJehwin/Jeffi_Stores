@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { frequentlyBoughtWith, alsoViewedWith } from '@/lib/catalog/product-affinity'
 import { getProductCardsByIds, cardPropsFor } from '@/lib/catalog/product-cards'
+import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
         : await alsoViewedWith(ids[0], limit + skip.size)
     const wanted = ranked.filter(id => !skip.has(id)).slice(0, limit)
     const { gstEnabled } = await getFeatureFlags()
-    const products = cardPropsFor(await getProductCardsByIds(wanted, gstEnabled), gstEnabled)
+    const products = cardPropsFor(await localizedCards(await getProductCardsByIds(wanted, gstEnabled)), gstEnabled)
     return NextResponse.json({ products })
   } catch (err) {
     console.error('[products/affinity]', kind, err)

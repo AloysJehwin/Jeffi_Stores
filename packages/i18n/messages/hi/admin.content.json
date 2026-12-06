@@ -13,7 +13,7 @@
     "retranslate": "फिर से अनुवाद करें",
     "retranslateAll": "सब फिर से अनुवाद करें",
     "saved": "अनुवाद सहेजा गया।",
-    "queued": "{count, plural, =0 {अनुवाद के लिए कुछ नहीं है।} one {# अनुवाद कतार में है।} other {# अनुवाद कतार में हैं।}}",
+    "queued": "{count, plural, =0 {अनुवाद के लिए कुछ नहीं है।} one {{count} अनुवाद कतार में है।} other {{count} अनुवाद कतार में हैं।}}",
     "failed": "कुछ गड़बड़ हो गई। फिर से कोशिश करें।",
     "reviewHint": "यह लिखे जाने के बाद मूल बदल गया है। इसे जाँच लें।",
     "status": {
@@ -32,10 +32,13 @@
       "meta_description": "SEO विवरण",
       "short_name": "छोटा नाम",
       "tagline": "टैगलाइन",
-      "seo_content": "SEO सामग्री"
+      "seo_content": "SEO सामग्री",
+      "story": "कहानी",
+      "warranty_terms": "वारंटी की शर्तें",
+      "return_policy_note": "रिटर्न नीति नोट"
     },
     "footer": {
-      "pending": "{count, plural, one {# अनुवाद जारी है} other {# अनुवाद जारी हैं}}",
+      "pending": "{count, plural, one {{count} अनुवाद जारी है} other {{count} अनुवाद जारी हैं}}",
       "failed": "{count} विफल",
       "spend": "इस महीने {amount} खर्च हुए",
       "paused": "पूरे स्टोर के लिए अनुवाद रुका हुआ है।"
@@ -56,7 +59,7 @@
       "product": "उत्पाद",
       "category": "श्रेणियाँ"
     },
-    "entityRow": "{strings, plural, one {# टेक्स्ट} other {# टेक्स्ट}}, {chars} अक्षर",
+    "entityRow": "{strings, plural, one {{strings} टेक्स्ट} other {{strings} टेक्स्ट}}, {chars} अक्षर",
     "nothingLeft": "सब कुछ पहले से अनूदित है।",
     "start": "अनुवाद शुरू करें",
     "starting": "शुरू हो रहा है...",

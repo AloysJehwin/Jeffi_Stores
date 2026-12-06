@@ -1,9 +1,10 @@
 // What store content is translated, field by field (docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
+import { CATALOG_ENTITIES } from './entities/catalog'
 
 export type FieldPolicy = 'translate' | 'transliterate' | 'keep'
-/** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept. */
-export type FieldKind = 'short' | 'long' | 'html'
+/** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept; lines: a text[] column, one item a line. */
+export type FieldKind = 'short' | 'long' | 'html' | 'lines'
 
 export type ContentField = { policy: FieldPolicy; kind: FieldKind }
 
@@ -19,6 +20,8 @@ export type ContentEntity = {
   /** One line for the prompt: what the text is. */
   context: string
   fields: Record<string, ContentField>
+  /** Each row is in its author's language (reviews): translated into every store language but its own. */
+  perRowLanguage?: boolean
 }
 
 const translate = (kind: FieldKind = 'short'): ContentField => ({ policy: 'translate', kind })
@@ -36,6 +39,16 @@ export const CONTENT_ENTITIES = {
       description: translate('html'),
       meta_title: translate(),
       meta_description: translate('long'),
+      in_the_box: translate('long'),
+      usage_instructions: translate('long'),
+      care_instructions: translate('long'),
+      safety_warnings: translate('long'),
+      best_before: translate(),
+      replacement_policy: translate('long'),
+      ai_who_uses_it: translate('long'),
+      ai_application: translate('long'),
+      ai_features: translate('lines'),
+      ai_use_cases: translate('lines'),
     },
   },
   category: {
@@ -54,6 +67,7 @@ export const CONTENT_ENTITIES = {
       seo_content: translate('html'),
     },
   },
+  ...CATALOG_ENTITIES,
 } satisfies Record<string, ContentEntity>
 
 export type ContentEntityName = keyof typeof CONTENT_ENTITIES

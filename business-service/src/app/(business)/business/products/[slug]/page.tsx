@@ -31,9 +31,11 @@ import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/Product
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
+import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 
+// The catalog links a product by its slug in the buyer's language.
 const getProductBySlug = cache(async (slug: string) => {
-  const product = await getProductRowBySlug(slug)
+  const product = await getProductRowBySlug(await storeSlug('product', slug))
   if (!product) return product
   // product_media drives the gallery (every kind, variant / sub-variant inheritance); FAQs show below.
   const [media, faqs] = await Promise.all([loadProductMedia(product.id), loadProductFaqs(product.id, { publishedOnly: true })])

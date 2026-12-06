@@ -9,6 +9,8 @@ const getFeatureFlags = vi.hoisted(() => vi.fn())
 const getHomepagePlan = vi.hoisted(() => vi.fn())
 const businessOffersConfig = vi.hoisted(() => vi.fn())
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizedCards: async (rows: unknown) => rows }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateBusiness }))
 vi.mock('@/lib/shared/db', () => ({ queryMany, queryOne }))
 vi.mock('@/lib/catalog/product-cards', () => ({

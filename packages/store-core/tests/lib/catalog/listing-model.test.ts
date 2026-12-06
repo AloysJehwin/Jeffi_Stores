@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ labelFacets: async (facets: unknown) => facets }))
 vi.mock('@/lib/i18n/content/overlay', () => ({
   PRODUCT_CARD: [],
   PRODUCT_PAGE: [],

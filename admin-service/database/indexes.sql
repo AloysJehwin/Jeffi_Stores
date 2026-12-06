@@ -322,6 +322,33 @@ CREATE INDEX idx_content_translations_search ON public.content_translations USIN
 
 
 --
+-- Name: idx_catalog_terms_updated; Type: INDEX; Schema: public; Owner: -
+-- The translation job's change sweep.
+--
+
+CREATE INDEX idx_catalog_terms_updated ON public.catalog_terms USING btree (updated_at);
+
+
+
+--
+-- Name: idx_content_slugs_current; Type: INDEX; Schema: public; Owner: -
+-- One current slug per entity and language; the overlay reads them for a page of ids.
+--
+
+CREATE UNIQUE INDEX idx_content_slugs_current ON public.content_slugs USING btree (entity, locale, entity_id) WHERE is_current;
+
+
+
+--
+-- Name: idx_content_slugs_slug; Type: INDEX; Schema: public; Owner: -
+-- Resolving a slug of any language to its entity.
+--
+
+CREATE INDEX idx_content_slugs_slug ON public.content_slugs USING btree (entity, slug);
+
+
+
+--
 -- Name: idx_coupons_generated_for; Type: INDEX; Schema: public; Owner: -
 --
 

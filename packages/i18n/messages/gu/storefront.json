@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} સ્ટાર} other {{stars} સ્ટાર}} વાળા {count, plural, one {{count} રિવ્યૂ} other {{count} રિવ્યૂ}} બતાવી રહ્યા છીએ",
     "verified": "ચકાસાયેલ",
     "readMore": "વધુ વાંચો",
+    "translatedFrom": "{language} ભાષામાંથી અનુવાદિત",
+    "showOriginal": "મૂળ બતાવો",
+    "showTranslation": "અનુવાદ બતાવો",
     "noneWithStars": "કોઈ {stars} સ્ટાર રિવ્યૂ નથી",
     "showMore": "વધુ રિવ્યૂ બતાવો ({count} બાકી)",
     "words": {

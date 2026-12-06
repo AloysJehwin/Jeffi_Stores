@@ -25,6 +25,10 @@ interface Review {
     first_name: string
     last_name: string
   }
+  // Set when the review is shown translated: the author's words and their language.
+  original_title?: string | null
+  original_comment?: string | null
+  translated_from?: string
 }
 
 interface ProductReviewsProps {
@@ -117,6 +121,28 @@ function StarRow({
   )
 }
 
+function languageName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
+function TranslatedNote({ review, original, onToggle }: { review: Review; original: boolean; onToggle: () => void }) {
+  const t = useTranslations('storefront.reviews')
+  const locale = useLocale()
+  if (!review.translated_from) return null
+  return (
+    <p className="text-xs text-foreground-muted mt-1">
+      {t('translatedFrom', { language: languageName(review.translated_from, locale) })} ·{' '}
+      <button type="button" onClick={onToggle} className="text-accent-600 dark:text-accent-400 hover:underline font-medium">
+        {original ? t('showTranslation') : t('showOriginal')}
+      </button>
+    </p>
+  )
+}
+
 function RatingBar({
   star,
   count,
@@ -166,6 +192,17 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const rootRef = useRef<HTMLDivElement>(null)
   const portalHeaders: Record<string, string> = user?.isBusiness ? { 'X-Auth-Portal': 'business' } : {}
   const [reviews, setReviews] = useState<Review[]>([])
+  const [originals, setOriginals] = useState<ReadonlySet<string>>(() => new Set())
+  const textOf = (r: Review) =>
+    r.translated_from && originals.has(r.id)
+      ? { title: r.original_title ?? null, comment: r.original_comment ?? r.comment }
+      : { title: r.title, comment: r.comment }
+  const toggleOriginal = (id: string) =>
+    setOriginals(prev => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showForm, setShowForm] = useState(false)
@@ -246,7 +283,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
   useEffect(() => {
     fetchReviews()
-  }, [productId])
+  }, [productId, locale])
 
   // ?review=edit (the "add a photo" email link) opens the customer's own review for editing,
   // after sending them through sign-in if needed.
@@ -287,8 +324,9 @@ export default function ProductReviews({ productId, productName }: ProductReview
   function openEdit(review: Review) {
     setEditingReview(review)
     setEditRating(review.rating)
-    setEditTitle(review.title || '')
-    setEditComment(review.comment)
+    // The author edits their own words, never a translation of them.
+    setEditTitle((review.translated_from ? review.original_title : review.title) || '')
+    setEditComment(review.translated_from ? (review.original_comment ?? review.comment) : review.comment)
     setEditHoverRating(0)
     setEditImages([])
     setEditImagePreviews([])
@@ -359,7 +397,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
   const fetchReviews = async () => {
     try {
-      const res = await fetch(`/api/reviews?productId=${productId}`)
+      const res = await fetch(`/api/reviews?productId=${productId}&locale=${encodeURIComponent(locale)}`)
       if (res.ok) {
         const data = await res.json()
         setReviews(data.reviews || [])
@@ -821,13 +859,14 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         </div>
                       </div>
 
-                      {review.title && <p className="font-semibold text-sm text-foreground mb-1">{review.title}</p>}
+                      {textOf(review).title && <p className="font-semibold text-sm text-foreground mb-1">{textOf(review).title}</p>}
                       <div className="flex items-center gap-3">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-foreground-secondary leading-relaxed line-clamp-2 whitespace-pre-wrap">
-                            {review.comment}
+                            {textOf(review).comment}
                           </p>
-                          {review.comment.length > 120 && (
+                          <TranslatedNote review={review} original={originals.has(review.id)} onToggle={() => toggleOriginal(review.id)} />
+                          {textOf(review).comment.length > 120 && (
                             <button
                               type="button"
                               onClick={() => setExpandedReview(review)}
@@ -1223,10 +1262,15 @@ export default function ProductReviews({ productId, productName }: ProductReview
               </button>
             </div>
             <div className="p-5 space-y-4">
-              {expandedReview.title && <p className="font-semibold text-foreground">{expandedReview.title}</p>}
+              {textOf(expandedReview).title && <p className="font-semibold text-foreground">{textOf(expandedReview).title}</p>}
               <p className="text-sm text-foreground-secondary leading-relaxed whitespace-pre-wrap">
-                {expandedReview.comment}
+                {textOf(expandedReview).comment}
               </p>
+              <TranslatedNote
+                review={expandedReview}
+                original={originals.has(expandedReview.id)}
+                onToggle={() => toggleOriginal(expandedReview.id)}
+              />
               {expandedReview.image_urls?.length > 0 && (
                 <div className="flex gap-2 flex-wrap pt-1">
                   {expandedReview.image_urls.map((url, idx) => (

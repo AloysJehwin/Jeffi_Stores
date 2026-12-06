@@ -13,7 +13,7 @@
     "retranslate": "మళ్లీ అనువదించు",
     "retranslateAll": "అన్నింటినీ మళ్లీ అనువదించు",
     "saved": "అనువాదం సేవ్ అయింది.",
-    "queued": "{count, plural, =0 {అనువదించడానికి ఏమీ లేదు.} one {# అనువాదం వరుసలో ఉంది.} other {# అనువాదాలు వరుసలో ఉన్నాయి.}}",
+    "queued": "{count, plural, =0 {అనువదించడానికి ఏమీ లేదు.} one {{count} అనువాదం వరుసలో ఉంది.} other {{count} అనువాదాలు వరుసలో ఉన్నాయి.}}",
     "failed": "ఏదో తప్పు జరిగింది. మళ్లీ ప్రయత్నించండి.",
     "reviewHint": "ఇది రాసిన తర్వాత మూలం మారింది. ఒకసారి సరిచూడండి.",
     "status": {
@@ -32,10 +32,13 @@
       "meta_description": "SEO వివరణ",
       "short_name": "చిన్న పేరు",
       "tagline": "ట్యాగ్‌లైన్",
-      "seo_content": "SEO కంటెంట్"
+      "seo_content": "SEO కంటెంట్",
+      "story": "కథ",
+      "warranty_terms": "వారంటీ నిబంధనలు",
+      "return_policy_note": "రిటర్న్ పాలసీ గమనిక"
     },
     "footer": {
-      "pending": "{count, plural, one {# అనువాదం జరుగుతోంది} other {# అనువాదాలు జరుగుతున్నాయి}}",
+      "pending": "{count, plural, one {{count} అనువాదం జరుగుతోంది} other {{count} అనువాదాలు జరుగుతున్నాయి}}",
       "failed": "{count} విఫలమయ్యాయి",
       "spend": "ఈ నెల {amount} ఖర్చు",
       "paused": "మొత్తం స్టోర్‌కు అనువాదం ఆపివేయబడింది."
@@ -56,7 +59,7 @@
       "product": "ఉత్పత్తులు",
       "category": "వర్గాలు"
     },
-    "entityRow": "{strings, plural, one {# పాఠ్యం} other {# పాఠ్యాలు}}, {chars} అక్షరాలు",
+    "entityRow": "{strings, plural, one {{strings} పాఠ్యం} other {{strings} పాఠ్యాలు}}, {chars} అక్షరాలు",
     "nothingLeft": "అన్నీ ఇప్పటికే అనువదించబడ్డాయి.",
     "start": "అనువాదం ప్రారంభించు",
     "starting": "ప్రారంభమవుతోంది...",

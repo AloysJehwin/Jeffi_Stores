@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeSource, pickContentLocales, sourceHash } from '@/lib/i18n/content/source'
+import { entityTargets, normalizeSource, pickContentLocales, sourceHash } from '@/lib/i18n/content/source'
 
 describe('normalizeSource / sourceHash', () => {
   it('trims and stringifies', () => {
@@ -29,5 +29,21 @@ describe('pickContentLocales', () => {
 
   it('ignores a stored value that is not a language', () => {
     expect(pickContentLocales('xx', store)).toEqual({ source: 'en', targets: ['hi', 'ta'] })
+  })
+})
+
+describe('entityTargets', () => {
+  const locales = { source: 'en' as const, targets: ['hi', 'ta'] as any }
+
+  it('targets the other languages for store content', () => {
+    expect(entityTargets('product', locales)).toEqual(['hi', 'ta'])
+  })
+
+  it('also targets the content language for customer text, which can be in any language', () => {
+    expect(entityTargets('review', locales)).toEqual(['en', 'hi', 'ta'])
+  })
+
+  it('targets nothing on a one-language store', () => {
+    expect(entityTargets('review', { source: 'en', targets: [] })).toEqual([])
   })
 })

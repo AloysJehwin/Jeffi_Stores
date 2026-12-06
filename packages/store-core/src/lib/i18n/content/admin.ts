@@ -242,6 +242,8 @@ async function entityWork(entity: ContentEntityName, targets: Locale[]) {
 export async function estimateBackfill(): Promise<BackfillEstimate> {
   const locales = await getContentLocales()
   if (!locales.targets.length) return { locales, strings: 0, chars: 0, maxInr: 0, entities: [] }
+  // The attribute vocabulary is counted too: harvest it once if the job has not yet.
+  await (await import('./entities/catalog-terms')).harvestCatalogTerms({ ifNever: true }).catch(() => 0)
   const entities = await Promise.all(CONTENT_ENTITY_NAMES.map(e => entityWork(e, locales.targets)))
   const strings = entities.reduce((n, e) => n + e.strings, 0)
   const chars = entities.reduce((n, e) => n + e.chars, 0)
@@ -254,6 +256,7 @@ export async function estimateBackfill(): Promise<BackfillEstimate> {
 export async function startBackfill(input: { adminId: string | null; estimateInr: number }): Promise<BackfillState> {
   const { targets } = await getContentLocales()
   if (!targets.length) throw new TranslationInputError('The store offers one language')
+  await (await import('./entities/catalog-terms')).harvestCatalogTerms({ full: true }).catch(() => 0)
   const state = await readJobState()
   const backfill: BackfillState = {
     status: 'running',

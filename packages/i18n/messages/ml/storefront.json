@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} സ്റ്റാർ} other {{stars} സ്റ്റാർ}} ഉള്ള {count, plural, one {{count} റിവ്യൂ} other {{count} റിവ്യൂകൾ}} കാണിക്കുന്നു",
     "verified": "പരിശോധിച്ചത്",
     "readMore": "കൂടുതൽ വായിക്കുക",
+    "translatedFrom": "{language} ഭാഷയിൽ നിന്ന് വിവർത്തനം ചെയ്തത്",
+    "showOriginal": "യഥാർത്ഥം കാണിക്കുക",
+    "showTranslation": "വിവർത്തനം കാണിക്കുക",
     "noneWithStars": "{stars} സ്റ്റാർ റിവ്യൂകളില്ല",
     "showMore": "കൂടുതൽ റിവ്യൂകൾ കാണിക്കുക ({count} ബാക്കി)",
     "words": {

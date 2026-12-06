@@ -6,6 +6,8 @@ import { listBrandsWithCounts } from '@/lib/catalog/storefront-counts'
 import { listingMetadata } from '@/lib/catalog/listing-seo'
 import { loadPartsPage } from '@/components/visitor/site/code/parts/taxonomy/site-page'
 import { setIndexPage } from '@/components/visitor/site/code/parts/taxonomy/context'
+import { contentLocaleForRequest, localizeRows } from '@/lib/i18n/content/overlay'
+import { BRAND } from '@/lib/i18n/content/entities/catalog'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 async function BrandsIndex() {
   const t = await getTranslations('storefront.brands')
   const tl = await getTranslations('storefront.listing')
-  const brands = await listBrandsWithCounts()
+  const brands = await localizeRows(await listBrandsWithCounts(), await contentLocaleForRequest(), BRAND)
 
   return (
     <>

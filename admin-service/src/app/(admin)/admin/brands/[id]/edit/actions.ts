@@ -100,6 +100,7 @@ export async function updateBrand(brandId: string, draftId: string | null, formD
     await applyBrandProfile(poolDb, brandId, profile)
     revalidatePath('/admin/brands')
     if (publish) await closeAfter(actor, 'brand', brandId, 'published')
+    if (publish) await (await import('@/lib/i18n/content/job')).translateAfterSave('brand', [brandId])
     // Save-as-Draft on a create-draft: resnapshot so Cancel reverts here.
     else await resnapshotBrandSession(brandId)
     // Publish → /view (new standardized destination); save-as-draft stays on list.
@@ -126,6 +127,7 @@ export async function updateBrand(brandId: string, draftId: string | null, formD
         if (err instanceof DraftConflictError) redirect(ap(`${editPath}&merge=1`, host))
         throw err
       }
+      await (await import('@/lib/i18n/content/job')).translateAfterSave('brand', [brandId])
       revalidatePath('/admin/brands')
       redirect(ap('/admin/brands', host))
     }

@@ -92,4 +92,14 @@ describe('RecentlyViewed (render + branches)', () => {
     expect(stored[0].id).toBe('p8')
     expect(stored.filter((p: any) => p.id === 'p8')).toHaveLength(1)
   })
+
+  it('keeps each language\'s name and slug and shows the reader\'s own', () => {
+    trackRecentlyViewed(item({ id: 'p1', name: 'Blue Mug', slug: 'blue-mug' }), 'en')
+    trackRecentlyViewed(item({ id: 'p1', name: 'नीला मग', slug: 'नीला-मग' }), 'hi')
+    const [stored] = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+    expect(stored.name).toBe('नीला मग')
+    expect(stored.names).toEqual({ en: { name: 'Blue Mug', slug: 'blue-mug' }, hi: { name: 'नीला मग', slug: 'नीला-मग' } })
+    render(<RecentlyViewed minItems={1} />)
+    expect(screen.getByRole('link', { name: /Blue Mug/ })).toHaveAttribute('href', '/products/blue-mug')
+  })
 })

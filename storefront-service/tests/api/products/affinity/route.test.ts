@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizedCards: async (rows: unknown) => rows }))
 vi.mock('@/lib/catalog/product-affinity', () => ({ frequentlyBoughtWith: vi.fn(), alsoViewedWith: vi.fn() }))
 vi.mock('@/lib/catalog/product-cards', async () => {
   const props = await vi.importActual<typeof import('@/lib/catalog/product-card-props')>('@/lib/catalog/product-card-props')

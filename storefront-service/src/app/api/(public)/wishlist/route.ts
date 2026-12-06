@@ -14,6 +14,7 @@ import {
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zUuid } from '@/lib/shared/validate'
+import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 
 const AddWishlistSchema = z
   .object({
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: wishlistItems || [] })
+    return NextResponse.json({ items: await localizeLineItems(wishlistItems || [], request.nextUrl.searchParams.get('locale')) })
   } catch (error) {
     console.error('[wishlist] GET failed:', error)
     const t = await getTranslations('account')

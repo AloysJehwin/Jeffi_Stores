@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} स्टार} other {{stars} स्टार}} वाली {count, plural, one {{count} समीक्षा} other {{count} समीक्षाएँ}} दिख रही हैं",
     "verified": "सत्यापित",
     "readMore": "और पढ़ें",
+    "translatedFrom": "{language} से अनुवादित",
+    "showOriginal": "मूल देखें",
+    "showTranslation": "अनुवाद देखें",
     "noneWithStars": "{stars} स्टार वाली कोई समीक्षा नहीं",
     "showMore": "और समीक्षाएँ दिखाएँ ({count} बाकी)",
     "words": {

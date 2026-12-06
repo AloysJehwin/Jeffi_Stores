@@ -13,7 +13,7 @@
     "retranslate": "വീണ്ടും വിവർത്തനം ചെയ്യുക",
     "retranslateAll": "എല്ലാം വീണ്ടും വിവർത്തനം ചെയ്യുക",
     "saved": "വിവർത്തനം സേവ് ചെയ്തു.",
-    "queued": "{count, plural, =0 {വിവർത്തനം ചെയ്യാൻ ഒന്നുമില്ല.} one {# വിവർത്തനം ക്യൂവിലുണ്ട്.} other {# വിവർത്തനങ്ങൾ ക്യൂവിലുണ്ട്.}}",
+    "queued": "{count, plural, =0 {വിവർത്തനം ചെയ്യാൻ ഒന്നുമില്ല.} one {{count} വിവർത്തനം ക്യൂവിലുണ്ട്.} other {{count} വിവർത്തനങ്ങൾ ക്യൂവിലുണ്ട്.}}",
     "failed": "എന്തോ പിഴവ് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കുക.",
     "reviewHint": "ഇത് എഴുതിയതിനുശേഷം മൂലം മാറി. ഒന്ന് പരിശോധിക്കുക.",
     "status": {
@@ -32,10 +32,13 @@
       "meta_description": "SEO വിവരണം",
       "short_name": "ചെറു പേര്",
       "tagline": "ടാഗ്‌ലൈൻ",
-      "seo_content": "SEO ഉള്ളടക്കം"
+      "seo_content": "SEO ഉള്ളടക്കം",
+      "story": "കഥ",
+      "warranty_terms": "വാറന്റി നിബന്ധനകൾ",
+      "return_policy_note": "റിട്ടേൺ നയ കുറിപ്പ്"
     },
     "footer": {
-      "pending": "{count, plural, one {# വിവർത്തനം നടക്കുന്നു} other {# വിവർത്തനങ്ങൾ നടക്കുന്നു}}",
+      "pending": "{count, plural, one {{count} വിവർത്തനം നടക്കുന്നു} other {{count} വിവർത്തനങ്ങൾ നടക്കുന്നു}}",
       "failed": "{count} പരാജയപ്പെട്ടു",
       "spend": "ഈ മാസം {amount} ചെലവായി",
       "paused": "സ്റ്റോറിൽ മുഴുവനായി വിവർത്തനം നിർത്തിവച്ചിരിക്കുന്നു."
@@ -56,7 +59,7 @@
       "product": "ഉൽപ്പന്നങ്ങൾ",
       "category": "വിഭാഗങ്ങൾ"
     },
-    "entityRow": "{strings, plural, one {# വാചകം} other {# വാചകങ്ങൾ}}, {chars} അക്ഷരങ്ങൾ",
+    "entityRow": "{strings, plural, one {{strings} വാചകം} other {{strings} വാചകങ്ങൾ}}, {chars} അക്ഷരങ്ങൾ",
     "nothingLeft": "എല്ലാം ഇതിനകം വിവർത്തനം ചെയ്തിട്ടുണ്ട്.",
     "start": "വിവർത്തനം തുടങ്ങുക",
     "starting": "തുടങ്ങുന്നു...",

@@ -27,7 +27,14 @@ export function batchItems<T extends { text: string }>(items: readonly T[], maxC
   return batches
 }
 
-export function systemPrompt(input: { locale: Locale; policy: Exclude<FieldPolicy, 'keep'>; context: string; glossary: readonly string[]; html: boolean }): string {
+export function systemPrompt(input: {
+  locale: Locale
+  policy: Exclude<FieldPolicy, 'keep'>
+  context: string
+  glossary: readonly string[]
+  html: boolean
+  lines?: boolean
+}): string {
   const language = LOCALE_INFO[asLocale(input.locale)].english
   const lines =
     input.policy === 'transliterate'
@@ -42,6 +49,7 @@ export function systemPrompt(input: { locale: Locale; policy: Exclude<FieldPolic
   )
   if (input.glossary.length) lines.push(`Brand names in this store, never translated: ${input.glossary.join(', ')}.`)
   if (input.html) lines.push('Some values are HTML: keep every tag and attribute exactly, translate only the text between tags.')
+  if (input.lines) lines.push('Some values are lists, one item a line: keep the same number of lines, in the same order.')
   lines.push('Do not add, drop or explain anything. Reply with only a JSON object with the same keys.')
   return lines.join('\n')
 }
@@ -51,6 +59,7 @@ const TAGS = /<\/?([a-z][a-z0-9-]*)\b[^>]*>/gi
 
 const tagList = (s: string) => [...s.matchAll(TAGS)].map(m => m[1].toLowerCase()).sort().join(',')
 const numberList = (s: string) => (s.match(NUMBERS) ?? []).sort()
+const lineCount = (s: string) => s.split('\n').filter(l => l.trim()).length
 
 /** A reply value is kept only when it is real text that carries the source's numbers (and tags for html). */
 export function acceptTranslation(source: string, kind: FieldKind, value: unknown): value is string {
@@ -65,6 +74,7 @@ export function acceptTranslation(source: string, kind: FieldKind, value: unknow
     have.splice(at, 1)
   }
   if (kind === 'html' && tagList(out) !== tagList(source)) return false
+  if (kind === 'lines' && lineCount(out) !== lineCount(source)) return false
   return true
 }
 
@@ -101,7 +111,7 @@ export async function translateBatch(input: {
     messages: [
       {
         role: 'system',
-        content: systemPrompt({ ...input, html: input.items.some(i => i.kind === 'html') }),
+        content: systemPrompt({ ...input, html: input.items.some(i => i.kind === 'html'), lines: input.items.some(i => i.kind === 'lines') }),
       },
       { role: 'user', content: JSON.stringify(Object.fromEntries(input.items.map(i => [i.key, i.text]))) },
     ],

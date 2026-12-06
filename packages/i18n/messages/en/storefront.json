@@ -700,6 +700,9 @@
     "showing": "Showing {count, plural, one {{count} review} other {{count} reviews}} with {stars, plural, one {{stars} star} other {{stars} stars}}",
     "verified": "Verified",
     "readMore": "Read more",
+    "translatedFrom": "Translated from {language}",
+    "showOriginal": "Show original",
+    "showTranslation": "Show translation",
     "noneWithStars": "No {stars}-star reviews",
     "showMore": "Show more reviews ({count} remaining)",
     "words": {

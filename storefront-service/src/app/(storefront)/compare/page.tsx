@@ -21,6 +21,8 @@ import { round2 } from '@/lib/catalog/gst'
 import { publicProducts } from '@/lib/catalog/public-product'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { cardNodes, type CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { localizeProductCards } from '@/lib/i18n/content/entities/catalog-read'
 
 export const dynamic = 'force-dynamic'
 
@@ -172,7 +174,7 @@ export default async function ComparePage({
   }
 
   const { gstEnabled } = await getFeatureFlags()
-  const rawProducts = await getProductsByIds(ids, gstEnabled)
+  const rawProducts = await localizeProductCards(await getProductsByIds(ids, gstEnabled), await contentLocaleForRequest())
   // Preserve order from URL
   const products = ids.map(id => rawProducts.find((p: any) => p.id === id)).filter(Boolean) as any[]
 

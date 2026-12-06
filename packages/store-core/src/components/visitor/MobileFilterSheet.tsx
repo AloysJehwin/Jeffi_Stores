@@ -3,9 +3,10 @@
 import { useContext, useState, useEffect, useRef, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
+import { countryName } from '@/components/visitor/pdp/spec-groups'
 // Deep import: the package index pulls zod into the client bundle.
 import { PRODUCT_SORTS, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
@@ -13,11 +14,12 @@ import { useSortLabel } from './listing/sort-labels'
 
 type Category = { id: string; name: string; parent_category_id: string | null }
 type Brand = { id: string; name: string }
-type FacetValue = { value: string; count: number }
+// `label` is the value in the shopper's language; filters and URLs use `value`.
+type FacetValue = { value: string; count: number; label?: string }
 
 interface FilterFacets {
   brands?: { id: string; name: string; count: number }[]
-  colors?: { value: string; hex: string | null; count: number }[]
+  colors?: { value: string; hex: string | null; count: number; label?: string }[]
   grades: FacetValue[]
   materials: FacetValue[]
   finishes: FacetValue[]
@@ -30,7 +32,7 @@ interface FilterFacets {
   hasRatings?: boolean
   variantTypes: FacetValue[]
   variantValues: FacetValue[]
-  specFacets: { key: string; values: FacetValue[] }[]
+  specFacets: { key: string; label?: string; values: FacetValue[] }[]
 }
 
 
@@ -76,7 +78,7 @@ function CheckboxFilterSection({
                   </svg>
                 )}
               </div>
-              <span className="flex-1 text-left">{item.value}</span>
+              <span className="flex-1 text-left">{item.label ?? item.value}</span>
               <span className="text-xs text-foreground-muted">({item.count})</span>
             </button>
           )
@@ -129,6 +131,7 @@ export default function MobileFilterSheet({
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const sortLabel = useSortLabel()
 
   const mainCats = categories.filter(c => !c.parent_category_id)
@@ -603,7 +606,7 @@ export default function MobileFilterSheet({
                                 style={{ background: c.hex }}
                               />
                             )}
-                            {c.value}
+                            {c.label ?? c.value}
                           </button>
                         )
                       })}
@@ -637,7 +640,7 @@ export default function MobileFilterSheet({
                 />
                 <CheckboxFilterSection
                   title={t('sections.origin')}
-                  items={facets.origins}
+                  items={facets.origins.map(o => ({ ...o, label: o.label ?? countryName(o.value, locale) }))}
                   selected={pendingOrigins}
                   onToggle={v => toggleList(v, pendingOrigins, setPendingOrigins)}
                 />
@@ -658,7 +661,7 @@ export default function MobileFilterSheet({
                             }}
                             className={`px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                           >
-                            {humanizeLabel(vt.value)} <span className="text-foreground-muted">({vt.count})</span>
+                            {vt.label ?? humanizeLabel(vt.value)} <span className="text-foreground-muted">({vt.count})</span>
                           </button>
                         )
                       })}
@@ -673,7 +676,7 @@ export default function MobileFilterSheet({
                               onClick={() => setPendingVariantValue(isActive ? '' : vv.value)}
                               className={`px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
-                              {humanizeLabel(vv.value)}
+                              {vv.label ?? humanizeLabel(vv.value)}
                             </button>
                           )
                         })}
@@ -688,7 +691,7 @@ export default function MobileFilterSheet({
                     <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.specifications')}</h3>
                     {facets.specFacets.slice(0, 4).map(spec => (
                       <div key={spec.key} className="mb-4">
-                        <p className="text-xs text-foreground-muted mb-2 font-medium">{humanizeLabel(spec.key)}</p>
+                        <p className="text-xs text-foreground-muted mb-2 font-medium">{spec.label ?? humanizeLabel(spec.key)}</p>
                         <div className="flex flex-wrap gap-1.5">
                           {spec.values.slice(0, 8).map(sv => {
                             const isActive = pendingSpecKey === spec.key && pendingSpecValue === sv.value
@@ -706,7 +709,7 @@ export default function MobileFilterSheet({
                                 }}
                                 className={`px-2.5 py-1 min-h-[44px] rounded-lg text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                               >
-                                {humanizeLabel(sv.value)} <span className="text-foreground-muted">({sv.count})</span>
+                                {sv.label ?? humanizeLabel(sv.value)} <span className="text-foreground-muted">({sv.count})</span>
                               </button>
                             )
                           })}
