@@ -5,6 +5,8 @@ import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { assetPath } from '@/lib/shared/paths'
+import { docText, type DocText } from '@jeffi/i18n/documents'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from '@jeffi/i18n/pdf-fonts'
 
 const PDFDocument = eval('require')('pdfkit')
 
@@ -46,7 +48,7 @@ function drawHeader(doc: any, store: StoreHeading, logo?: string | Buffer) {
   })
 }
 
-function drawFooter(doc: any, store: StoreHeading, pageNum: number, totalPages: number) {
+function drawFooter(doc: any, store: StoreHeading, pageNum: number, totalPages: number, text: DocText) {
   const y = PAGE_H - 36
   doc
     .moveTo(ML, y)
@@ -56,11 +58,11 @@ function drawFooter(doc: any, store: StoreHeading, pageNum: number, totalPages: 
     .stroke()
   doc.font('Helvetica').fontSize(8).fillColor(COLOR_MUTED)
   doc.text(`© ${new Date().getFullYear()} ${store.name} · ${store.web}`, ML, y + 8, { lineBreak: false })
-  doc.text(`Page ${pageNum} of ${totalPages}`, PAGE_W - MR - 80, y + 8, { width: 80, align: 'right', lineBreak: false })
+  doc.text(text.t('design.pageOf', { page: pageNum, total: totalPages }), PAGE_W - MR - 80, y + 8, { width: 80, align: 'right', lineBreak: false })
 }
 
 // undefined → the flagship's own seal; null → no seal (a tenant that has uploaded none).
-function drawSeal(doc: any, seal?: string | Buffer | null) {
+function drawSeal(doc: any, text: DocText, seal?: string | Buffer | null) {
   if (seal === null) return
   const sealSrc = seal ?? assetPath('images', 'jeffi-seal.png')
   const SEAL_SIZE = 110
@@ -75,7 +77,8 @@ function drawSeal(doc: any, seal?: string | Buffer | null) {
   const cx = x + SEAL_SIZE / 2
   const cy = y + SEAL_SIZE / 2
   doc.font('Helvetica-Bold').fontSize(8).fillColor('#5b21b6')
-  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  const now = new Date()
+  const today = text.date(now, () => now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
   doc.text(today, cx - 30, cy - 4, { width: 60, align: 'center', lineBreak: false })
 }
 
@@ -121,9 +124,11 @@ function renderSection(doc: any, section: Section, startY: number, drawHeaderFn:
   return y + 6
 }
 
+/** `locale`: the reader's language for the document's own words; the policy text comes as given. */
 export async function generatePolicyPDF(
   policy: Policy,
-  branding?: { logo?: string | Buffer; seal?: string | Buffer | null }
+  branding?: { logo?: string | Buffer; seal?: string | Buffer | null },
+  locale?: string | null
 ): Promise<Buffer> {
   const identity = await getStoreIdentity()
   const logo = branding?.logo ?? (await tenantLogoBuffer()) ?? undefined
@@ -134,8 +139,13 @@ export async function generatePolicyPDF(
     web: identity.web,
     address: await storeAddressLine(),
   }
+  const wanted = locale || 'en'
+  const fonts = await scriptFonts(scriptsIn(wanted, [policy, store]))
+  // Without its script's font the document's own words stay English: readable, where they would print blank.
+  const text = await docText(drawableLocale(wanted, fonts))
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false, bufferPages: true })
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -156,7 +166,7 @@ export async function generatePolicyPDF(
     y = doc.y + 4
 
     doc.fontSize(8.5).fillColor(COLOR_MUTED)
-    doc.text(`Last updated: ${policy.lastUpdated}`, ML, y, { lineBreak: false })
+    doc.text(text.t('policy.lastUpdated', { date: policy.lastUpdated }), ML, y, { lineBreak: false })
     y += 16
 
     doc
@@ -183,7 +193,7 @@ export async function generatePolicyPDF(
     y += 12
     doc.font('Helvetica').fontSize(9).fillColor(COLOR_MUTED)
     doc.text(
-      `This document is an authorised copy of the ${policy.title} as published on ${store.web}/legal/${policy.slug}. The official version on the website is the source of truth and may be updated from time to time.`,
+      text.t('policy.authorisedCopy', { title: policy.title, url: `${store.web}/legal/${policy.slug}` }),
       ML,
       y,
       { width: CW - 130, lineGap: 1.5, align: 'justify' }
@@ -194,8 +204,8 @@ export async function generatePolicyPDF(
     const total = range.count
     for (let i = 0; i < total; i++) {
       doc.switchToPage(range.start + i)
-      drawSeal(doc, branding?.seal)
-      drawFooter(doc, store, i + 1, total)
+      drawSeal(doc, text, branding?.seal)
+      drawFooter(doc, store, i + 1, total, text)
     }
 
     doc.end()

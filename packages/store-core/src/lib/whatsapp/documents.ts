@@ -7,6 +7,8 @@ import { docServiceFetch } from '@/lib/documents/proxy'
 import { buildOrderDocuments } from '@/lib/documents/order-documents'
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptItem, type ReceiptOrder } from '@/lib/documents/receipt-pdf'
 import { DriveError } from '@/lib/drive/files'
+import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { phone10 } from '@/lib/orders/by-phone'
 import { joinChat, type AgentRef } from '@/lib/support/admin'
 import { postMessage } from '@/lib/support/messages'
@@ -93,7 +95,7 @@ export async function listChatDocuments(session: SessionRow, admin: Claims): Pro
 /** A payment receipt for a paid order, rendered with the same PDF code as the cash-sale receipt. */
 export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer; filename: string; number: string; amount: number }> {
   const o = await queryOne<any>(
-    `SELECT o.id::text, o.order_number, o.invoice_number, o.invoice_date, o.created_at, o.payment_mode, o.payment_status, o.customer_name, o.notes,
+    `SELECT o.id::text, o.user_id::text, o.customer_phone, o.order_number, o.invoice_number, o.invoice_date, o.created_at, o.payment_mode, o.payment_status, o.customer_name, o.notes,
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.total_amount, o.source,
             (SELECT COALESCE(p.gateway_method, p.payment_method) FROM payments p WHERE p.order_id = o.id AND p.status = 'completed' ORDER BY p.created_at DESC LIMIT 1) AS paid_by
        FROM orders o WHERE o.id = $1`,
@@ -110,7 +112,10 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
   for (const r of rows) s[r.key] = r.value || ''
   const business: ReceiptBusinessSettings = { gstin: s.business_gstin || '', legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '' }
   const number = o.invoice_number || o.order_number
+  const locale = await recipientLocale({ userId: o.user_id, phone: o.customer_phone })
+  const names = await nameTranslations(items.map((it: any) => it.product_name), locale)
   const order: ReceiptOrder = {
+    locale,
     invoice_number: number,
     invoice_date: o.invoice_date || o.created_at,
     payment_mode: o.paid_by || o.payment_mode || 'online',
@@ -124,7 +129,7 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
     total_amount: num(o.total_amount),
   }
   const lines: ReceiptItem[] = items.map((it: any) => ({
-    product_name: productLabel(it, ' — '),
+    product_name: withLocalName(productLabel(it, ' — '), it.product_name, names),
     quantity: num(it.quantity),
     unit_price: num(it.unit_price),
     discount_amount: num(it.discount_amount) || undefined,
