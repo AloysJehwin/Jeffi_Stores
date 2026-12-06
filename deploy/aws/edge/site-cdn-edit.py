@@ -12,13 +12,17 @@ CACHING_DISABLED = '4135ea2d-6df8-44a3-9df3-4b5a84be39ad'
 CACHING_OPTIMIZED = '658327ea-f89d-4fab-a63d-7e88639e58f6'
 S3_ORIGIN = 'jeffi-edge-pages'
 ERR_PATH, ERR_PAGE, IMG_PATH = '/edge-errors/*', '/edge-errors/503.html', '/_next/image*'
+# Cache-key headers (quota 10). The storefront lays out phones differently and caches only when this header agrees with
+# its own User-Agent reading. A header in the cache key is also sent to the origin, and the origin request policy
+# (AllViewerAndCloudFrontHeaders) forwards every CloudFront-* header besides.
+HEADERS = ['Host', 'CloudFront-Is-Mobile-Viewer']
 # Cache-key cookies (quota 10): every session cookie the apex hosts can carry, plus the locale. Left out: admin_sid_t
 # (tenant admin hosts only, never on this distribution) and the session-binding cookies (only ever set next to a *_sid).
 COOKIES = ['user_sid', 'business_sid', 'owner_sid', 'admin_sid', 'staff_sid', 'vault_sid', 'controller_sid', 'jeffi_locale']
 # Quota 10 too. utm_id and the rarer utm_* names are left out: they fragment the cache, never change content.
 TRACKING = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'msclkid']
 BODIES = {'rate-html': ('TEXT_HTML', '429.html'), 'rate-json': ('APPLICATION_JSON', '429.json')}
-assert len(COOKIES) <= 10 and len(TRACKING) <= 10
+assert len(HEADERS) <= 10 and len(COOKIES) <= 10 and len(TRACKING) <= 10
 
 
 def opts(argv):
@@ -30,11 +34,11 @@ def policy(kind):
     none = {'CookieBehavior': 'none'}
     if kind == 'site':
         return {
-            'Name': 'jeffi-site-pages', 'Comment': 'Jeffi pages: TTL from the origin Cache-Control (s-maxage), keyed on Host, session and locale cookies, query strings except tracking',
+            'Name': 'jeffi-site-pages', 'Comment': 'Jeffi pages: TTL from the origin Cache-Control (s-maxage), keyed on Host, phone or not, session and locale cookies, query strings except tracking',
             'MinTTL': 0, 'DefaultTTL': 0, 'MaxTTL': 86400,
             'ParametersInCacheKeyAndForwardedToOrigin': keyed(
                 EnableAcceptEncodingGzip=True, EnableAcceptEncodingBrotli=True,
-                HeadersConfig={'HeaderBehavior': 'whitelist', 'Headers': {'Quantity': 1, 'Items': ['Host']}},
+                HeadersConfig={'HeaderBehavior': 'whitelist', 'Headers': {'Quantity': len(HEADERS), 'Items': HEADERS}},
                 CookiesConfig={'CookieBehavior': 'whitelist', 'Cookies': {'Quantity': len(COOKIES), 'Items': COOKIES}},
                 QueryStringsConfig={'QueryStringBehavior': 'allExcept', 'QueryStrings': {'Quantity': len(TRACKING), 'Items': TRACKING}}),
         }
@@ -62,6 +66,20 @@ def new_behaviour(path, origin, **kw):
             'SmoothStreaming': False, 'Compress': True, 'FieldLevelEncryptionId': '',
             'LambdaFunctionAssociations': {'Quantity': 0}, 'FunctionAssociations': {'Quantity': 0},
             'TrustedSigners': {'Enabled': False, 'Quantity': 0}, 'TrustedKeyGroups': {'Enabled': False, 'Quantity': 0}, **kw}
+
+
+def viewer_request(b):
+    return next((i for i in (b.get('FunctionAssociations') or {}).get('Items') or [] if i['EventType'] == 'viewer-request'), None)
+
+
+def attach_viewer_function(name, b, arn, notes):
+    cur = viewer_request(b)
+    if cur and cur['FunctionARN'] != arn:
+        notes.append(f'behaviour {name}: keeps its own viewer-request function {cur["FunctionARN"].rsplit("/", 1)[-1]}, so X-Forwarded-Host is not stripped there')
+    elif not cur:
+        items = ((b.get('FunctionAssociations') or {}).get('Items') or []) + [{'FunctionARN': arn, 'EventType': 'viewer-request'}]
+        b['FunctionAssociations'] = {'Quantity': len(items), 'Items': items}
+        notes.append(f'behaviour {name}: viewer-request function {arn.rsplit("/", 1)[-1]} (www redirect, strips X-Forwarded-Host)')
 
 
 def stage(c, a, notes):
@@ -103,6 +121,8 @@ def stage(c, a, notes):
             if b.get('OriginRequestPolicyId') != ALL_VIEWER_CF:
                 notes.append(f'behaviour {name}: origin request policy {b.get("OriginRequestPolicyId") or "none"} -> AllViewerAndCloudFrontHeaders-2022-06')
                 b['OriginRequestPolicyId'] = ALL_VIEWER_CF
+    for name, b in [('default', d)] + [(b['PathPattern'], b) for b in behaviours(c) if b['TargetOriginId'] != S3_ORIGIN]:
+        attach_viewer_function(name, b, a['function_arn'], notes)
     if c.get('WebACLId') != a['acl_arn']:
         notes.append(f'web ACL {a["acl_arn"].rsplit("/", 2)[-2]} associated')
         c['WebACLId'] = a['acl_arn']
@@ -116,8 +136,10 @@ def cache_on(c, a, notes):
     if d.get('CachePolicyId') != a['site_policy']:
         notes.append(f'default behaviour: cache policy {d.get("CachePolicyId")} -> jeffi-site-pages')
         d['CachePolicyId'] = a['site_policy']
+    vr = viewer_request(d)
     img = new_behaviour(IMG_PATH, d['TargetOriginId'], ViewerProtocolPolicy=d.get('ViewerProtocolPolicy', 'redirect-to-https'),
-                        Compress=False, CachePolicyId=a['image_policy'], OriginRequestPolicyId=ALL_VIEWER_CF)
+                        Compress=False, CachePolicyId=a['image_policy'], OriginRequestPolicyId=ALL_VIEWER_CF,
+                        **({'FunctionAssociations': {'Quantity': 1, 'Items': [vr]}} if vr else {}))
     rest = [b for b in behaviours(c) if b['PathPattern'] != IMG_PATH]
     if next((b for b in behaviours(c) if b['PathPattern'] == IMG_PATH), None) != img:
         notes.append(f'behaviour {IMG_PATH}: jeffi-site-images (Accept and all query strings in the key)')
@@ -153,10 +175,11 @@ def describe(a):
     c = json.load(open(a['in']))['DistributionConfig']
     names = {CACHING_DISABLED: 'CachingDisabled', CACHING_OPTIMIZED: 'CachingOptimized', ALL_VIEWER: 'AllViewer', ALL_VIEWER_CF: 'AllViewerAndCloudFrontHeaders-2022-06'}
     nm = lambda i: names.get(i, i or 'none')
+    fn = lambda b: ', '.join(f'{i["EventType"]} {i["FunctionARN"].rsplit("/", 1)[-1]}' for i in (b.get('FunctionAssociations') or {}).get('Items') or []) or 'none'
     d = c['DefaultCacheBehavior']
-    print(f'  default: cache {nm(d.get("CachePolicyId"))}, origin request {nm(d.get("OriginRequestPolicyId"))}, methods {" ".join(d["AllowedMethods"]["Items"])}')
+    print(f'  default: cache {nm(d.get("CachePolicyId"))}, origin request {nm(d.get("OriginRequestPolicyId"))}, methods {" ".join(d["AllowedMethods"]["Items"])}, functions {fn(d)}')
     for b in behaviours(c):
-        print(f'  {b["PathPattern"]}: cache {nm(b.get("CachePolicyId"))} -> {b["TargetOriginId"]}')
+        print(f'  {b["PathPattern"]}: cache {nm(b.get("CachePolicyId"))} -> {b["TargetOriginId"]}, functions {fn(b)}')
     for o in c['Origins']['Items']:
         hs = [h['HeaderName'] for h in (o.get('CustomHeaders') or {}).get('Items') or []]
         print(f'  origin {o["Id"]} {o["DomainName"]}: shield {(o.get("OriginShield") or {}).get("OriginShieldRegion", "off") if (o.get("OriginShield") or {}).get("Enabled") else "off"}, headers {hs or "none"}')
@@ -251,6 +274,9 @@ def main():
             'Condition': {'StringEquals': {'AWS:SourceArn': f'arn:aws:cloudfront::{acct}:distribution/{dist_id}'}}}]}))
     elif op in ('stage', 'cache-on', 'rollback'):
         dist(op, opts(sys.argv[2:]))
+    elif op == 'function':  # the default behaviour's viewer-request function ARN, if any
+        cur = viewer_request(json.load(open(opts(sys.argv[2:])['in']))['DistributionConfig']['DefaultCacheBehavior'])
+        print(cur['FunctionARN'] if cur else '')
     elif op == 'describe':
         describe(opts(sys.argv[2:]))
     elif op == 'acl':

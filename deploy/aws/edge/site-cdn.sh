@@ -5,8 +5,8 @@
 #   plan      read-only: what exists, and what stage and cache-on would change
 #   stage     everything except caching: origin secret (EDGE_ORIGIN_SECRET in both clouds), the X-Jeffi-Edge origin
 #             header, Origin Shield, the origin request policy, the cache policies (created, not attached), the private
-#             S3 bucket with the error pages, and the web ACL (rate rules in Count). The default behaviour keeps its
-#             cache policy.
+#             S3 bucket with the error pages, the web ACL (rate rules in Count), and the viewer-request function (the www
+#             redirect, now also deleting the viewer's X-Forwarded-Host). The default behaviour keeps its cache policy.
 #   cache-on  default behaviour -> jeffi-site-pages, /_next/image* -> jeffi-site-images, 502/503/504 -> /edge-errors/503.html
 #   enforce   rate rules Block (`enforce common`: those and the managed common rule set, SizeRestrictions_BODY stays Count)
 #   rollback  default behaviour -> CachingDisabled, /_next/image* removed, rate and common rules -> Count
@@ -24,6 +24,8 @@ OAC_NAME=jeffi-edge-pages
 SITE_POLICY=jeffi-site-pages
 IMAGE_POLICY=jeffi-site-images
 ACL=jeffi-site
+FUNCTION=jeffi-site-viewer
+FN_CODE=$HERE/../cloudfront-www-to-apex.js
 SECRET_AWS=jeffi/production
 SECRET_AZ=jeffi-production
 KV=${AZ_KEY_VAULT:-jeffi-prod-kv}
@@ -120,9 +122,41 @@ put_acl() { # prints the ARN
   else waf update-web-acl --cli-input-json "file://$TMP/acl-in.json" >/dev/null; acl_ref | cut -d' ' -f2; fi
 }
 
+# The default behaviour's viewer-request function (the www redirect) also deletes the viewer's X-Forwarded-Host, which
+# Traefik would pass on from CloudFront and the layout turns into canonical, hreflang and og URLs. It is updated in
+# place when the distribution has one (its live code must be the www redirect), else created as $FUNCTION. Publishing
+# goes live at once: a viewer function needs no distribution deploy. Nothing in the repo published it before.
+fn_arn() { "${PY[@]}" function --in "$TMP/dist.json"; }
+plan_function() {
+  local arn name; arn=$(fn_arn); name=${arn##*/}
+  if [ -z "$name" ]; then echo "  create CloudFront function $FUNCTION from cloudfront-www-to-apex.js, publish it, attach it as the default viewer-request"
+  elif ! cf get-function --name "$name" --stage LIVE "$TMP/fn-live.js" >/dev/null 2>&1; then echo "  function $name: live code not readable here"
+  elif cmp -s "$TMP/fn-live.js" "$FN_CODE"; then echo "  function $name: live code is current"
+  else echo "  update function $name with cloudfront-www-to-apex.js and publish it (live now; adds the X-Forwarded-Host delete)"; fi
+}
+ensure_function() { # sets FN_ARN
+  local arn name etag
+  get_dist; arn=$(fn_arn); name=${arn##*/}; FN_ARN=$arn
+  if [ -z "$name" ]; then
+    name=$FUNCTION
+    printf '{"Comment":"Site viewer request: www to apex, drops the viewer X-Forwarded-Host","Runtime":"cloudfront-js-2.0"}' > "$TMP/fn-config.json"
+    etag=$(cf create-function --name "$name" --function-config "file://$TMP/fn-config.json" --function-code "fileb://$FN_CODE" --query ETag --output text)
+  else
+    cf get-function --name "$name" --stage LIVE "$TMP/fn-live.js" >/dev/null
+    grep -q 'www.jeffistores.in' "$TMP/fn-live.js" || die "function $name sits on the default behaviour but is not the www redirect: add the X-Forwarded-Host delete to it by hand"
+    if cmp -s "$TMP/fn-live.js" "$FN_CODE"; then echo "  function $name: live code is current"; return; fi
+    cf describe-function --name "$name" --stage DEVELOPMENT --query FunctionSummary.FunctionConfig --output json > "$TMP/fn-config.json"
+    etag=$(cf describe-function --name "$name" --stage DEVELOPMENT --query ETag --output text)
+    etag=$(cf update-function --name "$name" --if-match "$etag" --function-config "file://$TMP/fn-config.json" --function-code "fileb://$FN_CODE" --query ETag --output text)
+  fi
+  FN_ARN=$(cf publish-function --name "$name" --if-match "$etag" --query FunctionSummary.FunctionMetadata.FunctionARN --output text)
+  echo "  function $name published: $FN_ARN"
+}
+
 plan_stage() {
-  local ref state arn
+  local ref state arn fn
   say "stage would"
+  plan_function
   if aws s3api head-bucket --bucket $BUCKET 2>/dev/null; then echo "  update bucket $BUCKET (policy, 503 page)"
   else echo "  create private bucket $BUCKET (public access blocked, OAC, policy for $DIST only), upload edge-errors/503.html"; fi
   for p in $SITE_POLICY $IMAGE_POLICY; do [ -n "$(policy_id $p)" ] && echo "  update cache policy $p" || echo "  create cache policy $p"; done
@@ -133,7 +167,8 @@ plan_stage() {
   echo "  web ACL $ACL ($([ -n "$ref" ] && echo update || echo create)), rule modes:"
   build_acl keep
   echo "  distribution $DIST:"
-  edit_dist stage dist.json stage.json --oac-id "<$OAC_NAME>" --bucket-domain $BUCKET_DOMAIN --acl-arn "$arn" --wrap yes
+  fn=$(fn_arn)
+  edit_dist stage dist.json stage.json --oac-id "<$OAC_NAME>" --bucket-domain $BUCKET_DOMAIN --acl-arn "$arn" --function-arn "${fn:-<$FUNCTION>}" --wrap yes
 }
 plan_cache_on() {
   say "cache-on would (after stage)"
@@ -154,8 +189,9 @@ do_stage() {
   say "S3 error pages"; ensure_bucket; oac=$(ensure_oac)
   say "cache policies"; site=$(ensure_policy site $SITE_POLICY); img=$(ensure_policy image $IMAGE_POLICY); echo "  $SITE_POLICY $site, $IMAGE_POLICY $img"
   say "web ACL"; build_acl keep; arn=$(put_acl); echo "  $arn"
+  say "viewer function"; ensure_function
   say "distribution"; get_dist
-  edit_dist stage dist.json new.json --secret-file "$TMP/edge-secret" --oac-id "$oac" --bucket-domain $BUCKET_DOMAIN --acl-arn "$arn"
+  edit_dist stage dist.json new.json --secret-file "$TMP/edge-secret" --oac-id "$oac" --bucket-domain $BUCKET_DOMAIN --acl-arn "$arn" --function-arn "$FN_ARN"
   apply_dist new.json
   cat <<EOF
 
