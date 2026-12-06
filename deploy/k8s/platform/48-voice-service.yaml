@@ -1,6 +1,10 @@
 # voice-service: Outreach's AI calls (voice-service/README.md). One Deployment for the platform, on the core.
 # replicas: 1 since 2026-12-04 (providers and the voice-service Secret are set). Change it here and release: a
 # `kubectl scale` is reset by the next release's apply.
+# Scaling: each pod takes MAX_CONCURRENT_CALLS calls; set replicas = ceil(the programs' summed concurrency / that).
+# More than one replica is safe: the pods share a call->pod map in the namespace Redis (REDIS_URL, POD_IP) and forward
+# a stream or callback that Traefik sent to the wrong pod, and a full pod hands a new call to one with a free slot
+# (voice-service/README.md, "Scaling past one pod"). A draining pod advertises 0 slots, so peers stop sending it calls.
 # Claude goes through Anthropic workload identity federation, not a key. This cluster's service-account tokens are not
 # trusted by the existing federation rules, so the `wif-minter` sidecar signs its own OIDC token (issuer
 # https://wif-voice.jeffistores.in, subject jeffi-voice-service) with the PEM in the voice-service Secret (key
@@ -66,7 +70,13 @@ spec:
             - { name: TELEPHONY_PROVIDER, value: exotel }
             - { name: PUBLIC_BASE_URL, value: 'https://voice.jeffistores.in' }
             - { name: CONTROLLER_URL, value: 'http://jeffi-stores-controller-service.jeffi.svc.cluster.local:3000' }
-            - { name: MAX_CONCURRENT_CALLS, value: '4' }
+            - { name: MAX_CONCURRENT_CALLS, value: '4' } # per pod
+            # Routing between replicas: peers reach this pod at POD_IP:8080.
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: redis, key: password } }
+            - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }
             - { name: S3_BUCKET, value: jeffi-stores-bucket }
             - { name: VOICE_STATE_DIR, value: /state }
             - { name: LOG_LEVEL, value: INFO }

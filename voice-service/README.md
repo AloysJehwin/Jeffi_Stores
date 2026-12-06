@@ -40,7 +40,7 @@ come from `packages/i18n/messages/<locale>/voice.json`, shared with the controll
 
 | Direction | Call | Notes |
 |---|---|---|
-| controller → voice | `POST /calls {callId, to, from, language}` → `{providerCallId}` | service token. Same `callId` again returns the same call (`duplicate: true`). `429` at `MAX_CONCURRENT_CALLS`, `503` with `missing: [...]` when not configured, `403` for a non-test number on Twilio, `502` when the provider refuses. |
+| controller → voice | `POST /calls {callId, to, from, language}` → `{providerCallId}` | service token. Same `callId` again returns the same call (`duplicate: true`), whichever pod it reaches. `429` at `MAX_CONCURRENT_CALLS` (per pod, once no peer has a free slot), `503` with `missing: [...]` when not configured, `403` for a non-test number on Twilio, `502` when the provider refuses. |
 | controller → voice | `POST /calls/{callId}/hangup` | ends a live call now, or stops a ringing one. |
 | voice → controller | `GET /api/internal/outreach/voice-config` | provider settings (below). |
 | voice → controller | `GET /api/internal/outreach/calls/{callId}/session` | fetched while the phone rings. Optional extras read: `testNumbers`, `fillers`, `apology`, `consentWhatsApp`. |
@@ -112,6 +112,53 @@ event goes out 30 s later with what is known (`durationSource: "local"`, `provid
 - **Logs.** JSON lines, phone numbers masked (`+91******3210`). Transcripts appear only at `LOG_LEVEL=DEBUG`. The
   voice-config response is never logged.
 
+## Scaling past one pod
+
+A call lives in the process that placed it: its provider transport, pipeline and watchdogs. The controller reaches the
+pods through the Service and the provider through `voice.jeffistores.in` (Traefik), each landing on any pod, so with
+more than one replica a stream or a callback can reach a pod that doesn't hold the call. Exotel's stream URL is fixed
+in the flow and can't name the call: the stream says which call it is only in its `start` message (the provider's call
+id).
+
+With `REDIS_URL` and `POD_IP` set (the manifest sets both), `routing.py` keeps a call→pod map in the namespace Redis:
+
+| Key (prefix `voice-route:`) | Value | Written |
+|---|---|---|
+| `call:{callId}` | owner `<pod ip>:8080`, 2 h TTL | `SET NX` once `POST /calls` has a slot: the cross-pod idempotency check |
+| `pcid:{providerCallId}` | owner, 2 h TTL | when the provider accepts the call |
+| `pods` (hash) | `{active, max, at}` per pod | every 5 s and on each change; `max` is 0 while warming up or stopping |
+
+A pod asked about a call it doesn't hold looks up the owner and forwards the request to it, pod to pod
+(`x-voice-forwarded` counts hops, at most 2; a pod never forwards a call it holds):
+
+- **Media stream** (`/ws/exotel`, `/ws/twilio/...`): the pod reads the handshake (pipecat's parser; Exotel names the
+  call only in `start`), finds the owner by provider call id (by callId too for Twilio), opens the same path on the owner,
+  replays the handshake and pipes both ways. Whichever side closes first closes the other, so the agent hanging up still
+  ends an Exotel call. Like a fast answer on one pod, it waits up to 3 s for the owner to record the provider call id.
+- **Status callback, hangup, duplicate `POST /calls`**: forwarded as received (body, `authorization`,
+  `x-twilio-signature`). The owner checks the callback token, service token and Twilio signature itself, so forwarding
+  grants nothing.
+- **A full pod** forwards a new `POST /calls` to the live peer with the most free slots instead of answering 429 (429
+  when none has one), so N pods act as one pool of N × `MAX_CONCURRENT_CALLS`.
+
+The pipeline runs on the owner; the forwarding pod only copies 8 kHz audio frames. `MAX_CONCURRENT_CALLS` stays per pod.
+Tests: `tests/test_routing.py` runs two servers on one fake Redis.
+
+**One replica is unchanged.** A pod looks for a call locally first, so it never forwards one it holds. Without
+`REDIS_URL` or `POD_IP`, no Redis is used at all.
+
+**Redis down.** Lookups answer "not known" (calls on the pod they reached still work). Placing needs the `SET NX`: a
+pod that has never seen a live peer places anyway (one replica), and one that has answers 503 rather than ring a lead
+whose stream could land where it can't be found. The controller treats 503 as refused and retries on a later run.
+
+**Scaling rule.** replicas = ceil(the programs' summed `concurrency` / `MAX_CONCURRENT_CALLS`), set in
+`48-voice-service.yaml` and released (a run stops at its first 429, so keep the summed concurrency at or below
+replicas × `MAX_CONCURRENT_CALLS`). Size `MAX_CONCURRENT_CALLS` to the pod's CPU (2-core limit; VAD and Smart Turn run per
+call). There is no HPA yet: load is set by the controller's concurrency, not by CPU, and per-call CPU hasn't been measured; add one with a per-pod
+call metric. Removing a pod drains first (SIGTERM, `VOICE_DRAIN_S`; the manifest gives it a matching grace period): the pod
+stops taking calls, advertises 0 slots so peers stop spilling to it, hands a new `POST /calls` to a peer with a free slot (else 503),
+and keeps serving its own calls and the streams it forwards until they end or the drain time runs out.
+
 ## Configuration
 
 **Settings: admin Settings → Providers; credentials: this service's env only.** The controller serves the
@@ -129,6 +176,7 @@ what is missing.
 | `PUBLIC_BASE_URL` | (required) | `https://voice.jeffistores.in`: status callbacks and Twilio's stream URL are built from it |
 | `TELEPHONY_PROVIDER` | `exotel` | fallback for `voice_provider` (`exotel`, or `twilio` = test only) |
 | `MAX_CONCURRENT_CALLS` | `2` | per pod |
+| `REDIS_URL`, `POD_IP` | | both set: calls are routed between replicas (Scaling past one pod); the manifest sets them |
 | `TEST_NUMBERS` | | comma-separated E.164; joined with the Providers tab's test numbers (Twilio allowlist) |
 | `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN` | | Exotel credentials (env only) |
 | `EXOTEL_SID`, `EXOTEL_SUBDOMAIN` (`api.in.exotel.com`), `EXOTEL_APP_ID`, `EXOTEL_CALLER_ID` | | Exotel fallbacks |
@@ -180,7 +228,8 @@ default.
 5. **DNS.** An A record `voice.jeffistores.in` → the cluster IP, as `deploy/k8s/bootstrap/doc-hosts-dns.sh` does for the
    document hosts. Keep it off any CDN: the media WebSockets must reach Traefik directly. Keep `voice` reserved as a
    store slug.
-6. **Turn it on.** Set `replicas: 1` in `deploy/k8s/platform/48-voice-service.yaml` and release. Until then the
+6. **Turn it on.** Set `replicas` in `deploy/k8s/platform/48-voice-service.yaml` (1, or more by the scaling rule
+   below) and release. Until then the
    Deployment is applied at 0 replicas (a `kubectl scale` would be undone by the next release).
 
 ## Claude through federation
@@ -289,7 +338,7 @@ Exotel's Mumbai cluster) to save round trips.
 - Image: `voice-service/Dockerfile` (python:3.12 slim, arm64), built from the repo root by
   `deploy/k8s/bootstrap/build-push-ecr.sh voice <tag>`, in CI's `build` (PR, not pushed) and `images` (release) jobs,
   and in `release.sh`.
-- k8s: `deploy/k8s/platform/48-voice-service.yaml` (Deployment at 0 replicas, Service, IngressRoute for
+- k8s: `deploy/k8s/platform/48-voice-service.yaml` (Deployment at 0 replicas, sized by the scaling rule; Service; IngressRoute for
   `voice.jeffistores.in`), in the platform kustomization; the rollout pins its image to the release tag.
 - CI: the `voice` job runs `python -m pytest voice-service` when `voice-service/` changes (and on every release);
   `pip-audit` checks `requirements.txt` in the Security job.

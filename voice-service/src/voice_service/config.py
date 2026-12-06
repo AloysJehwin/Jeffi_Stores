@@ -110,6 +110,9 @@ class Settings:
     ws_key: str = ""
     # SIGTERM: how long live calls may run on before the rest are ended (0 = stop at once, as plain uvicorn).
     drain_s: float = 20.0
+    # More than one replica (routing.py): both set = calls are routed between pods through Redis.
+    redis_url: str = ""
+    pod_ip: str = ""
     log_level: str = "INFO"
 
     @property
@@ -120,6 +123,10 @@ class Settings:
         if base.startswith("http://"):
             return "ws://" + base[len("http://") :]
         return base
+
+    @property
+    def routed(self) -> bool:
+        return bool(self.redis_url and self.pod_ip)
 
     def missing_base(self) -> list[str]:
         """Env the service itself needs (provider keys come from provider_config); /calls refuses while missing."""
@@ -191,6 +198,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         state_dir=e.get("VOICE_STATE_DIR", "") or "/tmp/voice-service",
         ws_key=e.get("VOICE_WS_KEY", ""),
         drain_s=max(0.0, _num(e, "VOICE_DRAIN_S", _num(e, "SHUTDOWN_GRACE_MS", 20_000) / 1000)),
+        redis_url=e.get("REDIS_URL", "").strip(),
+        pod_ip=e.get("POD_IP", "").strip(),
         log_level=(e.get("LOG_LEVEL", "") or "INFO").upper(),
     )
 
