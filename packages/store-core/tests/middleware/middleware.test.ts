@@ -1132,3 +1132,38 @@ describe('img host short links', () => {
     expect((await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS/a!b'))).status).toBe(404)
   })
 })
+
+describe('origin lock', () => {
+  const KEYS = ['EDGE_ORIGIN_ENFORCE', 'EDGE_ORIGIN_SECRET', 'EDGE_FRONTED_HOSTS'] as const
+  const saved = Object.fromEntries(KEYS.map(k => [k, process.env[k]]))
+  // The test env strips the host header, so the fronted host arrives as x-forwarded-host.
+  const through = { 'x-forwarded-host': 'jeffistores.in', 'x-forwarded-for': '203.0.113.7' }
+  beforeEach(() => {
+    for (const k of KEYS) delete process.env[k]
+    process.env.EDGE_ORIGIN_ENFORCE = '1'
+    process.env.EDGE_ORIGIN_SECRET = 's3cret-edge-value'
+  })
+  afterEach(() => {
+    for (const k of KEYS) {
+      if (saved[k] === undefined) delete process.env[k]
+      else process.env[k] = saved[k]
+    }
+  })
+
+  it('answers 403 text/plain no-store when a fronted host skipped the edge', async () => {
+    const res = await middleware(makeNextRequest('https://jeffistores.in/products', { headers: through }))
+    expect(res.status).toBe(403)
+    expect(res.headers.get('content-type')).toContain('text/plain')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('lets a request with the edge secret, an in-cluster call and a flag-off request through', async () => {
+    const ok = await middleware(makeNextRequest('https://jeffistores.in/products', { headers: { ...through, 'x-jeffi-edge': 's3cret-edge-value' } }))
+    expect(ok.status).not.toBe(403)
+    const inCluster = await middleware(makeNextRequest('https://jeffistores.in/products', { headers: { 'x-forwarded-host': 'jeffistores.in' } }))
+    expect(inCluster.status).not.toBe(403)
+    delete process.env.EDGE_ORIGIN_ENFORCE
+    const off = await middleware(makeNextRequest('https://jeffistores.in/products', { headers: through }))
+    expect(off.status).not.toBe(403)
+  })
+})

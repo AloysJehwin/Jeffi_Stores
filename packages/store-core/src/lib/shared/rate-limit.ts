@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { clientIp } from '@/lib/edge/client-ip'
 
 export interface RateLimitConfig {
   windowSecs: number
@@ -46,9 +47,7 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
 const memStore = new Map<string, { count: number; expiry: number }>()
 
 function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || '127.0.0.1'
-  )
+  return clientIp(request.headers)
 }
 
 function getTier(pathname: string): RateLimitConfig | null {
@@ -121,6 +120,8 @@ export async function applyRateLimit(request: NextRequest): Promise<NextResponse
         status: 429,
         headers: {
           'Retry-After': String(result.ttl),
+          // A CDN in front must never keep a 429 for the next caller.
+          'Cache-Control': 'no-store',
           'X-RateLimit-Limit': String(config.max),
           'X-RateLimit-Remaining': '0',
           'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + result.ttl),

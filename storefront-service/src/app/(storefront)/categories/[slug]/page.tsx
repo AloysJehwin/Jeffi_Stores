@@ -10,6 +10,7 @@ import ListingPageParts from '@/components/visitor/site/code/parts/listing/Listi
 import { previewRows } from '@/lib/site/preview'
 import { categoryCounts, categoryPageView, categoryPhotos } from '@/lib/site/data/taxonomy'
 import { breadcrumbJsonLd, ldJson, listingMetadata } from '@/lib/catalog/listing-seo'
+import { isTrackingParam } from '@/lib/edge/tracking-params'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import ProductGrid from '@/components/visitor/ProductGrid'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
@@ -108,7 +109,7 @@ export default async function CategoryDetailPage({
         await categoryPhotos(subcategories.filter(sub => !sub.image_url).map(sub => String(sub.id))).catch(() => new Map<string, string>())
       )
     : null
-  const filtered = Object.entries(sp).some(([k, v]) => !!v && !['page', 'sort', 'dir', 'order', 'layout'].includes(k))
+  const filtered = Object.entries(sp).some(([k, v]) => !!v && !['page', 'sort', 'dir', 'order', 'layout'].includes(k) && !isTrackingParam(k))
   const { surface, draft } = await previewRows(sp.preview, sp.layout)
   const pagedItems = await productPageItems(products, gstEnabled, { page: 'category', surface, pageNum: page, pageSize: LISTING_PAGE_SIZE, total, draft }, EAGER_CARDS)
   async function loadPage(p: number) {
