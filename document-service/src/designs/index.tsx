@@ -2,7 +2,7 @@ import { renderToBuffer } from '@react-pdf/renderer'
 import type { DocumentType, RenderDocumentRequest } from '@jeffi/api-contracts'
 import type { Totals } from '../totals.js'
 import { docText } from '../lib/doc-text.js'
-import { scriptFonts, scriptsIn } from '../lib/doc-fonts.js'
+import { drawableLocale, scriptFonts, scriptsIn } from '../lib/doc-fonts.js'
 import { buildModel, type Branding, type FontKey } from './model.js'
 import { registerFonts, registerScriptFonts, FONT_PAIRINGS, FONT_KEYS } from './fonts.js'
 import { theme } from './kit.js'
@@ -44,8 +44,11 @@ export async function renderDocument(
   if (!r) throw Object.assign(new Error(`Unknown design '${designKey}'`), { status: 400 })
   const { design, thermal } = r
   // Only the language asked for: the caller knows who the document is for.
-  const text = await docText(req.locale)
-  const scripts = registerScriptFonts(await scriptFonts(scriptsIn(text.locale, req)))
+  const asked = await docText(req.locale)
+  const fonts = await scriptFonts(scriptsIn(asked.locale, req))
+  // Without its script's font the document's own words stay English: readable, where they would print blank.
+  const text = await docText(drawableLocale(asked.locale, fonts))
+  const scripts = registerScriptFonts(fonts)
   const t = theme(
     isHexColor(branding.accent) ? branding.accent : design.accent, isFontKey(branding.font) ? branding.font : design.font,
     { ...design.palette, local: text.local }, scripts,

@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto'
 import { queryMany } from '@jeffi/tenancy'
 import { documentLocale, type LocaleFields } from './doc-text'
+import { drawableLocale, localeScript, scriptFonts } from './doc-fonts'
 
 // Same as store-core's sourceHash: whitespace at the ends never changes a translation.
 const hashOf = (text: string) => createHash('sha256').update(text.trim()).digest('hex')
@@ -36,7 +37,11 @@ export async function nameTranslations(names: readonly (string | null | undefine
  * second line (tax invoices, receipts: the record keeps its own words); 'replace' shows only the translation.
  */
 export async function inDocumentLanguage<T extends Record<string, any>>(items: readonly T[], row: LocaleFields, key: keyof T & string, mode: 'both' | 'replace'): Promise<T[]> {
-  const names = await nameTranslations(items.map(i => i[key]), documentLocale(row))
+  const wanted = documentLocale(row)
+  const script = localeScript(wanted)
+  // Every caller draws a PDF: without the script's font a translation would print blank, so the names stay as sold.
+  const locale = script ? drawableLocale(wanted, await scriptFonts([script])) : wanted
+  const names = await nameTranslations(items.map(i => i[key]), locale)
   if (!names.size) return [...items]
   return items.map(i => {
     const local = names.get(i[key])
