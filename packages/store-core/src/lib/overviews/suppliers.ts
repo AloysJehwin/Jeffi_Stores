@@ -123,6 +123,7 @@ export function supplierAttention(
       severity: 'critical',
       title: `Rs ${Math.round(payables.overdue_amount).toLocaleString('en-IN')} of supplier bills past due`,
       sub: plural(payables.overdue_count, 'bill'),
+      i18n: { title: 'suppliers.payablesOverdue.title', sub: 'suppliers.payablesOverdue.sub', params: { amount: Math.round(payables.overdue_amount).toLocaleString('en-IN'), count: payables.overdue_count } },
       href: '/admin/financial?tab=payables',
     })
   if (overdue.length) {
@@ -132,6 +133,7 @@ export function supplierAttention(
       severity: overdue.some(o => o.days_late > 7) ? 'critical' : 'warning',
       title: `${plural(overdue.length, 'purchase order')} past the expected date`,
       sub: `Latest: ${worst.po_number}${worst.supplier_name ? ` (${worst.supplier_name})` : ''}, ${worst.days_late} d late`,
+      i18n: { title: 'suppliers.poOverdue.title', sub: worst.supplier_name ? 'suppliers.poOverdue.subNamed' : 'suppliers.poOverdue.sub', params: { count: overdue.length, po: worst.po_number, supplier: worst.supplier_name ?? '', days: worst.days_late } },
       href: `/admin/purchase-orders?tab=orders&po=${worst.id}`,
     })
   }
@@ -141,6 +143,7 @@ export function supplierAttention(
       severity: 'warning',
       title: `Rs ${Math.round(payables.due_soon_amount).toLocaleString('en-IN')} due to suppliers in the next ${DUE_SOON_DAYS} days`,
       sub: plural(payables.due_soon_count, 'bill'),
+      i18n: { title: 'suppliers.payablesDue.title', sub: 'suppliers.payablesDue.sub', params: { amount: Math.round(payables.due_soon_amount).toLocaleString('en-IN'), days: DUE_SOON_DAYS, count: payables.due_soon_count } },
       href: '/admin/financial?tab=payables',
     })
   if (staleDrafts)
@@ -148,6 +151,7 @@ export function supplierAttention(
       key: 'drafts',
       severity: 'info',
       title: `${plural(staleDrafts, 'draft PO')} not sent for over ${STALE_DRAFT_DAYS} days`,
+      i18n: { title: 'suppliers.drafts.title', params: { count: staleDrafts, days: STALE_DRAFT_DAYS } },
       href: '/admin/purchase-orders?tab=orders',
     })
   return out

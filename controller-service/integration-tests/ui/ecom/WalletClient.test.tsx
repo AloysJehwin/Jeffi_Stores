@@ -66,6 +66,18 @@ describe('WalletClient', () => {
     expect(screen.getAllByText('−₹12.50').length).toBeGreaterThan(0)
   })
 
+  it('words an AI entry note from the feature catalog and shows other notes as stored', () => {
+    const rows = [
+      { entry_type: 'debit', category: 'ai', amount: -3, note: 'AI: social_caption', occurred_at: today },
+      { entry_type: 'debit', category: 'ai', amount: -2, note: 'AI brand_new_thing', occurred_at: today },
+      { entry_type: 'debit', category: 'media', amount: -1, note: 'Image 1024px', occurred_at: today },
+    ]
+    view({ initial: { balance: 10, ledger: rows } })
+    expect(screen.getAllByText('AI: Social caption').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('AI: Brand new thing').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Image 1024px/).length).toBeGreaterThan(0)
+  })
+
   it('shows the empty state when the wallet has no activity', () => {
     view({ initial: { balance: 0, ledger: [] } })
     expect(screen.getByText('No wallet activity yet')).toBeInTheDocument()

@@ -21,6 +21,7 @@ export function scanAttention(s: ScanSnapshot): AttentionItem[] {
       severity: 'info',
       title: `${missing} active ${missing === 1 ? 'product has' : 'products have'} no barcode or GTIN`,
       sub: 'They resolve by SKU only',
+      i18n: { title: 'scan.unscannable.title', sub: 'scan.unscannable.sub', params: { count: missing } },
       href: '/admin/products',
     },
   ]

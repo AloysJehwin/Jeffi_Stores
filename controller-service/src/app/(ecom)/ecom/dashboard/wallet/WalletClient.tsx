@@ -123,7 +123,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
           <>
             <ul className="-mx-6 -mb-6 divide-y divide-border-default border-t border-border-default sm:hidden">
               {rows.map((e, i) => {
-                const note = walletEntryNote(e)
+                const note = walletEntryNote(t, e)
                 return (
                   <li key={i} className="flex items-start justify-between gap-3 px-6 py-3">
                     <div className="min-w-0">
@@ -146,7 +146,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                     <tr key={i}>
                       <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
                       <td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${e.amount >= 0 ? STATUS_PILL.captured : 'org-sand'}`}>{walletEntryLabel(t, e)}</span></td>
-                      <td className="px-6 py-2.5 text-xs text-foreground-secondary">{walletEntryNote(e) ?? '—'}</td>
+                      <td className="px-6 py-2.5 text-xs text-foreground-secondary">{walletEntryNote(t, e) ?? '—'}</td>
                       <td className={`px-6 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${e.amount >= 0 ? 'text-green-600' : ''}`}>{sign(e.amount)}</td>
                     </tr>
                   ))}

@@ -133,5 +133,11 @@
   "aUnitWithThisNameAlreadyExists2": "এই সাব-ভ্যারিয়েন্টের জন্য এই নামে একটি ইউনিট ইতিমধ্যে আছে",
   "failedToCreateUnit": "ইউনিট তৈরি করা যায়নি",
   "codeRequired": "code প্রয়োজন",
-  "translateFailed": "এই লেখাটি অনুবাদ করা যায়নি"
+  "translateFailed": "এই লেখাটি অনুবাদ করা যায়নি",
+  "loyaltyDisabled": "লয়্যালটি বন্ধ আছে",
+  "loyaltyNotEligible": "এই অ্যাকাউন্ট পয়েন্ট অর্জন করতে পারে না",
+  "loyaltyInvalidDelta": "শূন্য ছাড়া পয়েন্টের একটি পূর্ণসংখ্যা দিন",
+  "loyaltyNoteRequired": "একটি নোট আবশ্যক",
+  "subVariantClash": "এই ভ্যারিয়েন্টে \"{name}\" নামের সাব-ভ্যারিয়েন্ট আগে থেকেই আছে।",
+  "noDraftForProduct": "এই পণ্যের কোনো ড্রাফট নেই। এডিট পেজ আবার লোড করে চেষ্টা করুন।"
 }

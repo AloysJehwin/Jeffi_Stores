@@ -133,5 +133,11 @@
   "aUnitWithThisNameAlreadyExists2": "ఈ సబ్-వేరియంట్‌కు ఈ పేరుతో యూనిట్ ఇప్పటికే ఉంది",
   "failedToCreateUnit": "యూనిట్‌ను సృష్టించడం విఫలమైంది",
   "codeRequired": "code అవసరం",
-  "translateFailed": "ఈ వచనాన్ని అనువదించలేకపోయాం"
+  "translateFailed": "ఈ వచనాన్ని అనువదించలేకపోయాం",
+  "loyaltyDisabled": "లాయల్టీ ఆఫ్ చేయబడింది",
+  "loyaltyNotEligible": "ఈ ఖాతా పాయింట్లు సంపాదించలేదు",
+  "loyaltyInvalidDelta": "సున్నా కాకుండా పూర్ణ సంఖ్యలో పాయింట్లు నమోదు చేయండి",
+  "loyaltyNoteRequired": "గమనిక అవసరం",
+  "subVariantClash": "ఈ వేరియంట్‌కు \"{name}\" అనే సబ్-వేరియంట్ ఇప్పటికే ఉంది.",
+  "noDraftForProduct": "ఈ ఉత్పత్తికి డ్రాఫ్ట్ లేదు. ఎడిట్ పేజీని మళ్లీ లోడ్ చేసి ప్రయత్నించండి."
 }

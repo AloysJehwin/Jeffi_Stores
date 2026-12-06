@@ -558,7 +558,9 @@
       "adsRefreshToken": "OAuth রিফ্রেশ টোকেন পেস্ট করুন",
       "adsAccountName": "অ্যাকাউন্টের নাম দিন",
       "amazonAdsBoth": "আপনার Amazon Ads অ্যাপের ক্লায়েন্ট ID ও ক্লায়েন্ট সিক্রেট, দুটোই লিখুন।",
-      "amazonAdsProfile": "Amazon Ads প্রোফাইল ID দিন (হাতে লিখলে রিফ্রেশ টোকেনসহ)।"
+      "amazonAdsProfile": "Amazon Ads প্রোফাইল ID দিন (হাতে লিখলে রিফ্রেশ টোকেনসহ)।",
+      "subVariantName": "সাব-ভ্যারিয়েন্টের নাম আবশ্যক",
+      "subVariantId": "সাব-ভ্যারিয়েন্ট আইডি আবশ্যক"
     }
   },
   "nav": {
@@ -2059,7 +2061,56 @@
         "handedOver": "{entity} খসড়া হস্তান্তর করা হয়েছে: {owner}",
         "tookOver": "{entity} খসড়ার দায়িত্ব নিয়েছেন",
         "requested": "{entity} খসড়ার জন্য অনুরোধ করেছেন ({owner})"
-      }
+      },
+      "signIn": {
+        "failed": "{surface}-এ সাইন-ইন করার সময় {factor} ব্যর্থ হয়েছে",
+        "stepUpFailed": "{factor} স্টেপ-আপ ব্যর্থ হয়েছে",
+        "stepUp": "{factor} দিয়ে নিশ্চিত করা হয়েছে (স্টেপ-আপ)",
+        "order": "সাইন-ইনের ক্রম: {order}",
+        "orderDefault": "সাইন-ইনের ক্রম: ডিফল্ট",
+        "passkeyAdded": "পাসকি \"{name}\" যোগ করা হয়েছে",
+        "passkeyRenamed": "একটি পাসকির নাম পরিবর্তন করা হয়েছে",
+        "passkeyRemoved": "পাসকি \"{name}\" সরানো হয়েছে",
+        "totpReplaced": "অথেনটিকেটর অ্যাপ বদলানো হয়েছে",
+        "totpSetUp": "অথেনটিকেটর অ্যাপ সেট আপ করা হয়েছে",
+        "totpRemoved": "অথেনটিকেটর অ্যাপ সরানো হয়েছে",
+        "recoveryCodes": "নতুন রিকভারি কোড তৈরি করা হয়েছে",
+        "reset": "{target}-এর সাইন-ইন পদ্ধতি রিসেট করা হয়েছে",
+        "signedIn": "{factors} দিয়ে {surface}-এ সাইন ইন করা হয়েছে",
+        "reviewCode": "রিভিউ কোড দিয়ে অ্যাডমিন প্যানেলে সাইন ইন করা হয়েছে",
+        "recoveryUsed": "সাইন ইন করতে রিকভারি কোড ব্যবহার করা হয়েছে",
+        "passkeyAddedAtSignIn": "সাইন-ইনের সময় পাসকি \"{name}\" যোগ করা হয়েছে",
+        "totpSetUpAtSignIn": "সাইন-ইনের সময় অথেনটিকেটর অ্যাপ সেট আপ করা হয়েছে"
+      },
+      "adsAccountUnlinked": "Google Ads {account} প্ল্যাটফর্ম ম্যানেজার থেকে আনলিঙ্ক করা হয়েছে",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} প্ল্যাটফর্ম ম্যানেজার থেকে আনলিঙ্ক করা হয়েছে; সংযোগ বিচ্ছিন্ন: {names}",
+      "certIssued": "{tenant}-এর জন্য অ্যাডমিন সার্টিফিকেট {serial} {email}-কে ইস্যু করা হয়েছে",
+      "certIssuedRevoked": "{tenant}-এর জন্য অ্যাডমিন সার্টিফিকেট {serial} {email}-কে ইস্যু করা হয়েছে; বাতিল করা হয়েছে: {revoked}",
+      "billingReconciled": "{tenant}-এর জন্য Delhivery বিলিং মিলানো হয়েছে ({period}): {summary}",
+      "walletCredited": "{tenant} স্টোরের ওয়ালেটে ₹{amount} জমা করা হয়েছে",
+      "walletUnlimitedOn": "{tenant} স্টোরকে সীমাহীন ওয়ালেট দেওয়া হয়েছে",
+      "walletUnlimitedOff": "{tenant} স্টোর থেকে সীমাহীন ওয়ালেট প্রত্যাহার করা হয়েছে",
+      "exported": "{rows}টি {entity} {format}-এ এক্সপোর্ট করা হয়েছে",
+      "exportedCancelled": "{rows}টি {entity} {format}-এ এক্সপোর্ট করা হয়েছে (বাতিল)",
+      "adsAccountCreated": "প্ল্যাটফর্ম ম্যানেজারের অধীনে Google Ads অ্যাকাউন্ট {account} তৈরি করা হয়েছে",
+      "adsAccountCreatedInvited": "প্ল্যাটফর্ম ম্যানেজারের অধীনে Google Ads অ্যাকাউন্ট {account} তৈরি করা হয়েছে এবং {email}-কে আমন্ত্রণ জানানো হয়েছে",
+      "bulkMail": "অর্ডার তালিকার ইমেইল \"{subject}\": {total}টি অর্ডারের মধ্যে {sent}টিতে ইমেইল পাঠানো হয়েছে{reasons}।"
+    },
+    "factor": {
+      "passkey": "পাসকি",
+      "totp": "অথেনটিকেটর অ্যাপ",
+      "phone": "টেক্সট বা WhatsApp কোড",
+      "email_otp": "ইমেইল কোড",
+      "recovery_code": "রিকভারি কোড"
+    },
+    "surface": {
+      "admin": "অ্যাডমিন প্যানেল",
+      "controller": "কন্ট্রোলার"
+    },
+    "reason": {
+      "noEmail": "{count}টির ইমেইল নেই",
+      "missing": "{count}টিতে ইমেইলে ব্যবহৃত টোকেনের মান নেই",
+      "failed": "{count}টি ব্যর্থ"
     }
   },
   "dataSource": {
@@ -6677,6 +6728,51 @@
       "audio": "{amount} মিনিট অডিও",
       "chars": "{amount} অক্ষর",
       "calls": "{count, plural, one {{count}টি কল} other {{count}টি কল}}"
+    },
+    "entry": {
+      "shippingForward": "শিপিং — ফরওয়ার্ড",
+      "shippingRvp": "শিপিং — রিটার্ন পিকআপ",
+      "shippingCorrection": "শিপিং — সংশোধন",
+      "shippingCancelCredit": "শিপিং — বাতিল (ক্রেডিট)",
+      "recharge": "রিচার্জ",
+      "goodwillCredit": "সৌজন্য ক্রেডিট",
+      "campaign": "ক্যাম্পেইন",
+      "email": "ইমেল",
+      "media": "মিডিয়া",
+      "adFree": "বিজ্ঞাপন-মুক্ত",
+      "messagingAddon": "SMS ও WhatsApp অ্যাড-অন",
+      "domain": "ডোমেইন",
+      "infra": "সার্ভার",
+      "showcase": "শোকেস সাইট",
+      "adjustment": "সমন্বয়",
+      "debit": "চার্জ",
+      "ai": "AI ব্যবহার",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ইমেইল"
+    },
+    "status": {
+      "ok": "ঠিক আছে",
+      "sent": "পাঠানো হয়েছে",
+      "delivered": "পৌঁছেছে",
+      "read": "পড়া হয়েছে",
+      "pending": "অপেক্ষমাণ",
+      "queued": "সারিতে আছে",
+      "unpaid": "অপরিশোধিত",
+      "paid": "পরিশোধিত",
+      "failed": "ব্যর্থ",
+      "undelivered": "পৌঁছায়নি",
+      "error": "ত্রুটি",
+      "received": "প্রাপ্ত",
+      "skipped": "বাদ দেওয়া হয়েছে",
+      "accepted": "গৃহীত",
+      "sending": "পাঠানো হচ্ছে",
+      "bounced": "বাউন্স হয়েছে",
+      "complained": "অভিযোগ"
     }
   },
   "suggest": {
@@ -6716,6 +6812,275 @@
       "idle": {
         "title": "{count, plural, one {{count}টি সক্রিয় ফর্মে এই সময়ে কোনো সাবমিশন আসেনি} other {{count}টি সক্রিয় ফর্মে এই সময়ে কোনো সাবমিশন আসেনি}}",
         "sub": "সাম্প্রতিক ক্রেতাদের বার্তায় ফর্মের লিঙ্ক শেয়ার করুন।"
+      }
+    },
+    "suppliers": {
+      "payablesOverdue": {
+        "title": "₹{amount} মূল্যের সরবরাহকারীর বিল মেয়াদ পেরিয়ে গেছে",
+        "sub": "{count, plural, one {{count}টি বিল} other {{count}টি বিল}}"
+      },
+      "payablesDue": {
+        "sub": "{count, plural, one {{count}টি বিল} other {{count}টি বিল}}",
+        "title": "আগামী {days} দিনে সরবরাহকারীদের ₹{amount} দিতে হবে"
+      },
+      "poOverdue": {
+        "title": "{count, plural, one {{count}টি ক্রয় অর্ডার প্রত্যাশিত তারিখ পেরিয়ে গেছে} other {{count}টি ক্রয় অর্ডার প্রত্যাশিত তারিখ পেরিয়ে গেছে}}",
+        "sub": "সর্বশেষ: {po}, {days} দিন দেরি",
+        "subNamed": "সর্বশেষ: {po} ({supplier}), {days} দিন দেরি"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count}টি ড্রাফট PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি} other {{count}টি ড্রাফট PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি}}"
+      }
+    },
+    "agent": {
+      "pending": {
+        "title": "{count, plural, one {{count}টি এজেন্ট অ্যাকশন অনুমোদনের অপেক্ষায়} other {{count}টি এজেন্ট অ্যাকশন অনুমোদনের অপেক্ষায়}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count}টি অনুমোদিত অ্যাকশন এই সময়ে ব্যর্থ হয়েছে} other {{count}টি অনুমোদিত অ্যাকশন এই সময়ে ব্যর্থ হয়েছে}}"
+      },
+      "tools": {
+        "title": "{count, plural, one {পর্যালোচনার জন্য {count}টি প্রস্তাবিত টুল} other {পর্যালোচনার জন্য {count}টি প্রস্তাবিত টুল}}"
+      },
+      "errors": {
+        "title": "{percent}% টুল কলে ত্রুটি হয়েছে",
+        "sub": "{calls}-এর মধ্যে {errors}"
+      }
+    },
+    "campaigns": {
+      "waCap": {
+        "title": "{count, plural, one {{count}টি WhatsApp ক্যাম্পেইন বার্তা Meta-র মার্কেটিং সীমার (63049) কারণে আটকে গেছে} other {{count}টি WhatsApp ক্যাম্পেইন বার্তা Meta-র মার্কেটিং সীমার (63049) কারণে আটকে গেছে}}",
+        "sub": "সম্প্রতি আপনার সঙ্গে চ্যাট করেননি এমন ব্যক্তিদের জন্য Meta মার্কেটিং বার্তা সীমিত করে; এগুলোর বিল করা হয়নি। এর বদলে ইমেইল তাদের কাছে পৌঁছায়।"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count}টি ক্যাম্পেইন WhatsApp/SMS পাঠানো ব্যর্থ হয়েছে} other {{count}টি ক্যাম্পেইন WhatsApp/SMS পাঠানো ব্যর্থ হয়েছে}}"
+      },
+      "unsub": {
+        "title": "{name}: {rate}% আনসাবস্ক্রাইব করেছেন",
+        "sub": "ফ্রিকোয়েন্সি ও বার্তা পরীক্ষা করুন।"
+      },
+      "bounce": {
+        "title": "{name}: {rate}% বাউন্স হয়েছে",
+        "sub": "বেশি বাউন্স প্রতিটি ইমেইলের জন্য প্রেরকের সুনাম নষ্ট করে।"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count}টি সক্রিয় ক্যাম্পেইন এই সময়ে কিছুই পাঠায়নি} other {{count}টি সক্রিয় ক্যাম্পেইন এই সময়ে কিছুই পাঠায়নি}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} এবং আরও {more}টি}}"
+      }
+    },
+    "products": {
+      "sellersOut": {
+        "title": "{count, plural, one {{count}টি বিক্রিত পণ্য স্টকে নেই} other {{count}টি বিক্রিত পণ্য স্টকে নেই}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} এবং আরও {more}টি}}"
+      },
+      "noPrice": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যের দাম নেই} other {{count}টি সক্রিয় পণ্যের দাম নেই}}",
+        "sub": "ক্রেতারা এগুলো কিনতে পারবেন না"
+      },
+      "noTax": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যে HSN কোড বা GST হার নেই} other {{count}টি সক্রিয় পণ্যে HSN কোড বা GST হার নেই}}",
+        "sub": "{hsn}টিতে HSN নেই, {gst}টিতে GST হার নেই; GST ইনভয়েসের জন্য প্রয়োজন"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যের ছবি নেই} other {{count}টি সক্রিয় পণ্যের ছবি নেই}}"
+      },
+      "noCost": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যের কস্ট প্রাইস নেই} other {{count}টি সক্রিয় পণ্যের কস্ট প্রাইস নেই}}",
+        "sub": "এগুলোর মার্জিন মাপা যায় না"
+      },
+      "noDescription": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যের বিবরণ নেই} other {{count}টি সক্রিয় পণ্যের বিবরণ নেই}}"
+      },
+      "neverSold": {
+        "title": "{count, plural, one {{count}টি পণ্য ৩০ দিনের বেশি তালিকাভুক্ত থাকলেও কখনও বিক্রি হয়নি} other {{count}টি পণ্য ৩০ দিনের বেশি তালিকাভুক্ত থাকলেও কখনও বিক্রি হয়নি}}"
+      },
+      "outOfStock": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্য স্টকে নেই} other {{count}টি সক্রিয় পণ্য স্টকে নেই}}"
+      }
+    },
+    "customers": {
+      "flagged": {
+        "title": "{count, plural, one {{count}জন ফ্ল্যাগ করা গ্রাহক} other {{count}জন ফ্ল্যাগ করা গ্রাহক}}",
+        "sub": "তাদের পরবর্তী অর্ডার শিপ হওয়ার আগে পর্যালোচনা করুন।"
+      },
+      "newNoOrder": {
+        "title": "{count, plural, one {গত ৩০ দিনের {count}টি অ্যাকাউন্টে কোনো অর্ডার নেই} other {গত ৩০ দিনের {count}টি অ্যাকাউন্টে কোনো অর্ডার নেই}}",
+        "sub": "ওয়েলকাম কুপন বা ফলো-আপ তাদের গ্রাহকে পরিণত করতে পারে।"
+      },
+      "guests": {
+        "title": "{percent}% অর্ডার গেস্টদের কাছ থেকে এসেছে",
+        "sub": "লয়্যালটি বা ক্যাম্পেইনের মাধ্যমে গেস্টদের কাছে পৌঁছানো যায় না।"
+      },
+      "signupsDrop": {
+        "title": "নতুন অ্যাকাউন্ট {from} থেকে কমে {to} হয়েছে"
+      }
+    },
+    "scan": {
+      "unscannable": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যে বারকোড বা GTIN নেই} other {{count}টি সক্রিয় পণ্যে বারকোড বা GTIN নেই}}",
+        "sub": "এগুলো শুধু SKU দিয়ে শনাক্ত হয়"
+      }
+    },
+    "labels": {
+      "noBarcode": {
+        "title": "{count, plural, one {{count}টি সক্রিয় পণ্যে বারকোড বা GTIN নেই} other {{count}টি সক্রিয় পণ্যে বারকোড বা GTIN নেই}}",
+        "sub": "লেবেল SKU-তে ফিরে যায়"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count}টি ব্যাচ {days} দিনের মধ্যে মেয়াদ শেষ হবে} other {{count}টি ব্যাচ {days} দিনের মধ্যে মেয়াদ শেষ হবে}}",
+        "sub": "এখনও স্টকে আছে"
+      }
+    },
+    "programs": {
+      "loyaltyOff": {
+        "title": "লয়্যালটি বন্ধ আছে কিন্তু সদস্যদের কাছে এখনও পয়েন্ট আছে",
+        "sub": "{points} পয়েন্ট রিডিম করা যাবে না।"
+      },
+      "referralsOff": {
+        "title": "রেফার অ্যান্ড আর্ন বন্ধ আছে"
+      },
+      "redeemable": {
+        "title": "{count, plural, one {{count} জন সদস্যের রিডিম করার মতো পয়েন্ট আছে, কিন্তু এই সময়ে কেউ রিডিম করেননি} other {{count} জন সদস্যের রিডিম করার মতো পয়েন্ট আছে, কিন্তু এই সময়ে কেউ রিডিম করেননি}}",
+        "sub": "ন্যূনতম {min} পয়েন্ট; রিমাইন্ডার ক্যাম্পেইন তাদের ফিরিয়ে আনতে পারে।"
+      },
+      "staleJoined": {
+        "title": "{count, plural, one {{count}টি রেফার করা সাইনআপ {days} দিনের মধ্যে অর্ডার করেনি} other {{count}টি রেফার করা সাইনআপ {days} দিনের মধ্যে অর্ডার করেনি}}"
+      },
+      "rejected": {
+        "title": "{count, plural, one {{count}টি রেফারেল এই সময়ে প্রত্যাখ্যাত হয়েছে} other {{count}টি রেফারেল এই সময়ে প্রত্যাখ্যাত হয়েছে}}"
+      },
+      "reversals": {
+        "title": "ইস্যু করা {issued} পয়েন্টের মধ্যে {reversed} পয়েন্ট রিভার্স হয়েছে",
+        "sub": "বেশি রিভার্সাল সাধারণত অনেক অর্ডার বাতিল বা ফেরত হওয়ার ইঙ্গিত দেয়।"
+      }
+    },
+    "packing": {
+      "late": {
+        "title": "{count, plural, one {{count}টি অর্ডার {days} দিনের ডিসপ্যাচ সময়সীমা পেরিয়ে গেছে} other {{count}টি অর্ডার {days} দিনের ডিসপ্যাচ সময়সীমা পেরিয়ে গেছে}}"
+      },
+      "toPack": {
+        "title": "{count, plural, one {{count}টি অর্ডার প্যাক করে পাঠাতে হবে} other {{count}টি অর্ডার প্যাক করে পাঠাতে হবে}}"
+      }
+    },
+    "coupons": {
+      "exhausted": {
+        "title": "{count, plural, one {{count}টি সক্রিয় কুপন ব্যবহারের সীমায় পৌঁছেছে} other {{count}টি সক্রিয় কুপন ব্যবহারের সীমায় পৌঁছেছে}}",
+        "sub": "গ্রাহকরা আর এগুলো ব্যবহার করতে পারবেন না; সীমা বাড়ান বা বন্ধ করুন।"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count}টি কুপন ৭ দিনের মধ্যে মেয়াদ শেষ হবে} other {{count}টি কুপন ৭ দিনের মধ্যে মেয়াদ শেষ হবে}}"
+      },
+      "nearLimit": {
+        "title": "{count, plural, one {{count}টি কুপন ব্যবহারের সীমার ৮০% ছাড়িয়েছে} other {{count}টি কুপন ব্যবহারের সীমার ৮০% ছাড়িয়েছে}}"
+      },
+      "discountRate": {
+        "title": "কুপন অর্ডারে কুপনগুলো দামের {rate}% ছাড় দিয়েছে",
+        "sub": "শীর্ষ তালিকার উচ্চ মূল্যের কুপনগুলো পরীক্ষা করুন।"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count}টি সক্রিয় কুপন ১৪+ দিনে কখনও ব্যবহৃত হয়নি} other {{count}টি সক্রিয় কুপন ১৪+ দিনে কখনও ব্যবহৃত হয়নি}}",
+        "sub": "এগুলো প্রচার করুন বা বন্ধ করুন।"
+      },
+      "expiredActive": {
+        "title": "{count, plural, one {{count}টি মেয়াদোত্তীর্ণ কুপন এখনও সক্রিয় হিসেবে চিহ্নিত} other {{count}টি মেয়াদোত্তীর্ণ কুপন এখনও সক্রিয় হিসেবে চিহ্নিত}}"
+      }
+    },
+    "team": {
+      "mfa": {
+        "title": "{count, plural, one {{count}জন সক্রিয় সদস্যের টু-ফ্যাক্টর সাইন-ইন নেই} other {{count}জন সক্রিয় সদস্যের টু-ফ্যাক্টর সাইন-ইন নেই}}"
+      },
+      "certs": {
+        "title": "{count, plural, one {{count}টি সার্টিফিকেট {days} দিনের মধ্যে মেয়াদ শেষ হবে} other {{count}টি সার্টিফিকেট {days} দিনের মধ্যে মেয়াদ শেষ হবে}}",
+        "sub": "মেয়াদ শেষ হওয়ার আগে আবার ইস্যু করুন, নইলে সদস্য লক হয়ে যাবেন"
+      },
+      "recovery": {
+        "title": "{count, plural, one {{count} জন সদস্যের ৩টির কম রিকভারি কোড বাকি আছে} other {{count} জন সদস্যের ৩টির কম রিকভারি কোড বাকি আছে}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} জন সক্রিয় সদস্য {days} দিন ধরে সাইন ইন করেননি} other {{count} জন সক্রিয় সদস্য {days} দিন ধরে সাইন ইন করেননি}}",
+        "sub": "অব্যবহৃত অ্যাকাউন্ট নিষ্ক্রিয় করার কথা ভাবুন"
+      }
+    },
+    "cashSale": {
+      "cancelled": {
+        "title": "{count, plural, one {এই সময়ে {count}টি ক্যাশ সেল বাতিল হয়েছে} other {এই সময়ে {count}টি ক্যাশ সেল বাতিল হয়েছে}}",
+        "sub": "₹{amount} রিভার্স করা হয়েছে",
+        "subRate": "₹{amount} রিভার্স করা হয়েছে, বিলের {rate}%"
+      },
+      "unlinked": {
+        "title": "{count, plural, one {{count}টি লাইন ক্যাটালগ পণ্য ছাড়া বিক্রি হয়েছে} other {{count}টি লাইন ক্যাটালগ পণ্য ছাড়া বিক্রি হয়েছে}}",
+        "sub": "₹{amount} স্টকের বিপরীতে ট্র্যাক করা হয়নি"
+      }
+    },
+    "tasks": {
+      "overdue": {
+        "title": "{count, plural, one {{count}টি কাজের সময়সীমা পেরিয়ে গেছে} other {{count}টি কাজের সময়সীমা পেরিয়ে গেছে}}",
+        "sub": "{urgent}টি উচ্চ বা জরুরি"
+      },
+      "dueToday": {
+        "title": "{count, plural, one {{count}টি কাজ আজ শেষ করতে হবে} other {{count}টি কাজ আজ শেষ করতে হবে}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count}টি খোলা কাজে কেউ নির্ধারিত নেই} other {{count}টি খোলা কাজে কেউ নির্ধারিত নেই}}"
+      }
+    },
+    "returns": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count}টি রিটার্ন ২ দিনের বেশি সময় ধরে সিদ্ধান্তের অপেক্ষায়} other {{count}টি রিটার্ন ২ দিনের বেশি সময় ধরে সিদ্ধান্তের অপেক্ষায়}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count}টি রিটার্ন অনুমোদনের অপেক্ষায়} other {{count}টি রিটার্ন অনুমোদনের অপেক্ষায়}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count}টি রিটার্ন পাওয়া গেছে এবং পরিদর্শনের অপেক্ষায়} other {{count}টি রিটার্ন পাওয়া গেছে এবং পরিদর্শনের অপেক্ষায়}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count}টি রিটার্ন পরিদর্শন হয়েছে কিন্তু বন্ধ হয়নি} other {{count}টি রিটার্ন পরিদর্শন হয়েছে কিন্তু বন্ধ হয়নি}}",
+        "sub": "বন্ধ করতে রিফান্ড দিন"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count}টি রিটার্ন অনুমোদিত হয়েছে কিন্তু রিটার্ন পিকআপ বুক করা হয়নি} other {{count}টি রিটার্ন অনুমোদিত হয়েছে কিন্তু রিটার্ন পিকআপ বুক করা হয়নি}}"
+      }
+    },
+    "replacements": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count}টি প্রতিস্থাপন ২ দিনের বেশি সময় ধরে সিদ্ধান্তের অপেক্ষায়} other {{count}টি প্রতিস্থাপন ২ দিনের বেশি সময় ধরে সিদ্ধান্তের অপেক্ষায়}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count}টি প্রতিস্থাপন অনুমোদনের অপেক্ষায়} other {{count}টি প্রতিস্থাপন অনুমোদনের অপেক্ষায়}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count}টি প্রতিস্থাপন পাওয়া গেছে এবং পরিদর্শনের অপেক্ষায়} other {{count}টি প্রতিস্থাপন পাওয়া গেছে এবং পরিদর্শনের অপেক্ষায়}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count}টি প্রতিস্থাপন পরিদর্শন হয়েছে কিন্তু বন্ধ হয়নি} other {{count}টি প্রতিস্থাপন পরিদর্শন হয়েছে কিন্তু বন্ধ হয়নি}}",
+        "sub": "বন্ধ করতে প্রতিস্থাপন পাঠান"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count}টি প্রতিস্থাপন অনুমোদিত হয়েছে কিন্তু রিটার্ন পিকআপ বুক করা হয়নি} other {{count}টি প্রতিস্থাপন অনুমোদিত হয়েছে কিন্তু রিটার্ন পিকআপ বুক করা হয়নি}}"
+      }
+    },
+    "delhivery": {
+      "ndr": {
+        "title": "{count, plural, one {{count}টি শিপমেন্টে ডেলিভারির প্রচেষ্টা ব্যর্থ হয়েছে} other {{count}টি শিপমেন্টে ডেলিভারির প্রচেষ্টা ব্যর্থ হয়েছে}}",
+        "sub": "কুরিয়ার ফেরত পাঠানোর আগে গ্রাহকের সঙ্গে যোগাযোগ করুন"
+      },
+      "pickups": {
+        "title": "{count, plural, one {{count}টি পিকআপ অনুরোধ ব্যর্থ বা মিস হয়েছে} other {{count}টি পিকআপ অনুরোধ ব্যর্থ বা মিস হয়েছে}}",
+        "sub": "{missed}টি পিকআপের তারিখের পরেও অমীমাংসিত"
+      },
+      "awaitingPickup": {
+        "title": "{count, plural, one {{count}টি শিপমেন্টে AWB আছে কিন্তু এক দিনের বেশি সময় ধরে পিকআপ অনুরোধ নেই} other {{count}টি শিপমেন্টে AWB আছে কিন্তু এক দিনের বেশি সময় ধরে পিকআপ অনুরোধ নেই}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count}টি শিপমেন্ট প্রতিশ্রুত তারিখ পেরিয়েও পথে আছে} other {{count}টি শিপমেন্ট প্রতিশ্রুত তারিখ পেরিয়েও পথে আছে}}"
+      },
+      "codStale": {
+        "title": "{count, plural, one {{count}টি COD অর্ডার {days} দিনের বেশি আগে সংগ্রহ হয়েছে কিন্তু জমা হয়নি} other {{count}টি COD অর্ডার {days} দিনের বেশি আগে সংগ্রহ হয়েছে কিন্তু জমা হয়নি}}"
+      },
+      "weight": {
+        "title": "{count, plural, one {{count}টি শিপমেন্টের বিল উল্লিখিত ওজনের চেয়ে বেশি ওজনে হয়েছে} other {{count}টি শিপমেন্টের বিল উল্লিখিত ওজনের চেয়ে বেশি ওজনে হয়েছে}}",
+        "sub": "নির্বাচিত সময়ে"
       }
     }
   }

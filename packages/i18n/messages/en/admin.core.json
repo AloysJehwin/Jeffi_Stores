@@ -558,7 +558,9 @@
       "adsRefreshToken": "Paste the OAuth refresh token",
       "adsAccountName": "Name the account",
       "amazonAdsBoth": "Enter both the Client ID and the Client Secret of your Amazon Ads app.",
-      "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand)."
+      "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand).",
+      "subVariantName": "Sub-variant name is required",
+      "subVariantId": "Sub-variant id is required"
     }
   },
   "nav": {
@@ -2059,7 +2061,56 @@
         "handedOver": "Handed {entity} draft to {owner}",
         "tookOver": "Took over {entity} draft",
         "requested": "Requested {owner}'s {entity} draft"
-      }
+      },
+      "signIn": {
+        "failed": "Failed {factor} at sign-in to {surface}",
+        "stepUpFailed": "Failed {factor} step-up",
+        "stepUp": "Confirmed with {factor} (step-up)",
+        "order": "Sign-in order: {order}",
+        "orderDefault": "Sign-in order: default",
+        "passkeyAdded": "Added passkey \"{name}\"",
+        "passkeyRenamed": "Renamed a passkey",
+        "passkeyRemoved": "Removed passkey \"{name}\"",
+        "totpReplaced": "Replaced the authenticator app",
+        "totpSetUp": "Set up an authenticator app",
+        "totpRemoved": "Removed the authenticator app",
+        "recoveryCodes": "Generated new recovery codes",
+        "reset": "Reset the sign-in methods of {target}",
+        "signedIn": "Signed in to {surface} with {factors}",
+        "reviewCode": "Signed in to the admin panel with the review code",
+        "recoveryUsed": "Used a recovery code to sign in",
+        "passkeyAddedAtSignIn": "Added passkey \"{name}\" at sign-in",
+        "totpSetUpAtSignIn": "Set up an authenticator app at sign-in"
+      },
+      "adsAccountUnlinked": "Unlinked Google Ads {account} from the platform manager",
+      "adsAccountUnlinkedDisconnected": "Unlinked Google Ads {account} from the platform manager; disconnected {names}",
+      "certIssued": "Issued admin certificate {serial} for {tenant} to {email}",
+      "certIssuedRevoked": "Issued admin certificate {serial} for {tenant} to {email}; revoked {revoked}",
+      "billingReconciled": "Delhivery billing reconciled for {tenant} ({period}): {summary}",
+      "walletCredited": "Wallet credited ₹{amount} for tenant {tenant}",
+      "walletUnlimitedOn": "Unlimited wallet granted to tenant {tenant}",
+      "walletUnlimitedOff": "Unlimited wallet withdrawn from tenant {tenant}",
+      "exported": "Exported {rows} {entity} to {format}",
+      "exportedCancelled": "Exported {rows} {entity} to {format} (cancelled)",
+      "adsAccountCreated": "Created Google Ads account {account} under the platform manager",
+      "adsAccountCreatedInvited": "Created Google Ads account {account} under the platform manager and invited {email}",
+      "bulkMail": "Order list email \"{subject}\": Emailed {sent} of {total, plural, one {{total} order} other {{total} orders}}{reasons}."
+    },
+    "factor": {
+      "passkey": "Passkey",
+      "totp": "Authenticator app",
+      "phone": "Text or WhatsApp code",
+      "email_otp": "Email code",
+      "recovery_code": "Recovery code"
+    },
+    "surface": {
+      "admin": "the admin panel",
+      "controller": "the controller"
+    },
+    "reason": {
+      "noEmail": "{count} without an email",
+      "missing": "{count} with nothing for a token the email uses",
+      "failed": "{count} failed"
     }
   },
   "dataSource": {
@@ -6677,6 +6728,51 @@
       "audio": "{amount} min audio",
       "chars": "{amount} chars",
       "calls": "{count, plural, one {{count} call} other {{count} calls}}"
+    },
+    "entry": {
+      "shippingForward": "Shipping — forward",
+      "shippingRvp": "Shipping — return pickup",
+      "shippingCorrection": "Shipping — correction",
+      "shippingCancelCredit": "Shipping — cancelled (credit)",
+      "recharge": "Recharge",
+      "goodwillCredit": "Goodwill credit",
+      "campaign": "Campaign",
+      "email": "Email",
+      "media": "Media",
+      "adFree": "Ad-free",
+      "messagingAddon": "SMS & WhatsApp add-on",
+      "domain": "Domain",
+      "infra": "Servers",
+      "showcase": "Showcase site",
+      "adjustment": "Adjustment",
+      "debit": "Charge",
+      "ai": "AI usage",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "Email"
+    },
+    "status": {
+      "ok": "OK",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "pending": "Pending",
+      "queued": "Queued",
+      "unpaid": "Unpaid",
+      "paid": "Paid",
+      "failed": "Failed",
+      "undelivered": "Undelivered",
+      "error": "Error",
+      "received": "Received",
+      "skipped": "Skipped",
+      "accepted": "Accepted",
+      "sending": "Sending",
+      "bounced": "Bounced",
+      "complained": "Complaint"
     }
   },
   "suggest": {
@@ -6716,6 +6812,275 @@
       "idle": {
         "title": "{count, plural, one {{count} active form} other {{count} active forms}} got no submissions this period",
         "sub": "Share the form link in a message to recent buyers."
+      }
+    },
+    "suppliers": {
+      "payablesOverdue": {
+        "title": "Rs {amount} of supplier bills past due",
+        "sub": "{count, plural, one {{count} bill} other {{count} bills}}"
+      },
+      "payablesDue": {
+        "sub": "{count, plural, one {{count} bill} other {{count} bills}}",
+        "title": "Rs {amount} due to suppliers in the next {days} days"
+      },
+      "poOverdue": {
+        "title": "{count, plural, one {{count} purchase order} other {{count} purchase orders}} past the expected date",
+        "sub": "Latest: {po}, {days} d late",
+        "subNamed": "Latest: {po} ({supplier}), {days} d late"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} draft PO} other {{count} draft POs}} not sent for over {days} days"
+      }
+    },
+    "agent": {
+      "pending": {
+        "title": "{count, plural, one {{count} agent action} other {{count} agent actions}} waiting for approval"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} approved action} other {{count} approved actions}} failed in this period"
+      },
+      "tools": {
+        "title": "{count, plural, one {{count} proposed tool} other {{count} proposed tools}} to review"
+      },
+      "errors": {
+        "title": "{percent}% of tool calls errored",
+        "sub": "{errors} of {calls}"
+      }
+    },
+    "campaigns": {
+      "waCap": {
+        "title": "{count, plural, one {{count} WhatsApp campaign message was held back by Meta's marketing cap (63049)} other {{count} WhatsApp campaign messages were held back by Meta's marketing cap (63049)}}",
+        "sub": "Meta limits marketing messages to people who haven't chatted with you recently; these were not billed. Email reaches them instead."
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} campaign WhatsApp/SMS send failed} other {{count} campaign WhatsApp/SMS sends failed}}"
+      },
+      "unsub": {
+        "title": "{name}: {rate}% unsubscribed",
+        "sub": "Check the frequency and the message."
+      },
+      "bounce": {
+        "title": "{name}: {rate}% bounced",
+        "sub": "High bounces hurt sender reputation for every email."
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} enabled campaign sent nothing this period} other {{count} enabled campaigns sent nothing this period}}",
+        "sub": "{more, plural, =0 {{names}} other {{names} and {more} more}}"
+      }
+    },
+    "products": {
+      "sellersOut": {
+        "title": "{count, plural, one {{count} selling product} other {{count} selling products}} out of stock",
+        "sub": "{more, plural, =0 {{names}} other {{names} and {more} more}}"
+      },
+      "noPrice": {
+        "title": "{count, plural, one {{count} active product with no price} other {{count} active products with no price}}",
+        "sub": "Shoppers cannot buy them"
+      },
+      "noTax": {
+        "title": "{count, plural, one {{count} active product missing HSN code or GST rate} other {{count} active products missing HSN code or GST rate}}",
+        "sub": "{hsn} without HSN, {gst} without GST rate; needed on GST invoices"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} active product with no image} other {{count} active products with no image}}"
+      },
+      "noCost": {
+        "title": "{count, plural, one {{count} active product with no cost price} other {{count} active products with no cost price}}",
+        "sub": "Margin cannot be measured for them"
+      },
+      "noDescription": {
+        "title": "{count, plural, one {{count} active product with no description} other {{count} active products with no description}}"
+      },
+      "neverSold": {
+        "title": "{count, plural, one {{count} product listed over 30 days and never sold} other {{count} products listed over 30 days and never sold}}"
+      },
+      "outOfStock": {
+        "title": "{count, plural, one {{count} active product out of stock} other {{count} active products out of stock}}"
+      }
+    },
+    "customers": {
+      "flagged": {
+        "title": "{count, plural, one {{count} flagged customer} other {{count} flagged customers}}",
+        "sub": "Review before their next order ships."
+      },
+      "newNoOrder": {
+        "title": "{count, plural, one {{count} account from the last 30 days without an order} other {{count} accounts from the last 30 days without an order}}",
+        "sub": "A welcome coupon or follow-up can convert them."
+      },
+      "guests": {
+        "title": "{percent}% of orders came from guests",
+        "sub": "Guests cannot be reached by loyalty or campaigns."
+      },
+      "signupsDrop": {
+        "title": "New accounts fell from {from} to {to}"
+      }
+    },
+    "scan": {
+      "unscannable": {
+        "title": "{count, plural, one {{count} active product has no barcode or GTIN} other {{count} active products have no barcode or GTIN}}",
+        "sub": "They resolve by SKU only"
+      }
+    },
+    "labels": {
+      "noBarcode": {
+        "title": "{count, plural, one {{count} active product has no barcode or GTIN} other {{count} active products have no barcode or GTIN}}",
+        "sub": "Labels fall back to the SKU"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} batch expires within {days} days} other {{count} batches expire within {days} days}}",
+        "sub": "Still in stock"
+      }
+    },
+    "programs": {
+      "loyaltyOff": {
+        "title": "Loyalty is switched off but members still hold points",
+        "sub": "{points} points cannot be redeemed."
+      },
+      "referralsOff": {
+        "title": "Refer & Earn is switched off"
+      },
+      "redeemable": {
+        "title": "{count, plural, one {{count} member has enough points to redeem and none redeemed this period} other {{count} members have enough points to redeem and none redeemed this period}}",
+        "sub": "Minimum is {min} points; a reminder campaign can bring them back."
+      },
+      "staleJoined": {
+        "title": "{count, plural, one {{count} referred signup has not ordered within {days} days} other {{count} referred signups have not ordered within {days} days}}"
+      },
+      "rejected": {
+        "title": "{count, plural, one {{count} referral was rejected this period} other {{count} referrals were rejected this period}}"
+      },
+      "reversals": {
+        "title": "{reversed} points reversed against {issued} issued",
+        "sub": "High reversals usually mean many cancelled or returned orders."
+      }
+    },
+    "packing": {
+      "late": {
+        "title": "{count, plural, one {{count} order is past the {days}-day dispatch window} other {{count} orders are past the {days}-day dispatch window}}"
+      },
+      "toPack": {
+        "title": "{count, plural, one {{count} order to pack and ship} other {{count} orders to pack and ship}}"
+      }
+    },
+    "coupons": {
+      "exhausted": {
+        "title": "{count, plural, one {{count} active coupon has hit the usage limit} other {{count} active coupons have hit the usage limit}}",
+        "sub": "Customers can no longer apply them; raise the limit or switch them off."
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} coupon expires within 7 days} other {{count} coupons expire within 7 days}}"
+      },
+      "nearLimit": {
+        "title": "{count, plural, one {{count} coupon is past 80% of the usage limit} other {{count} coupons are past 80% of the usage limit}}"
+      },
+      "discountRate": {
+        "title": "Coupons gave away {rate}% of the price on coupon orders",
+        "sub": "Check the high-value coupons in the top list."
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} active coupon has never been used in 14+ days} other {{count} active coupons have never been used in 14+ days}}",
+        "sub": "Promote them or switch them off."
+      },
+      "expiredActive": {
+        "title": "{count, plural, one {{count} expired coupon is still marked active} other {{count} expired coupons are still marked active}}"
+      }
+    },
+    "team": {
+      "mfa": {
+        "title": "{count, plural, one {{count} active member without two-factor sign-in} other {{count} active members without two-factor sign-in}}"
+      },
+      "certs": {
+        "title": "{count, plural, one {{count} certificate expiring within {days} days} other {{count} certificates expiring within {days} days}}",
+        "sub": "Reissue before it lapses or the member is locked out"
+      },
+      "recovery": {
+        "title": "{count, plural, one {{count} member with fewer than 3 recovery codes left} other {{count} members with fewer than 3 recovery codes left}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} active member not signed in for {days} days} other {{count} active members not signed in for {days} days}}",
+        "sub": "Consider deactivating unused accounts"
+      }
+    },
+    "cashSale": {
+      "cancelled": {
+        "title": "{count, plural, one {{count} cash sale cancelled in this period} other {{count} cash sales cancelled in this period}}",
+        "sub": "₹{amount} reversed",
+        "subRate": "₹{amount} reversed, {rate}% of bills"
+      },
+      "unlinked": {
+        "title": "{count, plural, one {{count} line sold without a catalogue product} other {{count} lines sold without a catalogue product}}",
+        "sub": "₹{amount} not tracked against stock"
+      }
+    },
+    "tasks": {
+      "overdue": {
+        "title": "{count, plural, one {{count} task overdue} other {{count} tasks overdue}}",
+        "sub": "{urgent} high or urgent"
+      },
+      "dueToday": {
+        "title": "{count, plural, one {{count} task due today} other {{count} tasks due today}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} open task with no assignee} other {{count} open tasks with no assignee}}"
+      }
+    },
+    "returns": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} return waiting over 2 days for a decision} other {{count} returns waiting over 2 days for a decision}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} return waiting for approval} other {{count} returns waiting for approval}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} return received and waiting for inspection} other {{count} returns received and waiting for inspection}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} return inspected but not closed} other {{count} returns inspected but not closed}}",
+        "sub": "Issue the refund to close"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} return approved without a return pickup booked} other {{count} returns approved without a return pickup booked}}"
+      }
+    },
+    "replacements": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} replacement waiting over 2 days for a decision} other {{count} replacements waiting over 2 days for a decision}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} replacement waiting for approval} other {{count} replacements waiting for approval}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} replacement received and waiting for inspection} other {{count} replacements received and waiting for inspection}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} replacement inspected but not closed} other {{count} replacements inspected but not closed}}",
+        "sub": "Ship the replacement to close"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} replacement approved without a return pickup booked} other {{count} replacements approved without a return pickup booked}}"
+      }
+    },
+    "delhivery": {
+      "ndr": {
+        "title": "{count, plural, one {{count} shipment with a failed delivery attempt} other {{count} shipments with a failed delivery attempt}}",
+        "sub": "Contact the customer before the courier returns it"
+      },
+      "pickups": {
+        "title": "{count, plural, one {{count} pickup request failed or missed} other {{count} pickup requests failed or missed}}",
+        "sub": "{missed} still pending after the pickup date"
+      },
+      "awaitingPickup": {
+        "title": "{count, plural, one {{count} shipment with an AWB but no pickup request for over a day} other {{count} shipments with an AWB but no pickup request for over a day}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} shipment in transit past the promised date} other {{count} shipments in transit past the promised date}}"
+      },
+      "codStale": {
+        "title": "{count, plural, one {{count} COD order collected over {days} days ago and not remitted} other {{count} COD orders collected over {days} days ago and not remitted}}"
+      },
+      "weight": {
+        "title": "{count, plural, one {{count} shipment billed at a higher weight than quoted} other {{count} shipments billed at a higher weight than quoted}}",
+        "sub": "In the selected period"
       }
     }
   }

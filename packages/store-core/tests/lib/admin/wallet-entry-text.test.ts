@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getTranslations } from 'next-intl/server'
-import { walletEntryLabel, walletUnitsText } from '@/lib/admin/wallet-entry-text'
+import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { aiCapabilityText, aiFeatureText } from '@/lib/ai/feature-labels'
 
 const t = (await getTranslations('admin.core')) as any
@@ -16,10 +16,28 @@ describe('walletEntryLabel', () => {
     expect(walletEntryLabel(t, { kind: 'note', label: 'AI usage', labelKey: 'aiUsage' }, null)).toBe('AI usage')
     expect(walletEntryLabel(t, { kind: 'email', label: 'Email', labelKey: 'email' }, null)).toBe('Email')
   })
+  it('words a message kind, a channel and a ledger category from the catalog', () => {
+    expect(walletEntryLabel(t, { kind: 'message', label: 'Abandoned cart', named: { from: 'kind', code: 'abandoned_cart' } }, null)).toBe('Abandoned cart')
+    expect(walletEntryLabel(t, { kind: 'message', label: 'Whatsapp', named: { from: 'channel', code: 'whatsapp' } }, null)).toBe('WhatsApp')
+    expect(walletEntryLabel(t, { kind: 'shipping', label: 'Shipping forward', named: { from: 'category', code: 'shipping_forward' } }, null)).toBe('Shipping \u2014 forward')
+  })
+  it('keeps the English label for a code the catalog does not know', () => {
+    expect(walletEntryLabel(t, { kind: 'message', label: 'Brand new kind', named: { from: 'kind', code: 'brand_new_kind' } }, null)).toBe('Brand new kind')
+  })
   it('falls back to the English label, then the note', () => {
     expect(walletEntryLabel(t, { kind: 'message', label: 'Order confirmed' }, 'n')).toBe('Order confirmed')
     expect(walletEntryLabel(t, undefined, 'a note')).toBe('a note')
     expect(walletEntryLabel(t, undefined, null)).toBe('-')
+  })
+})
+
+describe('walletStatusText and walletChannelText', () => {
+  it('words known codes and spells out the rest', () => {
+    expect(walletStatusText(t, 'delivered')).toBe('Delivered')
+    expect(walletStatusText(t, 'undelivered')).toBe('Undelivered')
+    expect(walletStatusText(t, 'on_hold')).toBe('On hold')
+    expect(walletChannelText(t, 'sms')).toBe('SMS')
+    expect(walletChannelText(t, 'carrier_pigeon')).toBe('Carrier pigeon')
   })
 })
 

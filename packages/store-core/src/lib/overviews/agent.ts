@@ -21,6 +21,7 @@ export function agentAttention(s: {
       key: 'pending',
       severity: 'warning',
       title: `${plural(s.pending, 'agent action')} waiting for approval`,
+      i18n: { title: 'agent.pending.title', params: { count: s.pending } },
       href: '/admin/agent',
     })
   if (s.failed)
@@ -28,6 +29,7 @@ export function agentAttention(s: {
       key: 'failed',
       severity: 'warning',
       title: `${plural(s.failed, 'approved action')} failed in this period`,
+      i18n: { title: 'agent.failed.title', params: { count: s.failed } },
       href: '/admin/agent/logs?status=failed',
     })
   if (s.proposed_tools)
@@ -35,6 +37,7 @@ export function agentAttention(s: {
       key: 'tools',
       severity: 'info',
       title: `${plural(s.proposed_tools, 'proposed tool')} to review`,
+      i18n: { title: 'agent.tools.title', params: { count: s.proposed_tools } },
       href: '/admin/agent/proposed-tools',
     })
   const rate = ratio(s.tool_errors, s.tool_calls)
@@ -44,6 +47,7 @@ export function agentAttention(s: {
       severity: 'info',
       title: `${Math.round(rate * 100)}% of tool calls errored`,
       sub: `${s.tool_errors} of ${s.tool_calls}`,
+      i18n: { title: 'agent.errors.title', sub: 'agent.errors.sub', params: { percent: Math.round(rate * 100), errors: s.tool_errors, calls: s.tool_calls } },
       href: '/admin/agent/logs?has_error=true',
     })
   return out

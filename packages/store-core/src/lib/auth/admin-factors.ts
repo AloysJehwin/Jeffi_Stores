@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import redis from '@/lib/shared/redis'
 import { query, queryOne } from '@/lib/shared/db'
 import { logAdminAudit, type AuditAction } from '@/lib/shared/admin-audit'
+import type { AuditI18n } from '@/lib/admin/audit-summary'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import {
@@ -293,6 +294,8 @@ export function auditAuth(e: {
   actorId?: string | null
   action: AuditAction
   summary: string
+  /** The summary as a catalog key (`audit.summary.<key>`) and params: shown in the reader's language. */
+  i18n?: AuditI18n
   metadata?: Record<string, unknown>
   request?: NextRequest | Request | null
 }): Promise<void> {
@@ -302,6 +305,7 @@ export function auditAuth(e: {
     entityType: 'admin',
     entityId: e.adminId,
     summary: e.summary,
+    i18n: e.i18n,
     metadata: { kind: 'sign_in_security', ...e.metadata },
     request: (e.request as NextRequest) ?? null,
   }).catch(() => {})

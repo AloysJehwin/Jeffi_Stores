@@ -133,5 +133,11 @@
   "aUnitWithThisNameAlreadyExists2": "இந்த துணை வகைக்கு இந்தப் பெயரில் அலகு ஏற்கெனவே உள்ளது",
   "failedToCreateUnit": "அலகை உருவாக்க முடியவில்லை",
   "codeRequired": "code தேவை",
-  "translateFailed": "இந்த உரையை மொழிபெயர்க்க முடியவில்லை"
+  "translateFailed": "இந்த உரையை மொழிபெயர்க்க முடியவில்லை",
+  "loyaltyDisabled": "லாயல்டி நிறுத்தப்பட்டுள்ளது",
+  "loyaltyNotEligible": "இந்தக் கணக்கு புள்ளிகளைப் பெற முடியாது",
+  "loyaltyInvalidDelta": "பூஜ்ஜியம் அல்லாத முழு எண் புள்ளிகளை உள்ளிடவும்",
+  "loyaltyNoteRequired": "குறிப்பு தேவை",
+  "subVariantClash": "இந்த வேரியண்டில் \"{name}\" என்ற துணை வேரியண்ட் ஏற்கனவே உள்ளது.",
+  "noDraftForProduct": "இந்தப் பொருளுக்கு வரைவு எதுவும் இல்லை. திருத்தப் பக்கத்தை மீண்டும் ஏற்றி முயலவும்."
 }

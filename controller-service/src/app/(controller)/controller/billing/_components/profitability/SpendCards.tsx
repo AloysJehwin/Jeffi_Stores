@@ -3,6 +3,7 @@ import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { Badge } from '@/components/admin/kit/core'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { numStr } from '@/components/admin/kit/format'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { SPEND_GROUPS, billerLabel, type Basis, type Spend } from '@controller/lib/overviews/profitability'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { SERIES_COLORS, asPct } from '../../../_components/overview/palette'
@@ -183,6 +184,7 @@ export function AiTrendCard({ spend, className = '' }: { spend: Spend; className
 }
 
 /** Paid AI spend per feature: what the calls were for. */
+// i18n-keys: controller.console.aiFeatures.*
 export function AiFeaturesCard({ spend, limit = 12 }: { spend: Spend; limit?: number }) {
   const t = useTranslations('controller.console')
   const rows = spend.ai.features.slice(0, limit)
@@ -203,7 +205,7 @@ export function AiFeaturesCard({ spend, limit = 12 }: { spend: Spend; limit?: nu
             {rows.map(f => (
               <tr key={f.feature}>
                 <td className={`${td} truncate pr-2`}>
-                  <span className="block truncate" title={f.label}>{f.label}</span>
+                  <span className="block truncate" title={codeLabel(t, 'aiFeatures', f.feature, f.label)}>{codeLabel(t, 'aiFeatures', f.feature, f.label)}</span>
                   <span className="block truncate text-[11px] text-foreground-muted" title={f.providers.join(', ')}>{f.providers.join(', ')}</span>
                 </td>
                 <td className={`${td} text-right`}>{numStr(f.calls)}</td>

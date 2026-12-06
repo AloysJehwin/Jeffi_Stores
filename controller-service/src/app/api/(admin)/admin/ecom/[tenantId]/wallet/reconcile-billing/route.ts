@@ -78,6 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     entityType: 'tenant',
     entityId: tenantId,
     summary: `Delhivery billing reconciled for ${tenant.slug} (${period}): ${JSON.stringify(summary)}`,
+    i18n: { key: 'billingReconciled', params: { tenant: tenant.slug, period, summary: JSON.stringify(summary) } },
     metadata: { tenantId, period, summary, source: 'platform-admin' },
     request,
   }).catch(() => {})

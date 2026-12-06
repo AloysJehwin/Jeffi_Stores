@@ -250,6 +250,7 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
         action: 'export',
         entityType: def.key,
         summary: `Exported ${rows.toLocaleString('en-IN')} ${def.noun.toLowerCase()} to ${FORMAT_LABELS[ctx.format]}${completed ? '' : ' (cancelled)'}`,
+        i18n: { key: completed ? 'exported' : 'exportedCancelled', params: { rows: rows.toLocaleString('en-IN'), format: FORMAT_LABELS[ctx.format] } },
         metadata: { format: ctx.format, scope: ctx.scope, rows, columns: options.columns, filters: options.filters, range: options.range, query: ctx.query.toString(), truncated: !!doc.truncated, completed },
         request: request as never,
       })

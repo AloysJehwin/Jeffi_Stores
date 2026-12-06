@@ -112,12 +112,12 @@ export async function stepUpVerify(request: Req, admin: SecurityAdmin, body: { m
   }
   if (!ok) {
     await recordSecondFactorFailure(admin.adminId, surface)
-    void auditAuth({ adminId: admin.adminId, action: 'login', summary: `Failed ${FACTOR_LABELS[method]} step-up`, metadata: { surface, method, outcome: 'failed', step_up: true }, request })
+    void auditAuth({ adminId: admin.adminId, action: 'login', summary: `Failed ${FACTOR_LABELS[method]} step-up`, i18n: { key: 'signIn.stepUpFailed', params: { factor: method } }, metadata: { surface, method, outcome: 'failed', step_up: true }, request })
     return json({ error: method === 'totp' ? 'Invalid code' : 'That passkey could not be verified.' }, 401)
   }
   await clearSecondFactorFailures(admin.adminId, surface)
   await markStepUp(admin.sessionId, admin.adminId, method)
-  void auditAuth({ adminId: admin.adminId, action: 'login', summary: `Confirmed with ${FACTOR_LABELS[method]} (step-up)`, metadata: { surface, method, step_up: true }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'login', summary: `Confirmed with ${FACTOR_LABELS[method]} (step-up)`, i18n: { key: 'signIn.stepUp', params: { factor: method } }, metadata: { surface, method, step_up: true }, request })
   return json({ ok: true })
 }
 
@@ -168,7 +168,7 @@ export async function savePreferredOrder(request: Req, admin: SecurityAdmin, raw
     }
   }
   await savePreferences(admin.adminId, methods)
-  void auditAuth({ adminId: admin.adminId, action: 'update', summary: `Sign-in order: ${methods.map(m => FACTOR_LABELS[m]).join(', ') || 'default'}`, metadata: { methods }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'update', summary: `Sign-in order: ${methods.map(m => FACTOR_LABELS[m]).join(', ') || 'default'}`, i18n: { key: methods.length ? 'signIn.order' : 'signIn.orderDefault', params: { order: methods.join(',') } }, metadata: { methods }, request })
   return json({ ok: true, order: orderedFactors({ ...state, preferred: methods }, policy) })
 }
 
@@ -187,13 +187,13 @@ export async function addPasskey(request: Req, admin: SecurityAdmin, body: { cha
   }
   const r = await verifyPasskeyRegistration({ adminId: admin.adminId, challengeId: body.challengeId, response: body.response, name: body.name, rp })
   if (!r.ok) return json({ error: r.error }, 400)
-  void auditAuth({ adminId: admin.adminId, action: 'create', summary: `Added passkey "${r.name}"`, metadata: { method: 'passkey', passkeyId: r.id }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'create', summary: `Added passkey "${r.name}"`, i18n: { key: 'signIn.passkeyAdded', params: { name: r.name } }, metadata: { method: 'passkey', passkeyId: r.id }, request })
   return json({ ok: true, id: r.id, name: r.name })
 }
 
 export async function renameOwnPasskey(request: Req, admin: SecurityAdmin, id: string, name: unknown): Promise<NextResponse> {
   if (!(await renamePasskey(admin.adminId, id, name))) return json({ error: 'Passkey not found' }, 404)
-  void auditAuth({ adminId: admin.adminId, action: 'update', summary: 'Renamed a passkey', metadata: { method: 'passkey', passkeyId: id }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'update', summary: 'Renamed a passkey', i18n: { key: 'signIn.passkeyRenamed' }, metadata: { method: 'passkey', passkeyId: id }, request })
   return json({ ok: true })
 }
 
@@ -211,7 +211,7 @@ export async function removeOwnPasskey(request: Req, admin: SecurityAdmin, id: s
   if (blocked) return json({ error: blocked }, 409)
   const gone = await deletePasskey(admin.adminId, id)
   if (!gone) return json({ error: 'Passkey not found' }, 404)
-  void auditAuth({ adminId: admin.adminId, action: 'delete', summary: `Removed passkey "${gone.name}"`, metadata: { method: 'passkey', passkeyId: id }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'delete', summary: `Removed passkey "${gone.name}"`, i18n: { key: 'signIn.passkeyRemoved', params: { name: gone.name } }, metadata: { method: 'passkey', passkeyId: id }, request })
   return json({ ok: true })
 }
 
@@ -231,7 +231,7 @@ export async function confirmTotp(request: Req, admin: SecurityAdmin, secret: un
   if (!(await verifyTotp(secret, code))) return json({ error: 'Invalid verification code' }, 401)
   const had = await queryOne<{ mfa_enabled: boolean }>(`SELECT mfa_enabled FROM admins WHERE id = $1`, [admin.adminId])
   await query(`UPDATE admins SET mfa_secret_enc = $1, mfa_enabled = true, mfa_enrolled_at = now() WHERE id = $2`, [encryptSecret(secret), admin.adminId])
-  void auditAuth({ adminId: admin.adminId, action: had?.mfa_enabled ? 'update' : 'create', summary: had?.mfa_enabled ? 'Replaced the authenticator app' : 'Set up an authenticator app', metadata: { method: 'totp' }, request })
+  void auditAuth({ adminId: admin.adminId, action: had?.mfa_enabled ? 'update' : 'create', summary: had?.mfa_enabled ? 'Replaced the authenticator app' : 'Set up an authenticator app', i18n: { key: had?.mfa_enabled ? 'signIn.totpReplaced' : 'signIn.totpSetUp' }, metadata: { method: 'totp' }, request })
   const state = await loadFactorState(admin.adminId)
   const recovery_codes = state.recoveryRemaining ? undefined : await writeRecoveryCodes(admin.adminId)
   return json({ ok: true, recovery_codes })
@@ -243,7 +243,7 @@ export async function removeTotp(request: Req, admin: SecurityAdmin): Promise<Ne
   const blocked = removalBlocked(state, policy, admin.role, 'totp')
   if (blocked) return json({ error: blocked }, 409)
   await query(`UPDATE admins SET mfa_secret_enc = NULL, mfa_enabled = false, mfa_enrolled_at = NULL WHERE id = $1`, [admin.adminId])
-  void auditAuth({ adminId: admin.adminId, action: 'delete', summary: 'Removed the authenticator app', metadata: { method: 'totp' }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'delete', summary: 'Removed the authenticator app', i18n: { key: 'signIn.totpRemoved' }, metadata: { method: 'totp' }, request })
   return json({ ok: true })
 }
 
@@ -259,7 +259,7 @@ export async function regenerateRecoveryCodes(request: Req, admin: SecurityAdmin
   const state = await loadFactorState(admin.adminId)
   if (!state.totp && state.passkeys === 0) return json({ error: 'Set up a passkey or an authenticator app first.' }, 400)
   const codes = await writeRecoveryCodes(admin.adminId)
-  void auditAuth({ adminId: admin.adminId, action: 'update', summary: 'Generated new recovery codes', metadata: { method: 'recovery_code' }, request })
+  void auditAuth({ adminId: admin.adminId, action: 'update', summary: 'Generated new recovery codes', i18n: { key: 'signIn.recoveryCodes' }, metadata: { method: 'recovery_code' }, request })
   return json({ recovery_codes: codes })
 }
 
@@ -284,6 +284,7 @@ export async function resetAdminFactors(request: Req, actor: SecurityAdmin, targ
     actorId: actor.adminId,
     action: 'update',
     summary: `Reset the sign-in methods of ${target.email || targetId}`,
+    i18n: { key: 'signIn.reset', params: { target: target.email || targetId } },
     metadata: { reset: true, sessionsRevoked: revoked },
     request,
   })

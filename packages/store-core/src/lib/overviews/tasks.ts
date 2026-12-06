@@ -26,6 +26,7 @@ export function taskAttention(s: TaskSnapshot): AttentionItem[] {
       severity: s.overdue_urgent ? 'critical' : 'warning',
       title: `${plural(s.overdue, 'task')} overdue`,
       sub: s.overdue_urgent ? `${s.overdue_urgent} high or urgent` : undefined,
+      i18n: { title: 'tasks.overdue.title', sub: s.overdue_urgent ? 'tasks.overdue.sub' : undefined, params: { count: s.overdue, urgent: s.overdue_urgent } },
       href: '/admin/tasks?status=overdue',
     })
   if (s.due_today)
@@ -33,6 +34,7 @@ export function taskAttention(s: TaskSnapshot): AttentionItem[] {
       key: 'due_today',
       severity: 'info',
       title: `${plural(s.due_today, 'task')} due today`,
+      i18n: { title: 'tasks.dueToday.title', params: { count: s.due_today } },
       href: '/admin/tasks?status=open',
     })
   if (s.unassigned)
@@ -40,6 +42,7 @@ export function taskAttention(s: TaskSnapshot): AttentionItem[] {
       key: 'unassigned',
       severity: 'info',
       title: `${plural(s.unassigned, 'open task')} with no assignee`,
+      i18n: { title: 'tasks.unassigned.title', params: { count: s.unassigned } },
       href: '/admin/tasks?scope=unassigned&status=open',
     })
   return out

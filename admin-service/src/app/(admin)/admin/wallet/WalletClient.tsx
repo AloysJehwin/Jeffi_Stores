@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
-import { walletEntryLabel, walletUnitsText } from '@/lib/admin/wallet-entry-text'
+import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
@@ -306,12 +306,12 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
   const d = e.detail
   // The Category column already names the kind; with no detail or note there is nothing more to say.
   const label = walletEntryLabel(t, d, e.note)
-  const meta = d ? [d.model, d.channel && d.kind !== 'email' ? d.channel : null, walletUnitsText(t, d)].filter(Boolean).join(' · ') : ''
+  const meta = d ? [d.model, d.channel && d.kind !== 'email' ? walletChannelText(t, d.channel) : null, walletUnitsText(t, d)].filter(Boolean).join(' · ') : ''
   const status = d?.status
   return (
     <span className="block min-w-0">
       <span className="text-foreground">{label}</span>
-      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{status}</span>}
+      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
       {meta && <span className="block text-xs text-foreground-muted">{meta}</span>}
       {(e.order_ref || e.awb) && <span className="block text-xs text-foreground-muted md:hidden">{[e.order_ref, e.awb].filter(Boolean).join(' · ')}</span>}
     </span>

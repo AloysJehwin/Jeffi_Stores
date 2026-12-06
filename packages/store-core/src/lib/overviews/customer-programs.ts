@@ -186,16 +186,18 @@ export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referr
       severity: 'warning',
       title: 'Loyalty is switched off but members still hold points',
       sub: `${f.outstandingPoints.toLocaleString('en-IN')} points cannot be redeemed.`,
+      i18n: { title: 'programs.loyaltyOff.title', sub: 'programs.loyaltyOff.sub', params: { points: f.outstandingPoints.toLocaleString('en-IN') } },
       href: controls,
     })
   if (!f.referralsOn)
-    out.push({ key: 'referrals_off', severity: 'info', title: 'Refer & Earn is switched off', href: controls })
+    out.push({ key: 'referrals_off', severity: 'info', title: 'Refer & Earn is switched off', i18n: { title: 'programs.referralsOff.title' }, href: controls })
   if (f.loyaltyOn && f.redeemableMembers > 0 && loyalty.redemptions === 0)
     out.push({
       key: 'redeemable',
       severity: 'info',
       title: `${f.redeemableMembers} member${f.redeemableMembers === 1 ? ' has' : 's have'} enough points to redeem and none redeemed this period`,
       sub: `Minimum is ${f.minRedeemPoints} points; a reminder campaign can bring them back.`,
+      i18n: { title: 'programs.redeemable.title', sub: 'programs.redeemable.sub', params: { count: f.redeemableMembers, min: f.minRedeemPoints } },
       href: '/admin/customer-programs?tab=loyalty',
     })
   if (f.staleJoined)
@@ -203,6 +205,7 @@ export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referr
       key: 'stale_joined',
       severity: 'info',
       title: `${f.staleJoined} referred signup${f.staleJoined === 1 ? ' has' : 's have'} not ordered within ${f.qualifyDays} days`,
+      i18n: { title: 'programs.staleJoined.title', params: { count: f.staleJoined, days: f.qualifyDays } },
       href: '/admin/customer-programs?tab=referrals&status=joined',
     })
   if (referrals.rejected)
@@ -210,6 +213,7 @@ export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referr
       key: 'rejected',
       severity: 'info',
       title: `${referrals.rejected} referral${referrals.rejected === 1 ? ' was' : 's were'} rejected this period`,
+      i18n: { title: 'programs.rejected.title', params: { count: referrals.rejected } },
       href: '/admin/customer-programs?tab=referrals&status=rejected',
     })
   if (loyalty.reversed > loyalty.issued * 0.25 && loyalty.reversed > 0)
@@ -218,6 +222,7 @@ export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referr
       severity: 'warning',
       title: `${loyalty.reversed.toLocaleString('en-IN')} points reversed against ${loyalty.issued.toLocaleString('en-IN')} issued`,
       sub: 'High reversals usually mean many cancelled or returned orders.',
+      i18n: { title: 'programs.reversals.title', sub: 'programs.reversals.sub', params: { reversed: loyalty.reversed.toLocaleString('en-IN'), issued: loyalty.issued.toLocaleString('en-IN') } },
     })
   return out
 }
