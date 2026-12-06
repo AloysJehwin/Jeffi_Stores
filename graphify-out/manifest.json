@@ -38475,8 +38475,8 @@
     "semantic_hash": ""
   },
   "storefront-service/integration-tests/ui/OrdersClient.test.tsx": {
-    "mtime": 1795508434.8544853,
-    "ast_hash": "8b0837f78b01b620473c971fcaaed363",
+    "mtime": 1796536025.4915106,
+    "ast_hash": "57198615001c4eb6d267332742c50c4c",
     "semantic_hash": ""
   },
   "storefront-service/integration-tests/ui/SignupClient.test.tsx": {
