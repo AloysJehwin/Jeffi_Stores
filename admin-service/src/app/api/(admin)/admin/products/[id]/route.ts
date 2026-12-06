@@ -8,6 +8,8 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { parseBody, zNonEmpty, zCurrency, zUuid } from '@/lib/shared/validate'
 import { adminApi } from '@/lib/i18n/api-text'
+import { localizeForStaff } from '@/lib/i18n/content/staff'
+import { STAFF_PRODUCT_VIEW } from '@/lib/i18n/content/staff-lists'
 
 const patchSchema = z
   .object({
@@ -31,7 +33,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const product = await getProduct(id)
     const { loadProductFaqs, loadProductMedia } = await import('@/lib/catalog/product-media')
     const [media, faqs] = await Promise.all([loadProductMedia(id), loadProductFaqs(id)])
-    return NextResponse.json({ ...product, media, faqs })
+    // ?view=1 is the read-only view: texts in the staff member's language. Forms and composers read the source.
+    const shown = req.nextUrl.searchParams.get('view') === '1' ? (await localizeForStaff([product], STAFF_PRODUCT_VIEW))[0] : product
+    return NextResponse.json({ ...shown, media, faqs })
   } catch (err: any) {
     if (err.message === 'Product not found') return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

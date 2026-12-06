@@ -119,6 +119,7 @@ export interface LowReview {
   id: string
   rating: number
   productName: string | null
+  productId?: string | null
   userId: string | null
   name: string
   createdAt: string | null

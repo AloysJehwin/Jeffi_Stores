@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getDashboardActivity } from '@/lib/queries'
+import { staffTopProducts } from '@/lib/i18n/content/staff-lists'
 import type { ActivityChannel } from '@/lib/dashboard/activity-types'
 
 export const dynamic = 'force-dynamic'
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: t('api.dashboard.channelInvalid') }, { status: 400 })
     }
 
-    const activity = await getDashboardActivity({ weeks, channel: channel as ActivityChannel })
+    const activity = await staffTopProducts(await getDashboardActivity({ weeks, channel: channel as ActivityChannel }))
     return NextResponse.json({ activity })
   } catch (e: any) {
     const t = await getTranslations('admin.core')

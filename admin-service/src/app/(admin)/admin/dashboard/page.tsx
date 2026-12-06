@@ -1,4 +1,5 @@
 import { getDashboardMetrics, getDashboardAnalytics, getDashboardActivity } from '@/lib/queries'
+import { staffDashboardAnalytics, staffTopProducts } from '@/lib/i18n/content/staff-lists'
 import { queryMany } from '@/lib/shared/db'
 import { headers, cookies } from 'next/headers'
 import { verifyToken } from '@/lib/auth/jwt'
@@ -120,9 +121,9 @@ export default async function AdminDashboard() {
   const host = await getHost()
   const can = (scope: string) => hasScope(role, scopes, scope)
   const [metrics, analytics, activity, setup] = await Promise.all([
-    getDashboardMetrics(),
-    getDashboardAnalytics('30d'),
-    getDashboardActivity({ weeks: 26, channel: 'all' }).catch(() => null),
+    getDashboardMetrics().then(staffTopProducts),
+    getDashboardAnalytics('30d').then(staffDashboardAnalytics),
+    getDashboardActivity({ weeks: 26, channel: 'all' }).then(staffTopProducts).catch(() => null),
     setupTenantId()
       .then(tenantId => getSetupGuide({ role, scopes }, tenantId))
       .catch(() => null),

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getDashboardAnalytics, type AnalyticsRange } from '@/lib/queries'
+import { staffDashboardAnalytics } from '@/lib/i18n/content/staff-lists'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     const raw = request.nextUrl.searchParams.get('range') || '30d'
     const range: AnalyticsRange = RANGES.includes(raw as AnalyticsRange) ? (raw as AnalyticsRange) : '30d'
 
-    const analytics = await getDashboardAnalytics(range)
+    const analytics = await staffDashboardAnalytics(await getDashboardAnalytics(range))
     return NextResponse.json({ analytics })
   } catch (e: any) {
     const t = await getTranslations('admin.core')
