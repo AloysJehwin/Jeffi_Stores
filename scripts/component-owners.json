@@ -1772,7 +1772,7 @@
   "packages/store-core/src/lib/shared/admin-product-analytics.ts": ["admin"],
   "packages/store-core/src/lib/shared/ai-client.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/ai-feedback.ts": ["controller","storefront","admin","business","showcase"],
-  "packages/store-core/src/lib/shared/ai-unavailable.ts": ["controller","storefront","admin"],
+  "packages/store-core/src/lib/shared/ai-unavailable.ts": ["controller","admin"],
   "packages/store-core/src/lib/shared/app-icons.ts": ["controller","admin","business"],
   "packages/store-core/src/lib/shared/attribution.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/auto-tasks.ts": ["controller","storefront","admin","business","showcase"],

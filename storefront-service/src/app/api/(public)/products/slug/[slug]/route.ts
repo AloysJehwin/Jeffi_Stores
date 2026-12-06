@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
-import { PRODUCT_CARD, contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
+import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { localizeProductPage } from '@/lib/i18n/content/entities/catalog-read'
 import { queryOne } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_STOCK_TOTAL_SQL } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -109,14 +110,17 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
     // Every media kind (variant / sub-variant scopes too); the app resolves inheritance itself.
     const { loadProductFaqs, loadProductMedia } = await import('@/lib/catalog/product-media')
-    const [media, faqs, local] = await Promise.all([
+    const [media, faqs, locale] = await Promise.all([
       loadProductMedia(product.id),
       loadProductFaqs(product.id, { publishedOnly: true }),
-      // In the reader's language (x-jeffi-locale; the app's Accept-Language arrives as that).
-      contentLocaleForRequest().then(locale => localizeOne(product, locale, PRODUCT_CARD)),
+      contentLocaleForRequest(),
     ])
+    // In the reader's language (x-jeffi-locale; the app's Accept-Language arrives as that), as on the web page: text,
+    // category, FAQs, media captions and attribute terms (spec names and values via term_labels).
+    const row = { ...product, media, faqs }
+    const local = (await localizeProductPage(row, locale)) ?? row
     // Admin-only columns never leave the store.
-    return NextResponse.json({ product: { ...publicProduct(withBrandDefaults(local ?? product)), media, faqs } })
+    return NextResponse.json({ product: publicProduct(withBrandDefaults(local)) })
   } catch (err) {
     return NextResponse.json({ error: (await getTranslations('common'))('apiErrors.failed') }, { status: 500 })
   }

@@ -15,6 +15,7 @@ export interface BusinessSignInResult {
   user?: AccountUser
   token?: string
   error?: string
+  code?: string
 }
 
 export const businessLogin = (body: { email: string; otp: string; policiesAccepted?: boolean }) =>

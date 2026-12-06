@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-// No store language to lay over content: rows come back as stored, without the locale lookup touching the db mock.
-vi.mock('@/lib/i18n/content/overlay', async importOriginal => ({ ...(await importOriginal<object>()), contentLocaleForRequest: async () => null }))
+// The reader's language (none by default, so the db mock is untouched) and the page overlay, tested in catalog-read.
+const { localeMock, localizeMock } = vi.hoisted(() => ({
+  localeMock: vi.fn(async (): Promise<string | null> => null),
+  localizeMock: vi.fn(async (p: any, _locale: string | null) => p),
+}))
+vi.mock('@/lib/i18n/content/overlay', async importOriginal => ({ ...(await importOriginal<object>()), contentLocaleForRequest: localeMock }))
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizeProductPage: localizeMock }))
 
 // ── hoisted mocks ────────────────────────────────────────────────────────────
 const { queryOneMock } = vi.hoisted(() => ({
@@ -124,6 +129,23 @@ describe('GET /api/products/slug/[slug]', () => {
 
     const body = await res.json()
     expect(body).toHaveProperty('error')
+  })
+
+  it('lays the reader language over the page, FAQs and media included, before stripping admin columns', async () => {
+    const faq = { id: 'f1', question: 'Size?', answer: 'M8' }
+    const { loadProductFaqs } = await import('@/lib/catalog/product-media')
+    vi.mocked(loadProductFaqs).mockResolvedValueOnce([faq] as any)
+    queryOneMock.mockResolvedValue({ ...fullProduct, cost_price: '30.00' })
+    localeMock.mockResolvedValueOnce('hi')
+    localizeMock.mockImplementationOnce(async (p: any) => ({ ...p, name: 'हेक्स बोल्ट M8' }))
+
+    const res = await GET(makeReq('hex-bolt-m8') as any, { params: Promise.resolve({ slug: 'hex-bolt-m8' }) })
+    const body = await res.json()
+
+    expect(localizeMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'prod-1', media: [], faqs: [faq] }), 'hi')
+    expect(body.product.name).toBe('हेक्स बोल्ट M8')
+    expect(body.product.faqs).toEqual([faq])
+    expect(body.product).not.toHaveProperty('cost_price')
   })
 
   it('passes the slug param to the db query', async () => {
