@@ -7083,6 +7083,249 @@
         "title": "{count, plural, one {{count} shipment billed at a higher weight than quoted} other {{count} shipments billed at a higher weight than quoted}}",
         "sub": "In the selected period"
       }
+    },
+    "names": {
+      "sub": "{more, plural, =0 {{names}} other {{names} and {more} more}}"
+    },
+    "audit": {
+      "failedAdmin": {
+        "title": "{count, plural, one {{count} failed sign-in using a team member's email} other {{count} failed sign-ins using a team member's email}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} failed sign-in on the store} other {{count} failed sign-ins on the store}}",
+        "sub": "Check for credential stuffing"
+      },
+      "deletes": {
+        "title": "{count, plural, one {{count} delete in this period} other {{count} deletes in this period}}",
+        "sub": "Review that they were intended"
+      },
+      "risky": {
+        "title": "{count, plural, one {{count} risky action in this period} other {{count} risky actions in this period}}"
+      }
+    },
+    "b2b": {
+      "pending": {
+        "title": "{count, plural, one {{count} business application waiting for approval} other {{count} business applications waiting for approval}}",
+        "sub": "Oldest: {company}, {days} d ago"
+      },
+      "overdue": {
+        "title": "Rs {amount} owed by B2B buyers for over {days} days",
+        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}"
+      },
+      "dormant": {
+        "title": "{count, plural, one {{count} approved account with no order yet} other {{count} approved accounts with no order yet}}"
+      }
+    },
+    "rfq": {
+      "awaiting": {
+        "title": "{count, plural, one {{count} RFQ waiting over a day for a reply} other {{count} RFQs waiting over a day for a reply}}",
+        "sub": "Oldest: {number}",
+        "subNamed": "Oldest: {number} from {company}"
+      },
+      "waiting": {
+        "title": "{count, plural, one {{count} RFQ waiting for a reply} other {{count} RFQs waiting for a reply}}"
+      },
+      "offerAccepted": {
+        "title": "{count, plural, one {{count} accepted offer to turn into a quotation} other {{count} accepted offers to turn into a quotation}}"
+      },
+      "stale": {
+        "title": "{count, plural, one {{count} RFQ quotation not ordered after {days} days} other {{count} RFQ quotations not ordered after {days} days}}",
+        "sub": "Follow up with the buyer"
+      }
+    },
+    "enrichment": {
+      "stale": {
+        "title": "{count, plural, one {{count} suggestion waiting over {days} days} other {{count} suggestions waiting over {days} days}}",
+        "sub": "{pending} pending in total"
+      },
+      "pending": {
+        "title": "{count, plural, one {{count} suggestion waiting for review} other {{count} suggestions waiting for review}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} enrichment run failed this period} other {{count} enrichment runs failed this period}}"
+      },
+      "notEnriched": {
+        "title": "{count, plural, one {{count} active product never enriched} other {{count} active products never enriched}}",
+        "sub": "They rank lower in site search"
+      },
+      "reindex": {
+        "title": "{count, plural, one {{count} approved suggestion not yet re-indexed for search} other {{count} approved suggestions not yet re-indexed for search}}"
+      }
+    },
+    "categories": {
+      "inactive": {
+        "title": "{count, plural, one {{count} inactive category still holding active products} other {{count} inactive categories still holding active products}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} active product with no category} other {{count} active products with no category}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} active category with no products} other {{count} active categories with no products}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} category with no sale in {days} days} other {{count} categories with no sale in {days} days}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} category with products but no image} other {{count} categories with products but no image}}"
+      }
+    },
+    "brands": {
+      "inactive": {
+        "title": "{count, plural, one {{count} inactive brand still holding active products} other {{count} inactive brands still holding active products}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} active product with no brand} other {{count} active products with no brand}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} active brand with no products} other {{count} active brands with no products}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} brand with no sale in {days} days} other {{count} brands with no sale in {days} days}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} brand with products but no logo} other {{count} brands with products but no logo}}"
+      }
+    },
+    "inflation": {
+      "never": {
+        "title": "No bulk price change has been run yet"
+      },
+      "staleRun": {
+        "title": "Last bulk price change was {days} days ago"
+      },
+      "staleCategories": {
+        "title": "{count, plural, one {{count} category not repriced in {days} days} other {{count} categories not repriced in {days} days}}"
+      },
+      "rollbacks": {
+        "title": "{count, plural, one {{count} price run was rolled back this period} other {{count} price runs were rolled back this period}}"
+      }
+    },
+    "invoices": {
+      "overdue": {
+        "title": "{count, plural, one {{count} unpaid invoice older than {days} days} other {{count} unpaid invoices older than {days} days}}",
+        "sub": "₹{amount} outstanding",
+        "subOld": "₹{amount} outstanding, {old} over 60 days"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} draft invoice not finalized} other {{count} draft invoices not finalized}}",
+        "sub": "Draft invoices have no number until finalized"
+      },
+      "irn": {
+        "title": "{count, plural, one {{count} B2B invoice without an e-invoice IRN} other {{count} B2B invoices without an e-invoice IRN}}",
+        "sub": "Last 90 days, invoices with a buyer GSTIN"
+      },
+      "voided": {
+        "title": "{count, plural, one {{count} invoice voided in this period} other {{count} invoices voided in this period}}"
+      }
+    },
+    "messaging": {
+      "stuck": {
+        "title": "{count, plural, one {{count} broadcast has been sending for over an hour} other {{count} broadcasts have been sending for over an hour}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} scheduled broadcast is past the send time} other {{count} scheduled broadcasts are past the send time}}"
+      },
+      "waCap": {
+        "title": "{count, plural, one {{count} WhatsApp message was held back by Meta's marketing cap (63049)} other {{count} WhatsApp messages were held back by Meta's marketing cap (63049)}}",
+        "sub": "Meta caps marketing messages to people who haven't chatted with you recently. They were not billed; send these customers email or SMS instead."
+      },
+      "failureRate": {
+        "title": "{rate}% of messages failed",
+        "sub": "Most common: {label}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} draft broadcast not sent} other {{count} draft broadcasts not sent}}"
+      }
+    },
+    "offers": {
+      "liveEmpty": {
+        "title": "{count, plural, one {{count} live offer with no active products} other {{count} live offers with no active products}}"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} offer ending within {days} days} other {{count} offers ending within {days} days}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} live or scheduled offer with no image} other {{count} live or scheduled offers with no image}}"
+      },
+      "starting": {
+        "title": "{count, plural, one {{count} offer starting within {days} days} other {{count} offers starting within {days} days}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} offer with unpublished changes} other {{count} offers with unpublished changes}}"
+      },
+      "noneLive": {
+        "title": "No offer is live on the storefront"
+      }
+    },
+    "po": {
+      "overdue": {
+        "title": "{count, plural, one {{count} purchase order past the expected date} other {{count} purchase orders past the expected date}}",
+        "sub": "Latest: {number} ({supplier}), {days} d late",
+        "subNoSupplier": "Latest: {number}, {days} d late"
+      },
+      "stalled": {
+        "title": "{count, plural, one {{count} partly received PO with no delivery in {days} days} other {{count} partly received POs with no delivery in {days} days}}"
+      },
+      "noDate": {
+        "title": "{count, plural, one {{count} sent PO without an expected delivery date} other {{count} sent POs without an expected delivery date}}"
+      },
+      "payables": {
+        "title": "Rs {amount} of supplier bills past due",
+        "sub": "{count, plural, one {{count} bill} other {{count} bills}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} draft PO not sent for over {days} days} other {{count} draft POs not sent for over {days} days}}"
+      }
+    },
+    "quotations": {
+      "expiring": {
+        "title": "{count, plural, one {{count} open quotation expiring this week} other {{count} open quotations expiring this week}}",
+        "sub": "₹{amount} to follow up before day {days}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} draft quotation older than {days} days} other {{count} draft quotations older than {days} days}}",
+        "sub": "Finalize and send, or delete"
+      },
+      "lapsed": {
+        "title": "{count, plural, one {{count} quotation past {days} days without an order} other {{count} quotations past {days} days without an order}}",
+        "sub": "₹{amount} quoted; re-quote or close"
+      }
+    },
+    "shelving": {
+      "setup": {
+        "title": "No shelf locations yet",
+        "sub": "Add a warehouse and its locations to start shelving stock"
+      },
+      "unshelved": {
+        "title": "{count, plural, one {{count} product with stock not on a shelf} other {{count} products with stock not on a shelf}}",
+        "sub": "{units} units unassigned"
+      },
+      "over": {
+        "title": "{count, plural, one {{count} product with more on shelves than in stock} other {{count} products with more on shelves than in stock}}",
+        "sub": "Shelf counts and central stock disagree"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} location empty} other {{count} locations empty}}"
+      }
+    },
+    "subscriptions": {
+      "halted": {
+        "title": "{count, plural, one {{count} subscription halted after failed renewals} other {{count} subscriptions halted after failed renewals}}",
+        "sub": "Razorpay stopped retrying; the customer must update the mandate"
+      },
+      "retrying": {
+        "title": "{count, plural, one {{count} renewal failed and retrying} other {{count} renewals failed and retrying}}"
+      },
+      "due": {
+        "title": "{count, plural, one {{count} renewal due in the next {days} days} other {{count} renewals due in the next {days} days}}",
+        "sub": "₹{amount} expected; check stock for physical items"
+      },
+      "ending": {
+        "title": "{count, plural, one {{count} active subscription set to cancel at cycle end} other {{count} active subscriptions set to cancel at cycle end}}"
+      },
+      "abandoned": {
+        "title": "{count, plural, one {{count} checkout started but never authorised} other {{count} checkouts started but never authorised}}"
+      }
     }
   }
 }

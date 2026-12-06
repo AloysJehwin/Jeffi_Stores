@@ -220,6 +220,7 @@ export function messagingAttention(
       key: 'stuck',
       severity: 'critical',
       title: `${state.stuck} broadcast${state.stuck === 1 ? ' has' : 's have'} been sending for over an hour`,
+      i18n: { title: 'messaging.stuck.title', params: { count: state.stuck } },
       href: list,
     })
   if (state.overdue)
@@ -227,6 +228,7 @@ export function messagingAttention(
       key: 'overdue',
       severity: 'warning',
       title: `${state.overdue} scheduled broadcast${state.overdue === 1 ? ' is' : 's are'} past the send time`,
+      i18n: { title: 'messaging.overdue.title', params: { count: state.overdue } },
       href: list,
     })
   const cap = failures.find(f => f.key === '63049')
@@ -236,6 +238,7 @@ export function messagingAttention(
       severity: 'warning',
       title: `${cap.count} WhatsApp message${cap.count === 1 ? ' was' : 's were'} held back by Meta's marketing cap (63049)`,
       sub: "Meta caps marketing messages to people who haven't chatted with you recently. They were not billed; send these customers email or SMS instead.",
+      i18n: { title: 'messaging.waCap.title', sub: 'messaging.waCap.sub', params: { count: cap.count } },
     })
   if (cur.failure_rate != null && cur.failure_rate > HIGH_FAILURE_RATE && cur.failed >= 5) {
     const top = failures.filter(f => f.key !== '63049')[0]
@@ -244,6 +247,7 @@ export function messagingAttention(
       severity: 'warning',
       title: `${(cur.failure_rate * 100).toFixed(1)}% of messages failed`,
       sub: top ? `Most common: ${top.label}` : undefined,
+      i18n: { title: 'messaging.failureRate.title', sub: top ? 'messaging.failureRate.sub' : undefined, params: { rate: (cur.failure_rate * 100).toFixed(1), label: top?.label ?? '' } },
     })
   }
   if (state.drafts)
@@ -251,6 +255,7 @@ export function messagingAttention(
       key: 'drafts',
       severity: 'info',
       title: `${state.drafts} draft broadcast${state.drafts === 1 ? '' : 's'} not sent`,
+      i18n: { title: 'messaging.drafts.title', params: { count: state.drafts } },
       href: list,
     })
   return out

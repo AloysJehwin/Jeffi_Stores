@@ -139,5 +139,11 @@
   "loyaltyInvalidDelta": "సున్నా కాకుండా పూర్ణ సంఖ్యలో పాయింట్లు నమోదు చేయండి",
   "loyaltyNoteRequired": "గమనిక అవసరం",
   "subVariantClash": "ఈ వేరియంట్‌కు \"{name}\" అనే సబ్-వేరియంట్ ఇప్పటికే ఉంది.",
-  "noDraftForProduct": "ఈ ఉత్పత్తికి డ్రాఫ్ట్ లేదు. ఎడిట్ పేజీని మళ్లీ లోడ్ చేసి ప్రయత్నించండి."
+  "noDraftForProduct": "ఈ ఉత్పత్తికి డ్రాఫ్ట్ లేదు. ఎడిట్ పేజీని మళ్లీ లోడ్ చేసి ప్రయత్నించండి.",
+  "subVariantPriceNotNumber": "సబ్-వేరియంట్ \"{name}\": {field, select, price {అమ్మకపు ధర} mrp {MRP} priceExGst {అమ్మకపు ధర (GST లేకుండా)} mrpExGst {MRP (GST లేకుండా)} cost {ఖర్చు ధర} other {ఖర్చు ధర}} ఒక సంఖ్య అయి ఉండాలి.",
+  "subVariantPriceNegative": "సబ్-వేరియంట్ \"{name}\": {field, select, price {అమ్మకపు ధర} mrp {MRP} priceExGst {అమ్మకపు ధర (GST లేకుండా)} mrpExGst {MRP (GST లేకుండా)} cost {ఖర్చు ధర} other {ఖర్చు ధర}} ప్రతికూలంగా ఉండకూడదు.",
+  "subVariantPriceTooLarge": "సబ్-వేరియంట్ \"{name}\": {field, select, price {అమ్మకపు ధర} mrp {MRP} priceExGst {అమ్మకపు ధర (GST లేకుండా)} mrpExGst {MRP (GST లేకుండా)} cost {ఖర్చు ధర} other {ఖర్చు ధర}} చాలా పెద్దది.",
+  "subVariantDiscountRange": "సబ్-వేరియంట్ \"{name}\": తగ్గింపు 0 నుండి 100% మధ్య ఉండాలి.",
+  "subVariantPriceAboveMrp": "సబ్-వేరియంట్ \"{name}\": అమ్మకపు ధర (₹{price}) MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
+  "subVariantPriceExGstAboveMrp": "సబ్-వేరియంట్ \"{name}\": GST లేకుండా అమ్మకపు ధర (₹{price}) GST లేకుండా MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు."
 }

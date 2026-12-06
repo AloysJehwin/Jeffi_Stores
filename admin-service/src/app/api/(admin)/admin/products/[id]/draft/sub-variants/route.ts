@@ -4,7 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { isDigitalProduct } from '@/lib/catalog/digital-guard'
-import { priceErrors, roundMoneyFields } from '@/lib/catalog/product-validation'
+import { priceIssues, priceIssueText, roundMoneyFields, type PriceIssue } from '@/lib/catalog/product-validation'
 import { actorOf, assertDraftHolder, draftLockResponse, epochFrom, type DraftActor } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi, adminZod } from '@/lib/i18n/api-text'
@@ -62,8 +62,18 @@ async function readBody<T>(req: NextRequest, schema: z.ZodType<T>): Promise<T> {
   return parsed.data
 }
 
+// admin.api keys wording each price issue (the English is `priceIssueText` after `Sub-variant "<name>": `).
+const PRICE_KEYS: Partial<Record<PriceIssue['code'], string>> = {
+  notNumber: 'subVariantPriceNotNumber',
+  negative: 'subVariantPriceNegative',
+  tooLarge: 'subVariantPriceTooLarge',
+  discountRange: 'subVariantDiscountRange',
+  aboveMrp: 'subVariantPriceAboveMrp',
+  exGstAboveMrp: 'subVariantPriceExGstAboveMrp',
+}
+
 function priceCheck(sv: Record<string, any>) {
-  const errs = priceErrors(`Sub-variant "${sv.sub_variant_name ?? ''}"`, {
+  const issues = priceIssues({
     price: sv.price,
     mrp: sv.mrp,
     priceExGst: sv.price_ex_gst,
@@ -71,7 +81,16 @@ function priceCheck(sv: Record<string, any>) {
     cost: sv.cost_price,
     discountPct: sv.discount_pct,
   })
-  if (errs.length > 0) throw new RouteError(errs[0], 400)
+  const issue = issues[0]
+  if (!issue) return
+  const name = String(sv.sub_variant_name ?? '')
+  const values: Record<string, string | number> = { name }
+  if ('field' in issue) values.field = issue.field
+  if ('price' in issue) {
+    values.price = String(issue.price)
+    values.mrp = String(issue.mrp)
+  }
+  throw new RouteError(`Sub-variant "${name}": ${priceIssueText(issue)}`, 400, PRICE_KEYS[issue.code], values)
 }
 
 function nameClash(all: any[], variantId: string | null, name: unknown, exceptId?: string) {

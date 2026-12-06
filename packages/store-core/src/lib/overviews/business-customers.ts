@@ -76,6 +76,7 @@ export function b2bAttention(
       severity: h > 48 ? 'critical' : 'warning',
       title: `${plural(pending.length, 'business application')} waiting for approval`,
       sub: `Oldest: ${oldest.company_name}, ${Math.floor(h / 24)} d ago`,
+      i18n: { title: 'b2b.pending.title', sub: 'b2b.pending.sub', params: { count: pending.length, company: oldest.company_name, days: Math.floor(h / 24) } },
       href: '/admin/business/customers?tab=list&status=pending',
     })
   }
@@ -85,6 +86,7 @@ export function b2bAttention(
       severity: 'warning',
       title: `Rs ${Math.round(overdue.amount).toLocaleString('en-IN')} owed by B2B buyers for over ${OVERDUE_DAYS} days`,
       sub: plural(overdue.count, 'unpaid order'),
+      i18n: { title: 'b2b.overdue.title', sub: 'b2b.overdue.sub', params: { amount: Math.round(overdue.amount).toLocaleString('en-IN'), days: OVERDUE_DAYS, count: overdue.count } },
       href: '/admin/financial?tab=receivables',
     })
   if (dormant)
@@ -92,6 +94,7 @@ export function b2bAttention(
       key: 'dormant',
       severity: 'info',
       title: `${plural(dormant, 'approved account')} with no order yet`,
+      i18n: { title: 'b2b.dormant.title', params: { count: dormant } },
       href: '/admin/business/customers?tab=list&status=approved',
     })
   return out

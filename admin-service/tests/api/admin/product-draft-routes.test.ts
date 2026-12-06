@@ -218,6 +218,15 @@ describe('products draft sub-variants route', () => {
     expect((await res.json()).error).toMatch(/cannot be higher than MRP/)
   })
 
+  it('POST words price errors from the catalog, naming the field', async () => {
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false })
+    const above = await svPost(reqWithParams('POST', { variant_id: 'v-1' }, { sub_variant_name: 'Red', price: 200, mrp: 100 }), { params: idParams })
+    expect((await above.json()).error).toBe('Sub-variant "Red": selling price (₹200) cannot be higher than MRP (₹100).')
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false })
+    const negative = await svPost(reqWithParams('POST', { variant_id: 'v-1' }, { sub_variant_name: 'Red', cost_price: -5 }), { params: idParams })
+    expect((await negative.json()).error).toBe('Sub-variant "Red": cost price cannot be negative.')
+  })
+
   it('POST rejects a duplicate sub-variant name for the variant', async () => {
     mockQueryOne.mockResolvedValueOnce({ is_digital: false })
     mockQueryOne.mockResolvedValueOnce({ sub_variants: [{ id: 'sv-1', variant_id: 'v-1', sub_variant_name: 'Red' }] })

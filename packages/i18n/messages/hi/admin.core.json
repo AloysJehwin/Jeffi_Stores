@@ -7083,6 +7083,249 @@
         "title": "{count, plural, one {{count} शिपमेंट बताए गए वज़न से ज़्यादा वज़न पर बिल हुए} other {{count} शिपमेंट बताए गए वज़न से ज़्यादा वज़न पर बिल हुए}}",
         "sub": "चुनी गई अवधि में"
       }
+    },
+    "names": {
+      "sub": "{more, plural, =0 {{names}} other {{names} और {more} अन्य}}"
+    },
+    "audit": {
+      "failedAdmin": {
+        "title": "{count, plural, one {टीम सदस्य के ईमेल से {count} साइन-इन विफल} other {टीम सदस्य के ईमेल से {count} साइन-इन विफल}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {स्टोर पर {count} साइन-इन विफल} other {स्टोर पर {count} साइन-इन विफल}}",
+        "sub": "क्रेडेंशियल स्टफ़िंग की जाँच करें"
+      },
+      "deletes": {
+        "title": "{count, plural, one {इस अवधि में {count} डिलीट} other {इस अवधि में {count} डिलीट}}",
+        "sub": "जाँचें कि वे जानबूझकर किए गए थे"
+      },
+      "risky": {
+        "title": "{count, plural, one {इस अवधि में {count} जोखिम भरी कार्रवाइयाँ} other {इस अवधि में {count} जोखिम भरी कार्रवाइयाँ}}"
+      }
+    },
+    "b2b": {
+      "pending": {
+        "title": "{count, plural, one {{count} बिज़नेस आवेदन मंज़ूरी का इंतज़ार कर रहे हैं} other {{count} बिज़नेस आवेदन मंज़ूरी का इंतज़ार कर रहे हैं}}",
+        "sub": "सबसे पुराना: {company}, {days} दिन पहले"
+      },
+      "overdue": {
+        "title": "B2B खरीदारों पर {days} दिनों से ज़्यादा से ₹{amount} बकाया हैं",
+        "sub": "{count, plural, one {{count} अवैतनिक ऑर्डर} other {{count} अवैतनिक ऑर्डर}}"
+      },
+      "dormant": {
+        "title": "{count, plural, one {{count} मंज़ूर खातों ने अभी तक कोई ऑर्डर नहीं किया} other {{count} मंज़ूर खातों ने अभी तक कोई ऑर्डर नहीं किया}}"
+      }
+    },
+    "rfq": {
+      "awaiting": {
+        "title": "{count, plural, one {{count} RFQ जवाब के लिए एक दिन से ज़्यादा समय से इंतज़ार में हैं} other {{count} RFQ जवाब के लिए एक दिन से ज़्यादा समय से इंतज़ार में हैं}}",
+        "sub": "सबसे पुराना: {number}",
+        "subNamed": "सबसे पुराना: {number}, {company} की ओर से"
+      },
+      "waiting": {
+        "title": "{count, plural, one {{count} RFQ जवाब का इंतज़ार कर रहे हैं} other {{count} RFQ जवाब का इंतज़ार कर रहे हैं}}"
+      },
+      "offerAccepted": {
+        "title": "{count, plural, one {{count} स्वीकृत ऑफ़र को कोटेशन में बदलना है} other {{count} स्वीकृत ऑफ़र को कोटेशन में बदलना है}}"
+      },
+      "stale": {
+        "title": "{count, plural, one {{count} RFQ कोटेशन पर {days} दिनों बाद भी ऑर्डर नहीं मिला} other {{count} RFQ कोटेशन पर {days} दिनों बाद भी ऑर्डर नहीं मिला}}",
+        "sub": "खरीदार से संपर्क करें"
+      }
+    },
+    "enrichment": {
+      "stale": {
+        "title": "{count, plural, one {{count} सुझाव {days} दिनों से ज़्यादा से इंतज़ार में हैं} other {{count} सुझाव {days} दिनों से ज़्यादा से इंतज़ार में हैं}}",
+        "sub": "कुल {pending} लंबित"
+      },
+      "pending": {
+        "title": "{count, plural, one {{count} सुझाव समीक्षा का इंतज़ार कर रहे हैं} other {{count} सुझाव समीक्षा का इंतज़ार कर रहे हैं}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {इस अवधि में {count} एनरिचमेंट रन विफल रहे} other {इस अवधि में {count} एनरिचमेंट रन विफल रहे}}"
+      },
+      "notEnriched": {
+        "title": "{count, plural, one {{count} सक्रिय उत्पाद कभी एनरिच नहीं हुए} other {{count} सक्रिय उत्पाद कभी एनरिच नहीं हुए}}",
+        "sub": "साइट सर्च में वे नीचे दिखते हैं"
+      },
+      "reindex": {
+        "title": "{count, plural, one {{count} स्वीकृत सुझाव सर्च के लिए अभी री-इंडेक्स नहीं हुए} other {{count} स्वीकृत सुझाव सर्च के लिए अभी री-इंडेक्स नहीं हुए}}"
+      }
+    },
+    "categories": {
+      "inactive": {
+        "title": "{count, plural, one {{count} निष्क्रिय श्रेणियों में अब भी सक्रिय उत्पाद हैं} other {{count} निष्क्रिय श्रेणियों में अब भी सक्रिय उत्पाद हैं}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} सक्रिय उत्पादों की कोई श्रेणी नहीं है} other {{count} सक्रिय उत्पादों की कोई श्रेणी नहीं है}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} सक्रिय श्रेणियों में कोई उत्पाद नहीं है} other {{count} सक्रिय श्रेणियों में कोई उत्पाद नहीं है}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} श्रेणियों में {days} दिनों से कोई बिक्री नहीं हुई} other {{count} श्रेणियों में {days} दिनों से कोई बिक्री नहीं हुई}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} श्रेणियों में उत्पाद हैं पर कोई छवि नहीं है} other {{count} श्रेणियों में उत्पाद हैं पर कोई छवि नहीं है}}"
+      }
+    },
+    "brands": {
+      "inactive": {
+        "title": "{count, plural, one {{count} निष्क्रिय ब्रांड में अब भी सक्रिय उत्पाद हैं} other {{count} निष्क्रिय ब्रांड में अब भी सक्रिय उत्पाद हैं}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} सक्रिय उत्पादों का कोई ब्रांड नहीं है} other {{count} सक्रिय उत्पादों का कोई ब्रांड नहीं है}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} सक्रिय ब्रांड में कोई उत्पाद नहीं है} other {{count} सक्रिय ब्रांड में कोई उत्पाद नहीं है}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} ब्रांड में {days} दिनों से कोई बिक्री नहीं हुई} other {{count} ब्रांड में {days} दिनों से कोई बिक्री नहीं हुई}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} ब्रांड में उत्पाद हैं पर कोई लोगो नहीं है} other {{count} ब्रांड में उत्पाद हैं पर कोई लोगो नहीं है}}"
+      }
+    },
+    "inflation": {
+      "never": {
+        "title": "अभी तक कोई थोक मूल्य बदलाव नहीं चलाया गया"
+      },
+      "staleRun": {
+        "title": "पिछला थोक मूल्य बदलाव {days} दिन पहले हुआ था"
+      },
+      "staleCategories": {
+        "title": "{count, plural, one {{count} श्रेणियों की कीमतें {days} दिनों में नहीं बदली गईं} other {{count} श्रेणियों की कीमतें {days} दिनों में नहीं बदली गईं}}"
+      },
+      "rollbacks": {
+        "title": "{count, plural, one {इस अवधि में {count} मूल्य रन वापस लिए गए} other {इस अवधि में {count} मूल्य रन वापस लिए गए}}"
+      }
+    },
+    "invoices": {
+      "overdue": {
+        "title": "{count, plural, one {{count} अवैतनिक इनवॉइस {days} दिनों से पुराने हैं} other {{count} अवैतनिक इनवॉइस {days} दिनों से पुराने हैं}}",
+        "sub": "₹{amount} बकाया",
+        "subOld": "₹{amount} बकाया, {old} 60 दिनों से ज़्यादा पुराने"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ड्राफ़्ट इनवॉइस फ़ाइनल नहीं हुए} other {{count} ड्राफ़्ट इनवॉइस फ़ाइनल नहीं हुए}}",
+        "sub": "ड्राफ़्ट इनवॉइस को फ़ाइनल होने तक नंबर नहीं मिलता"
+      },
+      "irn": {
+        "title": "{count, plural, one {{count} B2B इनवॉइस पर ई-इनवॉइस IRN नहीं है} other {{count} B2B इनवॉइस पर ई-इनवॉइस IRN नहीं है}}",
+        "sub": "पिछले 90 दिन, खरीदार GSTIN वाले इनवॉइस"
+      },
+      "voided": {
+        "title": "{count, plural, one {इस अवधि में {count} इनवॉइस रद्द किए गए} other {इस अवधि में {count} इनवॉइस रद्द किए गए}}"
+      }
+    },
+    "messaging": {
+      "stuck": {
+        "title": "{count, plural, one {{count} ब्रॉडकास्ट एक घंटे से ज़्यादा से भेजे जा रहे हैं} other {{count} ब्रॉडकास्ट एक घंटे से ज़्यादा से भेजे जा रहे हैं}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} निर्धारित ब्रॉडकास्ट भेजने के समय से आगे निकल गए} other {{count} निर्धारित ब्रॉडकास्ट भेजने के समय से आगे निकल गए}}"
+      },
+      "waCap": {
+        "title": "{count, plural, one {{count} WhatsApp संदेश Meta की मार्केटिंग सीमा (63049) के कारण रोके गए} other {{count} WhatsApp संदेश Meta की मार्केटिंग सीमा (63049) के कारण रोके गए}}",
+        "sub": "Meta उन लोगों को मार्केटिंग संदेश सीमित करता है जिन्होंने हाल में आपसे चैट नहीं की। इनका बिल नहीं लगा; इन ग्राहकों को इसके बजाय ईमेल या SMS भेजें।"
+      },
+      "failureRate": {
+        "title": "{rate}% संदेश विफल रहे",
+        "sub": "सबसे आम: {label}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ड्राफ़्ट ब्रॉडकास्ट भेजे नहीं गए} other {{count} ड्राफ़्ट ब्रॉडकास्ट भेजे नहीं गए}}"
+      }
+    },
+    "offers": {
+      "liveEmpty": {
+        "title": "{count, plural, one {{count} लाइव ऑफ़र में कोई सक्रिय उत्पाद नहीं है} other {{count} लाइव ऑफ़र में कोई सक्रिय उत्पाद नहीं है}}"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} ऑफ़र {days} दिनों के भीतर समाप्त हो रहे हैं} other {{count} ऑफ़र {days} दिनों के भीतर समाप्त हो रहे हैं}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} लाइव या निर्धारित ऑफ़र में कोई छवि नहीं है} other {{count} लाइव या निर्धारित ऑफ़र में कोई छवि नहीं है}}"
+      },
+      "starting": {
+        "title": "{count, plural, one {{count} ऑफ़र {days} दिनों के भीतर शुरू हो रहे हैं} other {{count} ऑफ़र {days} दिनों के भीतर शुरू हो रहे हैं}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ऑफ़र में अप्रकाशित बदलाव हैं} other {{count} ऑफ़र में अप्रकाशित बदलाव हैं}}"
+      },
+      "noneLive": {
+        "title": "स्टोरफ़्रंट पर कोई ऑफ़र लाइव नहीं है"
+      }
+    },
+    "po": {
+      "overdue": {
+        "title": "{count, plural, one {{count} परचेज़ ऑर्डर अपेक्षित तारीख़ से आगे निकल गए} other {{count} परचेज़ ऑर्डर अपेक्षित तारीख़ से आगे निकल गए}}",
+        "sub": "सबसे ताज़ा: {number} ({supplier}), {days} दिन देरी",
+        "subNoSupplier": "सबसे ताज़ा: {number}, {days} दिन देरी"
+      },
+      "stalled": {
+        "title": "{count, plural, one {{count} आंशिक रूप से प्राप्त PO में {days} दिनों से कोई डिलीवरी नहीं हुई} other {{count} आंशिक रूप से प्राप्त PO में {days} दिनों से कोई डिलीवरी नहीं हुई}}"
+      },
+      "noDate": {
+        "title": "{count, plural, one {{count} भेजे गए PO में अपेक्षित डिलीवरी तारीख़ नहीं है} other {{count} भेजे गए PO में अपेक्षित डिलीवरी तारीख़ नहीं है}}"
+      },
+      "payables": {
+        "title": "सप्लायर के ₹{amount} के बिल बकाया हैं",
+        "sub": "{count, plural, one {{count} बिल} other {{count} बिल}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ड्राफ़्ट PO {days} दिनों से ज़्यादा से भेजे नहीं गए} other {{count} ड्राफ़्ट PO {days} दिनों से ज़्यादा से भेजे नहीं गए}}"
+      }
+    },
+    "quotations": {
+      "expiring": {
+        "title": "{count, plural, one {{count} खुले कोटेशन इस सप्ताह समाप्त हो रहे हैं} other {{count} खुले कोटेशन इस सप्ताह समाप्त हो रहे हैं}}",
+        "sub": "{days}वें दिन से पहले ₹{amount} पर फ़ॉलो-अप करें"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} ड्राफ़्ट कोटेशन {days} दिनों से पुराने हैं} other {{count} ड्राफ़्ट कोटेशन {days} दिनों से पुराने हैं}}",
+        "sub": "फ़ाइनल करके भेजें, या हटाएँ"
+      },
+      "lapsed": {
+        "title": "{count, plural, one {{count} कोटेशन पर {days} दिनों के बाद भी ऑर्डर नहीं मिला} other {{count} कोटेशन पर {days} दिनों के बाद भी ऑर्डर नहीं मिला}}",
+        "sub": "₹{amount} का कोटेशन दिया गया; दोबारा कोट करें या बंद करें"
+      }
+    },
+    "shelving": {
+      "setup": {
+        "title": "अभी तक कोई शेल्फ़ स्थान नहीं है",
+        "sub": "स्टॉक शेल्फ़ पर रखना शुरू करने के लिए एक वेयरहाउस और उसके स्थान जोड़ें"
+      },
+      "unshelved": {
+        "title": "{count, plural, one {{count} उत्पादों का स्टॉक शेल्फ़ पर नहीं है} other {{count} उत्पादों का स्टॉक शेल्फ़ पर नहीं है}}",
+        "sub": "{units} यूनिट निर्धारित नहीं"
+      },
+      "over": {
+        "title": "{count, plural, one {{count} उत्पादों की शेल्फ़ पर मात्रा स्टॉक से ज़्यादा है} other {{count} उत्पादों की शेल्फ़ पर मात्रा स्टॉक से ज़्यादा है}}",
+        "sub": "शेल्फ़ की गिनती और केंद्रीय स्टॉक मेल नहीं खाते"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} स्थान खाली हैं} other {{count} स्थान खाली हैं}}"
+      }
+    },
+    "subscriptions": {
+      "halted": {
+        "title": "{count, plural, one {नवीनीकरण विफल होने के बाद {count} सब्सक्रिप्शन रुक गए} other {नवीनीकरण विफल होने के बाद {count} सब्सक्रिप्शन रुक गए}}",
+        "sub": "Razorpay ने दोबारा कोशिश करना बंद कर दिया; ग्राहक को मैंडेट अपडेट करना होगा"
+      },
+      "retrying": {
+        "title": "{count, plural, one {{count} नवीनीकरण विफल हुए और दोबारा कोशिश जारी है} other {{count} नवीनीकरण विफल हुए और दोबारा कोशिश जारी है}}"
+      },
+      "due": {
+        "title": "{count, plural, one {अगले {days} दिनों में {count} नवीनीकरण देय हैं} other {अगले {days} दिनों में {count} नवीनीकरण देय हैं}}",
+        "sub": "₹{amount} अपेक्षित; भौतिक वस्तुओं के लिए स्टॉक जाँचें"
+      },
+      "ending": {
+        "title": "{count, plural, one {{count} सक्रिय सब्सक्रिप्शन चक्र के अंत में रद्द होने वाले हैं} other {{count} सक्रिय सब्सक्रिप्शन चक्र के अंत में रद्द होने वाले हैं}}"
+      },
+      "abandoned": {
+        "title": "{count, plural, one {{count} चेकआउट शुरू हुए पर कभी अधिकृत नहीं हुए} other {{count} चेकआउट शुरू हुए पर कभी अधिकृत नहीं हुए}}"
+      }
     }
   }
 }

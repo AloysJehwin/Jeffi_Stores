@@ -139,5 +139,11 @@
   "loyaltyInvalidDelta": "Enter a whole number of points other than zero",
   "loyaltyNoteRequired": "A note is required",
   "subVariantClash": "A sub-variant named \"{name}\" already exists for this variant.",
-  "noDraftForProduct": "No draft exists for this product. Reload the edit page and try again."
+  "noDraftForProduct": "No draft exists for this product. Reload the edit page and try again.",
+  "subVariantPriceNotNumber": "Sub-variant \"{name}\": {field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} must be a number.",
+  "subVariantPriceNegative": "Sub-variant \"{name}\": {field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} cannot be negative.",
+  "subVariantPriceTooLarge": "Sub-variant \"{name}\": {field, select, price {selling price} mrp {MRP} priceExGst {selling price (ex. GST)} mrpExGst {MRP (ex. GST)} cost {cost price} other {cost price}} is too large.",
+  "subVariantDiscountRange": "Sub-variant \"{name}\": discount must be between 0 and 100%.",
+  "subVariantPriceAboveMrp": "Sub-variant \"{name}\": selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
+  "subVariantPriceExGstAboveMrp": "Sub-variant \"{name}\": selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp})."
 }

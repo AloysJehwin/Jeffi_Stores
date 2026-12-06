@@ -198,6 +198,11 @@ export function invoiceAttention(a: {
       severity: old ? 'critical' : 'warning',
       title: `${overN} unpaid invoice${overN === 1 ? '' : 's'} older than ${OVERDUE_DAYS} days`,
       sub: `₹${Math.round(overAmt).toLocaleString('en-IN')} outstanding${old ? `, ${old} over 60 days` : ''}`,
+      i18n: {
+        title: 'invoices.overdue.title',
+        sub: old ? 'invoices.overdue.subOld' : 'invoices.overdue.sub',
+        params: { count: overN, days: OVERDUE_DAYS, amount: Math.round(overAmt).toLocaleString('en-IN'), old },
+      },
       href: listHref({ overdue: 'true' }, a.query),
     })
   if (a.drafts)
@@ -206,6 +211,7 @@ export function invoiceAttention(a: {
       severity: 'warning',
       title: `${a.drafts} draft invoice${a.drafts === 1 ? '' : 's'} not finalized`,
       sub: 'Draft invoices have no number until finalized',
+      i18n: { title: 'invoices.drafts.title', sub: 'invoices.drafts.sub', params: { count: a.drafts } },
       href: '/admin/invoices?tab=list',
     })
   if (a.b2bNoIrn)
@@ -214,6 +220,7 @@ export function invoiceAttention(a: {
       severity: 'info',
       title: `${a.b2bNoIrn} B2B invoice${a.b2bNoIrn === 1 ? '' : 's'} without an e-invoice IRN`,
       sub: 'Last 90 days, invoices with a buyer GSTIN',
+      i18n: { title: 'invoices.irn.title', sub: 'invoices.irn.sub', params: { count: a.b2bNoIrn } },
       href: listHref({ b2b: 'true', irn_status: 'pending' }, a.query),
     })
   if (a.voided)
@@ -221,6 +228,7 @@ export function invoiceAttention(a: {
       key: 'voided',
       severity: 'info',
       title: `${a.voided} invoice${a.voided === 1 ? '' : 's'} voided in this period`,
+      i18n: { title: 'invoices.voided.title', params: { count: a.voided } },
     })
   return out
 }
