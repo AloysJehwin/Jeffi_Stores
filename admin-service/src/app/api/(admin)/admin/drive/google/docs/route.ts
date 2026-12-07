@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { driveActor } from '@/lib/drive/http'
 import { docLink, editInDocs, readDoc } from '@/lib/google-workspace/docs'
-import { isDocKey, MAX_DOC_CHARS } from '@/lib/google-workspace/doc-types'
+import { docKeyFor, isDocKey, MAX_DOC_CHARS } from '@/lib/google-workspace/doc-types'
 import { auditWorkspace, workspaceFailure } from '@/lib/google-workspace/http'
 
 export const dynamic = 'force-dynamic'
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
   }
   try {
-    return NextResponse.json({ doc: await docLink(key) }, { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ doc: await docLink(docKeyFor(key, actor.review)) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return workspaceFailure(err, 'Google Docs')
   }
@@ -44,17 +44,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
   }
   if (!body || (body.key != null && !isDocKey(body.key))) return bad()
-  const key = (body.key as string | null | undefined) ?? null
+  const raw = (body.key as string | null | undefined) ?? null
+  const key = raw && docKeyFor(raw, actor.review)
   try {
     if (body.action === 'edit') {
       if (typeof body.title !== 'string' || typeof body.text !== 'string' || body.text.length > MAX_DOC_CHARS) return bad()
-      const doc = await editInDocs({ key, title: body.title, text: body.text, fresh: body.fresh === true, adminId: actor.adminId })
+      const doc = await editInDocs({ key, title: body.title, text: body.text, fresh: body.fresh === true, adminId: actor.adminId, review: actor.review })
       if (!doc.existed) await auditWorkspace(request, actor.adminId, 'export', 'Created a Google Doc', { key })
       return NextResponse.json(doc)
     }
     if (body.action === 'pull' || body.action === 'import') {
       const link = body.action === 'import' ? String(body.link ?? '') : null
-      const out = await readDoc({ key, docId: typeof body.docId === 'string' ? body.docId : null, link, adminId: actor.adminId })
+      const out = await readDoc({ key, docId: typeof body.docId === 'string' ? body.docId : null, link, adminId: actor.adminId, review: actor.review })
       await auditWorkspace(request, actor.adminId, 'import', 'Read text from a Google Doc', { key })
       return NextResponse.json(out)
     }

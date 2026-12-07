@@ -51,7 +51,7 @@ export async function importFromGoogle(
   if (input.folderId && !(isUuid(input.folderId) && atLeast(await folderLevel(actor, input.folderId), 'edit'))) {
     throw new DriveError('You cannot add files to this folder', 403)
   }
-  const token = await workspaceToken('drive')
+  const token = await workspaceToken('drive', actor.review)
   const target = input.folderId ?? (await homeFolder(actor.adminId))
   const { result, take, skip } = run()
 
@@ -98,7 +98,7 @@ export async function saveToGoogle(
   input: { fileIds: string[]; folderIds: string[]; googleFolderId: string },
   meta: Meta = {}
 ): Promise<TransferResult & { webViewLink: string | null }> {
-  const token = await workspaceToken('drive')
+  const token = await workspaceToken('drive', actor.review)
   const dest = await drive.getFile(token, input.googleFolderId)
   if (!drive.isFolder(dest)) throw new WorkspaceError('invalid', 'Choose a Google Drive folder')
   const { result, take, skip } = run()

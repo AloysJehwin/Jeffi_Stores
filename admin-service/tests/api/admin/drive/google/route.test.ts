@@ -30,7 +30,7 @@ import { consentUrl, disconnectWorkspace, finishConnect } from '@/lib/google-wor
 import { browse, previewFile } from '@/lib/google-workspace/browse'
 import { importFromGoogle, saveToGoogle } from '@/lib/google-workspace/transfer'
 import { linkFolder, syncLink, syncNow, unlinkFolder } from '@/lib/google-workspace/sync'
-import { editInDocs, readDoc } from '@/lib/google-workspace/docs'
+import { docLink, editInDocs, readDoc } from '@/lib/google-workspace/docs'
 
 const BASE = 'http://localhost/api/admin/drive/google'
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -73,7 +73,7 @@ describe('Google Workspace routes', () => {
     expect((await status(get(''))).status).toBe(200)
     vi.mocked(consentUrl).mockResolvedValue('https://accounts.google.com/o/oauth2/v2/auth?x=1')
     expect((await connect(get('/connect?feature=drive'))).status).toBe(307)
-    expect(consentUrl).toHaveBeenCalledWith(expect.anything(), 'a1', 'drive')
+    expect(consentUrl).toHaveBeenCalledWith(expect.anything(), 'a1', 'drive', undefined)
     expect(asked()).toEqual(['drive:read', 'drive:write'])
     expect((await connect(get('/connect?feature=nope'))).status).toBe(400)
   })
@@ -82,7 +82,7 @@ describe('Google Workspace routes', () => {
     expect((await finish(send('POST', '/finish', { ticket: 'short' }))).status).toBe(400)
     vi.mocked(finishConnect).mockResolvedValue({ email: 'a@b.test' })
     expect((await finish(send('POST', '/finish', { ticket: 'x'.repeat(32) }))).status).toBe(200)
-    expect(finishConnect).toHaveBeenCalledWith('a1', 'x'.repeat(32))
+    expect(finishConnect).toHaveBeenCalledWith('a1', 'x'.repeat(32), undefined)
     vi.mocked(disconnectWorkspace).mockResolvedValue({ revoked: true })
     expect(await (await disconnect(send('POST', '/disconnect'))).json()).toEqual({ ok: true, revoked: true })
   })
@@ -127,5 +127,31 @@ describe('Google Workspace routes', () => {
     expect(editInDocs).toHaveBeenCalledWith({ key, title: 'T', text: 'Hello', fresh: false, adminId: 'a1' })
     vi.mocked(readDoc).mockResolvedValue({ docId: 'd1', text: 'x' } as any)
     expect((await docs.POST(send('POST', '/docs', { action: 'import', key, link: 'https://docs.google.com/document/d/abc/edit' }))).status).toBe(200)
+  })
+
+  it("keeps a review session on its own Google link and doc links, never the store's", async () => {
+    vi.mocked(driveActor).mockResolvedValue({ adminId: 'r1', role: 'moderator', scopes: ['drive:write'], review: true } as any)
+    vi.mocked(workspaceStatus).mockResolvedValue({ connected: false } as any)
+    await status(get(''))
+    expect(workspaceStatus).toHaveBeenCalledWith(true, true)
+    vi.mocked(consentUrl).mockResolvedValue('https://accounts.google.com/o/oauth2/v2/auth?x=1')
+    await connect(get('/connect?feature=docs'))
+    expect(consentUrl).toHaveBeenCalledWith(expect.anything(), 'r1', 'docs', true)
+    vi.mocked(finishConnect).mockResolvedValue({ email: null })
+    await finish(send('POST', '/finish', { ticket: 'x'.repeat(32) }))
+    expect(finishConnect).toHaveBeenCalledWith('r1', 'x'.repeat(32), true)
+    vi.mocked(disconnectWorkspace).mockResolvedValue({ revoked: true })
+    await disconnect(send('POST', '/disconnect'))
+    expect(disconnectWorkspace).toHaveBeenCalledWith(true)
+    vi.mocked(browse).mockResolvedValue({ items: [] } as any)
+    await files(get('/files'))
+    expect(browse).toHaveBeenCalledWith(expect.objectContaining({ review: true }))
+    const key = `product:${ID}:description`
+    vi.mocked(docLink).mockResolvedValue(null)
+    await docs.GET(get(`/docs?key=${key}`))
+    expect(docLink).toHaveBeenCalledWith(`review:${key}`)
+    vi.mocked(editInDocs).mockResolvedValue({ docId: 'd1', existed: true } as any)
+    await docs.POST(send('POST', '/docs', { action: 'edit', key, title: 'T', text: 'Hello' }))
+    expect(editInDocs).toHaveBeenCalledWith(expect.objectContaining({ key: `review:${key}`, review: true }))
   })
 })

@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const actor = await driveActor(request, 'drive:read')
   if (actor instanceof NextResponse) return actor
   try {
-    return NextResponse.json(await workspaceStatus(canWrite(actor)), { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json(await workspaceStatus(canWrite(actor), actor.review), { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return workspaceFailure(err, 'Google status')
   }

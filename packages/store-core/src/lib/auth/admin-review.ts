@@ -29,6 +29,8 @@ export const REVIEW_SCOPES: readonly string[] = [
   'merchant_sync:write',
   'products:read',
   'products:write',
+  'drive:read',
+  'drive:write',
 ]
 
 export function adminReviewConfig(): { email: string; code: string } | null {
@@ -74,6 +76,8 @@ const REVIEW_PAGES = [
   '/admin/merchant',
   '/admin/merchant-sync',
   '/admin/data-source',
+  '/admin/drive',
+  '/admin/products',
   '/admin/whatsapp',
   '/admin/plan-locked',
   '/admin/login',
@@ -96,6 +100,7 @@ const GET_ONLY: readonly RegExp[] = [
   /^\/api\/admin\/filters\//,
   /^\/api\/(categories|gallery)$/,
   /^\/api\/support\/attachments\/[^/]+$/,
+  /^\/api\/admin\/drive(\/files\/[^/]+\/content)?$/,
 ]
 
 // Any method but DELETE.
@@ -113,6 +118,9 @@ const USE: readonly RegExp[] = [
   /^\/api\/admin\/whatsapp(?!\/send-document$)(?!\/chats\/[^/]+\/(context|statement|sell|customer|rewards|quotations|links|documents|stock-alerts|coupon|ai|ai-timer|reminder|notes)(\/|$))(\/|$)/,
   /^\/api\/admin\/(uploads\/image|media\/videos(\/upload-url)?)$/,
   /^\/api\/admin\/draft-locks(\/|$)/,
+  // Drive and Google Docs: the session sees only what it made and links its own Google account, never the store's.
+  /^\/api\/admin\/drive\/(files|folders)$/,
+  /^\/api\/admin\/drive\/google(\/(connect|finish|disconnect|files|files\/[^/]+\/preview|docs|import|save|sync\/[^/]+))?$/,
 ]
 
 // DELETE only removes content the review features create or manage (a post, a template, a tag).
@@ -120,6 +128,7 @@ const REMOVE: readonly RegExp[] = [
   /^\/api\/admin\/social-posts\/[^/]+(\/instagram)?$/,
   /^\/api\/admin\/social\/(product-tags|templates\/[^/]+)$/,
   /^\/api\/admin\/google-ads\/campaign-drafts\/[^/]+$/,
+  /^\/api\/admin\/drive\/google\/sync\/[^/]+$/,
 ]
 
 // Reads only: customer lists sent to Google, alert mail, conversion setup and auto-posting stay as the store set them.

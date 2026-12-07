@@ -43,10 +43,10 @@ export async function searchFiles(actor: DriveActor, o: ListOpts & { trash?: boo
   const params: unknown[] = []
   const p = (v: unknown) => `$${params.push(v)}`
   const me = p(actor.adminId)
-  const role = p(actor.role)
   const where = [o.trash ? 'df.deleted_at IS NOT NULL' : 'df.deleted_at IS NULL']
+  const shared = actor.review ? '' : `OR EXISTS (SELECT 1 FROM drive_shares s WHERE s.file_id = df.id AND (s.grantee_admin_id = ${me} OR s.grantee_role = ${p(actor.role)}))`
   where.push(`(df.uploaded_by_admin_id = ${me}
-     OR EXISTS (SELECT 1 FROM drive_shares s WHERE s.file_id = df.id AND (s.grantee_admin_id = ${me} OR s.grantee_role = ${role}))
+     ${shared}
      OR EXISTS (SELECT 1 FROM drive_folders f WHERE f.id = df.folder_id AND f.deleted_at IS NULL AND ${visibleFolderSql(actor, p)}))`)
   if (o.kind) where.push(`df.kind = ${p(o.kind)}`)
   if (o.search?.trim()) where.push(`df.name ILIKE ${p(`%${o.search.trim()}%`)}`)

@@ -8320,8 +8320,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/drive/access.ts": {
-    "mtime": 1796120618.6705256,
-    "ast_hash": "56523ca8b01cd9918d9bf20c3a42ed99",
+    "mtime": 1796661758.566952,
+    "ast_hash": "62437ba2258802619b28390088e3cddd",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/drive/documents.ts": {
@@ -8345,13 +8345,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/drive/http.ts": {
-    "mtime": 1796120618.7976341,
-    "ast_hash": "1a0b97f35a95a71ab11ed895a17ad457",
+    "mtime": 1796661765.3448112,
+    "ast_hash": "821eae2c2032186b3644b283159cf5da",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/drive/listing.ts": {
-    "mtime": 1796332000.403485,
-    "ast_hash": "fdcb07862b0ad1b20ba78312e9c96a26",
+    "mtime": 1796661765.3441622,
+    "ast_hash": "dc8ef2cad852d1162279c3758b8eb5cf",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/drive/types.ts": {
@@ -14300,8 +14300,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/data-source/google/callback/route.ts": {
-    "mtime": 1796366850.840818,
-    "ast_hash": "5ba29a7c20436c106c757057973180fb",
+    "mtime": 1796661829.5868182,
+    "ast_hash": "3fe7694e0938b7363b8d97026ddd933a",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/data-source/google/connect/route.ts": {
@@ -27140,7 +27140,7 @@
     "semantic_hash": ""
   },
   ".claude/launch.json": {
-    "mtime": 1796592191.989661,
+    "mtime": 1796662234.8884616,
     "ast_hash": "53a9ba07ef4b3754ab1ca9da47f11721",
     "semantic_hash": ""
   },
@@ -47510,33 +47510,33 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/connect/route.ts": {
-    "mtime": 1796482959.484646,
-    "ast_hash": "fbcfe4f9efe045212cc7bf4d9e704fb9",
+    "mtime": 1796661822.1747322,
+    "ast_hash": "2bdb302bd49ee306424f90304cfaf667",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/disconnect/route.ts": {
-    "mtime": 1796331999.0433693,
-    "ast_hash": "11122f79e8efb1638cb6b4c3c22cf6a4",
+    "mtime": 1796661822.1760352,
+    "ast_hash": "47d1cf42a04385c3e0aa28b18c52120b",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/docs/route.ts": {
-    "mtime": 1796482959.4850316,
-    "ast_hash": "8ef90237061204d9dbe1566e06a27421",
+    "mtime": 1796661829.5857224,
+    "ast_hash": "67bd974805d788fed8aac902a945d6ec",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/files/[id]/preview/route.ts": {
-    "mtime": 1796482959.4859333,
-    "ast_hash": "bb3a08d0d80932c92aea26f38425d04c",
+    "mtime": 1796661822.1771905,
+    "ast_hash": "5b1fc29495b10ae2f7a80513930e7f4a",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/files/route.ts": {
-    "mtime": 1796482959.4866674,
-    "ast_hash": "5989c08e7a205613b08935626b4e6a7e",
+    "mtime": 1796661822.176638,
+    "ast_hash": "4b29ebe001d5b9cb7c08c40b0452fbed",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/finish/route.ts": {
-    "mtime": 1796482959.4871895,
-    "ast_hash": "21f562e480cae7e75d89918b1d9107fa",
+    "mtime": 1796661822.1754267,
+    "ast_hash": "19cb7d1a9a3a72ab1b64a34cde6c8c95",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/import/route.ts": {
@@ -47545,8 +47545,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/route.ts": {
-    "mtime": 1796331999.060767,
-    "ast_hash": "502d5d6cdcdc078d8ca1bdcf01b930d7",
+    "mtime": 1796661822.1740048,
+    "ast_hash": "8c6861f27300301b02cc6381f022371d",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/drive/google/save/route.ts": {
@@ -47590,8 +47590,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/drive/google/route.test.ts": {
-    "mtime": 1796331999.0783532,
-    "ast_hash": "9d446be430a328aaabcf4c9c03dc2e18",
+    "mtime": 1796661924.6681917,
+    "ast_hash": "e4424221bf79d7723ce7a232c24b2ca9",
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/export/[key]/google-sheets/route.test.ts": {
@@ -48220,8 +48220,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/auth/admin-review.ts": {
-    "mtime": 1796328167.5272496,
-    "ast_hash": "9fb0b305f7761a7704072e5b2619ddfd",
+    "mtime": 1796661849.730712,
+    "ast_hash": "e98e4b686dd66a15e9423ff8f08c39ef",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/documents/label-codes.ts": {
@@ -48255,8 +48255,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/browse.ts": {
-    "mtime": 1796332000.4091094,
-    "ast_hash": "a660c24eeae74f5b058691d8eca69589",
+    "mtime": 1796661806.0268984,
+    "ast_hash": "6debacfbd784ef58dd4b45d14994ce18",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/client.ts": {
@@ -48265,13 +48265,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/connection.ts": {
-    "mtime": 1796332000.4126852,
-    "ast_hash": "1a8c5bf33c4857c88e9b164667ce962d",
+    "mtime": 1796661784.2536662,
+    "ast_hash": "480b1e34d39b65d142b2f70550c2e816",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/doc-types.ts": {
-    "mtime": 1796332000.4140792,
-    "ast_hash": "1f6a0c200e90a8439d512aa9c81c3371",
+    "mtime": 1796661829.5860915,
+    "ast_hash": "b33b7339481c9a97ea6d75f4feead37d",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/docs-text.ts": {
@@ -48280,8 +48280,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/docs.ts": {
-    "mtime": 1796332000.417384,
-    "ast_hash": "751515e0d12955e0926b7e1a6e5f96a6",
+    "mtime": 1796661806.0285308,
+    "ast_hash": "f97410a483a81b4add93c7782319bb94",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/drive-api.ts": {
@@ -48305,8 +48305,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/oauth.ts": {
-    "mtime": 1796443073.2421248,
-    "ast_hash": "bb958e01f9baeef8fe1c707524e0daa0",
+    "mtime": 1796661784.2540162,
+    "ast_hash": "49b538b0a2ce4e31063574e9e37a4f15",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/sheet-types.ts": {
@@ -48320,13 +48320,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/sync.ts": {
-    "mtime": 1796332000.430063,
-    "ast_hash": "7ba105b00e0a15b21c13bf0fa22e1bb4",
+    "mtime": 1796661806.0279026,
+    "ast_hash": "b43df4893e30f4df2d6b295c3fd1bb29",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/transfer.ts": {
-    "mtime": 1796332000.4316964,
-    "ast_hash": "e75e5956d1877ff3116247bc5ae4349f",
+    "mtime": 1796661806.0273497,
+    "ast_hash": "cf74e3ccd158311f5be521a965508d30",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/google-workspace/types.ts": {
@@ -48415,8 +48415,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/admin-review.test.ts": {
-    "mtime": 1796328167.542283,
-    "ast_hash": "4ca07971f321cf2906f666a7da1a5edf",
+    "mtime": 1796661870.3859916,
+    "ast_hash": "8b54cac4e67c0f0c2ee37330f06f80b0",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/label-layout.test.ts": {
@@ -48525,8 +48525,8 @@
     "semantic_hash": ""
   },
   "docs/google-oauth/scope-justifications.md": {
-    "mtime": 1796331999.9060607,
-    "ast_hash": "4a4e47eae6f67573d21819e1104657a2",
+    "mtime": 1796662413.882623,
+    "ast_hash": "a5254e91a217dc541bef78ce7b28c2dd",
     "semantic_hash": ""
   },
   "docs/google-oauth/workspace-demo-steps.md": {
@@ -55747,6 +55747,11 @@
   "docs/workflows/CALL_AGENT_ARCHITECTURE.md": {
     "mtime": 1796647991.2875621,
     "ast_hash": "cd02edcba291b07fd63f501be9ea022e",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/drive-access-review.test.ts": {
+    "mtime": 1796661938.8983004,
+    "ast_hash": "3290fd49e8ebe8c05ddaac61767701af",
     "semantic_hash": ""
   }
 }

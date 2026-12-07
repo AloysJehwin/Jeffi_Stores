@@ -7,7 +7,7 @@ import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { signAdminState, returnToAdmin, type AdminOAuthState } from '@/lib/shared/oauth-state'
 import { adminReturnBase, tenantAdminBase } from '@/lib/integrations/oauth'
 import { credentialOwnerId } from '@/lib/integrations/owner'
-import { PENDING_PROVIDER, WORKSPACE_PROVIDER, readConnection, workspaceConfigured } from './connection'
+import { REVIEW_PROVIDER, providers, readConnection, workspaceConfigured } from './connection'
 import { WorkspaceError } from './errors'
 import { DRIVE_FILE_SCOPE, DRIVE_SCOPE, FEATURE_SCOPES, type WorkspaceFeature } from './types'
 import { resilientFetch } from '@jeffi/resilience'
@@ -23,10 +23,10 @@ export const workspaceRedirectUri = () => `${platformOAuthBaseUrl()}/api/admin/d
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest()
 
-export async function consentUrl(request: NextRequest, adminId: string, feature: WorkspaceFeature): Promise<string> {
+export async function consentUrl(request: NextRequest, adminId: string, feature: WorkspaceFeature, review = false): Promise<string> {
   if (!workspaceConfigured()) throw new WorkspaceError('not_configured')
   const tenantId = await credentialOwnerId()
-  const current = await readConnection(tenantId)
+  const current = await readConnection(tenantId, review)
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   url.searchParams.set('client_id', process.env.GOOGLE_OAUTH_CLIENT_ID!)
   url.searchParams.set('redirect_uri', workspaceRedirectUri())
@@ -40,7 +40,7 @@ export async function consentUrl(request: NextRequest, adminId: string, feature:
     'state',
     signAdminState({
       tenantId,
-      provider: WORKSPACE_PROVIDER,
+      provider: providers(review).linked,
       nonce: crypto.randomBytes(8).toString('hex'),
       returnBase: await adminReturnBase(request),
       feature,
@@ -64,7 +64,7 @@ async function accountEmail(accessToken: string): Promise<string | null> {
   }
 }
 
-/** Google's return. `state` is already verified and its provider is google_workspace. */
+/** Google's return. `state` is already verified and its provider is google_workspace or the review slot. */
 export async function workspaceCallback(params: URLSearchParams, state: AdminOAuthState): Promise<NextResponse> {
   const back = `${await tenantAdminBase(state)}/drive`
   const go = (hash: string) => returnToAdmin(`${back}#${hash}`)
@@ -101,7 +101,7 @@ export async function workspaceCallback(params: URLSearchParams, state: AdminOAu
     const expires = Date.now() + PENDING_MS
     await saveIntegrationCredential({
       tenantId: state.tenantId,
-      provider: PENDING_PROVIDER,
+      provider: providers(state.provider === REVIEW_PROVIDER).pending,
       label: 'Google Workspace (waiting to finish)',
       configEnc: encryptToken(
         JSON.stringify({
@@ -123,10 +123,11 @@ export async function workspaceCallback(params: URLSearchParams, state: AdminOAu
   }
 }
 
-export async function finishConnect(adminId: string, ticket: string): Promise<{ email: string | null }> {
+export async function finishConnect(adminId: string, ticket: string, review = false): Promise<{ email: string | null }> {
   const expired = () => new WorkspaceError('invalid', 'This Google sign-in has expired. Connect again.')
   const tenantId = await credentialOwnerId()
-  const row = await getIntegrationCredential(tenantId, PENDING_PROVIDER)
+  const slot = providers(review)
+  const row = await getIntegrationCredential(tenantId, slot.pending)
   if (!row) throw expired()
   let pending: { oauth_refresh_token?: string; scopes?: string[]; email?: string | null; ticket?: string; admin_id?: string; expires?: number }
   try {
@@ -139,27 +140,29 @@ export async function finishConnect(adminId: string, ticket: string): Promise<{ 
   if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) throw expired()
   if (pending.admin_id !== adminId || !pending.oauth_refresh_token || !(Number(pending.expires) > Date.now())) throw expired()
 
-  const current = await readConnection(tenantId)
-  if (current?.email && pending.email && current.email.toLowerCase() !== pending.email.toLowerCase()) {
-    await deleteIntegrationCredential(tenantId, PENDING_PROVIDER)
+  const current = await readConnection(tenantId, review)
+  // The review slot is whichever reviewer signs in now.
+  if (!review && current?.email && pending.email && current.email.toLowerCase() !== pending.email.toLowerCase()) {
+    await deleteIntegrationCredential(tenantId, slot.pending)
     throw new WorkspaceError('invalid', 'A different Google account is already linked. Disconnect it before linking another one.')
   }
-  const email = pending.email ?? current?.email ?? null
+  const email = pending.email ?? (review ? null : current?.email) ?? null
   await saveIntegrationCredential({
     tenantId,
-    provider: WORKSPACE_PROVIDER,
-    label: 'Google Workspace',
+    provider: slot.linked,
+    label: review ? 'Google Workspace (app review)' : 'Google Workspace',
     configEnc: encryptToken(JSON.stringify({ oauth_refresh_token: pending.oauth_refresh_token })),
     meta: { connected_via: 'oauth', connected_by: adminId, scopes: pending.scopes ?? [], ...(email ? { account_email: email } : {}) },
   })
-  await deleteIntegrationCredential(tenantId, PENDING_PROVIDER)
+  await deleteIntegrationCredential(tenantId, slot.pending)
   return { email }
 }
 
 /** Revoke at Google, then forget. Google revokes the account's whole grant to this app. */
-export async function disconnectWorkspace(): Promise<{ revoked: boolean }> {
+export async function disconnectWorkspace(review = false): Promise<{ revoked: boolean }> {
   const tenantId = await credentialOwnerId()
-  const current = await readConnection(tenantId)
+  const slot = providers(review)
+  const current = await readConnection(tenantId, review)
   let revoked = false
   if (current) {
     revoked = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/revoke', {
@@ -171,7 +174,7 @@ export async function disconnectWorkspace(): Promise<{ revoked: boolean }> {
       .then(r => r.ok)
       .catch(() => false)
   }
-  await deleteIntegrationCredential(tenantId, WORKSPACE_PROVIDER)
-  await deleteIntegrationCredential(tenantId, PENDING_PROVIDER)
+  await deleteIntegrationCredential(tenantId, slot.linked)
+  await deleteIntegrationCredential(tenantId, slot.pending)
   return { revoked }
 }

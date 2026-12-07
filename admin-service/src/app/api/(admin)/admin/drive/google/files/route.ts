@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: t('api.drive.invalidFolder') }, { status: 400 })
   }
   try {
-    const out = await browse({ folder, driveId, search: (p.get('q') ?? '').trim(), pageToken: p.get('pageToken') || undefined })
+    const out = await browse({ folder, driveId, search: (p.get('q') ?? '').trim(), pageToken: p.get('pageToken') || undefined, review: actor.review })
     return NextResponse.json(out, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return workspaceFailure(err, 'Google Drive')

@@ -11,6 +11,12 @@ import { hasFeature, type WorkspaceFeature, type WorkspaceStatus } from './types
 
 export const WORKSPACE_PROVIDER = 'google_workspace'
 export const PENDING_PROVIDER = 'google_workspace_pending'
+// A review sign-in (lib/auth/admin-review.ts) links its own account here: it never sees or replaces the store's.
+export const REVIEW_PROVIDER = 'google_workspace_review'
+const REVIEW_PENDING_PROVIDER = 'google_workspace_review_pending'
+
+export const providers = (review = false) =>
+  review ? { linked: REVIEW_PROVIDER, pending: REVIEW_PENDING_PROVIDER } : { linked: WORKSPACE_PROVIDER, pending: PENDING_PROVIDER }
 
 export interface WorkspaceConnection {
   tenantId: string
@@ -21,9 +27,9 @@ export interface WorkspaceConnection {
 
 export const workspaceConfigured = () => !!(process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET)
 
-export async function readConnection(tenantId?: string): Promise<WorkspaceConnection | null> {
+export async function readConnection(tenantId?: string, review = false): Promise<WorkspaceConnection | null> {
   const id = tenantId ?? (await credentialOwnerId())
-  const row = await getIntegrationCredential(id, WORKSPACE_PROVIDER)
+  const row = await getIntegrationCredential(id, providers(review).linked)
   if (!row) return null
   try {
     const config = JSON.parse(decryptToken(row.config_enc))
@@ -40,8 +46,8 @@ export async function readConnection(tenantId?: string): Promise<WorkspaceConnec
   }
 }
 
-export async function workspaceStatus(canManage: boolean): Promise<WorkspaceStatus> {
-  const c = await readConnection()
+export async function workspaceStatus(canManage: boolean, review = false): Promise<WorkspaceStatus> {
+  const c = await readConnection(undefined, review)
   const on = (f: WorkspaceFeature) => !!c && hasFeature(c.scopes, f)
   return {
     configured: workspaceConfigured(),
@@ -54,9 +60,9 @@ export async function workspaceStatus(canManage: boolean): Promise<WorkspaceStat
 }
 
 /** A fresh access token for one feature, or a WorkspaceError telling the UI what to ask for. */
-export async function workspaceToken(feature: WorkspaceFeature): Promise<string> {
+export async function workspaceToken(feature: WorkspaceFeature, review = false): Promise<string> {
   if (!workspaceConfigured()) throw new WorkspaceError('not_configured')
-  const c = await readConnection()
+  const c = await readConnection(undefined, review)
   if (!c) throw new WorkspaceError('not_connected', undefined, feature)
   if (!hasFeature(c.scopes, feature)) throw new WorkspaceError('scope_missing', undefined, feature)
   try {
