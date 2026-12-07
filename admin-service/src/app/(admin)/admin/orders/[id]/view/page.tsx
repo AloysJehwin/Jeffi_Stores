@@ -25,7 +25,7 @@ import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_componen
 import { RecordRefundLink } from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
 import { externalRefundLabel } from '@/lib/payments/external-refund'
 import RetryPaymentEmailButton from '@admin/app/(admin)/admin/orders/[id]/_components/RetryPaymentEmailButton'
-import UpiConfirmationCard from '@admin/app/(admin)/admin/orders/[id]/_components/UpiConfirmationCard'
+import PaymentConfirmationCard from '@admin/app/(admin)/admin/orders/[id]/_components/PaymentConfirmationCard'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
 import RetryRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/RetryRefundButton'
 import { orderDisputes, orderRefunds, paidWith } from '@/lib/payments/order-payment-info'
@@ -379,7 +379,7 @@ export default async function OrderDetailsPage({
 
   const main = (
     <>
-          {upiPending && <UpiConfirmationCard {...upiPending} />}
+          <PaymentConfirmationCard upi={upiPending} bankOrderId={order.payment_mode === 'bank_transfer' ? order.id : null} paymentStatus={order.payment_status} />
           <Card title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {order.order_items && order.order_items.length > 0 ? (

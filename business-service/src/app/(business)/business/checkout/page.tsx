@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import Link from 'next/link'
 import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -38,6 +39,8 @@ function CheckoutPage() {
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
+  const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
+  const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -346,14 +349,18 @@ function CheckoutPage() {
     ? !!rateDigital?.digitalOnly
     : cartItems.length > 0 && cartItems.every((i: any) => isDigitalLine(i))
 
+  const bankAvailable = isBankSiteEnabled && !hasDigital
+  const offlinePay = paymentMethod === 'manual' || paymentMethod === 'bank_transfer'
+
   useEffect(() => {
     const online = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : null
     if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : 'manual')
     else if (!isRazorpayEnabled && paymentMethod === 'razorpay') setPaymentMethod(online ?? 'manual')
-    else if (hasDigital && online && paymentMethod === 'manual') setPaymentMethod(online)
+    else if (hasDigital && online && offlinePay) setPaymentMethod(online)
+    else if (paymentMethod === 'bank_transfer' && !bankAvailable) setPaymentMethod(online ?? 'manual')
     // UPI is the default; adopt it when the flag arrives after first render, unless the buyer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled])
+  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled, bankAvailable])
 
   useEffect(() => {
     if (upi.error && !upi.manual) {
@@ -493,6 +500,14 @@ function CheckoutPage() {
       const rzpData = await rzpResponse.json()
       if (!rzpResponse.ok) throw new Error(rzpData.error || 'Failed to initiate payment')
 
+      // Bank transfer inside Razorpay: closing its window leads to the pending screen.
+      const offerBank = isRzpBankEnabled && !hasDigital
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
+      const awaitTransfer = (orderId: string) => {
+        clearCart()
+        window.location.href = bp(`/business/pay/bank/${orderId}`)
+      }
+
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -515,11 +530,13 @@ function CheckoutPage() {
               )
             } catch {}
           }
+          // Bank transfer chosen first, then another method: the order already exists.
+          const held = bank?.submitted() ? await bank.orderId() : null
           await verifyPayment(
             response.razorpay_order_id,
             response.razorpay_payment_id,
             response.razorpay_signature,
-            payload
+            held ? { orderId: held } : payload
           )
         },
         prefill: {
@@ -529,7 +546,7 @@ function CheckoutPage() {
         },
         theme: { color: '#f97316' },
         // UPI has its own section on this page; keep it out of Checkout.
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
         redirect: false,
         callback_url: `${window.location.origin}/business/checkout/payment-callback`,
         modal: {
@@ -540,6 +557,10 @@ function CheckoutPage() {
             try {
               sessionStorage.removeItem('rzp_pending_biz')
             } catch {}
+            if (bank?.submitted()) {
+              void bank.orderId().then(id => (id ? awaitTransfer(id) : setIsSubmitting(false)))
+              return
+            }
             if (payload.orderId) {
               fetch(`/api/orders/${payload.orderId}`, {
                 method: 'DELETE',
@@ -555,6 +576,7 @@ function CheckoutPage() {
       }
 
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, ...payload }, { 'X-Auth-Portal': 'business' })
       rzp.on('payment.failed', function (response: any) {
         razorpayOpen.current = false
         razorpayCleanup.current?.()
@@ -756,7 +778,7 @@ function CheckoutPage() {
       }
 
       if (!isBuyNow) clearCart()
-      router.push(bp(`/business/account/orders/${data.order.id}`))
+      router.push(bp(paymentMethod === 'bank_transfer' ? `/business/pay/bank/${data.order.id}` : `/business/account/orders/${data.order.id}`))
     } catch (err: any) {
       setError(err.message)
       setIsSubmitting(false)
@@ -1189,6 +1211,7 @@ function CheckoutPage() {
                       amountInr={finalTotal}
                       upi={upiEnabled}
                       razorpay={isRazorpayEnabled}
+                      bankTransfer={bankAvailable}
                       manual={hasDigital ? false : { title: t('payment.manualTitle'), description: t('payment.manualDescription') }}
                       value={paymentMethod}
                       onChange={v => {
@@ -1413,7 +1436,8 @@ function CheckoutPage() {
                   disabled={
                     isSubmitting ||
                     !serviceable ||
-                    (paymentMethod === 'manual' && hasDigital) ||
+                    (offlinePay && hasDigital) ||
+                    (paymentMethod === 'bank_transfer' && !bankAvailable) ||
                     (paymentMethod === 'upi' && !upiEnabled) ||
                     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded))
                   }
@@ -1422,9 +1446,9 @@ function CheckoutPage() {
                   {isSubmitting ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                      {paymentMethod === 'manual' ? t('summary.placing') : t('summary.processing')}
+                      {offlinePay ? t('summary.placing') : t('summary.processing')}
                     </>
-                  ) : paymentMethod !== 'manual' ? (
+                  ) : !offlinePay ? (
                     <>
                       <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path

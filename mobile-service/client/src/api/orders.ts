@@ -77,13 +77,13 @@ export async function createOrder(payload: {
   return data.order
 }
 
-/** COD placement: /api/orders/create for the cart, /api/orders/create-direct for a Buy Now intent. */
+/** Placement with the money still to come: /api/orders/create for the cart, /api/orders/create-direct for a Buy Now intent. */
 export function placeUnpaidOrder(
   mode: 'cart' | 'buyNow',
   body: {
     shippingAddress: ShippingAddressBody
     notes: string
-    paymentMethod: 'cod' | 'manual'
+    paymentMethod: 'cod' | 'manual' | 'bank_transfer'
     couponId: string | null
     discountAmount: number
     shippingAmount: number

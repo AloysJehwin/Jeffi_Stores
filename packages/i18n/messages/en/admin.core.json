@@ -147,6 +147,12 @@
         "unknownStore": "Unknown store",
         "keyAndTenantOrNull": "A valid key and tenantId (or null) are required",
         "keyAndTenantOrNone": "A valid key and tenantId (or none) are required"
+      },
+      "bank": {
+        "owner": "Only the store owner can change the account that receives bank transfers.",
+        "incomplete": "Bank transfer needs the account holder name, account number and IFSC code.",
+        "ifsc": "Enter a valid 11-character IFSC code, e.g. HDFC0001234.",
+        "account": "Enter a valid bank account number (6 to 34 letters or digits)."
       }
     },
     "setupGuide": {
@@ -615,7 +621,7 @@
       "reviewForms": "Review forms",
       "socialPosts": "Social posts",
       "financial": "Financial",
-      "upiConfirmations": "UPI confirmations",
+      "paymentConfirmations": "Payment confirmations",
       "invoices": "Invoices",
       "quotations": "Quotations",
       "cashSale": "Cash sale",
@@ -3872,7 +3878,7 @@
         },
         "upg": {
           "label": "Direct to your UPI ID",
-          "why": "No PhonePe account is connected, so customers pay your UPI ID from a QR code or their UPI app. A payment is confirmed automatically when your bank’s credit alert email reaches us (set up below); otherwise the customer enters the UTR and you approve it under Financial → UPI confirmations."
+          "why": "No PhonePe account is connected, so customers pay your UPI ID from a QR code or their UPI app. A payment is confirmed automatically when your bank’s credit alert email reaches us (set up below); otherwise the customer enters the UTR and you approve it under Financial → Payment confirmations."
         },
         "none": {
           "label": "Not set up",
@@ -3916,7 +3922,7 @@
       "vpaOwnerOnly": "Only the owner can change the UPI ID.",
       "businessVpa": "Use a business UPI ID (PhonePe Business, Google Pay for Business, Paytm Business or BharatPe). Google Pay and PhonePe refuse payments opened from your checkout to a personal UPI ID as risky; customers can then only pay by scanning the QR.",
       "bankAlerts": "Bank alerts",
-      "alertsOff": "Automatic confirmation isn't switched on for this platform yet, so payments can't be confirmed from your bank's alerts. Until it is, customers enter their UTR after paying and you approve it under Financial → UPI confirmations.",
+      "alertsOff": "Automatic confirmation isn't switched on for this platform yet, so payments can't be confirmed from your bank's alerts. Until it is, customers enter their UTR after paying and you approve it under Financial → Payment confirmations.",
       "connected": "connected",
       "notConnected": "not connected",
       "refresh": "Refresh",
@@ -3934,7 +3940,7 @@
       "nothingReceived": "Nothing received yet — it usually takes under a minute; press Refresh.",
       "stepFilter": "Keep \"Disable forwarding\" selected there, then under Filters and blocked addresses → <b>Create a new filter</b>: From = your bank's alert address, Has the words = <mono>{word}</mono> → Create filter → <b>Forward it to</b> the address above.",
       "stepTest": "Pay ₹1 to your UPI ID to test. The badge turns to connected when the first alert arrives.",
-      "trustNote": "Only alerts genuinely sent by a bank are trusted. Until alerts are connected, customers enter their UTR and you approve each payment under Financial → UPI confirmations.",
+      "trustNote": "Only alerts genuinely sent by a bank are trusted. Until alerts are connected, customers enter their UTR and you approve each payment under Financial → Payment confirmations.",
       "phonepeAccount": "PhonePe account",
       "phonepeHint": "Optional. Saving PhonePe Business credentials switches UPI collection to PhonePe at once; removing them switches back to paying your UPI ID directly.",
       "copyWebhook": "Copy webhook URL",
@@ -4433,7 +4439,8 @@
       "bankName": "Bank name",
       "accountNumber": "Account number",
       "ifsc": "IFSC code",
-      "branch": "Branch"
+      "branch": "Branch",
+      "bankInPayments": "The bank account printed on invoices is set under Payments → Bank transfer."
     },
     "payments": {
       "title": "Payments & Tax",
@@ -4924,6 +4931,17 @@
       "addon": "Add SMS & WhatsApp in the ecom portal (Billing) to enable this.",
       "number": "Waiting for your number to be assigned by Jeffi.",
       "app": "Add your store app's build ID above to turn this on."
+    },
+    "bankTransfer": {
+      "title": "Bank transfer",
+      "description": "Customers transfer to this account and upload proof; you approve it under Payment confirmations. The same account prints on invoices and quotations.",
+      "enabled": "Accept bank transfer",
+      "enabledHint": "Offered at checkout once the holder name, account number and IFSC are saved. Only the store owner can change them while this is on.",
+      "instructions": "Instructions for the customer (optional)",
+      "instructionsHint": "Shown under the bank details on the payment screen.",
+      "razorpay": "Bank transfer inside Razorpay checkout",
+      "razorpayHint": "Turn on only after Razorpay support has activated Smart Collect on Checkout for your account. Payments confirm by themselves, usually within a few hours. With your own Razorpay keys, also subscribe your webhook to virtual_account.credited.",
+      "razorpayLock": "Turn on online payments (Razorpay) first."
     }
   },
   "homepage": {

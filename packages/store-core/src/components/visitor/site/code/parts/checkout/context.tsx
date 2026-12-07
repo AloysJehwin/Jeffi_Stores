@@ -12,6 +12,7 @@ import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/d
 import { urlCoupon, withCoupon } from '@/components/visitor/coupons/terms'
 import { trackBeginCheckout } from '@/lib/client/analytics'
 import { razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -77,6 +78,7 @@ export interface CheckoutParts {
   effectiveCodFee: number
   finalTotal: number
   codAvailable: boolean
+  bankAvailable: boolean
   noPaymentMethod: boolean
   isOnlinePay: boolean
   submitDisabled: boolean
@@ -106,6 +108,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const { showToast } = useToast()
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
+  const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
+  const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
   const storeIdentity = useStoreConfig().identity
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
@@ -452,12 +456,14 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       isCodSiteEnabled &&
       !hasDigital &&
       (isBuyNow || (cartItems.length > 0 && cartItems.every((i: any) => i.products?.is_cod_allowed !== false)))
-    if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : codOk ? 'cod' : 'upi')
-    else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) setPaymentMethod(upiEnabled ? 'upi' : codOk ? 'cod' : 'razorpay')
-    else if (paymentMethod === 'cod' && !codOk) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : 'cod')
+    const offline = codOk ? 'cod' : isBankSiteEnabled && !hasDigital ? 'bank_transfer' : null
+    if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
+    else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) setPaymentMethod(upiEnabled ? 'upi' : (offline ?? 'razorpay'))
+    else if (paymentMethod === 'cod' && !codOk) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'cod'))
+    else if (paymentMethod === 'bank_transfer' && !(isBankSiteEnabled && !hasDigital)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'bank_transfer'))
     // UPI is the default; adopt it when the flag arrives after first render, unless the customer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled])
+  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -570,6 +576,14 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         })
       }
 
+      // Bank transfer inside Razorpay: closing its window leads to the pending screen.
+      const offerBank = isRzpBankEnabled && !hasDigital
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
+      const awaitTransfer = (orderId: string) => {
+        clearCart()
+        window.location.href = localizedHref(`/pay/bank/${orderId}`)
+      }
+
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -593,11 +607,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
               )
             } catch {}
           }
+          // Bank transfer chosen first, then another method: the order already exists.
+          const held = bank?.submitted() ? await bank.orderId() : null
           await verifyPayment(
             response.razorpay_order_id,
             response.razorpay_payment_id,
             response.razorpay_signature,
-            payload
+            held ? { orderId: held } : payload
           )
         },
         prefill: {
@@ -607,7 +623,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         },
         theme: { color: '#f97316' },
         // UPI has its own section on this page; keep it out of Checkout.
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
         redirect: false,
         callback_url: `${window.location.origin}/checkout/payment-callback`,
         modal: {
@@ -618,6 +634,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
             try {
               sessionStorage.removeItem('rzp_pending')
             } catch {}
+            if (bank?.submitted()) {
+              void bank.orderId().then(id => (id ? awaitTransfer(id) : setIsSubmitting(false)))
+              return
+            }
             if (payload.orderId) {
               fetch(`/api/orders/${payload.orderId}`, {
                 method: 'DELETE',
@@ -632,6 +652,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       }
 
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, ...payload })
       rzp.on('payment.failed', function (response: any) {
         razorpayOpen.current = false
         razorpayCleanup.current?.()
@@ -732,7 +753,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       noPaymentMethod ||
       (paymentMethod === 'upi' && !upiEnabled) ||
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
-      (paymentMethod === 'cod' && !codAvailable)
+      (paymentMethod === 'cod' && !codAvailable) ||
+      (paymentMethod === 'bank_transfer' && !bankAvailable)
     ) {
       setError(t('checkoutScreen.problem.noMethod'))
       setIsSubmitting(false)
@@ -841,7 +863,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       }
 
       if (!isBuyNow) clearCart()
-      router.push(`/account/orders/confirmation?orderId=${data.order.id}`)
+      router.push(paymentMethod === 'bank_transfer' ? `/pay/bank/${data.order.id}` : `/account/orders/confirmation?orderId=${data.order.id}`)
     } catch (err: any) {
       showToast(err.message, 'error')
       setIsSubmitting(false)
@@ -861,14 +883,16 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       ? true // buy-now: is_cod_allowed not in intent payload, allow by default; server will validate
       : cartItems.length > 0 && cartItems.every((item: any) => item.products?.is_cod_allowed !== false))
 
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !upiEnabled
+  const bankAvailable = isBankSiteEnabled && !hasDigital
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled
   const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
   const submitDisabled =
     isSubmitting ||
     !serviceable ||
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded)) ||
-    (paymentMethod === 'cod' && !codAvailable)
+    (paymentMethod === 'cod' && !codAvailable) ||
+    (paymentMethod === 'bank_transfer' && !bankAvailable)
 
   const phase: CheckoutParts['phase'] = pendingVerify
     ? 'verifying'
@@ -926,6 +950,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     effectiveCodFee,
     finalTotal,
     codAvailable,
+    bankAvailable,
     noPaymentMethod,
     isOnlinePay,
     submitDisabled,

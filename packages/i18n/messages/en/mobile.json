@@ -1240,7 +1240,8 @@
     "calculating": "Calculating delivery…",
     "goBack": "Go back",
     "backToCart": "Back to Cart",
-    "secure": "Secure Checkout"
+    "secure": "Secure Checkout",
+    "bankNotice": "After placing the order you will see our account details. Transfer the amount and upload the receipt."
   },
   "confirmation": {
     "celebration": {
@@ -1275,7 +1276,9 @@
       "heading": "Payment Method",
       "upi": "Pay with UPI",
       "upiHint": "PhonePe, GPay, Paytm, BHIM — any UPI app",
-      "other": "Other payment methods"
+      "other": "Other payment methods",
+      "bank": "Bank transfer",
+      "bankHint": "Send to our account, then upload the receipt"
     },
     "title": "Payment",
     "failed": "Payment failed. Please try again.",
@@ -2789,6 +2792,57 @@
       "openCount": "Open quotes · {count}",
       "itemsDate": "{count, plural, one {{count} item} other {{count} items}} · {date}"
     }
+  },
+  "bankTransfer": {
+    "title": "Pay by bank transfer",
+    "amountLabel": "Amount to transfer",
+    "holder": "Account holder",
+    "accountNumber": "Account number",
+    "bankName": "Bank",
+    "branch": "Branch",
+    "remarkLabel": "Remark",
+    "remark": "Write {number} in the transfer remark.",
+    "copy": "Copy {label}",
+    "copied": "Copied",
+    "unavailable": "Our bank details are not available right now. Please contact the store.",
+    "proofTitle": "Send us the proof",
+    "filesHint": "Your bank’s receipt: JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "removeFile": "Remove {name}",
+    "utrLabel": "UTR / reference number",
+    "amountField": "Amount transferred",
+    "dateLabel": "Date of transfer",
+    "submit": "Submit proof",
+    "submitting": "Sending…",
+    "later": "You can also send it later from your order page.",
+    "pendingTitle": "We are checking your payment",
+    "pendingBody": "We have your proof for order {number}. We will email you once it is checked.",
+    "submitted": "Reference {utr} · {amount} · {date}",
+    "paidTitle": "Payment confirmed",
+    "paidBody": "We have received your payment for order {number}.",
+    "rejectedTitle": "We could not confirm this payment",
+    "rejectedBody": "Reason: {reason}",
+    "rejectedNext": "Check the details and send the proof again.",
+    "closedTitle": "No payment is due",
+    "closedBody": "This order is not waiting for a transfer.",
+    "viewOrder": "View order",
+    "loadFailed": "Could not load this payment",
+    "razorpayTitle": "Waiting for your bank transfer",
+    "razorpayBody": "Send {amount} to the account Razorpay showed you. Order {number} is confirmed on its own once the money arrives.",
+    "card": {
+      "waiting": "Transfer {amount} and send us the proof.",
+      "review": "Your proof is being checked.",
+      "rejected": "Your proof was not accepted. {reason}",
+      "send": "Send payment proof",
+      "resend": "Send proof again",
+      "details": "View payment details",
+      "razorpay": "Waiting for your transfer to reach us."
+    },
+    "errors": {
+      "files": "Add between 1 and 5 files.",
+      "fileSize": "The files together can be up to 9 MB."
+    },
+    "gallery": "Photos",
+    "chooseDate": "Choose the date"
   },
   "server": {
     "signIn": "Sign in to continue",

@@ -18,6 +18,7 @@ import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, met
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -32,7 +33,7 @@ const CreateDirectOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
   // rejects it for the consumer storefront. Manual orders stay unpaid/pending (never
   // auto-confirmed), so they carry no free-order bypass.
-  paymentMethod: z.enum(['razorpay', 'cod', 'manual']),
+  paymentMethod: z.enum(['razorpay', 'cod', 'manual', 'bank_transfer']),
   item: DirectItemSchema.optional(),
   intent: z.string().nullish(),
   shippingAddress: z.any().optional(),
@@ -72,6 +73,7 @@ async function post(request: NextRequest) {
     const isRazorpayPayment = paymentMethod === 'razorpay'
     const isCod = paymentMethod === 'cod'
     const isManual = paymentMethod === 'manual'
+    const isBank = paymentMethod === 'bank_transfer'
 
     // Server is authoritative on payment availability — never trust the client's method.
     if (isRazorpayPayment && !flags.razorpayEnabled) {
@@ -80,13 +82,16 @@ async function post(request: NextRequest) {
     if (isCod && !flags.codEnabled) {
       return NextResponse.json({ error: t('errors.order.codUnavailable') }, { status: 422 })
     }
+    if (isBank && !flags.bankTransferEnabled) {
+      return NextResponse.json({ error: t('errors.order.bankUnavailable') }, { status: 422 })
+    }
     // Manual (contact-for-payment) is a B2B-only method. The consumer storefront must never
     // create a manual order — that was the free-order bypass. isBusiness comes from the
     // authenticated business session, not the client body.
     if (isManual && !authUser.isBusiness) {
       return NextResponse.json({ error: t('errors.order.noPaymentMethod') }, { status: 400 })
     }
-    if (!isRazorpayPayment && !isCod && !isManual) {
+    if (!isRazorpayPayment && !isCod && !isManual && !isBank) {
       return NextResponse.json({ error: t('errors.order.noPaymentMethod') }, { status: 400 })
     }
 
@@ -344,8 +349,8 @@ async function post(request: NextRequest) {
           user.phone,
           `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer',
           'pending',
-          isCod ? 'cod_pending' : 'unpaid',
-          isCod ? 'cod' : isManual ? 'manual' : 'razorpay',
+          isCod ? 'cod_pending' : isBank ? 'pending' : 'unpaid',
+          isCod ? 'cod' : isManual ? 'manual' : isBank ? 'bank_transfer' : 'razorpay',
           subtotal,
           round2(appliedDiscount),
           round2(businessDiscountAmount),
@@ -428,6 +433,8 @@ async function post(request: NextRequest) {
         await client.query(`UPDATE coupons SET times_used = times_used + 1 WHERE id = $1`, [couponId])
       }
 
+      if (isBank) await recordBankPayment(client, createdOrder)
+
       await attachOrderAttribution(client, createdOrder.id, attribution, adsConsent)
       await attachMetaClickIds(client, createdOrder.id, metaClicksFromRequest(request))
 
@@ -448,8 +455,8 @@ async function post(request: NextRequest) {
       },
     ]
 
-    if (isCod) {
-      // COD orders confirm on placement (payment is collected on delivery).
+    if (isCod || isBank) {
+      // COD and bank transfer confirm on placement (payment comes later).
       // Mirrors the cart path (orders/create). Razorpay confirms only after HMAC verify.
       const placed = await placedOrderStatus()
       await query(`UPDATE orders SET status = $2, updated_at = NOW() WHERE id = $1`, [order.id, placed])

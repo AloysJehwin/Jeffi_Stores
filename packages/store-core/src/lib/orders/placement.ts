@@ -129,13 +129,15 @@ export async function afterProcessing(orderId: string): Promise<{ awb: string } 
   try {
     const autoAwbEnabled = await getFeatureFlags().then(f => !!f.autoAwbEnabled).catch(() => false)
     if (!autoAwbEnabled) return null
-    const o = await queryOne<{ order_number: string; user_id: string | null; awb_number: string | null; status: string; source: string | null; physical: number }>(
-      `SELECT o.order_number, o.user_id, o.awb_number, o.status, o.source,
+    const o = await queryOne<{ order_number: string; user_id: string | null; awb_number: string | null; status: string; source: string | null; physical: number; payment_mode?: string | null; payment_status?: string }>(
+      `SELECT o.order_number, o.user_id, o.awb_number, o.status, o.source, o.payment_mode, o.payment_status,
               (SELECT count(*)::int FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE) AS physical
          FROM orders o WHERE o.id = $1`,
       [orderId]
     )
     if (!o || o.status !== 'processing' || o.awb_number || !o.physical || (o.source && o.source !== 'online')) return null
+    // An unchecked bank transfer ships nothing by itself; approving the proof comes back here.
+    if (o.payment_mode === 'bank_transfer' && o.payment_status !== 'paid') return null
     const { createOrderShipment } = await import('@/lib/shipping/create-shipment')
     const r = await createOrderShipment(orderId)
     const awb = r.ok ? String((r.body as { awb?: unknown }).awb ?? '') : ''

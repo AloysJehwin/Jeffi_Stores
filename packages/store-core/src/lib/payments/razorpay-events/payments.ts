@@ -30,6 +30,14 @@ export async function onPaymentCaptured(payment: any, ctx: EventContext): Promis
   })
 }
 
+/** Money landed in a checkout's virtual bank account (Smart Collect). payment.captured may say so too. */
+export async function onBankTransferCredited(payment: any, transfer: any, ctx: EventContext) {
+  // An account made by hand in the dashboard names no checkout, so nothing here is waiting for it.
+  if (!payment?.order_id) return
+  const bank_transfer = transfer ? { mode: transfer.mode ?? null, bank_reference: transfer.bank_reference ?? null } : undefined
+  await onPaymentCaptured({ ...payment, method: 'bank_transfer', bank_transfer }, ctx)
+}
+
 // Verify usually wins the race, so the details are filled even when the order was already paid.
 const details = (payment: any, ctx: EventContext) =>
   recordPaymentDetails(payment, { account: ctx.source, capturedAt: new Date() }).catch(() => {})
@@ -58,7 +66,7 @@ async function markPaymentFailed(payment: any) {
   await queryOne(
     `UPDATE payments SET status = 'failed', gateway_response = $1, updated_at = NOW(),
             error_code = $3, error_reason = $4, error_source = $5, error_step = $6, error_description = $7, gateway_method = COALESCE(gateway_method, $8)
-     WHERE order_id = $2 AND payment_gateway = 'razorpay' AND status = 'pending'`,
+     WHERE order_id = $2 AND payment_gateway = 'razorpay' AND status = 'pending' AND payment_method IS DISTINCT FROM 'bank_transfer'`,
     [
       JSON.stringify(payment),
       record.order_id,

@@ -13,7 +13,7 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 // to PATCH /api/admin/settings on blur (text/number) or on change (toggle),
 // mirroring DeliverySettingsForm's pattern.
 
-async function patchSetting(key: string, value: string | number | boolean): Promise<boolean> {
+async function patchSetting(key: string, value: string | number | boolean, onRefused?: (reason: string) => void): Promise<boolean> {
   const res = await fetch('/api/admin/settings', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -23,6 +23,14 @@ async function patchSetting(key: string, value: string | number | boolean): Prom
       value: typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value),
     }),
   })
+  if (!res.ok && onRefused) {
+    try {
+      const { error } = await res.json()
+      if (typeof error === 'string') onRefused(error)
+    } catch {
+      // no body: the caller's generic message
+    }
+  }
   return res.ok
 }
 
@@ -84,10 +92,11 @@ export function TextControl({
   async function save() {
     if (!dirty) return
     setSaving(true)
-    const ok = await patchSetting(settingKey, value)
+    let refused = ''
+    const ok = await patchSetting(settingKey, value, r => (refused = r))
     setSaving(false)
     setDirty(false)
-    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : refused || t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
     if (ok && refreshOnSave) router.refresh()
   }
 
@@ -317,11 +326,12 @@ export function ToggleControl({
     if (locked) return
     setChecked(next)
     setSaving(true)
-    const ok = await patchSetting(settingKey, next)
+    let refused = ''
+    const ok = await patchSetting(settingKey, next, r => (refused = r))
     setSaving(false)
     if (!ok) {
       setChecked(!next)
-      showToast(t('siteControls.toast.saveFailed'), 'error')
+      showToast(refused || t('siteControls.toast.saveFailed'), 'error')
     } else {
       showToast(tc('status.saved'), 'success')
       if (refreshOnSave) router.refresh()

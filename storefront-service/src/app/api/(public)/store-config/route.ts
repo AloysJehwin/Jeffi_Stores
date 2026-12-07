@@ -31,6 +31,8 @@ export async function GET() {
         razorpayEnabled: c.flags.razorpayEnabled,
         upiEnabled: c.flags.upiEnabled,
         codEnabled: c.flags.codEnabled,
+        bankTransferEnabled: c.flags.bankTransferEnabled,
+        razorpayBankTransferEnabled: c.flags.razorpayBankTransferEnabled,
         gstEnabled: c.flags.gstEnabled,
         ondeviceSummaryEnabled: c.flags.ondeviceSummaryEnabled,
         ondeviceFinetuneEnabled: c.flags.ondeviceFinetuneEnabled,

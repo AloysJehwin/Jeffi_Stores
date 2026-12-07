@@ -7,6 +7,7 @@ vi.mock('@/lib/payments/webhook-tenant', () => ({
   runInTenant: vi.fn((_t: unknown, fn: () => Promise<unknown>) => fn()),
 }))
 vi.mock('@/lib/payments/razorpay-events/payments', () => ({
+  onBankTransferCredited: vi.fn(),
   onPaymentCaptured: vi.fn(),
   onPaymentFailed: vi.fn(),
   onPaymentLinkExpired: vi.fn(),
@@ -27,6 +28,7 @@ import {
 import { processSubscriptionEvent } from '@/lib/subscriptions/cycle'
 import { resolveSubscriptionTenant, runInTenant } from '@/lib/payments/webhook-tenant'
 import {
+  onBankTransferCredited,
   onPaymentCaptured,
   onPaymentFailed,
   onPaymentLinkExpired,
@@ -111,6 +113,14 @@ describe('dispatchRazorpayEvent routing', () => {
       ctx()
     )
     expect(onQrCodeCredited).toHaveBeenCalledWith({ id: 'qr' }, { id: 'pay' }, expect.anything())
+  })
+
+  it('routes virtual_account.credited with the payment and the transfer', async () => {
+    await dispatchRazorpayEvent(
+      { event: 'virtual_account.credited', payload: { payment: { entity: { id: 'pay' } }, bank_transfer: { entity: { mode: 'NEFT' } } } },
+      ctx()
+    )
+    expect(onBankTransferCredited).toHaveBeenCalledWith({ id: 'pay' }, { mode: 'NEFT' }, expect.anything())
   })
 
   it.each(['refund.created', 'refund.processed', 'refund.failed', 'refund.speed_changed'])('routes %s to onRefund with the type', async type => {

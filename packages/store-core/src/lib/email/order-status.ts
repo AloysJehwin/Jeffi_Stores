@@ -6,6 +6,7 @@ import {
   currentBrandNameAsync,
   storeContactLine,
   storeAddressLine,
+  escapeHtml,
 } from './shared'
 import { orderUrlById } from '@/lib/shared/customer-links'
 import { mailFor } from './recipient'
@@ -173,7 +174,9 @@ export async function sendPaymentStatusUpdate(
   orderNumber: string,
   orderId: string,
   newPaymentStatus: string,
-  orderTotal: number
+  orderTotal: number,
+  /** Why a transfer proof was not accepted. */
+  note?: string
 ) {
   const orderPage = await orderUrlById(orderId)
   const contactLine = await storeContactLine()
@@ -182,7 +185,7 @@ export async function sendPaymentStatusUpdate(
   const m = await mailFor('email', { kind: 'customer', email: customerEmail })
   const { t, f } = m
   const orderLink = await m.url(orderPage)
-  const colors: Record<string, string> = { paid: '#10b981', pending: '#ffc107', failed: '#ef4444', refunded: '#8b5cf6' }
+  const colors: Record<string, string> = { paid: '#10b981', pending: '#ffc107', failed: '#ef4444', refunded: '#8b5cf6', proof_received: '#ffc107', proof_rejected: '#ef4444' }
   const known = newPaymentStatus in colors
   const paymentInfo = {
     title: known ? t(`paymentStatus.states.${newPaymentStatus}.title`) : t('paymentStatus.kicker'),
@@ -209,6 +212,16 @@ export async function sendPaymentStatusUpdate(
       <p>${paymentInfo.message}</p>
 
       <div class="payment-badge">${statusWord}</div>
+      ${
+        note
+          ? `
+      <div class="danger">
+        <h4 style="margin-top: 0; color: #b91c1c;">${t('orderStatus.reason')}</h4>
+        <p style="margin: 0;">${escapeHtml(note)}</p>
+      </div>
+      `
+          : ''
+      }
 
       <div class="amount-box">
         <p style="margin: 0; color: #666;">${t('paymentStatus.orderAmount')}</p>

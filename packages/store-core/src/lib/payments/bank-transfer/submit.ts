@@ -1,0 +1,111 @@
+import 'server-only'
+import { randomUUID } from 'crypto'
+import { after } from 'next/server'
+import { queryOne } from '@/lib/shared/db'
+import { deleteObjectKey, putObjectBuffer } from '@/lib/shared/s3'
+import { sendPaymentStatusUpdate } from '@/lib/email'
+import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
+import { cleanUtr, typedChecks } from './match'
+import { readProof } from './read'
+import { getBankDetails } from './settings'
+import { BankProofError, insertProof, latestProof, proofCount, type BankProof, type ProofFile } from './proofs'
+
+export const MAX_PROOF_FILES = 5
+// All files together: Next gives a route behind middleware only the first 10 MB of a body.
+export const MAX_PROOF_BYTES = 9 * 1024 * 1024
+const MAX_PROOFS_PER_ORDER = 10
+const UTR_RE = /^[A-Z0-9]{8,35}$/
+
+const TYPES: { mime: string; ext: string; is: (b: Buffer) => boolean }[] = [
+  { mime: 'image/jpeg', ext: 'jpg', is: b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { mime: 'image/png', ext: 'png', is: b => b.subarray(0, 4).toString('hex') === '89504e47' },
+  { mime: 'image/webp', ext: 'webp', is: b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP' },
+  { mime: 'application/pdf', ext: 'pdf', is: b => b.toString('ascii', 0, 5) === '%PDF-' },
+]
+
+/** YYYY-MM-DD that exists and is not ahead of today anywhere on earth. */
+function validPaidOn(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+  const d = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v && v >= '2020-01-01' && d.getTime() <= Date.now() + 86_400_000
+}
+
+async function inBackground(job: () => Promise<unknown>) {
+  const tenant = await resolveTenant().catch(() => null)
+  const run = () => (tenant ? runWithTenantContext(tenant, job) : job()).catch(err => console.error('[bank-transfer] background job failed', err))
+  try {
+    after(run)
+  } catch {
+    void run()
+  }
+}
+
+export interface ProofInput {
+  orderId: string
+  userId: string
+  utr: string
+  amount: number
+  paidOn: string
+  files: { bytes: Buffer; name: string }[]
+}
+
+export async function submitBankProof(input: ProofInput): Promise<BankProof> {
+  const utr = cleanUtr(input.utr)
+  if (!UTR_RE.test(utr)) throw new BankProofError('utr', 400)
+  if (!(input.amount > 0 && input.amount < 1e9)) throw new BankProofError('amount', 400)
+  if (!validPaidOn(input.paidOn)) throw new BankProofError('date', 400)
+  if (!input.files.length || input.files.length > MAX_PROOF_FILES) throw new BankProofError('files', 400)
+  if (input.files.reduce((n, f) => n + f.bytes.length, 0) > MAX_PROOF_BYTES) throw new BankProofError('fileSize', 400)
+  const files = input.files.map(f => {
+    if (!f.bytes.length) throw new BankProofError('files', 400)
+    const type = TYPES.find(t => t.is(f.bytes))
+    if (!type) throw new BankProofError('fileType', 400)
+    return { bytes: f.bytes, name: f.name.slice(0, 120) || `proof.${type.ext}`, mime: type.mime, ext: type.ext }
+  })
+
+  const order = await queryOne<{
+    order_number: string
+    total_amount: string
+    payment_mode: string | null
+    payment_status: string
+    status: string
+    customer_email: string | null
+    customer_name: string | null
+  }>(
+    `SELECT order_number, total_amount, payment_mode, payment_status, status, customer_email, customer_name FROM orders WHERE id = $1 AND user_id = $2`,
+    [input.orderId, input.userId]
+  )
+  if (!order) throw new BankProofError('orderNotFound', 404)
+  if (order.payment_mode !== 'bank_transfer') throw new BankProofError('notBankTransfer', 409)
+  if (order.payment_status === 'paid' || order.payment_status === 'refunded') throw new BankProofError('alreadyPaid', 409)
+  if (order.status === 'cancelled') throw new BankProofError('cancelled', 409)
+  if ((await latestProof(input.orderId))?.status === 'pending') throw new BankProofError('underReview', 409)
+  if ((await proofCount(input.orderId)) >= MAX_PROOFS_PER_ORDER) throw new BankProofError('tooMany', 429)
+
+  const id = randomUUID()
+  const stored: ProofFile[] = []
+  for (const f of files) {
+    const key = `payment-proofs/${input.orderId}/${id}/${randomUUID()}.${f.ext}`
+    await putObjectBuffer(key, f.bytes, f.mime)
+    stored.push({ key, name: f.name, mime: f.mime, size: f.bytes.length })
+  }
+  const bank = await getBankDetails().catch(() => null)
+  const expected = {
+    utr,
+    paidOn: input.paidOn,
+    typedAmount: input.amount,
+    orderTotal: Number(order.total_amount),
+    accountNumber: bank?.accountNumber ?? null,
+  }
+  const proof = await insertProof({ id, orderId: input.orderId, utr, amount: input.amount, paidOn: input.paidOn, files: stored, checks: typedChecks(expected) })
+  if (!proof) {
+    await Promise.all(stored.map(f => deleteObjectKey(f.key).catch(() => {})))
+    throw new BankProofError('underReview', 409)
+  }
+  // OCR takes seconds and may fail; the customer's submission waits for neither.
+  await inBackground(() => readProof(proof.id, files, expected))
+  if (order.customer_email) {
+    sendPaymentStatusUpdate(order.customer_email, order.customer_name || '', order.order_number, input.orderId, 'proof_received', Number(order.total_amount)).catch(() => {})
+  }
+  return proof
+}
