@@ -10,7 +10,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { Dialog, EmptyState, InfiniteFooter, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList } from '@/components/admin/kit'
 import { Check, MessageSquare, ExternalLink, AlertTriangle } from 'lucide-react'
 import RowActions from '@/components/admin/RowActions'
@@ -106,15 +106,17 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
         title={t('reviews.title')}
         description={t('reviews.description')}
       />
-      <Tabs
-        tabs={[
-          { id: 'overview', label: t('reviews.tabs.overview') },
-          { id: 'list', label: t('reviews.tabs.list') },
-        ]}
-        value={view}
-        onChange={switchView}
-      />
-      {view === 'overview' ? <ReviewsOverview /> : <ReviewsList canWrite={canWrite} />}
+      <TabActionsHost>
+        <Tabs
+          tabs={[
+            { id: 'overview', label: t('reviews.tabs.overview') },
+            { id: 'list', label: t('reviews.tabs.list') },
+          ]}
+          value={view}
+          onChange={switchView}
+        />
+        {view === 'overview' ? <ReviewsOverview /> : <ReviewsList canWrite={canWrite} />}
+      </TabActionsHost>
     </PageBody>
   )
 }

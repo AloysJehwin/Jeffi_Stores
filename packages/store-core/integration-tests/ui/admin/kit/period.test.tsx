@@ -14,7 +14,7 @@ vi.mock('@/components/ui/DatePicker', () => ({
   formatDisplay: (v: string) => `D(${v})`,
 }))
 const apiMock = vi.fn()
-vi.mock('@/components/admin/kit/core', () => ({ api: (...a: any[]) => apiMock(...a) }))
+vi.mock('@/components/admin/kit/core', () => ({ api: (...a: any[]) => apiMock(...a), TabActionsPortal: ({ children }: any) => <>{children}</> }))
 
 import { usePeriod, PeriodBar, useOverviewData, AttentionList, OverviewSkeleton } from '@/components/admin/kit/period'
 

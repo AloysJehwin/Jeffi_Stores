@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
 import { badgeCls, type Tone } from './tones'
@@ -175,8 +176,8 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     if (t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected])
   return (
-    <div className="flex items-end gap-2 border-b border-border-default">
-      <div className="relative flex-1 min-w-0">
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-2 border-b border-border-default">
+      <div className="relative min-w-[min(100%,18rem)] flex-1">
         <div
           ref={ref}
           onScroll={measure}
@@ -189,7 +190,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         {edges.right && <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-secondary to-transparent" />}
       </div>
       {(actions || slot) && (
-        <div className="flex items-center gap-1 shrink-0 pb-1">
+        <div className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-1 pb-1.5">
           {actions}
           {slot && <span ref={slotRef} className="contents" />}
         </div>
@@ -251,10 +252,21 @@ export function TabLinks<T extends string>({
   replace?: boolean
   scroll?: boolean
 }) {
+  // The chosen period (?from&to) rides along to every tab that doesn't set its own.
+  const sp = useSearchParams()
+  const carry = (['from', 'to'] as const).flatMap(k => (sp?.get(k) ? [[k, sp.get(k)!] as const] : []))
+  const href = (h: string) => {
+    if (!carry.length) return h
+    const [base, hash] = h.split('#')
+    const [path, query = ''] = base.split('?')
+    const q = new URLSearchParams(query)
+    for (const [k, v] of carry) if (!q.has(k)) q.set(k, v)
+    return `${path}?${q}${hash ? `#${hash}` : ''}`
+  }
   return (
     <TabStrip selected={value} actions={actions}>
       {tabs.map(t => (
-        <Link key={t.id} href={t.href} replace={replace} scroll={scroll} role="tab" aria-selected={value === t.id} className={tabCls(value === t.id)}>
+        <Link key={t.id} href={href(t.href)} replace={replace} scroll={scroll} role="tab" aria-selected={value === t.id} className={tabCls(value === t.id)}>
           <TabInner t={t} />
         </Link>
       ))}

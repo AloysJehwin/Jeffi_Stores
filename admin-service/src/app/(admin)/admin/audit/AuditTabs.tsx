@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { canonicalQuery } from '@jeffi/list-filters/client'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { isSettingsHubTabId } from '@/lib/admin/settings-hub'
 import { AUDIT_FIELDS } from '@/lib/filters/fields/audit'
 import AuditOverview from './AuditOverview'
@@ -46,6 +46,7 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
     })
   }
   return (
+    <TabActionsHost>
     <div className="w-full">
       <div className="px-4 sm:px-6 pt-3 shrink-0">
         <Tabs
@@ -65,5 +66,6 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
         children
       )}
     </div>
+    </TabActionsHost>
   )
 }

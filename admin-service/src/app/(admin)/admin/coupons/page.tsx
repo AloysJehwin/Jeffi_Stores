@@ -16,7 +16,7 @@ import { getCouponsSummary, queryCoupons } from '@/lib/queries/coupons'
 import { COUPONS_ENTITY } from '@/lib/filters/entities/coupons'
 import { COUPON_ALIASES, COUPON_FIELDS, COUPON_SEARCH } from '@/lib/filters/fields/coupons'
 import CouponsTable, { type CouponRow } from './_components/CouponsTable'
-import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import OverviewTabs from './_components/OverviewTabs'
@@ -43,6 +43,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
     <PageBody>
       <PageHeader title={t('coupons.title')} description={t('coupons.description')} />
 
+      <TabActionsHost>
       <OverviewTabs
         basePath={ap('/admin/coupons', host)}
         active={tab}
@@ -86,6 +87,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
           <CouponsListSection resolvedSearchParams={sp} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

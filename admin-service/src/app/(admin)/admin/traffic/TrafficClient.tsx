@@ -6,7 +6,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { trafficInsights } from './traffic-insights'
 import { useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Tabs, btnGhost } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs, btnGhost } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { ErrorState } from '@/components/admin/kit/states'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
@@ -73,6 +73,7 @@ export default function TrafficClient() {
   const key = `${tab}|${period.from}|${period.to}`
 
   return (
+    <TabActionsHost>
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader title={t('traffic.title')} description={t('traffic.description')} />
 
@@ -92,6 +93,7 @@ export default function TrafficClient() {
         <TabBody key={key} tab={tab} data={ready} />
       )}
     </div>
+    </TabActionsHost>
   )
 }
 

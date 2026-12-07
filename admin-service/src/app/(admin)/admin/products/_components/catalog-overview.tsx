@@ -16,7 +16,6 @@ import { Banner, KpiGrid, TabLinks as SharedTabLinks } from '@/components/admin/
 import type { Period } from '@/lib/overview/period'
 import { resolveListTab, type ListTab } from '@/lib/overviews/catalog'
 import { LoadingToolbar } from '@/components/admin/kit/skeleton'
-import { LoadingPeriodBar } from './loading-parts'
 
 // Client pieces shared by the catalogue overview tabs (products, categories, brands, offers,
 // catalogue enrichment, bulk price).
@@ -83,7 +82,6 @@ export function OverviewTab<T extends { attention?: AttentionItem[] }>({
       fallback={
         skeleton ? (
           <div className="space-y-4">
-            <LoadingPeriodBar />
             {filters && <LoadingToolbar filters={1} />}
             {skeleton}
           </div>

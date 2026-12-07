@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl } from '@/lib/admin/filter-url'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader } from '@/components/admin/kit'
+import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { getAdminSubscriptionStats, queryAdminSubscriptions } from '@/lib/queries/subscriptions'
 import { SUBSCRIPTIONS_ENTITY } from '@/lib/filters/entities/subscriptions'
@@ -31,6 +31,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
     <PageBody>
       <PageHeader title={t('subscriptions.title')} description={t('subscriptions.description')} />
 
+      <TabActionsHost>
       <SubscriptionsTabBar value={tab} />
 
       {tab === 'overview' ? (
@@ -58,6 +59,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
           <SubscriptionsListSection sp={sp} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

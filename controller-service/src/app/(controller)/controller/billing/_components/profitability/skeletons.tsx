@@ -2,7 +2,6 @@ import { useTranslations } from 'next-intl'
 import { DashCard } from '@/components/admin/dashboard'
 import { GroupLabel } from '@/components/admin/kit/stats'
 import { Sk } from '@/components/admin/kit/skeleton'
-import { PeriodBarLoading } from '../../../_components/skeletons'
 import { CardLoading } from '../../../_components/overview/skeletons'
 import { groupLabel } from './groups'
 
@@ -37,7 +36,6 @@ export function ProfitabilityLoading({ store = false }: { store?: boolean }) {
   const t = useTranslations('controller.console')
   return (
     <div className="space-y-4" aria-busy="true">
-      <PeriodBarLoading />
       <KpisLoading />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <CardLoading title={t('profitability.cards.incomeVsSpend')} chart className="xl:col-span-2" />

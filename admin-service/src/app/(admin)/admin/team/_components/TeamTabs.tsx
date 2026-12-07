@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { isSettingsHubTabId } from '@/lib/admin/settings-hub'
 import TeamOverview from './TeamOverview'
 
@@ -30,25 +30,31 @@ export default function TeamTabs({ children }: { children: React.ReactNode }) {
   // Keeps ?tab= so the Settings hub stays on this tab.
   const set = (v: View) => {
     const t = sp.get('tab')
-    router.replace(`${pathname}?${t ? `tab=${encodeURIComponent(t)}&` : ''}view=${v}`, { scroll: false })
+    const q = new URLSearchParams()
+    if (t) q.set('tab', t)
+    q.set('view', v)
+    for (const k of ['from', 'to']) if (sp.get(k)) q.set(k, sp.get(k)!)
+    router.replace(`${pathname}?${q}`, { scroll: false })
   }
   return (
-    <div className="space-y-6">
-      <Tabs
-        tabs={[
-          { id: 'overview' as View, label: tk('team.tabs.overview') },
-          { id: 'list' as View, label: tk('team.tabs.members') },
-        ]}
-        value={view}
-        onChange={set}
-      />
-      {view === 'overview' ? (
-        <div className="pt-1">
-          <TeamOverview />
-        </div>
-      ) : (
-        children
-      )}
-    </div>
+    <TabActionsHost>
+      <div className="space-y-6">
+        <Tabs
+          tabs={[
+            { id: 'overview' as View, label: tk('team.tabs.overview') },
+            { id: 'list' as View, label: tk('team.tabs.members') },
+          ]}
+          value={view}
+          onChange={set}
+        />
+        {view === 'overview' ? (
+          <div className="pt-1">
+            <TeamOverview />
+          </div>
+        ) : (
+          children
+        )}
+      </div>
+    </TabActionsHost>
   )
 }

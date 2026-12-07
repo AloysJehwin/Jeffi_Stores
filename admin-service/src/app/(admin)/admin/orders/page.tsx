@@ -18,7 +18,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import RevenueTrendChart from '@/components/admin/RevenueTrendChart'
-import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingChart, LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import OrdersTable from './_components/OrdersTable'
 import BulkOrderMailButton from './_components/BulkOrderMailButton'
@@ -127,21 +127,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      <TabLinks
-        tabs={[
-          { id: 'overview', label: t('orders.tabs.overview'), href: href('overview') },
-          { id: 'list', label: t('orders.tabs.all'), href: href('list') },
-        ]}
-        value={tab}
-      />
+      <TabActionsHost>
+        <TabLinks
+          tabs={[
+            { id: 'overview', label: t('orders.tabs.overview'), href: href('overview') },
+            { id: 'list', label: t('orders.tabs.all'), href: href('list') },
+          ]}
+          value={tab}
+        />
 
-      {tab === 'overview' ? (
-        <Suspense fallback={null}>
-          <OrdersOverview />
-        </Suspense>
-      ) : (
-        <OrdersList resolved={resolved} />
-      )}
+        {tab === 'overview' ? (
+          <Suspense fallback={null}>
+            <OrdersOverview />
+          </Suspense>
+        ) : (
+          <OrdersList resolved={resolved} />
+        )}
+      </TabActionsHost>
     </PageBody>
   )
 }

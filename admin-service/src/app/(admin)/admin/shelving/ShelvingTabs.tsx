@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import ShelvingOverview from './ShelvingOverview'
 import { PageHeader } from '@/components/admin/kit'
 
@@ -23,8 +23,13 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
   const router = useRouter()
   const pathname = usePathname()
   const view = viewFor(new URLSearchParams(sp.toString()))
-  const set = (v: View) => router.replace(`${pathname}?view=${v}`, { scroll: false })
+  const set = (v: View) => {
+    const q = new URLSearchParams({ view: v })
+    for (const k of ['from', 'to']) if (sp.get(k)) q.set(k, sp.get(k)!)
+    router.replace(`${pathname}?${q}`, { scroll: false })
+  }
   return (
+    <TabActionsHost>
     <div className="h-full flex flex-col">
       <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
         <PageHeader title={t('shelving.title')} description={t('shelving.description')} />
@@ -45,5 +50,6 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
         children
       )}
     </div>
+    </TabActionsHost>
   )
 }

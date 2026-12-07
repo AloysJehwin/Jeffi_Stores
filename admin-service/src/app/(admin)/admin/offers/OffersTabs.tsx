@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import OffersClient from './OffersClient'
 import OffersListClient from './OffersListClient'
@@ -29,27 +29,25 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
     const params = new URLSearchParams(searchParams.toString())
     if (next === 'overview') params.delete('tab')
     else params.set('tab', next)
-    if (next !== 'overview') {
-      params.delete('from')
-      params.delete('to')
-    }
     const qs = params.toString()
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }
 
   return (
-    <div className="space-y-5">
-      <Tabs tabs={tabs} value={tab} onChange={selectTab} />
+    <TabActionsHost>
+      <div className="space-y-5">
+        <Tabs tabs={tabs} value={tab} onChange={selectTab} />
 
-      {tab === 'overview' ? (
-        <OffersOverview />
-      ) : tab === 'drafts' ? (
-        <PageDrafts type="offer" />
-      ) : tab === 'bank' ? (
-        <OffersClient canWrite={canWrite} />
-      ) : (
-        <OffersListClient canWrite={canWrite} />
-      )}
-    </div>
+        {tab === 'overview' ? (
+          <OffersOverview />
+        ) : tab === 'drafts' ? (
+          <PageDrafts type="offer" />
+        ) : tab === 'bank' ? (
+          <OffersClient canWrite={canWrite} />
+        ) : (
+          <OffersListClient canWrite={canWrite} />
+        )}
+      </div>
+    </TabActionsHost>
   )
 }

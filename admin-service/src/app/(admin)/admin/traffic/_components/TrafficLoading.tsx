@@ -1,24 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
-import { PERIOD_PRESETS } from '@/lib/overview/period'
 import type { TrafficTab } from '@/lib/traffic/types'
-
-/** The period bar (30 days by default) while the page loads. */
-export function PeriodBarLoading() {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex w-fit h-control max-w-full gap-0.5 overflow-hidden rounded-lg border border-border-default bg-surface-elevated p-0.5">
-        {PERIOD_PRESETS.map(p => (
-          <span key={p.id} className={`flex items-center whitespace-nowrap rounded-md px-2.5 text-xs font-medium ${p.id === '30d' ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
-            {p.label}
-          </span>
-        ))}
-      </div>
-      <Sk className="h-control w-32 rounded-lg" />
-      <Sk className="h-control w-32 rounded-lg" />
-    </div>
-  )
-}
 
 const Table = ({ title, columns, rows = 5, numeric }: { title: string; columns: string[]; rows?: number; numeric?: string[] }) => (
   <LoadingSection title={title}>

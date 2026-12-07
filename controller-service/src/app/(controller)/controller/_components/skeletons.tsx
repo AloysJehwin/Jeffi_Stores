@@ -36,10 +36,7 @@ export function EcomListLoading({ title, description, listLabel, extraTabs = [],
   return (
     <PageLoading title={title} description={description}>
       <LoadingTabs tabs={[t('overview.tab'), listLabel, ...extraTabs]} active={0} />
-      <div className="space-y-4">
-        <PeriodBarLoading />
-        {children}
-      </div>
+      <div className="space-y-4">{children}</div>
     </PageLoading>
   )
 }

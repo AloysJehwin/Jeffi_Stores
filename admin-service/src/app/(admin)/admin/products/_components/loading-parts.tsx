@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { PERIOD_PRESETS } from '@/lib/overview/period'
 import { LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingTabs, LoadingToolbar, Sk } from '@/components/admin/kit/skeleton'
 
 // Server-safe loading pieces shared by the catalogue and marketing pages, composed from the kit skeleton.
@@ -17,28 +16,6 @@ export function LoadingTabBar({ tabs, active = 0, actions = 0 }: { tabs: string[
       {Array.from({ length: actions }).map((_, i) => (
         <Sk key={i} className={`h-control shrink-0 rounded-lg ${i === actions - 1 ? 'w-28' : 'w-9 sm:w-24'}`} />
       ))}
-    </div>
-  )
-}
-
-/** The overview period bar: real presets (30 days selected) and shimmering date fields. */
-export function LoadingPeriodBar() {
-  // Sections that don't load admin.commerce use these too, hence the t.has fallbacks.
-  const t = useTranslations('admin.commerce')
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex w-fit h-control max-w-full gap-0.5 overflow-x-auto rounded-lg border border-border-default bg-surface-elevated p-0.5">
-        {PERIOD_PRESETS.map(p => (
-          <span key={p.id} className={`flex items-center whitespace-nowrap rounded-md px-2.5 text-xs font-medium ${p.id === '30d' ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
-            {p.label}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center gap-1 text-xs">
-        <Sk className="h-control w-32 rounded-lg" />
-        <span className="text-foreground-muted">{t.has('shared.loading.to') ? t('shared.loading.to') : 'to'}</span>
-        <Sk className="h-control w-32 rounded-lg" />
-      </div>
     </div>
   )
 }
@@ -80,11 +57,10 @@ export function LoadingOverviewBody({ kpis, panel }: { kpis: string[]; panel?: R
   )
 }
 
-/** A whole overview tab: period bar, the list's filters, then the body. */
+/** A whole overview tab: the list's filters, then the body (the period bar lives on the tab line). */
 export function LoadingOverview({ kpis, panel, filters = true }: { kpis: string[]; panel?: ReactNode; filters?: boolean }) {
   return (
     <div className="space-y-4">
-      <LoadingPeriodBar />
       {filters && <LoadingToolbar filters={1} />}
       <LoadingOverviewBody kpis={kpis} panel={panel} />
     </div>
