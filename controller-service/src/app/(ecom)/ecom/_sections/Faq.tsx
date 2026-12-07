@@ -35,7 +35,7 @@ export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: strin
         <Eyebrow>{t('site.faq.eyebrow')}</Eyebrow>
         <Display className="mt-3 text-3xl sm:text-4xl lg:text-5xl max-w-xl">{t('site.faq.title')}</Display>
       </Reveal>
-      <div className="mt-8 sm:mt-10 max-w-3xl space-y-3">
+      <div className="mt-8 sm:mt-10 space-y-3">
         {FAQS.map((item, i) => {
           const isOpen = open === i
           return (
@@ -59,7 +59,7 @@ export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: strin
                       transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }}
                       className="overflow-hidden"
                     >
-                      <div className="px-5 pb-5 sm:px-8 sm:pb-6 text-base text-foreground-secondary leading-relaxed break-words max-w-2xl">{item.a}</div>
+                      <div className="px-5 pb-5 sm:px-8 sm:pb-6 text-base text-foreground-secondary leading-relaxed break-words max-w-4xl">{item.a}</div>
                     </motion.div>
                   )}
                 </AnimatePresence>
