@@ -894,4 +894,46 @@ describe('admin-agent/tools/customer-ops', () => {
       expect(descPair).toBeUndefined()
     })
   })
+  describe('propose_bulk_customer_action', () => {
+    const A = '11111111-1111-4111-8111-111111111111'
+    const B = '22222222-2222-4222-8222-222222222222'
+    const row = (id: string, over: Record<string, unknown> = {}) => ({
+      id,
+      email: `${id.slice(0, 1)}@test.com`,
+      name: `C${id.slice(0, 1)}`,
+      is_active: true,
+      is_flagged: false,
+      has_tag: false,
+      ...over,
+    })
+
+    it('proposes only the customers the action would change', async () => {
+      mockQueryMany.mockResolvedValueOnce([row(A), row(B, { has_tag: true })])
+      const r = (await getTool('propose_bulk_customer_action').handler({ action: 'add_tag', customerIds: [A, B], tagSlug: ' VIP ' })) as any
+      expect(r.proposed).toBe(true)
+      expect(r.kind).toBe('bulk_customer_action')
+      expect(r.payload).toMatchObject({ action: 'add_tag', ids: [A], tag: 'vip' })
+    })
+
+    it('says so when nothing would change', async () => {
+      mockQueryMany.mockResolvedValueOnce([row(A, { is_active: false })])
+      const r = (await getTool('propose_bulk_customer_action').handler({ action: 'deactivate', customerIds: [A] })) as any
+      expect(r.proposed).toBe(false)
+    })
+
+    it('activate takes in flagged customers', async () => {
+      mockQueryMany.mockResolvedValueOnce([row(A, { is_flagged: true })])
+      const r = (await getTool('propose_bulk_customer_action').handler({ action: 'activate', customerIds: [A] })) as any
+      expect(r.payload.ids).toEqual([A])
+    })
+
+    it('refuses bad input', async () => {
+      const h = getTool('propose_bulk_customer_action').handler
+      await expect(h({ action: 'erase', customerIds: [A] })).rejects.toThrow(/action must be/)
+      await expect(h({ action: 'flag', customerIds: [] })).rejects.toThrow(/customerIds is required/)
+      await expect(h({ action: 'flag', customerIds: ['x'] })).rejects.toThrow(/UUIDs/)
+      await expect(h({ action: 'add_tag', customerIds: [A] })).rejects.toThrow(/tagSlug/)
+      await expect(h({ action: 'flag', customerIds: Array.from({ length: 501 }, (_, i) => `${i}`) })).rejects.toThrow(/at most 500/)
+    })
+  })
 })

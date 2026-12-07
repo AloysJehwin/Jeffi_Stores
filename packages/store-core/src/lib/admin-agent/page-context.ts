@@ -120,7 +120,7 @@ export function pageTools(pc: PageContext | null): string[] {
   if (!pc) return []
   if (pc.entity) return TOOLS_FOR_KIND[pc.entity.kind] ?? []
   const list = pageList(pc)
-  if (list) return ['get_page_rows', ...(list.kind ? TOOLS_FOR_KIND[list.kind] ?? [] : []), ...(list.key === 'products' ? BULK_TOOLS : [])]
+  if (list) return ['get_page_rows', ...(list.kind ? TOOLS_FOR_KIND[list.kind] ?? [] : []), ...(list.key === 'products' ? BULK_TOOLS : []), ...(list.key === 'customers' ? ['propose_bulk_customer_action'] : [])]
   return (pc.path && PAGES[pc.path]?.tools) || []
 }
 
@@ -142,6 +142,9 @@ export function pageContextNote(pc: PageContext | null): string {
     lines.push(
       `To read or act on them, call get_page_rows with list="${list.key}" and query="${new URLSearchParams(list.q).toString()}", then propose one change per row (at most ${MAX_PROPOSALS_PER_TURN} per answer; ask the admin to narrow the list beyond that).`
     )
+    if (list.key === 'customers') {
+      lines.push('For the same action on many of them (activate, deactivate, flag, add or remove a tag), use one propose_bulk_customer_action (up to 500 customers) with their ids from get_page_rows.')
+    }
     if (list.key === 'products') {
       lines.push(
         'For the same change on many of them, use one propose_bulk_update_products instead (up to 200 products): their ids from get_page_rows, or this query\'s params as attributes, with status "any" unless it filters is_active.'
