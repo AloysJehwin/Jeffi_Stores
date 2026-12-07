@@ -27,7 +27,8 @@ import { messageSend } from './message-send'
 import { dataValidate } from './validate'
 import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from './messages'
 import { runMeta } from './run-meta'
-import { showcaseBuild, showcasePublish } from './showcase'
+import { showcaseBuild, showcaseChange, showcasePreview, showcasePublish } from './showcase'
+import { callCallback, callLast, waitCallEvent } from './call-steps'
 import { CALLABLE_EXECUTORS } from './callable'
 import { INBOUND_EXECUTORS } from './inbound'
 import { TRIGGER_NODES } from './triggers'
@@ -63,6 +64,11 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'ai.respond': aiRespond,
   'showcase.build': showcaseBuild,
   'showcase.publish': showcasePublish,
+  'showcase.preview': showcasePreview,
+  'showcase.change': showcaseChange,
+  'call.last': callLast,
+  'call.callback': callCallback,
+  'wait.call_event': waitCallEvent,
   'contact.update': contactUpdate,
   'contact.handoff': contactHandoff,
   'contact.optout': contactOptout,

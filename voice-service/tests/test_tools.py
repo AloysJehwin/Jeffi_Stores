@@ -215,3 +215,30 @@ def test_tool_meta_and_turn_cap_parsing() -> None:
     assert "addDetails" not in meta and "plain" not in meta
     assert max_tool_calls(3) == 3 and max_tool_calls(50) == 10
     assert max_tool_calls(0) is None and max_tool_calls(True) is None and max_tool_calls(None) is None
+
+
+class BackgroundBackend(Backend):
+    async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = 20, background: bool = False,
+                        tool_call_id: str | None = None) -> ToolResult:
+        self.calls.append((call_id, tool, {**args, "_bg": background, "_id": tool_call_id}))
+        return self.result  # type: ignore[return-value]
+
+
+async def test_a_background_tool_answers_started_without_a_filler() -> None:
+    rec = Recorder()
+    b = BackgroundBackend(ToolResult(ok=True, data={"started": True}))
+    d = dispatcher(b, rec, filler_after_s=0.0)
+    d.meta = tool_meta([{"name": "requestChange", "background": True}])
+    out = await d.dispatch("requestChange", {"instruction": "bigger logo"}, "tc-1")
+    assert b.calls == [("c1", "requestChange", {"instruction": "bigger logo", "_bg": True, "_id": "tc-1"})]
+    assert out.result["ok"] is True and out.result["status"] == "started" and out.run_llm is True
+    assert rec.spoken == [] and rec.hooks == []
+
+
+async def test_a_background_tool_the_controller_refuses_is_a_normal_failure() -> None:
+    rec = Recorder()
+    b = BackgroundBackend(ToolResult(ok=False, error="no_draft"))
+    d = dispatcher(b, rec)
+    d.meta = tool_meta([{"name": "requestChange", "background": True}])
+    out = await d.dispatch("requestChange", {"instruction": "x"})
+    assert out.result == {"ok": False, "error": "no_draft"}

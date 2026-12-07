@@ -1,5 +1,6 @@
 import type { AgentAttachment, CustomToolSpec, ToolMeta } from '../agent/types'
 import { nodeSpec } from './node-manifest'
+import { SYNC_ONLY_TOOLS } from './node-manifest/attach'
 import { callOutcomes } from './node-manifest/voice'
 import { withDefaults } from './graph'
 import { edgeKind, type EdgeKind, type WorkflowGraph, type WorkflowNode } from './types'
@@ -52,6 +53,7 @@ const metaOf = (c: Record<string, unknown>): ToolMeta => {
   if (Number.isFinite(t) && t > 0) meta.timeoutS = Math.min(t, 120)
   // Waiting is the default; only the async opt-out travels.
   if (c.cancelOnInterrupt === false) meta.cancelOnInterrupt = false
+  if (c.runtime === 'background') meta.background = true
   return meta
 }
 
@@ -82,7 +84,9 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
     if (spec?.builtinTool) {
       if (taken.has(spec.builtinTool)) continue
       tools.push(spec.builtinTool)
-      keep(spec.builtinTool, metaOf(c))
+      const m = metaOf(c)
+      if (SYNC_ONLY_TOOLS.has(spec.builtinTool)) delete m.background
+      keep(spec.builtinTool, m)
     } else if (node.type === 'tool.http') {
       const name = text(c.name, 40)
       if (!name || taken.has(name)) continue
@@ -95,6 +99,11 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
         config: { connectionId: text(c.connectionId, 100), method: text(c.method, 10).toUpperCase() || 'GET', url: text(c.url, 2000), headers: record(c.headers), body: typeof c.body === 'string' ? c.body : '' },
       })
       keep(name, metaOf(c))
+    } else if (node.type === 'tool.event') {
+      const name = text(c.name, 40)
+      if (!name || taken.has(name)) continue
+      custom.push({ nodeId: node.id, kind: 'event', name, description: text(c.description, 500) || `Raises the event ${name}`, inputSchema: paramsSchema(c.params), config: { event: name } })
+      keep(name, {})
     } else if (node.type === 'tool.workflow') {
       const workflowId = text(c.workflowId, 100)
       const wf = workflowId && deps.workflow ? await deps.workflow(workflowId) : null

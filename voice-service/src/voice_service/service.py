@@ -292,6 +292,14 @@ class CallService:
             await rt.transport.hangup(call.provider_call_id)
         return {"ok": True}
 
+    def inject(self, call_id: str, tool: str, text: str) -> bool:
+        """A background tool's result for a live call; False when this pod has no media stream for it."""
+        rt = self.runtimes.get(call_id)
+        if self.registry.get(call_id) is None or rt is None or rt.pipeline_rt is None or rt.pipeline_rt.end is not None:
+            return False
+        rt.pipeline_rt.queue_result(tool, text)
+        return True
+
     # ── someone calls us ──
 
     async def accept_inbound(self, provider: str, provider_call_id: str, from_: str, to: str) -> InboundAnswer:

@@ -5,6 +5,7 @@ import { appendCallLog, toolLine } from './workflows/call-log'
 import type { OutreachLanguage } from './types'
 import { CONSENT_REFUSALS } from './agent/consent'
 import { runCustomTool } from './agent/custom-tools'
+import { BACKGROUND_TIMEOUT_S, startBackground } from './agent/background'
 import type { JobContext } from './agent/types'
 
 // POST /api/internal/outreach/calls/{callId}/tools/{tool}: a thin wrapper over agent/invoke.ts for the voice channel.
@@ -28,7 +29,16 @@ export interface ToolResponse {
   body: ToolReply & { error?: string }
 }
 
-export async function runTool(callId: string, tool: string, rawArgs: unknown, now: Date = new Date()): Promise<ToolResponse> {
+export interface RunToolOptions {
+  /** voice-service asks to run it in the background; honoured only when the attached tool node says so. */
+  background?: boolean
+  toolCallId?: string
+}
+
+/** What a finished tool tells the agent, as one line for a background result. */
+const replyText = (b: ToolResponse['body']): string => b.say || (b.data ? JSON.stringify(b.data) : '') || (b.ok ? 'done' : '')
+
+export async function runTool(callId: string, tool: string, rawArgs: unknown, now: Date = new Date(), opts: RunToolOptions = {}): Promise<ToolResponse> {
   const builtin = !!getTool(tool)
   const ctx = await voiceAgentContext(callId, now)
   // A name outside the catalog may be a tool built on the canvas and attached to this call.
@@ -37,37 +47,56 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
   if (!builtin && !custom) return { status: 404, body: { ok: false, error: `Unknown tool: ${tool}` } }
   if (!ctx) return { status: 404, body: { ok: false, error: 'Unknown call' } }
   if (ctx.call.ended_at) return { status: 409, body: { ok: false, error: 'The call has ended' } }
-  const startedAt = Date.now()
   const runLogged = (ctx.call as { workflow_run_id?: string | null }).workflow_run_id
-  if (custom) {
-    const r = await runCustomTool({ spec: custom, args: rawArgs, timeoutS: attached?.meta[tool]?.timeoutS, contact: ctx.contact, call: ctx.call })
-    if (runLogged) await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok: r.ok, error: r.error, durationMs: Date.now() - startedAt }, now)])
-    return { status: 200, body: { ok: r.ok, ...(r.text ? { data: { result: r.text } } : {}), ...(r.error ? { error: r.error } : {}) } }
+  const background = !!opts.background && !!attached?.meta[tool]?.background && custom?.kind !== 'event'
+
+  const execute = async (timeoutS: number | undefined, at: Date): Promise<ToolResponse> => {
+    const startedAt = Date.now()
+    if (custom) {
+      const r = await runCustomTool({ spec: custom, args: rawArgs, timeoutS, contact: ctx.contact, call: ctx.call })
+      if (runLogged && !background) await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok: r.ok, error: r.error, durationMs: Date.now() - startedAt }, at)])
+      return { status: 200, body: { ok: r.ok, ...(r.text ? { data: { result: r.text } } : {}), ...(r.error ? { error: r.error } : {}) } }
+    }
+    const r = await invokeTool({
+      channel: 'voice',
+      actor: 'voice',
+      job: ctx.job,
+      contact: ctx.contact,
+      call: ctx.call,
+      run: ctx.run,
+      language: ctx.language,
+      now: at,
+      limits: ctx.limits,
+      ...(ctx.unlimited ? { unlimited: true } : {}),
+      scriptVersion: ctx.skill.ref,
+      name: tool,
+      args: rawArgs ?? {},
+      // With an agent attached, only its tools are offered (the always-on ones are added by invokeTool).
+      allowed: attached ? [...attached.tools, ...(attached.outcomes?.length ? ['setOutcome'] : [])] : ctx.skill.skill.meta.tools.voice,
+    })
+    const { status, ok, say, end, redialLanguage, data, error } = r
+    if (runLogged && !background) {
+      await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok, say, end, redialLanguage, error, durationMs: Date.now() - startedAt }, at)])
+    }
+    // A spoken line is final (the LLM is not run again), so the error code only travels when there is no line; a consent
+    // refusal's hint travels anyway, for the turn after their answer.
+    const hint = !!error && CONSENT_REFUSALS.has(error.split(':')[0])
+    const body = { ok, ...(say ? { say } : {}), ...(end ? { end } : {}), ...(redialLanguage ? { redialLanguage } : {}), ...(data ? { data } : {}), ...(error && (!say || hint) ? { error } : {}) }
+    return { status, body }
   }
-  const r = await invokeTool({
-    channel: 'voice',
-    actor: 'voice',
-    job: ctx.job,
-    contact: ctx.contact,
-    call: ctx.call,
-    run: ctx.run,
-    language: ctx.language,
-    now,
-    limits: ctx.limits,
-    ...(ctx.unlimited ? { unlimited: true } : {}),
-    scriptVersion: ctx.skill.ref,
-    name: tool,
-    args: rawArgs ?? {},
-    // With an agent attached, only its tools are offered (the always-on ones are added by invokeTool).
-    allowed: attached ? [...attached.tools, ...(attached.outcomes?.length ? ['setOutcome'] : [])] : ctx.skill.skill.meta.tools.voice,
+
+  if (!background) return execute(attached?.meta[tool]?.timeoutS, now)
+  // Answered at once; the result is spoken in later (agent/background.ts). end / redialLanguage of a late result are dropped.
+  const first = startBackground({
+    callId,
+    tool,
+    toolCallId: opts.toolCallId,
+    contactId: ctx.contact.id,
+    run: async () => {
+      const r = await execute(custom ? BACKGROUND_TIMEOUT_S : undefined, new Date())
+      return { ok: r.body.ok, text: replyText(r.body), ...(r.body.error ? { error: r.body.error } : {}) }
+    },
   })
-  const { status, ok, say, end, redialLanguage, data, error } = r
-  if (runLogged) {
-    await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok, say, end, redialLanguage, error, durationMs: Date.now() - startedAt }, now)])
-  }
-  // A spoken line is final (the LLM is not run again), so the error code only travels when there is no line; a consent
-  // refusal's hint travels anyway, for the turn after their answer.
-  const hint = !!error && CONSENT_REFUSALS.has(error.split(':')[0])
-  const body = { ok, ...(say ? { say } : {}), ...(end ? { end } : {}), ...(redialLanguage ? { redialLanguage } : {}), ...(data ? { data } : {}), ...(error && (!say || hint) ? { error } : {}) }
-  return { status, body }
+  if (runLogged && first) await appendCallLog(callId, [{ stage: 'tool', key: `tool:${callId}:${tool}:bg:${opts.toolCallId ?? now.getTime()}`, at: now, message: `Tool ${tool}: started in the background`, data: { tool, args: rawArgs ?? {}, background: true } }])
+  return { status: 200, body: { ok: true, data: { started: true, ...(first ? {} : { alreadyStarted: true }) } } }
 }

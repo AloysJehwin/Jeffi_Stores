@@ -117,6 +117,8 @@ export interface OutreachCall {
   usage?: Record<string, unknown> | null
   ai_cost_paise?: number | null
   error: string | null
+  /** The workflow run that placed the call, if any. */
+  workflow_run_id?: string | null
   created_at: string
 }
 

@@ -149,12 +149,14 @@ export interface ToolMeta {
   timeoutS?: number
   /** The caller talking over the agent cancels the tool (reads); writes and sends complete. */
   cancelOnInterrupt?: boolean
+  /** Runs in the background: the model hears "started" at once and the result is spoken in later (agent/background.ts). */
+  background?: boolean
 }
 
 /** A tool built on the canvas rather than taken from the catalog. */
 export interface CustomToolSpec {
   nodeId: string
-  kind: 'http' | 'workflow'
+  kind: 'http' | 'workflow' | 'event'
   /** The name the model calls it by; unique per agent, never a catalog name. */
   name: string
   description: string
@@ -261,6 +263,7 @@ export interface LlmToolSchema {
   timeoutS?: number
   filler?: string
   cancelOnInterrupt?: boolean
+  background?: boolean
 }
 
 // Task agents (docs/plans/OUTREACH_AGENTS.md): a skill that declares inputs and a trigger runs as jobs.

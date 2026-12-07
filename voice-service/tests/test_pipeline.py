@@ -249,3 +249,33 @@ def test_an_agent_line_is_timed_from_when_it_started(settings: Settings) -> None
     rt.bot_text, rt.bot_since = ["Hello"], 60.0
     pl.flush_bot_text(rt)
     assert rt.transcript.turns[0]["at"] == "1970-01-01T00:01:00.000+00:00" and rt.bot_since is None
+
+
+async def test_a_background_result_waits_for_a_quiet_moment(settings: Settings) -> None:
+    from pipecat.frames.frames import LLMMessagesAppendFrame
+
+    rt = runtime(settings)
+    rt.queue_result("requestChange", "Background task requestChange finished: logo is bigger")
+    now = rt.results[0][2]
+    rt.turn.bot_speaking = True
+    await pl.flush_results(rt, now + 1)
+    assert rt.worker.frames == [] and len(rt.results) == 1
+    rt.turn.bot_speaking = False
+    await pl.flush_results(rt, now + 2)
+    m = rt.worker.frames[-1]
+    assert isinstance(m, LLMMessagesAppendFrame) and m.run_llm is True
+    assert m.messages[0]["role"] == "developer" and "logo is bigger" in m.messages[0]["content"]
+    assert rt.results == [] and rt.activity[-1]["kind"] == "tool_result"
+
+
+async def test_a_background_result_goes_in_after_the_wait_unless_they_talk(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.queue_result("publishSite", "Background task publishSite finished: live")
+    now = rt.results[0][2]
+    rt.turn.tools_in_flight = 1
+    rt.turn.user_speaking = True
+    await pl.flush_results(rt, now + pl.RESULT_MAX_WAIT_S + 1)
+    assert rt.worker.frames == []
+    rt.turn.user_speaking = False
+    await pl.flush_results(rt, now + pl.RESULT_MAX_WAIT_S + 2)
+    assert len(rt.worker.frames) == 1 and rt.results == []

@@ -223,7 +223,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
     }
     // A workflow's call node waits for this; fire and forget, never an error here.
     void import('./workflows/engine')
-      .then(m => m.emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: row.contact_id, data: { callId, answered: !!call.answered_at && type !== 'voicemail', outcome: call.outcome ?? null, status: TERMINAL[type], ...(why.hangupBy ? { hangupBy: why.hangupBy } : {}), ...(why.endReason ? { endReason: why.endReason } : {}) }, dedupeKey: `call:${callId}:${type}` }))
+      .then(m => m.emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: row.contact_id, data: { callId, ...(call.workflow_run_id ? { runId: call.workflow_run_id } : {}), answered: !!call.answered_at && type !== 'voicemail', outcome: call.outcome ?? null, status: TERMINAL[type], ...(why.hangupBy ? { hangupBy: why.hangupBy } : {}), ...(why.endReason ? { endReason: why.endReason } : {}) }, dedupeKey: `call:${callId}:${type}` }))
       .catch(() => {})
   }
   return { status: 200, body: { ok: true } }

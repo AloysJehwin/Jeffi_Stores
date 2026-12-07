@@ -292,7 +292,34 @@ const callPlace: CheckFn = (n, graph) => {
   return out
 }
 
+const named = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+
+/** A mid-call wait hears only events a "Raise a call event" tool of this workflow raises. */
+const waitCallEvent: CheckFn = (n, graph) => {
+  const name = named(n.config?.name)
+  if (hasTemplate(name)) return []
+  const tools = graph.nodes.filter(t => t.type === 'tool.event' && !t.disabled).map(t => named(t.config?.name))
+  if (!tools.length) return [{ level: 'warning', message: 'No call in this workflow can raise an event: attach a "Raise a call event" tool to its agent' }]
+  if (name && !tools.includes(name)) return [{ level: 'warning', field: 'name', message: `No "Raise a call event" tool here is called "${name}"` }]
+  return []
+}
+
+/** An event nobody waits for does nothing. */
+const toolEvent: CheckFn = (n, graph) => {
+  const name = named(n.config?.name)
+  const heard = graph.nodes.some(w => w.type === 'wait.call_event' && !w.disabled && (!named(w.config?.name) || named(w.config?.name) === name || hasTemplate(w.config?.name)))
+  return name && !heard ? [{ level: 'warning', field: 'name', message: 'Nothing waits for this event: add a "When the call raises an event" node with this name' }] : []
+}
+
+const callCallback: Rule = (_n, c, { err }) => {
+  const v = c.at
+  if (typeof v === 'string' && v.trim() && !hasTemplate(v) && Number.isNaN(Date.parse(v.trim()))) err('at', 'Use an ISO time like 2026-12-08T17:00:00+05:30, or an expression')
+}
+
 export const CHECKS: Record<string, CheckFn> = {
+  'wait.call_event': waitCallEvent,
+  'tool.event': toolEvent,
+  'call.callback': run(callCallback),
   'call.place': callPlace,
   'call.answer': callPlace,
   'http.request': run(httpRequest),
