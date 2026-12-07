@@ -5,7 +5,7 @@ export interface AppItem {
   scope?: string
 }
 
-/** Text is in controller.ecom: apps.groups.<group>, and apps.items.<appKey(slug)>.{name,blurb}. */
+/** Text is in controller.ecom: apps.{groups,groupIntro}.<group>, and apps.items.<appKey(slug)>.{name,blurb,headline,step1…3,step1Text…3,feature1…4}. */
 export interface AppGroup {
   group: string
   apps: AppItem[]
@@ -135,4 +135,21 @@ export function appPlanTags(plans: { slug: string; name: string; tier: number }[
     }
   }
   return tags
+}
+
+export const APP_COUNT = APP_GROUPS.reduce((n, g) => n + g.apps.length, 0)
+
+/** The rest of the app's group first, then the groups after it, wrapping round. */
+export function relatedApps(slug: string, limit = 10): ResolvedApp[] {
+  const all: ResolvedApp[] = APP_GROUPS.flatMap(g => g.apps.map(a => ({ ...a, group: g.group })))
+  const start = all.findIndex(a => a.group === findApp(slug)?.group)
+  if (start < 0) return []
+  return [...all.slice(start), ...all.slice(0, start)].filter(a => a.slug !== slug).slice(0, limit)
+}
+
+/** Every plan in tier order, with whether it has the app's scope. Empty when the app has no scope or no plan has it. */
+export function appPlans<P extends { slug: string; tier: number }>(scope: string | undefined, plans: P[], matrix: Record<string, Set<string>>): (P & { included: boolean })[] {
+  if (!scope) return []
+  const rows = [...plans].sort((a, b) => a.tier - b.tier).map(p => ({ ...p, included: !!matrix[p.slug]?.has(scope) }))
+  return rows.some(r => r.included) ? rows : []
 }

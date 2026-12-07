@@ -1,40 +1,33 @@
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { APP_GROUPS } from '@controller/app/(ecom)/ecom/apps'
-import { Eyebrow, Display, SandCard } from '@controller/app/(ecom)/ecom/_ui'
-import { lastGroupSpan } from '@controller/app/(ecom)/ecom/_sections/AppsGrid'
+import { Eyebrow, Display } from '@controller/app/(ecom)/ecom/_ui'
 
 // i18n-keys: controller.ecom.apps.groups.*
 
 export default function Loading() {
   const t = useTranslations('controller.ecom')
+  const first = APP_GROUPS[0]
   return (
-    <div className="bg-surface text-foreground relative overflow-hidden" aria-busy="true" aria-label={t('apps.index.loadingAria')}>
-      <div aria-hidden className="org-sage absolute -top-24 -right-24 w-72 h-72 sm:-top-40 sm:w-[520px] sm:h-[520px] rounded-full opacity-70" />
-      <section className="relative w-full px-4 sm:px-6 lg:px-12 pt-10 pb-6 sm:pt-24 sm:pb-10">
+    <div className="bg-surface text-foreground" aria-busy="true" aria-label={t('apps.index.loadingAria')}>
+      <section className="px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-20 sm:pb-16">
         <Eyebrow>{t('apps.index.eyebrow')}</Eyebrow>
-        <Display as="h1" className="mt-3 text-5xl lg:text-7xl">{t('apps.allApps')}</Display>
-        <p className="mt-4 sm:mt-5 text-base sm:text-lg text-foreground-secondary max-w-2xl">
-          {t('apps.index.intro')}
-        </p>
+        <Display as="h1" className="mt-3 text-5xl sm:text-6xl lg:text-7xl">{t('apps.allApps')}</Display>
+        <p className="mt-4 sm:mt-5 max-w-2xl text-base sm:text-lg text-foreground-secondary">{t('apps.index.intro')}</p>
+        <div className="mt-6 sm:mt-8 flex gap-10">
+          <Sk className="h-14 w-20" />
+          <Sk className="h-14 w-20" />
+        </div>
       </section>
-      <section className="relative w-full px-4 sm:px-6 lg:px-12 py-6 sm:py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {APP_GROUPS.map((g, i) => (
-          <SandCard key={g.group} className={`p-6 ${lastGroupSpan(i, APP_GROUPS.length) || ''}`}>
-            <Eyebrow className="text-[11px]">{t(`apps.groups.${g.group}`)}</Eyebrow>
-            <ul className="mt-5 space-y-4">
-              {g.apps.map(a => (
-                <li key={a.slug} className="flex items-center gap-4">
-                  <Sk className="h-10 w-10 shrink-0 rounded-full" />
-                  <span className="min-w-0 flex-1 space-y-1.5">
-                    <Sk className="h-4 w-28" />
-                    <Sk className="h-3 w-4/5" />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </SandCard>
-        ))}
+      <div className="px-4 sm:px-6 lg:px-12 py-2 sm:py-3">
+        <Sk className="h-[52px] w-full max-w-3xl rounded-full" />
+      </div>
+      <section className="px-4 sm:px-6 lg:px-12 py-8 sm:py-12">
+        <h2 className="font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">{t(`apps.groups.${first.group}`)}</h2>
+        <Sk className="mt-3 h-4 w-80 max-w-full" />
+        <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          {first.apps.map(a => <Sk key={a.slug} className="h-48 rounded-[1.75rem]" />)}
+        </div>
       </section>
     </div>
   )

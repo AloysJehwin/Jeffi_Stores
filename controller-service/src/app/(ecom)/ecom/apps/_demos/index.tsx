@@ -4,7 +4,18 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import type { ComponentType } from 'react'
 
-const lazy = (load: () => Promise<{ default: ComponentType }>) => dynamic(load, { ssr: false })
+// Holds the demo's height while its chunk loads.
+function DemoSkeleton() {
+  return (
+    <div aria-hidden className="w-full">
+      <div className="ecom-shimmer h-11 w-full rounded-full" />
+      <div className="ecom-shimmer mt-3 h-[360px] w-full rounded-[1.25rem] sm:h-[576px] sm:rounded-[2rem]" />
+      <div className="ecom-shimmer mt-4 h-11 w-full rounded-full" />
+    </div>
+  )
+}
+
+const lazy = (load: () => Promise<{ default: ComponentType }>) => dynamic(load, { ssr: false, loading: DemoSkeleton })
 
 // slug → demo. Add a file in this folder + one line here to give an app its walkthrough.
 const DEMOS: Record<string, ComponentType> = {
@@ -44,9 +55,20 @@ export function hasDemo(slug: string) {
   return slug in DEMOS
 }
 
+/** The app's walkthrough in its gold-thread frame. */
 export default function AppDemo({ slug }: { slug: string }) {
   const t = useTranslations('controller.ecom')
   const Demo = DEMOS[slug]
-  if (!Demo) return <p className="text-sm text-foreground-secondary py-12 sm:py-20 text-center">{t('apps.kit.comingSoon')}</p>
-  return <Demo />
+  return (
+    <div
+      className="rounded-[1.75rem] p-[2px] motion-safe:[animation:ecom-zari_6s_linear_infinite] sm:rounded-[2.25rem]"
+      style={{ backgroundImage: 'linear-gradient(90deg, var(--org-gold), var(--org-gold-soft), var(--org-gold))', backgroundSize: '200% 100%' }}
+    >
+      <div className="rounded-[calc(1.75rem-2px)] org-sand p-3 sm:rounded-[calc(2.25rem-2px)] sm:p-6">
+        {Demo
+          ? <Demo />
+          : <p className="text-sm text-foreground-secondary py-12 sm:py-20 text-center">{t('apps.kit.comingSoon')}</p>}
+      </div>
+    </div>
+  )
 }
