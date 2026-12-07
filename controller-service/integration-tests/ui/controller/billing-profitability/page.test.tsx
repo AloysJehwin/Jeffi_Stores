@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 
 const m = vi.hoisted(() => ({ controllerPageArea: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@/lib/controller-auth/page', () => m)
-vi.mock('next/navigation', () => ({ usePathname: () => '/billing/profitability' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/billing/profitability', useSearchParams: () => new URLSearchParams() }))
 vi.mock('@controller/app/(controller)/controller/billing/_components/profitability/ProfitabilityBody', () => ({
   ProfitabilityBody: ({ period, tenant }: any) => <div data-testid="body">{JSON.stringify({ period, tenant })}</div>,
   ProfitabilityStorePicker: ({ tenant }: any) => <div data-testid="picker">{`picker|${tenant}`}</div>,
