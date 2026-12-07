@@ -48,7 +48,7 @@ export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value
           value={active}
           onChange={id => onChange(parsePeriod(null, null, undefined, id))}
         />
-        <div className="flex items-center gap-1 text-xs" title={versus}>
+        <div className="flex flex-wrap items-center justify-end gap-1 text-xs" title={versus}>
           <DatePicker aria-label={t('period.from')} value={value.from} max={value.to} onChange={v => v && onChange({ from: v, to: value.to })} />
           <span className="text-foreground-muted">{t('period.between')}</span>
           <DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />

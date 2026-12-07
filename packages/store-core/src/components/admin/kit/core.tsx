@@ -194,7 +194,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         {edges.right && <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-secondary to-transparent" />}
       </div>
       {(actions || slot) && (
-        <div className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-1 pb-1.5">
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 pb-1.5">
           {actions}
           {slot && <span ref={slotRef} className="contents" />}
         </div>

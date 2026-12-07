@@ -5760,8 +5760,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/core.tsx": {
-    "mtime": 1796658476.8319643,
-    "ast_hash": "3a87f40ba982f6e8335e1af73a17e953",
+    "mtime": 1796658927.6124806,
+    "ast_hash": "dcd74542ce96aba3a3d0f973c0b679cb",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/data-table.tsx": {
@@ -5830,8 +5830,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/period.tsx": {
-    "mtime": 1796655734.5694287,
-    "ast_hash": "8432bd75e91805c3c8df9986d4d34711",
+    "mtime": 1796658927.6659193,
+    "ast_hash": "4470bfd9e4f725ca10d203efe5e4044b",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/kit/saved-views.tsx": {
