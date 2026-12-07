@@ -4656,7 +4656,11 @@
           "black": "काळा",
           "burgundy": "बरगंडी",
           "sand": "वाळू रंग"
-        }
+        },
+        "productName": "उत्पादनाचे नाव",
+        "category": "श्रेणी",
+        "variant": "व्हेरिएंट",
+        "stock": "स्टॉक"
       },
       "categories": {
         "caption": "अ‍ॅडमिन - श्रेणी",
@@ -4700,7 +4704,10 @@
         "reorderCopy": "{supplier} कडे {qty} × {product} साठी खरेदी ऑर्डर तयार करा.",
         "raisePo": "PO तयार करा",
         "poRaised": "{id} तयार झाले",
-        "sentToSupplier": "पुरवठादाराला पाठवले"
+        "sentToSupplier": "पुरवठादाराला पाठवले",
+        "onHand": "शिल्लक",
+        "change": "बदल",
+        "serial": "सिरीयल"
       },
       "suppliers": {
         "caption": "अ‍ॅडमिन - पुरवठादार",
@@ -4717,7 +4724,8 @@
         "posted": "{id} नोंदवले",
         "unitsReceived": "{count, plural, one {{count} नग मिळाला} other {{count} नग मिळाले}}",
         "movement": "हालचाल",
-        "ref": "संदर्भ"
+        "ref": "संदर्भ",
+        "unitCost": "प्रति नग किंमत"
       },
       "enrichment": {
         "caption": "अ‍ॅडमिन - समृद्धीकरण",
@@ -4746,7 +4754,8 @@
           "livingRoom": "दिवाणखाना",
           "natural": "नैसर्गिक",
           "gift": "भेट"
-        }
+        },
+        "select": "निवडा"
       },
       "orders": {
         "caption": "अ‍ॅडमिन - ऑर्डर",
@@ -4847,7 +4856,8 @@
         "quote": "“बॅटरी आठवडाभर टिकते आणि आवाज मस्त आहे. शिपिंगही जलद होते.”",
         "quoteShort": "बॅटरी आठवडाभर टिकते आणि आवाज मस्त आहे.",
         "pendingReviews": "प्रलंबित रिव्ह्यू",
-        "summary": "{count, plural, one {{rating} · {count} रिव्ह्यू} other {{rating} · {count} रिव्ह्यू}}"
+        "summary": "{count, plural, one {{rating} · {count} रिव्ह्यू} other {{rating} · {count} रिव्ह्यू}}",
+        "rating": "रेटिंग"
       },
       "delivery": {
         "caption": "अ‍ॅडमिन - डिलिव्हरी",
@@ -4857,7 +4867,8 @@
         "signedBy": "{name} यांनी सही केली",
         "readyTitle": "ऑर्डर {id} · पाठवण्यासाठी तयार",
         "createCopy": "एका क्लिकमध्ये Delhivery पिकअप बुक होतो आणि AWB व लेबल तयार होतात.",
-        "notified": "{count, plural, one {ग्राहकाला कळवले · COD रक्कम {count} दिवसात जमा} other {ग्राहकाला कळवले · COD रक्कम {count} दिवसांत जमा}}"
+        "notified": "{count, plural, one {ग्राहकाला कळवले · COD रक्कम {count} दिवसात जमा} other {ग्राहकाला कळवले · COD रक्कम {count} दिवसांत जमा}}",
+        "where": "कुठे"
       },
       "packingSlips": {
         "caption": "अ‍ॅडमिन - पॅकिंग स्लिप",
@@ -4925,7 +4936,10 @@
         "splitNote": "राज्यांतर्गत ऑर्डर → CGST + SGST. आंतरराज्य असल्यास आपोआप IGST लागेल.",
         "gstrTitle": "{month} महिन्याचा GSTR-1",
         "gstrCopy": "B2B, B2C-small आणि HSN सारांश पोर्टलच्या JSON/CSV स्वरूपात एक्सपोर्ट होतात.",
-        "exportGstr": "GSTR-1 एक्सपोर्ट करा"
+        "exportGstr": "GSTR-1 एक्सपोर्ट करा",
+        "invoices": "इनव्हॉइस",
+        "totalTax": "एकूण कर",
+        "sealReady": "फाइल करण्यासाठी तयार"
       },
       "payments": {
         "caption": "अ‍ॅडमिन - पेमेंट",
@@ -4945,7 +4959,9 @@
         "splitNote": "Razorpay Route प्रत्येक पेमेंट आपोआप विभागतो — हाताने काहीही जुळवावे लागत नाही.",
         "settlement": "सेटलमेंट",
         "period": "कालावधी",
-        "to": "कोणत्या खात्यात"
+        "to": "कोणत्या खात्यात",
+        "waiting": "UPI ॲपमध्ये मंजुरीची वाट पाहत आहे",
+        "received": "पेमेंट मिळाले"
       },
       "financial": {
         "caption": "अ‍ॅडमिन - वित्त",
@@ -4965,7 +4981,9 @@
         "net": "निव्वळ",
         "exportTitle": "तुमच्या अकाउंटंटसाठी एक्सपोर्ट करा",
         "exportCopy": "Tally साठी तयार XML किंवा साधा CSV, GST कॉलमसह.",
-        "exportMonth": "{month} एक्सपोर्ट करा"
+        "exportMonth": "{month} एक्सपोर्ट करा",
+        "outstanding": "थकबाकी",
+        "costs": "खर्च"
       },
       "payouts": {
         "caption": "डॅशबोर्ड - पेआउट",
@@ -4984,7 +5002,8 @@
         "codRemittance": "COD रक्कम जमा",
         "weeklyFridays": "दर आठवड्याला, शुक्रवारी",
         "date": "तारीख",
-        "reference": "संदर्भ"
+        "reference": "संदर्भ",
+        "yourStore": "तुमचे स्टोअर"
       },
       "campaigns": {
         "caption": "अ‍ॅडमिन - मोहिमा",
@@ -5026,7 +5045,8 @@
         "scheduleCopy": "वेळ निवडा किंवा आत्ताच पाठवा. उत्तरे तुमच्या इनबॉक्समध्ये येतात, परत आलेले ईमेल आम्ही हाताळतो.",
         "scheduleFor": "{when} साठी शेड्यूल करा",
         "opened": "उघडले",
-        "clicked": "क्लिक झाले"
+        "clicked": "क्लिक झाले",
+        "openRate": "पहिल्या दिवसाचा ओपन रेट"
       },
       "social": {
         "caption": "अ‍ॅडमिन - सोशल",
@@ -5047,7 +5067,9 @@
         "scheduleAt": "{when} ला शेड्यूल करा",
         "reach": "पोहोच",
         "likes": "लाईक",
-        "clicks": "क्लिक"
+        "clicks": "क्लिक",
+        "feedMugs": "पुन्हा स्टॉकमध्ये: मातीचे मग सेट.",
+        "feedLinen": "सणासुदीसाठी नवे लिनन थ्रो."
       },
       "offers": {
         "caption": "अ‍ॅडमिन - ऑफर",
@@ -5078,7 +5100,8 @@
         "retail": "किरकोळ भाव",
         "wholesale": "घाऊक भाव",
         "lines": "ओळी",
-        "b2bInvoice": "B2B टॅक्स इनव्हॉइस"
+        "b2bInvoice": "B2B टॅक्स इनव्हॉइस",
+        "quote": "कोटेशन {id}"
       },
       "rfqs": {
         "caption": "अ‍ॅडमिन - RFQ",
@@ -5105,7 +5128,8 @@
         "wholesale": "घाऊक",
         "distributor": "वितरक",
         "since": "कधीपासून",
-        "moqNote": "MOQ {moq} · GST वेगळा"
+        "moqNote": "MOQ {moq} · GST वेगळा",
+        "tier": "स्तर"
       },
       "crm": {
         "caption": "अ‍ॅडमिन - CRM",
@@ -5133,7 +5157,12 @@
         "winBackCopy": "या सेगमेंटला ग्राहक परत आणण्याच्या मालिकेत जोडा: दिवस 0 ला ईमेल, दिवस 3 ला 10% कोडसह WhatsApp.",
         "startJourney": "मालिका सुरू करा",
         "journeyStarted": "मालिका सुरू झाली",
-        "enrolled": "{count, plural, one {{count} ग्राहक जोडला} other {{count} ग्राहक जोडले}}"
+        "enrolled": "{count, plural, one {{count} ग्राहक जोडला} other {{count} ग्राहक जोडले}}",
+        "eventOrdered": "{product} ऑर्डर केले",
+        "eventOpened": "सणाच्या ऑफरचा ईमेल उघडला",
+        "eventAsked": "WhatsApp वर डिलिव्हरीबद्दल विचारले",
+        "eventVisit": "Instagram वरून पहिली भेट",
+        "day": "दिवस {count}"
       },
       "dashboard": {
         "caption": "अ‍ॅडमिन - डॅशबोर्ड",
@@ -5148,7 +5177,8 @@
         "openReturns": "{count, plural, one {{count} रिटर्न बाकी} other {{count} रिटर्न बाकी}}",
         "gstrDue": "{count, plural, one {GSTR-1 साठी {count} दिवस बाकी} other {GSTR-1 साठी {count} दिवस बाकी}}",
         "open": "बाकी",
-        "trendTitle": "{count, plural, one {महसूल · गेला {count} आठवडा} other {महसूल · गेले {count} आठवडे}}"
+        "trendTitle": "{count, plural, one {महसूल · गेला {count} आठवडा} other {महसूल · गेले {count} आठवडे}}",
+        "live": "ऑर्डर येताच अपडेट होते"
       },
       "agent": {
         "caption": "अ‍ॅडमिन - एजंट",
@@ -5166,7 +5196,8 @@
         "runCopy": "एजंट फक्त मसुदा करतो; तुम्ही मंजुरी देईपर्यंत पुरवठादारांना काहीही पाठवले जात नाही.",
         "run": "चालवा",
         "drafted": "{count, plural, one {{count} PO मसुदा तयार} other {{count} PO मसुदे तयार}}",
-        "awaiting": "मंजुरीच्या प्रतीक्षेत"
+        "awaiting": "मंजुरीच्या प्रतीक्षेत",
+        "summary": "दोन्ही मसुदे तयार आहेत. तुमच्या मंजुरीशिवाय पुरवठादाराला काहीही पाठवले जाणार नाही."
       },
       "team": {
         "caption": "अ‍ॅडमिन - टीम",
@@ -5208,7 +5239,9 @@
         "avgTime": "सरासरी वेळ",
         "visited": "भेट दिली",
         "viewedProduct": "उत्पादन पाहिले",
-        "addedToCart": "कार्टमध्ये टाकले"
+        "addedToCart": "कार्टमध्ये टाकले",
+        "now": "आत्ता स्टोअरवर",
+        "lastWeek": "गेला आठवडा"
       },
       "motionA": {
         "play": "चालू करा",
@@ -5235,6 +5268,10 @@
           "speakers": "स्पीकर",
           "earbuds": "इअरबड"
         }
+      },
+      "motionB": {
+        "pause": "थांबवा",
+        "play": "चालवा"
       }
     }
   },

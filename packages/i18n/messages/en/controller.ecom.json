@@ -4656,7 +4656,11 @@
           "black": "Black",
           "burgundy": "Burgundy",
           "sand": "Sand"
-        }
+        },
+        "productName": "Product name",
+        "category": "Category",
+        "variant": "Variant",
+        "stock": "Stock"
       },
       "categories": {
         "caption": "admin - categories",
@@ -4700,7 +4704,10 @@
         "reorderCopy": "Raise a purchase order for {qty} × {product} to {supplier}.",
         "raisePo": "Raise PO",
         "poRaised": "{id} raised",
-        "sentToSupplier": "Sent to supplier"
+        "sentToSupplier": "Sent to supplier",
+        "onHand": "On hand",
+        "change": "Change",
+        "serial": "Serial"
       },
       "suppliers": {
         "caption": "admin - suppliers",
@@ -4717,7 +4724,8 @@
         "posted": "{id} posted",
         "unitsReceived": "{count} units received",
         "movement": "Movement",
-        "ref": "Ref"
+        "ref": "Ref",
+        "unitCost": "Unit cost"
       },
       "enrichment": {
         "caption": "admin - enrichment",
@@ -4746,7 +4754,8 @@
           "livingRoom": "living room",
           "natural": "natural",
           "gift": "gift"
-        }
+        },
+        "select": "Select"
       },
       "orders": {
         "caption": "admin - orders",
@@ -4847,7 +4856,8 @@
         "quote": "“Battery lasts the whole week and they sound warm. Shipping was quick.”",
         "quoteShort": "Battery lasts the whole week and they sound warm.",
         "pendingReviews": "Pending reviews",
-        "summary": "{count, plural, one {{rating} · {count} review} other {{rating} · {count} reviews}}"
+        "summary": "{count, plural, one {{rating} · {count} review} other {{rating} · {count} reviews}}",
+        "rating": "Rating"
       },
       "delivery": {
         "caption": "admin - delivery",
@@ -4857,7 +4867,8 @@
         "signedBy": "Signed by {name}",
         "readyTitle": "Order {id} · ready to ship",
         "createCopy": "One click books a Delhivery pickup and generates the AWB and label.",
-        "notified": "Customer notified · COD remitted in {count} days"
+        "notified": "Customer notified · COD remitted in {count} days",
+        "where": "Where"
       },
       "packingSlips": {
         "caption": "admin - packing slips",
@@ -4925,7 +4936,10 @@
         "splitNote": "Intra-state order → CGST + SGST. Inter-state would switch to IGST automatically.",
         "gstrTitle": "GSTR-1 for {month}",
         "gstrCopy": "B2B, B2C-small and HSN summaries exported in the portal's JSON/CSV format.",
-        "exportGstr": "Export GSTR-1"
+        "exportGstr": "Export GSTR-1",
+        "invoices": "Invoices",
+        "totalTax": "Total tax",
+        "sealReady": "Ready to file"
       },
       "payments": {
         "caption": "admin - payments",
@@ -4945,7 +4959,9 @@
         "splitNote": "Razorpay Route splits every capture automatically — nothing to reconcile by hand.",
         "settlement": "Settlement",
         "period": "Period",
-        "to": "To"
+        "to": "To",
+        "waiting": "Waiting for approval in the UPI app",
+        "received": "Payment received"
       },
       "financial": {
         "caption": "admin - financial",
@@ -4965,7 +4981,9 @@
         "net": "Net",
         "exportTitle": "Export for your accountant",
         "exportCopy": "Tally-ready XML or a plain CSV, with GST columns included.",
-        "exportMonth": "Export {month}"
+        "exportMonth": "Export {month}",
+        "outstanding": "Outstanding",
+        "costs": "Costs"
       },
       "payouts": {
         "caption": "dashboard - payouts",
@@ -4984,7 +5002,8 @@
         "codRemittance": "COD remittance",
         "weeklyFridays": "Weekly, Fridays",
         "date": "Date",
-        "reference": "Reference"
+        "reference": "Reference",
+        "yourStore": "Your store"
       },
       "campaigns": {
         "caption": "admin - campaigns",
@@ -5026,7 +5045,8 @@
         "scheduleCopy": "Pick a time or send now. Replies land in your inbox, bounces are handled for you.",
         "scheduleFor": "Schedule for {when}",
         "opened": "Opened",
-        "clicked": "Clicked"
+        "clicked": "Clicked",
+        "openRate": "Open rate over the first day"
       },
       "social": {
         "caption": "admin - social",
@@ -5047,7 +5067,9 @@
         "scheduleAt": "Schedule {when}",
         "reach": "Reach",
         "likes": "Likes",
-        "clicks": "Clicks"
+        "clicks": "Clicks",
+        "feedMugs": "Back in stock: clay mug sets.",
+        "feedLinen": "New linen throws for the festive season."
       },
       "offers": {
         "caption": "admin - offers",
@@ -5078,7 +5100,8 @@
         "retail": "Retail",
         "wholesale": "Wholesale",
         "lines": "Lines",
-        "b2bInvoice": "B2B tax invoice"
+        "b2bInvoice": "B2B tax invoice",
+        "quote": "Quote {id}"
       },
       "rfqs": {
         "caption": "admin - rfqs",
@@ -5105,7 +5128,8 @@
         "wholesale": "Wholesale",
         "distributor": "Distributor",
         "since": "Since",
-        "moqNote": "MOQ {moq} · excl. GST"
+        "moqNote": "MOQ {moq} · excl. GST",
+        "tier": "Tier"
       },
       "crm": {
         "caption": "admin - crm",
@@ -5133,7 +5157,12 @@
         "winBackCopy": "Enroll the segment in the win-back journey: email on day 0, WhatsApp on day 3 with a 10% code.",
         "startJourney": "Start journey",
         "journeyStarted": "Journey started",
-        "enrolled": "{count} enrolled"
+        "enrolled": "{count} enrolled",
+        "eventOrdered": "Ordered {product}",
+        "eventOpened": "Opened the festive offer email",
+        "eventAsked": "Asked about delivery on WhatsApp",
+        "eventVisit": "First visit from Instagram",
+        "day": "Day {count}"
       },
       "dashboard": {
         "caption": "admin - dashboard",
@@ -5148,7 +5177,8 @@
         "openReturns": "{count, plural, one {{count} open return} other {{count} open returns}}",
         "gstrDue": "{count, plural, one {GSTR-1 due in {count} day} other {GSTR-1 due in {count} days}}",
         "open": "Open",
-        "trendTitle": "{count, plural, one {Revenue · last {count} week} other {Revenue · last {count} weeks}}"
+        "trendTitle": "{count, plural, one {Revenue · last {count} week} other {Revenue · last {count} weeks}}",
+        "live": "Updates as orders come in"
       },
       "agent": {
         "caption": "admin - agent",
@@ -5166,7 +5196,8 @@
         "runCopy": "The agent only drafts; nothing is sent to suppliers until you approve.",
         "run": "Run",
         "drafted": "{count, plural, one {{count} PO drafted} other {{count} POs drafted}}",
-        "awaiting": "Awaiting approval"
+        "awaiting": "Awaiting approval",
+        "summary": "Both drafts are ready. Nothing goes to a supplier until you approve."
       },
       "team": {
         "caption": "admin - team",
@@ -5208,7 +5239,9 @@
         "avgTime": "Avg time",
         "visited": "Visited",
         "viewedProduct": "Viewed product",
-        "addedToCart": "Added to cart"
+        "addedToCart": "Added to cart",
+        "now": "On the store right now",
+        "lastWeek": "Last week"
       },
       "motionA": {
         "play": "Play",
@@ -5235,6 +5268,10 @@
           "speakers": "Speakers",
           "earbuds": "Earbuds"
         }
+      },
+      "motionB": {
+        "pause": "Pause",
+        "play": "Play"
       }
     }
   },

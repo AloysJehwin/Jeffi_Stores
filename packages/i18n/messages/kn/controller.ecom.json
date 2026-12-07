@@ -4656,7 +4656,11 @@
           "black": "ಕಪ್ಪು",
           "burgundy": "ಬರ್ಗಂಡಿ",
           "sand": "ಮರಳು ಬಣ್ಣ"
-        }
+        },
+        "productName": "ಉತ್ಪನ್ನದ ಹೆಸರು",
+        "category": "ವರ್ಗ",
+        "variant": "ವೇರಿಯಂಟ್",
+        "stock": "ಸ್ಟಾಕ್"
       },
       "categories": {
         "caption": "ಅಡ್ಮಿನ್ - ವರ್ಗಗಳು",
@@ -4700,7 +4704,10 @@
         "reorderCopy": "{supplier} ಗೆ {qty} × {product} ಖರೀದಿ ಆರ್ಡರ್ ನೀಡಿ.",
         "raisePo": "PO ರಚಿಸಿ",
         "poRaised": "{id} ರಚಿಸಲಾಗಿದೆ",
-        "sentToSupplier": "ಪೂರೈಕೆದಾರರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ"
+        "sentToSupplier": "ಪೂರೈಕೆದಾರರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ",
+        "onHand": "ಲಭ್ಯ",
+        "change": "ಬದಲಾವಣೆ",
+        "serial": "ಸೀರಿಯಲ್"
       },
       "suppliers": {
         "caption": "ಅಡ್ಮಿನ್ - ಪೂರೈಕೆದಾರರು",
@@ -4717,7 +4724,8 @@
         "posted": "{id} ದಾಖಲಾಗಿದೆ",
         "unitsReceived": "{count, plural, one {{count} ಘಟಕ ಬಂದಿದೆ} other {{count} ಘಟಕಗಳು ಬಂದಿವೆ}}",
         "movement": "ಚಲನೆ",
-        "ref": "ಉಲ್ಲೇಖ"
+        "ref": "ಉಲ್ಲೇಖ",
+        "unitCost": "ಘಟಕ ಬೆಲೆ"
       },
       "enrichment": {
         "caption": "ಅಡ್ಮಿನ್ - ಸಮೃದ್ಧೀಕರಣ",
@@ -4746,7 +4754,8 @@
           "livingRoom": "ಹಜಾರ",
           "natural": "ನೈಸರ್ಗಿಕ",
           "gift": "ಉಡುಗೊರೆ"
-        }
+        },
+        "select": "ಆರಿಸಿ"
       },
       "orders": {
         "caption": "ಅಡ್ಮಿನ್ - ಆರ್ಡರ್‌ಗಳು",
@@ -4847,7 +4856,8 @@
         "quote": "“ಬ್ಯಾಟರಿ ಇಡೀ ವಾರ ಬರುತ್ತದೆ, ಧ್ವನಿ ಮಧುರವಾಗಿದೆ. ಶಿಪ್ಪಿಂಗ್ ಕೂಡ ವೇಗವಾಗಿತ್ತು.”",
         "quoteShort": "ಬ್ಯಾಟರಿ ಇಡೀ ವಾರ ಬರುತ್ತದೆ, ಧ್ವನಿ ಮಧುರವಾಗಿದೆ.",
         "pendingReviews": "ಬಾಕಿ ವಿಮರ್ಶೆಗಳು",
-        "summary": "{count, plural, one {{rating} · {count} ವಿಮರ್ಶೆ} other {{rating} · {count} ವಿಮರ್ಶೆಗಳು}}"
+        "summary": "{count, plural, one {{rating} · {count} ವಿಮರ್ಶೆ} other {{rating} · {count} ವಿಮರ್ಶೆಗಳು}}",
+        "rating": "ರೇಟಿಂಗ್"
       },
       "delivery": {
         "caption": "ಅಡ್ಮಿನ್ - ಡೆಲಿವರಿ",
@@ -4857,7 +4867,8 @@
         "signedBy": "{name} ಸಹಿ ಮಾಡಿದ್ದಾರೆ",
         "readyTitle": "ಆರ್ಡರ್ {id} · ರವಾನೆಗೆ ಸಿದ್ಧ",
         "createCopy": "ಒಂದೇ ಕ್ಲಿಕ್‌ನಲ್ಲಿ Delhivery ಪಿಕಪ್ ಬುಕ್ ಆಗಿ, AWB ಮತ್ತು ಲೇಬಲ್ ಸಿದ್ಧವಾಗುತ್ತವೆ.",
-        "notified": "{count, plural, one {ಗ್ರಾಹಕರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ · COD ಹಣ {count} ದಿನದಲ್ಲಿ ಜಮೆ} other {ಗ್ರಾಹಕರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ · COD ಹಣ {count} ದಿನಗಳಲ್ಲಿ ಜಮೆ}}"
+        "notified": "{count, plural, one {ಗ್ರಾಹಕರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ · COD ಹಣ {count} ದಿನದಲ್ಲಿ ಜಮೆ} other {ಗ್ರಾಹಕರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ · COD ಹಣ {count} ದಿನಗಳಲ್ಲಿ ಜಮೆ}}",
+        "where": "ಎಲ್ಲಿ"
       },
       "packingSlips": {
         "caption": "ಅಡ್ಮಿನ್ - ಪ್ಯಾಕಿಂಗ್ ಸ್ಲಿಪ್‌ಗಳು",
@@ -4925,7 +4936,10 @@
         "splitNote": "ರಾಜ್ಯದೊಳಗಿನ ಆರ್ಡರ್ → CGST + SGST. ಹೊರರಾಜ್ಯವಾದರೆ ತಾನಾಗಿಯೇ IGST ಗೆ ಬದಲಾಗುತ್ತದೆ.",
         "gstrTitle": "{month} ತಿಂಗಳ GSTR-1",
         "gstrCopy": "B2B, B2C-small ಮತ್ತು HSN ಸಾರಾಂಶಗಳು ಪೋರ್ಟಲ್‌ನ JSON/CSV ಸ್ವರೂಪದಲ್ಲಿ ರಫ್ತಾಗುತ್ತವೆ.",
-        "exportGstr": "GSTR-1 ರಫ್ತು ಮಾಡಿ"
+        "exportGstr": "GSTR-1 ರಫ್ತು ಮಾಡಿ",
+        "invoices": "ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
+        "totalTax": "ಒಟ್ಟು ತೆರಿಗೆ",
+        "sealReady": "ಸಲ್ಲಿಸಲು ಸಿದ್ಧ"
       },
       "payments": {
         "caption": "ಅಡ್ಮಿನ್ - ಪಾವತಿಗಳು",
@@ -4945,7 +4959,9 @@
         "splitNote": "Razorpay Route ಪ್ರತಿ ಪಾವತಿಯನ್ನು ತಾನಾಗಿಯೇ ವಿಭಜಿಸುತ್ತದೆ — ಕೈಯಾರೆ ತಾಳೆ ನೋಡುವ ಅಗತ್ಯವಿಲ್ಲ.",
         "settlement": "ಸೆಟಲ್‌ಮೆಂಟ್",
         "period": "ಅವಧಿ",
-        "to": "ಜಮೆಯಾಗುವ ಖಾತೆ"
+        "to": "ಜಮೆಯಾಗುವ ಖಾತೆ",
+        "waiting": "UPI ಆ್ಯಪ್‌ನಲ್ಲಿ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+        "received": "ಪಾವತಿ ಬಂದಿದೆ"
       },
       "financial": {
         "caption": "ಅಡ್ಮಿನ್ - ಹಣಕಾಸು",
@@ -4965,7 +4981,9 @@
         "net": "ನಿವ್ವಳ",
         "exportTitle": "ನಿಮ್ಮ ಅಕೌಂಟೆಂಟ್‌ಗಾಗಿ ರಫ್ತು ಮಾಡಿ",
         "exportCopy": "Tally ಗೆ ಸಿದ್ಧವಾದ XML ಅಥವಾ ಸರಳ CSV, GST ಕಾಲಮ್‌ಗಳ ಸಹಿತ.",
-        "exportMonth": "{month} ರಫ್ತು ಮಾಡಿ"
+        "exportMonth": "{month} ರಫ್ತು ಮಾಡಿ",
+        "outstanding": "ಬಾಕಿ ಮೊತ್ತ",
+        "costs": "ವೆಚ್ಚಗಳು"
       },
       "payouts": {
         "caption": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ - ಪೇಔಟ್‌ಗಳು",
@@ -4984,7 +5002,8 @@
         "codRemittance": "COD ಹಣ ಜಮೆ",
         "weeklyFridays": "ವಾರಕ್ಕೊಮ್ಮೆ, ಶುಕ್ರವಾರ",
         "date": "ದಿನಾಂಕ",
-        "reference": "ಉಲ್ಲೇಖ"
+        "reference": "ಉಲ್ಲೇಖ",
+        "yourStore": "ನಿಮ್ಮ ಸ್ಟೋರ್"
       },
       "campaigns": {
         "caption": "ಅಡ್ಮಿನ್ - ಅಭಿಯಾನಗಳು",
@@ -5026,7 +5045,8 @@
         "scheduleCopy": "ಸಮಯ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಈಗಲೇ ಕಳುಹಿಸಿ. ಉತ್ತರಗಳು ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್‌ಗೆ ಬರುತ್ತವೆ, ಬೌನ್ಸ್ ಆದವುಗಳನ್ನು ನಾವು ನೋಡಿಕೊಳ್ಳುತ್ತೇವೆ.",
         "scheduleFor": "{when} ಗೆ ಶೆಡ್ಯೂಲ್ ಮಾಡಿ",
         "opened": "ತೆರೆದವು",
-        "clicked": "ಕ್ಲಿಕ್ ಆದವು"
+        "clicked": "ಕ್ಲಿಕ್ ಆದವು",
+        "openRate": "ಮೊದಲ ದಿನದ ಓಪನ್ ರೇಟ್"
       },
       "social": {
         "caption": "ಅಡ್ಮಿನ್ - ಸೋಷಿಯಲ್",
@@ -5047,7 +5067,9 @@
         "scheduleAt": "{when} ಗೆ ಶೆಡ್ಯೂಲ್ ಮಾಡಿ",
         "reach": "ತಲುಪಿದವರು",
         "likes": "ಲೈಕ್‌ಗಳು",
-        "clicks": "ಕ್ಲಿಕ್‌ಗಳು"
+        "clicks": "ಕ್ಲಿಕ್‌ಗಳು",
+        "feedMugs": "ಮತ್ತೆ ಸ್ಟಾಕ್‌ನಲ್ಲಿ: ಮಣ್ಣಿನ ಮಗ್ ಸೆಟ್‌ಗಳು.",
+        "feedLinen": "ಹಬ್ಬದ ಋತುವಿಗೆ ಹೊಸ ಲಿನನ್ ಥ್ರೋಗಳು."
       },
       "offers": {
         "caption": "ಅಡ್ಮಿನ್ - ಆಫರ್‌ಗಳು",
@@ -5078,7 +5100,8 @@
         "retail": "ಚಿಲ್ಲರೆ ಬೆಲೆ",
         "wholesale": "ಸಗಟು ಬೆಲೆ",
         "lines": "ಸಾಲುಗಳು",
-        "b2bInvoice": "B2B ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್"
+        "b2bInvoice": "B2B ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್",
+        "quote": "ಕೊಟೇಶನ್ {id}"
       },
       "rfqs": {
         "caption": "ಅಡ್ಮಿನ್ - RFQ ಗಳು",
@@ -5105,7 +5128,8 @@
         "wholesale": "ಸಗಟು",
         "distributor": "ವಿತರಕ",
         "since": "ಯಾವಾಗಿನಿಂದ",
-        "moqNote": "MOQ {moq} · GST ಪ್ರತ್ಯೇಕ"
+        "moqNote": "MOQ {moq} · GST ಪ್ರತ್ಯೇಕ",
+        "tier": "ಶ್ರೇಣಿ"
       },
       "crm": {
         "caption": "ಅಡ್ಮಿನ್ - CRM",
@@ -5133,7 +5157,12 @@
         "winBackCopy": "ಈ ವಿಭಾಗವನ್ನು ಮರಳಿ ಸೆಳೆಯುವ ಸರಣಿಗೆ ಸೇರಿಸಿ: 0ನೇ ದಿನ ಇಮೇಲ್, 3ನೇ ದಿನ 10% ಕೋಡ್‌ನೊಂದಿಗೆ WhatsApp.",
         "startJourney": "ಸರಣಿ ಆರಂಭಿಸಿ",
         "journeyStarted": "ಸರಣಿ ಆರಂಭವಾಗಿದೆ",
-        "enrolled": "{count, plural, one {{count} ಗ್ರಾಹಕ ಸೇರಿದ್ದಾರೆ} other {{count} ಗ್ರಾಹಕರು ಸೇರಿದ್ದಾರೆ}}"
+        "enrolled": "{count, plural, one {{count} ಗ್ರಾಹಕ ಸೇರಿದ್ದಾರೆ} other {{count} ಗ್ರಾಹಕರು ಸೇರಿದ್ದಾರೆ}}",
+        "eventOrdered": "{product} ಆರ್ಡರ್ ಮಾಡಿದರು",
+        "eventOpened": "ಹಬ್ಬದ ಆಫರ್ ಇಮೇಲ್ ತೆರೆದರು",
+        "eventAsked": "WhatsApp ನಲ್ಲಿ ಡೆಲಿವರಿ ಬಗ್ಗೆ ಕೇಳಿದರು",
+        "eventVisit": "Instagram ನಿಂದ ಮೊದಲ ಭೇಟಿ",
+        "day": "ದಿನ {count}"
       },
       "dashboard": {
         "caption": "ಅಡ್ಮಿನ್ - ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
@@ -5148,7 +5177,8 @@
         "openReturns": "{count, plural, one {{count} ರಿಟರ್ನ್ ಬಾಕಿ} other {{count} ರಿಟರ್ನ್‌ಗಳು ಬಾಕಿ}}",
         "gstrDue": "{count, plural, one {GSTR-1 ಗಡುವಿಗೆ {count} ದಿನ ಬಾಕಿ} other {GSTR-1 ಗಡುವಿಗೆ {count} ದಿನಗಳು ಬಾಕಿ}}",
         "open": "ಬಾಕಿ",
-        "trendTitle": "{count, plural, one {ಆದಾಯ · ಕಳೆದ {count} ವಾರ} other {ಆದಾಯ · ಕಳೆದ {count} ವಾರಗಳು}}"
+        "trendTitle": "{count, plural, one {ಆದಾಯ · ಕಳೆದ {count} ವಾರ} other {ಆದಾಯ · ಕಳೆದ {count} ವಾರಗಳು}}",
+        "live": "ಆರ್ಡರ್‌ಗಳು ಬಂದಂತೆ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ"
       },
       "agent": {
         "caption": "ಅಡ್ಮಿನ್ - ಏಜೆಂಟ್",
@@ -5166,7 +5196,8 @@
         "runCopy": "ಏಜೆಂಟ್ ಕರಡು ಮಾತ್ರ ತಯಾರಿಸುತ್ತದೆ; ನೀವು ಅನುಮೋದಿಸುವವರೆಗೆ ಪೂರೈಕೆದಾರರಿಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
         "run": "ಚಲಾಯಿಸಿ",
         "drafted": "{count, plural, one {{count} PO ಕರಡು ಸಿದ್ಧ} other {{count} PO ಕರಡುಗಳು ಸಿದ್ಧ}}",
-        "awaiting": "ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ"
+        "awaiting": "ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ",
+        "summary": "ಎರಡೂ ಕರಡುಗಳು ಸಿದ್ಧವಾಗಿವೆ. ನೀವು ಅನುಮೋದಿಸುವವರೆಗೆ ಪೂರೈಕೆದಾರರಿಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ."
       },
       "team": {
         "caption": "ಅಡ್ಮಿನ್ - ತಂಡ",
@@ -5208,7 +5239,9 @@
         "avgTime": "ಸರಾಸರಿ ಸಮಯ",
         "visited": "ಭೇಟಿ ನೀಡಿದರು",
         "viewedProduct": "ಉತ್ಪನ್ನ ನೋಡಿದರು",
-        "addedToCart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿದರು"
+        "addedToCart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿದರು",
+        "now": "ಇದೀಗ ಸ್ಟೋರ್‌ನಲ್ಲಿ",
+        "lastWeek": "ಕಳೆದ ವಾರ"
       },
       "motionA": {
         "play": "ಪ್ಲೇ ಮಾಡಿ",
@@ -5235,6 +5268,10 @@
           "speakers": "ಸ್ಪೀಕರ್‌ಗಳು",
           "earbuds": "ಇಯರ್‌ಬಡ್‌ಗಳು"
         }
+      },
+      "motionB": {
+        "pause": "ವಿರಾಮ",
+        "play": "ಪ್ಲೇ"
       }
     }
   },

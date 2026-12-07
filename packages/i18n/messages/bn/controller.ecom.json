@@ -4656,7 +4656,11 @@
           "black": "কালো",
           "burgundy": "বার্গান্ডি",
           "sand": "বালি রং"
-        }
+        },
+        "productName": "পণ্যের নাম",
+        "category": "বিভাগ",
+        "variant": "ভ্যারিয়েন্ট",
+        "stock": "স্টক"
       },
       "categories": {
         "caption": "অ্যাডমিন - বিভাগ",
@@ -4700,7 +4704,10 @@
         "reorderCopy": "{supplier}-কে {qty} × {product}-এর ক্রয় অর্ডার দিন।",
         "raisePo": "PO তৈরি করুন",
         "poRaised": "{id} তৈরি হয়েছে",
-        "sentToSupplier": "সরবরাহকারীকে পাঠানো হয়েছে"
+        "sentToSupplier": "সরবরাহকারীকে পাঠানো হয়েছে",
+        "onHand": "হাতে আছে",
+        "change": "পরিবর্তন",
+        "serial": "সিরিয়াল"
       },
       "suppliers": {
         "caption": "অ্যাডমিন - সরবরাহকারী",
@@ -4717,7 +4724,8 @@
         "posted": "{id} নথিভুক্ত হয়েছে",
         "unitsReceived": "{count, plural, one {{count}টি ইউনিট পাওয়া গেছে} other {{count}টি ইউনিট পাওয়া গেছে}}",
         "movement": "চলাচল",
-        "ref": "সূত্র"
+        "ref": "সূত্র",
+        "unitCost": "প্রতি ইউনিট দাম"
       },
       "enrichment": {
         "caption": "অ্যাডমিন - সমৃদ্ধকরণ",
@@ -4746,7 +4754,8 @@
           "livingRoom": "বসার ঘর",
           "natural": "প্রাকৃতিক",
           "gift": "উপহার"
-        }
+        },
+        "select": "বাছুন"
       },
       "orders": {
         "caption": "অ্যাডমিন - অর্ডার",
@@ -4847,7 +4856,8 @@
         "quote": "“ব্যাটারি পুরো সপ্তাহ চলে, আওয়াজও চমৎকার। শিপিংও দ্রুত ছিল।”",
         "quoteShort": "ব্যাটারি পুরো সপ্তাহ চলে, আওয়াজও চমৎকার।",
         "pendingReviews": "অপেক্ষমাণ রিভিউ",
-        "summary": "{count, plural, one {{rating} · {count}টি রিভিউ} other {{rating} · {count}টি রিভিউ}}"
+        "summary": "{count, plural, one {{rating} · {count}টি রিভিউ} other {{rating} · {count}টি রিভিউ}}",
+        "rating": "রেটিং"
       },
       "delivery": {
         "caption": "অ্যাডমিন - ডেলিভারি",
@@ -4857,7 +4867,8 @@
         "signedBy": "{name} সই করেছেন",
         "readyTitle": "অর্ডার {id} · পাঠানোর জন্য তৈরি",
         "createCopy": "এক ক্লিকেই Delhivery পিকআপ বুক হয় এবং AWB ও লেবেল তৈরি হয়।",
-        "notified": "{count, plural, one {গ্রাহককে জানানো হয়েছে · COD-র টাকা {count} দিনে জমা হবে} other {গ্রাহককে জানানো হয়েছে · COD-র টাকা {count} দিনে জমা হবে}}"
+        "notified": "{count, plural, one {গ্রাহককে জানানো হয়েছে · COD-র টাকা {count} দিনে জমা হবে} other {গ্রাহককে জানানো হয়েছে · COD-র টাকা {count} দিনে জমা হবে}}",
+        "where": "কোথায়"
       },
       "packingSlips": {
         "caption": "অ্যাডমিন - প্যাকিং স্লিপ",
@@ -4925,7 +4936,10 @@
         "splitNote": "রাজ্যের ভিতরের অর্ডার → CGST + SGST. অন্য রাজ্য হলে নিজে থেকেই IGST হবে।",
         "gstrTitle": "{month} মাসের GSTR-1",
         "gstrCopy": "B2B, B2C-small ও HSN সারাংশ পোর্টালের JSON/CSV ফরম্যাটে এক্সপোর্ট হয়।",
-        "exportGstr": "GSTR-1 এক্সপোর্ট করুন"
+        "exportGstr": "GSTR-1 এক্সপোর্ট করুন",
+        "invoices": "ইনভয়েস",
+        "totalTax": "মোট ট্যাক্স",
+        "sealReady": "ফাইল করার জন্য প্রস্তুত"
       },
       "payments": {
         "caption": "অ্যাডমিন - পেমেন্ট",
@@ -4945,7 +4959,9 @@
         "splitNote": "Razorpay Route প্রতিটি পেমেন্ট নিজে থেকেই ভাগ করে — হাতে কিছু মেলাতে হয় না।",
         "settlement": "সেটেলমেন্ট",
         "period": "সময়কাল",
-        "to": "যে অ্যাকাউন্টে"
+        "to": "যে অ্যাকাউন্টে",
+        "waiting": "UPI অ্যাপে অনুমোদনের অপেক্ষা",
+        "received": "পেমেন্ট পাওয়া গেছে"
       },
       "financial": {
         "caption": "অ্যাডমিন - আর্থিক",
@@ -4965,7 +4981,9 @@
         "net": "নিট",
         "exportTitle": "আপনার অ্যাকাউন্ট্যান্টের জন্য এক্সপোর্ট করুন",
         "exportCopy": "Tally-র উপযোগী XML বা সাধারণ CSV, GST কলাম-সহ।",
-        "exportMonth": "{month} এক্সপোর্ট করুন"
+        "exportMonth": "{month} এক্সপোর্ট করুন",
+        "outstanding": "বকেয়া",
+        "costs": "খরচ"
       },
       "payouts": {
         "caption": "ড্যাশবোর্ড - পেআউট",
@@ -4984,7 +5002,8 @@
         "codRemittance": "COD টাকা জমা",
         "weeklyFridays": "সাপ্তাহিক, শুক্রবার",
         "date": "তারিখ",
-        "reference": "রেফারেন্স"
+        "reference": "রেফারেন্স",
+        "yourStore": "আপনার স্টোর"
       },
       "campaigns": {
         "caption": "অ্যাডমিন - ক্যাম্পেইন",
@@ -5026,7 +5045,8 @@
         "scheduleCopy": "সময় বাছুন বা এখনই পাঠান। উত্তর আপনার ইনবক্সে আসে, ফেরত আসা ইমেল আমরা সামলাই।",
         "scheduleFor": "{when}-এ শিডিউল করুন",
         "opened": "খোলা হয়েছে",
-        "clicked": "ক্লিক হয়েছে"
+        "clicked": "ক্লিক হয়েছে",
+        "openRate": "প্রথম দিনের ওপেন রেট"
       },
       "social": {
         "caption": "অ্যাডমিন - সোশ্যাল",
@@ -5047,7 +5067,9 @@
         "scheduleAt": "{when}-এ শিডিউল করুন",
         "reach": "রিচ",
         "likes": "লাইক",
-        "clicks": "ক্লিক"
+        "clicks": "ক্লিক",
+        "feedMugs": "আবার স্টকে: মাটির মগ সেট।",
+        "feedLinen": "উৎসবের মরসুমের জন্য নতুন লিনেন থ্রো।"
       },
       "offers": {
         "caption": "অ্যাডমিন - অফার",
@@ -5078,7 +5100,8 @@
         "retail": "খুচরো দাম",
         "wholesale": "পাইকারি দাম",
         "lines": "লাইন",
-        "b2bInvoice": "B2B ট্যাক্স ইনভয়েস"
+        "b2bInvoice": "B2B ট্যাক্স ইনভয়েস",
+        "quote": "কোটেশন {id}"
       },
       "rfqs": {
         "caption": "অ্যাডমিন - RFQ",
@@ -5105,7 +5128,8 @@
         "wholesale": "পাইকারি",
         "distributor": "ডিস্ট্রিবিউটর",
         "since": "কবে থেকে",
-        "moqNote": "MOQ {moq} · GST আলাদা"
+        "moqNote": "MOQ {moq} · GST আলাদা",
+        "tier": "স্তর"
       },
       "crm": {
         "caption": "অ্যাডমিন - CRM",
@@ -5133,7 +5157,12 @@
         "winBackCopy": "সেগমেন্টটিকে গ্রাহক ফেরানোর ধাপে যুক্ত করুন: 0 তম দিনে ইমেল, 3 য় দিনে 10% কোড-সহ WhatsApp।",
         "startJourney": "ধাপ শুরু করুন",
         "journeyStarted": "ধাপ শুরু হয়েছে",
-        "enrolled": "{count, plural, one {{count} জন যুক্ত} other {{count} জন যুক্ত}}"
+        "enrolled": "{count, plural, one {{count} জন যুক্ত} other {{count} জন যুক্ত}}",
+        "eventOrdered": "{product} অর্ডার করেছেন",
+        "eventOpened": "উৎসবের অফারের ইমেল খুলেছেন",
+        "eventAsked": "WhatsApp-এ ডেলিভারি নিয়ে জিজ্ঞেস করেছেন",
+        "eventVisit": "Instagram থেকে প্রথম ভিজিট",
+        "day": "দিন {count}"
       },
       "dashboard": {
         "caption": "অ্যাডমিন - ড্যাশবোর্ড",
@@ -5148,7 +5177,8 @@
         "openReturns": "{count, plural, one {{count}টি রিটার্ন বাকি} other {{count}টি রিটার্ন বাকি}}",
         "gstrDue": "{count, plural, one {GSTR-1 জমা দিতে {count} দিন বাকি} other {GSTR-1 জমা দিতে {count} দিন বাকি}}",
         "open": "বাকি",
-        "trendTitle": "{count, plural, one {আয় · গত {count} সপ্তাহ} other {আয় · গত {count} সপ্তাহ}}"
+        "trendTitle": "{count, plural, one {আয় · গত {count} সপ্তাহ} other {আয় · গত {count} সপ্তাহ}}",
+        "live": "অর্ডার আসার সঙ্গে সঙ্গে আপডেট হয়"
       },
       "agent": {
         "caption": "অ্যাডমিন - এজেন্ট",
@@ -5166,7 +5196,8 @@
         "runCopy": "এজেন্ট শুধু খসড়া করে; আপনি অনুমোদন না করা পর্যন্ত সরবরাহকারীকে কিছু পাঠানো হয় না।",
         "run": "চালান",
         "drafted": "{count, plural, one {{count}টি PO খসড়া হয়েছে} other {{count}টি PO খসড়া হয়েছে}}",
-        "awaiting": "অনুমোদনের অপেক্ষায়"
+        "awaiting": "অনুমোদনের অপেক্ষায়",
+        "summary": "দুটি ড্রাফটই প্রস্তুত। আপনার অনুমোদন ছাড়া সরবরাহকারীর কাছে কিছু যাবে না।"
       },
       "team": {
         "caption": "অ্যাডমিন - টিম",
@@ -5208,7 +5239,9 @@
         "avgTime": "গড় সময়",
         "visited": "এসেছেন",
         "viewedProduct": "পণ্য দেখেছেন",
-        "addedToCart": "কার্টে যোগ করেছেন"
+        "addedToCart": "কার্টে যোগ করেছেন",
+        "now": "এই মুহূর্তে স্টোরে",
+        "lastWeek": "গত সপ্তাহ"
       },
       "motionA": {
         "play": "চালান",
@@ -5235,6 +5268,10 @@
           "speakers": "স্পিকার",
           "earbuds": "ইয়ারবাড"
         }
+      },
+      "motionB": {
+        "pause": "থামান",
+        "play": "চালান"
       }
     }
   },

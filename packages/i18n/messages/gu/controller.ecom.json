@@ -4656,7 +4656,11 @@
           "black": "કાળો",
           "burgundy": "બર્ગન્ડી",
           "sand": "રેતી રંગ"
-        }
+        },
+        "productName": "પ્રોડક્ટનું નામ",
+        "category": "શ્રેણી",
+        "variant": "વેરિઅન્ટ",
+        "stock": "સ્ટોક"
       },
       "categories": {
         "caption": "એડમિન - શ્રેણીઓ",
@@ -4700,7 +4704,10 @@
         "reorderCopy": "{supplier} ને {qty} × {product} નો ખરીદી ઓર્ડર આપો.",
         "raisePo": "PO બનાવો",
         "poRaised": "{id} બન્યું",
-        "sentToSupplier": "સપ્લાયરને મોકલ્યું"
+        "sentToSupplier": "સપ્લાયરને મોકલ્યું",
+        "onHand": "હાજર",
+        "change": "ફેરફાર",
+        "serial": "સીરિયલ"
       },
       "suppliers": {
         "caption": "એડમિન - સપ્લાયર",
@@ -4717,7 +4724,8 @@
         "posted": "{id} નોંધાયું",
         "unitsReceived": "{count, plural, one {{count} એકમ મળ્યું} other {{count} એકમ મળ્યા}}",
         "movement": "હેરફેર",
-        "ref": "સંદર્ભ"
+        "ref": "સંદર્ભ",
+        "unitCost": "એકમ કિંમત"
       },
       "enrichment": {
         "caption": "એડમિન - સમૃદ્ધિકરણ",
@@ -4746,7 +4754,8 @@
           "livingRoom": "બેઠક ખંડ",
           "natural": "કુદરતી",
           "gift": "ભેટ"
-        }
+        },
+        "select": "પસંદ કરો"
       },
       "orders": {
         "caption": "એડમિન - ઓર્ડર",
@@ -4847,7 +4856,8 @@
         "quote": "“બેટરી આખું અઠવાડિયું ચાલે છે અને અવાજ સરસ છે. શિપિંગ પણ ઝડપી હતું.”",
         "quoteShort": "બેટરી આખું અઠવાડિયું ચાલે છે અને અવાજ સરસ છે.",
         "pendingReviews": "બાકી રિવ્યૂ",
-        "summary": "{count, plural, one {{rating} · {count} રિવ્યૂ} other {{rating} · {count} રિવ્યૂ}}"
+        "summary": "{count, plural, one {{rating} · {count} રિવ્યૂ} other {{rating} · {count} રિવ્યૂ}}",
+        "rating": "રેટિંગ"
       },
       "delivery": {
         "caption": "એડમિન - ડિલિવરી",
@@ -4857,7 +4867,8 @@
         "signedBy": "{name} એ સહી કરી",
         "readyTitle": "ઓર્ડર {id} · મોકલવા તૈયાર",
         "createCopy": "એક ક્લિકમાં Delhivery પિકઅપ બુક થાય છે અને AWB તથા લેબલ બને છે.",
-        "notified": "{count, plural, one {ગ્રાહકને જાણ કરી · COD રકમ {count} દિવસમાં જમા થશે} other {ગ્રાહકને જાણ કરી · COD રકમ {count} દિવસમાં જમા થશે}}"
+        "notified": "{count, plural, one {ગ્રાહકને જાણ કરી · COD રકમ {count} દિવસમાં જમા થશે} other {ગ્રાહકને જાણ કરી · COD રકમ {count} દિવસમાં જમા થશે}}",
+        "where": "ક્યાં"
       },
       "packingSlips": {
         "caption": "એડમિન - પૅકિંગ સ્લિપ",
@@ -4925,7 +4936,10 @@
         "splitNote": "રાજ્યની અંદરનો ઓર્ડર → CGST + SGST. આંતરરાજ્ય હોય તો આપમેળે IGST લાગશે.",
         "gstrTitle": "{month} મહિનાનું GSTR-1",
         "gstrCopy": "B2B, B2C-small અને HSN સારાંશ પોર્ટલના JSON/CSV ફૉર્મેટમાં એક્સપોર્ટ થાય છે.",
-        "exportGstr": "GSTR-1 એક્સપોર્ટ કરો"
+        "exportGstr": "GSTR-1 એક્સપોર્ટ કરો",
+        "invoices": "ઇન્વૉઇસ",
+        "totalTax": "કુલ ટેક્સ",
+        "sealReady": "ફાઇલ કરવા માટે તૈયાર"
       },
       "payments": {
         "caption": "એડમિન - ચુકવણી",
@@ -4945,7 +4959,9 @@
         "splitNote": "Razorpay Route દરેક ચુકવણીને આપમેળે વહેંચે છે — હાથથી કંઈ મેળવવું પડતું નથી.",
         "settlement": "સેટલમેન્ટ",
         "period": "સમયગાળો",
-        "to": "કયા ખાતામાં"
+        "to": "કયા ખાતામાં",
+        "waiting": "UPI ઍપમાં મંજૂરીની રાહ",
+        "received": "ચુકવણી મળી ગઈ"
       },
       "financial": {
         "caption": "એડમિન - નાણાકીય",
@@ -4965,7 +4981,9 @@
         "net": "ચોખ્ખું",
         "exportTitle": "તમારા એકાઉન્ટન્ટ માટે એક્સપોર્ટ કરો",
         "exportCopy": "Tally માટે તૈયાર XML અથવા સાદું CSV, GST કૉલમ સાથે.",
-        "exportMonth": "{month} એક્સપોર્ટ કરો"
+        "exportMonth": "{month} એક્સપોર્ટ કરો",
+        "outstanding": "બાકી રકમ",
+        "costs": "ખર્ચ"
       },
       "payouts": {
         "caption": "ડેશબોર્ડ - પેઆઉટ",
@@ -4984,7 +5002,8 @@
         "codRemittance": "COD રકમ જમા",
         "weeklyFridays": "દર અઠવાડિયે, શુક્રવારે",
         "date": "તારીખ",
-        "reference": "સંદર્ભ"
+        "reference": "સંદર્ભ",
+        "yourStore": "તમારો સ્ટોર"
       },
       "campaigns": {
         "caption": "એડમિન - ઝુંબેશ",
@@ -5026,7 +5045,8 @@
         "scheduleCopy": "સમય પસંદ કરો અથવા હમણાં મોકલો. જવાબો તમારા ઇનબૉક્સમાં આવે છે, બાઉન્સ થયેલા ઈમેલ અમે સંભાળીએ છીએ.",
         "scheduleFor": "{when} માટે શેડ્યૂલ કરો",
         "opened": "ખોલાયા",
-        "clicked": "ક્લિક થયા"
+        "clicked": "ક્લિક થયા",
+        "openRate": "પહેલા દિવસનો ઓપન રેટ"
       },
       "social": {
         "caption": "એડમિન - સોશિયલ",
@@ -5047,7 +5067,9 @@
         "scheduleAt": "{when} પર શેડ્યૂલ કરો",
         "reach": "પહોંચ",
         "likes": "લાઇક",
-        "clicks": "ક્લિક"
+        "clicks": "ક્લિક",
+        "feedMugs": "ફરી સ્ટૉકમાં: માટીના મગ સેટ.",
+        "feedLinen": "તહેવારની મોસમ માટે નવા લિનન થ્રો."
       },
       "offers": {
         "caption": "એડમિન - ઑફર",
@@ -5078,7 +5100,8 @@
         "retail": "છૂટક ભાવ",
         "wholesale": "જથ્થાબંધ ભાવ",
         "lines": "લાઇન",
-        "b2bInvoice": "B2B ટૅક્સ ઇન્વૉઇસ"
+        "b2bInvoice": "B2B ટૅક્સ ઇન્વૉઇસ",
+        "quote": "ક્વોટેશન {id}"
       },
       "rfqs": {
         "caption": "એડમિન - RFQ",
@@ -5105,7 +5128,8 @@
         "wholesale": "જથ્થાબંધ",
         "distributor": "વિતરક",
         "since": "ક્યારથી",
-        "moqNote": "MOQ {moq} · GST અલગ"
+        "moqNote": "MOQ {moq} · GST અલગ",
+        "tier": "સ્તર"
       },
       "crm": {
         "caption": "એડમિન - CRM",
@@ -5133,7 +5157,12 @@
         "winBackCopy": "આ સેગમેન્ટને ગ્રાહક પાછા લાવવાની શ્રેણીમાં જોડો: દિવસ 0 એ ઈમેલ, દિવસ 3 એ 10% કોડ સાથે WhatsApp.",
         "startJourney": "શ્રેણી શરૂ કરો",
         "journeyStarted": "શ્રેણી શરૂ થઈ",
-        "enrolled": "{count, plural, one {{count} ગ્રાહક જોડાયો} other {{count} ગ્રાહકો જોડાયા}}"
+        "enrolled": "{count, plural, one {{count} ગ્રાહક જોડાયો} other {{count} ગ્રાહકો જોડાયા}}",
+        "eventOrdered": "{product} ઑર્ડર કર્યું",
+        "eventOpened": "તહેવારની ઑફરનો ઇમેઇલ ખોલ્યો",
+        "eventAsked": "WhatsApp પર ડિલિવરી વિશે પૂછ્યું",
+        "eventVisit": "Instagram પરથી પહેલી મુલાકાત",
+        "day": "દિવસ {count}"
       },
       "dashboard": {
         "caption": "એડમિન - ડેશબોર્ડ",
@@ -5148,7 +5177,8 @@
         "openReturns": "{count, plural, one {{count} રિટર્ન બાકી} other {{count} રિટર્ન બાકી}}",
         "gstrDue": "{count, plural, one {GSTR-1 ભરવામાં {count} દિવસ બાકી} other {GSTR-1 ભરવામાં {count} દિવસ બાકી}}",
         "open": "બાકી",
-        "trendTitle": "{count, plural, one {આવક · છેલ્લું {count} અઠવાડિયું} other {આવક · છેલ્લાં {count} અઠવાડિયાં}}"
+        "trendTitle": "{count, plural, one {આવક · છેલ્લું {count} અઠવાડિયું} other {આવક · છેલ્લાં {count} અઠવાડિયાં}}",
+        "live": "ઑર્ડર આવે તેમ અપડેટ થાય છે"
       },
       "agent": {
         "caption": "એડમિન - એજન્ટ",
@@ -5166,7 +5196,8 @@
         "runCopy": "એજન્ટ ફક્ત ડ્રાફ્ટ બનાવે છે; તમે મંજૂરી ન આપો ત્યાં સુધી સપ્લાયરને કંઈ મોકલાતું નથી.",
         "run": "ચલાવો",
         "drafted": "{count, plural, one {{count} PO ડ્રાફ્ટ તૈયાર} other {{count} PO ડ્રાફ્ટ તૈયાર}}",
-        "awaiting": "મંજૂરીની રાહમાં"
+        "awaiting": "મંજૂરીની રાહમાં",
+        "summary": "બંને ડ્રાફ્ટ તૈયાર છે. તમારી મંજૂરી વિના સપ્લાયરને કંઈ મોકલાશે નહીં."
       },
       "team": {
         "caption": "એડમિન - ટીમ",
@@ -5208,7 +5239,9 @@
         "avgTime": "સરેરાશ સમય",
         "visited": "મુલાકાત લીધી",
         "viewedProduct": "પ્રોડક્ટ જોઈ",
-        "addedToCart": "કાર્ટમાં ઉમેર્યું"
+        "addedToCart": "કાર્ટમાં ઉમેર્યું",
+        "now": "અત્યારે સ્ટોર પર",
+        "lastWeek": "ગયું અઠવાડિયું"
       },
       "motionA": {
         "play": "ચલાવો",
@@ -5235,6 +5268,10 @@
           "speakers": "સ્પીકર",
           "earbuds": "ઇયરબડ"
         }
+      },
+      "motionB": {
+        "pause": "થોભાવો",
+        "play": "ચલાવો"
       }
     }
   },
