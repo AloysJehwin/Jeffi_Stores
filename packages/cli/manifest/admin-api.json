@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "e58d4a7a35a718408b0592cc477c91adc9875b29269a28ec141054b2005b96dc",
+ "manifestHash": "cc8ec99180653fae1d74e426f55835ffbe3371a4270de63ab650bd8cd62f34ec",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -10307,6 +10307,7 @@
    "pathParams": [],
    "query": [
     "channel",
+    "range",
     "weeks"
    ],
    "queryParams": [
@@ -10319,6 +10320,20 @@
        "online",
        "cod",
        "business"
+      ]
+     }
+    },
+    {
+     "name": "range",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "today",
+       "7d",
+       "30d",
+       "90d",
+       "month",
+       "year"
       ]
      }
     },
@@ -10337,7 +10352,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Fulfilment activity (shipped calendar, rhythm, time to ship) behind the dashboard's \"Orders shipped\" drawer.",
+   "summary": "Fulfilment activity (shipped calendar, rhythm, time to ship) behind the dashboard's \"Orders shipped\" drawer; `range=` windows it to the dashboard period.",
    "command": "dashboard activity"
   },
   {
@@ -10349,9 +10364,22 @@
    "file": "admin-service/src/app/api/(admin)/admin/dashboard/analytics/route.ts",
    "pathParams": [],
    "query": [
+    "channel",
     "range"
    ],
    "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "all",
+       "online",
+       "cod",
+       "business"
+      ]
+     }
+    },
     {
      "name": "range",
      "schema": {
@@ -61358,6 +61386,9 @@
        "scope": {
         "type": "string"
        },
+       "actAs": {
+        "type": "string"
+       },
        "hmacAlgorithm": {
         "type": "string",
         "enum": [
@@ -61499,6 +61530,9 @@
         ]
        },
        "scope": {
+        "type": "string"
+       },
+       "actAs": {
         "type": "string"
        },
        "hmacAlgorithm": {
