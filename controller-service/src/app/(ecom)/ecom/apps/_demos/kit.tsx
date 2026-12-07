@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, Fragment, type ReactNode, type ComponentType } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { useState, useEffect, useRef, useId, Children, Fragment, type ReactNode, type ComponentType } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import clsx from 'clsx'
@@ -46,13 +46,24 @@ export function AppDemoShell({
   const idx = steps.findIndex(s => s.id === step)
   const cur = steps[Math.max(0, idx)]
   const CurIcon = cur.icon
+
+  const reduce = useReducedMotion()
+  const uid = useId()
+  const pills = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const box = pills.current
+    const pill = box?.children[idx] as HTMLElement | undefined
+    if (box && pill) box.scrollTo?.({ left: pill.offsetLeft - (box.clientWidth - pill.clientWidth) / 2, behavior: 'smooth' })
+  }, [idx])
+
   return (
     <div className="w-full">
       <div className="sm:hidden pb-2">
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 inline-flex items-center gap-2 text-sm font-semibold text-foreground">
             <CurIcon className="w-4 h-4 shrink-0 ecom-accent-text" />
-            <span className="truncate">{cur.label}</span>
+            <span className="truncate" title={cur.label}>{cur.label}</span>
           </span>
           <span className="shrink-0 text-xs font-medium tabular-nums text-foreground-muted">{t('apps.kit.stepCount', { current: idx + 1, total: steps.length })}</span>
         </div>
@@ -67,15 +78,15 @@ export function AppDemoShell({
               className="flex-1 h-11 flex items-center"
             >
               <span
-                className={clsx('h-1.5 w-full rounded-full', i === idx ? 'ecom-accent-bg' : i > idx && 'bg-surface-elevated')}
-                style={i < idx ? { background: 'var(--org-apricot)' } : undefined}
+                className={clsx('h-1.5 w-full rounded-full transition-colors', i === idx ? 'ecom-accent-bg' : i > idx && 'bg-surface-elevated')}
+                style={i < idx ? { background: 'var(--org-gold)' } : undefined}
               />
             </button>
           ))}
         </div>
       </div>
 
-      <div className="hidden sm:flex gap-2 overflow-x-auto pb-3 h-14">
+      <div ref={pills} className="ecom-scroll-x relative hidden sm:flex gap-1 overflow-x-auto pb-3 h-14">
         {steps.map((s, i) => {
           const Icon = s.icon
           const active = i === idx
@@ -85,13 +96,17 @@ export function AppDemoShell({
               key={s.id}
               type="button"
               onClick={() => onStep(s.id)}
+              aria-current={active ? 'step' : undefined}
               className={clsx(
-                'shrink-0 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
-                active ? 'ecom-accent-bg text-white' : done ? 'org-peach org-brown' : 'org-sand org-sand-hover text-foreground'
+                'relative shrink-0 inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors',
+                active ? 'text-white' : done ? 'ecom-accent-text hover:bg-[var(--org-sand-deep)]' : 'text-foreground-secondary hover:bg-[var(--org-sand-deep)] hover:text-foreground'
               )}
             >
-              {done ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
-              {s.label}
+              {active && <motion.span aria-hidden layoutId={`demo-step-${uid}`} className="absolute inset-0 rounded-full org-burgundy-bg" transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }} />}
+              <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap">
+                {done ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                {s.label}
+              </span>
             </button>
           )
         })}
@@ -102,9 +117,9 @@ export function AppDemoShell({
           <AnimatePresence mode="wait">
             <motion.div
               key={step}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: reduce ? 0 : 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              exit={{ opacity: 0, y: reduce ? 0 : -10 }}
               transition={{ duration: 0.25 }}
               className="h-full min-w-0"
             >
@@ -119,7 +134,7 @@ export function AppDemoShell({
           type="button"
           onClick={() => onStep(steps[Math.max(0, idx - 1)].id)}
           disabled={idx === 0}
-          className="flex-1 sm:flex-initial min-h-11 sm:min-h-0 org-sand org-sand-hover rounded-full px-5 py-2 text-sm font-semibold text-foreground disabled:opacity-40"
+          className="flex-1 sm:flex-initial min-h-11 sm:min-h-0 bg-surface-elevated rounded-full px-5 py-2 text-sm font-semibold text-foreground disabled:opacity-40"
         >
           {t('apps.kit.back')}
         </button>
@@ -149,12 +164,19 @@ export function useSampleDate() {
 export const TONE: Record<string, string> = {
   ok: 'org-sage org-sage-text',
   warn: 'org-peach org-brown',
-  bad: 'bg-[#f2d4cd] text-[#8a2e1f]',
+  bad: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
   neutral: 'org-sand text-foreground-secondary',
 }
 
 export function Tag({ tone = 'neutral', children }: { tone?: keyof typeof TONE; children: ReactNode }) {
-  return <span className={clsx('inline-flex max-w-full sm:max-w-none rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-normal sm:whitespace-nowrap', TONE[tone])}>{children}</span>
+  const parts = Children.toArray(children)
+  // Plain text is cut with a tooltip; anything richer wraps.
+  const text = parts.every(p => typeof p === 'string' || typeof p === 'number') ? parts.join('') : null
+  return (
+    <span title={text ?? undefined} className={clsx('inline-flex max-w-full shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold', text === null && 'whitespace-normal', TONE[tone])}>
+      {text === null ? children : <span className="truncate">{children}</span>}
+    </span>
+  )
 }
 
 export function Field({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
@@ -162,7 +184,7 @@ export function Field({ label, value, hint }: { label: string; value: ReactNode;
     <label className="block min-w-0">
       <span className="text-xs font-medium text-foreground-muted">{label}</span>
       <div className="mt-1 flex items-center justify-between rounded-xl bg-surface-elevated px-3 py-2 text-sm text-foreground">
-        <span className="min-w-0 break-words sm:truncate">{value}</span>
+        <span className="min-w-0 break-words sm:truncate" title={typeof value === 'string' ? value : undefined}>{value}</span>
         {hint && <span className="ml-2 shrink-0 text-[11px] text-foreground-muted">{hint}</span>}
       </div>
     </label>
@@ -173,8 +195,8 @@ export function Panel({ title, action, children, className = '' }: { title?: str
   return (
     <div className={clsx('h-full flex flex-col min-h-0', className)}>
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 mb-3 sm:flex-nowrap sm:gap-0">
-          {title && <h3 className="min-w-0 font-display font-black text-lg text-foreground">{title}</h3>}
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 mb-3 sm:flex-nowrap sm:gap-3">
+          {title && <h3 title={title} className="min-w-0 break-words font-display font-black text-lg text-foreground sm:truncate">{title}</h3>}
           {action}
         </div>
       )}
@@ -190,7 +212,7 @@ export function Btn({ children, onClick, disabled, tone = 'solid' }: { children:
       onClick={onClick}
       disabled={disabled}
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full min-h-11 sm:min-h-0 px-4 py-2 text-sm font-semibold disabled:opacity-40 transition-colors',
+        'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full min-h-11 sm:min-h-0 px-4 py-2 text-center text-sm font-semibold disabled:opacity-40 transition-colors [&>svg]:shrink-0',
         tone === 'solid' ? 'ecom-accent-bg text-white' : 'org-sand org-sand-hover text-foreground'
       )}
     >
@@ -199,30 +221,37 @@ export function Btn({ children, onClick, disabled, tone = 'solid' }: { children:
   )
 }
 
+const arrive = (i: number, reduce: boolean | null) => ({
+  initial: reduce ? false : { opacity: 0, y: 6 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.35, delay: i * 0.06 },
+})
+
 export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
   const stack = cols.length > 2
+  const reduce = useReducedMotion()
   return (
     <>
       {stack && (
         <div className="sm:hidden space-y-2">
           {rows.map((r, i) => (
-            <div key={i} className="rounded-2xl bg-surface-elevated px-3 py-2.5">
+            <motion.div key={i} {...arrive(i, reduce)} className="rounded-2xl bg-surface-elevated px-3 py-2.5">
               <div className="break-words text-sm font-medium text-foreground">{r[0]}</div>
-              <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+              <dl className="mt-1.5 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                 {cols.slice(1).map((h, j) =>
                   r[j + 1] === '' || r[j + 1] == null ? null : (
                     <Fragment key={j}>
-                      <dt className="text-foreground-muted">{h}</dt>
+                      <dt className="min-w-0 break-words text-foreground-muted">{h}</dt>
                       <dd className="min-w-0 break-words text-right text-foreground-secondary">{r[j + 1]}</dd>
                     </Fragment>
                   )
                 )}
               </dl>
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
-      <div className={clsx('h-full overflow-hidden rounded-2xl bg-surface-elevated', stack && 'hidden sm:block')}>
+      <div className={clsx('h-full overflow-x-auto overflow-y-hidden rounded-2xl bg-surface-elevated', stack && 'hidden sm:block')}>
         <table className="w-full text-sm">
           <thead className="org-sand text-foreground-secondary">
             <tr>
@@ -233,11 +262,11 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
           </thead>
           <tbody className="divide-y divide-border-default">
             {rows.map((r, i) => (
-              <tr key={i}>
+              <motion.tr key={i} {...arrive(i, reduce)}>
                 {r.map((c, j) => (
                   <td key={j} className={clsx('px-3 py-2.5 whitespace-normal break-words sm:whitespace-nowrap', j === 0 ? 'font-medium text-foreground' : 'text-foreground-secondary')}>{c}</td>
                 ))}
-              </tr>
+              </motion.tr>
             ))}
           </tbody>
         </table>
@@ -249,8 +278,8 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'accent' }) {
   return (
     <div className="min-w-0 rounded-2xl org-sand p-3 sm:p-4">
-      <div className="text-[11px] uppercase tracking-wider text-foreground-muted sm:tracking-widest">{label}</div>
-      <div className={clsx('mt-1 font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
+      <div className="break-words text-[11px] uppercase tracking-wider text-foreground-muted sm:tracking-widest">{label}</div>
+      <div className={clsx('mt-1 break-words font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
   )
 }
@@ -269,11 +298,17 @@ export function Done({ icon: Icon, title, copy, action, done, onAction, actionLa
   return (
     <div className="h-full grid place-items-center text-center">
       <div className="max-w-sm">
-        <span className={clsx('mx-auto grid place-items-center w-16 h-16 rounded-full', done ? 'org-sage org-sage-text' : 'org-peach ecom-accent-text')}>
+        <motion.span
+          key={done ? 'done' : 'todo'}
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
+          className={clsx('mx-auto grid place-items-center w-16 h-16 rounded-full', done ? 'org-sage org-sage-text' : 'org-peach ecom-accent-text')}
+        >
           {done ? <Check className="w-8 h-8" /> : <Icon className="w-8 h-8" />}
-        </span>
-        <h3 className="mt-5 font-display font-black text-2xl text-foreground">{done ? (doneLabel ?? t('apps.kit.done')) : title}</h3>
-        <p className="mt-2 text-sm text-foreground-secondary">{copy}</p>
+        </motion.span>
+        <h3 className="mt-5 break-words font-display font-black text-2xl text-foreground">{done ? (doneLabel ?? t('apps.kit.done')) : title}</h3>
+        <p className="mt-2 break-words text-sm text-foreground-secondary">{copy}</p>
         <div className="mt-5">{done ? action : <Btn onClick={onAction}>{actionLabel}</Btn>}</div>
       </div>
     </div>
