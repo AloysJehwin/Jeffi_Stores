@@ -8,9 +8,13 @@ import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeC
 import { specSummary as summary } from '../../_compute/labels'
 import { describeChange } from '@controller/lib/compute/changes'
 import { specKey } from '@/lib/compute/presets'
+import { LIMITS } from '@/lib/compute/validate'
 import type { ComputeSpec } from '@/lib/compute/spec'
-import { Card, Row } from '../_components/Card'
+import { Card } from '../_components/Card'
 import { primaryBtn } from '../../onboard/ui'
+import { CountUp } from '../../_ui/motion'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats } from '../wallet/MoneyHero'
+import Meter from '../billing/Meter'
 type ComparisonRow = { group: string; label: string; scopeKey: string | null }
 
 type ApplyMode = 'window' | 'now'
@@ -49,6 +53,7 @@ export default function ComputeClient({
   plans,
   featureMatrix,
   comparisonRows,
+  yearlyMonths = 10,
 }: {
   tenantId: string
   planSlug: string
@@ -63,6 +68,8 @@ export default function ComputeClient({
   plans: { slug: string; name: string }[]
   featureMatrix: Record<string, string[]>
   comparisonRows: ComparisonRow[]
+  /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
+  yearlyMonths?: number
 }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
@@ -87,6 +94,11 @@ export default function ComputeClient({
   const intervalWord = (i: Interval) => t(`compute.interval.${i}`)
   const bold = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
   const boldCap = (chunks: ReactNode) => <span className="font-medium capitalize text-foreground">{chunks}</span>
+  const label = 'text-xs font-semibold uppercase tracking-widest text-foreground-muted'
+  // The configurator prices what is picked; compare it with what runs.
+  const total = choice?.total ? Math.round(choice.total.total) : null
+  const dearer = total != null && priceInrMonth != null ? total - Math.round(priceInrMonth) : null
+  const storefront = next?.services.storefront
 
   // A plan or billing change goes through the subscription (/api/ecom/plan); a resize on the same plan is a compute change.
   async function apply() {
@@ -108,34 +120,34 @@ export default function ComputeClient({
 
   return (
     <div className="space-y-6">
-      <Card title={t('compute.running')}>
-        <div className="space-y-2">
-          <Row label={t('compute.row.plan')} value={planName(planSlug)} />
-          <Row label={t('compute.row.servers')} value={summary(t, current)} />
-          <Row label={t('compute.row.billing')} value={<span className="capitalize">{intervalWord(billingInterval)}</span>} />
+      <MoneyHero>
+        <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
+        <div className="mt-3 font-display text-3xl font-black">{planName(planSlug)}</div>
+        <p className="mt-1 text-sm opacity-75">{summary(t, current)}</p>
+        <HeroStats>
+          <HeroStat label={t('compute.row.billing')}>
+            <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
+          </HeroStat>
           {priceInrMonth != null && (
-            <Row
-              label={t('compute.row.cost')}
-              value={
-                billingInterval === 'yearly'
-                  ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * 10) })
-                  : t('compute.cost.monthly', { price: inr(priceInrMonth) })
-              }
-            />
+            <HeroStat label={t('compute.row.cost')}>
+              <span className="font-sans text-base font-semibold">
+                {billingInterval === 'yearly'
+                  ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                  : t('compute.cost.monthly', { price: inr(priceInrMonth) })}
+              </span>
+            </HeroStat>
           )}
-          {change && (
-            <Row
-              label={t('compute.row.change')}
-              value={
-                <span className={change.status === 'failed' ? 'text-red-600 dark:text-red-400' : undefined}>
-                  {statusLabel(change.status)}: {summary(t, change.desired)}
-                  {change.error ? ` (${change.error})` : ''}
-                </span>
-              }
-            />
-          )}
-        </div>
-      </Card>
+        </HeroStats>
+        {change && (
+          <p className="mt-4 text-sm">
+            <span className="opacity-75">{t('compute.row.change')}: </span>
+            <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
+              {statusLabel(change.status)}: {summary(t, change.desired)}
+              {change.error ? ` (${change.error})` : ''}
+            </span>
+          </p>
+        )}
+      </MoneyHero>
 
       <Card title={t('compute.changeTitle')}>
         {paused ? (
@@ -151,6 +163,31 @@ export default function ComputeClient({
               onChange={setChoice}
               current={current}
             />
+            {next && storefront && (
+              <div className="grid gap-6 rounded-2xl border border-border-default bg-surface p-5 sm:grid-cols-2">
+                {total != null && (
+                  <div aria-live="polite">
+                    <p className={label}>{t('compute.live.title')}</p>
+                    <p className="org-burgundy-text mt-2 font-display text-4xl font-black"><CountUp value={total} format="inr" duration={0.6} /></p>
+                    <p className="text-xs text-foreground-muted">
+                      {t('compute.live.perMonth')}
+                      {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: inr(total * yearlyMonths) })}`}
+                    </p>
+                    {dearer != null && (
+                      <p className={`mt-2 text-sm font-medium ${dearer > 0 ? 'org-burgundy-text' : 'org-sage-text'}`}>
+                        {dearer === 0 ? t('compute.live.same') : t(dearer > 0 ? 'compute.live.more' : 'compute.live.less', { amount: inr(Math.abs(dearer)) })}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div className="space-y-3">
+                  <p className={label}>{t('compute.spec.title')}</p>
+                  {next.node.placement === 'dedicated' && <Meter label={t('compute.row.servers')} detail={`${next.node.count} / ${LIMITS.maxNodes}`} pct={(next.node.count / LIMITS.maxNodes) * 100} />}
+                  <Meter label={`${t('compute.service.storefront')} · ${t('compute.col.copies')}`} detail={`${[...new Set([storefront.replicas, storefront.maxReplicas])].join('–')} / ${LIMITS.maxReplicas}`} pct={(storefront.maxReplicas / LIMITS.maxReplicas) * 100} />
+                  {next.db.mode !== 'shared' && <Meter label={t('compute.database')} detail={`${next.db.storageGb} / ${LIMITS.maxStorageGb} GB`} pct={(next.db.storageGb / LIMITS.maxStorageGb) * 100} />}
+                </div>
+              </div>
+            )}
             <div>
               <div className="mb-1 text-sm font-medium text-foreground">{t('compute.row.billing')}</div>
               <Segmented<Interval>
@@ -163,7 +200,7 @@ export default function ComputeClient({
             </div>
 
             {changed && (
-              <div className="space-y-3 rounded-xl border border-border-default p-4">
+              <div className="space-y-3 rounded-2xl border border-border-default p-4">
                 <p className="text-sm font-medium text-foreground">{t('compute.diff.title')}</p>
                 {planChanged && (
                   <div className="text-sm text-foreground-secondary">
@@ -215,7 +252,7 @@ export default function ComputeClient({
               </div>
             )}
 
-            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p className="org-burgundy-text text-sm">{error}</p>}
             <button
               type="button"
               disabled={!changed || !choice?.valid || saving}

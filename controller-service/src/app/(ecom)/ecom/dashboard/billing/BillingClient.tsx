@@ -10,6 +10,8 @@ import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import type { BillingOverview, OverviewLine } from '@controller/lib/billing/overview'
 import { focusRing } from '../../_ui'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import Meter from './Meter'
 
 interface Plan {
   slug: string
@@ -19,18 +21,18 @@ interface Plan {
 }
 
 const GREY = 'bg-surface-secondary text-foreground-muted'
-const PEACH = 'org-peach org-brown'
+const WAIT = 'org-gold-soft org-gold-text'
 const SAGE = 'org-sage org-sage-text'
-const RED = 'bg-[#f2d4cd] text-[#8a2e1f]'
+const RED = 'org-rose org-burgundy-text'
 
 type T = ReturnType<typeof useTranslations>
 
 // i18n-keys: controller.ecom.billing.subStatus.*
 const SUB_STATUS: Record<string, { label: string; color: string }> = {
-  created: { label: 'billing.subStatus.created', color: PEACH },
+  created: { label: 'billing.subStatus.created', color: WAIT },
   authenticated: { label: 'billing.subStatus.authenticated', color: SAGE },
   active: { label: 'billing.subStatus.active', color: SAGE },
-  pending: { label: 'billing.subStatus.pending', color: PEACH },
+  pending: { label: 'billing.subStatus.pending', color: WAIT },
   halted: { label: 'billing.subStatus.halted', color: RED },
   cancelled: { label: 'billing.subStatus.cancelled', color: GREY },
   completed: { label: 'billing.subStatus.completed', color: GREY },
@@ -39,8 +41,8 @@ const SUB_STATUS: Record<string, { label: string; color: string }> = {
 
 // i18n-keys: controller.ecom.billing.lineStatus.*
 const LINE_STATUS: Record<OverviewLine['status'], { label: string; color: string }> = {
-  trial: { label: 'billing.lineStatus.trial', color: PEACH },
-  awaiting_payment: { label: 'billing.lineStatus.awaitingPayment', color: PEACH },
+  trial: { label: 'billing.lineStatus.trial', color: WAIT },
+  awaiting_payment: { label: 'billing.lineStatus.awaitingPayment', color: WAIT },
   active: { label: 'billing.lineStatus.active', color: SAGE },
   ending: { label: 'billing.lineStatus.ending', color: GREY },
   legacy_wallet: { label: 'billing.lineStatus.legacyWallet', color: GREY },
@@ -57,6 +59,17 @@ const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 const perKey = (interval: string) => (interval === 'yearly' ? 'billing.priceYr' : 'billing.priceMo')
 
+/** Days in the running billing period and how many are left; null once it has passed. */
+function billingPeriod(end: string, yearly: boolean) {
+  const to = new Date(end)
+  const from = new Date(end)
+  if (yearly) from.setFullYear(from.getFullYear() - 1)
+  else from.setMonth(from.getMonth() - 1)
+  const days = Math.round((to.getTime() - from.getTime()) / 86_400_000)
+  const left = Math.ceil((to.getTime() - Date.now()) / 86_400_000)
+  return left > 0 && left <= days ? { days, left } : null
+}
+
 function lineNote(t: T, locale: string, l: OverviewLine): string | null {
   if (l.status === 'trial' && l.trialEndsAt) return t('billing.note.freeUntil', { date: fmtDate(l.trialEndsAt, locale) })
   if (l.status === 'awaiting_payment') return t('billing.note.startsOnApproval')
@@ -69,7 +82,9 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
 const btn = 'inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const primary = `${btn} ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
+const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6'
 
 export default function BillingClient({
   tenant,
@@ -77,6 +92,8 @@ export default function BillingClient({
   overview: initialOverview,
   isStore,
   priceInrMonth = null,
+  storage = null,
+  yearlyMonths = 10,
   children,
 }: {
   tenant: TenantRow
@@ -86,7 +103,11 @@ export default function BillingClient({
   isStore: boolean
   /** tenant_compute.price_inr_month: plan fee + servers + GST on servers. */
   priceInrMonth?: number | null
-  /** Add-on cards, shown between the subscription and the cancel section. */
+  /** Files stored against the plan's file-storage size; null when there is no limit to show. */
+  storage?: { usedGb: number; capGb: number } | null
+  /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
+  yearlyMonths?: number
+  /** Add-on cards and invoices, shown between the subscription and the cancel section. */
   children?: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
@@ -203,52 +224,59 @@ export default function BillingClient({
 
   const canCloseStore = isStore && !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status) && storeLine?.status !== 'ending'
   const canCancelAll = !isStore && !!current && !ENDED.includes(current.status) && lines.some(l => ['active', 'trial', 'awaiting_payment'].includes(l.status))
+  const heroPrice = overview && lines.length > 0 && overview.monthlyPaise > 0 ? overview.monthlyPaise / 100 : isStore && !storeLine && priceInrMonth ? priceInrMonth : null
+  const period = current && ['authenticated', 'active', 'pending'].includes(current.status) && current.currentEnd ? billingPeriod(current.currentEnd, current.interval === 'yearly') : null
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl border border-border-default bg-surface-elevated p-6">
-        <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{t('billing.current.title')}</h2>
-        <div className="flex flex-wrap items-center gap-4">
-          <div>
-            <div className="text-2xl font-bold text-foreground">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
-            <div className="text-sm text-foreground-muted mt-0.5">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
+      <MoneyHero>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0">
+            <HeroLabel as="h2">{t('billing.current.title')}</HeroLabel>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
+              <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
+            </div>
+            <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
           </div>
-          <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
-          {tenant.pending_plan && (
-            <div className="w-full text-sm text-foreground-muted">
-              {/* i18n-keys: controller.ecom.billing.current.* */}
-              {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
-                plan: planName(tenant.pending_plan),
-                interval: intervalWord ?? '',
-                b: chunks => <span className="text-foreground font-medium">{chunks}</span>,
-              })}
+          {heroPrice != null && (
+            <div className="sm:text-right">
+              <div className="font-display text-4xl font-black sm:text-5xl"><Money value={heroPrice} whole /></div>
+              <div className="mt-1 text-xs opacity-75">{t('billing.hero.perMonth')}</div>
             </div>
           )}
         </div>
-
+        {tenant.pending_plan && (
+          <div className="mt-4 text-sm opacity-90">
+            {/* i18n-keys: controller.ecom.billing.current.* */}
+            {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
+              plan: planName(tenant.pending_plan),
+              interval: intervalWord ?? '',
+              b: chunks => <span className="font-bold">{chunks}</span>,
+            })}
+          </div>
+        )}
         {(nextCharge || current?.paymentMethod) && (
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <HeroStats>
             {nextCharge && current && (
-              <div>
-                <dt className="text-foreground-muted">{t('billing.current.nextCharge')}</dt>
-                <dd className="font-medium text-foreground tabular-nums">
-                  {t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}
-                </dd>
-              </div>
+              <HeroStat label={t('billing.current.nextCharge')}>
+                <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
+              </HeroStat>
             )}
             {current?.paymentMethod && (
-              <div>
-                <dt className="text-foreground-muted">{t('billing.current.paymentMethod')}</dt>
-                <dd className="font-medium text-foreground">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</dd>
-              </div>
+              <HeroStat label={t('billing.current.paymentMethod')}>
+                <span className="font-sans text-base font-semibold">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</span>
+              </HeroStat>
             )}
-          </dl>
+          </HeroStats>
         )}
+      </MoneyHero>
 
+      <div className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
         {current?.status === 'created' && current.checkoutUrl && (
           <div className={`${notice} org-peach`}>
             <p className="min-w-0 flex-1">{t('billing.notice.approveToStart')}</p>
-            <a href={current.checkoutUrl} className={`${btn} bg-accent-600 hover:bg-accent-700 text-white ${focusRing}`}>
+            <a href={current.checkoutUrl} className={primary}>
               {t('billing.approvePayment')}
             </a>
           </div>
@@ -264,13 +292,13 @@ export default function BillingClient({
           </div>
         )}
         {current?.status === 'halted' && (
-          <div className={`${notice} bg-[#f6d5cc]/60 text-[#8a2e1f]`}>
+          <div className={`${notice} org-rose org-burgundy-text`}>
             <p className="min-w-0 flex-1">
               {current.graceUntil
                 ? t.rich('billing.notice.haltedGrace', { date: fmtDate(current.graceUntil, locale), strong })
                 : t.rich('billing.notice.halted', { strong })}
             </p>
-            <button onClick={payNow} disabled={busy !== null} className={`${btn} bg-[#8a2e1f] hover:bg-[#6f2418] text-white`}>
+            <button onClick={payNow} disabled={busy !== null} className={`${btn} org-burgundy-bg ecom-sheen ${focusRing}`}>
               {busy === 'pay' ? t('billing.opening') : t('billing.payNow')}
             </button>
           </div>
@@ -286,7 +314,7 @@ export default function BillingClient({
                 strong,
               })}
             </p>
-            <a href={pending.checkoutUrl} className={`${btn} bg-accent-600 hover:bg-accent-700 text-white ${focusRing}`}>
+            <a href={pending.checkoutUrl} className={primary}>
               {t('billing.approve')}
             </a>
           </div>
@@ -294,7 +322,7 @@ export default function BillingClient({
         {overview && overview.legacy > 0 && (
           <div className={`${notice} org-peach`}>
             <p className="min-w-0 flex-1">{t('billing.notice.legacy', { count: overview.legacy })}</p>
-            <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className={`${btn} bg-accent-600 hover:bg-accent-700 text-white ${focusRing}`}>
+            <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className={primary}>
               {t('billing.setUp')}
             </Link>
           </div>
@@ -336,7 +364,7 @@ export default function BillingClient({
               total: t('billing.priceMo', { amount: inr(priceInrMonth) }),
               b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
             })}
-            {yearly && <> · {t('billing.billedYear', { amount: inr(priceInrMonth * 10) })}</>}
+            {yearly && <> · {t('billing.billedYear', { amount: inr(priceInrMonth * yearlyMonths) })}</>}
             {!current && !mandatory && <span className="text-foreground-muted"> {t('billing.startsLater')}</span>}
           </div>
         )}
@@ -347,18 +375,28 @@ export default function BillingClient({
         )}
       </div>
 
+      {(period || storage) && (
+        <div className={box}>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
+          <div className="space-y-5">
+            {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
+            {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
+          </div>
+        </div>
+      )}
+
       {children}
 
       {(canCloseStore || canCancelAll) && (
-        <div className="rounded-2xl border border-[#e0a89c] bg-surface-elevated p-6">
-          <h2 className="text-sm font-semibold text-[#8a2e1f] uppercase tracking-widest mb-2">{t('billing.cancel.title')}</h2>
+        <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6">
+          <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{t('billing.cancel.title')}</h2>
           <p className="text-sm text-foreground-muted mb-4">
             {canCloseStore ? t('billing.cancel.storeText') : t('billing.cancel.sitesText')}
           </p>
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
-              className="px-5 py-2.5 rounded-xl border border-[#e0a89c] text-[#8a2e1f] hover:bg-[#f2d4cd] text-sm font-semibold transition-colors"
+              className={`org-burgundy-text px-5 py-2.5 rounded-xl border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
             >
               {t('billing.cancel.title')}
             </button>
@@ -370,7 +408,7 @@ export default function BillingClient({
               <button
                 onClick={canCloseStore ? closeStore : cancelAll}
                 disabled={busy !== null}
-                className="px-4 py-2 rounded-xl bg-[#8a2e1f] hover:bg-[#6f2418] disabled:opacity-40 text-white text-sm font-semibold transition-colors"
+                className={`org-burgundy-bg px-4 py-2 rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
                 {busy === 'cancel' ? t('billing.cancel.cancelling') : t('billing.cancel.yes')}
               </button>

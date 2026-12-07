@@ -1724,12 +1724,38 @@
       "youPay": "<b>You pay:</b> {due}",
       "credit": "<b>Wallet credit:</b> {amount} back to your wallet for wallet-paid time you haven't used yet, once your first subscription payment goes through.",
       "payment": "<b>Payment:</b> UPI Autopay, a card or eMandate. You get a reminder a day before each charge.",
-      "paymentAbove": "<b>Payment:</b> UPI Autopay, a card or eMandate. Above ₹15,000 a charge, UPI asks you to approve each payment. You get a reminder a day before each charge.",
+      "paymentAbove": "<b>Payment:</b> UPI Autopay, a card or eMandate. Above {limit} a charge, UPI asks you to approve each payment. You get a reminder a day before each charge.",
       "walletUsage": "<b>Your wallet</b> keeps paying for usage only: messages, documents, AI and shipping.",
       "failed": "Could not start the subscription. Please try again.",
       "opening": "Opening Razorpay to approve your subscription…",
       "openingShort": "Opening Razorpay…",
       "continue": "Continue to Razorpay"
+    },
+    "hero": {
+      "perMonth": "per month, GST included"
+    },
+    "usage": {
+      "title": "Usage",
+      "cycle": "Billing period",
+      "daysLeft": "{count, plural, one {{count} day left} other {{count} days left}}",
+      "storage": "File storage",
+      "storageDetail": "{used} GB of {cap} GB"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "note": "Your latest tax invoices from Jeffi, also sent by email.",
+      "empty": "Your tax invoices show here after your first payment.",
+      "col": {
+        "number": "Invoice no.",
+        "date": "Date",
+        "for": "For",
+        "total": "Total"
+      },
+      "kind": {
+        "subscription": "Subscription",
+        "walletTopup": "Wallet top-up"
+      },
+      "view": "View"
     }
   },
   "wallet": {
@@ -1785,7 +1811,15 @@
       "showcase": "Showcase site"
     },
     "aiNote": "AI: {label}",
-    "aiUsage": "AI usage"
+    "aiUsage": "AI usage",
+    "spend": {
+      "title": "Where it went",
+      "note": "{count, plural, one {From your latest wallet entry.} other {From your last {count} wallet entries.}}"
+    },
+    "secure": {
+      "title": "Secure UPI payment",
+      "note": "You enter your UPI PIN only in your own UPI app. We never ask for it."
+    }
   },
   "ledger": {
     "title": "Settlement ledger",
@@ -1810,6 +1844,13 @@
       "refund": "Refund",
       "payout": "Payout to your bank",
       "adjustment": "Adjustment"
+    },
+    "filter": {
+      "label": "Filter entries",
+      "all": "All",
+      "in": "Money in",
+      "out": "Money out",
+      "none": "Nothing matches this filter."
     }
   },
   "transactions": {
@@ -1847,6 +1888,17 @@
       "addStore": "Add a store",
       "setup": "See store setup",
       "openStore": "Open your store"
+    },
+    "split": {
+      "title": "Where each sale goes"
+    },
+    "filter": {
+      "label": "Filter transactions",
+      "all": "All",
+      "online": "Online",
+      "cod": "Cash on delivery",
+      "refunded": "Refunded",
+      "none": "Nothing matches this filter."
     }
   },
   "payouts": {
@@ -1911,7 +1963,21 @@
     },
     "mismatch": "The two numbers do not match.",
     "checking": "Checking…",
-    "saveVerify": "Save and verify"
+    "saveVerify": "Save and verify",
+    "summary": {
+      "label": "Paid to your bank",
+      "note": "{count, plural, one {From your latest processed payout.} other {From your last {count} processed payouts.}}",
+      "latest": "Latest payout"
+    },
+    "how": {
+      "title": "How your money reaches you",
+      "saleTitle": "A sale is paid",
+      "sale": "The payment is captured and shows in your transactions.",
+      "splitTitle": "Your share is worked out",
+      "split": "The platform commission and gateway fee come off. The rest is yours.",
+      "bankTitle": "It settles to your bank",
+      "bank": "The payment provider pays your settlement account and gives a bank reference (UTR)."
+    }
   },
   "compute": {
     "metaTitle": "Plan & servers",
@@ -2140,6 +2206,17 @@
       "standby": "{name}, standby in a second zone",
       "sizeDatabase": "{size} database",
       "sizeServer": "{size} server"
+    },
+    "live": {
+      "title": "This setup",
+      "perMonth": "per month, GST included",
+      "yearly": "{price} a year",
+      "more": "{amount} more a month than now",
+      "less": "{amount} less a month than now",
+      "same": "The same as you pay now"
+    },
+    "spec": {
+      "title": "Size at a glance"
     }
   },
   "onboard": {

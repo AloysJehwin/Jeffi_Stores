@@ -1,11 +1,17 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
-import { getTenantBilling } from '@/lib/tenant-registry'
 import { Receipt } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
+import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
-import { TransactionsTable, salesNextStep } from '../_components/finance'
+import { fmt, fmtDate, salesNextStep } from '../_components/finance'
 import { PageLinks, PAGE_SIZE, pageParam } from '../_components/Pagination'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import Rise from '../wallet/Rise'
+import Meter from '../billing/Meter'
+import FilterChips from '../ledger/FilterChips'
+import MoneyTable, { ROW } from '../ledger/MoneyTable'
+import { TXN_SHOW, loadTransactions } from './load'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -13,27 +19,115 @@ export async function generateMetadata() {
   return { title: t('transactions.title') }
 }
 
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+// i18n-keys: controller.ecom.transactions.status.*
+const STATUS: Record<string, { key: string; color: string }> = {
+  captured: { key: 'transactions.status.captured', color: 'org-sage org-sage-text' },
+  split: { key: 'transactions.status.split', color: 'org-gold-soft org-gold-text' },
+  settled: { key: 'transactions.status.settled', color: 'org-sage org-sage-text' },
+  partially_refunded: { key: 'transactions.status.partiallyRefunded', color: 'org-rose org-burgundy-text' },
+  refunded: { key: 'transactions.status.refunded', color: 'org-rose org-burgundy-text' },
+  failed: { key: 'transactions.status.failed', color: 'org-rose org-burgundy-text' },
+}
+const GATEWAY: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', upi: 'UPI', cashfree: 'Cashfree' }
+const num = 'whitespace-nowrap px-4 py-3 text-right tabular-nums'
+
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()
-  const want = pageParam((await searchParams).page, Number.MAX_SAFE_INTEGER)
-  const load = (p: number) => getTenantBilling(tenant.id, { transactions: { limit: PAGE_SIZE, offset: (p - 1) * PAGE_SIZE }, ledger: { limit: 0 } })
-  let billing = await load(want)
-  const page = pageParam(String(want), Math.ceil(billing.transactionCount / PAGE_SIZE))
-  if (page !== want) billing = await load(page)
+  const query = await searchParams
+  const show = TXN_SHOW.find(s => s === query.show) ?? 'all'
+  const want = pageParam(query.page, Number.MAX_SAFE_INTEGER)
+  const load = (p: number) => loadTransactions(tenant.id, show, PAGE_SIZE, (p - 1) * PAGE_SIZE)
+  let data = await load(want)
+  const page = pageParam(String(want), Math.ceil(data.count / PAGE_SIZE))
+  if (page !== want) data = await load(page)
+  const { billing, rows, count, filtered } = data
   const t = await getTranslations('controller.ecom')
+  const locale = await getLocale()
+  const { totals } = billing
+  const split = [
+    { label: t('transactions.tiles.earnings'), value: totals.tenantShare },
+    { label: t('transactions.col.commission'), value: totals.commission },
+    { label: t('transactions.col.gatewayFee'), value: totals.fees },
+  ]
   return (
     <>
       <PageHeader eyebrow={t('transactions.eyebrow')} title={t('transactions.title')} description={t('transactions.description')} />
-      <TransactionsTable
-        transactions={billing.transactions}
-        totals={billing.totals}
-        empty={
-          <EmptyState icon={Receipt} title={t('transactions.emptyTitle')} action={salesNextStep(t, tenant)}>
-            {t('transactions.emptyText')}
-          </EmptyState>
-        }
-      />
-      <PageLinks page={page} total={billing.transactionCount} base="/dashboard/transactions" />
+      {billing.transactionCount === 0 ? (
+        <EmptyState icon={Receipt} title={t('transactions.emptyTitle')} action={salesNextStep(t, tenant)}>
+          {t('transactions.emptyText')}
+        </EmptyState>
+      ) : (
+        <div className="space-y-6">
+          <MoneyHero>
+            <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
+            <p className="mt-2 font-display text-4xl font-black [overflow-wrap:anywhere] sm:text-5xl"><Money value={totals.tenantShare} /></p>
+            <HeroStats>
+              <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
+              <HeroStat label={t('transactions.tiles.fees')}><Money value={totals.commission + totals.fees} /></HeroStat>
+            </HeroStats>
+          </MoneyHero>
+          {totals.gross > 0 && (
+            <Card title={t('transactions.split.title')}>
+              <div className="space-y-4">
+                {split.map(s => <Meter key={s.label} label={s.label} detail={`${fmt(s.value)} · ${((s.value / totals.gross) * 100).toFixed(1)}%`} pct={(s.value / totals.gross) * 100} />)}
+              </div>
+            </Card>
+          )}
+          <div className="space-y-3">
+            {/* i18n-keys: controller.ecom.transactions.filter.* */}
+            <FilterChips label={t('transactions.filter.label')} base="/dashboard/transactions" active={show} options={TXN_SHOW.map(value => ({ value, label: t(`transactions.filter.${value}`) }))} />
+            {rows.length === 0 ? (
+              <EmptyState icon={Receipt} title={t('transactions.filter.none')} />
+            ) : (
+              <MoneyTable
+                minWidth="min-w-[900px]"
+                // i18n-keys: controller.ecom.transactions.col.*
+                columns={['orderRef', 'date', 'gross', 'share', 'commission', 'gatewayFee', 'method', 'status', 'paidOut'].map(h => ({ label: t(`transactions.col.${h}`), right: ['gross', 'share', 'commission', 'gatewayFee'].includes(h) }))}
+                footer={
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('transactions.totals')}</td>
+                    <td className={`${num} font-bold`}>{fmt(filtered.gross)}</td>
+                    <td className={`${num} font-bold org-sage-text`}>{fmt(filtered.tenantShare)}</td>
+                    <td className={`${num} font-bold org-burgundy-text`}>{fmt(filtered.commission)}</td>
+                    <td className={`${num} font-bold org-burgundy-text`}>{fmt(filtered.fees)}</td>
+                    <td colSpan={3} />
+                  </tr>
+                }
+              >
+                {rows.map((tx, i) => (
+                  <Rise as="tr" key={`${show}:${page}:${tx.id}`} i={i} className={ROW}>
+                    <td className="px-4 py-3 font-medium text-foreground">
+                      {tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale)}</td>
+                    <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount))}</td>
+                    <td className={`${num} font-semibold org-sage-text`}>{fmt(Number(tx.tenant_share))}</td>
+                    <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.platform_commission))}</td>
+                    <td className={`${num} org-burgundy-text`}>{fmt(Number(tx.gateway_fee))}</td>
+                    <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</td>
+                    <td className="px-4 py-3">
+                      <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>
+                        {STATUS[tx.status] ? t(STATUS[tx.status].key) : tx.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">
+                      {tx.payout_at ? (
+                        <>
+                          {fmtDate(tx.payout_at, locale)}
+                          {tx.payout_utr && <span className="block font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
+                        </>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                  </Rise>
+                ))}
+              </MoneyTable>
+            )}
+            <PageLinks page={page} total={count} base="/dashboard/transactions" params={{ show: show === 'all' ? undefined : show }} />
+          </div>
+        </div>
+      )}
     </>
   )
 }

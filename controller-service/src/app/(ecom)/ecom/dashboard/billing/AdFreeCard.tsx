@@ -51,8 +51,8 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     }
   }
 
-  const btn = 'inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const primary = `${btn} bg-accent-600 hover:bg-accent-700 text-white`
+  const btn = 'ecom-focus inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const primary = `${btn} ecom-accent-bg ecom-sheen`
   const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
   const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
 

@@ -62,8 +62,8 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
     }
   }
 
-  const btn = 'inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const primary = `${btn} bg-accent-600 hover:bg-accent-700 text-white`
+  const btn = 'ecom-focus inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const primary = `${btn} ecom-accent-bg ecom-sheen`
   const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
 
   const removeControl = confirming ? (
@@ -155,7 +155,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
               const ok = s.entitlement[ch] === 'ok'
               return (
                 <li key={ch} className="flex items-center gap-2 text-sm">
-                  <span className={`inline-block h-2 w-2 rounded-full ${ok ? 'bg-green-500' : 'bg-amber-500'}`} aria-hidden />
+                  <span className={`inline-block h-2 w-2 rounded-full ${ok ? 'bg-[var(--org-sage-deep)]' : 'bg-[var(--org-gold)]'}`} aria-hidden />
                   <span className="font-medium text-foreground">{CHANNEL_LABEL[ch]}</span>
                   <span className="text-foreground-muted">{ok ? t('billing.sms.numberAssigned') : t('billing.sms.waitingNumber')}</span>
                 </li>

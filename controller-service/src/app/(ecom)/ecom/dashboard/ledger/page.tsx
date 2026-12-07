@@ -1,11 +1,15 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
-import { getTenantBilling } from '@/lib/tenant-registry'
 import { BookOpen } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { EmptyState } from '../_components/EmptyState'
-import { LedgerTable, MoneyTiles, salesNextStep } from '../_components/finance'
+import { fmtDate, ledgerEntryLabel, salesNextStep } from '../_components/finance'
 import { PageLinks, PAGE_SIZE, pageParam } from '../_components/Pagination'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import Rise from '../wallet/Rise'
+import FilterChips from './FilterChips'
+import MoneyTable, { ROW, signed, tone, toneFill } from './MoneyTable'
+import { LEDGER_SHOW, loadLedger } from './load'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -13,31 +17,71 @@ export async function generateMetadata() {
   return { title: t('ledger.title') }
 }
 
-export default async function LedgerPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function LedgerPage({ searchParams }: { searchParams: Promise<{ page?: string; show?: string }> }) {
   const { tenant } = await loadOwnerContext()
-  const want = pageParam((await searchParams).page, Number.MAX_SAFE_INTEGER)
-  const load = (p: number) => getTenantBilling(tenant.id, { ledger: { limit: PAGE_SIZE, offset: (p - 1) * PAGE_SIZE }, transactions: { limit: 0 } })
-  let billing = await load(want)
-  const page = pageParam(String(want), Math.ceil(billing.ledgerCount / PAGE_SIZE))
-  if (page !== want) billing = await load(page)
+  const query = await searchParams
+  const show = LEDGER_SHOW.find(s => s === query.show) ?? 'all'
+  const want = pageParam(query.page, Number.MAX_SAFE_INTEGER)
+  const load = (p: number) => loadLedger(tenant.id, show, PAGE_SIZE, (p - 1) * PAGE_SIZE)
+  let data = await load(want)
+  const page = pageParam(String(want), Math.ceil(data.count / PAGE_SIZE))
+  if (page !== want) data = await load(page)
+  const { billing, rows, count } = data
   const t = await getTranslations('controller.ecom')
+  const locale = await getLocale()
+  const { totals } = billing
   return (
     <>
       <PageHeader eyebrow={t('ledger.eyebrow')} title={t('ledger.title')} description={t('ledger.description')} />
       <div className="space-y-6">
-        <MoneyTiles balance={{ label: t('ledger.settlementBalance'), value: billing.balance }} totals={billing.totals} />
-        <div>
-          <LedgerTable
-            ledger={billing.ledger}
-            balance={billing.balance}
-            empty={
-              <EmptyState icon={BookOpen} title={t('ledger.emptyTitle')} action={salesNextStep(t, tenant)}>
-                {t('ledger.emptyText')}
-              </EmptyState>
-            }
-          />
-          <PageLinks page={page} total={billing.ledgerCount} base="/dashboard/ledger" />
-        </div>
+        <MoneyHero>
+          <HeroLabel>{t('ledger.settlementBalance')}</HeroLabel>
+          <p className="mt-2 font-display text-4xl font-black [overflow-wrap:anywhere] sm:text-5xl"><Money value={billing.balance} /></p>
+          <HeroStats>
+            <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
+            <HeroStat label={t('transactions.tiles.earnings')}><Money value={totals.tenantShare} /></HeroStat>
+            <HeroStat label={t('transactions.tiles.fees')}><Money value={totals.commission + totals.fees} /></HeroStat>
+          </HeroStats>
+        </MoneyHero>
+        {billing.ledgerCount === 0 ? (
+          <EmptyState icon={BookOpen} title={t('ledger.emptyTitle')} action={salesNextStep(t, tenant)}>
+            {t('ledger.emptyText')}
+          </EmptyState>
+        ) : (
+          <div className="space-y-3">
+            {/* i18n-keys: controller.ecom.ledger.filter.* */}
+            <FilterChips label={t('ledger.filter.label')} base="/dashboard/ledger" active={show} options={LEDGER_SHOW.map(value => ({ value, label: t(`ledger.filter.${value}`) }))} />
+            {rows.length === 0 ? (
+              <EmptyState icon={BookOpen} title={t('ledger.filter.none')} />
+            ) : (
+              <MoneyTable
+                minWidth="min-w-[500px]"
+                // i18n-keys: controller.ecom.ledger.col.*
+                columns={['date', 'type', 'amount', 'note'].map(h => ({ label: t(`ledger.col.${h}`), right: h === 'amount' }))}
+                footer={
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('ledger.settlementBalance')}</td>
+                    <td className={`whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums ${tone(billing.balance)}`}>{signed(billing.balance)}</td>
+                    <td />
+                  </tr>
+                }
+              >
+                {rows.map((e, i) => {
+                  const amount = Number(e.amount)
+                  return (
+                    <Rise as="tr" key={`${show}:${page}:${e.id}`} i={i} className={ROW}>
+                      <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
+                      <td className="px-4 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${toneFill(amount)}`}>{ledgerEntryLabel(t, e.entry_type)}</span></td>
+                      <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</td>
+                      <td className="px-4 py-3 text-xs text-foreground-secondary">{e.note ?? '—'}</td>
+                    </Rise>
+                  )
+                })}
+              </MoneyTable>
+            )}
+            <PageLinks page={page} total={count} base="/dashboard/ledger" params={{ show: show === 'all' ? undefined : show }} />
+          </div>
+        )}
       </div>
     </>
   )

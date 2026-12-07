@@ -5,12 +5,16 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { Wallet } from 'lucide-react'
-import { Card, StatTile } from '../_components/Card'
+import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { ChoiceChips, fieldCls } from '../../_ui'
 import { primaryBtn } from '../../onboard/ui'
-import { STATUS_PILL, fmt, fmtDate, fmtWhole, walletEntryLabel, walletEntryNote } from '../_components/finance'
+import { fmt, fmtDate, fmtWhole, walletEntryLabel, walletEntryNote } from '../_components/finance'
 import Pager from '../_components/Pager'
+import { signed, tone, toneFill } from '../ledger/MoneyTable'
+import Meter from '../billing/Meter'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from './MoneyHero'
+import Rise from './Rise'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 
@@ -19,6 +23,7 @@ interface Entry { entry_type: string; category: string | null; amount: number; n
 const AMOUNTS = [500, 1000, 2500, 5000]
 const MIN_TOPUP = 100
 const legend = 'mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted'
+const lift = '[&_button]:transition motion-safe:[&_button:hover]:-translate-y-0.5 [&_button:hover]:shadow-md'
 const fmtDay = (s: string, locale: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false }: { initial: { balance: number; ledger: Entry[] }; keyId: string; tenantName: string; upiEnabled?: boolean }) {
@@ -47,7 +52,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
       if (!(window as any).Razorpay) await new Promise<void>((res, rej) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = () => res(); s.onerror = () => rej(new Error(t('wallet.checkoutFailed'))); document.body.appendChild(s) })
       await new Promise<void>((res, rej) => {
         const rz = new (window as any).Razorpay({
-          key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#c46a46' },
+          key: o.keyId || keyId, amount: o.amount, currency: o.currency, order_id: o.orderId, name: 'Jeffi Commerce', description: t('wallet.checkoutDescription', { tenant: tenantName }), theme: { color: '#7b1e3a' },
           ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
           handler: async (p: any) => {
             const v = await fetch('/api/ecom/wallet/topup/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })
@@ -66,23 +71,28 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
   const valid = amount >= MIN_TOPUP
   const due = topupAmounts(amount)
   const rows = initial.ledger.slice((page - 1) * 20, page * 20)
-  const sign = (n: number) => `${n >= 0 ? '+' : '−'}${fmt(n)}`
+  const spend = new Map<string, number>()
+  for (const e of initial.ledger) if (e.amount < 0) spend.set(walletEntryLabel(t, e), (spend.get(walletEntryLabel(t, e)) ?? 0) - e.amount)
+  const spent = [...spend.values()].reduce((a, v) => a + v, 0)
+  const topSpend = [...spend].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-        <StatTile label={t('wallet.balance')} value={fmt(initial.balance)} accent />
-        <StatTile label={t('wallet.spentToday')} value={fmt(spentToday)} />
-        <StatTile
-          label={t('wallet.lastTopUp')}
-          value={lastTopUp ? <>{fmtWhole(lastTopUp.amount)}<span className="mt-1 block font-sans text-xs font-normal text-foreground-muted">{fmtDay(lastTopUp.occurred_at, locale)}</span></> : '—'}
-        />
-      </div>
+      <MoneyHero>
+        <HeroLabel>{t('wallet.balance')}</HeroLabel>
+        <p className="mt-2 font-display text-4xl font-black [overflow-wrap:anywhere] sm:text-5xl"><Money value={initial.balance} /></p>
+        <HeroStats>
+          <HeroStat label={t('wallet.spentToday')}><Money value={spentToday} /></HeroStat>
+          <HeroStat label={t('wallet.lastTopUp')}>
+            {lastTopUp ? <><Money value={lastTopUp.amount} whole /><span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale)}</span></> : '—'}
+          </HeroStat>
+        </HeroStats>
+      </MoneyHero>
       <Card title={t('wallet.topUp')}>
         <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.usageNote')}</p>
         <div className="space-y-5">
           <div>
             <p className={legend}>{t('wallet.amount')}</p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className={`flex flex-wrap items-center gap-3 ${lift}`}>
               <ChoiceChips size="md" ariaLabel={t('wallet.topUpAmount')} value={String(amount)} onChange={v => setAmount(Number(v))}
                 options={AMOUNTS.map(a => ({ value: String(a), label: fmtWhole(a) }))} />
               <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`w-32 rounded-xl bg-surface-elevated px-3 py-2 text-sm ${fieldCls}`} />
@@ -114,6 +124,14 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         {upi.error && !upi.manual && <p role="alert" className="mt-3 text-sm text-foreground-secondary">{upi.error}</p>}
         <UpiManualDialog manual={upi.manual} busy={upi.busy} error={upi.error} onConfirm={upi.confirmUtr} onClose={upi.dismissManual} />
       </Card>
+      {topSpend.length > 0 && (
+        <Card title={t('wallet.spend.title')}>
+          <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.spend.note', { count: initial.ledger.length })}</p>
+          <div className="space-y-4">
+            {topSpend.map(([label, v]) => <Meter key={label} label={label} detail={`${fmt(v)} · ${Math.round((v / spent) * 100)}%`} pct={(v / spent) * 100} />)}
+          </div>
+        </Card>
+      )}
       <Card title={t('wallet.activity')}>
         {rows.length === 0 ? (
           <EmptyState bare icon={Wallet} title={t('wallet.emptyTitle')} action={{ href: '/dashboard/services', label: t('wallet.browseServices') }}>
@@ -125,13 +143,13 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
               {rows.map((e, i) => {
                 const note = walletEntryNote(t, e)
                 return (
-                  <li key={i} className="flex items-start justify-between gap-3 px-6 py-3">
+                  <Rise as="li" key={`${page}-${i}`} i={i} className="flex items-start justify-between gap-3 px-6 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">{walletEntryLabel(t, e)}</p>
                       <p className="text-xs text-foreground-muted break-words">{fmtDate(e.occurred_at, locale)}{note && ` · ${note}`}</p>
                     </div>
-                    <span className={`shrink-0 text-sm font-semibold tabular-nums ${e.amount >= 0 ? 'text-green-600' : 'text-foreground'}`}>{sign(e.amount)}</span>
-                  </li>
+                    <span className={`shrink-0 text-sm font-semibold tabular-nums ${tone(e.amount)}`}>{signed(e.amount)}</span>
+                  </Rise>
                 )
               })}
             </ul>
@@ -143,12 +161,12 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                 </thead>
                 <tbody className="divide-y divide-border-default">
                   {rows.map((e, i) => (
-                    <tr key={i}>
+                    <Rise as="tr" key={`${page}-${i}`} i={i}>
                       <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
-                      <td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${e.amount >= 0 ? STATUS_PILL.captured : 'org-sand'}`}>{walletEntryLabel(t, e)}</span></td>
+                      <td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${toneFill(e.amount)}`}>{walletEntryLabel(t, e)}</span></td>
                       <td className="px-6 py-2.5 text-xs text-foreground-secondary">{walletEntryNote(t, e) ?? '—'}</td>
-                      <td className={`px-6 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${e.amount >= 0 ? 'text-green-600' : ''}`}>{sign(e.amount)}</td>
-                    </tr>
+                      <td className={`px-6 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${tone(e.amount)}`}>{signed(e.amount)}</td>
+                    </Rise>
                   ))}
                 </tbody>
               </table>

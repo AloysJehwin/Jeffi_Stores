@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { CardLoading, ConsoleLoading, SandTableLoading, Sk, TilesLoading } from '../_components/Skeleton'
+import { CardLoading, ConsoleLoading, SandTableLoading, Sk } from '../_components/Skeleton'
 import { fmtWhole } from '../_components/finance'
 import { primaryBtn } from '../../onboard/ui'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
+import { HeroLoading } from './MoneyHero'
 
 const AMOUNTS = [500, 1000, 2500, 5000]
 
@@ -12,7 +13,7 @@ export default function Loading() {
   return (
     <ConsoleLoading eyebrow={t('wallet.eyebrow')} title={t('wallet.title')} description={t('wallet.description')}>
       <div className="space-y-6">
-        <TilesLoading labels={[t('wallet.balance'), t('wallet.spentToday'), t('wallet.lastTopUp')]} cols="grid-cols-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1" />
+        <HeroLoading label={t('wallet.balance')} stats={[t('wallet.spentToday'), t('wallet.lastTopUp')]} />
         <CardLoading title={t('wallet.topUp')}>
           <div className="space-y-5">
             <div>
