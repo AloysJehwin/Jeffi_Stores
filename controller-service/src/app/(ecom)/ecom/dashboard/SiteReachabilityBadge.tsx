@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { DANGER } from './domains/tones'
 
 type Probe = { ok: boolean; status: number; latencyMs: number }
 
 const GREEN = 'org-sage org-sage-text'
-const RED = 'bg-[#f2d4cd] text-[#8a2e1f]'
 const NEUTRAL = 'bg-surface-secondary text-foreground-muted'
 
 export default function SiteReachabilityBadge({ url }: { url?: string }) {
@@ -34,19 +34,22 @@ export default function SiteReachabilityBadge({ url }: { url?: string }) {
   let cls = NEUTRAL
   let label = t('console.reachability.checking')
   if (state === 'error') {
-    cls = RED
+    cls = DANGER
     label = t('console.reachability.unreachable')
   } else if (state !== 'loading') {
     if (state.ok) {
       cls = GREEN
       label = t('console.reachability.reachable', { latency: state.latencyMs })
     } else {
-      cls = RED
+      cls = DANGER
       label = t('console.reachability.unreachable')
     }
   }
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{label}</span>
+    <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors duration-300 ${cls}`}>
+      {cls === GREEN && <span aria-hidden className="ecom-live-dot shrink-0" />}
+      <span className="truncate" title={label}>{label}</span>
+    </span>
   )
 }

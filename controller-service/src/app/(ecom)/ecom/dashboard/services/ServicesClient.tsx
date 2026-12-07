@@ -8,6 +8,9 @@ import { Check, Clock, FileText, Loader2, MessageSquare, XCircle } from 'lucide-
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
 import type { KybItem } from '@controller/lib/kyb/requirements'
 import { primaryBtn, secondaryBtn } from '../../onboard/ui'
+import { Stagger, StaggerItem, Zari } from '../../_ui/motion'
+import FadeSwap from '../domains/FadeSwap'
+import { DANGER, ERROR_TEXT } from '../domains/tones'
 import { DOCUMENT_POINT_KEYS, InvoicePreview, MESSAGING_POINT_KEYS, WhatsAppPreview, rupees } from '../../_ui/service-previews'
 import { kybCall } from '../business/api'
 import { TodoList, owedCount, todoRows, type KybGate, type TodoRow } from '../business/KybChecklist'
@@ -45,9 +48,13 @@ export default function ServicesClient({ states, prices, compact = false, kyb: g
   if (!services.length) return null
   const kyb = given !== undefined ? given : fetched
   return (
-    <div className={`grid grid-cols-1 gap-4 ${services.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-      {services.map(s => <ServiceCard key={s} service={s} state={states[s]} prices={prices} compact={compact} kyb={kyb} />)}
-    </div>
+    <Stagger className={`grid grid-cols-1 gap-4 ${services.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+      {services.map(s => (
+        <StaggerItem key={s} className="flex min-w-0">
+          <ServiceCard service={s} state={states[s]} prices={prices} compact={compact} kyb={kyb} />
+        </StaggerItem>
+      ))}
+    </Stagger>
   )
 }
 
@@ -89,22 +96,25 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
   }
 
   return (
-    <section className="flex flex-col rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-6">
+      <Zari className="absolute inset-x-8 top-0" />
       <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-sand"><Icon className="h-5 w-5 text-foreground" /></span>
-          <div>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="org-burgundy-bg inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-2 ring-[color:var(--org-gold)]"><Icon className="h-5 w-5" /></span>
+          <div className="min-w-0">
             <h2 className="font-display text-lg font-black text-foreground">{t(`services.cards.${service}.title`)}</h2>
             <p className="text-sm text-foreground-secondary">{t(`services.cards.${service}.blurb`)}</p>
           </div>
         </div>
-        <StatusBadge state={state} />
+        <FadeSwap id={state.status} className="shrink-0">
+          <StatusBadge state={state} />
+        </FadeSwap>
       </div>
 
       {!compact && (
         <>
           <ul className="mt-5 space-y-2 text-sm text-foreground-secondary">
-            {info.points.map(key => <li key={key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />{t(key)}</li>)}
+            {info.points.map(key => <li key={key} className="flex gap-2"><Check className="org-gold-text mt-0.5 h-4 w-4 shrink-0" />{t(key)}</li>)}
           </ul>
           <div className="mt-5 rounded-2xl org-sand p-4">{service === 'messaging' ? <WhatsAppPreview /> : <InvoicePreview />}</div>
         </>
@@ -112,12 +122,15 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
 
       <div className="mt-5 flex flex-wrap gap-2">
         {priceRows.map(([label, n]) => (
-          <span key={label} className="rounded-full border border-border-default px-3 py-1 text-xs text-foreground"><b className="tabular-nums">{rupees(n)}</b> {label}</span>
+          <span key={label} className="org-gold-soft inline-flex max-w-full items-center gap-1 rounded-full px-3 py-1 text-xs text-foreground">
+            <b className="ecom-accent-text shrink-0 tabular-nums">{rupees(n)}</b>
+            <span className="truncate" title={label}>{label}</span>
+          </span>
         ))}
       </div>
       <p className="mt-2 text-xs text-foreground-muted">{service === 'messaging' ? t('services.perSend') : t('services.perDocument')}</p>
 
-      {state.status === 'rejected' && state.note && <p className="mt-4 rounded-xl org-peach px-4 py-3 text-sm text-foreground">{state.note}</p>}
+      {state.status === 'rejected' && state.note && <p className="mt-4 break-words rounded-xl org-peach px-4 py-3 text-sm text-foreground">{state.note}</p>}
 
       {blocked && (
         <div className="mt-4 rounded-2xl org-peach px-4 py-3">
@@ -138,7 +151,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
           )}
         </div>
       )}
-      {error && <p className="mt-4 text-sm text-[#8a2e1f]">{error}</p>}
+      {error && <p className={`mt-4 break-words text-sm ${ERROR_TEXT}`}>{error}</p>}
 
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
         {state.status === 'live' && <Link href={info.href} className={primaryBtn}>{t('services.open', { name: short })}</Link>}
@@ -166,14 +179,17 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
 function StatusBadge({ state }: { state: ServiceState }) {
   const t = useTranslations('controller.ecom')
   const map = {
-    live: { cls: 'bg-[var(--console-sage)] text-[var(--console-sage-deep)]', Icon: Check },
-    pending: { cls: 'org-peach text-foreground', Icon: Clock },
-    rejected: { cls: 'org-peach text-[#8a2e1f]', Icon: XCircle },
+    live: { cls: 'org-sage org-sage-text', Icon: null },
+    pending: { cls: 'org-gold-soft text-foreground', Icon: Clock },
+    rejected: { cls: DANGER, Icon: XCircle },
     off: { cls: 'org-sand text-foreground-secondary', Icon: null },
   }[state.status]
+  const label = t(`shared.serviceStatus.${state.status}`)
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${map.cls}`}>
-      {map.Icon && <map.Icon className="h-3.5 w-3.5" />}{t(`shared.serviceStatus.${state.status}`)}
+    <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${map.cls}`}>
+      {state.status === 'live' && <span aria-hidden className="ecom-live-dot shrink-0" />}
+      {map.Icon && <map.Icon className="h-3.5 w-3.5 shrink-0" />}
+      <span className="truncate" title={label}>{label}</span>
     </span>
   )
 }
