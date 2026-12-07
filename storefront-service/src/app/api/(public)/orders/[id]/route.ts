@@ -39,6 +39,8 @@ import {
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { getTranslations } from 'next-intl/server'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { fitToCart } from '@/lib/orders/cart-limit'
+import { cartFitNotice } from '@storefront/lib/cart-fit-notice'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -786,7 +788,9 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
        WHERE oi.order_id = $1 AND COALESCE(p.is_digital, FALSE) = FALSE`,
       [id]
     )
+    const cartFit = await fitToCart(authUser.userId, orderItems)
     for (const item of orderItems) {
+      if (cartFit.skip.has(item.product_id)) continue
       const existing = await queryOne<{ id: string }>(
         `SELECT id FROM cart_items WHERE user_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3 AND sub_variant_id IS NOT DISTINCT FROM $4 AND buy_mode = $5`,
         [
@@ -822,7 +826,8 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
 
     await query('DELETE FROM orders WHERE id = $1 AND user_id = $2', [id, authUser.userId])
 
-    return NextResponse.json({ success: true, deleted: true })
+    const notice = await cartFitNotice(cartFit)
+    return NextResponse.json({ success: true, deleted: true, ...(notice ? { notice, leftOut: cartFit.names } : {}) })
   } catch (err) {
     return NextResponse.json({ error: t('errors.orders.deleteFailed') }, { status: 500 })
   }

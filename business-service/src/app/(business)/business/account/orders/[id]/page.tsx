@@ -274,8 +274,10 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         body: JSON.stringify({ restoreToCart: order?.orderType !== 'direct', autoCancelUnpaid: true }),
       })
       if (res.ok) {
+        const data = await res.json().catch(() => null)
         await fetchOrder()
         await refreshCart()
+        if (data?.notice) setError(data.notice)
       }
     } catch {
     } finally {
@@ -342,6 +344,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
       if (!res.ok) throw new Error(data.error || t('order.detail.cancelFailed'))
       await fetchOrder()
       await refreshCart()
+      if (data.notice) setError(data.notice)
     } catch (err: any) {
       setError(err.message)
     } finally {
