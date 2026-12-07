@@ -12,6 +12,7 @@ import { updateProduct } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehindFor } from '@/lib/catalog/product-draft-id'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export default async function EditProductPage({
@@ -270,30 +271,31 @@ export default async function EditProductPage({
         />
       }
     >
-      {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('products.drafts.entity')} />}
-      <ProductForm
-        initialLock={initialLock}
-        initialFaqs={initialFaqs}
-        initialMedia={initialMedia}
-        mediaLimits={mediaLimits}
-        draftId={draftRow?.id ?? null}
-        categories={categories || []}
-        brands={brands || []}
-        product={productForForm}
-        productId={id}
-        action={updateProduct.bind(null, id)}
-        backUrl={backUrl}
-        perishableBatchTotal={perishableBatchTotal}
-        serializedStockTotal={serializedStockTotal}
-        isDraft={isDraft}
-        liveStockGrains={liveStockGrains}
-        initialBsEntries={(draftRow?.fields as any)?._bsEntries ?? null}
-        hasInventory={hasInventory}
-        hasReturns={hasReturns}
-        subscriptionsEnabled={flags.subscriptionsEnabled}
-        digitalProductsEnabled={flags.digitalProductsEnabled}
-      />
-      <TranslationsPanel entity="product" id={id} />
+      <RecordTabs translations={<TranslationsPanel entity="product" id={id} />}>
+        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('products.drafts.entity')} />}
+        <ProductForm
+          initialLock={initialLock}
+          initialFaqs={initialFaqs}
+          initialMedia={initialMedia}
+          mediaLimits={mediaLimits}
+          draftId={draftRow?.id ?? null}
+          categories={categories || []}
+          brands={brands || []}
+          product={productForForm}
+          productId={id}
+          action={updateProduct.bind(null, id)}
+          backUrl={backUrl}
+          perishableBatchTotal={perishableBatchTotal}
+          serializedStockTotal={serializedStockTotal}
+          isDraft={isDraft}
+          liveStockGrains={liveStockGrains}
+          initialBsEntries={(draftRow?.fields as any)?._bsEntries ?? null}
+          hasInventory={hasInventory}
+          hasReturns={hasReturns}
+          subscriptionsEnabled={flags.subscriptionsEnabled}
+          digitalProductsEnabled={flags.digitalProductsEnabled}
+        />
+      </RecordTabs>
     </FormPage>
     </MobileEditBlock>
   )

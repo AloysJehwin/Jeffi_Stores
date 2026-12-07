@@ -7,6 +7,7 @@ import { queryMany, queryCount } from '@/lib/shared/db'
 import { actorOf, withDraftCreate } from '@/lib/admin/draft-locks'
 import { bareEmailDoc } from '@/lib/templates/email-layouts'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
 
   // A new campaign is a draft: its creator takes the draft lock in the same transaction.
   const id = randomUUID()
+  const translations = await trackTranslations('broadcast', [])
   const result = await withDraftCreate(actorOf(admin), 'mailer', id, db =>
     db.query(
       `INSERT INTO email_campaigns (id, title, template_key, subject, template_data, audience_type, audience_filter, created_by, channels)
@@ -70,6 +72,6 @@ export async function POST(request: NextRequest) {
     )
   )
 
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('broadcast', [result.rows[0].id])
+  await translations([result.rows[0].id])
   return NextResponse.json({ id: result.rows[0].id }, { status: 201 })
 }

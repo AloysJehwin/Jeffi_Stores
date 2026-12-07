@@ -1,28 +1,23 @@
 {
   "translations": {
     "title": "অনুবাদ",
-    "noTargets": "স্টোরে দ্বিতীয় ভাষা যোগ হলেই কনটেন্ট নিজে থেকে অনুবাদ হবে।",
+    "noTargets": "এটি অনুবাদ করতে স্টোর সেটিংসে আরেকটি ভাষা যোগ করুন।",
     "loading": "অনুবাদ লোড হচ্ছে...",
     "loadFailed": "অনুবাদ লোড করা যায়নি।",
-    "languages": "ভাষা",
     "source": "মূল",
     "emptySource": "এখনও অনুবাদ করার মতো কিছু নেই।",
     "placeholder": "অনুবাদ",
     "save": "সংরক্ষণ করুন",
     "saving": "সংরক্ষণ হচ্ছে...",
-    "retranslate": "আবার অনুবাদ করুন",
-    "retranslateAll": "সব আবার অনুবাদ করুন",
     "saved": "অনুবাদ সংরক্ষিত হয়েছে।",
-    "queued": "{count, plural, =0 {অনুবাদ করার মতো কিছু নেই।} one {{count} টি অনুবাদ সারিতে আছে।} other {{count} টি অনুবাদ সারিতে আছে।}}",
     "failed": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
     "reviewHint": "এটি লেখার পরে মূল বদলে গেছে। একবার দেখে নিন।",
     "status": {
-      "none": "অনুবাদ হয়নি",
+      "none": "নেই",
       "pending": "অনুবাদ হচ্ছে",
-      "machine": "মেশিনে অনূদিত",
-      "human": "সম্পাদিত",
-      "stale": "মূল বদলেছে",
-      "failed": "ব্যর্থ"
+      "stale": "পুরোনো",
+      "failed": "ব্যর্থ",
+      "done": "সম্পন্ন"
     },
     "fields": {
       "subject": "বিষয়",
@@ -53,7 +48,23 @@
       "meta_tagline": "ট্যাগলাইন",
       "about_copy": "স্টোর সম্পর্কে",
       "business_hours": "খোলার সময়",
-      "title_override": "অফারের শিরোনাম"
+      "title_override": "অফারের শিরোনাম",
+      "question": "প্রশ্ন",
+      "answer": "উত্তর",
+      "alt": "ছবির বিবরণ",
+      "caption": "ক্যাপশন",
+      "text": "লেখা",
+      "comment": "মন্তব্য",
+      "in_the_box": "বাক্সে যা আছে",
+      "usage_instructions": "ব্যবহারের নিয়ম",
+      "care_instructions": "যত্নের নির্দেশনা",
+      "safety_warnings": "নিরাপত্তা সতর্কতা",
+      "best_before": "এই তারিখের আগে ব্যবহার করুন",
+      "replacement_policy": "বদলের নীতি",
+      "ai_who_uses_it": "কারা ব্যবহার করেন",
+      "ai_application": "ব্যবহারের ক্ষেত্র",
+      "ai_features": "বৈশিষ্ট্য",
+      "ai_use_cases": "ব্যবহার"
     },
     "footer": {
       "pending": "{count, plural, one {{count} টি অনুবাদ চলছে} other {{count} টি অনুবাদ চলছে}}",
@@ -105,6 +116,55 @@
       "pagesTitle": "পেজের অনুবাদ",
       "homepageTitle": "হোমপেজের অনুবাদ",
       "storeTitle": "স্টোরের লেখা ও নীতির অনুবাদ"
+    },
+    "language": "ভাষা",
+    "translate": "অনুবাদ করুন",
+    "translateAll": "সব অনুবাদ করুন",
+    "translating": "অনুবাদ হচ্ছে...",
+    "aiTranslate": "AI অনুবাদ",
+    "aiTranslateCost": "AI অনুবাদ (প্রায় {amount})",
+    "aiTranslateAll": "AI দিয়ে সব অনুবাদ করুন",
+    "aiTranslateAllCost": "AI দিয়ে সব অনুবাদ করুন (প্রায় {amount})",
+    "engineHint": "অনুবাদ বিনামূল্যে। AI অনুবাদের খরচ আপনার ওয়ালেট থেকে কাটা হয়।",
+    "freeHint": "অনুবাদ বিনামূল্যে।",
+    "record": "কী অনুবাদ করবেন",
+    "thisRecord": "মূল বিবরণ",
+    "toTranslate": "{count}টি অনুবাদ বাকি",
+    "upToDate": "হালনাগাদ",
+    "scriptHint": "এটি অন্য ভাষার লিপিতে লেখা। আবার অনুবাদ করুন।",
+    "wrongScript": "এই লেখাটি {language} লিপিতে লেখা নয়।",
+    "replaceTitle": "আপনার লেখা বদলাবেন?",
+    "replaceMessage": "আপনার লেখা অনুবাদটি বদলে যাবে।",
+    "replaceConfirm": "বদলান",
+    "by": {
+      "human": "আপনার দলের লেখা",
+      "ai": "AI অনুবাদ",
+      "free": "যান্ত্রিক অনুবাদ"
+    },
+    "tabs": {
+      "details": "বিবরণ",
+      "translations": "অনুবাদ"
+    },
+    "run": {
+      "done": "{count, plural, one {{count}টি লেখা অনুবাদ হয়েছে।} other {{count}টি লেখা অনুবাদ হয়েছে।}}",
+      "charged": "{amount} চার্জ করা হয়েছে।",
+      "failedSome": "{count, plural, one {{count}টি লেখা অনুবাদ করা যায়নি।} other {{count}টি লেখা অনুবাদ করা যায়নি।}}",
+      "failed": "অনুবাদ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
+      "wallet": "AI অনুবাদের জন্য আপনার ওয়ালেটে যথেষ্ট টাকা নেই।",
+      "engine": "বিনামূল্যের অনুবাদ এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পরে চেষ্টা করুন।",
+      "off": "আগে স্টোর সেটিংসে আরেকটি ভাষা যোগ করুন।",
+      "nothing": "সবকিছু আগেই অনুবাদ করা আছে।"
+    },
+    "prompt": {
+      "title": "যা বদলেছেন তা অনুবাদ করবেন?",
+      "languages": "{languages} ভাষায়। আপনি বেছে না নেওয়া পর্যন্ত অনুবাদ বা চার্জ হবে না।",
+      "later": "এখন নয়",
+      "free": "অনুবাদ করুন (বিনামূল্যে)",
+      "ai": "AI অনুবাদ",
+      "aiCost": "AI অনুবাদ (প্রায় {amount})",
+      "translating": "অনুবাদ হচ্ছে...",
+      "records": "{count, plural, one {{count}টি আইটেম} other {{count}টি আইটেম}}",
+      "more": "আরও {count}টি"
     }
   },
   "backfill": {
@@ -115,8 +175,8 @@
     "languages": "ভাষাগুলি",
     "strings": "অনুবাদের জন্য লেখা",
     "characters": "অক্ষর",
-    "maxCost": "সর্বোচ্চ খরচ",
-    "maxCostNote": "ঊর্ধ্বসীমা: সবচেয়ে দামি মডেলের দরে। আসল খরচ সাধারণত কম হয়।",
+    "maxCost": "AI-এর সর্বোচ্চ খরচ",
+    "maxCostNote": "শুধু AI অনুবাদের জন্য, সবচেয়ে দামি মডেলের দরে। সাধারণ অনুবাদ বিনামূল্যে।",
     "entities": {
       "campaign": "স্বয়ংক্রিয় ক্যাম্পেইন",
       "broadcast": "Mailer ব্রডকাস্ট",
@@ -126,11 +186,19 @@
       "homepage_section": "হোমপেজের অংশ",
       "hero_slide": "হিরো স্লাইড",
       "store_text": "স্টোরের লেখা",
-      "store_policy": "নীতি"
+      "store_policy": "নীতি",
+      "brand": "ব্র্যান্ড",
+      "catalog_term": "ক্যাটালগ শব্দ",
+      "product_faq": "পণ্যের প্রশ্নোত্তর",
+      "category_faq": "বিভাগের প্রশ্নোত্তর",
+      "product_media": "পণ্যের ছবি",
+      "review": "রিভিউ",
+      "coupon": "কুপন",
+      "offer": "অফার",
+      "payment_offer": "পেমেন্ট অফার"
     },
     "entityRow": "{strings, plural, one {{strings} টি লেখা} other {{strings} টি লেখা}}, {chars} অক্ষর",
     "nothingLeft": "সবকিছু আগেই অনুবাদ করা হয়েছে।",
-    "start": "অনুবাদ শুরু করুন",
     "starting": "শুরু হচ্ছে...",
     "pause": "থামান",
     "resume": "আবার শুরু করুন",
@@ -146,8 +214,13 @@
       "estimate": "শুরুতে আনুমানিক: {amount}",
       "entityDone": "{entity}: সম্পূর্ণ",
       "entityPending": "{entity}: চলছে",
-      "pausedNote": "থামানো আছে। চালিয়ে যেতে আবার শুরু করুন।"
-    }
+      "pausedNote": "থামানো আছে। চালিয়ে যেতে আবার শুরু করুন।",
+      "free": "বিনামূল্যের অনুবাদ"
+    },
+    "startFree": "অনুবাদ করুন (বিনামূল্যে)",
+    "startAi": "AI অনুবাদ ({amount} পর্যন্ত)",
+    "repair": "ভুল লিপির অনুবাদ ঠিক করুন",
+    "repaired": "{count, plural, =0 {ভুল লিপিতে কোনো অনুবাদ নেই।} one {{count}টি অনুবাদ আবার করা হচ্ছে।} other {{count}টি অনুবাদ আবার করা হচ্ছে।}}"
   },
   "glossary": {
     "title": "শব্দকোষ",

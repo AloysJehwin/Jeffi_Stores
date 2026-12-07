@@ -6,6 +6,7 @@ import type {
   EmbedRequest, EmbedResponse,
   VisionRequest, VisionResponse,
   OcrRequest, OcrResponse,
+  TranslateRequest, TranslateResponse,
   ImageGenerateRequest, ImageGenerateResponse,
   VideoGenerateRequest, VideoStartResponse, VideoJobResponse,
   ProvidersResponse, TranscribeRequest, TranscribeResponse, SpeakRequest, SpeakResponse,
@@ -72,6 +73,11 @@ export async function vision(req: VisionRequest): Promise<VisionResponse> {
 /** PaddleOCR only, no model fallback: text, per-line scores, pages. Throws AiClientError on 400 / 503 (sidecar down). */
 export async function ocr(req: OcrRequest): Promise<OcrResponse> {
   return post<OcrResponse>(cfg(), '/v1/ocr', req)
+}
+
+/** The platform's own machine translation model, free to the store. Throws AiClientError on 400 / 503 (model down). */
+export async function translate(req: TranslateRequest): Promise<TranslateResponse> {
+  return post<TranslateResponse>(cfg(), '/v1/translate', req)
 }
 
 /** Text-to-image / image-edit. Returns short-lived gateway URLs the app persists itself. */

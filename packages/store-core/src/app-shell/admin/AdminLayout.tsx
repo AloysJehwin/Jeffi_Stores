@@ -8,6 +8,7 @@ import AdminShell from '@/components/admin/AdminShell'
 import AdminShortcutHandler from '@/components/admin/AdminShortcutHandler'
 import DesktopRequiredBanner from '@/components/admin/DesktopRequiredBanner'
 import PaymentDowntimeBanner from '@/components/admin/PaymentDowntimeBanner'
+import TranslatePrompt from '@/components/admin/translations/TranslatePrompt'
 import { TrustedMediaProvider } from '@/contexts/TrustedMediaContext'
 import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -147,6 +148,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <DesktopRequiredBanner />
         {(hasScope(role, scopes, 'orders:read') || hasScope(role, scopes, 'financial:read')) && <PaymentDowntimeBanner />}
         {children}
+        <TranslatePrompt />
       </AdminShell>
     </TrustedMediaProvider>
   )

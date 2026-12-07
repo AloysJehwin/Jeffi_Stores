@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "bac29c113faad3d6ccc35b226a12425c0808d1239e2702708bc40cf2a5e9dfcc",
+ "manifestHash": "5d9ee9547d2998478889a3e71b514897f639d9f46282e04e145533c4f6d749a9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51010,17 +51010,42 @@
      "id": {
       "type": "string"
      },
-     "field": {
-      "type": "string"
+     "engine": {
+      "type": "string",
+      "enum": [
+       "free",
+       "ai"
+      ]
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      },
      "locale": {
       "type": "string"
+     },
+     "force": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "resume": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
      }
-    }
+    },
+    "required": [
+     "engine"
+    ]
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Create a translation",
+   "summary": "{ entity, id, engine, fields?, locale?, force?, resume? }: translates a bounded step of what was asked for and says what is left and what it cost.",
    "command": "translations create"
   },
   {
@@ -51109,14 +51134,25 @@
       "type": "string",
       "enum": [
        "start",
+       "repair",
        "pause",
        "resume"
+      ]
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "free",
+       "ai"
       ]
      },
      "estimateInr": {
       "type": "number"
      }
-    }
+    },
+    "required": [
+     "engine"
+    ]
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",

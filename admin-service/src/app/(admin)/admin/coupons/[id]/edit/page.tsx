@@ -14,6 +14,7 @@ import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export const dynamic = 'force-dynamic'
@@ -183,71 +184,72 @@ export default async function EditCouponPage({
           />
         }
       >
-        {merge === '1' && (
-          <MergeOnLoad
-            publishPath={`/api/admin/coupons/${id}/publish?draft=${lockId}`}
-            doneHref={ap('/admin/coupons', host)}
-            closeHref={ap(editHref, host)}
-          />
-        )}
-        <DraftBehindBanner info={behind} siblings={siblings} noun={t('coupons.noun')} />
-        <CouponForm
-          initialLock={initialLock}
-          lockId={lockId}
-          action={updateCoupon.bind(null, id, lockId)}
-          couponId={id}
-          submitLabel={isDraft ? undefined : t('coupons.form.saveChanges')}
-          isDraft={isDraft}
-          backUrl={backUrl}
-          discardAction={isDraft ? updateCoupon.bind(null, id, lockId) : undefined}
-          defaultValues={{
-            code: df.code ?? coupon.code,
-            discount_type: df.discount_type ?? coupon.discount_type,
-            discount_value: df.discount_value ?? coupon.discount_value,
-            min_purchase_amount: df.min_purchase_amount ?? coupon.min_purchase_amount,
-            max_discount_amount: df.max_discount_amount ?? coupon.max_discount_amount,
-            usage_limit: df.usage_limit ?? coupon.usage_limit,
-            usage_limit_per_user: df.usage_limit_per_user ?? coupon.usage_limit_per_user,
-            valid_from: toDatetimeLocal(df.valid_from ?? coupon.valid_from),
-            valid_until: toDatetimeLocal(df.valid_until ?? coupon.valid_until),
-            description: df.description ?? coupon.description,
-            is_active: df.is_active ?? coupon.is_active,
-          }}
-        />
-
-        <Card
-          title={t('coupons.eligible.title')}
-          hint={
-            isPersonal
-              ? t('coupons.edit.personalHint')
-              : isCampaign
-                ? t('coupons.edit.campaignHint', { count: usersTotal })
-                : hasMailerEligible
-                  ? t('coupons.edit.mailerHint', { count: usersTotal })
-                  : t('coupons.edit.openHint', { count: usersTotal })
-          }
-          action={
-            <div className="flex flex-wrap gap-1.5">
-              {!coupon.auto_generated && !hasMailerEligible && <Badge tone="blue">{t('coupons.userPicker.allUsers')}</Badge>}
-              {hasMailerEligible && !coupon.auto_generated && <Badge tone="amber">{t('coupons.edit.mailerAssigned')}</Badge>}
-              {coupon.generated_for_campaign && <Badge tone="blue">{coupon.generated_for_campaign}</Badge>}
-            </div>
-          }
-          flush
-        >
-          {/* Interactive remove/add table — client component */}
-          <CouponEligibleUsersClient
-            couponId={coupon.id}
-            initialUsers={eligibleUsers}
-            canRemove={!isPersonal && !isCampaign}
-            canAdd={!isPersonal && !isCampaign}
-            allUsersMode={!isPersonal && !isCampaign && !hasMailerEligible}
-            page={usersPage}
-            total={isPersonal ? eligibleUsers.length : usersTotal}
+        <RecordTabs translations={!coupon.auto_generated && <TranslationsPanel entity="coupon" id={coupon.id} />}>
+          {merge === '1' && (
+            <MergeOnLoad
+              publishPath={`/api/admin/coupons/${id}/publish?draft=${lockId}`}
+              doneHref={ap('/admin/coupons', host)}
+              closeHref={ap(editHref, host)}
+            />
+          )}
+          <DraftBehindBanner info={behind} siblings={siblings} noun={t('coupons.noun')} />
+          <CouponForm
+            initialLock={initialLock}
+            lockId={lockId}
+            action={updateCoupon.bind(null, id, lockId)}
+            couponId={id}
+            submitLabel={isDraft ? undefined : t('coupons.form.saveChanges')}
+            isDraft={isDraft}
+            backUrl={backUrl}
+            discardAction={isDraft ? updateCoupon.bind(null, id, lockId) : undefined}
+            defaultValues={{
+              code: df.code ?? coupon.code,
+              discount_type: df.discount_type ?? coupon.discount_type,
+              discount_value: df.discount_value ?? coupon.discount_value,
+              min_purchase_amount: df.min_purchase_amount ?? coupon.min_purchase_amount,
+              max_discount_amount: df.max_discount_amount ?? coupon.max_discount_amount,
+              usage_limit: df.usage_limit ?? coupon.usage_limit,
+              usage_limit_per_user: df.usage_limit_per_user ?? coupon.usage_limit_per_user,
+              valid_from: toDatetimeLocal(df.valid_from ?? coupon.valid_from),
+              valid_until: toDatetimeLocal(df.valid_until ?? coupon.valid_until),
+              description: df.description ?? coupon.description,
+              is_active: df.is_active ?? coupon.is_active,
+            }}
           />
 
-        </Card>
-        {!coupon.auto_generated && <TranslationsPanel entity="coupon" id={coupon.id} />}
+          <Card
+            title={t('coupons.eligible.title')}
+            hint={
+              isPersonal
+                ? t('coupons.edit.personalHint')
+                : isCampaign
+                  ? t('coupons.edit.campaignHint', { count: usersTotal })
+                  : hasMailerEligible
+                    ? t('coupons.edit.mailerHint', { count: usersTotal })
+                    : t('coupons.edit.openHint', { count: usersTotal })
+            }
+            action={
+              <div className="flex flex-wrap gap-1.5">
+                {!coupon.auto_generated && !hasMailerEligible && <Badge tone="blue">{t('coupons.userPicker.allUsers')}</Badge>}
+                {hasMailerEligible && !coupon.auto_generated && <Badge tone="amber">{t('coupons.edit.mailerAssigned')}</Badge>}
+                {coupon.generated_for_campaign && <Badge tone="blue">{coupon.generated_for_campaign}</Badge>}
+              </div>
+            }
+            flush
+          >
+            {/* Interactive remove/add table — client component */}
+            <CouponEligibleUsersClient
+              couponId={coupon.id}
+              initialUsers={eligibleUsers}
+              canRemove={!isPersonal && !isCampaign}
+              canAdd={!isPersonal && !isCampaign}
+              allUsersMode={!isPersonal && !isCampaign && !hasMailerEligible}
+              page={usersPage}
+              total={isPersonal ? eligibleUsers.length : usersTotal}
+            />
+
+          </Card>
+        </RecordTabs>
       </FormPage>
     </MobileEditBlock>
   )

@@ -1,0 +1,13 @@
+# Publishes the translation sidecar on the node's :8870 through k3s ServiceLB (tailnet: 100.82.208.8:8870), for the
+# gateway that runs in the main cluster (MT_URL).
+apiVersion: v1
+kind: Service
+metadata:
+  name: translate-lb
+  namespace: ai-platform
+spec:
+  type: LoadBalancer
+  selector: { app: translate }
+  ports:
+    - port: 8870
+      targetPort: 8870

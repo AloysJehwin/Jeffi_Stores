@@ -275,6 +275,8 @@ jobs:
         run: node scripts/audit-gate.mjs
       - name: pip-audit (PaddleOCR)
         run: pipx run pip-audit==2.10.1 --requirement ai-platform/paddleocr/requirements.txt --no-deps --disable-pip --progress-spinner off
+      - name: pip-audit (translation)
+        run: pipx run pip-audit==2.10.1 --requirement ai-platform/translate/requirements.txt --requirement ai-platform/translate/requirements-nodeps.txt --no-deps --disable-pip --progress-spinner off
       - name: pip-audit (voice-service)
         run: pipx run pip-audit==2.10.1 --requirement voice-service/requirements.txt --no-deps --disable-pip --progress-spinner off
 

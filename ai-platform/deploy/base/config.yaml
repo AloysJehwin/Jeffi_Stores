@@ -10,6 +10,8 @@ data:
   OLLAMA_PROBE_INTERVAL_MS: "15000"
   PADDLE_OCR_URL: "http://paddleocr:8866"
   PADDLE_OCR_TIMEOUT_MS: "120000"
+  MT_URL: "http://translate:8870"
+  MT_TIMEOUT_MS: "110000"
   REDIS_URL: "redis://ai-redis:6379"
   OLLAMA_REQUEST_TIMEOUT_MS: "120000"
   OLLAMA_AGENT_MODEL: "qwen2.5:7b"

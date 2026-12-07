@@ -68,6 +68,7 @@ spec:
             - { name: SD_TIMEOUT_MS, value: '120000' }
             - { name: PADDLE_OCR_URL, value: 'http://100.82.208.8:8866' }
             - { name: PADDLE_OCR_TIMEOUT_MS, value: '120000' }
+            - { name: MT_URL, value: 'http://100.82.208.8:8870' }
             # Returned /v1/files URLs must be fetchable by the app pods.
             - { name: AI_PUBLIC_URL, value: 'http://ai-gateway.jeffi.svc.cluster.local:8080' }
             - { name: OLLAMA_REQUEST_TIMEOUT_MS, value: '120000' }

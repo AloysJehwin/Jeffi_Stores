@@ -1,9 +1,9 @@
 # Translating store content
 
 `I18N.md` covers words the code owns (catalogs). This covers words a store owns: anything kept in the database and
-shown to people, such as product names, category descriptions and, later, homepage blocks or policy pages. Each one
-is translated into every language the store offers. Products and categories are wired end to end; other entities
-plug in through the registry (see "Adding an entity").
+shown to people, such as product names, category descriptions, homepage blocks or policy pages. Each one can be
+translated into every language the store offers, when the store's staff ask for it: nothing is translated, and no
+money is spent, on its own. Entities plug in through the registry (see "Adding an entity").
 
 Not translated: numbers, prices, quantities, SKUs and other codes, emails, phone numbers, URLs. They are never
 registered.
@@ -22,7 +22,8 @@ registered.
 | `text` | the translation; null until the first one lands |
 | `source_hash` | sha256 of the source `text` was made from; null before the first |
 | `origin` | `machine` or `human` |
-| `status` | `pending` (queued), `ready`, `stale` (human row whose source changed), `failed` |
+| `engine` | `free` or `ai`: what a machine row was asked of; null on staff text |
+| `status` | `pending` (asked for), `ready`, `stale` (the source changed since), `failed` |
 | `queued_at`, `attempts`, `locked_until`, `last_error` | the queue |
 | `model`, `translated_at`, `translated_by`, `updated_at` | provenance |
 
@@ -47,45 +48,58 @@ care, safety, best-before and replacement texts and the AI copy (`ai_features`, 
 Categories: `name`, `short_name`, `tagline`, `description`, `meta_title`, `meta_description`, `seo_content` translate.
 The catalog entities (`entities/catalog.ts`, spread into the registry) are under "Catalog" below.
 
+## Engines
+
+| | Free ("Translate") | AI ("AI translate") |
+|---|---|---|
+| Runs on | the platform's own model (`ai-platform/translate`, IndicTrans2) behind the gateway's `/v1/translate` | a language model through `aiChat` (`feature: 'content_translation'`) |
+| Costs the store | nothing | the gateway's store price; shown before it runs and after |
+| Offered to | every store | plans with storefront AI |
+| Client | `mt.ts` | `translate.ts` |
+
+The free model takes plain segments: `mt.ts` cuts HTML, lists and paragraphs apart and puts them back, so markup
+never reaches it. Both replies pass the same checks (`acceptTranslation`): non-empty, every number and HTML tag of
+the source kept, not absurdly long, and written in the language's script (`script.ts`). The AI prompt names that
+script, a retry skips the gateway's reply cache, and translation memory and staff saves are held to the same guard.
+A model asked for Tamil can answer in Hindi; without the guard such a reply was kept, copied to other records by
+memory and replayed from the cache. **Repair** (the backfill panel) finds machine text in a foreign script and
+queues it again on the free engine.
+
 ## Writes
 
-1. **Queue** (`queue.ts`): `queueTranslations(entity, ids)` reads the live source, hashes each field and plans per
-   `(id, field, locale)` with `planQueue` (pure):
-   - no row: insert `pending`;
-   - machine row, hash differs or `failed`: back to `pending` (old text kept, not served);
-   - human row, hash differs: `stale`; the human text keeps being served and is never overwritten by a machine;
-   - same hash and `ready`/`pending`: nothing;
-   - empty source: the machine row is deleted.
-   Callers: the product and category edit actions (`translateAfterSave` after a live save or a publish: queue now,
-   translate that record in the background), and the change sweep, which catches every other writer (imports, the
-   API, the agent, publish routes) by `updated_at > cursor`. The sweep's first run only sets the cursor: existing
-   content is the backfill's.
-   Job state is one `site_settings` row, `cron_content_translation` (JSON: `paused`, `cursors` per entity,
-   `backfill`, `orphansAt`); the `cron_` prefix keeps it from voiding the settings cache. A run merges its progress
-   into a fresh read, so a pause or a new backfill started meanwhile wins.
-2. **Translate** (`worker.ts`, `translate.ts`): claims pending rows with `FOR UPDATE SKIP LOCKED`, reads the current
-   source at that moment, groups by language and policy into batches of about 6,000 characters, and sends each batch
-   as one JSON object through `aiChat` (`feature: 'content_translation'`, `modelHint: 'copy'`, the store's tenant as
-   `cacheNamespace`), so routing and store pricing are the gateway's as for any AI call. The prompt carries a
-   glossary: brand names (the store's brands), model numbers, SKUs, units and measurements (`10 mm`, `5 kg`, `1/2"`),
-   and anything in `{}`, are kept exactly. A reply is accepted per key only when it is a non-empty string, keeps every
-   number and HTML tag of the source and is not absurdly long.
-   The write is guarded: `origin = 'machine' AND status = 'pending' AND queued_at = <claimed>` (to the microsecond),
-   so a human edit or a newer queueing during the call wins.
-3. **Failures**: an AI error marks the batch `failed` with `last_error` after 5 attempts (retried with the next run
-   until then). A wallet that cannot pay stops the run and leaves the rows pending.
-4. **Human edits** (`admin.ts`): saving in the panel writes `origin = 'human'`, `status = 'ready'` and the current
-   source hash. "Re-translate" turns a row back into a machine row and queues it.
+1. **A source change only marks** (`queue.ts`, `markChanged`): translations of old text become `stale`, rows whose
+   source is back become `ready`, machine rows with nothing left to translate are removed, and memory copies what
+   was translated before. The cron's sweep does this for every writer, by `updated_at > cursor`.
+2. **Asking on save** (`save.ts`, `prompt.ts`): a save path calls `const saved = await trackTranslations(entity,
+   [id])` before it writes and `await saved()` after. When translatable text is new and not translated, it leaves the
+   short-lived `jeffi_translate_prompt` cookie, and `TranslatePrompt` (mounted in the admin layout) asks: Translate,
+   AI translate (about how much) or Not now. Draft autosaves do not ask.
+3. **A request** (`requestTranslations`, pure part `planRequest`): rows that are missing, out of date, failed or in
+   the wrong script become `pending` with the engine picked; AI also redoes what only the free engine wrote. Staff
+   text is left alone unless one field is asked by name (`force`).
+4. **Translate** (`worker.ts`): claims pending rows with `FOR UPDATE SKIP LOCKED`, reads the current source at that
+   moment, groups by engine, language and policy into batches of about 6,000 characters, and writes guarded
+   (`origin = 'machine' AND status = 'pending' AND queued_at = <claimed>`), so a human edit or a newer request
+   during the call wins. A row with no engine is never claimed. The AI prompt carries a glossary (the store's brand
+   names), and model numbers, SKUs, units and anything in `{}` are kept.
+5. **Failures**: an error is retried, then marked `failed` after 5 attempts. An empty wallet or an unavailable free
+   engine stops that engine; a request made in the admin is then withdrawn, so nothing is left half done.
+6. **Human edits** (`admin.ts`): saving in the tab writes `origin = 'human'`, `status = 'ready'` and the current
+   source hash. Saving it empty removes the translation.
+
+Job state is one `site_settings` row, `cron_content_translation` (JSON: `paused`, `cursors` per entity, `backfill`,
+`orphansAt`); the `cron_` prefix keeps it from voiding the settings cache. A run merges its progress into a fresh
+read, so a pause or a new backfill started meanwhile wins.
 
 ## Backfill
 
-Existing content is queued by `backfillStep`: two pages of 500 live ids per entity a run, from the last id saved in
-the job state, so it resumes after a crash or a deploy; the queue holds what is not translated yet. Before it starts the panel shows `estimateBackfill()`:
-rows, characters and an upper-bound price from the store's AI price list (`aiChargeInr('text', 'auto', ...)`, the
-dearest row, times the margin). It is rate-limited by the cron: the `content_translation` job (every 5 minutes,
-`ai:storefront` scope, per tenant through the fan-out) spends at most `CONTENT_TRANSLATION_MAX_CALLS` (default 12)
-gateway calls a run. `paused` in the job state stops queueing and translating (the panel's Pause); starting a
-backfill clears it. Translations of deleted records are removed once a day.
+Existing content is translated when the owner starts it with an engine. `backfillStep` queues two pages of 500 live
+ids per entity a run, from the last id saved in the job state, so it resumes after a crash or a deploy. Before an AI
+run the panel shows `estimateBackfill()`: rows, characters and an upper-bound price from the store's AI price list
+(`aiChargeInr('text', 'auto', ...)`, the dearest row, times the margin). The `content_translation` job (every 5
+minutes, per store through the fan-out) spends at most `CONTENT_TRANSLATION_MAX_CALLS` (default 12) gateway calls a
+run. `paused` stops the job (the panel's Pause); starting a backfill clears it. Translations of deleted records are
+removed once a day.
 
 ## Reads
 
@@ -138,8 +152,8 @@ A message goes in its recipient's language: their `preferred_locale`, else the s
 - Registered in `entities/messaging.ts`: `campaign` (id `kind`: email subject and body, SMS, push title and text)
   and `broadcast` (Mailer: subject, email subject and preview text, a rich-text body written in the composer, push).
   jsonb copy is read through a field's `column` SQL. Library templates have their own copy per language and are not
-  registered. Campaign PATCH and publish and Mailer POST and PATCH queue translations; draft autosaves wait for the
-  sweep. The Translations panel is on the campaign view page and on a draft, scheduled or sending broadcast.
+  registered. Campaign PATCH and publish and Mailer POST and PATCH ask on save. The Translations tab is on the
+  campaign view page and on a draft, scheduled or sending broadcast.
 - Sends use `lib/messaging/content.ts`. `forRecipient(rows, locale, specs)` overlays rows. `customerLines(items,
   person)` gives the lines in the customer's language for the email, and `{ value, localized }` for WhatsApp, SMS
   and push: `value` fills the approved English template, `localized` a translated one. A WhatsApp template in their
@@ -157,14 +171,20 @@ A message goes in its recipient's language: their `preferred_locale`, else the s
 
 ## Admin
 
-`TranslationsPanel` (`packages/store-core/src/components/admin/translations/`), on the product and category edit
-pages: language chips, then per field the original, a status badge and the translation; edit and save (becomes
-human; saving it empty hands it back to the machine), re-translate a field or all of them, and a store line with
-what is in progress, what failed and what translation cost this month. It polls while anything is pending. Without
-the write scope it is read-only. "Translate existing content" expands `ContentBackfill` inline (estimate, start,
-pause, resume, progress); it takes no props, so a Settings page can mount it on its own. Routes: `/api/admin/translations` (GET status, PUT human text, POST
-re-translate) and `/api/admin/translations/backfill` (GET estimate and progress, POST start or pause). Reading needs
-the entity's read scope, every change its write scope.
+Components in `packages/store-core/src/components/admin/translations/`.
+
+- Edit pages have **Details / Translations** tabs (`RecordTabs`; the form stays mounted, so unsaved edits survive).
+  Pages that already have their own tabs add one (Homepage, `?view=translations`). Bank offers have no edit page and
+  keep an inline panel.
+- `TranslationsPanel`: one language at a time (`AdminSelect`); per field the original, its status (missing, out of
+  date, failed, done) and who wrote it, an editable translation, and Translate / AI translate. The same two buttons
+  translate the whole record. Replacing staff text asks first. Related records (a product's FAQs and photos) are
+  picked from a second dropdown. Without the write scope it is read-only.
+- "Translate existing content" expands `ContentBackfill` (counts, the free and the AI start, pause, resume,
+  progress, repair); it takes no props, so a Settings page can mount it on its own.
+- Routes: `/api/admin/translations` (GET panel, PUT human text, POST translate with `engine`) and
+  `/api/admin/translations/backfill` (GET estimate and progress, POST start, pause, resume or repair). Reading needs
+  the entity's read scope, every change its write scope.
 
 ## Catalog
 
@@ -183,7 +203,7 @@ the job steps in `catalog-jobs.ts`.
   Order lines (`localizeOrderLines`, `/api/orders` and `/api/orders/[id]`) translate the snapshot's "Variant / Option"
   part by part and put the translated suffix back on the product name. The **glossary** (Products → Glossary,
   `/admin/products/glossary`) lists every term in one language at a time, searchable and filtered by to review, not
-  translated or approved; approving saves the machine's text as human. It reads
+  translated or approved; each term has Translate and AI translate, and approving saves the machine's text as human. It reads
   `/api/admin/translations/glossary` (`products:read`) and writes through `/api/admin/translations`.
 - **FAQs and media** (`product_faq`, `category_faq`, `product_media`): staff questions and answers, photo alt text and
   captions, on the product and category pages.
@@ -192,7 +212,7 @@ the job steps in `catalog-jobs.ts`.
   API (`?locale=`) returns `original_title`, `original_comment` and `translated_from`; `ProductReviews` shows
   "Translated from Tamil · Show original". Homepage testimonials show the translation. The public reviews GET returns
   approved reviews only, plus the signed-in shopper's own pending one.
-- **Slugs** (`content_slugs`, products and categories): after each drain a translated name gets its own slug in that
+- **Slugs** (`content_slugs`, products and categories): after each cron drain a translated name gets its own slug in that
   language (`unicodeSlug`: letters and marks of any script, never another record's slug in any language, `-2` ...
   on a clash). A changed name gets a new slug and the old one stays as history. A page reached by any slug of a
   record, the store's own included, permanently redirects to the request language's slug (query kept); APIs and the
@@ -290,14 +310,13 @@ keys stored are the keys looked up).
   `contentLocaleForRequest` and `readerLocale` then return null: an admin preview on the storefront shows the draft,
   its data sections and the page around it in the store's own words.
   `resolvePageSections` (the Redis layout cache behind the skeletons) stays untranslated: it carries types only.
-- **Writes**: `publishSiteDraft` and `rollbackPage` queue the pages they wrote; the homepage publish route queues
-  every live section and slide; the settings route queues `store_text` when one of its keys changes, and every policy
-  when a store identity field a policy uses changes (`POLICY_INPUT_KEYS`; only once the store translates policies:
-  one that never did gets them from the backfill, with its estimate). The sweep finds the rest by `updated_at`
-  (imports, onboarding, the studio) and re-plans every policy id once the store has policy rows, which covers a
-  release that changes a template and identity written by the controller.
-- **Admin**: `SiteTranslationsCard` (a picker plus `TranslationsPanel`) on Site Builder (pages), Homepage (sections
-  and slides, when no draft is open) and Site Controls' storefront tab (store texts and policies). A page's fields
+- **Writes**: `publishSiteDraft` and `rollbackPage`, the homepage publish route and the settings route (for
+  `store_text`, and for the policies when a store identity field they use changes, `POLICY_INPUT_KEYS`) ask on save.
+  The sweep marks the rest by `updated_at` (imports, onboarding, the studio) and looks again at every policy id once
+  the store has policy rows, which covers a release that changes a template and identity written by the controller.
+- **Admin**: `SiteTranslationsCard` (a picker plus `TranslationsPanel`) in the Translations tab of Site Builder
+  (pages), Homepage (sections and slides, when no draft is open) and Site Controls' storefront tab (store texts and
+  policies). A page's fields
   sit under their block's name. Scope `settings:read` / `settings:write`.
 - Not here: offers (`product_offers`, the commerce entities), the policy PDF (the messaging work, with its Indic
   font), `site_pages.seo` (shoppers never read it), Showcase sites (no store languages), and search (site content is
@@ -311,9 +330,11 @@ keys stored are the keys looked up).
 2. Reads: wrap the rows where the data layer returns them, outside any cached loader:
    `await localizeRows(rows, await contentLocaleForRequest(), [{ entity: 'banner' }])`. Nested or joined columns use
    `at` or `id`/`columns`. Add a preset to `overlay.ts` when more than one place needs it.
-3. Writes: call `queueTranslations('banner', [id])` after the save (optional, the sweep finds it within 5 minutes).
-4. Admin: `<TranslationsPanel entity="banner" id={id} />` on its edit page (add the entity's scope resource to the
-   panel's `RESOURCE`), and its scopes to the two translations routes.
+3. Writes: wrap the save in `trackTranslations('banner', [id])` so the admin is asked (the sweep still marks other
+   writers within 5 minutes).
+4. Admin: wrap its edit page in `<RecordTabs translations={<TranslationsPanel entity="banner" id={id} />}>` (add the
+   entity's scope resource to the panel's `RESOURCE`, and its name to `backfill.entities` in every locale), and its
+   scopes to the two translations routes.
 5. Search, only if shoppers search it: `translationMatchClause('banner', ['title'], 'b.id::text', q, idx)`.
 6. Tests: a registry entry is covered by `registry.test.ts`; add an overlay test for a new spec shape.
 

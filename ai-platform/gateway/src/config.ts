@@ -26,6 +26,9 @@ export const CONFIG = {
   paddleOcrUrl: (process.env.PADDLE_OCR_URL || 'http://paddleocr:8866').replace(/\/$/, ''),
   // /v1/ocr's wait for the sidecar (a multi-page PDF on CPU); under the app's 130s.
   paddleOcrTimeoutMs: Number(process.env.PADDLE_OCR_TIMEOUT_MS) || 120_000,
+  translateUrl: (process.env.MT_URL || 'http://translate:8870').replace(/\/$/, ''),
+  // /v1/translate's wait for the model (a full batch on CPU); under the app's 130s.
+  translateTimeoutMs: Number(process.env.MT_TIMEOUT_MS) || 110_000,
   ollamaHealthTimeoutMs: Number(process.env.OLLAMA_HEALTH_TIMEOUT_MS) || 2_000,
   ollamaRequestTimeoutMs: Number(process.env.OLLAMA_REQUEST_TIMEOUT_MS) || 120_000,
   // How long an HTTP handler waits for its queued job before giving up (the app times out at 130s).

@@ -6,6 +6,7 @@ import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { deleteMailerMessage, discardReply } from '@/lib/admin/discard-rows'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -58,6 +59,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   // A draft is written only by its lock holder (423 otherwise); scheduled/failed ones are not drafts.
   const actor = campaign.status === 'draft' ? actorOf(admin) : null
+  const translations = await trackTranslations('broadcast', [id])
   try {
     await withDraftWrite(
       actor,
@@ -94,7 +96,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (locked) return locked
     throw err
   }
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('broadcast', [id])
+  await translations()
 
   return NextResponse.json({ success: true })
 }

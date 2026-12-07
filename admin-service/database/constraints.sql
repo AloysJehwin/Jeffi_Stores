@@ -442,6 +442,14 @@ ALTER TABLE ONLY public.content_translations
 
 
 --
+-- Name: content_translations content_translations_engine_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_translations
+    ADD CONSTRAINT content_translations_engine_check CHECK (((engine)::text = ANY ((ARRAY['free'::character varying, 'ai'::character varying])::text[])));
+
+
+--
 -- Name: content_translations content_translations_origin_check; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

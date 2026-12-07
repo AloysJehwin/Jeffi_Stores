@@ -23,10 +23,10 @@ vi.mock('@/lib/admin/draft-locks', async importOriginal => ({
   actorOf: () => null,
 }))
 
-vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => vi.fn(async () => {})) }))
 
 import { GET, PATCH, DELETE } from '@admin/app/api/(admin)/admin/mailer/[id]/route'
-import { translateAfterSave } from '@/lib/i18n/content/job'
+import { trackTranslations } from '@/lib/i18n/content/save'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, queryCount, query } from '@/lib/shared/db'
@@ -174,7 +174,7 @@ describe('PATCH /api/admin/mailer/[id]', () => {
     const body = await res.json()
     expect(body.success).toBe(true)
     expect(mockQuery).toHaveBeenCalled()
-    expect(translateAfterSave).toHaveBeenCalledWith('broadcast', ['camp-1'])
+    expect(trackTranslations).toHaveBeenCalledWith('broadcast', ['camp-1'])
   })
 })
 

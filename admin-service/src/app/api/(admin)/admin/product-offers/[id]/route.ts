@@ -9,6 +9,7 @@ import { draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { offerDrafts, offerFieldsOf } from '@/lib/admin/offer-drafts'
 import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { actorOf, closeIfLocked, discardGuard, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -146,6 +147,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     vals.push(d[key] ?? null)
   }
   vals.push(id)
+  const translations = await trackTranslations('offer', [id])
   // Before and after in one statement, so drafts open on this offer see who changed what.
   const res = await query<{ before: Record<string, unknown>; after: Record<string, unknown> }>(
     `WITH old AS (SELECT * FROM product_offers WHERE id = $${i} FOR UPDATE)
@@ -156,6 +158,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const changed = res.rows[0]
   if (changed)
     await recordDirectRevision({ type: 'offer', id, before: offerFieldsOf(changed.before), after: offerFieldsOf(changed.after), actorAdminId: admin.adminId })
+  await translations()
   const offer = await queryOne(`SELECT * FROM product_offers WHERE id = $1`, [id])
   if (!offer) {
     const t = await getTranslations('admin.core')

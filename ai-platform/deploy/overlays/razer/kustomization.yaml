@@ -1,5 +1,5 @@
-# Razer (k3s, single GPU box) overlay: the LLM service only (Ollama, PaddleOCR, the GPU device plugin; the image
-# server and the GPU guards live in host/). The AI gateway and its Redis run in the main cluster
+# Razer (k3s, single GPU box) overlay: the LLM service only (Ollama, PaddleOCR, translation, the GPU device plugin;
+# the image server and the GPU guards live in host/). The AI gateway and its Redis run in the main cluster
 # (deploy/k8s/platform/48-ai-gateway-service.yaml) and reach this box over Tailscale. Deploy with:
 #   kubectl apply -k deploy/overlays/razer
 # k3s runs with --disable traefik (the host nginx owns :80) and --default-runtime nvidia.
@@ -8,6 +8,7 @@ kind: Kustomization
 resources:
   - ../../base
   - paddleocr-lb.yaml
+  - translate-lb.yaml
 patches:
   # Ollama replaces the host's systemd service: same user, same model store, same 0.0.0.0:11434,
   # so callers that still hit the host port directly keep working.
@@ -59,6 +60,19 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources
         value: { requests: { cpu: 500m, memory: 1536Mi }, limits: { cpu: "4", memory: 4Gi } }
+  # Translation (translate/Dockerfile) is built on the box too, and runs on CPU like PaddleOCR. Reached through
+  # translate-lb (:8870 on the tailnet address).
+  - target: { kind: Deployment, name: translate }
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: "4"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 500m, memory: 1Gi }, limits: { cpu: "4", memory: 3Gi } }
   # The gateway and its Redis moved to the main cluster; drop their base objects here. A delete patch removes
   # nothing already running: `ai-gateway-release retire-gateway` on the box does, once the platform gateway serves.
   - patch: |

@@ -1,0 +1,12 @@
+# Top-level deps of the translation sidecar. requirements.txt pins the whole tree; regenerate with the command at
+# the top of requirements.txt.
+ctranslate2==4.9.2
+sentencepiece
+# What IndicTransToolkit's processor module imports (the toolkit itself is in requirements-nodeps.txt).
+indic-nlp-library-itt
+sacremoses
+regex
+tqdm
+huggingface-hub
+fastapi
+uvicorn

@@ -349,8 +349,8 @@ export interface ProviderStatus<N extends string = string> {
   models: ModelOption[]
 }
 
-/** The LLM service's backends: Ollama (text, vision, embed), SD (image), PaddleOCR (ocr). */
-export type RazerBackendName = 'ollama' | 'sd' | 'paddleocr'
+/** The LLM service's backends: Ollama (text, vision, embed), SD (image), PaddleOCR (ocr), translation (translate). */
+export type RazerBackendName = 'ollama' | 'sd' | 'paddleocr' | 'translate'
 
 export interface RazerBackendHealth {
   configured: boolean
@@ -406,6 +406,23 @@ export interface VisionResponse {
   pages?: number
   error?: string
   hint?: string
+}
+
+// ── Machine translation (POST /v1/translate): the platform's own model, free to the store ──
+export interface TranslateRequest {
+  /** ISO 639 codes. */
+  source: string
+  target: string
+  /** Plain text, no markup: at most 64 segments and 40,000 characters. */
+  segments: string[]
+  /** Terms that stay as written (at most 50). */
+  keep?: string[]
+}
+
+/** 200: one translation per segment, in order. 400 bad request, 503 the model is down: `{ error }`. */
+export interface TranslateResponse {
+  translations: string[]
+  model: string
 }
 
 // ── OCR (POST /v1/ocr): PaddleOCR only, never a model, so a document reads the same every time ──

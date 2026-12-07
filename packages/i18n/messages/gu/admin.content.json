@@ -1,28 +1,23 @@
 {
   "translations": {
     "title": "અનુવાદો",
-    "noTargets": "સ્ટોર બીજી ભાષા આપે કે તરત સામગ્રીનો અનુવાદ આપમેળે થશે.",
+    "noTargets": "આનો અનુવાદ કરવા માટે સ્ટોર સેટિંગ્સમાં બીજી ભાષા ઉમેરો.",
     "loading": "અનુવાદો લોડ થઈ રહ્યા છે...",
     "loadFailed": "અનુવાદો લોડ થઈ શક્યા નહીં.",
-    "languages": "ભાષા",
     "source": "મૂળ",
     "emptySource": "હજી અનુવાદ કરવા જેવું કંઈ નથી.",
     "placeholder": "અનુવાદ",
     "save": "સાચવો",
     "saving": "સાચવી રહ્યા છીએ...",
-    "retranslate": "ફરી અનુવાદ કરો",
-    "retranslateAll": "બધાનો ફરી અનુવાદ કરો",
     "saved": "અનુવાદ સાચવ્યો.",
-    "queued": "{count, plural, =0 {અનુવાદ કરવા જેવું કંઈ નથી.} one {{count} અનુવાદ કતારમાં છે.} other {{count} અનુવાદો કતારમાં છે.}}",
     "failed": "કંઈક ખોટું થયું. ફરી પ્રયાસ કરો.",
     "reviewHint": "આ લખાયા પછી મૂળ બદલાયું છે. એક વાર તપાસી લો.",
     "status": {
-      "none": "અનુવાદ થયો નથી",
+      "none": "નથી",
       "pending": "અનુવાદ થઈ રહ્યો છે",
-      "machine": "મશીન અનુવાદ",
-      "human": "સંપાદિત",
-      "stale": "મૂળ બદલાયું",
-      "failed": "નિષ્ફળ"
+      "stale": "જૂનું થયું",
+      "failed": "નિષ્ફળ",
+      "done": "પૂર્ણ"
     },
     "fields": {
       "subject": "વિષય",
@@ -53,7 +48,23 @@
       "meta_tagline": "ટેગલાઇન",
       "about_copy": "સ્ટોર વિશે",
       "business_hours": "ખુલવાનો સમય",
-      "title_override": "ઑફરનું શીર્ષક"
+      "title_override": "ઑફરનું શીર્ષક",
+      "question": "પ્રશ્ન",
+      "answer": "જવાબ",
+      "alt": "ચિત્રનું વર્ણન",
+      "caption": "કૅપ્શન",
+      "text": "લખાણ",
+      "comment": "ટિપ્પણી",
+      "in_the_box": "બૉક્સમાં",
+      "usage_instructions": "વાપરવાની રીત",
+      "care_instructions": "સંભાળની સૂચનાઓ",
+      "safety_warnings": "સલામતી ચેતવણીઓ",
+      "best_before": "આ તારીખ પહેલાં વાપરો",
+      "replacement_policy": "બદલી આપવાની નીતિ",
+      "ai_who_uses_it": "કોણ વાપરે છે",
+      "ai_application": "ઉપયોગના ક્ષેત્રો",
+      "ai_features": "ખાસિયતો",
+      "ai_use_cases": "ઉપયોગો"
     },
     "footer": {
       "pending": "{count, plural, one {{count} અનુવાદ ચાલુ છે} other {{count} અનુવાદો ચાલુ છે}}",
@@ -105,6 +116,55 @@
       "pagesTitle": "પેજના અનુવાદો",
       "homepageTitle": "હોમપેજના અનુવાદો",
       "storeTitle": "સ્ટોરના લખાણ અને નીતિઓના અનુવાદો"
+    },
+    "language": "ભાષા",
+    "translate": "અનુવાદ કરો",
+    "translateAll": "બધાનો અનુવાદ કરો",
+    "translating": "અનુવાદ થઈ રહ્યો છે...",
+    "aiTranslate": "AI અનુવાદ",
+    "aiTranslateCost": "AI અનુવાદ (આશરે {amount})",
+    "aiTranslateAll": "AI થી બધાનો અનુવાદ કરો",
+    "aiTranslateAllCost": "AI થી બધાનો અનુવાદ કરો (આશરે {amount})",
+    "engineHint": "અનુવાદ મફત છે. AI અનુવાદનો ચાર્જ તમારા વૉલેટમાંથી કપાય છે.",
+    "freeHint": "અનુવાદ મફત છે.",
+    "record": "શેનો અનુવાદ કરવો",
+    "thisRecord": "મુખ્ય વિગતો",
+    "toTranslate": "{count} અનુવાદ બાકી",
+    "upToDate": "અપ ટુ ડેટ",
+    "scriptHint": "આ બીજી ભાષાની લિપિમાં લખાયેલું છે. ફરી અનુવાદ કરો.",
+    "wrongScript": "આ લખાણ {language} લિપિમાં નથી.",
+    "replaceTitle": "તમે લખેલું લખાણ બદલવું છે?",
+    "replaceMessage": "તમે લખેલો અનુવાદ બદલાઈ જશે.",
+    "replaceConfirm": "બદલો",
+    "by": {
+      "human": "તમારી ટીમે લખેલું",
+      "ai": "AI અનુવાદ",
+      "free": "મશીન અનુવાદ"
+    },
+    "tabs": {
+      "details": "વિગતો",
+      "translations": "અનુવાદો"
+    },
+    "run": {
+      "done": "{count, plural, one {{count} લખાણનો અનુવાદ થયો.} other {{count} લખાણોનો અનુવાદ થયો.}}",
+      "charged": "{amount} ચાર્જ થયો.",
+      "failedSome": "{count, plural, one {{count} લખાણનો અનુવાદ થઈ શક્યો નહીં.} other {{count} લખાણોનો અનુવાદ થઈ શક્યો નહીં.}}",
+      "failed": "અનુવાદ નિષ્ફળ ગયો. ફરી પ્રયાસ કરો.",
+      "wallet": "AI અનુવાદ માટે તમારા વૉલેટમાં પૂરતી રકમ નથી.",
+      "engine": "મફત અનુવાદ અત્યારે ઉપલબ્ધ નથી. થોડી વાર પછી પ્રયાસ કરો.",
+      "off": "પહેલાં સ્ટોર સેટિંગ્સમાં બીજી ભાષા ઉમેરો.",
+      "nothing": "બધું પહેલેથી અનુવાદિત છે."
+    },
+    "prompt": {
+      "title": "તમે બદલેલાનો અનુવાદ કરવો છે?",
+      "languages": "{languages} માં. તમે પસંદ ન કરો ત્યાં સુધી અનુવાદ કે ચાર્જ નહીં થાય.",
+      "later": "હમણાં નહીં",
+      "free": "અનુવાદ કરો (મફત)",
+      "ai": "AI અનુવાદ",
+      "aiCost": "AI અનુવાદ (આશરે {amount})",
+      "translating": "અનુવાદ થઈ રહ્યો છે...",
+      "records": "{count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}",
+      "more": "અને બીજા {count}"
     }
   },
   "backfill": {
@@ -115,8 +175,8 @@
     "languages": "ભાષાઓ",
     "strings": "અનુવાદ કરવાના લખાણ",
     "characters": "અક્ષરો",
-    "maxCost": "મહત્તમ ખર્ચ",
-    "maxCostNote": "ઉપલી મર્યાદા: સૌથી મોંઘા મોડેલના દરે. ખરો ખર્ચ સામાન્ય રીતે ઓછો હોય છે.",
+    "maxCost": "AI નો મહત્તમ ખર્ચ",
+    "maxCostNote": "ફક્ત AI અનુવાદ માટે, સૌથી મોંઘા મોડેલના દરે. સાદો અનુવાદ મફત છે.",
     "entities": {
       "campaign": "ઓટોમેટેડ ઝુંબેશો",
       "broadcast": "Mailer બ્રોડકાસ્ટ",
@@ -126,11 +186,19 @@
       "homepage_section": "હોમપેજ વિભાગો",
       "hero_slide": "હીરો સ્લાઇડ",
       "store_text": "સ્ટોરનું લખાણ",
-      "store_policy": "નીતિઓ"
+      "store_policy": "નીતિઓ",
+      "brand": "બ્રાન્ડ",
+      "catalog_term": "કૅટલૉગ શબ્દો",
+      "product_faq": "ઉત્પાદન પ્રશ્નોત્તરી",
+      "category_faq": "શ્રેણી પ્રશ્નોત્તરી",
+      "product_media": "ઉત્પાદન ફોટા",
+      "review": "સમીક્ષાઓ",
+      "coupon": "કૂપન",
+      "offer": "ઑફર",
+      "payment_offer": "પેમેન્ટ ઑફર"
     },
     "entityRow": "{strings, plural, one {{strings} લખાણ} other {{strings} લખાણ}}, {chars} અક્ષરો",
     "nothingLeft": "બધું પહેલેથી અનુવાદિત છે.",
-    "start": "અનુવાદ શરૂ કરો",
     "starting": "શરૂ થઈ રહ્યું છે...",
     "pause": "થોભાવો",
     "resume": "ફરી શરૂ કરો",
@@ -146,8 +214,13 @@
       "estimate": "શરૂઆતનો અંદાજ: {amount}",
       "entityDone": "{entity}: પૂર્ણ",
       "entityPending": "{entity}: ચાલુ છે",
-      "pausedNote": "થોભાવેલ છે. આગળ વધવા ફરી શરૂ કરો."
-    }
+      "pausedNote": "થોભાવેલ છે. આગળ વધવા ફરી શરૂ કરો.",
+      "free": "મફત અનુવાદ"
+    },
+    "startFree": "અનુવાદ કરો (મફત)",
+    "startAi": "AI અનુવાદ ({amount} સુધી)",
+    "repair": "ખોટી લિપિવાળા અનુવાદ સુધારો",
+    "repaired": "{count, plural, =0 {ખોટી લિપિમાં કોઈ અનુવાદ નથી.} one {{count} અનુવાદ ફરી કરવામાં આવી રહ્યો છે.} other {{count} અનુવાદ ફરી કરવામાં આવી રહ્યા છે.}}"
   },
   "glossary": {
     "title": "શબ્દાવલી",

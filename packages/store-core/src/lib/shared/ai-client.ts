@@ -636,6 +636,36 @@ export async function aiOcr(data: string, mimeType: string, opts: { feature?: st
   }
 }
 
+/** The gateway's machine translation model is down or not set up: try later, nothing is wrong with the text. */
+export class AiTranslateUnavailable extends AiClientError {
+  constructor(message: string) {
+    super(message, 'gateway')
+    this.name = 'AiTranslateUnavailable'
+  }
+}
+
+export interface AiTranslateResult {
+  translations: string[]
+  model: string
+}
+
+/** Machine translation by the gateway's own model (`/v1/translate`): free to the store, so nothing is metered. */
+export async function aiTranslate(req: { source: string; target: string; segments: string[]; keep?: string[] }): Promise<AiTranslateResult> {
+  let r: AiTranslateResult
+  try {
+    r = (await gatewayPost('/v1/translate', req, 'translate ', true)) as AiTranslateResult
+  } catch (err) {
+    // 404: a gateway deployed before the route.
+    const message = err instanceof Error ? err.message : String(err)
+    if ((err instanceof GatewayFailure && err.retryable) || /HTTP 404/.test(message)) throw new AiTranslateUnavailable(message)
+    throw err
+  }
+  if (!Array.isArray(r?.translations) || r.translations.length !== req.segments.length) {
+    throw new AiClientError('AI gateway translate returned a different number of segments', 'gateway')
+  }
+  return r
+}
+
 /** Vision/OCR via the gateway. `images` are base64 (no data: prefix). Never throws. Usage is
  *  recorded under capability 'vision' (Claude by tokens, OCR/Ollama per call). */
 export async function aiVision(

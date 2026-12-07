@@ -10,8 +10,9 @@ export type GlossaryFilter = (typeof GLOSSARY_FILTERS)[number]
 export const GLOSSARY_PAGE_SIZE = 50
 
 export type GlossaryCell = { text: string | null; status: TranslationStatus; origin: TranslationOrigin }
-export type GlossaryTerm = { id: string; text: string; translations: Partial<Record<Locale, GlossaryCell>> }
-export type GlossaryPage = { locales: ContentLocales; terms: GlossaryTerm[]; total: number; page: number; pageSize: number }
+/** priceInr: about what AI translating the term into one language costs (the API adds it, with `ai`). */
+export type GlossaryTerm = { id: string; text: string; translations: Partial<Record<Locale, GlossaryCell>>; priceInr?: number }
+export type GlossaryPage = { locales: ContentLocales; terms: GlossaryTerm[]; total: number; page: number; pageSize: number; ai?: boolean }
 
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, c => `\\${c}`)}%`
 

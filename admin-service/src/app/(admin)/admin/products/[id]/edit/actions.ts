@@ -39,6 +39,7 @@ import {
 } from '@/lib/subscriptions/sub-variant-prices'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
+import { trackTranslations } from '@/lib/i18n/content/save'
 import { actionActor, closeAfter, draftActionError } from '@/lib/admin/draft-locks'
 import { DraftConflictError } from '@/lib/admin/draft-branches'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
@@ -593,6 +594,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
       // Publish: draft fields just saved — call publishProductDraft directly (no HTTP roundtrip)
       if (isPublish) {
+        const translations = await trackTranslations('product', [productId])
         try {
           await publishProductDraft(productId, { activate: true, actor, draftId: draftRow!.id })
         } catch (err: any) {
@@ -602,7 +604,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           console.error('[product-edit] publishProductDraft failed for', productId, err)
           return { error: t('products.errors.publishFailed', { reason: productErrorText(t, err, t('products.errors.unknown')) }) }
         }
-        await (await import('@/lib/i18n/content/job')).translateAfterSave('product', [productId])
+        await translations()
         revalidatePath('/admin/products')
         revalidatePath(`/admin/products/${productId}`)
         return finish(`/admin/products/${productId}`)
@@ -629,6 +631,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       }
     )
     if (conflict) return { error: msgText(t, conflict) }
+
+    // A first publish: all of its text is new to readers.
+    const translations = isPublish ? await trackTranslations('product', []) : null
 
     // S3 work stays outside the transaction: gallery copies happen first, deletes after commit.
     const copiedGallery = new Map<string, any>()
@@ -1260,7 +1265,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     const { syncProductToAmazon } = await import('@/lib/amazon/sync')
     syncProductToAmazon(productId).catch(e => console.error('[product-edit] amazon sync failed for', productId, e))
     await triggerEnrichment(productId).catch(e => console.error('[product-edit] enrichment failed for', productId, e))
-    await (await import('@/lib/i18n/content/job')).translateAfterSave('product', [productId])
+    await translations?.([productId])
 
     revalidatePath('/admin/products')
     revalidatePath(`/admin/products/${productId}/edit`)

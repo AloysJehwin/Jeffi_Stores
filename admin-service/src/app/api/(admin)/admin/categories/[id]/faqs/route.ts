@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query, queryMany } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -44,6 +45,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     .filter(f => f.question && f.answer)
   const json = JSON.stringify(rows)
   const src = `jsonb_to_recordset($2::jsonb) AS n(id uuid, question text, answer text, sort_order int, published boolean)`
+  const translations = await trackTranslations('category', [id])
   await query(`DELETE FROM category_faqs WHERE category_id = $1 AND id <> ALL($2::uuid[])`, [id, rows.map(r => r.id).filter(Boolean)])
   await query(
     `UPDATE category_faqs f SET question = n.question, answer = n.answer, sort_order = n.sort_order, published = n.published, updated_at = NOW()
@@ -59,6 +61,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       WHERE n.id IS NULL OR NOT EXISTS (SELECT 1 FROM category_faqs f WHERE f.id = n.id)`,
     [id, json]
   )
+  await translations()
   const faqs = await queryMany(
     `SELECT id, question, answer, sort_order, published FROM category_faqs WHERE category_id = $1 ORDER BY sort_order, created_at`,
     [id]
