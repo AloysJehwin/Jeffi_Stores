@@ -15,7 +15,7 @@ KEY=/etc/jeffi/razer-deploy
 core=$(aws ec2 describe-addresses --public-ips "$CORE_IP" --query 'Addresses[0].InstanceId' --output text)
 if [ "$SHA" = smoke ]; then
   remote="LLM service smoke test"
-  cmd="curl -fsS --max-time 15 http://$HOST:11434/api/version && echo && curl -fsS --max-time 15 -o /dev/null http://$HOST:7860/sdapi/v1/options && echo 'image server up' && curl -fsS --max-time 15 'http://$HOST:8866/health?ready=1' && echo"
+  cmd="curl -fsS --max-time 15 http://$HOST:11434/api/version && echo && curl -fsS --max-time 15 -o /dev/null http://$HOST:7860/sdapi/v1/options && echo 'image server up' && curl -fsS --max-time 15 'http://$HOST:8866/health?ready=1' && echo && { curl -fsS --max-time 15 'http://$HOST:8870/health?ready=1' || echo 'translation not deployed'; } && echo"
 else
   remote="release $SHA$($DRY_RUN && echo ' --dry-run' || true)"
   cmd="ssh -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 $RAZER '$remote'"

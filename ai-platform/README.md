@@ -13,7 +13,8 @@ app (Next.js)  ──HTTP──▶  ai-gateway (k8s Deployment, 2+ replicas)
    knows ONLY $AI_GATEWAY_URL             ├─ LLM cache: KV (Redis) + semantic (pgvector)
                                           ├─ durable queue (BullMQ on Redis, AOF): retry + DLQ
                                           ├─ Ollama  (GPU, models by hint)
-                                          └─ PaddleOCR (OCR)
+                                          ├─ PaddleOCR (OCR)
+                                          └─ IndicTrans2 (machine translation)
 ```
 
 - **sdk/** — what the app imports. `aiChat() / embed() / vision() / health()`, same signatures as
@@ -66,6 +67,8 @@ sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=.
   --output type=image,name=docker.io/jeffi/ai-gateway:latest,unpack=true
 sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=paddleocr \
   --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true
+sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=translate \
+  --secret id=hf_token,src=/etc/jeffi/hf_token --output type=image,name=docker.io/jeffi/translate:latest,unpack=true
 kubectl apply -k deploy/overlays/razer                     # ConfigMap + manifests
 kubectl -n ai-platform rollout restart deploy/ai-gateway deploy/paddleocr   # new images + new ConfigMap values
 kubectl -n ai-platform rollout status deploy/ai-gateway
@@ -118,6 +121,20 @@ The sidecar is `paddleocr/` (FastAPI on :8866, CPU image with the models baked i
 whole tree (regenerate from `requirements.in` with the command at its top). Locally:
 `pip install -r paddleocr/requirements.txt && python paddleocr/ocr_service.py` (Python 3.11+), then point
 `PADDLE_OCR_URL` at `http://localhost:8866`.
+
+### Machine translation (IndicTrans2)
+
+`POST /v1/translate` `{source, target, segments, keep?}` translates plain text with the platform's own model. It is
+free to stores: no usage or price comes back and no model provider is ever a fallback. At most 64 segments and
+40,000 characters; `keep` lists terms that stay as written. 200 `{translations, model}`, 400 `{error}` for a bad
+request or a language it has no model for, 503 when the sidecar is down (`MT_TIMEOUT_MS`, 110 s).
+
+The sidecar is `translate/` (FastAPI on :8870, CPU): AI4Bharat's CTranslate2 ports of the distilled IndicTrans2
+models (MIT) for English and the 22 scheduled Indian languages; between two Indian languages it goes through
+English. The checkpoints are gated: building the image needs a Hugging Face read token whose account accepted the
+terms of `ai4bharat/BPCC` (passed as a build secret, never a layer). Other languages need MADLAD-400 (Apache-2.0),
+not built into the image: convert it with `ct2-transformers-converter --model google/madlad400-3b-mt
+--quantization int8 --copy_files spiece.model`, mount it and set `MADLAD_DIR`. Never NLLB-200 (non-commercial).
 
 ### GPU guard (Razer only)
 
@@ -228,12 +245,12 @@ provider has no deployment for) checks nothing: the provider is skipped as uncon
 ### Razer circuit breaker
 
 The gateway probes the LLM service's backends: Ollama (its pool, `OLLAMA_BASE_URLS`), SD (`SD_WEBUI_URL` +
-`SD_WEBUI_HEALTH_PATH`, default `/sdapi/v1/options`, timeout `SD_HEALTH_TIMEOUT_MS`) and PaddleOCR (`PADDLE_OCR_URL`
-`/health?ready=1`), every `RAZER_PROBE_INTERVAL_MS` (default the Ollama interval) and again right after a call
+`SD_WEBUI_HEALTH_PATH`, default `/sdapi/v1/options`, timeout `SD_HEALTH_TIMEOUT_MS`), PaddleOCR (`PADDLE_OCR_URL`
+`/health?ready=1`) and translation (`MT_URL` `/health?ready=1`), every `RAZER_PROBE_INTERVAL_MS` (default the Ollama interval) and again right after a call
 fails at the transport level. After `RAZER_BREAKER_FAILURES` (2) failed SD or PaddleOCR probes in a row, routing skips
 razer for that capability (image for SD; `/v1/ocr` and the vision OCR step for PaddleOCR answer 503 at once); Ollama
 uses the pool's own "known down" (text, vision, embed). The first good probe closes the breaker. `/healthz`,
-`/readyz` and `/v1/providers` report each backend as `razer: {ollama, sd, paddleocr}` (`configured`, `ok`, `open`,
+`/readyz` and `/v1/providers` report each backend as `razer: {ollama, sd, paddleocr, translate}` (`configured`, `ok`, `open`,
 `reason`, `checkedAt`), and razer entries carry `healthy`.
 
 `transparent: true` on an image request adds an isolate-the-subject hint to the prompt, then cuts each image out with

@@ -7,6 +7,7 @@ import { ollamaChat, ollamaEmbed, ollamaInstalledModels, ollamaPool } from './pr
 import { startUsdInrRefresh } from './fx'
 import { anthropicAvailable, anthropicChat, anthropicConfigured, anthropicModels, anthropicVision } from './providers/anthropic'
 import { runVision, runOcr, parseOcrRequest, OcrError, OCR_MAX_BASE64, OCR_MODEL, ocrStatus, startOcrProbe, ocrProbe, type OcrHealth } from './providers/paddleocr'
+import { parseTranslateRequest, runTranslate, translateProbe, TranslateError, TRANSLATE_MAX_CHARS } from './providers/mt'
 import { azureProvider } from './providers/azure'
 import { sarvamProvider } from './providers/sarvam'
 import { BackendProbe, RazerHealthMonitor, guardedMedia, httpCheck, poolSource } from './razer-health'
@@ -44,13 +45,13 @@ import type {
 const redis = new IORedis(CONFIG.redisUrl, { maxRetriesPerRequest: 3 })
 const pgPool = CONFIG.pgUrl ? new pg.Pool({ connectionString: CONFIG.pgUrl, max: 3 }) : null
 
-// Razer (LLM service) circuit breaker: Ollama via its pool, SD and PaddleOCR via probes.
+// Razer (LLM service) circuit breaker: Ollama via its pool, SD, PaddleOCR and translation via probes.
 const sdProbe = new BackendProbe('sd', httpCheck(`${CONFIG.sdWebuiUrl}${CONFIG.sdHealthPath}`, CONFIG.sdHealthTimeoutMs), {
   configured: !!CONFIG.sdWebuiUrl,
   intervalMs: CONFIG.razerProbeIntervalMs,
   failures: CONFIG.razerBreakerFailures,
 })
-const razer = new RazerHealthMonitor({ ollama: poolSource(ollamaPool), sd: sdProbe, paddleocr: ocrProbe })
+const razer = new RazerHealthMonitor({ ollama: poolSource(ollamaPool), sd: sdProbe, paddleocr: ocrProbe, translate: translateProbe })
 
 // Model lists per provider and capability: requests' `models` are checked against them, /v1/providers reports them.
 const ollamaModels = new InstalledModels(ollamaInstalledModels, CONFIG.ollamaProbeIntervalMs * 4)
@@ -141,6 +142,7 @@ const worker = startWorker(processJob)
 ollamaPool.start()
 void ollamaModels.refresh()
 startOcrProbe()
+translateProbe.start()
 sdProbe.start()
 startUsdInrRefresh()
 
@@ -160,7 +162,7 @@ async function readiness(): Promise<{ ok: boolean; reason?: string; queue: boole
   // With Claude or Azure chat configured, chat survives an Ollama outage, so Ollama alone does not fail readiness.
   const cloudText = anthropicConfigured() || azureProvider.chatConfigured()
   const reasons = [!queue && 'redis queue unreachable', !ollama.ok && !cloudText && (ollama.reason || 'Ollama unreachable')].filter(Boolean)
-  // PaddleOCR and SD are reported, never fail readiness: their breakers route around them.
+  // PaddleOCR, SD and translation are reported, never fail readiness: their breakers route around them.
   return { ok: reasons.length === 0, reason: reasons.join('; ') || undefined, queue, ollama, ocr: ocrStatus(), razer: razer.report() }
 }
 
@@ -291,6 +293,20 @@ async function handleOcr(req: import('node:http').IncomingMessage): Promise<{ st
     const error = err instanceof SyntaxError ? 'body is not JSON' : err instanceof Error ? err.message : 'internal error'
     if (status >= 500) console.warn(`[ai-gateway] PaddleOCR failed: ${error.slice(0, 300)}`)
     return { status, body: { ok: false, error } }
+  }
+}
+
+/** Machine translation: free to the store, never a model provider. Not queued: it runs on CPU, away from the GPU
+ *  work, and the sidecar serialises itself. 400 bad request, 503 sidecar down. */
+async function handleTranslate(req: import('node:http').IncomingMessage): Promise<{ status: number; body: unknown }> {
+  try {
+    // Characters, not bytes, and JSON may escape them: leave room.
+    return { status: 200, body: await runTranslate(parseTranslateRequest(await readBody(req, TRANSLATE_MAX_CHARS * 6 + 64 * 1024))) }
+  } catch (err) {
+    const status = err instanceof TranslateError || err instanceof HttpError ? err.status : err instanceof SyntaxError ? 400 : 500
+    const error = err instanceof SyntaxError ? 'body is not JSON' : err instanceof Error ? err.message : 'internal error'
+    if (status >= 500) console.warn(`[ai-gateway] translate failed: ${error.slice(0, 300)}`)
+    return { status, body: { error } }
   }
 }
 
@@ -484,6 +500,10 @@ const server = createServer(async (req, res) => {
       const r = await handleOcr(req)
       return json(res, r.status, r.body)
     }
+    if (req.method === 'POST' && path === '/v1/translate') {
+      const r = await handleTranslate(req)
+      return json(res, r.status, r.body)
+    }
     json(res, 404, { error: 'not found' })
   } catch (err) {
     const status = errorStatus(err)
@@ -504,6 +524,7 @@ shutdownOnSignals({
     clearInterval(poller)
     ollamaPool.stop()
     ocrProbe.stop()
+    translateProbe.stop()
     sdProbe.stop()
   },
   waiting: pendingWaiters,

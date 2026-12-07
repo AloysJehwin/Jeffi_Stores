@@ -4,7 +4,9 @@ import type { Locale } from '@jeffi/i18n'
 import type { FieldKind } from './registry'
 import { acceptTranslation, type BatchResult, type TranslateItem } from './translate'
 
+// One call's worth: the model runs on CPU, and the gateway caps a call.
 const SEGMENTS_PER_CALL = 64
+const CHARS_PER_CALL = 6000
 const KEEP_LIMIT = 50
 
 const ENTITIES: [string, string][] = [['&nbsp;', ' '], ['&quot;', '"'], ['&#39;', "'"], ['&lt;', '<'], ['&gt;', '>'], ['&amp;', '&']]
@@ -36,6 +38,23 @@ export function joinSegments(pieces: Piece[], kind: FieldKind, translated: reado
     .join('')
 }
 
+/** Pure: runs of segments that fit one call; a segment longer than the cap goes alone. */
+export function chunkSegments(segments: readonly string[]): string[][] {
+  const chunks: string[][] = []
+  let chars = 0
+  for (const segment of segments) {
+    const last = chunks[chunks.length - 1]
+    if (!last || last.length >= SEGMENTS_PER_CALL || chars + segment.length > CHARS_PER_CALL) {
+      chunks.push([segment])
+      chars = segment.length
+    } else {
+      last.push(segment)
+      chars += segment.length
+    }
+  }
+  return chunks
+}
+
 export async function translateFree(input: {
   source: Locale
   locale: Locale
@@ -47,8 +66,7 @@ export async function translateFree(input: {
   const cut = input.items.map(item => cutSegments(item.text, item.kind, segments))
   const translated: string[] = []
   let model = 'mt'
-  for (let at = 0; at < segments.length; at += SEGMENTS_PER_CALL) {
-    const part = segments.slice(at, at + SEGMENTS_PER_CALL)
+  for (const part of chunkSegments(segments)) {
     const keep = input.glossary.filter(term => part.some(s => s.includes(term))).slice(0, KEEP_LIMIT)
     const res = await aiTranslate({ source: input.source, target: input.locale, segments: part, ...(keep.length ? { keep } : {}) })
     translated.push(...res.translations)

@@ -1,0 +1,52 @@
+# Machine translation sidecar (ai-platform/translate): POST /translate, behind the gateway's /v1/translate. CPU only,
+# so it never competes with the models on the GPU. One replica: it runs one inference at a time anyway.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translate
+  namespace: ai-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: translate }
+  template:
+    metadata:
+      labels: { app: translate }
+    spec:
+      securityContext: { runAsNonRoot: true }
+      containers:
+        - name: translate
+          image: jeffi/translate:latest
+          ports:
+            - containerPort: 8870
+          env:
+            # Inference threads: keep equal to the CPU limit, or the extra threads only get throttled.
+            - { name: MT_CPU_THREADS, value: "2" }
+          # Ready once the models are in memory (?ready=1); alive while the process answers. Models that failed to
+          # load fail both, so the pod restarts.
+          readinessProbe:
+            httpGet: { path: "/health?ready=1", port: 8870 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8870 }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: "500m", memory: 1Gi }
+            limits: { cpu: "2", memory: 3Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: translate
+  namespace: ai-platform
+spec:
+  selector: { app: translate }
+  ports:
+    - port: 8870
+      targetPort: 8870
