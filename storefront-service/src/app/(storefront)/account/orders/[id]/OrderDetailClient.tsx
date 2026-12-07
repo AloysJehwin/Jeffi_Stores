@@ -18,7 +18,7 @@ import ReviewModal from './ReviewModal'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
 import { fmtQty } from '@/lib/shared/number-display'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
-import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice, type UpiStartBody } from '@/components/payments'
+import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice, type UpiStartBody } from '@/components/payments'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
 
@@ -1918,6 +1918,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 </div>
               </div>
             )}
+
+            {order.paymentMode === 'bank_transfer' && order.paymentStatus !== 'paid' && <BankTransferCard orderId={order.id} href={`/pay/bank/${order.id}`} />}
 
             {order.upiConfirmation && order.status !== 'cancelled' && order.status !== 'cancel_requested' && (
               <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">

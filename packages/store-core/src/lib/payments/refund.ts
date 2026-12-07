@@ -60,7 +60,7 @@ export async function refundAcrossPayments(opts: {
   const { applyRouteRefund } = await import('@/lib/payments/route-settlement')
   const payments = await queryMany<{ id: string; transaction_id: string | null; amount: string; gateway_response: unknown; payment_gateway?: string | null; gateway_account?: string | null }>(
     `SELECT id, transaction_id, amount, gateway_response, payment_gateway, gateway_account FROM payments
-      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual') AND status = 'completed' AND transaction_id IS NOT NULL
+      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer') AND status = 'completed' AND transaction_id IS NOT NULL
       ORDER BY created_at`,
     [opts.orderId]
   )
@@ -69,11 +69,13 @@ export async function refundAcrossPayments(opts: {
   const refunds: Array<{ id: string; amount: number; paymentId: string }> = []
   let remaining = Math.round(opts.amount * 100) / 100
   let manualLeft = 0
+  let byBank = false
   for (const p of payments) {
     if (remaining <= 0) break
-    // Paid straight to the UPI ID: there is no gateway to refund through.
-    if (p.payment_gateway === 'upi_manual' || p.payment_gateway === 'upi_upg') {
+    // Paid straight to the store's UPI ID or bank account: there is no gateway to refund through.
+    if (p.payment_gateway === 'upi_manual' || p.payment_gateway === 'upi_upg' || p.payment_gateway === 'bank_transfer') {
       manualLeft += refundCapacity(p)
+      byBank ||= p.payment_gateway === 'bank_transfer'
       continue
     }
     const take = Math.min(refundCapacity(p), remaining)
@@ -100,7 +102,9 @@ export async function refundAcrossPayments(opts: {
   await queueAdsConversion(opts.orderId)
   if (remaining > 0.01 && manualLeft > 0) {
     throw Object.assign(
-      new Error(`₹${Math.min(remaining, manualLeft).toFixed(2)} was paid by UPI transfer to the store's UPI ID — send it back from your UPI app and record it as an external refund`),
+      new Error(
+        `₹${Math.min(remaining, manualLeft).toFixed(2)} was paid by ${byBank ? "bank transfer to the store's account — send it back from your bank" : "UPI transfer to the store's UPI ID — send it back from your UPI app"} and record it as an external refund`
+      ),
       { refunds, manualUpi: true }
     )
   }

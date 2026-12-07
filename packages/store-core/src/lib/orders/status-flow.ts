@@ -59,7 +59,8 @@ export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   // paid: a paid order waits here when Site Controls' status of a new order is Pending.
   pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  processing: ['paid', 'unpaid', 'cod_pending'],
+  // pending: a bank transfer order can be worked on while its proof is checked.
+  processing: ['paid', 'pending', 'unpaid', 'cod_pending'],
   shipped: ['paid', 'cod_pending', 'cod_collected'],
   out_for_delivery: ['paid', 'cod_pending', 'cod_collected'],
   delivered: ['paid', 'cod_collected'],

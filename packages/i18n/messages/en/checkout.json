@@ -414,7 +414,8 @@
       "codNotAtPin": "Cash on delivery is not available to this pincode. Please choose online payment.",
       "created": "Order created successfully",
       "unknownItem": "Unknown",
-      "itemsUnavailable": "Some items in your cart are no longer available: {products}. Please remove them before placing your order."
+      "itemsUnavailable": "Some items in your cart are no longer available: {products}. Please remove them before placing your order.",
+      "bankUnavailable": "Bank transfer is not available right now."
     },
     "payment": {
       "unauthorized": "Unauthorized",
@@ -553,7 +554,9 @@
     "autopayHintAmount": "Approve a recurring mandate in your UPI app · {amount} each cycle",
     "upiHint": "Pay with any UPI app (PhonePe, GPay, Paytm, BHIM…)",
     "otherMethods": "Other payment methods",
-    "methods": "Payment methods"
+    "methods": "Payment methods",
+    "bankTransfer": "Bank transfer",
+    "bankTransferHint": "Send to our account, then upload the receipt"
   },
   "upi": {
     "notFound": "This payment could not be found.",
@@ -742,6 +745,48 @@
       "fileSize": "Each file can be up to 8 MB.",
       "fileType": "Only JPG, PNG, WEBP images and PDF files are accepted.",
       "failed": "Something went wrong. Please try again."
+    },
+    "title": "Pay by bank transfer",
+    "amountLabel": "Amount to transfer",
+    "holder": "Account holder",
+    "accountNumber": "Account number",
+    "bankName": "Bank",
+    "branch": "Branch",
+    "remarkLabel": "Remark",
+    "remark": "Write {number} in the transfer remark.",
+    "copy": "Copy {label}",
+    "copied": "Copied",
+    "unavailable": "Our bank details are not available right now. Please contact the store.",
+    "proofTitle": "Send us the proof",
+    "filesHint": "Your bank’s receipt: JPG, PNG, WEBP or PDF, up to {max} files of {size} MB each.",
+    "addFiles": "Add files",
+    "removeFile": "Remove {name}",
+    "utrLabel": "UTR / reference number",
+    "amountField": "Amount transferred",
+    "dateLabel": "Date of transfer",
+    "submit": "Submit proof",
+    "submitting": "Sending…",
+    "later": "You can also send it later from your order page.",
+    "pendingTitle": "We are checking your payment",
+    "pendingBody": "We have your proof for order {number}. We will email you once it is checked.",
+    "submitted": "Reference {utr} · {amount} · {date}",
+    "paidTitle": "Payment confirmed",
+    "paidBody": "We have received your payment for order {number}.",
+    "rejectedTitle": "We could not confirm this payment",
+    "rejectedBody": "Reason: {reason}",
+    "rejectedNext": "Check the details and send the proof again.",
+    "closedTitle": "No payment is due",
+    "closedBody": "This order is not waiting for a transfer.",
+    "viewOrder": "View order",
+    "loadFailed": "Could not load this payment",
+    "loading": "Loading payment details",
+    "card": {
+      "waiting": "Transfer {amount} and send us the proof.",
+      "review": "Your proof is being checked.",
+      "rejected": "Your proof was not accepted. {reason}",
+      "send": "Send payment proof",
+      "resend": "Send proof again",
+      "details": "View payment details"
     }
   }
 }

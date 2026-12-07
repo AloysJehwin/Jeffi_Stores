@@ -17,7 +17,7 @@ import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
 import { bp } from '@/lib/shared/business-path'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
-import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -824,6 +824,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           )}
 
           {/* Payment banners */}
+          {order.paymentMode === 'bank_transfer' && order.paymentStatus !== 'paid' && (
+            <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
+          )}
           {order.paymentStatus === 'paid' && (
             <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
               <div className="flex gap-3">

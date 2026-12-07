@@ -38,6 +38,7 @@ function CheckoutPage() {
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
+  const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -346,14 +347,18 @@ function CheckoutPage() {
     ? !!rateDigital?.digitalOnly
     : cartItems.length > 0 && cartItems.every((i: any) => isDigitalLine(i))
 
+  const bankAvailable = isBankSiteEnabled && !hasDigital
+  const offlinePay = paymentMethod === 'manual' || paymentMethod === 'bank_transfer'
+
   useEffect(() => {
     const online = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : null
     if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : 'manual')
     else if (!isRazorpayEnabled && paymentMethod === 'razorpay') setPaymentMethod(online ?? 'manual')
-    else if (hasDigital && online && paymentMethod === 'manual') setPaymentMethod(online)
+    else if (hasDigital && online && offlinePay) setPaymentMethod(online)
+    else if (paymentMethod === 'bank_transfer' && !bankAvailable) setPaymentMethod(online ?? 'manual')
     // UPI is the default; adopt it when the flag arrives after first render, unless the buyer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled])
+  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled, bankAvailable])
 
   useEffect(() => {
     if (upi.error && !upi.manual) {
@@ -756,7 +761,7 @@ function CheckoutPage() {
       }
 
       if (!isBuyNow) clearCart()
-      router.push(bp(`/business/account/orders/${data.order.id}`))
+      router.push(bp(paymentMethod === 'bank_transfer' ? `/business/pay/bank/${data.order.id}` : `/business/account/orders/${data.order.id}`))
     } catch (err: any) {
       setError(err.message)
       setIsSubmitting(false)
@@ -1189,6 +1194,7 @@ function CheckoutPage() {
                       amountInr={finalTotal}
                       upi={upiEnabled}
                       razorpay={isRazorpayEnabled}
+                      bankTransfer={bankAvailable}
                       manual={hasDigital ? false : { title: t('payment.manualTitle'), description: t('payment.manualDescription') }}
                       value={paymentMethod}
                       onChange={v => {
@@ -1413,7 +1419,8 @@ function CheckoutPage() {
                   disabled={
                     isSubmitting ||
                     !serviceable ||
-                    (paymentMethod === 'manual' && hasDigital) ||
+                    (offlinePay && hasDigital) ||
+                    (paymentMethod === 'bank_transfer' && !bankAvailable) ||
                     (paymentMethod === 'upi' && !upiEnabled) ||
                     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded))
                   }
@@ -1422,9 +1429,9 @@ function CheckoutPage() {
                   {isSubmitting ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                      {paymentMethod === 'manual' ? t('summary.placing') : t('summary.processing')}
+                      {offlinePay ? t('summary.placing') : t('summary.processing')}
                     </>
-                  ) : paymentMethod !== 'manual' ? (
+                  ) : !offlinePay ? (
                     <>
                       <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path
