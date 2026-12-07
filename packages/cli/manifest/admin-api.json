@@ -61224,7 +61224,9 @@
        "basic",
        "query",
        "hmac",
-       "oauth2_client_credentials"
+       "oauth2_client_credentials",
+       "google_service_account",
+       "google_oauth_refresh"
       ]
      },
      "name": {
@@ -61365,7 +61367,9 @@
        "basic",
        "query",
        "hmac",
-       "oauth2_client_credentials"
+       "oauth2_client_credentials",
+       "google_service_account",
+       "google_oauth_refresh"
       ]
      },
      "name": {

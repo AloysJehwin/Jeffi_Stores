@@ -1986,6 +1986,505 @@
     "voiceTts": {
       "label": "टेक्स्ट-टू-स्पीच",
       "description": "कॉल कसा ऐकू येतो: स्पीच प्रोव्हायडर, आवाज, भाषा, मॉडेल आणि वेग. रिकामी फील्ड सेटिंग्ज › प्रोव्हायडर्समधलेच ठेवतात."
+    },
+    "gmailSend": {
+      "label": "Gmail: ईमेल पाठवा",
+      "description": "जोडलेल्या Gmail खात्यावरून ईमेल पाठवते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "to": {
+          "label": "प्रति"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "विषय"
+        },
+        "bodyType": {
+          "label": "संदेशाचा प्रकार",
+          "options": {
+            "text": "साधा मजकूर",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "मजकूर"
+        },
+        "replyTo": {
+          "label": "उत्तर या पत्त्यावर"
+        },
+        "attachments": {
+          "label": "अटॅचमेंट"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: थ्रेडमध्ये उत्तर द्या",
+      "description": "एखाद्या संदेशाला त्याच थ्रेडमध्ये उत्तर देते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "messageId": {
+          "label": "संदेश आयडी"
+        },
+        "bodyType": {
+          "label": "संदेशाचा प्रकार",
+          "options": {
+            "text": "साधा मजकूर",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "उत्तर"
+        },
+        "replyAll": {
+          "label": "सर्वांना उत्तर द्या"
+        },
+        "attachments": {
+          "label": "अटॅचमेंट"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: संदेश शोधा",
+      "description": "Gmail शोधाने संदेश शोधते, नवीन आधी.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "query": {
+          "label": "शोध"
+        },
+        "maxResults": {
+          "label": "जास्तीत जास्त निकाल"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: संदेश वाचा",
+      "description": "एक संदेश वाचते: प्रेषक, विषय, मजकूर आणि अटॅचमेंटची नावे.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "messageId": {
+          "label": "संदेश आयडी"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: लेबल जोडा किंवा काढा",
+      "description": "संदेशावर लेबल जोडते किंवा काढते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "messageId": {
+          "label": "संदेश आयडी"
+        },
+        "add": {
+          "label": "लेबल जोडा"
+        },
+        "remove": {
+          "label": "लेबल काढा"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: वाचले किंवा न वाचलेले म्हणून चिन्हांकित करा",
+      "description": "संदेश वाचलेला किंवा न वाचलेला म्हणून चिन्हांकित करते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "messageId": {
+          "label": "संदेश आयडी"
+        },
+        "state": {
+          "label": "असे चिन्हांकित करा",
+          "options": {
+            "read": "वाचलेले",
+            "unread": "न वाचलेले"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "शोधाशी जुळणारा नवीन ईमेल",
+      "description": "Gmail शोधाशी जुळणाऱ्या प्रत्येक नवीन संदेशासाठी चालते; दर ५ मिनिटांनी तपासले जाते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "query": {
+          "label": "शोध"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "कॅलेंडर: इव्हेंट तयार करा",
+      "description": "पाहुणे आणि पर्यायी Google Meet लिंकसह इव्हेंट तयार करते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "title": {
+          "label": "शीर्षक"
+        },
+        "description": {
+          "label": "वर्णन"
+        },
+        "location": {
+          "label": "ठिकाण"
+        },
+        "start": {
+          "label": "सुरू"
+        },
+        "end": {
+          "label": "समाप्त"
+        },
+        "durationMinutes": {
+          "label": "कालावधी (मिनिटे)"
+        },
+        "timezone": {
+          "label": "वेळ क्षेत्र"
+        },
+        "attendees": {
+          "label": "पाहुणे"
+        },
+        "meet": {
+          "label": "Google Meet लिंक जोडा"
+        },
+        "reminders": {
+          "label": "स्मरणपत्रे",
+          "options": {
+            "default": "कॅलेंडरचा डीफॉल्ट",
+            "none": "काहीही नाही",
+            "custom": "सुरू होण्यापूर्वी पॉप-अप"
+          }
+        },
+        "reminderMinutes": {
+          "label": "आठवण द्या (मिनिटे आधी)"
+        },
+        "sendUpdates": {
+          "label": "पाहुण्यांना कळवा",
+          "options": {
+            "all": "सर्व पाहुण्यांना ईमेल करा",
+            "externalOnly": "कॅलेंडरच्या डोमेनबाहेरील पाहुण्यांना ईमेल करा",
+            "none": "ईमेल करू नका"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "कॅलेंडर: इव्हेंट अपडेट करा",
+      "description": "इव्हेंट बदलते; फक्त तुम्ही भरलेली फील्ड बदलतात.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "eventId": {
+          "label": "इव्हेंट आयडी"
+        },
+        "title": {
+          "label": "शीर्षक"
+        },
+        "description": {
+          "label": "वर्णन"
+        },
+        "location": {
+          "label": "ठिकाण"
+        },
+        "start": {
+          "label": "सुरू"
+        },
+        "end": {
+          "label": "समाप्त"
+        },
+        "timezone": {
+          "label": "वेळ क्षेत्र"
+        },
+        "attendees": {
+          "label": "पाहुणे"
+        },
+        "sendUpdates": {
+          "label": "पाहुण्यांना कळवा",
+          "options": {
+            "all": "सर्व पाहुण्यांना ईमेल करा",
+            "externalOnly": "कॅलेंडरच्या डोमेनबाहेरील पाहुण्यांना ईमेल करा",
+            "none": "ईमेल करू नका"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "कॅलेंडर: इव्हेंट रद्द करा",
+      "description": "इव्हेंट रद्द करते आणि पाहुण्यांना कळवते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "eventId": {
+          "label": "इव्हेंट आयडी"
+        },
+        "sendUpdates": {
+          "label": "पाहुण्यांना कळवा",
+          "options": {
+            "all": "सर्व पाहुण्यांना ईमेल करा",
+            "externalOnly": "कॅलेंडरच्या डोमेनबाहेरील पाहुण्यांना ईमेल करा",
+            "none": "ईमेल करू नका"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "कॅलेंडर: इव्हेंट मिळवा",
+      "description": "एक इव्हेंट वाचते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "eventId": {
+          "label": "इव्हेंट आयडी"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "कॅलेंडर: इव्हेंटची यादी",
+      "description": "ठराविक कालावधीतील इव्हेंट वेळेच्या क्रमाने यादीत देते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "from": {
+          "label": "पासून"
+        },
+        "to": {
+          "label": "पर्यंत"
+        },
+        "query": {
+          "label": "शोधायचा मजकूर"
+        },
+        "maxResults": {
+          "label": "जास्तीत जास्त इव्हेंट"
+        },
+        "timezone": {
+          "label": "वेळ क्षेत्र"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "कॅलेंडर: रिकामे स्लॉट शोधा",
+      "description": "कॅलेंडरच्या मोकळ्या/व्यस्त माहितीवरून कामाच्या वेळेतील पहिले रिकामे स्लॉट देते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "from": {
+          "label": "येथून पहा"
+        },
+        "calendars": {
+          "label": "तपासायची कॅलेंडर"
+        },
+        "workStart": {
+          "label": "काम सुरू"
+        },
+        "workEnd": {
+          "label": "काम समाप्त"
+        },
+        "workDays": {
+          "label": "कामाचे दिवस",
+          "options": {
+            "mon": "सोमवार",
+            "tue": "मंगळवार",
+            "wed": "बुधवार",
+            "thu": "गुरुवार",
+            "fri": "शुक्रवार",
+            "sat": "शनिवार",
+            "sun": "रविवार"
+          }
+        },
+        "slotMinutes": {
+          "label": "स्लॉटचा कालावधी (मिनिटे)"
+        },
+        "days": {
+          "label": "पुढे पहा (दिवस)"
+        },
+        "noticeMinutes": {
+          "label": "किमान पूर्वसूचना (मिनिटे)"
+        },
+        "timezone": {
+          "label": "वेळ क्षेत्र"
+        },
+        "count": {
+          "label": "किती स्लॉट"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "इव्हेंट लवकरच सुरू होणार किंवा नवीन इव्हेंट",
+      "description": "सुरू होणाऱ्या इव्हेंटसाठी किंवा प्रत्येक नवीन इव्हेंटसाठी चालते; दर ५ मिनिटांनी तपासले जाते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "mode": {
+          "label": "केव्हा चालवायचे",
+          "options": {
+            "startingSoon": "एखादा इव्हेंट सुरू होणार आहे",
+            "newEvent": "नवीन इव्हेंट जोडला गेला"
+          }
+        },
+        "minutesBefore": {
+          "label": "सुरू होण्याआधी किती मिनिटे"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "रिकामे स्लॉट शोधा",
+      "description": "एजंटला तुमच्या कॅलेंडरमधील मोकळ्या वेळा पाहून सुचवू देते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendars": {
+          "label": "तपासायची कॅलेंडर"
+        },
+        "workStart": {
+          "label": "काम सुरू"
+        },
+        "workEnd": {
+          "label": "काम समाप्त"
+        },
+        "workDays": {
+          "label": "कामाचे दिवस",
+          "options": {
+            "mon": "सोमवार",
+            "tue": "मंगळवार",
+            "wed": "बुधवार",
+            "thu": "गुरुवार",
+            "fri": "शुक्रवार",
+            "sat": "शनिवार",
+            "sun": "रविवार"
+          }
+        },
+        "slotMinutes": {
+          "label": "स्लॉटचा कालावधी (मिनिटे)"
+        },
+        "days": {
+          "label": "पुढे पहा (दिवस)"
+        },
+        "noticeMinutes": {
+          "label": "किमान पूर्वसूचना (मिनिटे)"
+        },
+        "timezone": {
+          "label": "वेळ क्षेत्र"
+        },
+        "count": {
+          "label": "सुचवायचे स्लॉट"
+        },
+        "filler": {
+          "label": "भरण्याची ओळ"
+        },
+        "timeoutSeconds": {
+          "label": "वेळ मर्यादा (सेकंद)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "स्लॉट बुक करा",
+      "description": "एजंटला मोकळा स्लॉट बुक करून व्यक्तीला आमंत्रित करू देते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "calendarId": {
+          "label": "कॅलेंडर"
+        },
+        "title": {
+          "label": "इव्हेंटचे शीर्षक"
+        },
+        "description": {
+          "label": "इव्हेंटचे वर्णन"
+        },
+        "durationMinutes": {
+          "label": "कालावधी (मिनिटे)"
+        },
+        "timezone": {
+          "label": "वेळ क्षेत्र"
+        },
+        "calendars": {
+          "label": "मोकळी असली पाहिजेत अशी कॅलेंडर"
+        },
+        "meet": {
+          "label": "Google Meet लिंक जोडा"
+        },
+        "notify": {
+          "label": "आमंत्रण ईमेल करा",
+          "options": {
+            "all": "होय",
+            "none": "नाही"
+          }
+        },
+        "filler": {
+          "label": "भरण्याची ओळ"
+        },
+        "timeoutSeconds": {
+          "label": "वेळ मर्यादा (सेकंद)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "ईमेल पाठवा",
+      "description": "एजंटला तुमच्या Gmail खात्यावरून कोणालातरी, उदा. कॉलचा सारांश, ईमेल पाठवू देते.",
+      "fields": {
+        "connectionId": {
+          "label": "Google कनेक्शन"
+        },
+        "to": {
+          "label": "प्रति"
+        },
+        "subject": {
+          "label": "विषय"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "उत्तर या पत्त्यावर"
+        },
+        "filler": {
+          "label": "भरण्याची ओळ"
+        },
+        "timeoutSeconds": {
+          "label": "वेळ मर्यादा (सेकंद)"
+        }
+      }
     }
   },
   "nodeFields": {
@@ -2155,7 +2654,8 @@
     "showcase": "Showcase",
     "contact": "संपर्क",
     "integration": "इंटिग्रेशन",
-    "tool": "टूल"
+    "tool": "टूल",
+    "google": "Google"
   },
   "ports": {
     "found": "सापडले",
@@ -2199,7 +2699,8 @@
     "safe": "सुरक्षित",
     "abusive": "अपमानास्पद",
     "spam": "स्पॅम",
-    "ended": "संपला"
+    "ended": "संपला",
+    "noSlots": "स्लॉट नाही"
   },
   "palette": {
     "searchAria": "नोड शोधा",
@@ -3664,7 +4165,9 @@
       "basic": "Basic ऑथ",
       "query": "URL मध्ये API की",
       "hmac": "HMAC-स्वाक्षरी केलेली बॉडी",
-      "oauth2ClientCredentials": "OAuth2 क्लायंट क्रेडेन्शियल्स"
+      "oauth2ClientCredentials": "OAuth2 क्लायंट क्रेडेन्शियल्स",
+      "googleServiceAccount": "Google सर्व्हिस खाते",
+      "googleOauthRefresh": "Google खाते (रिफ्रेश टोकन)"
     },
     "slots": {
       "token": "टोकन",
@@ -3673,7 +4176,9 @@
       "password": "पासवर्ड",
       "signingSecret": "स्वाक्षरी सीक्रेट",
       "clientId": "क्लायंट ID",
-      "clientSecret": "क्लायंट सीक्रेट"
+      "clientSecret": "क्लायंट सीक्रेट",
+      "serviceAccountKey": "सर्व्हिस-खाते की (JSON)",
+      "refreshToken": "रिफ्रेश टोकन"
     },
     "loadFailed": "कनेक्शन्स लोड करता आली नाहीत",
     "saveFailed": "कनेक्शन सेव्ह करता आले नाही",
@@ -3716,7 +4221,11 @@
     "failed": "अयशस्वी",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: {ms} ms मध्ये HTTP {status}",
-    "resultTime": "{ms} ms मध्ये {result}"
+    "resultTime": "{ms} ms मध्ये {result}",
+    "actAs": "या वापरकर्त्याच्या नावे काम करा (Workspace)",
+    "actAsHint": "फक्त डोमेन-वाइड डेलिगेशनसह: ज्याचा मेलबॉक्स आणि कॅलेंडर वापरले जाईल तो वापरकर्ता.",
+    "googleScope": "स्कोप (फक्त HTTP विनंत्यांसाठी)",
+    "googleScopeHint": "Gmail, Calendar आणि Sheets नोड स्वतःचे स्कोप निवडतात; HTTP विनंतीत कनेक्शन वापरण्यासाठीच हे भरा."
   },
   "assistant": {
     "title": "AI ला विचारा",

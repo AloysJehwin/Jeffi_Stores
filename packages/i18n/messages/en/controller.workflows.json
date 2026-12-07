@@ -2155,7 +2155,8 @@
     "showcase": "Showcase",
     "contact": "Contact",
     "integration": "Integrations",
-    "tool": "Tools"
+    "tool": "Tools",
+    "google": "Google"
   },
   "ports": {
     "found": "found",
@@ -2199,7 +2200,8 @@
     "safe": "safe",
     "abusive": "abusive",
     "spam": "spam",
-    "ended": "ended"
+    "ended": "ended",
+    "noSlots": "no_slots"
   },
   "palette": {
     "agentsAndTools": "Agents and tools",
@@ -3707,7 +3709,9 @@
       "basic": "Basic auth",
       "query": "API key in the URL",
       "hmac": "HMAC-signed body",
-      "oauth2ClientCredentials": "OAuth2 client credentials"
+      "oauth2ClientCredentials": "OAuth2 client credentials",
+      "googleServiceAccount": "Google service account",
+      "googleOauthRefresh": "Google account (refresh token)"
     },
     "slots": {
       "token": "Token",
@@ -3716,7 +3720,9 @@
       "password": "Password",
       "signingSecret": "Signing secret",
       "clientId": "Client id",
-      "clientSecret": "Client secret"
+      "clientSecret": "Client secret",
+      "serviceAccountKey": "Service-account key (JSON)",
+      "refreshToken": "Refresh token"
     },
     "loadFailed": "Could not load the connections",
     "saveFailed": "Could not save the connection",
@@ -3759,7 +3765,11 @@
     "failed": "Failed",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: HTTP {status} in {ms} ms",
-    "resultTime": "{result} in {ms} ms"
+    "resultTime": "{result} in {ms} ms",
+    "actAs": "Act as (Workspace user)",
+    "actAsHint": "Only with domain-wide delegation: the user whose mailbox and calendar it uses.",
+    "googleScope": "Scope (for HTTP requests only)",
+    "googleScopeHint": "Gmail, Calendar and Sheets nodes pick their own scopes; set this only to use the connection in an HTTP request."
   },
   "assistant": {
     "title": "Ask AI",

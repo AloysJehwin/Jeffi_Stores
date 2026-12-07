@@ -79,6 +79,8 @@ export interface NodeFixture {
 const out = (port: string): Happy => ({ kind: 'next', port })
 const portOut = (...ports: string[]) => ports.map(p => `port:${p}`)
 
+const GOOGLE_CONN = '66666666-6666-4666-8666-666666666666'
+
 const SERVICE_ACCOUNT_JSON = JSON.stringify({
   client_email: 'jeffi-test@example.iam.gserviceaccount.com',
   private_key: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
@@ -517,6 +519,22 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     happy: out('error'),
     e2e: { outcomes: portOut('error'), status: ['completed'] },
   },
+
+  // Google nodes need a connection from the pool; the stubbed boundaries have none, so every action takes its failed exit.
+  'gmail.send': { config: { connectionId: GOOGLE_CONN, to: 'a@example.com', subject: 'Hi', body: 'Hello' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'gmail.reply': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', body: 'Thanks' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'gmail.search': { config: { connectionId: GOOGLE_CONN, query: 'is:unread' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'gmail.get': { config: { connectionId: GOOGLE_CONN, messageId: 'm1' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'gmail.label': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', add: 'INBOX' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'gmail.mark_read': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', state: 'read' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'trigger.gmail': { config: { connectionId: GOOGLE_CONN, query: 'is:unread' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'calendar.create': { config: { connectionId: GOOGLE_CONN, title: 'Demo', start: '2027-01-05T10:00', durationMinutes: 30 }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'calendar.update': { config: { connectionId: GOOGLE_CONN, eventId: 'e1', title: 'Demo 2' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'calendar.cancel': { config: { connectionId: GOOGLE_CONN, eventId: 'e1' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'calendar.get': { config: { connectionId: GOOGLE_CONN, eventId: 'e1' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'calendar.list': { config: { connectionId: GOOGLE_CONN, from: '2027-01-05', to: '2027-01-06' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'calendar.find_slots': { config: { connectionId: GOOGLE_CONN, calendars: 'primary', days: 3 }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'trigger.calendar': { config: { connectionId: GOOGLE_CONN, mode: 'starting_soon', minutesBefore: 15 }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
 
   // ---- second wave ----
 

@@ -1,4 +1,4 @@
-export const NODE_CATEGORIES = ['trigger', 'message', 'voice', 'wait', 'logic', 'flow', 'data', 'ai', 'people', 'store', 'showcase', 'contact', 'integration', 'tool'] as const
+export const NODE_CATEGORIES = ['trigger', 'message', 'voice', 'wait', 'logic', 'flow', 'data', 'ai', 'people', 'store', 'showcase', 'contact', 'integration', 'google', 'tool'] as const
 export type NodeCategory = (typeof NODE_CATEGORIES)[number]
 
 export type FieldKind =

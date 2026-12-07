@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   retention: vi.fn(),
   inbox: vi.fn(),
   schedules: vi.fn(),
+  google: vi.fn(),
   insights: vi.fn(),
   notify: vi.fn(),
 }))
@@ -23,6 +24,7 @@ vi.mock('@controller/lib/outreach/workflows/engine/cron', () => ({
 vi.mock('@controller/lib/outreach/workflows/executions', () => ({ startDueExecutions: h.execs }))
 vi.mock('@controller/lib/outreach/workflows/inbox', () => ({ drainInbox: h.inbox }))
 vi.mock('@controller/lib/outreach/workflows/schedules', () => ({ fireDueSchedules: h.schedules }))
+vi.mock('@controller/lib/outreach/workflows/google-poll', () => ({ pollGoogleTriggers: h.google }))
 vi.mock('@controller/lib/outreach/workflows/insights', () => ({ rollupStats: h.insights }))
 vi.mock('@controller/lib/outreach/workflows/retention', () => ({ cleanupWorkflowData: h.retention }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.notify }))
@@ -46,12 +48,13 @@ beforeEach(() => {
   h.insights.mockResolvedValue({ days: [], rows: 0, alerts: 0 })
   h.inbox.mockResolvedValue({ delivered: 0, retried: 0, expired: 0 })
   h.schedules.mockResolvedValue({ fired: 0, skipped: 0, failed: 0 })
+  h.google.mockResolvedValue({ workflows: 0, started: 0, failed: 0 })
   h.notify.mockResolvedValue(undefined)
 })
 
 describe('WORKER_PHASES', () => {
   it('is an ordered list of { name, everyMs, budgetMs, run }', () => {
-    expect(WORKER_PHASES.map(p => p.name)).toEqual(['list-starts', 'executions', 'event-starts', 'run-time-limits', 'inbox', 'schedules', 'due-runs', 'insights', 'retention'])
+    expect(WORKER_PHASES.map(p => p.name)).toEqual(['list-starts', 'executions', 'event-starts', 'run-time-limits', 'inbox', 'schedules', 'google-polls', 'due-runs', 'insights', 'retention'])
     for (const p of WORKER_PHASES) expect(p).toMatchObject({ name: expect.any(String), everyMs: expect.any(Number), budgetMs: expect.any(Number), run: expect.any(Function) })
   })
 })

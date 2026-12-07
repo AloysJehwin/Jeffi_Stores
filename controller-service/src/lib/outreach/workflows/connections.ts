@@ -1,11 +1,12 @@
 import { createHmac } from 'node:crypto'
 import { outreachPool } from '../db'
 import { resolveSecrets, secretStatus, SECRET_NAME } from './secrets'
+import { googleAuthFrom, mintGoogleToken, GoogleTokenError, validScopes } from './nodes/google-token'
 
 // Connections (WP4.1): a name, an auth kind, the NAMES of the WORKFLOW_SECRET_* values it uses and non-secret settings.
 // Values are read from the environment at send time only; nothing here stores, returns or logs one.
 
-export const CONNECTION_KINDS = ['header', 'bearer', 'basic', 'query', 'hmac', 'oauth2_client_credentials'] as const
+export const CONNECTION_KINDS = ['header', 'bearer', 'basic', 'query', 'hmac', 'oauth2_client_credentials', 'google_service_account', 'google_oauth_refresh'] as const
 export type ConnectionKind = (typeof CONNECTION_KINDS)[number]
 
 /** The secret slots of each kind, in the order secret_names holds them. */
@@ -16,6 +17,8 @@ export const KIND_SLOTS: Record<ConnectionKind, string[]> = {
   query: ['value'],
   hmac: ['signing secret'],
   oauth2_client_credentials: ['client id', 'client secret'],
+  google_service_account: ['service account key (JSON)'],
+  google_oauth_refresh: ['client id', 'client secret', 'refresh token'],
 }
 
 export interface ConnectionSettings {
@@ -28,6 +31,8 @@ export interface ConnectionSettings {
   hmacHeader?: string
   hmacEncoding?: 'hex' | 'base64'
   hmacPrefix?: string
+  /** google_service_account: the Workspace user to act as (domain-wide delegation). */
+  actAs?: string
 }
 
 export interface Connection {
@@ -109,6 +114,17 @@ export function cleanSettings(kind: ConnectionKind, raw: unknown): ConnectionSet
     if (typeof s.scope === 'string' && s.scope.trim()) {
       if (s.scope.length > 300 || /[\r\n\0]/.test(s.scope)) throw new ConnectionError('bad_settings', 'Scope is not valid')
       out.scope = s.scope.trim()
+    }
+  }
+  if (kind === 'google_service_account' || kind === 'google_oauth_refresh') {
+    // Google nodes pick their own scopes; this one is only for an http.request that uses the connection.
+    if (typeof s.scope === 'string' && s.scope.trim()) {
+      if (s.scope.length > 500 || !validScopes(s.scope)) throw new ConnectionError('bad_settings', 'Scope must be Google API scopes (https://www.googleapis.com/auth/…), separated by spaces')
+      out.scope = s.scope.trim().split(/\s+/).join(' ')
+    }
+    if (kind === 'google_service_account' && typeof s.actAs === 'string' && s.actAs.trim()) {
+      if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(s.actAs.trim()) || s.actAs.length > 200) throw new ConnectionError('bad_settings', 'Act as must be an email address')
+      out.actAs = s.actAs.trim()
     }
   }
   if (kind === 'hmac') {
@@ -327,7 +343,7 @@ export async function applyAuth(conn: Connection, req: AuthRequest, fetcher?: To
   const headers: Record<string, string> = {}
   const query: [string, string][] = []
   const bad = (v: string) => /[\r\n\0]/.test(v)
-  if (secrets.some(bad) && conn.kind !== 'hmac') throw new ConnectionError('bad_secret_value', 'A secret value holds a character that cannot go in a header')
+  if (secrets.some(bad) && conn.kind !== 'hmac' && conn.kind !== 'google_service_account') throw new ConnectionError('bad_secret_value', 'A secret value holds a character that cannot go in a header')
   switch (conn.kind) {
     case 'header':
       headers[(conn.settings.headerName || 'X-API-Key').toLowerCase()] = a
@@ -351,6 +367,24 @@ export async function applyAuth(conn: Connection, req: AuthRequest, fetcher?: To
     case 'oauth2_client_credentials': {
       if (!fetcher) throw new ConnectionError('oauth_failed', 'No way to fetch a token')
       const token = await oauthToken(conn, a, b, fetcher)
+      headers.authorization = `Bearer ${token}`
+      secrets.push(token)
+      break
+    }
+    case 'google_service_account':
+    case 'google_oauth_refresh': {
+      if (!fetcher) throw new ConnectionError('oauth_failed', 'No way to fetch a token')
+      const scopes = (conn.settings.scope ?? '').split(/\s+/).filter(Boolean)
+      if (!scopes.length) throw new ConnectionError('bad_settings', 'Set a scope on the connection to use it in an HTTP request')
+      const auth = googleAuthFrom(conn.kind, secrets, conn.settings.actAs)
+      const token = await cachedToken(`${conn.id}:${conn.updatedAt}:${scopes.join(' ')}`, async () => {
+        try {
+          return await mintGoogleToken(auth, scopes, new Date((fetcher.now ?? Date.now)()), (u, f) => fetcher.post(u, f))
+        } catch (e) {
+          // The answer is never echoed: an error body can hold the client's credentials.
+          throw new ConnectionError('oauth_failed', e instanceof GoogleTokenError ? `The token request failed (HTTP ${e.status})` : 'The token request failed')
+        }
+      }, fetcher.now)
       headers.authorization = `Bearer ${token}`
       secrets.push(token)
       break

@@ -4,7 +4,7 @@
 CREATE TABLE IF NOT EXISTS public.workflow_connections (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     name text NOT NULL,
-    kind text NOT NULL,                                -- header | bearer | basic | query | hmac | oauth2_client_credentials
+    kind text NOT NULL,                                -- header | bearer | basic | query | hmac | oauth2_client_credentials | google_service_account | google_oauth_refresh
     secret_names text[] NOT NULL DEFAULT '{}',
     settings jsonb NOT NULL DEFAULT '{}',
     created_by text,
