@@ -1,6 +1,7 @@
 import { query, queryOne } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
-import type { AgentAction, ActionResult } from './shared'
+import { callInternalApi, type AgentAction, type ActionResult } from './shared'
+import { BULK_CUSTOMERS_MAX, BULK_CUSTOMER_ACTIONS } from '@/lib/admin-agent/tools/customer-ops'
 
 export async function addCustomerNote(action: AgentAction): Promise<ActionResult> {
   const { customerId, body } = action.payload as { customerId: string; body: string; isPrivate?: boolean }
@@ -172,4 +173,28 @@ export async function createTagDefinition(action: AgentAction): Promise<ActionRe
     return { result: null, error: e?.message || 'Insert failed' }
   }
   return { result: { slug, color: safeColor, sort_order: nextOrder }, error: null }
+}
+
+// Approved bulk actions go through the customers list's own endpoint with the approving admin's session,
+// so customers:write, the same cap and the timeline and task effects apply as for a click there.
+export async function bulkCustomerAction(action: AgentAction, cookieHeader: string): Promise<ActionResult> {
+  const p = action.payload ?? {}
+  if (typeof p.action !== 'string' || !BULK_CUSTOMER_ACTIONS.includes(p.action)) return { result: null, error: 'Unsupported customer action' }
+  const ids: unknown[] = Array.isArray(p.ids) ? p.ids : []
+  if (!ids.length || ids.length > BULK_CUSTOMERS_MAX || !ids.every(id => typeof id === 'string')) return { result: null, error: 'Invalid customer list' }
+  const r = await callInternalApi(cookieHeader, 'POST', '/api/admin/customers/bulk', {
+    ids,
+    action: p.action,
+    tag: p.tag,
+    reason: p.reason,
+  })
+  if (!r.ok) {
+    const error = (r.data && typeof r.data === 'object' && r.data.error) || `Request failed (${r.status})`
+    return { result: null, error }
+  }
+  const updated = Number(r.data?.updated ?? 0)
+  return {
+    result: { summary: `${p.label ?? p.action} applied to ${updated} customer${updated === 1 ? '' : 's'}.`, updated, href: '/admin/customers' },
+    error: null,
+  }
 }

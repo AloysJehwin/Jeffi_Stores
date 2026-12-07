@@ -3,6 +3,7 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { cancelOrder } from '@/lib/orders/orders'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
+import { cartFitNotice } from '@storefront/lib/cart-fit-notice'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
@@ -27,7 +28,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: result.error && (await orderErrorText(result.error)) }, { status: result.status })
     }
 
-    return NextResponse.json(result)
+    if (!result.cartFit) return NextResponse.json(result)
+    const { cartFit, ...rest } = result
+    return NextResponse.json({ ...rest, notice: await cartFitNotice(cartFit), leftOut: cartFit.names })
   } catch (err) {
     console.error('[route]', err)
     return NextResponse.json({ error: t('errors.orders.cancelFailed') }, { status: 500 })

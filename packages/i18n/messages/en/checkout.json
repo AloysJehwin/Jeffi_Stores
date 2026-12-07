@@ -365,7 +365,8 @@
       "noPrice": "Could not resolve price for this product",
       "stockLeft": "{count, plural, one {Only {quantity} of {item} is left. Lower the quantity to continue.} other {Only {quantity} of {item} are left. Lower the quantity to continue.}}",
       "productLimit": "{max, plural, one {Your cart can hold only {max} product. Remove it to add another.} other {Your cart can hold {max} different products. Remove one to add another.}}",
-      "overProductLimit": "{max, plural, one {Your cart can hold only {max} product. Remove the others to continue.} other {Your cart can hold up to {max} different products. Remove some to continue.}}"
+      "overProductLimit": "{max, plural, one {Your cart can hold only {max} product. Remove the others to continue.} other {Your cart can hold up to {max} different products. Remove some to continue.}}",
+      "fitLimit": "Your cart can hold {max} different products. Added {fit} of {total}. Left out: {left}."
     },
     "checkout": {
       "unauthorized": "Unauthorized",

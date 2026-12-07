@@ -53,6 +53,7 @@ export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   propose_close_customer_task: 'customers:write',
   propose_toggle_marketing_opt_out: 'customers:write',
   propose_create_tag_definition: 'customers:write',
+  propose_bulk_customer_action: 'customers:write',
 
   // Orders, payments, refunds
   get_recent_orders: 'orders:read',
@@ -168,6 +169,7 @@ export const ACTION_SCOPES: Record<string, string | 'owner'> = {
   close_customer_task: 'customers:write',
   toggle_marketing_opt_out: 'customers:write',
   create_tag_definition: 'customers:write',
+  bulk_customer_action: 'customers:write',
   create_quotation: 'quotations:write',
   send_quotation_email: 'quotations:write',
   create_pickup_request: 'delhivery:write',

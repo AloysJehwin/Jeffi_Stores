@@ -417,6 +417,11 @@ const TOOL_GROUPS: ToolGroup[] = [
         mutating: true,
         prompt: 'Create a new customer tag called:',
       },
+      {
+        name: 'propose_bulk_customer_action',
+        mutating: true,
+        prompt: 'Propose a bulk action on customers (activate, deactivate, flag, add or remove a tag):',
+      },
     ],
   },
   {

@@ -373,8 +373,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         }),
       })
       if (response.ok) {
+        const data = await response.json().catch(() => null)
         await fetchOrder()
         await refreshCart()
+        if (data?.notice) showToast(data.notice, 'info')
       }
     } catch {
     } finally {
@@ -424,6 +426,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       await fetchOrder()
       await refreshCart()
       setShowCancelConfirm(false)
+      if (data.notice) showToast(data.notice, 'info')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
