@@ -85,6 +85,7 @@ export default function BulkOpFields({
             <div>
               <label className={label}>{t('controls.stock.sync')}</label>
               <AdminSelect
+                ariaLabel={t('controls.stock.sync')}
                 value={fields.enabled ?? ''}
                 placeholder={t('controls.stock.choose')}
                 options={[
@@ -123,6 +124,7 @@ export default function BulkOpFields({
           <div>
             <label className={label}>{t('controls.fields.package_type')}</label>
             <AdminSelect
+              ariaLabel={t('controls.fields.package_type')}
               value={fields.package_type ?? ''}
               placeholder={t('controls.stock.choices.keep')}
               // i18n-keys: admin.commerce.productForm.packageTypes.*

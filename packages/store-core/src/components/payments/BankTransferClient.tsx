@@ -61,6 +61,7 @@ export function useBankTransfer(orderId: string, headers?: Record<string, string
 /** One screen: where to send the money, and the proof the store checks it against. */
 export default function BankTransferClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
+  const tc = useTranslations('common')
   const f = createFormatters(useLocale())
   const { view, error, reload, url } = useBankTransfer(orderId, headers)
   const uid = useId()
@@ -89,7 +90,10 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     if (!error) return <BankTransferLoading />
     return (
       <Panel icon={<XCircle className="h-6 w-6 text-red-500" aria-hidden />} title={t('bankTransfer.loadFailed')}>
-        <p className="text-sm text-foreground-secondary">{error}</p>
+        <p className="break-words text-sm text-foreground-secondary">{error}</p>
+        <button type="button" onClick={() => void reload()} className={btnGhost}>
+          {tc('actions.retry')}
+        </button>
         {viewOrder(true)}
       </Panel>
     )
@@ -120,7 +124,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     return (
       <Panel icon={<Clock className="h-6 w-6 text-amber-500" aria-hidden />} title={t('bankTransfer.pendingTitle')}>
         <p className="text-sm text-foreground-secondary">{t('bankTransfer.pendingBody', { number: order.number })}</p>
-        <p className="break-all text-sm text-foreground">{t('bankTransfer.submitted', { utr: proof.utr, amount: f.money(proof.amount), date: f.date(proof.paidOn) })}</p>
+        <p className="break-all text-sm text-foreground" title={proof.utr}>{t('bankTransfer.submitted', { utr: proof.utr, amount: f.money(proof.amount), date: f.date(proof.paidOn) })}</p>
         {viewOrder(true)}
       </Panel>
     )
@@ -145,15 +149,15 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
 
   const row = (key: string, name: string, value: string, raw = value) =>
     value ? (
-      <div key={key} className="flex items-center justify-between gap-3 py-2">
+      <div key={key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
         <dt className="shrink-0 text-sm text-foreground-muted">{name}</dt>
-        <dd className="flex min-w-0 items-center gap-2">
+        <dd className="flex min-w-0 max-w-full items-center gap-2">
           <span className="min-w-0 break-all text-right text-sm font-semibold text-foreground">{value}</span>
           <button
             type="button"
             onClick={() => copy(key, raw)}
             aria-label={copied === key ? t('bankTransfer.copied') : t('bankTransfer.copy', { label: name })}
-            className="ui-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+            className="ui-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
           >
             {copied === key ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
@@ -174,6 +178,9 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     e.preventDefault()
     if (busy) return
     if (!files.length) return setFormError(t('bankTransfer.errors.files'))
+    if (!/^[A-Za-z0-9]{8,35}$/.test(utr)) return setFormError(t('bankTransfer.errors.utr'))
+    if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
+    if (!paidOn || paidOn > todayInIndia()) return setFormError(t('bankTransfer.errors.date'))
     setBusy(true)
     setFormError(null)
     try {
@@ -240,6 +247,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
           </div>
 
           <div>
+            <div className="rounded-lg focus-within:ring-2 focus-within:ring-accent-500">
             <label htmlFor={`${uid}-files`} className={`${btnGhost} cursor-pointer border-dashed`}>
               <Paperclip className="h-4 w-4" aria-hidden />
               {t('bankTransfer.addFiles')}
@@ -255,11 +263,12 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
                 e.target.value = ''
               }}
             />
+            </div>
             {files.length > 0 && (
               <ul className="mt-2 space-y-1">
                 {files.map((file, i) => (
                   <li key={`${file.name}-${i}`} className="flex items-center justify-between gap-2 rounded-md bg-surface-secondary px-3 py-1.5 text-sm text-foreground">
-                    <span className="min-w-0 truncate">{file.name}</span>
+                    <span className="min-w-0 truncate" title={file.name}>{file.name}</span>
                     <button
                       type="button"
                       onClick={() => setFiles(files.filter((_, n) => n !== i))}
@@ -278,7 +287,8 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
             <label htmlFor={`${uid}-utr`} className={label}>
               {t('bankTransfer.utrLabel')}
             </label>
-            <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" className={`ui-input ${field} font-mono`} />
+            <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" aria-describedby={`${uid}-utr-hint`} className={`ui-input ${field} font-mono`} />
+            <p id={`${uid}-utr-hint`} className="mt-1 text-xs text-foreground-muted">{t('bankTransfer.utrHint')}</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

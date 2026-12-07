@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { AlertTriangle, Check, FileText, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { ActionButton, Badge, CopyValue, Dialog, fetchJson, useActionToast, type Tone } from '@/components/admin/kit'
+import { ActionButton, Badge, CopyValue, Dialog, fetchJson, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 
 type CheckResult = 'match' | 'mismatch' | 'not_found'
@@ -92,7 +92,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
             {t('financial.bankProofs.submitted', { date: f.date(proof.created_at, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })}
           </span>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-end gap-1">
           <span className="font-semibold tabular-nums text-foreground">{total}</span>
           {/* i18n-keys: admin.commerce.financial.bankProofs.status.* */}
           <Badge tone={STATUS_TONE[proof.status]}>{t(`financial.bankProofs.status.${proof.status}`)}</Badge>
@@ -150,9 +150,9 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         {proof.files.map((file, i) => (
           <li key={`${file.name}-${i}`} className="min-w-0 max-w-full">
             {file.url ? (
-              <a href={file.url} target="_blank" rel="noreferrer" className="control-md max-w-full border border-border-default text-foreground hover:bg-surface-secondary">
+              <a href={file.url} target="_blank" rel="noreferrer" title={file.name} className="control-md max-w-full border border-border-default text-foreground hover:bg-surface-secondary">
                 <FileText className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="truncate">{file.name}</span>
+                <span className="truncate" title={file.name}>{file.name}</span>
               </a>
             ) : (
               <span className="control-md border border-border-default text-foreground-muted">{t('financial.bankProofs.fileGone')}</span>
@@ -195,7 +195,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
             <button type="button" onClick={() => setRejecting(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
               {tc('actions.cancel')}
             </button>
-            <button type="button" onClick={() => decide('reject')} disabled={busy || !reason.trim()} className="control-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-60">
+            <button type="button" onClick={() => decide('reject')} disabled={busy || !reason.trim()} title={reason.trim() ? undefined : t('financial.bankProofs.reasonLabel')} className="control-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-60">
               {t('financial.bankProofs.reject')}
             </button>
           </>
@@ -209,7 +209,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
             rows={3}
             maxLength={500}
             autoFocus
-            className="mt-1 w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className={`mt-1 ${fieldInputCls}`}
           />
         </label>
       </Dialog>

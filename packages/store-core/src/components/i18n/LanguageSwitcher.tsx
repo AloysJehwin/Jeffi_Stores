@@ -32,11 +32,11 @@ export async function switchLanguage(next: Locale, { defaultLocale, prefixed }: 
   else window.location.reload()
 }
 
-const SELECT = 'rounded-lg border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary-500'
+const SELECT = 'ui-input min-h-9 max-w-[12rem] truncate rounded-lg border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary-500 disabled:opacity-60'
 // `bar` is a dark strip such as the storefront footer.
 const TONES = {
   surface: { label: 'text-foreground-secondary', select: 'border-border-default bg-surface text-foreground' },
-  bar: { label: 'text-white/80', select: 'border-white/20 bg-transparent text-white [&>option]:text-gray-900' },
+  bar: { label: 'text-white/80', select: 'border-white/20 bg-transparent text-white [&>option]:bg-surface [&>option]:text-foreground' },
 }
 
 /** For visitors without an account: footers and sign-in pages, never headers. Hidden when there is only one language. */

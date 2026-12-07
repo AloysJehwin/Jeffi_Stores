@@ -780,6 +780,7 @@ export default function ControlsClient({
                     />
                   ) : (
                     <AdminSelect
+                      ariaLabel={t('controls.operation.value')}
                       value={opValue}
                       placeholder={t('controls.operation.select')}
                       options={selectOptions(opDef)}
