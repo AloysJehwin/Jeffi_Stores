@@ -105,10 +105,22 @@ class ControllerClient:
             return {"action": "reject", "reason": f"controller_{r.status_code}"}
         return body
 
-    async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = 20.0) -> ToolResult:
-        r = await self._http.post(
-            self._url(call_id, "tools", tool), headers=self._headers(call_id), json={"args": args}, timeout=timeout_s
-        )
+    async def call_tool(
+        self,
+        call_id: str,
+        tool: str,
+        args: dict[str, Any],
+        timeout_s: float = 20.0,
+        background: bool = False,
+        tool_call_id: str | None = None,
+    ) -> ToolResult:
+        # background: the controller answers "started" at once and posts the result to /calls/{id}/inject later.
+        body: dict[str, Any] = {"args": args}
+        if background:
+            body["background"] = True
+            if tool_call_id:
+                body["toolCallId"] = tool_call_id
+        r = await self._http.post(self._url(call_id, "tools", tool), headers=self._headers(call_id), json=body, timeout=timeout_s)
         if r.status_code >= 500:
             raise ControllerError(f"tool {tool} {r.status_code}")
         try:

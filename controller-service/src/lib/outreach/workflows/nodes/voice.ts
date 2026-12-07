@@ -78,7 +78,7 @@ const callIdOf = (ctx: NodeContext): string | null => {
 const TRANSCRIPT_BUDGET = 5500
 
 /** What later nodes can use from the call (documented in node-manifest.ts). Phone numbers are masked. */
-async function callTrace(callId: string | null, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function callTrace(callId: string | null, data: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (!callId) return {}
   let row: Record<string, any> | undefined
   try {

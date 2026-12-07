@@ -42,6 +42,8 @@ GOODBYE_NOTE = (
     "WhatsApp. Do not call any tool.]"
 )
 TIME_UP_NOTE = "[The call has reached its time limit. Thank them and say a short goodbye in one sentence.]"
+BACKGROUND_RESULT_NOTE = "[A task you started in the background has finished. When it fits, tell the caller the result in one short sentence, then carry on.]"
+RESULT_MAX_WAIT_S = 15.0
 
 SUPPORTED_LANGS = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
 MAX_ACTIVITY = 200  # trace items per call
@@ -116,6 +118,7 @@ class CallRuntime:
     noted: int = 0
     cut_in: bool = False  # the person spoke over the line now playing
     stopping: bool = False  # we are ending the call, so a disconnect isn't the caller's
+    results: list[tuple[str, str, float]] = field(default_factory=list)  # background tool results to tell: (tool, text, queued at)
 
     def note(self, kind: str, **detail: Any) -> None:
         """A trace item for the controller's call log, sent with the next tick."""
@@ -145,6 +148,10 @@ class CallRuntime:
     async def filler(self, text: str) -> None:
         self.turn.on_filler_queued()
         await self.speak(text, False, direct=True)
+
+    def queue_result(self, tool: str, text: str) -> None:
+        """A background tool finished (POST /calls/{id}/inject): told at the next quiet moment by flush_results."""
+        self.results.append((tool[:60], text[:600], time.monotonic()))
 
     async def nudge(self, note: str) -> None:
         from pipecat.frames.frames import LLMMessagesAppendFrame
@@ -365,6 +372,21 @@ def mark_ending(rt: CallRuntime, reason: str) -> None:
         call.hangup_by, call.end_reason = side, reason
 
 
+async def flush_results(rt: CallRuntime, now: float) -> None:
+    """Background tool results go in as a developer note when nobody is speaking and no reply or tool is pending; after
+    RESULT_MAX_WAIT_S they go in anyway unless the caller is talking."""
+    if not rt.results:
+        return
+    t = rt.turn
+    quiet = not t.bot_speaking and t.tools_in_flight == 0 and t.awaiting_reply_since is None
+    if t.user_speaking or (not quiet and now - rt.results[0][2] < RESULT_MAX_WAIT_S):
+        return
+    items, rt.results = rt.results, []
+    for tool, _, _ in items:
+        rt.note("tool_result", tool=tool)
+    await rt.nudge(BACKGROUND_RESULT_NOTE + "\n" + "\n".join(text for _, text, _ in items))
+
+
 async def tick(rt: CallRuntime, now: float) -> bool:
     """One ticker step. Returns True when the pipeline should stop now."""
     post_trace(rt)
@@ -383,6 +405,7 @@ async def tick(rt: CallRuntime, now: float) -> bool:
         await rt.nudge(TIME_UP_NOTE)
         rt.request_end("max_duration", grace_s=12.0)
         return False
+    await flush_results(rt, now)
     action = rt.turn.tick(now)
     if action is not None:
         await apply_action(rt, action)
@@ -505,7 +528,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     )
 
     async def on_tool(params: FunctionCallParams) -> None:
-        outcome = await dispatcher.dispatch(params.function_name, dict(params.arguments or {}))
+        call_id = getattr(params, "tool_call_id", None)
+        outcome = await dispatcher.dispatch(params.function_name, dict(params.arguments or {}), call_id if isinstance(call_id, str) else None)
         await params.result_callback(outcome.result, properties=FunctionCallResultProperties(run_llm=outcome.run_llm))
 
     llm.register_function(None, on_tool)

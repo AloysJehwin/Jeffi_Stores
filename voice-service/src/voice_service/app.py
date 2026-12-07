@@ -1,6 +1,7 @@
 """HTTP + WebSocket surface.
 
-controller -> here (service token):  POST /calls, POST /calls/{callId}/hangup
+controller -> here (service token):  POST /calls, POST /calls/{callId}/hangup,
+                                     POST /calls/{callId}/inject (a background tool's result: {tool, text, toolCallId})
 provider -> here (per-call token):   POST /telephony/{provider}/status/{callId}?t=..
 provider -> here (signed):           POST /telephony/twilio/incoming   (the number's Voice webhook: someone calls us)
 media streams:                       WS /ws/exotel?k=..   (Exotel Voicebot applet; a stream for no call we placed is
@@ -237,6 +238,28 @@ def create_app(
                 return res
         out = await svc.hangup(call_id)
         return JSONResponse(out, status_code=200 if out.get("ok") else 404)
+
+    @app.post("/calls/{call_id}/inject")
+    async def inject(call_id: str, request: Request) -> Response:
+        if not authed(request):
+            return _unauthorized()
+        raw = await request.body()
+        if svc.registry.get(call_id) is None and can_forward(request.headers):
+            owner = await svc.elsewhere(call_id=call_id)
+            res = await forward(request, owner, raw) if owner else None
+            if res is not None:
+                return res
+        try:
+            body = json.loads(raw or b"{}")
+        except ValueError:
+            body = None
+        text = body.get("text") if isinstance(body, dict) else None
+        tool = body.get("tool") if isinstance(body, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            return JSONResponse({"ok": False, "reason": "no text"}, status_code=400)
+        # 404: the call is not live here, so the controller keeps the result on the run only.
+        ok = svc.inject(call_id, tool if isinstance(tool, str) else "tool", text.strip())
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 404)
 
     @app.post("/telephony/{provider}/status/{call_id}")
     async def status_callback(provider: str, call_id: str, request: Request) -> Response:

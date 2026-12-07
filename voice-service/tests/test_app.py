@@ -206,6 +206,30 @@ async def test_hangup_endpoint(settings: Settings) -> None:
     assert (await client.post("/calls/call-1/hangup")).status_code == 401
 
 
+async def test_inject_endpoint(settings: Settings) -> None:
+    svc, client, _, _ = build(settings)
+    await client.post("/calls", json=BODY, headers=auth(settings))
+    body = {"tool": "requestChange", "text": "Background task requestChange finished: done", "toolCallId": "tc-1"}
+    # No media stream yet: the controller keeps the result on the run only.
+    assert (await client.post("/calls/call-1/inject", json=body, headers=auth(settings))).status_code == 404
+
+    class Live:
+        end = None
+
+        def __init__(self) -> None:
+            self.results: list[tuple[str, str]] = []
+
+        def queue_result(self, tool: str, text: str) -> None:
+            self.results.append((tool, text))
+
+    live = Live()
+    svc.runtimes["call-1"].pipeline_rt = live
+    assert (await client.post("/calls/call-1/inject", json=body, headers=auth(settings))).status_code == 200
+    assert live.results == [("requestChange", "Background task requestChange finished: done")]
+    assert (await client.post("/calls/call-1/inject", json={"text": " "}, headers=auth(settings))).status_code == 400
+    assert (await client.post("/calls/call-1/inject", json=body)).status_code == 401
+
+
 async def test_healthz(settings: Settings) -> None:
     _, client, _, _ = build(settings)
     r = await client.get("/healthz")

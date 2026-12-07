@@ -150,7 +150,7 @@ const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', '
 /** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
 const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase_site_id && (LINK_STATES.has(c.status) || (await previewLinkSent(c.id)))
 
-const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...(m?.timeoutS ? { timeoutS: m.timeoutS } : {}), ...(m?.filler ? { filler: m.filler } : {}), ...(typeof m?.cancelOnInterrupt === 'boolean' ? { cancelOnInterrupt: m.cancelOnInterrupt } : {}) })
+const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...(m?.timeoutS ? { timeoutS: m.timeoutS } : {}), ...(m?.filler ? { filler: m.filler } : {}), ...(typeof m?.cancelOnInterrupt === 'boolean' ? { cancelOnInterrupt: m.cancelOnInterrupt } : {}), ...(m?.background ? { background: true } : {}) })
 
 /** The attached tools of a workflow call: the always-on tools, the attached catalog tools (and setOutcome when exits are outcomes), then the canvas-built ones. */
 export function attachmentTools(a: AgentAttachment): LlmToolSchema[] {

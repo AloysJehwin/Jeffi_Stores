@@ -5,7 +5,8 @@ import { UUID_RE, verifyVoiceRequest } from '@controller/lib/outreach/voice-clie
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
 
-// voice-service → controller: one call tool, { args } → { ok, say?, end?, redialLanguage? }. Service token, `service: "voice"`.
+// voice-service → controller: one call tool, { args, background?, toolCallId? } → { ok, say?, end?, redialLanguage? }. Service token, `service: "voice"`.
+// background: true answers { ok, data: { started } } at once when the attached tool node runs in the background.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ callId: string; tool: string }> }) {
   const { callId, tool } = await params
   if (!verifyVoiceRequest(req, callId)) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 })
@@ -13,7 +14,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cal
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ ok: false, error: 'Invalid body' }, { status: 400 })
   try {
-    const r = await runTool(callId, tool, (body as { args?: unknown }).args)
+    const b = body as { args?: unknown; background?: unknown; toolCallId?: unknown }
+    const toolCallId = typeof b.toolCallId === 'string' ? b.toolCallId.slice(0, 100) : undefined
+    const r = await runTool(callId, tool, b.args, new Date(), { background: b.background === true, ...(toolCallId ? { toolCallId } : {}) })
     return NextResponse.json(r.body, { status: r.status })
   } catch (e) {
     console.error(`[outreach] tool ${tool} errored:`, (e as Error)?.message)

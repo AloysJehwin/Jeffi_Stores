@@ -1853,6 +1853,125 @@
         "saved": "How many pairs were saved.",
         "dropped": "Pairs left out: a bad key or more than the limit."
       }
+    },
+    "callCallback": {
+      "label": "Wait for call-back time",
+      "description": "Waits until the time the lead asked to be called back, else a set number of minutes. With \"calling hours only\" it lands inside the calling window. Put it before the next call.",
+      "fields": {
+        "at": {
+          "label": "Call back at",
+          "help": "An ISO time or expression, e.g. '{{nodes.call1.callbackAt}}'. Empty or past: the minutes below."
+        },
+        "minutes": {
+          "label": "Otherwise after (minutes)"
+        },
+        "maxHours": {
+          "label": "At most (hours)",
+          "help": "A time asked for further out waits only this long."
+        },
+        "callingHoursOnly": {
+          "label": "Calling hours only"
+        }
+      },
+      "outputs": {
+        "until": "When the run went on (ISO time)."
+      }
+    },
+    "waitCallEvent": {
+      "label": "When the call raises an event",
+      "description": "Waits until the call of this run raises the named event (a \"Raise a call event\" tool under its agent), so the steps after it run while the call goes on. Put it beside the call under a \"Do at once\" step.",
+      "fields": {
+        "name": {
+          "label": "Event name",
+          "help": "The name on the \"Raise a call event\" tool. Empty: any event."
+        },
+        "timeoutMinutes": {
+          "label": "Time out after (minutes)"
+        }
+      },
+      "outputs": {
+        "name": "The event name.",
+        "data": "What the agent filled in.",
+        "callId": "The call that raised it, or that ended.",
+        "timedOut": "True on the timeout exit."
+      }
+    },
+    "callLast": {
+      "label": "Last call",
+      "description": "Reads the contact's latest call: how it ended, its summary and transcript, and when they asked to be called back. Gives the next call what the last one learned.",
+      "fields": {
+        "scope": {
+          "label": "Which calls",
+          "options": {
+            "contact": "Any call to this contact",
+            "run": "Calls of this run only"
+          }
+        },
+        "days": {
+          "label": "Within (days)"
+        }
+      },
+      "outputs": {
+        "callId": "The call.",
+        "at": "When it was placed (ISO time).",
+        "answered": "True when the contact picked up.",
+        "status": "completed, no_answer, busy, voicemail or failed.",
+        "outcome": "What the agent recorded (interested, callback and so on).",
+        "summary": "The call summary, when there is one.",
+        "transcriptText": "The turns as \"Agent: …\" and \"Caller: …\" lines; phone numbers masked.",
+        "callbackAt": "When the lead asked to be called back (ISO time), else null.",
+        "duration": "Seconds connected."
+      }
+    },
+    "showcasePreview": {
+      "label": "Get preview link",
+      "description": "Starts the contact's Showcase draft when there is none and makes a fresh preview link, for a message node or a call to use.",
+      "fields": {
+        "businessName": {
+          "label": "Business name",
+          "help": "Used only when the draft is new."
+        },
+        "language": {
+          "label": "Language",
+          "help": "e.g. '{{input.language}}'; empty: English."
+        }
+      },
+      "outputs": {
+        "previewUrl": "The preview link.",
+        "siteId": "The Showcase site."
+      }
+    },
+    "showcaseChange": {
+      "label": "Change Showcase site",
+      "description": "Applies a change to the contact's Showcase site. Before the full design is done, the change goes into it.",
+      "fields": {
+        "instruction": {
+          "label": "Change",
+          "help": "What to change, in plain words, e.g. '{{nodes.on_change.data.changes}}'."
+        }
+      },
+      "outputs": {
+        "ok": "True when the change was taken.",
+        "summary": "What was done, in one line."
+      }
+    },
+    "toolEvent": {
+      "label": "Raise a call event",
+      "description": "Lets the agent raise a named event mid-call. A \"When the call raises an event\" node with the same name runs its steps while the call goes on.",
+      "fields": {
+        "name": {
+          "label": "Event name",
+          "help": "What the agent calls it, and what the waiting node listens for: letters, numbers and _, starting with a lowercase letter."
+        },
+        "description": {
+          "label": "When to raise it",
+          "help": "Tells the agent when to raise this event."
+        },
+        "params": {
+          "label": "What the agent fills in",
+          "help": "Name → what the agent should put there. The waiting node gets them as data."
+        }
+      }
     }
   },
   "nodeFields": {
@@ -1984,6 +2103,14 @@
     },
     "webhook": {
       "label": "Webhook URL"
+    },
+    "runtime": {
+      "label": "Runs",
+      "help": "In the background the agent hears \"started\" at once and is told the result when it ends; after a hang-up the result stays on the run.",
+      "options": {
+        "wait": "While the caller waits",
+        "background": "In the background"
+      }
     }
   },
   "nodeOutputs": {
@@ -2057,7 +2184,8 @@
     "unsure": "unsure",
     "safe": "safe",
     "abusive": "abusive",
-    "spam": "spam"
+    "spam": "spam",
+    "ended": "ended"
   },
   "palette": {
     "agentsAndTools": "Agents and tools",

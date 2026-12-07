@@ -57,6 +57,20 @@ const humanize = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$
 
 const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs' }
 const TIMEOUT: FieldSpec = { key: 'timeoutSeconds', label: 'Time limit (seconds)', kind: 'number' }
+const RUNTIME: FieldSpec = {
+  key: 'runtime',
+  label: 'Runs',
+  kind: 'select',
+  default: 'wait',
+  options: [
+    { value: 'wait', label: 'While the caller waits' },
+    { value: 'background', label: 'In the background' },
+  ],
+  help: 'In the background the agent hears "started" at once and is told the result when it ends; after a hang-up the result stays on the run.',
+}
+
+/** Tools whose result changes how the call goes on in the same turn: never in the background. */
+export const SYNC_ONLY_TOOLS: ReadonlySet<string> = new Set(['endCall', 'switchLanguage', 'scheduleCallback', 'recordConsent', 'markOutcome', 'logOutcome', 'setOutcome', 'getJob'])
 
 /** One tool.<name> per catalog tool the voice channel can use. Always-on tools (opt-out, hand-off) need no node. */
 const builtinTools = (): Record<string, NodeSpec> => {
@@ -72,7 +86,12 @@ const builtinTools = (): Record<string, NodeSpec> => {
       subNode: 'tool',
       builtinTool: name,
       // A write the controller started always finishes; off only lets the call go on and hear the result later.
-      fields: [FILLER, TIMEOUT, { key: 'cancelOnInterrupt', label: 'Wait for the result', kind: 'boolean', default: true, help: 'Off: the conversation goes on while it runs and the agent hears the result later.' }],
+      fields: [
+        FILLER,
+        TIMEOUT,
+        { key: 'cancelOnInterrupt', label: 'Wait for the result', kind: 'boolean', default: true, help: 'Off: the conversation goes on while it runs and the agent hears the result later.' },
+        ...(SYNC_ONLY_TOOLS.has(name) ? [] : [RUNTIME]),
+      ],
     }
   }
   return out
@@ -120,6 +139,19 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
       { key: 'params', label: 'What the agent fills in', kind: 'args', help: 'Name → what the agent should put there. These go in the query (GET, DELETE) or the body.' },
       FILLER,
       { ...TIMEOUT, default: 5 },
+      RUNTIME,
+    ],
+  },
+  'tool.event': {
+    label: 'Raise a call event',
+    category: 'tool',
+    description: 'Lets the agent raise a named event mid-call. A "When the call raises an event" node with the same name runs its steps while the call goes on.',
+    ports: [],
+    subNode: 'tool',
+    fields: [
+      { key: 'name', label: 'Event name', kind: 'text', required: true, help: 'What the agent calls it, and what the waiting node listens for: letters, numbers and _, starting with a lowercase letter.' },
+      { key: 'description', label: 'When to raise it', kind: 'textarea', required: true, help: 'Tells the agent when to raise this event.' },
+      { key: 'params', label: 'What the agent fills in', kind: 'args', help: 'Name → what the agent should put there. The waiting node gets them as data.' },
     ],
   },
   'tool.workflow': {
@@ -134,6 +166,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
       { key: 'description', label: 'When to use it', kind: 'textarea', help: "Empty: the workflow's description." },
       FILLER,
       { ...TIMEOUT, default: 10 },
+      RUNTIME,
     ],
   },
 }

@@ -88,6 +88,33 @@ export const showcaseBuild: NodeExecutor = {
   },
 }
 
+/** A fresh preview link of the contact's draft, started when there is none (build.startDraft is idempotent). */
+export const showcasePreview: NodeExecutor = {
+  async execute(ctx) {
+    try {
+      await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
+      const r = await build.startDraft(ctx.contact.id, { businessName: str(ctx.config.businessName, 200) || ctx.contact.business_name, language: str(ctx.config.language, 20) || ctx.contact.language || 'en' })
+      return { kind: 'next', port: 'ok', output: { siteId: r.siteId, previewUrl: r.previewUrl } }
+    } catch (e) {
+      return { kind: 'next', port: 'error', output: { error: e instanceof build.OutreachBuildError ? e.code : errText(e) } }
+    }
+  },
+}
+
+/** One change to the contact's site (build.requestChange): into the design while it runs, else applied to the page. */
+export const showcaseChange: NodeExecutor = {
+  async execute(ctx) {
+    const instruction = str(ctx.config.instruction, 300)
+    if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction' } }
+    try {
+      const r = await build.requestChange(ctx.contact.id, instruction, { unlimited: !!ctx.testRecipient })
+      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary } }
+    } catch (e) {
+      return { kind: 'next', port: 'failed', output: { ok: false, error: errText(e) } }
+    }
+  },
+}
+
 /** Takes the site live through the publishSite tool (consent, quotas and the link templates are its own). */
 export const showcasePublish: NodeExecutor = {
   async execute(ctx) {

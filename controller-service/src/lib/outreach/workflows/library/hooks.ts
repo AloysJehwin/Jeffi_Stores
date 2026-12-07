@@ -31,6 +31,8 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'memory.write': SIDE_EFFECT,
   'showcase.publish': { tool: 'publishSite' },
   'showcase.build': { ...SIDE_EFFECT, ...NOT_ALONE },
+  'showcase.preview': { ...SIDE_EFFECT, ...NOT_ALONE },
+  'showcase.change': { ...SIDE_EFFECT, ...NOT_ALONE },
   'store.payment_link': { tool: 'sendPaymentLink' },
   'store.review_request': { tool: 'sendReviewLink' },
   'store.track_shipment': { tool: 'trackShipment' },

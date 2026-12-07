@@ -41,6 +41,8 @@ const h = vi.hoisted(() => {
     createAdminNotification: guarded(),
     transcript: guarded(() => []),
     mergeBrief: guarded(() => ({ building: true, missing: [] })),
+    startDraft: guarded(() => ({ siteId: 's1', previewUrl: 'https://preview.example.com/s1' })),
+    requestChange: guarded(() => ({ ok: true, summary: 'Header is blue' })),
     getContact: guarded(() => ({ showcase_site_id: 's1', extra: {} })),
     transition: guarded(),
     shopperConsent: guarded(() => ({ userId: 'u1', marketingOptOut: false, whatsappOptIn: true })),
@@ -82,7 +84,7 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: h.b.isSuppre
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.b.getProgramState }))
 vi.mock('@controller/lib/outreach/inbound-calls', () => ({ inboundCallOf: h.b.inboundCallOf, claimInboundCall: h.b.claimInboundCall }))
 vi.mock('@controller/lib/outreach/worker', () => ({ inCallingWindow: () => true, nextWindowTime: (d: Date) => d }))
-vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: h.b.mergeBrief, OutreachBuildError: class OutreachBuildError extends Error { code = 'x' } }))
+vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: h.b.mergeBrief, startDraft: h.b.startDraft, requestChange: h.b.requestChange, OutreachBuildError: class OutreachBuildError extends Error { code = 'x' } }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: () => ({}), isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: h.b.getContact }))
 vi.mock('@controller/lib/outreach/state', () => ({ transition: h.b.transition, InvalidTransitionError: class InvalidTransitionError extends Error {} }))

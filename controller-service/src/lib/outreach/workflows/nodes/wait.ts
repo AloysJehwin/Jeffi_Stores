@@ -35,23 +35,26 @@ export const waitEvent: NodeExecutor = {
   },
 }
 
+/** `until`, moved into the contact's calling window when "calling hours only" is on. Test numbers are called at any hour. */
+export async function inCallingHours(ctx: NodeContext, until: Date): Promise<Date> {
+  if (ctx.testRecipient || !(ctx.config.callingHoursOnly === true || ctx.config.callingHoursOnly === 'true')) return until
+  try {
+    const { getProgramState } = await import('../../program-state')
+    const { inCallingWindow, nextWindowTime } = await import('../../worker')
+    const { settingsProgram } = await import('../../agent/runtime')
+    const { isTestNumber } = await import('../../reach')
+    const state = await getProgramState(settingsProgram(ctx.contact)).catch(() => null)
+    if (!inCallingWindow(until, state) && !isTestNumber(state, ctx.contact.phone)) return nextWindowTime(until, state)
+  } catch {
+    // The window could not be read: the plain delay still holds the run; the dialler enforces its own window.
+  }
+  return until
+}
+
 /** A fixed wait. The engine holds the run until `until` and then continues from the node's exit. */
 export const delay: NodeExecutor = {
   async execute(ctx) {
-    let until = at(ctx.now, minutesOf(ctx.config.minutes, 60))
-    // Test numbers are called at any hour, so nothing waits for the window.
-    if (!ctx.testRecipient && (ctx.config.callingHoursOnly === true || ctx.config.callingHoursOnly === 'true')) {
-      try {
-        const { getProgramState } = await import('../../program-state')
-        const { inCallingWindow, nextWindowTime } = await import('../../worker')
-        const { settingsProgram } = await import('../../agent/runtime')
-        const { isTestNumber } = await import('../../reach')
-        const state = await getProgramState(settingsProgram(ctx.contact)).catch(() => null)
-        if (!inCallingWindow(until, state) && !isTestNumber(state, ctx.contact.phone)) until = nextWindowTime(until, state)
-      } catch {
-        // The window could not be read: the plain delay still holds the run; the dialler enforces its own window.
-      }
-    }
+    const until = await inCallingHours(ctx, at(ctx.now, minutesOf(ctx.config.minutes, 60)))
     return { kind: 'delay', until: until.toISOString() }
   },
 }

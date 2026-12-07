@@ -166,6 +166,29 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { agents: true, outcomes: portOut('failed'), status: ['completed'] },
   },
 
+  'call.callback': {
+    config: { minutes: 15 },
+    happy: { kind: 'delay' },
+    e2e: { outcomes: [], status: ['waiting'], after: { event: 'timeout', outcomes: portOut('out'), status: ['completed'] } },
+  },
+  'call.last': {
+    config: { days: 30 },
+    happy: out('none'),
+    // A fresh contact has had no call.
+    e2e: { outcomes: portOut('none'), status: ['completed'] },
+  },
+  'wait.call_event': {
+    config: { name: 'change_requested', timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    resume: { event: ev('call.event', { callId: 'call1', runId: 'run-1', name: 'change_requested', data: { changes: 'A blue header' } }), port: 'event' },
+    stray: ev('call.event', { callId: 'call1', runId: 'run-1', name: 'something_else' }),
+    e2e: {
+      outcomes: [],
+      status: ['waiting'],
+      after: { event: ev('call.event', { runId: '$run', name: 'change_requested', data: { changes: 'A blue header' } }), outcomes: portOut('event'), status: ['completed'] },
+    },
+  },
+
   'wait.reply': {
     config: { timeoutMinutes: 30 },
     happy: { kind: 'wait' },
@@ -408,6 +431,17 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     waitingEnv: { toolData: { publishQueued: true } },
     resume: { event: ev('site.published', { siteId: 's1' }), port: 'ok' },
     e2e: { skip: 'publishes a real site; covered by outreach-build.test', outcomes: [], status: [] },
+  },
+
+  'showcase.preview': {
+    config: {},
+    happy: out('ok'),
+    e2e: { skip: 'starts a real site draft and mints a preview link; covered by outreach-build.test', outcomes: [], status: [] },
+  },
+  'showcase.change': {
+    config: { instruction: 'Make the header blue' },
+    happy: out('done'),
+    e2e: { skip: 'edits a real site through the build AI; covered by outreach-build.test', outcomes: [], status: [] },
   },
 
   'contact.update': {
