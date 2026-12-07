@@ -19,6 +19,8 @@ import { DataToolbar, type FilterDef } from './data-table'
 import { SavedViewsMenu, ShareFilterLink } from './saved-views'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { fitLabel } from './fit-label'
+import { ListPeriodBar } from './period'
+import { isDate, type Period } from '@/lib/overview/period'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -76,7 +78,40 @@ export function ListFilters({
     if (changed || pin) router.replace(`${pathname}?${params}`, { scroll: false })
   }, [sp, aliases, tab, router, pathname])
 
-  const fields = period ? allFields.filter(f => !paramNamesOf(f).some(n => PERIOD.includes(n))) : allFields
+  // A list with a date field gets the period bar on the tab line (All time when unset). It runs on one of the list's
+  // dates at a time: the one the URL sets, else the one picked in the bar, else from / to (shared with the tabs), else the first.
+  const [picked, setPicked] = useState<string | null>(null)
+  const dates = period ? [] : allFields.filter(f => f.type === 'date-range')
+  const idOf = (f: FilterField) => paramNamesOf(f)[0]
+  const basis =
+    dates.find(f => paramNamesOf(f).some(n => sp.get(n))) ??
+    dates.find(f => idOf(f) === picked) ??
+    dates.find(f => paramNamesOf(f).join() === PERIOD.join()) ??
+    dates[0]
+  const fields = period ? allFields.filter(f => !paramNamesOf(f).some(n => PERIOD.includes(n))) : allFields.filter(f => f !== basis)
+  const [fromKey, toKey] = basis ? paramNamesOf(basis) : PERIOD
+  const from = sp.get(fromKey)
+  const to = sp.get(toKey)
+  const listPeriod = isDate(from) && isDate(to) && from <= to ? { from, to } : null
+  const setPeriod = (p: Period | null, next = basis) => {
+    if (!basis || !next) return
+    const q = new URLSearchParams(sp.toString())
+    for (const k of paramNamesOf(basis)) q.delete(k)
+    const [a, b] = paramNamesOf(next)
+    if (p) {
+      q.set(a, p.from)
+      q.set(b, p.to)
+    }
+    q.delete('page')
+    if (tab && !q.get('tab')) q.set('tab', tab)
+    router.push(`${pathname}?${q}`, { scroll: false })
+  }
+  const pickBasis = (id: string) => {
+    const next = dates.find(f => idOf(f) === id)
+    if (!next || next === basis) return
+    setPicked(id)
+    if (listPeriod) setPeriod(listPeriod, next)
+  }
   const advanced = fields.filter(f => !f.quick)
   const searchParam = search?.param ?? 'search'
   const nAdvanced = activeCount(sp, advanced)
@@ -113,6 +148,15 @@ export function ListFilters({
 
   return (
     <div className="space-y-2">
+      {basis && (
+        <ListPeriodBar
+          value={listPeriod}
+          onChange={p => setPeriod(p)}
+          bases={dates.map(f => ({ id: idOf(f), label: f.label }))}
+          basis={idOf(basis)}
+          onBasis={pickBasis}
+        />
+      )}
       <DataToolbar
         search={search}
         filters={quick}

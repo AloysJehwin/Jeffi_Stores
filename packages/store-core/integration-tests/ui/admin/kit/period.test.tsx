@@ -44,9 +44,11 @@ describe('usePeriod', () => {
 describe('PeriodBar', () => {
   const value = { from: '2025-01-01', to: '2025-01-31' }
 
-  it('shows presets, the date inputs and the comparison range', () => {
+  it('shows presets, and in its menu every preset, the date inputs and the comparison range', () => {
     render(<PeriodBar value={value} onChange={() => {}} />)
     expect(screen.getByRole('button', { name: '7 days' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'This FY' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Choose period' }))
     expect(screen.getByRole('button', { name: 'This FY' })).toBeInTheDocument()
     expect(screen.getByLabelText('From')).toHaveValue('2025-01-01')
     expect(screen.getByLabelText('To')).toHaveValue('2025-01-31')
@@ -66,6 +68,7 @@ describe('PeriodBar', () => {
   it('editing a date keeps the other end, and ignores an empty value', () => {
     const onChange = vi.fn()
     render(<PeriodBar value={value} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose period' }))
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2025-01-10' } })
     expect(onChange).toHaveBeenLastCalledWith({ from: '2025-01-10', to: '2025-01-31' })
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2025-01-20' } })

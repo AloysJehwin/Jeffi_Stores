@@ -183,10 +183,14 @@ export function buildAttributeFilterClauses(
     if (isNumber(min)) conditions.push(`${expr} >= ${bind(min)}::numeric`)
     if (isNumber(max)) conditions.push(`${expr} <= ${bind(max)}::numeric`)
   }
-  const from = first(sp.created_from)
-  const to = first(sp.created_to)
-  if (isDate(from)) conditions.push(`p.created_at >= ${bind(from)}::date`)
-  if (isDate(to)) conditions.push(`p.created_at < ${bind(to)}::date + 1`)
+  const dates = [
+    { from: first(sp.created_from), to: first(sp.created_to), col: 'p.created_at' },
+    { from: first(sp.updated_from), to: first(sp.updated_to), col: 'p.updated_at' },
+  ]
+  for (const { from, to, col } of dates) {
+    if (isDate(from)) conditions.push(`${col} >= ${bind(from)}::date`)
+    if (isDate(to)) conditions.push(`${col} < ${bind(to)}::date + 1`)
+  }
 
   const specParams = Object.keys(sp)
     .filter(k => k.startsWith(SPEC_PARAM_PREFIX))

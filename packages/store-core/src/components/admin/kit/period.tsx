@@ -1,11 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw } from 'lucide-react'
-import { PERIOD_PRESETS, matchPreset, parsePeriod, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
+import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw, CalendarDays, ChevronDown } from 'lucide-react'
+import { PERIOD_PRESETS, istToday, matchPreset, parsePeriod, presetRange, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api, TabActionsPortal } from './core'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
 import { SegmentedControl } from './segmented'
@@ -31,37 +31,203 @@ export function usePeriod(fallback: PeriodPreset = '30d'): [Period, (p: Period) 
   return [period, set]
 }
 
+const INLINE: PeriodPreset[] = ['today', 'yesterday', '7d', '30d', 'last_month']
+type Choice = PeriodPreset | 'all'
+
 /** `actions` sit at the right of the bar, before Refresh (e.g. the page's insights button). */
 export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode }) {
+  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare />
+}
+
+export type PeriodBasis = { id: string; label: string }
+
+/** A list tab's period: the same bar plus All time (null), over one of the list's dates (`bases`, picked in the menu). */
+export function ListPeriodBar({
+  value,
+  onChange,
+  bases,
+  basis,
+  onBasis,
+}: {
+  value: Period | null
+  onChange: (p: Period | null) => void
+  bases?: PeriodBasis[]
+  basis?: string
+  onBasis?: (id: string) => void
+}) {
+  return <PeriodControls value={value} onChange={onChange} allowAll bases={bases} basis={basis} onBasis={onBasis} />
+}
+
+function PeriodControls({
+  value,
+  onChange,
+  onRefresh,
+  busy,
+  actions,
+  allowAll,
+  compare,
+  bases,
+  basis,
+  onBasis,
+}: {
+  value: Period | null
+  onChange: (p: Period | null) => void
+  onRefresh?: () => void
+  busy?: boolean
+  actions?: ReactNode
+  allowAll?: boolean
+  compare?: boolean
+  bases?: PeriodBasis[]
+  basis?: string
+  onBasis?: (id: string) => void
+}) {
   const t = useTranslations('admin.kit')
-  const locale = useLocale()
-  const active = matchPreset(value)
-  const prev = previousPeriod(value)
-  const versus = t('period.versus', { from: formatDisplay(prev.from, locale) || prev.from, to: formatDisplay(prev.to, locale) || prev.to })
+  // i18n-keys: admin.kit.period.presets.*
+  const label = (id: Choice) => (id === 'all' ? t('period.all') : t(`period.presets.${id}`))
+  const active: Choice | null = value ? matchPreset(value) : 'all'
+  const pick = (id: Choice) => onChange(id === 'all' ? null : presetRange(id))
+  const inline: Choice[] = allowAll ? ['all', ...INLINE] : INLINE
   return (
     <TabActionsPortal>
-      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1.5">
         <SegmentedControl
           ariaLabel={t('period.presetsLabel')}
-          // i18n-keys: admin.kit.period.presets.*
-          options={PERIOD_PRESETS.map(p => ({ value: p.id, label: t(`period.presets.${p.id}`) }))}
+          className="hidden shrink-0 xl:inline-flex"
+          options={inline.map(id => ({ value: id, label: label(id) }))}
           value={active}
-          onChange={id => onChange(parsePeriod(null, null, undefined, id))}
+          onChange={pick}
         />
-        <div className="flex flex-wrap items-center justify-end gap-1 text-xs" title={versus}>
-          <DatePicker aria-label={t('period.from')} value={value.from} max={value.to} onChange={v => v && onChange({ from: v, to: value.to })} />
-          <span className="text-foreground-muted">{t('period.between')}</span>
-          <DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
-        </div>
-        <span className="hidden text-xs text-foreground-muted 2xl:inline">{versus}</span>
-        {actions && <div className="flex max-w-full flex-wrap items-center justify-end gap-2">{actions}</div>}
+        <PeriodMenu value={value} onChange={onChange} active={active} label={label} pick={pick} allowAll={allowAll} compare={compare} bases={bases} basis={basis} onBasis={onBasis} />
+        {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         {onRefresh && (
-          <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className="control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated">
+          <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className="control-md control-icon shrink-0 text-foreground-muted hover:text-foreground hover:bg-surface-elevated">
             <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
           </button>
         )}
       </div>
     </TabActionsPortal>
+  )
+}
+
+/** One button for the period: the range (or, when narrow, the preset), opening every preset and the dates. */
+function PeriodMenu({
+  value,
+  onChange,
+  active,
+  label,
+  pick,
+  allowAll,
+  compare,
+  bases,
+  basis,
+  onBasis,
+}: {
+  value: Period | null
+  onChange: (p: Period | null) => void
+  active: Choice | null
+  label: (id: Choice) => string
+  pick: (id: Choice) => void
+  allowAll?: boolean
+  compare?: boolean
+  bases?: PeriodBasis[]
+  basis?: string
+  onBasis?: (id: string) => void
+}) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    // The date pickers' calendars are portalled to the body: a click there is still inside.
+    const onDown = (e: MouseEvent) => {
+      const el = e.target as Element
+      if (box.current?.contains(el) || el.closest?.('[data-datepicker-popup]')) return
+      setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  const day = (d: string) => formatDisplay(d, locale) || d
+  const range = value ? `${day(value.from)} – ${day(value.to)}` : t('period.all')
+  const prev = value && compare ? previousPeriod(value) : null
+  const versus = prev ? t('period.versus', { from: day(prev.from), to: day(prev.to) }) : undefined
+  const choices: Choice[] = [...(allowAll ? (['all'] as const) : []), ...PERIOD_PRESETS.map(p => p.id)]
+  const today = istToday()
+  const many = !!bases && bases.length > 1 && !!onBasis
+  const on = many ? bases.find(b => b.id === basis) : undefined
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={t('period.choose')}
+        title={versus}
+        onClick={() => setOpen(o => !o)}
+        className={`control-md inline-flex items-center gap-1.5 whitespace-nowrap border text-xs ${open ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+      >
+        <CalendarDays className="h-4 w-4 shrink-0" />
+        {on && <span className="hidden text-foreground-muted xl:inline">{on.label}:</span>}
+        <span className="xl:hidden">{active ? label(active) : range}</span>
+        <span className="hidden tabular-nums xl:inline">{range}</span>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
+      </button>
+      {open && (
+        <div role="dialog" aria-label={t('period.choose')} className="absolute right-0 top-full z-50 mt-1 w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-3 shadow-lg">
+          {many && (
+            <div className="mb-3 border-b border-border-default pb-3">
+              <span className="text-[11px] text-foreground-muted">{t('period.dateBy')}</span>
+              <div role="group" aria-label={t('period.dateBy')} className="mt-1 flex flex-wrap gap-1">
+                {bases.map(b => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    aria-pressed={b.id === basis}
+                    onClick={() => onBasis(b.id)}
+                    className={`rounded-md border px-2 py-1 text-xs font-medium ${b.id === basis ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+                  >
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-1">
+            {choices.map(id => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active === id}
+                onClick={() => {
+                  pick(id)
+                  setOpen(false)
+                }}
+                className={`rounded-md px-2 py-1.5 text-left text-xs font-medium ${active === id ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+              >
+                {label(id)}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border-default pt-3 text-xs">
+            <div className="min-w-0 space-y-1">
+              <span className="text-[11px] text-foreground-muted">{t('period.from')}</span>
+              <DatePicker aria-label={t('period.from')} className="w-full" value={value?.from ?? ''} max={value?.to ?? today} placeholder={t('period.from')} onChange={v => v && onChange({ from: v, to: value?.to ?? today })} />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <span className="text-[11px] text-foreground-muted">{t('period.to')}</span>
+              <DatePicker aria-label={t('period.to')} className="w-full" value={value?.to ?? ''} min={value?.from} max={today} placeholder={t('period.to')} onChange={v => v && onChange({ from: value?.from ?? v, to: v })} />
+            </div>
+          </div>
+          {versus && <p className="mt-2 text-[11px] text-foreground-muted">{versus}</p>}
+        </div>
+      )}
+    </div>
   )
 }
 

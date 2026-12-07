@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
+import { PageActionsTarget } from './core'
 
 // Page shells. Server-safe (no hooks), so server pages pass ReactNode slots straight in.
 // Links take already-resolved paths (ap(path, host)); the kit never builds /admin/... itself.
@@ -45,7 +46,7 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
             {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
           </div>
         </div>
-        {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        <PageActionsTarget>{actions}</PageActionsTarget>
       </div>
     </header>
   )

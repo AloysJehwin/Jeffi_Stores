@@ -24,6 +24,8 @@ import {
   Kpi,
   KpiGrid,
   RangePresets,
+  TabActionsHost,
+  TabActionsPortal,
   Section,
   TabAction,
   Tabs,
@@ -186,10 +188,9 @@ export default function MetaAdsConsole() {
       ) : !status.connected ? (
         <NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} />
       ) : (
-        <>
+        <TabActionsHost>
           <div className="space-y-1">
             <div className="flex items-center gap-3 flex-wrap">
-              <RangePresets value={range} onChange={setRange} />
               <span className="flex-1 basis-40 min-w-0 truncate text-xs text-foreground-muted" title={`${status.adAccountName} (${status.adAccountId})`}>
                 {status.adAccountName} ({status.adAccountId}) ·{' '}
                 {status.connectedVia === 'manual' ? t('metaAds.connect.systemToken') : t('metaAds.connect.viaSignIn')}
@@ -216,6 +217,11 @@ export default function MetaAdsConsole() {
               </>
             }
           />
+          <TabActionsPortal>
+            <div className="shrink-0">
+              <RangePresets value={range} onChange={setRange} />
+            </div>
+          </TabActionsPortal>
           {newAd && canManage && (
             <NewAdDialog
               onClose={() => setNewAd(false)}
@@ -243,7 +249,7 @@ export default function MetaAdsConsole() {
               }}
             />
           )}
-        </>
+        </TabActionsHost>
       )}
     </div>
   )

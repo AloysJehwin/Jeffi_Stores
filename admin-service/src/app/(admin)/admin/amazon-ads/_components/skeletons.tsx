@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingTabs, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Amazon Ads console; server-safe so loading.tsx shares them.
 
@@ -36,13 +36,12 @@ export function AmazonAdsTabLoading({ tab }: { tab: string }) {
   }
 }
 
-/** Everything under the header: range and account line, tabs, the tab's content. */
+/** Everything under the header: account line, tabs, the tab's content. */
 export function AmazonAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
   const t = useTranslations('admin.marketing')
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <RangeLoading />
         <Sk className="h-3.5 w-48" />
       </div>
       {/* i18n-keys: admin.marketing.amazonAds.tabs.* */}

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
-import { btnGhost, Tabs } from '@/components/admin/channels/ui'
+import { btnGhost, TabActionsHost, TabActionsPortal, Tabs } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
@@ -284,7 +284,7 @@ export default function GoogleAdsClient({
       {!connected && <NotConnectedState provider="Google Ads" onOpen={() => setGearOpen(true)} />}
 
       {connected && (
-        <>
+        <TabActionsHost>
           <Tabs
             tabs={tabs}
             value={tab}
@@ -328,8 +328,9 @@ export default function GoogleAdsClient({
             </PageDrafts>
           ) : (
             <>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex w-fit h-control max-w-full gap-0.5 overflow-x-auto p-0.5 bg-surface-elevated border border-border-default rounded-lg">
+            <TabActionsPortal>
+            <div className="flex items-center gap-2">
+              <div className="flex w-fit h-control shrink-0 gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
                 {PRESETS.map(n => {
                   const r = lastDays(n)
                   const active = r.from === range.from && r.to === range.to
@@ -345,12 +346,13 @@ export default function GoogleAdsClient({
                   )
                 })}
               </div>
-              <div className="flex items-center gap-2 text-xs text-foreground-muted">
+              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-foreground-muted">
                 <DatePicker value={range.from} max={range.to} onChange={v => v && setRange(r => ({ ...r, from: v }))} />
                 {t('googleAds.page.rangeTo')}
                 <DatePicker value={range.to} min={range.from} onChange={v => v && setRange(r => ({ ...r, to: v }))} />
               </div>
             </div>
+            </TabActionsPortal>
 
             {!hasData && !data && (
               <p className="text-sm text-foreground-muted">{t('googleAds.page.noData')}</p>
@@ -367,7 +369,7 @@ export default function GoogleAdsClient({
             ) : null}
             </>
           )}
-        </>
+        </TabActionsHost>
       )}
     </div>
   )

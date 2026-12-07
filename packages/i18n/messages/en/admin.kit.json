@@ -142,6 +142,9 @@
       "90d": "90 days",
       "fy": "This FY"
     },
+    "all": "All time",
+    "choose": "Choose period",
+    "dateBy": "Date",
     "from": "From",
     "between": "to",
     "to": "To",

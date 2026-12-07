@@ -21,6 +21,7 @@ beforeEach(() => {
 describe('OverviewPeriodBar', () => {
   it('shows the period from the URL and its comparison span', () => {
     render(<OverviewPeriodBar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose period' }))
     expect(screen.getByLabelText('From')).toHaveValue('2026-11-01')
     expect(screen.getByLabelText('To')).toHaveValue('2026-11-07')
     expect(screen.getByText('vs 2026-10-25 to 2026-10-31')).toBeInTheDocument()
@@ -56,6 +57,7 @@ describe('OverviewPeriodBar', () => {
   it('falls back to the 30 day period without a query', () => {
     nav.query = ''
     render(<OverviewPeriodBar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose period' }))
     expect((screen.getByLabelText('From') as HTMLInputElement).value < (screen.getByLabelText('To') as HTMLInputElement).value).toBe(true)
   })
 })
