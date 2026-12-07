@@ -163,6 +163,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
   const billCols: Col<Bill>[] = [
     {
       key: 'bill',
+      wrap: true,
       label: t('financial.col.bill'),
       render: r => (
         <div className="min-w-0">
@@ -230,6 +231,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
   const supplierCols: Col<SupplierRow>[] = [
     {
       key: 'name',
+      wrap: true,
       label: t('financial.col.supplier'),
       render: r =>
         r.supplier_id ? (

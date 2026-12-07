@@ -26,7 +26,7 @@ export default function JobDetail({ id }: { id: string }) {
         <LoadingLines lines={3} />
       </div>
     )
-  if (error || !job) return <p className="text-sm text-red-500 py-2">{error || t('dataSource.job.notFound')}</p>
+  if (error || !job) return <p className="[overflow-wrap:anywhere] text-sm text-red-500 py-2">{error || t('dataSource.job.notFound')}</p>
   return <JobBody job={job} />
 }
 

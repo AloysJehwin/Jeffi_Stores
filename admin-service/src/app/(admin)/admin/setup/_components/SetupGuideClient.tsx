@@ -68,7 +68,7 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
           <ul className="space-y-1 text-sm">
             {g.permissions.map(p => (
               <li key={p.name} className="text-foreground-secondary">
-                <code className="text-xs text-foreground">{p.name}</code>: {p.why}
+                <code className="break-all text-xs text-foreground">{p.name}</code>: {p.why}
               </li>
             ))}
           </ul>
@@ -179,7 +179,7 @@ function StepRow({ step, canWrite, busy, onSave }: { step: ResolvedStep; canWrit
             {step.optional && <span className="text-[11px] text-foreground-muted">{t('setup.optional')}</span>}
           </div>
           <p className="text-sm text-foreground-secondary">{why}</p>
-          {step.detail && <p className="text-xs text-foreground-muted">{step.detail}</p>}
+          {step.detail && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{step.detail}</p>}
           {manual && <p className="text-xs text-blue-700 dark:text-blue-400">{manual}</p>}
         </div>
       </div>

@@ -891,8 +891,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )}
                           </p>
                           {it.sku && (
-                            <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex items-center gap-1">
-                              {it.sku}
+                            <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex max-w-full items-center gap-1">
+                              <span className="min-w-0 break-all">{it.sku}</span>
                               <CopySku sku={it.sku} />
                             </p>
                           )}
@@ -1006,7 +1006,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                   <input
                                     type="text"
                                     placeholder={t('purchaseOrders.receive.optional')}
-                                    className={inputCls + ' flex-1'}
+                                    className={inputCls + ' min-w-0 flex-1'}
                                     value={it.lot_number}
                                     onChange={e =>
                                       setReceiveItems(items =>
@@ -1073,7 +1073,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             <tr className="bg-blue-500/5 border-t border-blue-500/20">
                               <td colSpan={receiveCols} className="px-2 md:px-4 py-3">
                                 <div>
-                                  <div className="flex items-center justify-between mb-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                                     <label className={labelCls + ' mb-0'}>
                                       {t('purchaseOrders.receive.serialNumbers')}
                                       <span className="ml-1 text-foreground-muted font-normal">

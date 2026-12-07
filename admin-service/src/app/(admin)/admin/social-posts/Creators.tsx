@@ -106,7 +106,7 @@ export default function Creators() {
     await act({ network: 'instagram', action: 'remove', creatorId: id })
   }
 
-  if (error) return <p className="text-sm text-red-500">{error}</p>
+  if (error) return <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
   if (!d) return <p className="text-sm text-foreground-muted">{t('socialPosts.creators.loading')}</p>
 
   const postCols = [
@@ -116,7 +116,7 @@ export default function Creators() {
       label: t('socialPosts.insights.post'),
       render: (p: Post) =>
         p.permalink ? (
-          <a href={p.permalink} target="_blank" rel="noreferrer" title={p.caption || undefined} className="text-accent-500 hover:underline">
+          <a href={p.permalink} target="_blank" rel="noreferrer" title={p.caption || undefined} className="block max-w-[260px] truncate text-accent-500 hover:underline">
             {p.caption ? p.caption.slice(0, 60) : t('socialPosts.post.viewPost')}
           </a>
         ) : (
@@ -164,7 +164,7 @@ export default function Creators() {
       <Section title={t('socialPosts.creators.igApproved')}>
         <Gate s={{ ...ig, missingScopes: ig.missingScopes.filter(s => s === 'instagram_branded_content_brand') }} name="Instagram">
           {canWrite && <Add placeholder={t('socialPosts.creators.igUsername')} cta={t('socialPosts.creators.addCreator')} busy={busy} onSubmit={v => act({ network: 'instagram', action: 'approve', username: v })} />}
-          {ig.extra?.creatorsError && <p className="text-sm text-red-500 mb-2">{ig.extra.creatorsError}</p>}
+          {ig.extra?.creatorsError && <p className="text-sm text-red-500 mb-2 [overflow-wrap:anywhere]">{ig.extra.creatorsError}</p>}
           <Table
             rows={creators}
             rowKey={c => c.id}
@@ -188,7 +188,7 @@ export default function Creators() {
 
       <Section title={t('socialPosts.creators.igPosts')}>
         <Gate s={{ ...ig, missingScopes: ig.missingScopes.filter(s => s === 'instagram_branded_content_ads_brand') }} name="Instagram">
-          {ig.postsError && <p className="text-sm text-red-500 mb-2">{ig.postsError}</p>}
+          {ig.postsError && <p className="text-sm text-red-500 mb-2 [overflow-wrap:anywhere]">{ig.postsError}</p>}
           <Table rows={ig.posts} rowKey={p => p.id} cols={postCols} empty={t('socialPosts.creators.noIgPosts')} />
         </Gate>
       </Section>
@@ -196,14 +196,14 @@ export default function Creators() {
       <Section title={t('socialPosts.creators.igPermissions')}>
         <Gate s={{ ...ig, missingScopes: ig.missingScopes.filter(s => s === 'instagram_branded_content_ads_brand') }} name="Instagram">
           {canWrite && <Add placeholder={t('socialPosts.creators.creatorIgUsername')} cta={t('socialPosts.creators.requestPermission')} busy={busy} onSubmit={v => act({ network: 'instagram', action: 'request_ad_permission', username: v })} />}
-          {ig.permissionsError && <p className="text-sm text-red-500 mb-2">{ig.permissionsError}</p>}
+          {ig.permissionsError && <p className="text-sm text-red-500 mb-2 [overflow-wrap:anywhere]">{ig.permissionsError}</p>}
           <Table rows={ig.permissions} rowKey={p => p.id} cols={permCols('instagram')} empty={t('socialPosts.creators.noIgPermissions')} />
         </Gate>
       </Section>
 
       <Section title={t('socialPosts.creators.fbPosts')}>
         <Gate s={fb} name="Facebook">
-          {fb.postsError && <p className="text-sm text-red-500 mb-2">{fb.postsError}</p>}
+          {fb.postsError && <p className="text-sm text-red-500 mb-2 [overflow-wrap:anywhere]">{fb.postsError}</p>}
           <Table rows={fb.posts} rowKey={p => p.id} cols={postCols} empty={t('socialPosts.creators.noFbPosts')} />
         </Gate>
       </Section>
@@ -211,7 +211,7 @@ export default function Creators() {
       <Section title={t('socialPosts.creators.fbPermissions')}>
         <Gate s={fb} name="Facebook">
           {canWrite && <Add placeholder={t('socialPosts.creators.creatorFbPageId')} cta={t('socialPosts.creators.requestPermission')} busy={busy} onSubmit={v => act({ network: 'facebook', action: 'request_ad_permission', partnerPageId: v })} />}
-          {fb.permissionsError && <p className="text-sm text-red-500 mb-2">{fb.permissionsError}</p>}
+          {fb.permissionsError && <p className="text-sm text-red-500 mb-2 [overflow-wrap:anywhere]">{fb.permissionsError}</p>}
           <Table rows={fb.permissions} rowKey={p => p.id} cols={permCols('facebook')} empty={t('socialPosts.creators.noFbPermissions')} />
         </Gate>
       </Section>

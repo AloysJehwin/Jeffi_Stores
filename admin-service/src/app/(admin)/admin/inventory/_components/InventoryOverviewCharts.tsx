@@ -34,7 +34,7 @@ const unitsFmt = (v: number) => formatNumber(Math.round(v))
 function ChartCard({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-      <div className="flex items-baseline justify-between gap-2 mb-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-3">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h3>
         {hint && <span className="text-xs text-foreground-muted">{hint}</span>}
       </div>
@@ -172,7 +172,7 @@ function TrendLines({
           {hover !== null && months[hover] && (
             <div
               className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
-              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}
+              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / VIEW_W) * 100}%)` }}
             >
               <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{label(months[hover], true)}</div>
               {active.map(l => (

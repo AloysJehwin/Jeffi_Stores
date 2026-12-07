@@ -27,7 +27,7 @@ function CustomerPopover({ order }: { order: any }) {
   return (
     <HoverCard
       trigger={
-        <span className="cursor-default text-foreground underline decoration-dotted underline-offset-2 transition-colors hover:text-accent-500" onClick={e => e.stopPropagation()}>
+        <span className="inline-block max-w-[220px] cursor-default truncate align-bottom text-foreground underline decoration-dotted underline-offset-2 transition-colors hover:text-accent-500" title={name} onClick={e => e.stopPropagation()}>
           {name}
         </span>
       }
@@ -36,7 +36,7 @@ function CustomerPopover({ order }: { order: any }) {
       width="260px"
     >
       <div className="space-y-2 p-3">
-        <p className="text-sm font-semibold text-foreground">{name}</p>
+        <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{name}</p>
         {email && (
           <div className="flex items-center gap-2 text-xs text-foreground-secondary">
             <Mail className="h-3.5 w-3.5 shrink-0" />
@@ -48,7 +48,7 @@ function CustomerPopover({ order }: { order: any }) {
         {phone && (
           <div className="flex items-center gap-2 text-xs text-foreground-secondary">
             <Phone className="h-3.5 w-3.5 shrink-0" />
-            <span>{phone}</span>
+            <span className="min-w-0 break-all">{phone}</span>
           </div>
         )}
         {order.users?.id && (

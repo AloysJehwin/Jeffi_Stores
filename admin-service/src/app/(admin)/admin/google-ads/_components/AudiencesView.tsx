@@ -196,7 +196,7 @@ function AudienceRow({
         )}
         {!a.available && <p className="text-xs text-foreground-muted mt-1">{t('googleAds.audiences.noBusiness')}</p>}
         {small && <p className="text-xs text-amber-600 mt-1">{t('googleAds.audiences.belowMinimum', { min })}</p>}
-        {a.lastError && <p className="text-xs text-red-500 mt-1">{a.lastError}</p>}
+        {a.lastError && <p className="[overflow-wrap:anywhere] text-xs text-red-500 mt-1">{a.lastError}</p>}
       </td>
       <td data-label={t('googleAds.columns.on')} className="py-2 px-2">
         <input
@@ -278,7 +278,7 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
       onClose={onClose}
       footer={
         <>
-          {error && <span className="text-xs text-red-500 mr-auto">{error}</span>}
+          {error && <span className="[overflow-wrap:anywhere] text-xs text-red-500 mr-auto">{error}</span>}
           <button type="button" className={btnGhost} onClick={onClose}>
             {tc('actions.cancel')}
           </button>

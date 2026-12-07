@@ -36,7 +36,7 @@ export default function AmazonFbaInventory({ reloadKey = 0 }: { reloadKey?: numb
         empty={t('amazon.fba.empty')}
         cols={[
           { key: 'sku', label: col('sku'), render: (r: any) => <span className="font-mono text-xs">{r.sku}</span>, sort: (r: any) => r.sku },
-          { key: 'name', label: col('product'), render: (r: any) => r.name ?? '-' },
+          { key: 'name', wrap: true, label: col('product'), render: (r: any) => r.name ?? '-' },
           { key: 'asin', label: col('asin'), render: (r: any) => <span className="font-mono text-xs">{r.asin ?? '-'}</span> },
           num('fulfillable', 'fulfillable', 'fulfillable'),
           num('working', 'inboundWorking', 'inbound_working'),

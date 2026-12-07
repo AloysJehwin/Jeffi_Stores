@@ -329,7 +329,7 @@ export default function GoogleAdsClient({
           ) : (
             <>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex w-fit h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
+              <div className="flex w-fit h-control max-w-full gap-0.5 overflow-x-auto p-0.5 bg-surface-elevated border border-border-default rounded-lg">
                 {PRESETS.map(n => {
                   const r = lastDays(n)
                   const active = r.from === range.from && r.to === range.to
@@ -338,7 +338,7 @@ export default function GoogleAdsClient({
                       key={n}
                       type="button"
                       onClick={() => setRange(r)}
-                      className={`flex items-center px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+                      className={`flex shrink-0 items-center whitespace-nowrap px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
                     >
                       {t('googleAds.page.days', { days: n })}
                     </button>
@@ -357,7 +357,7 @@ export default function GoogleAdsClient({
             )}
 
             {loadError ? (
-              <p className="text-sm text-red-500">{loadError}</p>
+              <p className="[overflow-wrap:anywhere] text-sm text-red-500">{loadError}</p>
             ) : loading && !data ? (
               <GoogleAdsTabLoading tab={tab} />
             ) : data ? (

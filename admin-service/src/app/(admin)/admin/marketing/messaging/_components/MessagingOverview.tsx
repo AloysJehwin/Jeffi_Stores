@@ -136,7 +136,7 @@ export default function MessagingOverview() {
                 {data.failures.length ? (
                   <ul className="space-y-2 text-sm">
                     {data.failures.map(f => (
-                      <li key={f.key} className="flex justify-between gap-3">
+                      <li key={f.key} className="flex justify-between gap-3 [overflow-wrap:anywhere]">
                         <span
                           className={
                             f.key === '63049' ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-foreground'
@@ -199,6 +199,7 @@ export default function MessagingOverview() {
                 cols={[
                   {
                     key: 'title',
+                    wrap: true,
                     label: t('messaging.columns.title'),
                     render: r => (
                       <Link

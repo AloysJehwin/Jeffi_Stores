@@ -654,7 +654,7 @@ export default function ControlsClient({
             }}
           />
 
-          {loadError && <p className="text-xs text-red-600 dark:text-red-400">{loadError}</p>}
+          {loadError && <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400">{loadError}</p>}
         </div>
       </section>
 
@@ -704,10 +704,10 @@ export default function ControlsClient({
                     className="mt-0.5 w-4 h-4 accent-accent-500 rounded shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <span className="text-sm text-foreground">{p.name}</span>
+                    <span className="text-sm text-foreground [overflow-wrap:anywhere]">{p.name}</span>
                     {p.grade && <span className="ml-2 text-xs text-foreground-muted">{t('controls.select.grade', { grade: p.grade })}</span>}
                   </div>
-                  <div className="w-full sm:w-auto text-right shrink-0 space-y-0.5">
+                  <div className="w-full sm:w-auto sm:max-w-[45%] text-right shrink-0 space-y-0.5 [overflow-wrap:anywhere]">
                     <p className="text-xs text-foreground-muted">
                       {p.category_name ?? '—'} {p.brand_name ? `· ${p.brand_name}` : ''}
                     </p>
@@ -809,7 +809,7 @@ export default function ControlsClient({
 
               {imageJob && (
                 <div className="col-span-full mt-2 rounded-lg border border-border-default bg-surface p-3">
-                  <div className="flex items-center justify-between text-xs text-foreground-secondary mb-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary mb-1.5">
                     <span>
                       {imageJob.skipped
                         ? t('controls.operation.progressSkipped', { slot: imageSlot, done: imageJob.done, total: imageJob.total, skipped: imageJob.skipped })
@@ -854,7 +854,7 @@ export default function ControlsClient({
                               value={suUnit}
                               onChange={e => setSuUnit(e.target.value)}
                               placeholder={t('controls.unit.namePlaceholder')}
-                              className={`${inputCls} flex-1`}
+                              className={`${inputCls} min-w-0 flex-1`}
                             />
                             <button
                               type="button"
@@ -1079,7 +1079,7 @@ export default function ControlsClient({
 
                   {/* Picker / preview */}
                   <div className="min-w-0">
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <label className="block text-xs font-medium text-foreground-secondary">{t('controls.images.newImage')}</label>
                       {/* Source toggle: Upload / Gallery */}
                       <div className="inline-flex h-control-sm rounded-md border border-border-secondary overflow-hidden text-xs">
@@ -1349,7 +1349,7 @@ export default function ControlsClient({
         {logsLoading ? (
           <HistoryRowsSkeleton />
         ) : logs.length === 0 && logList.error ? (
-          <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{logList.error}</p>
+          <p className="[overflow-wrap:anywhere] px-4 py-3 text-sm text-red-600 dark:text-red-400">{logList.error}</p>
         ) : logs.length === 0 ? (
           <p className="px-4 py-3 text-sm text-foreground-muted">{t('controls.history.none')}</p>
         ) : (
@@ -1408,7 +1408,7 @@ export default function ControlsClient({
                               {opLabel}
                               <LogValue def={known} value={log.value} />
                             </p>
-                            <p className="text-xs text-foreground-muted mt-0.5">
+                            <p className="text-xs text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
                               {t('controls.history.products', { count: log.product_count })}
                               {childSummary ? ` (+ ${childSummary})` : ''}
                               {log.applied_by ? ` · ${log.applied_by}` : ''}
@@ -1438,7 +1438,7 @@ export default function ControlsClient({
                                 key={row.id}
                                 className="text-xs border border-border-default rounded p-2 space-y-0.5"
                               >
-                                <p className="font-medium text-foreground">{row.name || row.id}</p>
+                                <p className="font-medium text-foreground [overflow-wrap:anywhere]">{row.name || row.id}</p>
                                 <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-foreground-muted">
                                   {Object.entries(row.before).map(([k, v]) => (
                                     <span key={k} className="[overflow-wrap:anywhere]">

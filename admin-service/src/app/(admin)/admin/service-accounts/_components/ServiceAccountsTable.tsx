@@ -28,8 +28,8 @@ export default function ServiceAccountsTable({ accounts, scopeLabels, canWrite }
   const locale = useLocale()
   const tc = useTranslations('common')
   const cols: DataCol<any>[] = [
-    { key: 'name', label: t('serviceAccounts.columns.account'), sort: sa => String(sa.name).toLowerCase(), render: sa => <span className="font-medium text-foreground">{sa.name}</span> },
-    { key: 'cn', label: t('serviceAccounts.columns.certCn'), sort: sa => String(sa.common_name ?? ''), hideBelow: 'lg', render: sa => <span className="font-mono text-xs text-foreground-muted">{sa.common_name}</span> },
+    { key: 'name', label: t('serviceAccounts.columns.account'), sort: sa => String(sa.name).toLowerCase(), render: sa => <span className="block max-w-[220px] truncate font-medium text-foreground" title={sa.name}>{sa.name}</span> },
+    { key: 'cn', label: t('serviceAccounts.columns.certCn'), sort: sa => String(sa.common_name ?? ''), hideBelow: 'lg', render: sa => <span className="block max-w-[220px] truncate font-mono text-xs text-foreground-muted" title={sa.common_name}>{sa.common_name}</span> },
     {
       key: 'scopes',
       label: t('serviceAccounts.columns.scopes'),

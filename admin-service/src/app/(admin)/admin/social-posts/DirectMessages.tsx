@@ -80,7 +80,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
   return (
     <Section title={t('socialPosts.messages.title')}>
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
       ) : !data ? (
         <CardsLoading />
       ) : data.state === 'not_connected' ? (
@@ -88,7 +88,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
       ) : data.state === 'reconnect' ? (
         <Empty msg={t('socialPosts.messages.reconnect')} />
       ) : data.error ? (
-        <p className="text-sm text-red-500">{data.error}</p>
+        <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{data.error}</p>
       ) : !data.threads.length ? (
         <Empty msg={t('socialPosts.messages.empty')} />
       ) : (
@@ -97,7 +97,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
             <li key={th.id} className="rounded-lg border border-border-default p-3 space-y-2">
               <button type="button" className="w-full text-left space-y-1" onClick={() => (openId === th.id ? setOpenId(null) : open(th.id))}>
                 <div className="flex items-center gap-2 flex-wrap text-sm">
-                  <span className="font-medium">{th.withName ?? t('socialPosts.inbox.someone')}</span>
+                  <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{th.withName ?? t('socialPosts.inbox.someone')}</span>
                   {!th.windowOpen && <Badge>{t('socialPosts.messages.windowClosed')}</Badge>}
                   <span className="text-xs text-foreground-muted ml-auto">{when(th.updatedAt)}</span>
                 </div>

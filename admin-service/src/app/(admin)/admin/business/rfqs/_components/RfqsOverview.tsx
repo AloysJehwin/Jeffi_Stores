@@ -74,7 +74,7 @@ export default function RfqsOverview() {
     <div className="space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={rfqsInsights(t)} />} />
       <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} period noun={t('business.rfqs.noun')} tab="overview" exportable />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading || !data ? (
         !error && <RfqsOverviewSkeleton />
       ) : (

@@ -454,7 +454,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
           </div>
 
           {/* Email template type */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {EMAIL_TEMPLATES.map(value => (
               <button
                 key={value}
@@ -605,14 +605,14 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
               />
               {selectedProduct ? (
                 <div className="mt-1.5 flex items-center justify-between px-3 py-2 bg-surface-secondary rounded-lg text-xs">
-                  <span className="font-semibold text-foreground">{selectedProduct.name}</span>
+                  <span className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">{selectedProduct.name}</span>
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
-                    className="text-foreground-muted hover:text-foreground ml-2"
+                    className="shrink-0 text-foreground-muted hover:text-foreground ml-2"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -629,7 +629,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
-                        className="w-full text-left px-3 py-2 text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
+                        className="w-full text-left px-3 py-2 text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ml-2 text-foreground-muted">
@@ -654,7 +654,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
             </div>
           ) : (
             <>
-              <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
+              <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs [overflow-wrap:anywhere]">
                 <span className="text-foreground-muted">{t('crm.mailer.subjectPrefix')}</span>{' '}
                 <span className="font-semibold text-foreground">{subject || t('crm.mailer.noSubject')}</span>
               </div>
@@ -683,18 +683,19 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
               type="button"
               onClick={handleSend}
               disabled={sending || !subject.trim() || !headline.trim()}
-              className="flex items-center gap-1.5 px-4 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              title={sending ? undefined : t('crm.mailer.sendTo', { n: recipientCount, segment: segmentName })}
+              className="flex max-w-full min-w-0 items-center gap-1.5 px-4 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
             >
               {sending ? (
                 <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="w-3.5 h-3.5 shrink-0" />
               )}
-              {sending ? t('crm.mailer.sending') : t('crm.mailer.sendTo', { n: recipientCount, segment: segmentName })}
+              <span className="min-w-0 truncate">{sending ? t('crm.mailer.sending') : t('crm.mailer.sendTo', { n: recipientCount, segment: segmentName })}</span>
             </button>
             <p className="text-[10px] text-foreground-muted">{t('crm.mailer.requiredHint')}</p>
           </div>
-          {sendError && <p className="text-xs text-red-500">{sendError}</p>}
+          {sendError && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{sendError}</p>}
         </div>
       </RequireWrite>
     </div>

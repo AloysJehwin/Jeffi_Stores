@@ -75,7 +75,7 @@ export default function B2bCustomersOverview() {
         tab="overview"
         exportable
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading || !data ? (
         !error && <B2bCustomersOverviewSkeleton />
       ) : (
@@ -107,6 +107,7 @@ export default function B2bCustomersOverview() {
                   cols={[
                     {
                       key: 'name',
+                      wrap: true,
                       label: t('business.col.customer'),
                       render: r =>
                         r.user_id ? (

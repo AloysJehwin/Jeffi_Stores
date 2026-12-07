@@ -288,7 +288,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                       </div>
                       <div className="flex-1 min-w-0 pt-0.5">
                         <p className="text-sm text-foreground break-words">{e.summary}</p>
-                        <p className="text-[10px] text-foreground-muted mt-0.5">
+                        <p className="text-[10px] text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
                           {actorLabel(e)} · {relTime(e.created_at, t, locale)}
                         </p>
                       </div>

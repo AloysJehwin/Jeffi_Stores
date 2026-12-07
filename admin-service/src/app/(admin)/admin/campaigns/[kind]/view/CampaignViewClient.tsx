@@ -140,7 +140,7 @@ export default function CampaignViewClient({
   }, [c?.sms_template_slug])
 
   if (loading) return <CampaignViewLoading />
-  if (error || !c) return <div className="p-6 text-sm text-red-600">{error || t('campaigns.view.notFound')}</div>
+  if (error || !c) return <div className="[overflow-wrap:anywhere] p-6 text-sm text-red-600">{error || t('campaigns.view.notFound')}</div>
 
   const vars = { ...sampleVariableMap(), ...SAMPLE_VARS }
   const bodySource = c.template_mode === 'blocks' && c.blocks?.length ? renderBlocks(c.blocks) : c.body_template

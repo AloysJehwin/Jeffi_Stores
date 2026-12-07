@@ -269,7 +269,7 @@ export function OldestOpen({
               </Link>
             ),
           },
-          { key: 'customer', label: t('returns.cols.customer'), hideUnder: 'lg', render: r => r.customer || '-' },
+          { key: 'customer', wrap: true, label: t('returns.cols.customer'), hideUnder: 'lg', render: r => r.customer || '-' },
           { key: 'reason', label: t('returns.cols.reason'), hideUnder: 'md', wrap: true, render: r => reasonText(r.reason) },
           { key: 'status', label: t('returns.cols.status'), render: r => <Badge tone="amber">{statusText(r.status)}</Badge> },
           { key: 'created', label: t('returns.cols.raised'), hideUnder: 'sm', render: r => when(r.createdAt) },

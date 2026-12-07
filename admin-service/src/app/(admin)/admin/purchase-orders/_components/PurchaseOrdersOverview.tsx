@@ -92,7 +92,7 @@ export default function PurchaseOrdersOverview() {
           {t('purchaseOrders.overview.clamped', { max: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading || !data ? (
         !error && <PurchaseOrdersOverviewSkeleton />
       ) : (
@@ -237,6 +237,7 @@ export default function PurchaseOrdersOverview() {
                         {
                           key: 'item',
                           label: t('purchaseOrders.overview.cols.item'),
+                          wrap: true,
                           render: l => (
                             <span>
                               {l.name}

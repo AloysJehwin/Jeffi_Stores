@@ -75,7 +75,7 @@ export function DisputesTab() {
         ),
     },
     { key: 'amount', label: t('financial.col.amount'), num: true, sort: r => r.amount, render: r => money(r.amount) },
-    { key: 'reason', label: t('financial.col.reason'), render: r => r.reason_description || r.reason_code || '-' },
+    { key: 'reason', wrap: true, label: t('financial.col.reason'), render: r => r.reason_description || r.reason_code || '-' },
     { key: 'status', label: t('financial.col.status'), render: r => <span className={badgeCls(status[r.status]?.tone ?? 'muted')}>{status[r.status]?.label ?? r.status}</span> },
     { key: 'respond', label: t('financial.col.respondBy'), sort: r => r.respond_by ?? '', render: r => deadline(t, fmtDate, r) },
     { key: 'opened', label: t('financial.col.opened'), sort: r => r.created_at, render: r => fmtDate(r.created_at) },
@@ -106,13 +106,13 @@ export function DisputesTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex h-control rounded-lg border border-border-default text-sm overflow-hidden">
+        <div className="flex h-control max-w-full overflow-x-auto rounded-lg border border-border-default text-sm [scrollbar-width:none]">
           {filters.map(f => (
             <button
               key={f.value}
               type="button"
               onClick={() => setFilter(f.value)}
-              className={`h-full px-4 font-medium transition-colors ${filter === f.value ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'}`}
+              className={`h-full shrink-0 whitespace-nowrap px-4 font-medium transition-colors ${filter === f.value ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'}`}
             >
               {f.label}
             </button>

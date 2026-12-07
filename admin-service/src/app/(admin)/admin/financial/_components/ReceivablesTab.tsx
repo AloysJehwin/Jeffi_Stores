@@ -122,6 +122,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const debtorCols: Col<DebtorRow>[] = [
     {
       key: 'customer',
+      wrap: true,
       label: t('financial.col.customer'),
       render: r => (
         <Link href={customerHref(r)} className="font-medium text-foreground hover:text-accent-500 hover:underline">
@@ -147,6 +148,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
     },
     {
       key: 'customer',
+      wrap: true,
       label: t('financial.col.customer'),
       render: r =>
         r.user_id ? (

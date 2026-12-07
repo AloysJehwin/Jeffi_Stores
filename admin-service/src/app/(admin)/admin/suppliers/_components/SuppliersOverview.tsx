@@ -63,7 +63,7 @@ export default function SuppliersOverview() {
     <div className="space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters entity="suppliers" fields={SUPPLIER_FIELDS} search={SUPPLIER_SEARCH} noun={t('suppliers.list.noun')} tab="overview" period />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading || !data ? (
         !error && <SuppliersOverviewSkeleton />
       ) : (

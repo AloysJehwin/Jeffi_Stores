@@ -59,7 +59,7 @@ export default function QuotationsOverview() {
           {t('quotations.overview.clamped', { days: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {!data ? loading && <QuotationsOverviewSkeleton /> : <Body d={data} />}
     </div>
   )
@@ -142,7 +142,7 @@ function Body({ d }: { d: QuotationOverview }) {
                   </Link>
                 ),
               },
-              { key: 'customer', label: t('quotations.cols.customer'), render: r => r.customer },
+              { key: 'customer', wrap: true, label: t('quotations.cols.customer'), render: r => r.customer },
               {
                 key: 'left',
                 label: t('quotations.overview.cols.left'),
@@ -170,7 +170,7 @@ function Body({ d }: { d: QuotationOverview }) {
           rowKey={r => r.name}
           empty={t('quotations.overview.noneSent')}
           cols={[
-            { key: 'name', label: t('quotations.cols.customer'), render: r => r.name },
+            { key: 'name', wrap: true, label: t('quotations.cols.customer'), render: r => r.name },
             { key: 'quotes', label: t('quotations.overview.cols.quotes'), num: true, sort: r => r.quotes, render: r => count(r.quotes) },
             { key: 'quoted', label: t('quotations.overview.cols.quoted'), num: true, sort: r => r.quoted, render: r => money(r.quoted) },
             { key: 'accepted', label: t('quotations.overview.kpi.accepted'), num: true, sort: r => r.accepted, render: r => count(r.accepted) },

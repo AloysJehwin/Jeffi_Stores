@@ -54,7 +54,7 @@ function AddressCard({ title, address, highlight }: { title: string; address: Ad
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">{title}</p>
       {address ? (
-        <div className="text-sm text-foreground-secondary">
+        <div className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">
           <p className="font-semibold text-foreground">{address.full_name}</p>
           <p>
             {address.address_line1}
@@ -269,7 +269,7 @@ export default function AddressChangeReview({
                     {r.newAddress.city}, {r.newAddress.state} {r.newAddress.postal_code}
                   </span>
                   <span className="text-foreground-muted">{fmtDate(r.reviewedAt || r.createdAt)}</span>
-                  {r.adminNotes && <span className="w-full text-foreground-muted">{t('orders.addressChange.note', { note: r.adminNotes })}</span>}
+                  {r.adminNotes && <span className="w-full text-foreground-muted [overflow-wrap:anywhere]">{t('orders.addressChange.note', { note: r.adminNotes })}</span>}
                 </li>
               ))}
             </ul>

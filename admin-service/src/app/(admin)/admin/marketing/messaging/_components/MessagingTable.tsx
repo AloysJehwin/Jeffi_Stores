@@ -115,7 +115,8 @@ export default function MessagingTable({
         <div className="min-w-0">
           <Link
             href={c.status === 'draft' && canWrite ? ap(`/admin/marketing/messaging/new?draftId=${c.id}`, host) : viewHref(c)}
-            className="font-medium text-foreground transition-colors hover:text-accent-500"
+            title={c.title}
+            className="block max-w-[200px] truncate font-medium text-foreground transition-colors hover:text-accent-500"
           >
             {c.title}
           </Link>
@@ -127,7 +128,7 @@ export default function MessagingTable({
       key: 'template',
       label: t('messaging.columns.template'),
       sortParam: 'template',
-      render: c => <span className="text-foreground-secondary">{channelLabel(c, templateLabels, t)}</span>,
+      render: c => <span title={channelLabel(c, templateLabels, t)} className="block max-w-[220px] truncate text-foreground-secondary">{channelLabel(c, templateLabels, t)}</span>,
     },
     {
       key: 'audience',

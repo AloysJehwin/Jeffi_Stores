@@ -49,7 +49,7 @@ export default function RecentSignupsCard({ items }: { items: SignupEntry[] }) {
   return (
     <>
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.signups.title')}</h2>
           <div className="flex items-center gap-3">
             {hasMore && (

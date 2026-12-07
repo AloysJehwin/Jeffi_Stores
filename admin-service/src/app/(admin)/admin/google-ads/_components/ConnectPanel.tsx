@@ -192,7 +192,7 @@ export default function ConnectPanel({
               {skipped.length > 0 && (
                 <details className="text-xs text-foreground-muted">
                   <summary>{t('googleAds.connect.skippedCount', { count: skipped.length })}</summary>
-                  <ul className="mt-1 space-y-1">
+                  <ul className="[overflow-wrap:anywhere] mt-1 space-y-1">
                     {skipped.map(s => (
                       <li key={s.customerId}>
                         {formatCid(s.customerId)}: {s.reason}
@@ -356,7 +356,7 @@ export default function ConnectPanel({
       )}
 
       {error && (
-        <p className="text-sm text-red-600 dark:text-red-400 flex items-start gap-2">
+        <p className="[overflow-wrap:anywhere] text-sm text-red-600 dark:text-red-400 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
         </p>
       )}
@@ -479,7 +479,7 @@ function CreateAccount({ status, onDone }: { status: AdsConnectionStatus; onDone
         {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.connect.createButton')}
       </button>
       {error && (
-        <p className="text-sm text-red-600 dark:text-red-400 flex items-start gap-2">
+        <p className="[overflow-wrap:anywhere] text-sm text-red-600 dark:text-red-400 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
         </p>
       )}

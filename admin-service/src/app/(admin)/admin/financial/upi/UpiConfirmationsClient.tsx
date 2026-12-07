@@ -130,7 +130,7 @@ export default function UpiConfirmationsClient() {
       render: r => (
         <span className="text-foreground">
           {customer(r) ?? '-'}
-          {contact(r) && <span className="block text-xs text-foreground-muted">{contact(r)}</span>}
+          {contact(r) && <span className="block text-xs text-foreground-muted md:max-w-[240px] md:truncate" title={contact(r) || undefined}>{contact(r)}</span>}
         </span>
       ),
     },
@@ -156,7 +156,7 @@ export default function UpiConfirmationsClient() {
         const list = suggestionsOf(r)
         if (!list.length) return <span className="text-foreground-muted">-</span>
         return (
-          <span className="block space-y-1 text-xs text-foreground-secondary">
+          <span className="block space-y-1 whitespace-normal text-xs text-foreground-secondary [overflow-wrap:anywhere] md:min-w-[14rem] md:max-w-[22rem]">
             {list.slice(0, 3).map((s, i) => {
               const paise = Number(s.amount_paise ?? s.amountPaise)
               const utr = s.utr ?? null

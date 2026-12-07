@@ -194,7 +194,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-500/5 border border-red-500/40 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
+        <div className="[overflow-wrap:anywhere] mb-4 bg-red-500/5 border border-red-500/40 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
           {error}
         </div>
       )}

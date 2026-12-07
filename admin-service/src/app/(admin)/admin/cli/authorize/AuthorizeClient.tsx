@@ -65,7 +65,7 @@ export default function AuthorizeClient({
       {pending.clientIp && (
         <>
           <dt className="text-foreground-muted">{t('cli.details.from')}</dt>
-          <dd className="font-mono text-foreground">{pending.clientIp}</dd>
+          <dd className="min-w-0 break-all font-mono text-foreground">{pending.clientIp}</dd>
         </>
       )}
       {pending.userAgent && (
@@ -152,7 +152,7 @@ export default function AuthorizeClient({
               />
             </Card>
 
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnPrimary} disabled={busy || !code} onClick={() => decide('approve')}>
                 {t('cli.approve')}

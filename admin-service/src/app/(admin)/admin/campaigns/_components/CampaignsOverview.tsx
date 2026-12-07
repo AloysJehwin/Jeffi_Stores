@@ -235,6 +235,7 @@ export default function CampaignsOverview() {
                 cols={[
                   {
                     key: 'name',
+                    wrap: true,
                     label: t('campaigns.overview.cols.campaign'),
                     render: r => (
                       <Link href={ap(`/admin/campaigns/${r.kind}`)} className="text-accent-500 hover:underline">

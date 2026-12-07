@@ -44,8 +44,8 @@ export function ProductHeader({
       }
       subtitle={
         p.sku ? (
-          <span className="inline-flex items-center gap-1 font-mono text-xs">
-            {p.sku}
+          <span className="inline-flex max-w-full items-center gap-1 font-mono text-xs">
+            <span className="min-w-0 break-all">{p.sku}</span>
             <CopySku sku={p.sku} />
           </span>
         ) : undefined

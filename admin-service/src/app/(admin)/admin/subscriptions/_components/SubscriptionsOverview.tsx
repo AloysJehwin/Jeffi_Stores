@@ -43,7 +43,7 @@ export default function SubscriptionsOverview() {
         noun={t('subscriptions.title')}
         tab="overview"
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {!data ? loading && <SubscriptionsOverviewSkeleton /> : <Body d={data} />}
     </div>
   )
@@ -110,7 +110,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
             empty={t('subscriptions.overview.noFailedRenewals')}
             cols={[
               { key: 'customer', label: t('subscriptions.cols.customer'), render: subLink },
-              { key: 'product', label: t('subscriptions.cols.product'), render: r => r.product },
+              { key: 'product', wrap: true, label: t('subscriptions.cols.product'), render: r => r.product },
               {
                 key: 'status',
                 label: t('subscriptions.cols.status'),

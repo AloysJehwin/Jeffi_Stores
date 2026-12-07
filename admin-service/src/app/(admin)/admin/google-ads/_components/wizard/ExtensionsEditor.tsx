@@ -227,7 +227,7 @@ export default function ExtensionsEditor({
         {!draft.snippets.length && <p className="text-xs text-foreground-muted">{t('googleAds.wizard.extensions.noSnippets')}</p>}
       </Group>
 
-      {aiError && <p className="text-xs text-red-500">{aiError}</p>}
+      {aiError && <p className="[overflow-wrap:anywhere] text-xs text-red-500">{aiError}</p>}
     </div>
   )
 }
@@ -235,7 +235,7 @@ export default function ExtensionsEditor({
 export function SuggestionsLoading({ error }: { error: string | null }) {
   const t = useTranslations('admin.marketing')
   return error ? (
-    <p className="text-sm text-red-500">{error}</p>
+    <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>
   ) : (
     <p className="text-sm text-foreground-muted flex items-center gap-2">
       <Loader2 className="w-4 h-4 animate-spin" /> {t('googleAds.wizard.extensions.building')}

@@ -51,7 +51,7 @@ function SyncErrors({ errors }: { errors: MerchantSyncError[] }) {
       </p>
       <ul className="space-y-1.5">
         {groups.map(g => (
-          <li key={g.reason} className="text-xs text-red-600 dark:text-red-400">
+          <li key={g.reason} className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400">
             <details>
               <summary className="cursor-pointer">
                 <span className="font-semibold">{formatNumber(g.count)}</span> {g.reason}
@@ -309,7 +309,7 @@ export default function AmazonMerchantPanel() {
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />
               </div>
               <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
-              {r.issues?.[0]?.message && <p className="text-xs text-foreground-muted">{r.issues[0].message}</p>}
+              {r.issues?.[0]?.message && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{r.issues[0].message}</p>}
             </div>
           )}
         />

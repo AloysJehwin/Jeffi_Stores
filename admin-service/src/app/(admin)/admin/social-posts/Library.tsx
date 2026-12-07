@@ -81,7 +81,7 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
             {shown.map(tpl => (
               <li key={tpl.id} className="py-2 flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{tpl.name}</p>
+                  <p className="text-sm font-medium [overflow-wrap:anywhere]">{tpl.name}</p>
                   <p className="text-xs text-foreground-muted line-clamp-2 whitespace-pre-line break-words" title={tpl.caption}>{tpl.caption}</p>
                   {tpl.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={tpl.hashtags}>{tpl.hashtags}</p>}
                 </div>

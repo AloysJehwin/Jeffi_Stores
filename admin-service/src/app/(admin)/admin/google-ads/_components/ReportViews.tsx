@@ -205,7 +205,7 @@ export function CampaignsView({ rows, currency, range }: { rows: any[]; currency
         rows={rows}
         rowKey={r => r.campaignId}
         cols={[
-          { key: 'name', label: t('googleAds.columns.campaign'), render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
+          { key: 'name', wrap: true, label: t('googleAds.columns.campaign'), render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
           { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
           { key: 'type', label: t('googleAds.columns.type'), render: r => humanize(r.channelType) },
           { key: 'budget', label: t('googleAds.columns.budget'), num: true, render: r => (r.budget == null ? '-' : r.budgetPeriod === 'DAILY' ? t('googleAds.reports.perDay', { amount: money(r.budget, currency) }) : `${money(r.budget, currency)}/${humanize(r.budgetPeriod)}`), sort: r => r.budget ?? 0 },
@@ -235,8 +235,8 @@ export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[]
           rows={d.adGroups}
           rowKey={r => r.adGroupId}
           cols={[
-            { key: 'name', label: t('googleAds.columns.adGroup'), render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
-            { key: 'campaign', label: t('googleAds.columns.campaign'), render: r => r.campaignName || '-' },
+            { key: 'name', wrap: true, label: t('googleAds.columns.adGroup'), render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
+            { key: 'campaign', wrap: true, label: t('googleAds.columns.campaign'), render: r => r.campaignName || '-' },
             { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
             { key: 'bid', label: t('googleAds.columns.maxCpc'), num: true, render: r => money(r.cpcBid, currency, 2) },
             ...metricCols<any>(t, currency),
@@ -308,6 +308,7 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
           cols={[
             {
               key: 'term',
+              wrap: true,
               label: t('googleAds.columns.searchTerm'),
               render: r => (
                 <div>
@@ -317,7 +318,7 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
               ),
               sort: r => r.term,
             },
-            { key: 'kw', label: t('googleAds.columns.matchedKeyword'), render: r => r.keyword || '-' },
+            { key: 'kw', wrap: true, label: t('googleAds.columns.matchedKeyword'), render: r => r.keyword || '-' },
             ...metricCols<any>(t, currency),
             ...actionsCol<any>(manage, r => <SearchTermRowActions row={r} />),
           ]}
@@ -329,9 +330,9 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
           rows={d.keywords}
           rowKey={r => r.criterionId + r.adGroupName}
           cols={[
-            { key: 'text', label: t('googleAds.columns.keyword'), render: r => <span className="font-medium">{r.negative ? `-${r.text}` : r.text}</span>, sort: r => r.text },
+            { key: 'text', wrap: true, label: t('googleAds.columns.keyword'), render: r => <span className="font-medium">{r.negative ? `-${r.text}` : r.text}</span>, sort: r => r.text },
             { key: 'match', label: t('googleAds.columns.match'), render: r => humanize(r.matchType) },
-            { key: 'group', label: t('googleAds.columns.adGroup'), render: r => r.adGroupName || '-' },
+            { key: 'group', wrap: true, label: t('googleAds.columns.adGroup'), render: r => r.adGroupName || '-' },
             { key: 'qs', label: t('googleAds.columns.qs'), num: true, render: r => r.qualityScore ?? '-', sort: r => r.qualityScore ?? 0 },
             ...metricCols<any>(t, currency),
             ...actionsCol<any>(manage, r => <KeywordRowActions row={r} />),
@@ -371,7 +372,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
               render: r => (
                 <div className="max-w-xs">
                   <p className="font-medium truncate" title={r.productName || r.title || r.itemId}>{r.productName || r.title || r.itemId}</p>
-                  <p className="text-xs text-foreground-muted">{r.sku || r.itemId}</p>
+                  <p className="truncate text-xs text-foreground-muted" title={r.sku || r.itemId}>{r.sku || r.itemId}</p>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {r.flags.map(f => (
                       <Badge key={f} tone={FLAG_LABEL[f][1]}>
@@ -426,7 +427,7 @@ export function RecommendationsView({ rows, currency }: { rows: any[]; currency:
         empty={t('googleAds.reports.noRecommendations')}
         cols={[
           { key: 'type', label: t('googleAds.columns.recommendation'), render: r => <span className="font-medium">{humanize(r.type)}</span>, sort: r => r.type },
-          { key: 'campaign', label: t('googleAds.columns.campaign'), render: r => r.campaignName || t('googleAds.reports.account') },
+          { key: 'campaign', wrap: true, label: t('googleAds.columns.campaign'), render: r => r.campaignName || t('googleAds.reports.account') },
           { key: 'clicks', label: t('googleAds.columns.extraClicks'), num: true, render: r => (r.extraClicks == null ? '-' : count(r.extraClicks)) },
           { key: 'conv', label: t('googleAds.columns.extraConv'), num: true, render: r => (r.extraConversions == null ? '-' : decimal(r.extraConversions)) },
           { key: 'cost', label: t('googleAds.columns.extraCost'), num: true, render: r => (r.extraCost == null ? '-' : money(r.extraCost, currency)) },
@@ -456,7 +457,7 @@ export function ChangesView({ rows }: { rows: any[] }) {
           cols={[
             { key: 'when', label: t('googleAds.columns.when'), render: r => r.change_date_time || '-' },
             { key: 'what', label: t('googleAds.columns.what'), render: r => `${humanize(r.operation)} ${humanize(r.resource_type).toLowerCase()}` },
-            { key: 'campaign', label: t('googleAds.columns.campaign'), render: r => r.campaign_name || '-' },
+            { key: 'campaign', wrap: true, label: t('googleAds.columns.campaign'), render: r => r.campaign_name || '-' },
             { key: 'fields', label: t('googleAds.columns.fields'), render: r => <span className="text-xs text-foreground-muted break-all">{r.changed_fields || '-'}</span> },
             { key: 'who', label: t('googleAds.columns.by'), render: r => r.user_email || humanize(r.client_type) },
           ]}
@@ -496,7 +497,7 @@ export function SyncView({ rows }: { rows: any[] }) {
             label: t('googleAds.columns.errors'),
             render: r =>
               (r.errors ?? []).length ? (
-                <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 min-w-[14rem] max-w-md whitespace-normal">
+                <ul className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 space-y-1 min-w-[14rem] max-w-md whitespace-normal">
                   {(r.errors as any[]).map((e, i) => (
                     <li key={i}>
                       <b>{e.step}</b>: {e.message}

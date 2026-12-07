@@ -243,7 +243,7 @@ export default async function CampaignDetailPage({
               title={t('messaging.view.deliveryLog')}
               flush
               action={
-                <div className="flex gap-4 text-sm">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <span className="font-medium text-green-600 dark:text-green-400">{t('messaging.view.sentCount', { count: sentCount })}</span>
                   {failedCount > 0 && <span className="font-medium text-red-500">{t('messaging.view.failedCount', { count: failedCount })}</span>}
                   {skippedCount > 0 && <span className="font-medium text-foreground-muted">{t('messaging.view.skippedCount', { count: skippedCount })}</span>}
@@ -267,7 +267,7 @@ export default async function CampaignDetailPage({
                         key={i}
                         className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40"
                       >
-                        <td className="px-4 sm:px-5 py-2.5 text-foreground-secondary">
+                        <td className="px-4 sm:px-5 py-2.5 text-foreground-secondary [overflow-wrap:anywhere]">
                           {l.to_address || l.email || (l.channel === 'push' ? t('messaging.view.signedOutInstall') : '—')}
                           {l.channel !== 'email' && (
                             <span className="ml-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>

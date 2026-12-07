@@ -54,7 +54,7 @@ export default async function CustomerReferralsCard({
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-3">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.referrals.title')}</h3>
       {code && (
-        <p className="text-sm text-foreground-secondary">
+        <p className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">
           {t.rich('customers.referrals.code', {
             code: code.referral_code,
             b: chunks => <span className="font-mono font-semibold text-foreground">{chunks}</span>,

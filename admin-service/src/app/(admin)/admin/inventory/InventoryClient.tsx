@@ -1055,8 +1055,8 @@ function StockTab({ view }: { view: StockView }) {
                                     </p>
                                   )}
                                   {tx.product_sku && (
-                                    <p className="text-xs font-mono text-foreground-muted inline-flex items-center gap-1">
-                                      {tx.product_sku}
+                                    <p className="text-xs font-mono text-foreground-muted inline-flex max-w-full items-center gap-1">
+                                      <span className="min-w-0 break-all">{tx.product_sku}</span>
                                       <CopySku sku={tx.product_sku} />
                                     </p>
                                   )}
@@ -1085,7 +1085,7 @@ function StockTab({ view }: { view: StockView }) {
                                     </div>
                                     {tx.notes && (
                                       <div className="pt-1 border-t border-border-default">
-                                        <p className="text-foreground-secondary leading-snug">{tx.notes}</p>
+                                        <p className="text-foreground-secondary leading-snug [overflow-wrap:anywhere]">{tx.notes}</p>
                                       </div>
                                     )}
                                   </div>
@@ -1093,7 +1093,7 @@ function StockTab({ view }: { view: StockView }) {
                               </HoverCard>
                               {tx.product_sku && (
                                 <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex items-center gap-1">
-                                  {tx.product_sku}
+                                  <span className="min-w-0 break-all">{tx.product_sku}</span>
                                   <CopySku sku={tx.product_sku} />
                                 </p>
                               )}
@@ -1239,7 +1239,7 @@ function StockTab({ view }: { view: StockView }) {
                                           </ProductLink>
                                           {repTx.product_sku && (
                                             <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex items-center gap-1">
-                                              {repTx.product_sku}
+                                              <span className="min-w-0 break-all">{repTx.product_sku}</span>
                                               <CopySku sku={repTx.product_sku} />
                                             </p>
                                           )}
@@ -1311,7 +1311,7 @@ function StockTab({ view }: { view: StockView }) {
                                         >
                                           <td className="px-4 py-2 text-foreground-secondary whitespace-nowrap text-xs pl-14" />
                                           <td className="px-4 py-2 pl-14 text-foreground">
-                                            <span className="font-mono text-xs text-foreground-secondary">
+                                            <span className="break-all font-mono text-xs text-foreground-secondary">
                                               {tx.serial_number}
                                             </span>
                                             {tx.lot_number && (
@@ -1522,7 +1522,7 @@ function StockTab({ view }: { view: StockView }) {
                               <div className="p-3 space-y-2">
                                 <p className="text-sm font-semibold text-foreground leading-tight">{p.name}</p>
                                 {(p.row_sku || p.sku) && (
-                                  <p className="text-xs font-mono text-foreground-muted">{p.row_sku || p.sku}</p>
+                                  <p className="break-all text-xs font-mono text-foreground-muted">{p.row_sku || p.sku}</p>
                                 )}
                                 <div className="border-t border-border-default pt-2 space-y-1.5 text-xs">
                                   <div className="flex justify-between">
@@ -1579,7 +1579,7 @@ function StockTab({ view }: { view: StockView }) {
                                         {prod.head.name}
                                       </p>
                                       {(prod.head.row_sku || prod.head.sku) && (
-                                        <p className="text-xs font-mono text-foreground-muted">
+                                        <p className="break-all text-xs font-mono text-foreground-muted">
                                           {prod.head.row_sku || prod.head.sku}
                                         </p>
                                       )}

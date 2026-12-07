@@ -176,7 +176,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
           {row.rvp_awb_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
-              <p className="font-mono text-sm text-foreground">{row.rvp_awb_number}</p>
+              <p className="font-mono text-sm text-foreground break-all">{row.rvp_awb_number}</p>
               {row.rvp_created_at && (
                 <p className="text-xs text-foreground-muted">
                   {f.date(row.rvp_created_at, DMY)}
@@ -280,7 +280,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
               <div className="space-y-3">
                 <p className="text-sm font-medium text-foreground">{t('returns.card.itemValuation')}</p>
 
-                {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400">{error}</p>}
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {CONDITION_OPTIONS.map(opt => (

@@ -89,7 +89,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                     {customer.tags.slice(0, 4).map((tag: string) => (
                       <span
                         key={tag}
-                        className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-accent-500/10 text-accent-500"
+                        className="max-w-full px-1.5 py-0.5 text-[10px] font-medium rounded bg-accent-500/10 text-accent-500 [overflow-wrap:anywhere]"
                       >
                         {tag}
                       </span>
@@ -166,7 +166,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                       {selected.tags.map((tag: string) => (
                         <span
                           key={tag}
-                          className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-accent-500/10 text-accent-500"
+                          className="max-w-full px-1.5 py-0.5 text-[10px] font-medium rounded bg-accent-500/10 text-accent-500 [overflow-wrap:anywhere]"
                         >
                           {tag}
                         </span>

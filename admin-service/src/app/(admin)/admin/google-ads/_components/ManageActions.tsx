@@ -387,7 +387,7 @@ export function ChangeLogPanel() {
                   <td className="py-2 px-2 whitespace-nowrap">{formatDate(r.created_at, locale, DATE_TIME)}</td>
                   <td className="py-2 px-2">
                     {r.summary}
-                    {r.error && <p className="text-xs text-red-600 dark:text-red-400 whitespace-pre-line mt-1">{r.error}</p>}
+                    {r.error && <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 whitespace-pre-line mt-1">{r.error}</p>}
                   </td>
                   <td className="py-2 px-2">
                     <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_TONE[r.status] ?? ''}`}>{statusText(t, r.status)}</span>

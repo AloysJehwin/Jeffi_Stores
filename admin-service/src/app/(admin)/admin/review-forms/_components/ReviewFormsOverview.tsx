@@ -118,6 +118,7 @@ export default function ReviewFormsOverview() {
               cols={[
                 {
                   key: 'title',
+                  wrap: true,
                   label: t('reviewForms.overview.cols.form'),
                   render: r => (
                     <span className="inline-flex items-center gap-2">

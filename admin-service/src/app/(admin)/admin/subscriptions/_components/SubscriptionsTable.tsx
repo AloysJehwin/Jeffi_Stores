@@ -58,10 +58,10 @@ export default function SubscriptionsTable({
       sortParam: 'customer',
       render: s => (
         <>
-          <Link href={href(s)} className="font-medium text-accent-500 hover:underline">
+          <Link href={href(s)} className="block max-w-[240px] truncate font-medium text-accent-500 hover:underline" title={s.customerName}>
             {s.customerName}
           </Link>
-          {s.customerEmail && <p className="text-xs text-foreground-muted">{s.customerEmail}</p>}
+          {s.customerEmail && <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={s.customerEmail}>{s.customerEmail}</p>}
         </>
       ),
     },
@@ -70,10 +70,10 @@ export default function SubscriptionsTable({
       label: t('subscriptions.cols.product'),
       sortParam: 'product',
       render: s => (
-        <>
-          {s.productName}
+        <span className="flex items-center">
+          <span className="max-w-[240px] truncate" title={s.productName}>{s.productName}</span>
           {s.isDigital && <span className="ml-2 text-xs text-foreground-muted">{t('subscriptions.table.digital')}</span>}
-        </>
+        </span>
       ),
     },
     {

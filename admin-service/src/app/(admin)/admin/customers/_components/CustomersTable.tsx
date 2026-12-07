@@ -23,7 +23,8 @@ function TagChips({ tags, max }: { tags: string[]; max: number }) {
       {tags.slice(0, max).map(tag => (
         <span
           key={tag}
-          className="whitespace-nowrap rounded bg-accent-500/10 px-1.5 py-0.5 text-[10px] font-medium text-accent-500"
+          title={tag}
+          className="max-w-full truncate rounded bg-accent-500/10 px-1.5 py-0.5 text-[10px] font-medium text-accent-500"
         >
           {tag}
         </span>
@@ -130,7 +131,8 @@ export default function CustomersTable({
             trigger={
               <Link
                 href={viewHref(c)}
-                className="whitespace-nowrap font-medium text-foreground hover:text-accent-500 transition-colors"
+                className="inline-block max-w-[220px] truncate align-bottom font-medium text-foreground hover:text-accent-500 transition-colors"
+                title={fullName(c, '—')}
               >
                 {fullName(c, '—')}
               </Link>
@@ -140,7 +142,7 @@ export default function CustomersTable({
             width="260px"
           >
             <div className="space-y-2 p-3">
-              <p className="text-sm font-semibold text-foreground">{fullName(c, '—')}</p>
+              <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{fullName(c, '—')}</p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                 {c.email && (
                   <>
@@ -189,7 +191,7 @@ export default function CustomersTable({
       key: 'email',
       label: t('customers.field.email'),
       sortParam: 'email',
-      render: c => <span className="text-foreground">{c.email}</span>,
+      render: c => <span className="block max-w-[240px] truncate text-foreground" title={c.email || undefined}>{c.email}</span>,
     },
     {
       key: 'phone',

@@ -111,7 +111,7 @@ export default function ReorderIntervalsPanel() {
       </div>
 
       {error ? (
-        <p className="p-6 text-sm text-red-600">{error}</p>
+        <p className="[overflow-wrap:anywhere] p-6 text-sm text-red-600">{error}</p>
       ) : !rows ? (
         <LoadingTable bare rows={5} columns={[t('campaigns.reorder.category'), t('campaigns.reorder.products'), t('campaigns.reorder.every')]} numeric={[t('campaigns.reorder.products')]} />
       ) : rows.length === 0 ? (
