@@ -283,7 +283,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
                 failed: cfg.lastRun.failed,
                 skipped: cfg.lastRun.skipped,
               })}
-              {cfg.lastRun.error && <span className="block text-red-600 dark:text-red-400 mt-1">{cfg.lastRun.error}</span>}
+              {cfg.lastRun.error && <span className="[overflow-wrap:anywhere] block text-red-600 dark:text-red-400 mt-1">{cfg.lastRun.error}</span>}
             </p>
           )}
         </div>
@@ -303,7 +303,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
 
       <Section title={t('googleAds.sections.conversionActions')}>
         {googleError ? (
-          <p className="text-sm text-red-500">{googleError}</p>
+          <p className="[overflow-wrap:anywhere] text-sm text-red-500">{googleError}</p>
         ) : !google ? (
           <LoadingTable bare columns={conversionActionColumns(t)} rows={3} />
         ) : (
@@ -317,7 +317,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
           />
         )}
         {google?.errors.length ? (
-          <ul className="mt-3 text-xs text-red-600 dark:text-red-400 space-y-1">
+          <ul className="[overflow-wrap:anywhere] mt-3 text-xs text-red-600 dark:text-red-400 space-y-1">
             {google.errors.map(e => (
               <li key={e.step}>
                 <b>{e.step}</b>: {e.message}
@@ -442,7 +442,7 @@ function RequestsTable({ requests, error }: { requests: DataManagerRequest[] | n
     detail: t('googleAds.columns.detail'),
     id: t('googleAds.conversions.cols.requestId'),
   }
-  if (error) return <p className="text-sm text-red-500">{error}</p>
+  if (error) return <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>
   if (!requests) return <LoadingTable bare columns={Object.values(head)} numeric={[head.events]} rows={3} />
   return (
     <div className="space-y-2">
@@ -466,6 +466,7 @@ function RequestsTable({ requests, error }: { requests: DataManagerRequest[] | n
           },
           {
             key: 'detail',
+            wrap: true,
             label: head.detail,
             sort: r => r.errors.length + r.warnings.length + r.fieldWarnings.length,
             render: r => (
@@ -552,6 +553,7 @@ function ActionsTable({
         cols={[
           {
             key: 'name',
+            wrap: true,
             label: t('googleAds.columns.action'),
             render: a => (
               <span>
@@ -622,7 +624,7 @@ function Diagnostics({ items, actionName }: { items: OfflineDiagnostics[] | null
             })}
           </p>
           {i.alerts.length > 0 && (
-            <ul className="text-xs text-red-600 dark:text-red-400 space-y-0.5">
+            <ul className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 space-y-0.5">
               {i.alerts.map(a => (
                 <li key={a.error}>
                   {a.percent != null ? t('googleAds.conversions.alertShare', { error: humanize(a.error), percent: pct(a.percent, 1) }) : humanize(a.error)}
@@ -705,7 +707,7 @@ function UploadLogSection({
         ))}
       </div>
       {list.error ? (
-        <p className="text-sm text-red-500">{list.error}</p>
+        <p className="[overflow-wrap:anywhere] text-sm text-red-500">{list.error}</p>
       ) : list.loading ? (
         <LoadingTable bare columns={uploadLogColumns(t)} numeric={[t('googleAds.columns.value')]} rows={5} />
       ) : (
@@ -752,7 +754,7 @@ function UploadLogSection({
                 label: t('googleAds.columns.detail'),
                 sortParam: 'detail',
                 render: r => (
-                  <span className={`text-xs ${r.status === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
+                  <span className={`block min-w-[12rem] max-w-[24rem] whitespace-normal text-xs [overflow-wrap:anywhere] ${r.status === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
                     {r.error ||
                       googleVerdict(r, t, locale) ||
                       (r.status === 'uploaded'

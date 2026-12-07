@@ -76,7 +76,7 @@ export default function CreateShipmentButton({ orderId, awbNumber }: { orderId: 
           <Check className="h-5 w-5 shrink-0 text-green-600" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground">{t('orders.shipment.registeredTitle')}</p>
-            <p className="mt-0.5 font-mono text-xs text-foreground-muted">{t('orders.shipment.awb', { awb })}</p>
+            <p className="mt-0.5 break-all font-mono text-xs text-foreground-muted">{t('orders.shipment.awb', { awb })}</p>
           </div>
         </div>
         {cancelConfirming ? (

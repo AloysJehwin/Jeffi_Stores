@@ -89,7 +89,7 @@ export function PerformanceView({ d, range }: { d: any; range?: { from: string; 
         rowKey={(r: any) => r.offerId}
         empty={t('merchant.performance.empty')}
         cols={[
-          { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
+          { key: 'title', wrap: true, label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
           { key: 'organic', label: t('merchant.cols.freeClicks'), num: true, render: (r: any) => count(r.organicClicks), sort: (r: any) => r.organicClicks },
           { key: 'ads', label: t('merchant.cols.adClicks'), num: true, render: (r: any) => count(r.adsClicks), sort: (r: any) => r.adsClicks },
           { key: 'impr', label: t('merchant.cols.impr'), num: true, render: (r: any) => count(r.impressions), sort: (r: any) => r.impressions },
@@ -119,7 +119,7 @@ function IssueDetail({ offerId }: { offerId: string }) {
         {offerId}
       </button>
     )
-  if (state.error) return <span className="text-xs text-red-500">{state.error}</span>
+  if (state.error) return <span className="[overflow-wrap:anywhere] text-xs text-red-500">{state.error}</span>
   if (!state.issues) return <Sk className="h-3.5 w-48" />
   if (!state.issues.length) return <span className="text-xs text-foreground-muted">{t('merchant.issues.noIssuesNow', { offerId })}</span>
   return (
@@ -160,7 +160,7 @@ export function IssuesView({ d }: { d: any }) {
                 <span className="font-medium text-sm">{g.description || g.code}</span>
                 <span className="text-xs text-foreground-muted">{t('merchant.issues.products', { count: count(g.products) })}</span>
               </summary>
-              {g.detail && <p className="text-xs text-foreground-muted mt-2">{g.detail}</p>}
+              {g.detail && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted mt-2">{g.detail}</p>}
               {g.documentation && (
                 <a href={g.documentation} target="_blank" rel="noreferrer" className="text-xs text-accent-500 underline inline-flex items-center gap-1 mt-1">
                   {t('merchant.issues.googleHelp')} <ExternalLink className="w-3 h-3" />
@@ -192,7 +192,7 @@ export function CompetitivenessView({ d }: { d: any }) {
           rows={rows}
           rowKey={(r: any) => r.offerId}
           cols={[
-            { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
+            { key: 'title', wrap: true, label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
             { key: 'price', label: t('merchant.cols.yourPrice'), num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
             { key: 'bench', label: t('merchant.cols.benchmark'), num: true, render: (r: any) => money(r.benchmark), sort: (r: any) => r.benchmark ?? 0 },
             {
@@ -217,7 +217,7 @@ export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }
   const rows = d?.rows ?? []
   const cols = useMemo(
     () => [
-      { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
+      { key: 'title', wrap: true, label: t('merchant.cols.product'), render: (r: any) => r.title ?? r.offerId },
       { key: 'price', label: t('merchant.cols.price'), num: true, render: (r: any) => money(r.price), sort: (r: any) => r.price ?? 0 },
       { key: 'sug', label: t('merchant.cols.suggested'), num: true, render: (r: any) => money(r.suggested), sort: (r: any) => r.suggested ?? 0 },
       { key: 'clk', label: t('merchant.cols.clicks'), num: true, render: (r: any) => pct(r.clicksChange), sort: (r: any) => r.clicksChange ?? 0 },
@@ -304,7 +304,7 @@ export function BestSellersView({ d }: { d: any }) {
           cols={[
             { key: 'rank', label: '#', num: true, render: (r: any) => r.rank, sort: (r: any) => r.rank },
             { key: 'move', label: t('merchant.cols.prev'), num: true, render: (r: any) => r.previousRank ?? t('merchant.bestSellers.new') },
-            { key: 'title', label: t('merchant.cols.product'), render: (r: any) => r.title },
+            { key: 'title', wrap: true, label: t('merchant.cols.product'), render: (r: any) => r.title },
             { key: 'brand', label: t('merchant.cols.brand'), render: (r: any) => r.brand ?? '-' },
             { key: 'cat', label: t('merchant.cols.category'), render: (r: any) => <span className="text-xs">{r.category}</span> },
             { key: 'demand', label: t('merchant.cols.demand'), render: (r: any) => r.demand ?? '-' },

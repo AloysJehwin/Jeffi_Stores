@@ -57,7 +57,7 @@ export function SubscriptionDetails({ p, variants }: { p: any; variants: any[] }
               <tr key={it.key}>
                 <td className="py-1.5 pr-2 text-foreground">
                   {it.name}
-                  {it.sku && <span className="block font-mono text-[10px] text-foreground-muted">{it.sku}</span>}
+                  {it.sku && <span className="block break-all font-mono text-[10px] text-foreground-muted">{it.sku}</span>}
                 </td>
                 <td data-label={t('products.view.subscription.oneTime')} className="py-1.5 px-2 text-right text-foreground">{it.oneTimePrice != null ? f.money(it.oneTimePrice) : '—'}</td>
                 {offered.map(iv => {

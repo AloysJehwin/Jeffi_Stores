@@ -354,7 +354,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
           {t('scenarios.crumb')}
         </Link>
         <span className="text-foreground-muted">/</span>
-        <span className="text-foreground font-medium">{draftId ? (name.trim() ? t('scenarios.new.crumbDraftNamed', { name: name.trim() }) : t('scenarios.new.crumbDraft')) : t('scenarios.newScenario')}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-foreground font-medium">{draftId ? (name.trim() ? t('scenarios.new.crumbDraftNamed', { name: name.trim() }) : t('scenarios.new.crumbDraft')) : t('scenarios.newScenario')}</span>
       </div>
       {draftId && <DraftLockBanner lock={lock} scope="campaigns:write" />}
 

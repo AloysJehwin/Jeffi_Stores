@@ -122,16 +122,16 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
             return (
               <span
                 key={row.id}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${cls.badge}`}
+                className={`inline-flex max-w-full items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${cls.badge}`}
               >
-                {row.tag}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{row.tag}</span>
                 {canWrite && (
                   <button
                     type="button"
                     onClick={() => remove(row.tag)}
                     disabled={busy}
                     aria-label={t('customers.tags.remove', { tag: row.tag })}
-                    className="ml-0.5 opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
+                    className="ml-0.5 shrink-0 opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
                   >
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -160,7 +160,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
           </button>
 
           {open && available.length > 0 && (
-            <div className="absolute z-50 top-full mt-1 left-0 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-2 min-w-[180px] max-w-xs">
+            <div className="absolute z-50 top-full mt-1 left-0 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-2 min-w-[180px] max-w-[min(20rem,calc(100vw-3rem))]">
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wider px-2 pb-1.5">
                 {t('customers.tags.select')}
               </p>
@@ -179,7 +179,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
                       className="flex items-center gap-2 px-2 h-control-sm max-md:h-11 rounded-lg text-sm hover:bg-surface-secondary transition-colors disabled:opacity-50 text-left"
                     >
                       <span className={`w-2 h-2 rounded-full shrink-0 ${cls.pill}`} />
-                      <span className="text-foreground">{def.tag}</span>
+                      <span className="min-w-0 truncate text-foreground" title={def.tag}>{def.tag}</span>
                     </button>
                   )
                 })}

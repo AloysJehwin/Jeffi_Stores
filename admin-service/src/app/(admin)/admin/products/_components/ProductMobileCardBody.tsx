@@ -84,7 +84,7 @@ export default function ProductMobileCardBody({ product }: Props) {
             {product.categories?.name || 'N/A'} / {product.brands?.name || 'N/A'}
           </div>
         </div>
-        <div className="space-y-0.5 text-right">
+        <div className="shrink-0 space-y-0.5 text-right">
           <div className="flex items-center justify-end gap-1.5">
             <span className="text-xs text-foreground-muted">{t('products.mobile.inv')}</span>
             <span

@@ -64,7 +64,7 @@ const TIER_COLORS: Record<string, string> = {
 }
 
 const customer = (p: Person) => (
-  <Link href={ap(`/admin/customers/${p.id}/view`)} className="text-accent-500 hover:underline">
+  <Link href={ap(`/admin/customers/${p.id}/view`)} title={p.name} className="block max-w-[220px] truncate text-accent-500 hover:underline">
     {p.name}
   </Link>
 )

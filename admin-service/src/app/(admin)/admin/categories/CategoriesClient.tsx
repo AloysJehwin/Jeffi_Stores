@@ -430,7 +430,7 @@ function SortableRow({
                     className={`w-4 h-4 ${isSubcat ? 'text-foreground-muted' : 'text-accent-500'}`}
                   />
                 </div>
-                <span className="text-sm font-semibold text-foreground">{category.name}</span>
+                <span className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{category.name}</span>
               </div>
               {category.description && (
                 <p className="text-xs text-foreground-secondary line-clamp-2" title={category.description}>{category.description}</p>
@@ -497,7 +497,9 @@ function SortableRow({
           )}
         </div>
       </td>
-      <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary">{category.slug}</td>
+      <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary">
+        <span className="block max-w-[200px] truncate" title={category.slug}>{category.slug}</span>
+      </td>
       <td className="px-4 py-3 whitespace-nowrap text-right text-sm tabular-nums text-foreground">{category.display_order}</td>
       <td className="px-4 py-3 whitespace-nowrap">
         <RequireWrite

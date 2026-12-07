@@ -98,7 +98,7 @@ function SegmentModal({ segment, onClose }: ModalProps) {
                   <LoadingLines lines={8} />
                 </div>
               ) : list.error ? (
-                <p className="text-sm text-red-600 dark:text-red-400 py-4">{list.error}</p>
+                <p className="[overflow-wrap:anywhere] text-sm text-red-600 dark:text-red-400 py-4">{list.error}</p>
               ) : list.rows.length === 0 ? (
                 <p className="text-sm text-foreground-muted py-4">{t('crm.segments.noneFound')}</p>
               ) : (
@@ -113,7 +113,7 @@ function SegmentModal({ segment, onClose }: ModalProps) {
           {/* Right: mailer panel */}
           {canMail && (
             <div className="flex flex-col flex-1 min-w-0">
-              <div className="flex items-center justify-between px-6 pt-4 pb-2 shrink-0">
+              <div className="flex items-center justify-between gap-3 px-6 pt-4 pb-2 shrink-0">
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.common.sendMessage')}</h3>
                 <Link
                   href={ap(`/admin/customers?segment=${segment.key}`)}
@@ -215,7 +215,7 @@ export default function SegmentsCard({ segments }: { segments: Record<string, nu
                 }
                 className={`group rounded-xl border px-4 py-3 text-left transition-all hover:shadow-md hover:-translate-y-0.5 last:col-span-2 sm:last:col-span-1 ${color}`}
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-2 sm:flex-nowrap">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide opacity-80">{name}</span>
                   <span className="text-2xl font-bold tabular-nums">{formatNumber(count)}</span>
                 </div>

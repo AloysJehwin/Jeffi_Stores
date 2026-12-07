@@ -644,7 +644,7 @@ export default function ScanClient() {
           </div>
           <div>
             <p className="text-lg font-semibold text-foreground">{t('scan.somethingWrong')}</p>
-            <p className="text-foreground-muted text-sm mt-1">{errorMsg}</p>
+            <p className="[overflow-wrap:anywhere] text-foreground-muted text-sm mt-1">{errorMsg}</p>
           </div>
           <button
             onClick={reset}

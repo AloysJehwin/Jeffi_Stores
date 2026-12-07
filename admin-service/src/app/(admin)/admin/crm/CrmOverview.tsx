@@ -246,6 +246,7 @@ export default function CrmOverview({
   const cols: Col<TopCustomer>[] = [
     {
       key: 'name',
+      wrap: true,
       label: t('crm.overview.col.customer'),
       render: c => (
         <Link href={ap(`/admin/customers/${c.id}`, host)} className="block min-w-0 hover:text-accent-500">

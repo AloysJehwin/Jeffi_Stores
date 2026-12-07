@@ -73,7 +73,7 @@ export function SuppressedView({ d }: { d: any }) {
         empty={t('amazon.suppressed.empty')}
         cols={[
           { key: 'sku', label: t('amazon.cols.sku'), render: (r: any) => <span className="font-mono text-xs">{r.sku}</span> },
-          { key: 'title', label: t('amazon.cols.title'), render: (r: any) => r.title ?? '-' },
+          { key: 'title', wrap: true, label: t('amazon.cols.title'), render: (r: any) => r.title ?? '-' },
           { key: 'state', label: t('amazon.cols.amazonState'), render: (r: any) => (r.statuses ?? []).join(', ') || t('amazon.suppressed.none') },
           {
             key: 'issues',
@@ -105,7 +105,7 @@ export function BuyboxView({ d, onChanged }: { d: any; onChanged: () => void }) 
         rowKey={(r: any) => r.sku}
         empty={t('amazon.buybox.empty')}
         cols={[
-          { key: 'title', label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
+          { key: 'title', wrap: true, label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
           {
             key: 'bb',
             label: t('amazon.cols.buybox'),
@@ -157,7 +157,7 @@ export function FeesView({ d }: { d: any }) {
         rowKey={(r: any) => r.sku}
         empty={t('amazon.fees.empty')}
         cols={[
-          { key: 'title', label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
+          { key: 'title', wrap: true, label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
           { key: 'price', label: t('amazon.cols.price'), num: true, render: (r: any) => money(r.price, 2), sort: (r: any) => r.price },
           { key: 'ref', label: t('amazon.cols.referral'), num: true, render: (r: any) => money(r.referral, 2) },
           { key: 'close', label: t('amazon.cols.closing'), num: true, render: (r: any) => money(r.closing, 2) },
@@ -221,11 +221,11 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
           rowKey={(r: any) => r.sku}
           empty={t('amazon.repricer.suggestedEmpty')}
           cols={[
-            { key: 'title', label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
+            { key: 'title', wrap: true, label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
             { key: 'cur', label: t('amazon.cols.now'), num: true, render: (r: any) => money(r.current, 2) },
             { key: 'to', label: t('amazon.cols.suggested'), num: true, render: (r: any) => money(r.target, 2) },
             { key: 'floor', label: t('amazon.cols.floor'), num: true, render: (r: any) => money(r.floor, 2) },
-            { key: 'why', label: t('amazon.cols.why'), render: (r: any) => <span className="text-xs">{r.reason}</span> },
+            { key: 'why', wrap: true, label: t('amazon.cols.why'), render: (r: any) => <span className="text-xs">{r.reason}</span> },
             { key: 'auto', label: t('amazon.cols.auto'), render: (r: any) => (r.autoApply ? <Badge tone="blue">{t('amazon.repricer.autoBadge')}</Badge> : null) },
             ...(canPrice
               ? [
@@ -417,6 +417,7 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
             { key: 'total', label: t('amazon.cols.total'), num: true, render: (r: any) => money(Number(r.order_total ?? 0), 2) },
             {
               key: 'items',
+              wrap: true,
               label: t('amazon.cols.items'),
               render: (r: any) => (
                 <span className="text-xs">
@@ -442,13 +443,13 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
           rowKey={(r: any) => r.sku}
           empty={t('amazon.orders.stockEmpty')}
           cols={[
-            { key: 'title', label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
+            { key: 'title', wrap: true, label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku },
             { key: 'ours', label: t('amazon.cols.yourStock'), num: true, render: (r: any) => (r.our_available == null ? '-' : Number(r.our_available)) },
             { key: 'res', label: t('amazon.cols.heldForAmazon'), num: true, render: (r: any) => r.reserved },
             { key: 'pushed', label: t('amazon.cols.sentToAmazon'), num: true, render: (r: any) => r.pushed_qty ?? '-' },
             { key: 'amz', label: t('amazon.cols.amazonShows'), num: true, render: (r: any) => r.amazon_quantity ?? '-' },
             { key: 'at', label: t('amazon.cols.sent'), render: (r: any) => when(r.pushed_at) },
-            { key: 'err', label: '', render: (r: any) => (r.push_error ? <span className="text-xs text-red-500">{r.push_error}</span> : null) },
+            { key: 'err', wrap: true, label: '', render: (r: any) => (r.push_error ? <span className="text-xs text-red-500 [overflow-wrap:anywhere]">{r.push_error}</span> : null) },
           ]}
         />
       </Section>
@@ -493,7 +494,7 @@ export function SalesView({ d }: { d: any }) {
           rowKey={(r: any) => r.asin}
           empty={t('amazon.sales.noBreakdown')}
           cols={[
-            { key: 'title', label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku ?? r.asin },
+            { key: 'title', wrap: true, label: t('amazon.cols.product'), render: (r: any) => r.title ?? r.sku ?? r.asin },
             { key: 'sales', label: t('amazon.cols.sales'), num: true, render: (r: any) => money(Number(r.ordered_sales)), sort: (r: any) => Number(r.ordered_sales) },
             { key: 'units', label: t('amazon.cols.units'), num: true, render: (r: any) => count(r.units_ordered), sort: (r: any) => r.units_ordered },
             { key: 'sessions', label: t('amazon.cols.sessions'), num: true, render: (r: any) => count(r.sessions), sort: (r: any) => r.sessions },

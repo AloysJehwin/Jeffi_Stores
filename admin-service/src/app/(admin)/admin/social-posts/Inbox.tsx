@@ -90,7 +90,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
       }
     >
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
       ) : !items ? (
         <CardsLoading />
       ) : !items.length ? (
@@ -103,7 +103,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                 <Badge tone="blue">{NETWORK_LABEL[it.network] ?? it.network}</Badge>
                 {/* i18n-keys: admin.marketing.socialPosts.inbox.kind.* */}
                 <Badge>{t.has(`socialPosts.inbox.kind.${it.kind}`) ? t(`socialPosts.inbox.kind.${it.kind}`) : it.kind}</Badge>
-                <span className="font-medium">{it.author ?? t('socialPosts.inbox.someone')}</span>
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{it.author ?? t('socialPosts.inbox.someone')}</span>
                 {it.kind === 'review' && it.rating != null && <Stars n={it.rating} />}
                 <span className="text-xs text-foreground-muted ml-auto">{when(it.created_at)}</span>
               </div>

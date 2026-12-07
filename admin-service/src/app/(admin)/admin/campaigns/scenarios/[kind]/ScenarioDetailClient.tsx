@@ -144,7 +144,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
           {t('scenarios.crumb')}
         </Link>
         <span className="text-foreground-muted">/</span>
-        <span className="text-foreground font-medium">{scenario.name}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-foreground font-medium">{scenario.name}</span>
       </div>
 
       <div className="bg-surface-elevated rounded-xl border border-border-default p-5">

@@ -26,7 +26,7 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
   }
   const sessCols: Col<Sess>[] = [
     { key: 'path', label: t('traffic.columns.currentPage'), render: r => <span className="break-all">{r.path}</span> },
-    { key: 'source', label: t('traffic.columns.source'), render: r => (
+    { key: 'source', wrap: true, label: t('traffic.columns.source'), render: r => (
       <span className="flex flex-col">
         {r.source}
         <span className="text-xs text-foreground-muted">{channelLabel(r.channel)}</span>
@@ -40,7 +40,7 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
     { key: 'no', label: t('traffic.columns.order'), render: r => <Link href={ap(`/admin/orders/${r.id}`)} className="hover:text-accent-600">{r.orderNumber}</Link> },
     { key: 'total', label: t('traffic.columns.total'), num: true, render: r => money(r.total) },
     { key: 'status', label: t('traffic.columns.status'), render: r => <Badge tone={r.paymentStatus === 'paid' ? 'green' : 'muted'}>{codeLabel(tk, 'codes.orderStatus', r.status)} · {codeLabel(tk, 'codes.paymentStatus', r.paymentStatus)}</Badge> },
-    { key: 'source', label: t('traffic.columns.source'), render: r => r.source },
+    { key: 'source', wrap: true, label: t('traffic.columns.source'), render: r => r.source },
     { key: 'at', label: t('traffic.columns.placed'), render: r => when(r.createdAt) },
   ]
   return (

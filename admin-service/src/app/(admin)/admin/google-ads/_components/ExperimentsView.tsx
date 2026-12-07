@@ -125,7 +125,7 @@ function ExperimentCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium text-foreground flex items-center gap-2 break-words">
-            <FlaskConical className="w-4 h-4 shrink-0 text-accent-600" /> {e.name}
+            <FlaskConical className="w-4 h-4 shrink-0 text-accent-600" /> <span className="min-w-0 [overflow-wrap:anywhere]">{e.name}</span>
           </p>
           <p className="text-xs text-foreground-muted mt-0.5">
             {codeLabel(t, 'googleAds.enums.experimentStatus', e.status, '-')}

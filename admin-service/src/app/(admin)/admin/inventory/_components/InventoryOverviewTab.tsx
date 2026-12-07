@@ -514,6 +514,7 @@ export default function InventoryOverviewTab() {
     {
       key: 'sku',
       label: 'SKU',
+      wrap: true,
       render: r => (
         <div className="min-w-[10rem]">
           <p className="text-foreground">{label(r)}</p>
@@ -564,6 +565,7 @@ export default function InventoryOverviewTab() {
     },
     {
       key: 'supplier',
+      wrap: true,
       label: t('inventory.overview.supplier'),
       render: r => r.supplier_name || <span className="text-foreground-muted">{t('inventory.overview.notSet')}</span>,
       sort: r => r.supplier_name || '',
@@ -602,6 +604,7 @@ export default function InventoryOverviewTab() {
     {
       key: 'sku',
       label: t('inventory.overview.batch'),
+      wrap: true,
       render: r => (
         <div>
           <p className="text-foreground">{label(r)}</p>
@@ -885,7 +888,7 @@ export default function InventoryOverviewTab() {
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <p className="text-foreground truncate" title={label(m)}>{label(m)}</p>
-                  <p className="text-xs text-foreground-muted">
+                  <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                     {when(f, m.created_at)}
                     {m.reference_label ? ` · ${m.reference_label}` : ''}
                     {m.rows > 1 ? ` · ${t('inventory.overview.entries', { count: String(m.rows) })}` : ''}

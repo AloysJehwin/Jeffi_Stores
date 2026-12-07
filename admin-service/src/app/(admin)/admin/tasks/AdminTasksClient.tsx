@@ -378,7 +378,7 @@ export default function AdminTasksClient() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 flex-wrap">
                               <p
-                                className={`text-sm font-medium ${completed ? 'line-through text-foreground-muted' : 'text-foreground'}`}
+                                className={`min-w-0 text-sm font-medium [overflow-wrap:anywhere] ${completed ? 'line-through text-foreground-muted' : 'text-foreground'}`}
                               >
                                 {task.title}
                               </p>

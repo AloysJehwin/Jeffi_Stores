@@ -309,7 +309,7 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
   const meta = d ? [d.model, d.channel && d.kind !== 'email' ? walletChannelText(t, d.channel) : null, walletUnitsText(t, d)].filter(Boolean).join(' · ') : ''
   const status = d?.status
   return (
-    <span className="block min-w-0">
+    <span className="block min-w-0 max-w-[360px] whitespace-normal break-words">
       <span className="text-foreground">{label}</span>
       {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
       {meta && <span className="block text-xs text-foreground-muted">{meta}</span>}

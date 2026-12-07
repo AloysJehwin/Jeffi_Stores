@@ -349,7 +349,7 @@ export default function CampaignWizard({
 
   return (
     <Modal title={title} onClose={onClose} footer={footer} wide>
-      {loadError && <p className="text-sm text-red-500">{loadError}</p>}
+      {loadError && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{loadError}</p>}
       {draftId && <DraftLockBanner lock={lock} scope="google_ads_campaigns:write" />}
       {!loadError && (!b || !d) && (
         <div className="space-y-4" role="status" aria-busy="true" aria-label={t('googleAds.wizard.loading')}>
@@ -414,7 +414,7 @@ export default function CampaignWizard({
             !IMAGE_AD_TYPES.includes(d.type) &&
             (ext ? (
               <>
-                {extError && <p className="text-xs text-red-500">{extError}</p>}
+                {extError && <p className="[overflow-wrap:anywhere] text-xs text-red-500">{extError}</p>}
                 <p className="text-xs text-foreground-muted">{t('googleAds.wizard.assetsIntro')}</p>
                 <ExtensionsEditor draft={ext} onChange={setExt} canAi={canAi} facts={b.facts} />
               </>

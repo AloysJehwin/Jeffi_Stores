@@ -324,7 +324,7 @@ export default function UpdateOrderStatus({
       )}
 
       <div className="space-y-4">
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="[overflow-wrap:anywhere] text-sm text-red-600 dark:text-red-400">{error}</p>}
 
         {paymentAutoResetNote && (
           <div className="rounded-lg border border-blue-500/40 bg-blue-500/5 px-4 py-3 text-sm text-foreground">{paymentAutoResetNote}</div>

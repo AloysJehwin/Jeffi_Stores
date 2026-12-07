@@ -232,7 +232,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground">{label}</span>
           <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${DIRECTION_BADGE[item.direction]}`}>{direction}</span>
-          {item.actor && <span className="text-[11px] text-foreground-muted">{item.actor}</span>}
+          {item.actor && <span className="min-w-0 text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{item.actor}</span>}
           <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, locale)}</span>
           {failed && (
             <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-red-500/10 text-red-700 dark:text-red-400">
@@ -409,7 +409,7 @@ export default function CustomerConversations({
           ))}
         </div>
       ) : list.error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{list.error}</p>
+        <p className="[overflow-wrap:anywhere] text-sm text-red-600 dark:text-red-400">{list.error}</p>
       ) : items.length === 0 ? (
         <p className="text-sm text-foreground-muted">{t('customers.conversations.noneFound')}</p>
       ) : (

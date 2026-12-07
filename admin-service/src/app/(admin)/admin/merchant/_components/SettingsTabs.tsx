@@ -31,7 +31,7 @@ export function AccountView({ d }: { d: any }) {
                   <Badge tone={SEV_TONE[i.severity] ?? 'muted'}>{i.severity}</Badge>
                   <span className="font-medium">{i.title}</span>
                 </div>
-                {i.detail && <p className="text-xs text-foreground-muted mt-1">{i.detail}</p>}
+                {i.detail && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted mt-1">{i.detail}</p>}
                 {i.documentation_uri && (
                   <a href={i.documentation_uri} target="_blank" rel="noreferrer" className="text-xs text-accent-500 underline inline-flex items-center gap-1 mt-1">
                     {t('merchant.account.howToFix')} <ExternalLink className="w-3 h-3" />
@@ -54,6 +54,7 @@ export function AccountView({ d }: { d: any }) {
               { key: 'state', label: t('merchant.cols.state'), render: (p: any) => <Badge tone={p.state === 'ENABLED' ? 'green' : p.state === 'NOT_ELIGIBLE' ? 'red' : 'amber'}>{p.state}</Badge> },
               {
                 key: 'unmet',
+                wrap: true,
                 label: t('merchant.cols.stillNeeded'),
                 render: (p: any) => (p.unmetRequirements ?? []).map((u: any) => u.title).join(', ') || '-',
               },
@@ -89,7 +90,7 @@ export function PromotionsView({ d, onChanged }: { d: any; onChanged: () => void
           rows={promotions}
           rowKey={(p: any) => p.promotionId}
           cols={[
-            { key: 'title', label: t('merchant.cols.promotion'), render: (p: any) => p.attributes?.longTitle ?? p.promotionId },
+            { key: 'title', wrap: true, label: t('merchant.cols.promotion'), render: (p: any) => p.attributes?.longTitle ?? p.promotionId },
             {
               key: 'offer',
               label: t('merchant.cols.offer'),
@@ -309,7 +310,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
             rows={d.returnPolicies}
             rowKey={(p: any) => p.name}
             cols={[
-              { key: 'label', label: t('merchant.cols.policy'), render: (p: any) => p.label ?? p.returnPolicyId },
+              { key: 'label', wrap: true, label: t('merchant.cols.policy'), render: (p: any) => p.label ?? p.returnPolicyId },
               { key: 'days', label: t('merchant.cols.window'), render: (p: any) => (p.policy?.days ? t('merchant.shipping.daysWindow', { days: String(p.policy.days) }) : String(p.policy?.type ?? '-').toLowerCase().replace(/_/g, ' ')) },
               { key: 'fee', label: t('merchant.cols.returnShipping'), render: (p: any) => (p.returnShippingFee?.type === 'FREE' ? t('merchant.shipping.free') : money(Number(p.returnShippingFee?.fixedFee?.amountMicros ?? 0) / 1e6)) },
               { key: 'uri', label: t('merchant.cols.page'), render: (p: any) => (p.returnPolicyUri ? <a href={p.returnPolicyUri} className="text-xs underline" target="_blank" rel="noreferrer">{t('merchant.shipping.open')}</a> : '-') },

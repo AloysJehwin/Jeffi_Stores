@@ -147,11 +147,11 @@ export default function BrandsTable({
             width="260px"
           >
             <div className="p-3 space-y-2">
-              <p className="font-semibold text-foreground text-sm">{b.name}</p>
+              <p className="font-semibold text-foreground text-sm [overflow-wrap:anywhere]">{b.name}</p>
               <div className="text-xs text-foreground-secondary space-y-1">
                 <div className="flex justify-between gap-4">
                   <span>{t('brands.labels.slug')}</span>
-                  <span className="font-mono text-foreground">{b.slug}</span>
+                  <span className="min-w-0 break-all font-mono text-foreground">{b.slug}</span>
                 </div>
                 {b.website && (
                   <div className="flex justify-between gap-4">
@@ -173,7 +173,7 @@ export default function BrandsTable({
         </div>
       ),
     },
-    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="font-mono text-xs text-foreground-secondary">{b.slug}</span> },
+    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="block max-w-[200px] truncate font-mono text-xs text-foreground-secondary" title={b.slug}>{b.slug}</span> },
     {
       key: 'website',
       label: t('brands.labels.website'),

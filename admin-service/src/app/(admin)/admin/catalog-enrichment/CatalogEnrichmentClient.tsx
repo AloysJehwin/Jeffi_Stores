@@ -478,7 +478,7 @@ export default function CatalogEnrichmentPage() {
                                     <p className="text-[11px] font-semibold text-red-600 uppercase tracking-wide mb-1">
                                       {t('enrichment.detail.embedError')}
                                     </p>
-                                    <p className="text-xs text-red-600 dark:text-red-400">{item.error}</p>
+                                    <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400">{item.error}</p>
                                   </div>
                                 )}
                               </div>

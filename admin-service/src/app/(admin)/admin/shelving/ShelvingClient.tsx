@@ -819,10 +819,10 @@ function WarehouseChip({
 }) {
   const t = useTranslations('admin.commerce')
   return (
-    <div className="group relative inline-flex items-center">
+    <div className="group relative inline-flex max-w-full items-center">
       <button
         onClick={onSelect}
-        className={`flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full text-xs font-medium transition-colors ${
+        className={`flex min-w-0 items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full text-xs font-medium transition-colors ${
           selected
             ? 'bg-accent-500 text-white'
             : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -835,7 +835,7 @@ function WarehouseChip({
         >
           {warehouse.code}
         </span>
-        <span>{warehouse.name}</span>
+        <span className="max-w-[200px] truncate" title={warehouse.name}>{warehouse.name}</span>
         {!warehouse.is_active && (
           <span
             className={`text-[9px] px-1 py-0.5 rounded-full ${selected ? 'bg-white/20 text-inherit' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}

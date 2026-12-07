@@ -126,10 +126,10 @@ export function AiButton({ busy, onClick, label }: { busy: boolean; onClick: () 
 export function Chip({ label, onRemove }: { label: string; onRemove?: () => void }) {
   const t = useTranslations('admin.marketing')
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs">
-      {label}
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs">
+      <span className="min-w-0 truncate" title={label}>{label}</span>
       {onRemove && (
-        <button type="button" aria-label={t('googleAds.wizard.fields.removeChipAria', { label })} onClick={onRemove} className="text-foreground-muted hover:text-red-500">
+        <button type="button" aria-label={t('googleAds.wizard.fields.removeChipAria', { label })} onClick={onRemove} className="shrink-0 text-foreground-muted hover:text-red-500">
           <X className="w-3 h-3" />
         </button>
       )}

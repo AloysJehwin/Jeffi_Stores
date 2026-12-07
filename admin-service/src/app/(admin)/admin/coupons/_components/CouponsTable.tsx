@@ -113,8 +113,8 @@ export default function CouponsTable({
             width="270px"
           >
             <div className="space-y-2 p-3">
-              <p className="font-mono text-sm font-bold text-accent-500">{c.code}</p>
-              {c.description && <p className="text-xs text-foreground-secondary">{c.description}</p>}
+              <p className="break-all font-mono text-sm font-bold text-accent-500">{c.code}</p>
+              {c.description && <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{c.description}</p>}
               <div className="space-y-1 text-xs text-foreground-secondary">
                 <div className="flex justify-between gap-4">
                   <span>{t('coupons.columns.discount')}</span>

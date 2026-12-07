@@ -91,7 +91,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
       >
         {/* i18n-keys: admin.core.settings.cli.kinds.* */}
         {error ? (
-          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-red-500">{error}</p>
+          <p className="[overflow-wrap:anywhere] px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-red-500">{error}</p>
         ) : !rows ? (
           <LoadingTable bare rows={4} columns={[tk('settings.cli.columns.token'), tk('settings.cli.columns.access'), tk('settings.cli.columns.lastUsed'), tk('settings.cli.columns.expires'), '']} />
         ) : rows.length === 0 ? (

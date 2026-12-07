@@ -75,7 +75,7 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
       width="360px"
     >
       <div className="space-y-2 p-3">
-        <p className="text-sm font-semibold text-foreground">{v.variant_name}</p>
+        <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{v.variant_name}</p>
         <div className="space-y-2 border-t border-border-default pt-2">
           {subs.map((sv: any) => {
             const svShelf = shelfFor(shelfStock, v.id, sv.id)
@@ -86,8 +86,8 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-medium text-foreground" title={sv.sub_variant_name}>{sv.sub_variant_name}</span>
                     {sv.sku && (
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-foreground-muted">
-                        {sv.sku}
+                      <span className="inline-flex max-w-full items-center gap-1 font-mono text-[10px] text-foreground-muted">
+                        <span className="min-w-0 break-all">{sv.sku}</span>
                         <CopySku sku={sv.sku} />
                       </span>
                     )}

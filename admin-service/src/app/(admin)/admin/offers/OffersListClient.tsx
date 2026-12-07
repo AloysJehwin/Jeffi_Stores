@@ -105,7 +105,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         </Link>
       ),
     },
-    { key: 'slug', label: t('offers.list.cols.link'), hideBelow: 'lg', sortParam: 'slug', render: offer => <span className="font-mono text-xs text-foreground-muted">/products?offer={offer.slug}</span> },
+    { key: 'slug', label: t('offers.list.cols.link'), hideBelow: 'lg', sortParam: 'slug', render: offer => <span title={offer.slug} className="block max-w-[260px] truncate font-mono text-xs text-foreground-muted">/products?offer={offer.slug}</span> },
     { key: 'products', label: t('offers.list.cols.products'), num: true, sortParam: 'products', render: offer => offer.product_count },
     {
       key: 'status',

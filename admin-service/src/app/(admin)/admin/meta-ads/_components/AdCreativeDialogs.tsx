@@ -103,7 +103,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.images[0] && <img src={p.images[0]} alt="" className="w-8 h-8 shrink-0 rounded object-cover" />}
-                {p.name}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
               </button>
             </li>
           ))}
@@ -260,7 +260,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
         </>
       }
     >
-      {loadErr && <p className="text-sm text-red-500">{loadErr}</p>}
+      {loadErr && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{loadErr}</p>}
       {setup && !setup.page && (
         <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm">
           {t('metaAds.dialog.connectPage')}

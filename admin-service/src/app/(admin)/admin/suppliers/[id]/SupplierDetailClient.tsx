@@ -91,7 +91,7 @@ export default function SupplierDetailClient({
       <PageBody>
         <ErrorState
           title={t('suppliers.detail.notFound')}
-          body={data?.error ? <span className="font-mono">{data.error}</span> : undefined}
+          body={data?.error ? <span className="break-all font-mono">{data.error}</span> : undefined}
           actionNode={
             <Link href={listHref} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
               {t('suppliers.detail.backToList')}

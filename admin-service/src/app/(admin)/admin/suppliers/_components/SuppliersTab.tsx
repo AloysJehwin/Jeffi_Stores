@@ -66,7 +66,7 @@ export default function SuppliersTab() {
       sortParam: 'name',
       render: s => (
         <span className="inline-flex flex-wrap items-center gap-2">
-          <Link href={ap(`/admin/suppliers/${s.id}/view`)} className="font-medium text-foreground hover:text-accent-500 hover:underline">
+          <Link href={ap(`/admin/suppliers/${s.id}/view`)} className="max-w-[240px] truncate font-medium text-foreground hover:text-accent-500 hover:underline" title={s.name}>
             {s.name}
           </Link>
           <DraftLockBadge lock={s.draft_lock} mine={s.draft_lock?.mine} />
@@ -74,7 +74,7 @@ export default function SuppliersTab() {
       ),
     },
     { key: 'gstin', label: 'GSTIN', sortParam: 'gstin', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.gstin || '—'}</span> },
-    { key: 'contact', label: t('suppliers.list.contact'), hideBelow: 'sm', sortParam: 'contact', render: s => <span className="text-foreground-secondary">{s.contact_name || '—'}</span> },
+    { key: 'contact', label: t('suppliers.list.contact'), hideBelow: 'sm', sortParam: 'contact', render: s => <span className="block max-w-[180px] truncate text-foreground-secondary" title={s.contact_name || undefined}>{s.contact_name || '—'}</span> },
     { key: 'phone', label: t('suppliers.list.phone'), hideBelow: 'md', sortParam: 'phone', render: s => <span className="text-foreground-secondary">{s.phone ? `+91 ${s.phone}` : '—'}</span> },
     { key: 'terms', label: t('suppliers.list.terms'), num: true, hideBelow: 'lg', sortParam: 'terms', render: s => <span className="text-foreground-secondary">{t('suppliers.list.days', { days: s.payment_terms })}</span> },
     { key: 'pos', label: t('suppliers.list.pos'), num: true, sortParam: 'pos', render: s => <span className="text-foreground-secondary">{s.po_count}</span> },

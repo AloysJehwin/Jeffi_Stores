@@ -97,7 +97,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
       }
     >
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>
       ) : !posts ? (
         <CalendarGridLoading />
       ) : phone ? (

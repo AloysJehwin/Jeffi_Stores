@@ -275,7 +275,7 @@ export default function OfferDetailClient({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between rounded-lg border border-border-default bg-surface px-3 py-2.5">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border-default bg-surface px-3 py-2.5">
                   <div>
                     <p className="text-sm font-medium text-foreground">{isActive ? tc('status.active') : t('offers.paused')}</p>
                     <p className="text-[11px] text-foreground-muted">

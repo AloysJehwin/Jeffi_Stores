@@ -876,7 +876,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             {tplWarning && (
               <div className="mb-3 p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
                 <span className="font-semibold">{t('campaigns.editor.warning')}</span>
-                <span>{tplWarning}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{tplWarning}</span>
               </div>
             )}
             <div className="border border-border-default rounded-lg overflow-hidden">

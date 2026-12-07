@@ -190,7 +190,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
           </button>
         </div>
         {error ? (
-          <p className="p-8 text-sm text-red-500 text-center">{error}</p>
+          <p className="[overflow-wrap:anywhere] p-8 text-sm text-red-500 text-center">{error}</p>
         ) : note ? (
           <p className="p-8 text-sm text-foreground-muted text-center italic">{note}</p>
         ) : loading && !eligible ? (
@@ -214,10 +214,10 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                 className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-surface-secondary/50"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-foreground truncate" title={r.user_name || r.user_email || undefined}>
-                    {r.user_name || r.user_email || <span className="text-foreground-muted italic">{t('campaigns.ops.noUser')}</span>}
+                  <p className="flex items-center text-sm text-foreground" title={r.user_name || r.user_email || undefined}>
+                    <span className="min-w-0 truncate">{r.user_name || r.user_email || <span className="text-foreground-muted italic">{t('campaigns.ops.noUser')}</span>}</span>
                     {r.marketing_opt_out && (
-                      <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
+                      <span className="ml-2 shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
                         {t('campaigns.ops.optedOutChip')}
                       </span>
                     )}
@@ -513,7 +513,7 @@ export function CampaignRecipientsDialog({
           <LoadingLines lines={6} />
         </div>
       ) : list.rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-foreground-muted">{list.error || t('campaigns.recipients.none')}</p>
+        <p className="[overflow-wrap:anywhere] py-8 text-center text-sm text-foreground-muted">{list.error || t('campaigns.recipients.none')}</p>
       ) : (
         <div>
           <div className="divide-y divide-border-default rounded-lg border border-border-default">

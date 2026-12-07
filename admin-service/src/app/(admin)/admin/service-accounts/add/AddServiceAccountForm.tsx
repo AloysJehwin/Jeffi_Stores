@@ -186,7 +186,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               {/* Name */}
               <div>
                 <p className="text-xs text-foreground-muted mb-1">{t('serviceAccounts.add.accountName')}</p>
-                <p className="text-sm font-mono font-medium text-foreground">{created.name}</p>
+                <p className="break-all text-sm font-mono font-medium text-foreground">{created.name}</p>
               </div>
 
               {/* Password */}

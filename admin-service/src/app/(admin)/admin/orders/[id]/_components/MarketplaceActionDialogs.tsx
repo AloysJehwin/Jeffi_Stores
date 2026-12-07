@@ -230,7 +230,7 @@ export default function MarketplaceActionDialog({
                     key={s.id}
                     className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${slotId === s.id ? 'border-accent-500 text-foreground' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
                   >
-                    <input type="radio" name="mp-slot" value={s.id} checked={slotId === s.id} onChange={() => setSlotId(s.id)} />
+                    <input type="radio" name="mp-slot" value={s.id} checked={slotId === s.id} onChange={() => setSlotId(s.id)} className="shrink-0" />
                     {slotText(s)}
                   </label>
                 ))}
@@ -240,7 +240,7 @@ export default function MarketplaceActionDialog({
         )}
 
         {error && (
-          <p role="alert" className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="[overflow-wrap:anywhere] rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600 dark:text-red-400">
             {error}
           </p>
         )}

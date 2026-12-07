@@ -183,7 +183,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
                 <li key={p.productId} className="flex items-center gap-2 px-3 py-2 text-sm">
                   {canWrite && <input type="checkbox" aria-label={t('dataSource.sheet.select', { name: p.name })} checked={chosen.has(p.productId)} onChange={() => toggle(p.productId)} />}
                   <span className="text-foreground truncate">{p.name}</span>
-                  <span className="ml-auto font-mono text-xs text-foreground-muted">{p.sku}</span>
+                  <span className="ml-auto max-w-[45%] shrink-0 truncate font-mono text-xs text-foreground-muted" title={p.sku ?? undefined}>{p.sku}</span>
                 </li>
               ))}
             </ul>

@@ -715,7 +715,8 @@ export default function CustomerMailerPanel({
                       setHeadline(headline)
                       setBody(body)
                     }}
-                    className="px-3 h-control-sm rounded-lg text-xs font-semibold border border-border-secondary bg-surface text-foreground-muted hover:text-foreground hover:border-accent-500 hover:bg-accent-500/5 transition-colors"
+                    title={st.name}
+                    className="max-w-full truncate px-3 h-control-sm rounded-lg text-xs font-semibold border border-border-secondary bg-surface text-foreground-muted hover:text-foreground hover:border-accent-500 hover:bg-accent-500/5 transition-colors"
                   >
                     {st.name}
                   </button>
@@ -766,7 +767,7 @@ export default function CustomerMailerPanel({
 
           {/* Email template type */}
           {storeLayout && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {EMAIL_TEMPLATES.map(kind => (
                 <button
                   key={kind}
@@ -947,7 +948,7 @@ export default function CustomerMailerPanel({
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
-                    className="text-foreground-muted hover:text-foreground ml-2"
+                    className="text-foreground-muted hover:text-foreground ml-2 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -996,7 +997,7 @@ export default function CustomerMailerPanel({
               </div>
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
                 <span className="text-foreground-muted">{t('customers.mailer.subjectLabel')}</span>{' '}
-                <span className="font-semibold text-foreground">{subject || t('customers.mailer.noSubject')}</span>
+                <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{subject || t('customers.mailer.noSubject')}</span>
               </div>
               {/* An iframe, so a template's own styles neither leak into nor borrow from the admin page. */}
               <iframe srcDoc={previewHtml} className="w-full border-0 bg-white" style={{ height: 420 }} sandbox="allow-same-origin" title={t('customers.mailer.previewFrame')} />
@@ -1034,7 +1035,7 @@ export default function CustomerMailerPanel({
           </RequireWrite>
           <p className="text-[10px] text-foreground-muted">{storeLayout ? t('customers.mailer.headlineNote') : t('customers.mailer.messageNote')}</p>
         </div>
-        {sendError && <p className="text-xs text-red-500">{sendError}</p>}
+        {sendError && <p className="[overflow-wrap:anywhere] text-xs text-red-500">{sendError}</p>}
       </div>
     </div>
   )

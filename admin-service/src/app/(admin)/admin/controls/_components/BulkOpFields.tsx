@@ -138,7 +138,7 @@ export default function BulkOpFields({
             type="checkbox"
             checked={inheritToVariants}
             onChange={e => onInherit(e.target.checked)}
-            className="w-4 h-4 accent-accent-500 rounded"
+            className="w-4 h-4 shrink-0 accent-accent-500 rounded"
           />
           <span className="text-sm text-foreground">{t('controls.fields.inherit')}</span>
         </label>

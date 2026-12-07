@@ -109,7 +109,7 @@ export default function ProductTagPicker({
           <input className={`${inputCls} pl-8`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('socialPosts.productTags.searchPlaceholder')} aria-label={t('socialPosts.productTags.searchLabel')} />
         </div>
       </div>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div className="max-h-48 divide-y divide-border-default overflow-y-auto rounded-lg border border-border-default">
         {searching && !results.length ? (
           <Sk className="m-2 h-8" />
@@ -190,11 +190,11 @@ export function PublishedTags({ postId }: { postId: string }) {
       r.ok ? setTags(r.data.tags ?? []) : setError(r.data.error || t('socialPosts.productTags.loadFailed'))
     )
   }, [postId, t])
-  if (error) return <p className="text-xs text-red-500">{error}</p>
+  if (error) return <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>
   if (!tags) return <Sk className="h-6 w-40" />
   if (!tags.length) return <p className="text-xs text-foreground-muted">{t('socialPosts.productTags.none')}</p>
   return (
-    <ul className="space-y-0.5 text-xs">
+    <ul className="space-y-0.5 text-xs [overflow-wrap:anywhere]">
       {tags.map(tag => (
         <li key={tag.productId}>
           {tag.name || tag.productId}

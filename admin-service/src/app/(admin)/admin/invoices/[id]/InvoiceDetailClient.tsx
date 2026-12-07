@@ -290,8 +290,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                         {!item.product_id && <span className={badgeCls('amber')}>{t('invoices.detail.custom')}</span>}
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                         {item.product_sku && (
-                          <div className="inline-flex items-center gap-1 font-mono text-xs text-foreground-muted">
-                            {item.product_sku}
+                          <div className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-foreground-muted">
+                            <span className="min-w-0 break-all">{item.product_sku}</span>
                             <CopySku sku={item.product_sku} />
                           </div>
                         )}

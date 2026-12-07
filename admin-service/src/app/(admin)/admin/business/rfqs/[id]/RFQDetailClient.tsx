@@ -567,7 +567,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
               {t('business.rfqs.detail.requestedItems')} <span className="ml-1 font-normal normal-case text-foreground-muted">({items.length})</span>
             </h2>
             {totalRequested > 0 && totalSellingForDiscountedItems > 0 && (
-              <div className="flex items-center gap-3 text-xs text-foreground-muted">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-foreground-muted">
                 <span>
                   {t.rich('business.rfqs.detail.customerOff', {
                     b: c => <span className="font-semibold text-green-600 dark:text-green-400">{c}</span>,
@@ -738,8 +738,8 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {/* SKU + qty */}
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1.5">
                               {sku && (
-                                <span className="text-[11px] font-mono text-foreground-muted bg-surface px-1.5 py-0.5 rounded border border-border-default inline-flex items-center gap-1">
-                                  {t('business.rfqs.detail.sku', { sku })}
+                                <span className="text-[11px] font-mono text-foreground-muted bg-surface px-1.5 py-0.5 rounded border border-border-default inline-flex max-w-full items-center gap-1">
+                                  <span className="min-w-0 break-all">{t('business.rfqs.detail.sku', { sku })}</span>
                                   <CopySku sku={sku} />
                                 </span>
                               )}

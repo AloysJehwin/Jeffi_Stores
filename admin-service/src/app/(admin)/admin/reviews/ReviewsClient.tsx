@@ -281,10 +281,10 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                     <div className="flex-1 min-w-0">
                       {/* Top row: name + badges + date */}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
-                        <span className="font-semibold text-sm text-foreground">
+                        <span className="min-w-0 font-semibold text-sm text-foreground [overflow-wrap:anywhere]">
                           {review.users.first_name} {review.users.last_name}
                         </span>
-                        <span className="text-xs text-foreground-muted hidden sm:inline">{review.users.email}</span>
+                        <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline">{review.users.email}</span>
                         {review.is_verified_purchase && (
                           <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
                             <Check className="h-3 w-3" />

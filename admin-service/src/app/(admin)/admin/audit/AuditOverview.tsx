@@ -55,7 +55,7 @@ export default function AuditOverview() {
       {data?.filtered && (
         <p className="text-xs text-foreground-muted">{t('audit.overview.filtered')}</p>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading && <AuditOverviewSkeleton />}
       {data && (
         <>

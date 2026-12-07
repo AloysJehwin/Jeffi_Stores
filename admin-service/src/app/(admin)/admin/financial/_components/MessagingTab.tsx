@@ -98,6 +98,7 @@ function Body({ d }: { d: Payload }) {
   const dirCols: Col<ByDirection>[] = [
     {
       key: 'direction',
+      wrap: true,
       label: t('financial.col.direction'),
       render: r => (
         <div>
@@ -125,6 +126,7 @@ function Body({ d }: { d: Payload }) {
   const campCols: Col<ByCampaign>[] = [
     {
       key: 'name',
+      wrap: true,
       label: t('financial.col.campaign'),
       render: r => (
         <Link href={ap(`/admin/marketing/messaging/${r.id}`)} className="text-accent-500 hover:underline">

@@ -38,7 +38,7 @@ export default function CashSaleOverview() {
         tab="overview"
         exportable
       />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {!data ? loading && <CashSaleOverviewSkeleton /> : <Body d={data} />}
     </div>
   )
@@ -149,7 +149,7 @@ function Body({ d }: { d: Data }) {
             rowKey={r => `${r.productId}-${r.name}`}
             empty={t('cashSale.overview.noItems')}
             cols={[
-              { key: 'name', label: t('cashSale.overview.item'), render: r => <span className="line-clamp-2" title={r.name}>{r.name}</span> },
+              { key: 'name', wrap: true, label: t('cashSale.overview.item'), render: r => <span className="line-clamp-2" title={r.name}>{r.name}</span> },
               { key: 'units', label: t('cashSale.overview.units'), num: true, sort: r => r.units, render: r => count(r.units) },
               { key: 'bills', label: t('cashSale.overview.bills'), num: true, sort: r => r.bills, render: r => count(r.bills) },
               { key: 'amount', label: t('cashSale.overview.sales'), num: true, sort: r => r.amount, render: r => money(r.amount) },

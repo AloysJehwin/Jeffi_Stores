@@ -455,7 +455,7 @@ export default function Composer({
                       type="button"
                       disabled={added}
                       onClick={() => addTag(tag)}
-                      className="inline-flex items-center gap-1 rounded-full border border-border-default px-2 py-0.5 text-xs hover:bg-surface-secondary disabled:opacity-40"
+                      className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default px-2 py-0.5 text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary disabled:opacity-40"
                     >
                       {!added && <Plus className="w-3 h-3" />}
                       {tag}

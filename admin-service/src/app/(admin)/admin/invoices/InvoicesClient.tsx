@@ -1333,7 +1333,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           {isEdit && editIsDraft && <DraftLockBanner lock={lock} scope="invoices:write" />}
 
           {formError && (
-            <div className="rounded-xl border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+            <div className="[overflow-wrap:anywhere] rounded-xl border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
               {formError}
             </div>
           )}
@@ -1353,7 +1353,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     {PAYMENT_MODES.map(m => (
                       <label
                         key={m.value}
-                        className={`flex h-control whitespace-nowrap items-center gap-2 px-3 rounded-lg border cursor-pointer transition-colors ${paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-border-secondary'}`}
+                        className={`flex h-control min-w-0 whitespace-nowrap items-center gap-2 px-3 rounded-lg border cursor-pointer transition-colors ${paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-border-secondary'}`}
                       >
                         <input
                           type="radio"
@@ -1363,7 +1363,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           onChange={() => setPaymentMode(m.value)}
                           className="accent-accent-500 shrink-0"
                         />
-                        <span className="text-sm font-medium">{t(`invoices.paymentModes.${m.key}`)}</span>
+                        <span className="min-w-0 truncate text-sm font-medium" title={t(`invoices.paymentModes.${m.key}`)}>{t(`invoices.paymentModes.${m.key}`)}</span>
                       </label>
                     ))}
                   </div>
@@ -2283,43 +2283,54 @@ function DraftStockPill({ draft }: { draft: any }) {
 
   if (total === 0 || lines.length === 0) return pill
 
+  const breakdown = (
+    <>
+      <span className="block text-xs font-semibold text-foreground mb-1.5">{t('invoices.stockPill.breakdown')}</span>
+      {lines.map((l, i) => {
+        const name = l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name
+        const avail = Number(l.avail_qty)
+        const req = Number(l.req_qty)
+        const raw = Number(l.raw_qty)
+        const isBulkUnit = l.buy_unit && l.buy_unit !== 'pc' && l.buy_unit !== 'pcs' && req !== raw
+        const statusColor =
+          avail <= 0
+            ? 'text-red-600 dark:text-red-400'
+            : avail < req
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-green-600 dark:text-green-400'
+        return (
+          <span
+            key={i}
+            className="flex items-start justify-between gap-2 py-1 border-t border-border-default first:border-0"
+          >
+            <span className="text-xs text-foreground leading-snug truncate max-w-[150px]" title={name}>
+              {name}
+            </span>
+            <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${statusColor}`}>
+              {isBulkUnit ? t('invoices.stockPill.bulk', { raw, unit: l.buy_unit as string, count: req }) : t('invoices.stockPill.pcs', { count: req })}
+              {' · '}{t('invoices.stockPill.stock', { count: avail })}
+            </span>
+          </span>
+        )
+      })}
+    </>
+  )
+
+  // Hover uses the portalled card (the table wrapper clips absolute popups); keyboard focus keeps the inline one.
   return (
-    <span className="relative group inline-flex" tabIndex={0}>
-      {pill}
-      {/* Hover popup — hidden (removed from layout) until hover, so it never reserves vertical
-          space inside the table's scroll container. Shown below the pill to avoid top clipping. */}
+    <span className="group relative inline-flex">
+      <HoverCard
+        width="288px"
+        delay={0}
+        trigger={<span className="inline-flex" tabIndex={0}>{pill}</span>}
+      >
+        <span className="block p-2">{breakdown}</span>
+      </HoverCard>
       <span
-        className="pointer-events-none hidden group-hover:block group-focus-within:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
+        className="pointer-events-none hidden group-has-[:focus-visible]:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
         w-72 rounded-lg border border-border-default bg-surface shadow-lg p-2"
       >
-        <span className="block text-xs font-semibold text-foreground mb-1.5">{t('invoices.stockPill.breakdown')}</span>
-        {lines.map((l, i) => {
-          const name = l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name
-          const avail = Number(l.avail_qty)
-          const req = Number(l.req_qty)
-          const raw = Number(l.raw_qty)
-          const isBulkUnit = l.buy_unit && l.buy_unit !== 'pc' && l.buy_unit !== 'pcs' && req !== raw
-          const statusColor =
-            avail <= 0
-              ? 'text-red-600 dark:text-red-400'
-              : avail < req
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-green-600 dark:text-green-400'
-          return (
-            <span
-              key={i}
-              className="flex items-start justify-between gap-2 py-1 border-t border-border-default first:border-0"
-            >
-              <span className="text-xs text-foreground leading-snug truncate max-w-[150px]" title={name}>
-                {name}
-              </span>
-              <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${statusColor}`}>
-                {isBulkUnit ? t('invoices.stockPill.bulk', { raw, unit: l.buy_unit as string, count: req }) : t('invoices.stockPill.pcs', { count: req })}
-                {' · '}{t('invoices.stockPill.stock', { count: avail })}
-              </span>
-            </span>
-          )
-        })}
+        {breakdown}
       </span>
     </span>
   )

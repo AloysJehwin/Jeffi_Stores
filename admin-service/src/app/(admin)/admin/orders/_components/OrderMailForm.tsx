@@ -283,7 +283,8 @@ export default function OrderMailForm({
       key={slug}
       type="button"
       onClick={() => choose(slug)}
-      className={`px-3 h-control-sm rounded-lg border text-xs font-medium transition-colors ${
+      title={label}
+      className={`max-w-full truncate px-3 h-control-sm rounded-lg border text-xs font-medium transition-colors ${
         selected === slug
           ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400'
           : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'
@@ -410,12 +411,12 @@ export default function OrderMailForm({
               type="button"
               onClick={generateFromScenario}
               disabled={scenarioLoading || scenarioPrompt.trim().length < 10}
-              className="control-sm bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+              className="control-sm shrink-0 bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50"
             >
               {scenarioLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {scenarioLoading ? t('orders.mail.generating') : body ? t('orders.mail.regenerate') : t('orders.mail.generate')}
             </button>
-            {scenarioError && <span className="text-[11px] text-red-500">{scenarioError}</span>}
+            {scenarioError && <span className="min-w-0 text-[11px] text-red-500 [overflow-wrap:anywhere]">{scenarioError}</span>}
           </div>
         </div>
       )}
@@ -431,7 +432,7 @@ export default function OrderMailForm({
 
           <div>
             <label className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
-              <input type="checkbox" checked={storeLayout} onChange={e => setStoreLayout(e.target.checked)} className="h-4 w-4 accent-accent-500" />
+              <input type="checkbox" checked={storeLayout} onChange={e => setStoreLayout(e.target.checked)} className="h-4 w-4 shrink-0 accent-accent-500" />
               {t('orders.mail.storeLayout')}
             </label>
             <p className="mt-1 text-[11px] text-foreground-muted">
