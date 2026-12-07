@@ -4496,7 +4496,6 @@
         "caption": "एडमिन - GST",
         "stepInvoice": "टैक्स इनवॉइस",
         "stepGstr": "GSTR एक्सपोर्ट",
-        "buyerState": "खरीदार का राज्य",
         "taxable": "कर योग्य",
         "intra": "{state} (राज्य के भीतर)",
         "inter": "{state} (दूसरा राज्य)",
@@ -4509,7 +4508,10 @@
         "splitNote": "राज्य के भीतर का ऑर्डर → CGST + SGST. दूसरे राज्य का होने पर अपने आप IGST लगेगा।",
         "gstrTitle": "{month} का GSTR-1",
         "gstrCopy": "B2B, B2C-small और HSN सारांश पोर्टल के JSON/CSV फ़ॉर्मेट में एक्सपोर्ट होते हैं।",
-        "exportGstr": "GSTR-1 एक्सपोर्ट करें"
+        "exportGstr": "GSTR-1 एक्सपोर्ट करें",
+        "invoices": "इनवॉइस",
+        "totalTax": "कुल टैक्स",
+        "sealReady": "फ़ाइलिंग के लिए तैयार"
       },
       "payments": {
         "caption": "एडमिन - भुगतान",
@@ -4528,8 +4530,9 @@
         "yourShare": "आपका हिस्सा",
         "splitNote": "Razorpay Route हर भुगतान को अपने आप बाँट देता है — हाथ से कुछ मिलान नहीं करना पड़ता।",
         "settlement": "सेटलमेंट",
-        "period": "अवधि",
-        "to": "किस खाते में"
+        "to": "किस खाते में",
+        "waiting": "UPI ऐप में मंज़ूरी का इंतज़ार",
+        "received": "भुगतान मिल गया"
       },
       "financial": {
         "caption": "एडमिन - वित्त",
@@ -4549,7 +4552,9 @@
         "net": "शुद्ध",
         "exportTitle": "अपने अकाउंटेंट के लिए एक्सपोर्ट करें",
         "exportCopy": "Tally के लिए तैयार XML या सादा CSV, GST कॉलम सहित।",
-        "exportMonth": "{month} एक्सपोर्ट करें"
+        "exportMonth": "{month} एक्सपोर्ट करें",
+        "outstanding": "बकाया रकम",
+        "costs": "लागत"
       },
       "payouts": {
         "caption": "डैशबोर्ड - पेआउट",
@@ -4567,8 +4572,8 @@
         "minimum": "न्यूनतम पेआउट",
         "codRemittance": "COD रकम का भुगतान",
         "weeklyFridays": "हर हफ़्ते, शुक्रवार को",
-        "date": "तारीख",
-        "reference": "संदर्भ"
+        "reference": "संदर्भ",
+        "yourStore": "आपका स्टोर"
       },
       "campaigns": {
         "caption": "एडमिन - कैंपेन",
@@ -4589,9 +4594,7 @@
         "scheduleSend": "भेजना शेड्यूल करें",
         "tomorrowAt": "कल {time}",
         "opened": "खोले गए",
-        "clicked": "क्लिक हुए",
-        "channel": "चैनल",
-        "value": "रकम"
+        "clicked": "क्लिक हुए"
       },
       "mailer": {
         "caption": "एडमिन - मेलर",
@@ -4610,7 +4613,8 @@
         "scheduleCopy": "समय चुनें या अभी भेजें। जवाब आपके इनबॉक्स में आते हैं, लौटे हुए ईमेल हम सँभालते हैं।",
         "scheduleFor": "{when} के लिए शेड्यूल करें",
         "opened": "खोले गए",
-        "clicked": "क्लिक हुए"
+        "clicked": "क्लिक हुए",
+        "openRate": "पहले दिन का ओपन रेट"
       },
       "social": {
         "caption": "एडमिन - सोशल",
@@ -4631,7 +4635,9 @@
         "scheduleAt": "{when} पर शेड्यूल करें",
         "reach": "पहुँच",
         "likes": "लाइक",
-        "clicks": "क्लिक"
+        "clicks": "क्लिक",
+        "feedMugs": "फिर से स्टॉक में: मिट्टी के मग सेट।",
+        "feedLinen": "त्योहारों के लिए नए लिनन थ्रो।"
       },
       "offers": {
         "caption": "एडमिन - ऑफ़र",
@@ -4661,8 +4667,8 @@
         "welcomeSent": "स्वागत ईमेल भेजा गया",
         "retail": "खुदरा भाव",
         "wholesale": "थोक भाव",
-        "lines": "लाइनें",
-        "b2bInvoice": "B2B टैक्स इनवॉइस"
+        "b2bInvoice": "B2B टैक्स इनवॉइस",
+        "quote": "कोटेशन {id}"
       },
       "rfqs": {
         "caption": "एडमिन - RFQ",
@@ -4695,7 +4701,6 @@
         "caption": "एडमिन - CRM",
         "stepHealth": "हेल्थ स्कोर",
         "stepAction": "कदम उठाएँ",
-        "name": "नाम",
         "ordersSummary": "{count, plural, one {{orders} · आखिरी {count} दिन पहले} other {{orders} · आखिरी {count} दिन पहले}}",
         "lifetimeValue": "अब तक की कुल खरीद",
         "health": "हेल्थ",
@@ -4717,7 +4722,12 @@
         "winBackCopy": "इस सेगमेंट को वापसी वाली मुहिम में जोड़ें: पहले दिन ईमेल, तीसरे दिन 10% कोड वाला WhatsApp।",
         "startJourney": "मुहिम शुरू करें",
         "journeyStarted": "मुहिम शुरू हो गई",
-        "enrolled": "{count, plural, one {{count} ग्राहक जुड़ा} other {{count} ग्राहक जुड़े}}"
+        "enrolled": "{count, plural, one {{count} ग्राहक जुड़ा} other {{count} ग्राहक जुड़े}}",
+        "eventOrdered": "{product} ऑर्डर किया",
+        "eventOpened": "त्योहारी ऑफ़र का ईमेल खोला",
+        "eventAsked": "WhatsApp पर डिलीवरी के बारे में पूछा",
+        "eventVisit": "Instagram से पहली विज़िट",
+        "day": "दिन {count}"
       },
       "dashboard": {
         "caption": "एडमिन - डैशबोर्ड",
@@ -4732,7 +4742,8 @@
         "openReturns": "{count, plural, one {{count} रिटर्न बाकी} other {{count} रिटर्न बाकी}}",
         "gstrDue": "{count, plural, one {GSTR-1 {count} दिन में देय} other {GSTR-1 {count} दिन में देय}}",
         "open": "बाकी",
-        "trendTitle": "{count, plural, one {कमाई · पिछला {count} हफ़्ता} other {कमाई · पिछले {count} हफ़्ते}}"
+        "trendTitle": "{count, plural, one {कमाई · पिछला {count} हफ़्ता} other {कमाई · पिछले {count} हफ़्ते}}",
+        "live": "ऑर्डर आते ही अपडेट होता है"
       },
       "agent": {
         "caption": "एडमिन - एजेंट",
@@ -4750,7 +4761,8 @@
         "runCopy": "एजेंट सिर्फ़ ड्राफ़्ट बनाता है; आपकी मंज़ूरी तक सप्लायर को कुछ नहीं भेजा जाता।",
         "run": "चलाएँ",
         "drafted": "{count, plural, one {{count} PO का ड्राफ़्ट बना} other {{count} PO के ड्राफ़्ट बने}}",
-        "awaiting": "मंज़ूरी का इंतज़ार"
+        "awaiting": "मंज़ूरी का इंतज़ार",
+        "summary": "दोनों ड्राफ़्ट तैयार हैं। आपकी मंज़ूरी के बिना सप्लायर को कुछ नहीं भेजा जाएगा।"
       },
       "team": {
         "caption": "एडमिन - टीम",
@@ -4762,8 +4774,6 @@
         "inviteCopy": "वे वन-टाइम कोड से साइन इन करते हैं; कोई पासवर्ड सँभालना नहीं पड़ता।",
         "sendInvite": "न्योता भेजें",
         "invited": "न्योता भेजा गया",
-        "member": "सदस्य",
-        "role": "भूमिका",
         "owner": "मालिक",
         "operations": "ऑपरेशन",
         "support": "सपोर्ट",
@@ -4771,8 +4781,6 @@
         "opsCan": "ऑपरेशन टीम कर सकती है",
         "opsCannot": "ऑपरेशन टीम नहीं कर सकती",
         "supportCan": "सपोर्ट टीम कर सकती है",
-        "who": "किसने",
-        "action": "काम",
         "confirmedOrder": "ऑर्डर {id} की पुष्टि की",
         "approvedReturn": "रिटर्न {id} मंज़ूर किया",
         "yesterday": "कल",
@@ -4792,7 +4800,13 @@
         "avgTime": "औसत समय",
         "visited": "आए",
         "viewedProduct": "प्रोडक्ट देखा",
-        "addedToCart": "कार्ट में डाला"
+        "addedToCart": "कार्ट में डाला",
+        "now": "इस समय स्टोर पर",
+        "lastWeek": "पिछला हफ़्ता"
+      },
+      "motionB": {
+        "pause": "रोकें",
+        "play": "चलाएँ"
       }
     }
   },

@@ -4496,7 +4496,6 @@
         "caption": "অ্যাডমিন - GST",
         "stepInvoice": "ট্যাক্স ইনভয়েস",
         "stepGstr": "GSTR এক্সপোর্ট",
-        "buyerState": "ক্রেতার রাজ্য",
         "taxable": "করযোগ্য",
         "intra": "{state} (রাজ্যের ভিতরে)",
         "inter": "{state} (আন্তঃরাজ্য)",
@@ -4509,7 +4508,10 @@
         "splitNote": "রাজ্যের ভিতরের অর্ডার → CGST + SGST. অন্য রাজ্য হলে নিজে থেকেই IGST হবে।",
         "gstrTitle": "{month} মাসের GSTR-1",
         "gstrCopy": "B2B, B2C-small ও HSN সারাংশ পোর্টালের JSON/CSV ফরম্যাটে এক্সপোর্ট হয়।",
-        "exportGstr": "GSTR-1 এক্সপোর্ট করুন"
+        "exportGstr": "GSTR-1 এক্সপোর্ট করুন",
+        "invoices": "ইনভয়েস",
+        "totalTax": "মোট ট্যাক্স",
+        "sealReady": "ফাইল করার জন্য প্রস্তুত"
       },
       "payments": {
         "caption": "অ্যাডমিন - পেমেন্ট",
@@ -4528,8 +4530,9 @@
         "yourShare": "আপনার অংশ",
         "splitNote": "Razorpay Route প্রতিটি পেমেন্ট নিজে থেকেই ভাগ করে — হাতে কিছু মেলাতে হয় না।",
         "settlement": "সেটেলমেন্ট",
-        "period": "সময়কাল",
-        "to": "যে অ্যাকাউন্টে"
+        "to": "যে অ্যাকাউন্টে",
+        "waiting": "UPI অ্যাপে অনুমোদনের অপেক্ষা",
+        "received": "পেমেন্ট পাওয়া গেছে"
       },
       "financial": {
         "caption": "অ্যাডমিন - আর্থিক",
@@ -4549,7 +4552,9 @@
         "net": "নিট",
         "exportTitle": "আপনার অ্যাকাউন্ট্যান্টের জন্য এক্সপোর্ট করুন",
         "exportCopy": "Tally-র উপযোগী XML বা সাধারণ CSV, GST কলাম-সহ।",
-        "exportMonth": "{month} এক্সপোর্ট করুন"
+        "exportMonth": "{month} এক্সপোর্ট করুন",
+        "outstanding": "বকেয়া",
+        "costs": "খরচ"
       },
       "payouts": {
         "caption": "ড্যাশবোর্ড - পেআউট",
@@ -4567,8 +4572,8 @@
         "minimum": "ন্যূনতম পেআউট",
         "codRemittance": "COD টাকা জমা",
         "weeklyFridays": "সাপ্তাহিক, শুক্রবার",
-        "date": "তারিখ",
-        "reference": "রেফারেন্স"
+        "reference": "রেফারেন্স",
+        "yourStore": "আপনার স্টোর"
       },
       "campaigns": {
         "caption": "অ্যাডমিন - ক্যাম্পেইন",
@@ -4589,9 +4594,7 @@
         "scheduleSend": "পাঠানো শিডিউল করুন",
         "tomorrowAt": "আগামীকাল {time}",
         "opened": "খোলা হয়েছে",
-        "clicked": "ক্লিক হয়েছে",
-        "channel": "চ্যানেল",
-        "value": "মূল্য"
+        "clicked": "ক্লিক হয়েছে"
       },
       "mailer": {
         "caption": "অ্যাডমিন - মেইলার",
@@ -4610,7 +4613,8 @@
         "scheduleCopy": "সময় বাছুন বা এখনই পাঠান। উত্তর আপনার ইনবক্সে আসে, ফেরত আসা ইমেল আমরা সামলাই।",
         "scheduleFor": "{when}-এ শিডিউল করুন",
         "opened": "খোলা হয়েছে",
-        "clicked": "ক্লিক হয়েছে"
+        "clicked": "ক্লিক হয়েছে",
+        "openRate": "প্রথম দিনের ওপেন রেট"
       },
       "social": {
         "caption": "অ্যাডমিন - সোশ্যাল",
@@ -4631,7 +4635,9 @@
         "scheduleAt": "{when}-এ শিডিউল করুন",
         "reach": "রিচ",
         "likes": "লাইক",
-        "clicks": "ক্লিক"
+        "clicks": "ক্লিক",
+        "feedMugs": "আবার স্টকে: মাটির মগ সেট।",
+        "feedLinen": "উৎসবের মরসুমের জন্য নতুন লিনেন থ্রো।"
       },
       "offers": {
         "caption": "অ্যাডমিন - অফার",
@@ -4661,8 +4667,8 @@
         "welcomeSent": "স্বাগত ইমেল পাঠানো হয়েছে",
         "retail": "খুচরো দাম",
         "wholesale": "পাইকারি দাম",
-        "lines": "লাইন",
-        "b2bInvoice": "B2B ট্যাক্স ইনভয়েস"
+        "b2bInvoice": "B2B ট্যাক্স ইনভয়েস",
+        "quote": "কোটেশন {id}"
       },
       "rfqs": {
         "caption": "অ্যাডমিন - RFQ",
@@ -4695,7 +4701,6 @@
         "caption": "অ্যাডমিন - CRM",
         "stepHealth": "হেলথ স্কোর",
         "stepAction": "পদক্ষেপ নিন",
-        "name": "নাম",
         "ordersSummary": "{count, plural, one {{orders} · শেষটি {count} দিন আগে} other {{orders} · শেষটি {count} দিন আগে}}",
         "lifetimeValue": "এ পর্যন্ত মোট কেনাকাটা",
         "health": "হেলথ",
@@ -4717,7 +4722,12 @@
         "winBackCopy": "সেগমেন্টটিকে গ্রাহক ফেরানোর ধাপে যুক্ত করুন: 0 তম দিনে ইমেল, 3 য় দিনে 10% কোড-সহ WhatsApp।",
         "startJourney": "ধাপ শুরু করুন",
         "journeyStarted": "ধাপ শুরু হয়েছে",
-        "enrolled": "{count, plural, one {{count} জন যুক্ত} other {{count} জন যুক্ত}}"
+        "enrolled": "{count, plural, one {{count} জন যুক্ত} other {{count} জন যুক্ত}}",
+        "eventOrdered": "{product} অর্ডার করেছেন",
+        "eventOpened": "উৎসবের অফারের ইমেল খুলেছেন",
+        "eventAsked": "WhatsApp-এ ডেলিভারি নিয়ে জিজ্ঞেস করেছেন",
+        "eventVisit": "Instagram থেকে প্রথম ভিজিট",
+        "day": "দিন {count}"
       },
       "dashboard": {
         "caption": "অ্যাডমিন - ড্যাশবোর্ড",
@@ -4732,7 +4742,8 @@
         "openReturns": "{count, plural, one {{count}টি রিটার্ন বাকি} other {{count}টি রিটার্ন বাকি}}",
         "gstrDue": "{count, plural, one {GSTR-1 জমা দিতে {count} দিন বাকি} other {GSTR-1 জমা দিতে {count} দিন বাকি}}",
         "open": "বাকি",
-        "trendTitle": "{count, plural, one {আয় · গত {count} সপ্তাহ} other {আয় · গত {count} সপ্তাহ}}"
+        "trendTitle": "{count, plural, one {আয় · গত {count} সপ্তাহ} other {আয় · গত {count} সপ্তাহ}}",
+        "live": "অর্ডার আসার সঙ্গে সঙ্গে আপডেট হয়"
       },
       "agent": {
         "caption": "অ্যাডমিন - এজেন্ট",
@@ -4750,7 +4761,8 @@
         "runCopy": "এজেন্ট শুধু খসড়া করে; আপনি অনুমোদন না করা পর্যন্ত সরবরাহকারীকে কিছু পাঠানো হয় না।",
         "run": "চালান",
         "drafted": "{count, plural, one {{count}টি PO খসড়া হয়েছে} other {{count}টি PO খসড়া হয়েছে}}",
-        "awaiting": "অনুমোদনের অপেক্ষায়"
+        "awaiting": "অনুমোদনের অপেক্ষায়",
+        "summary": "দুটি ড্রাফটই প্রস্তুত। আপনার অনুমোদন ছাড়া সরবরাহকারীর কাছে কিছু যাবে না।"
       },
       "team": {
         "caption": "অ্যাডমিন - টিম",
@@ -4762,8 +4774,6 @@
         "inviteCopy": "তাঁরা ওয়ান-টাইম কোড দিয়ে সাইন ইন করেন; কোনো পাসওয়ার্ড সামলাতে হয় না।",
         "sendInvite": "আমন্ত্রণ পাঠান",
         "invited": "আমন্ত্রিত",
-        "member": "সদস্য",
-        "role": "ভূমিকা",
         "owner": "মালিক",
         "operations": "অপারেশনস",
         "support": "সাপোর্ট",
@@ -4771,8 +4781,6 @@
         "opsCan": "অপারেশনস যা পারে",
         "opsCannot": "অপারেশনস যা পারে না",
         "supportCan": "সাপোর্ট যা পারে",
-        "who": "কে",
-        "action": "কাজ",
         "confirmedOrder": "অর্ডার {id} নিশ্চিত করেছেন",
         "approvedReturn": "রিটার্ন {id} অনুমোদন করেছেন",
         "yesterday": "গতকাল",
@@ -4792,7 +4800,13 @@
         "avgTime": "গড় সময়",
         "visited": "এসেছেন",
         "viewedProduct": "পণ্য দেখেছেন",
-        "addedToCart": "কার্টে যোগ করেছেন"
+        "addedToCart": "কার্টে যোগ করেছেন",
+        "now": "এই মুহূর্তে স্টোরে",
+        "lastWeek": "গত সপ্তাহ"
+      },
+      "motionB": {
+        "pause": "থামান",
+        "play": "চালান"
       }
     }
   },

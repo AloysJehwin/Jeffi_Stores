@@ -4496,7 +4496,6 @@
         "caption": "ಅಡ್ಮಿನ್ - GST",
         "stepInvoice": "ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್",
         "stepGstr": "GSTR ರಫ್ತು",
-        "buyerState": "ಖರೀದಿದಾರರ ರಾಜ್ಯ",
         "taxable": "ತೆರಿಗೆಗೆ ಒಳಪಡುವ ಮೊತ್ತ",
         "intra": "{state} (ರಾಜ್ಯದೊಳಗೆ)",
         "inter": "{state} (ಅಂತರರಾಜ್ಯ)",
@@ -4509,7 +4508,10 @@
         "splitNote": "ರಾಜ್ಯದೊಳಗಿನ ಆರ್ಡರ್ → CGST + SGST. ಹೊರರಾಜ್ಯವಾದರೆ ತಾನಾಗಿಯೇ IGST ಗೆ ಬದಲಾಗುತ್ತದೆ.",
         "gstrTitle": "{month} ತಿಂಗಳ GSTR-1",
         "gstrCopy": "B2B, B2C-small ಮತ್ತು HSN ಸಾರಾಂಶಗಳು ಪೋರ್ಟಲ್‌ನ JSON/CSV ಸ್ವರೂಪದಲ್ಲಿ ರಫ್ತಾಗುತ್ತವೆ.",
-        "exportGstr": "GSTR-1 ರಫ್ತು ಮಾಡಿ"
+        "exportGstr": "GSTR-1 ರಫ್ತು ಮಾಡಿ",
+        "invoices": "ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
+        "totalTax": "ಒಟ್ಟು ತೆರಿಗೆ",
+        "sealReady": "ಸಲ್ಲಿಸಲು ಸಿದ್ಧ"
       },
       "payments": {
         "caption": "ಅಡ್ಮಿನ್ - ಪಾವತಿಗಳು",
@@ -4528,8 +4530,9 @@
         "yourShare": "ನಿಮ್ಮ ಪಾಲು",
         "splitNote": "Razorpay Route ಪ್ರತಿ ಪಾವತಿಯನ್ನು ತಾನಾಗಿಯೇ ವಿಭಜಿಸುತ್ತದೆ — ಕೈಯಾರೆ ತಾಳೆ ನೋಡುವ ಅಗತ್ಯವಿಲ್ಲ.",
         "settlement": "ಸೆಟಲ್‌ಮೆಂಟ್",
-        "period": "ಅವಧಿ",
-        "to": "ಜಮೆಯಾಗುವ ಖಾತೆ"
+        "to": "ಜಮೆಯಾಗುವ ಖಾತೆ",
+        "waiting": "UPI ಆ್ಯಪ್‌ನಲ್ಲಿ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+        "received": "ಪಾವತಿ ಬಂದಿದೆ"
       },
       "financial": {
         "caption": "ಅಡ್ಮಿನ್ - ಹಣಕಾಸು",
@@ -4549,7 +4552,9 @@
         "net": "ನಿವ್ವಳ",
         "exportTitle": "ನಿಮ್ಮ ಅಕೌಂಟೆಂಟ್‌ಗಾಗಿ ರಫ್ತು ಮಾಡಿ",
         "exportCopy": "Tally ಗೆ ಸಿದ್ಧವಾದ XML ಅಥವಾ ಸರಳ CSV, GST ಕಾಲಮ್‌ಗಳ ಸಹಿತ.",
-        "exportMonth": "{month} ರಫ್ತು ಮಾಡಿ"
+        "exportMonth": "{month} ರಫ್ತು ಮಾಡಿ",
+        "outstanding": "ಬಾಕಿ ಮೊತ್ತ",
+        "costs": "ವೆಚ್ಚಗಳು"
       },
       "payouts": {
         "caption": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ - ಪೇಔಟ್‌ಗಳು",
@@ -4567,8 +4572,8 @@
         "minimum": "ಕನಿಷ್ಠ ಪೇಔಟ್",
         "codRemittance": "COD ಹಣ ಜಮೆ",
         "weeklyFridays": "ವಾರಕ್ಕೊಮ್ಮೆ, ಶುಕ್ರವಾರ",
-        "date": "ದಿನಾಂಕ",
-        "reference": "ಉಲ್ಲೇಖ"
+        "reference": "ಉಲ್ಲೇಖ",
+        "yourStore": "ನಿಮ್ಮ ಸ್ಟೋರ್"
       },
       "campaigns": {
         "caption": "ಅಡ್ಮಿನ್ - ಅಭಿಯಾನಗಳು",
@@ -4589,9 +4594,7 @@
         "scheduleSend": "ಕಳುಹಿಸಲು ಶೆಡ್ಯೂಲ್ ಮಾಡಿ",
         "tomorrowAt": "ನಾಳೆ {time}",
         "opened": "ತೆರೆದವು",
-        "clicked": "ಕ್ಲಿಕ್ ಆದವು",
-        "channel": "ಚಾನೆಲ್",
-        "value": "ಮೌಲ್ಯ"
+        "clicked": "ಕ್ಲಿಕ್ ಆದವು"
       },
       "mailer": {
         "caption": "ಅಡ್ಮಿನ್ - ಮೇಲರ್",
@@ -4610,7 +4613,8 @@
         "scheduleCopy": "ಸಮಯ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಈಗಲೇ ಕಳುಹಿಸಿ. ಉತ್ತರಗಳು ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್‌ಗೆ ಬರುತ್ತವೆ, ಬೌನ್ಸ್ ಆದವುಗಳನ್ನು ನಾವು ನೋಡಿಕೊಳ್ಳುತ್ತೇವೆ.",
         "scheduleFor": "{when} ಗೆ ಶೆಡ್ಯೂಲ್ ಮಾಡಿ",
         "opened": "ತೆರೆದವು",
-        "clicked": "ಕ್ಲಿಕ್ ಆದವು"
+        "clicked": "ಕ್ಲಿಕ್ ಆದವು",
+        "openRate": "ಮೊದಲ ದಿನದ ಓಪನ್ ರೇಟ್"
       },
       "social": {
         "caption": "ಅಡ್ಮಿನ್ - ಸೋಷಿಯಲ್",
@@ -4631,7 +4635,9 @@
         "scheduleAt": "{when} ಗೆ ಶೆಡ್ಯೂಲ್ ಮಾಡಿ",
         "reach": "ತಲುಪಿದವರು",
         "likes": "ಲೈಕ್‌ಗಳು",
-        "clicks": "ಕ್ಲಿಕ್‌ಗಳು"
+        "clicks": "ಕ್ಲಿಕ್‌ಗಳು",
+        "feedMugs": "ಮತ್ತೆ ಸ್ಟಾಕ್‌ನಲ್ಲಿ: ಮಣ್ಣಿನ ಮಗ್ ಸೆಟ್‌ಗಳು.",
+        "feedLinen": "ಹಬ್ಬದ ಋತುವಿಗೆ ಹೊಸ ಲಿನನ್ ಥ್ರೋಗಳು."
       },
       "offers": {
         "caption": "ಅಡ್ಮಿನ್ - ಆಫರ್‌ಗಳು",
@@ -4661,8 +4667,8 @@
         "welcomeSent": "ಸ್ವಾಗತ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ",
         "retail": "ಚಿಲ್ಲರೆ ಬೆಲೆ",
         "wholesale": "ಸಗಟು ಬೆಲೆ",
-        "lines": "ಸಾಲುಗಳು",
-        "b2bInvoice": "B2B ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್"
+        "b2bInvoice": "B2B ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್",
+        "quote": "ಕೊಟೇಶನ್ {id}"
       },
       "rfqs": {
         "caption": "ಅಡ್ಮಿನ್ - RFQ ಗಳು",
@@ -4695,7 +4701,6 @@
         "caption": "ಅಡ್ಮಿನ್ - CRM",
         "stepHealth": "ಹೆಲ್ತ್ ಸ್ಕೋರ್",
         "stepAction": "ಕ್ರಮ ಕೈಗೊಳ್ಳಿ",
-        "name": "ಹೆಸರು",
         "ordersSummary": "{count, plural, one {{orders} · ಕೊನೆಯದು {count} ದಿನದ ಹಿಂದೆ} other {{orders} · ಕೊನೆಯದು {count} ದಿನಗಳ ಹಿಂದೆ}}",
         "lifetimeValue": "ಇದುವರೆಗಿನ ಒಟ್ಟು ಖರೀದಿ",
         "health": "ಹೆಲ್ತ್",
@@ -4717,7 +4722,12 @@
         "winBackCopy": "ಈ ವಿಭಾಗವನ್ನು ಮರಳಿ ಸೆಳೆಯುವ ಸರಣಿಗೆ ಸೇರಿಸಿ: 0ನೇ ದಿನ ಇಮೇಲ್, 3ನೇ ದಿನ 10% ಕೋಡ್‌ನೊಂದಿಗೆ WhatsApp.",
         "startJourney": "ಸರಣಿ ಆರಂಭಿಸಿ",
         "journeyStarted": "ಸರಣಿ ಆರಂಭವಾಗಿದೆ",
-        "enrolled": "{count, plural, one {{count} ಗ್ರಾಹಕ ಸೇರಿದ್ದಾರೆ} other {{count} ಗ್ರಾಹಕರು ಸೇರಿದ್ದಾರೆ}}"
+        "enrolled": "{count, plural, one {{count} ಗ್ರಾಹಕ ಸೇರಿದ್ದಾರೆ} other {{count} ಗ್ರಾಹಕರು ಸೇರಿದ್ದಾರೆ}}",
+        "eventOrdered": "{product} ಆರ್ಡರ್ ಮಾಡಿದರು",
+        "eventOpened": "ಹಬ್ಬದ ಆಫರ್ ಇಮೇಲ್ ತೆರೆದರು",
+        "eventAsked": "WhatsApp ನಲ್ಲಿ ಡೆಲಿವರಿ ಬಗ್ಗೆ ಕೇಳಿದರು",
+        "eventVisit": "Instagram ನಿಂದ ಮೊದಲ ಭೇಟಿ",
+        "day": "ದಿನ {count}"
       },
       "dashboard": {
         "caption": "ಅಡ್ಮಿನ್ - ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
@@ -4732,7 +4742,8 @@
         "openReturns": "{count, plural, one {{count} ರಿಟರ್ನ್ ಬಾಕಿ} other {{count} ರಿಟರ್ನ್‌ಗಳು ಬಾಕಿ}}",
         "gstrDue": "{count, plural, one {GSTR-1 ಗಡುವಿಗೆ {count} ದಿನ ಬಾಕಿ} other {GSTR-1 ಗಡುವಿಗೆ {count} ದಿನಗಳು ಬಾಕಿ}}",
         "open": "ಬಾಕಿ",
-        "trendTitle": "{count, plural, one {ಆದಾಯ · ಕಳೆದ {count} ವಾರ} other {ಆದಾಯ · ಕಳೆದ {count} ವಾರಗಳು}}"
+        "trendTitle": "{count, plural, one {ಆದಾಯ · ಕಳೆದ {count} ವಾರ} other {ಆದಾಯ · ಕಳೆದ {count} ವಾರಗಳು}}",
+        "live": "ಆರ್ಡರ್‌ಗಳು ಬಂದಂತೆ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ"
       },
       "agent": {
         "caption": "ಅಡ್ಮಿನ್ - ಏಜೆಂಟ್",
@@ -4750,7 +4761,8 @@
         "runCopy": "ಏಜೆಂಟ್ ಕರಡು ಮಾತ್ರ ತಯಾರಿಸುತ್ತದೆ; ನೀವು ಅನುಮೋದಿಸುವವರೆಗೆ ಪೂರೈಕೆದಾರರಿಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
         "run": "ಚಲಾಯಿಸಿ",
         "drafted": "{count, plural, one {{count} PO ಕರಡು ಸಿದ್ಧ} other {{count} PO ಕರಡುಗಳು ಸಿದ್ಧ}}",
-        "awaiting": "ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ"
+        "awaiting": "ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿದೆ",
+        "summary": "ಎರಡೂ ಕರಡುಗಳು ಸಿದ್ಧವಾಗಿವೆ. ನೀವು ಅನುಮೋದಿಸುವವರೆಗೆ ಪೂರೈಕೆದಾರರಿಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ."
       },
       "team": {
         "caption": "ಅಡ್ಮಿನ್ - ತಂಡ",
@@ -4762,8 +4774,6 @@
         "inviteCopy": "ಅವರು ಒನ್-ಟೈಮ್ ಕೋಡ್‌ನಿಂದ ಸೈನ್ ಇನ್ ಆಗುತ್ತಾರೆ; ಪಾಸ್‌ವರ್ಡ್ ನಿರ್ವಹಿಸುವ ಅಗತ್ಯವಿಲ್ಲ.",
         "sendInvite": "ಆಹ್ವಾನ ಕಳುಹಿಸಿ",
         "invited": "ಆಹ್ವಾನಿಸಲಾಗಿದೆ",
-        "member": "ಸದಸ್ಯ",
-        "role": "ಪಾತ್ರ",
         "owner": "ಮಾಲೀಕ",
         "operations": "ಕಾರ್ಯಾಚರಣೆ",
         "support": "ಸಪೋರ್ಟ್",
@@ -4771,8 +4781,6 @@
         "opsCan": "ಕಾರ್ಯಾಚರಣೆ ತಂಡ ಮಾಡಬಹುದು",
         "opsCannot": "ಕಾರ್ಯಾಚರಣೆ ತಂಡ ಮಾಡಲಾಗದು",
         "supportCan": "ಸಪೋರ್ಟ್ ತಂಡ ಮಾಡಬಹುದು",
-        "who": "ಯಾರು",
-        "action": "ಮಾಡಿದ ಕೆಲಸ",
         "confirmedOrder": "ಆರ್ಡರ್ {id} ದೃಢೀಕರಿಸಿದರು",
         "approvedReturn": "ರಿಟರ್ನ್ {id} ಅನುಮೋದಿಸಿದರು",
         "yesterday": "ನಿನ್ನೆ",
@@ -4792,7 +4800,13 @@
         "avgTime": "ಸರಾಸರಿ ಸಮಯ",
         "visited": "ಭೇಟಿ ನೀಡಿದರು",
         "viewedProduct": "ಉತ್ಪನ್ನ ನೋಡಿದರು",
-        "addedToCart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿದರು"
+        "addedToCart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿದರು",
+        "now": "ಇದೀಗ ಸ್ಟೋರ್‌ನಲ್ಲಿ",
+        "lastWeek": "ಕಳೆದ ವಾರ"
+      },
+      "motionB": {
+        "pause": "ವಿರಾಮ",
+        "play": "ಪ್ಲೇ"
       }
     }
   },

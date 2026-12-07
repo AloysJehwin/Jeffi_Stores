@@ -4496,7 +4496,6 @@
         "caption": "admin - gst",
         "stepInvoice": "Tax invoice",
         "stepGstr": "GSTR export",
-        "buyerState": "Buyer state",
         "taxable": "Taxable",
         "intra": "{state} (intra)",
         "inter": "{state} (inter)",
@@ -4509,7 +4508,10 @@
         "splitNote": "Intra-state order → CGST + SGST. Inter-state would switch to IGST automatically.",
         "gstrTitle": "GSTR-1 for {month}",
         "gstrCopy": "B2B, B2C-small and HSN summaries exported in the portal's JSON/CSV format.",
-        "exportGstr": "Export GSTR-1"
+        "exportGstr": "Export GSTR-1",
+        "invoices": "Invoices",
+        "totalTax": "Total tax",
+        "sealReady": "Ready to file"
       },
       "payments": {
         "caption": "admin - payments",
@@ -4528,8 +4530,9 @@
         "yourShare": "Your share",
         "splitNote": "Razorpay Route splits every capture automatically — nothing to reconcile by hand.",
         "settlement": "Settlement",
-        "period": "Period",
-        "to": "To"
+        "to": "To",
+        "waiting": "Waiting for approval in the UPI app",
+        "received": "Payment received"
       },
       "financial": {
         "caption": "admin - financial",
@@ -4549,7 +4552,9 @@
         "net": "Net",
         "exportTitle": "Export for your accountant",
         "exportCopy": "Tally-ready XML or a plain CSV, with GST columns included.",
-        "exportMonth": "Export {month}"
+        "exportMonth": "Export {month}",
+        "outstanding": "Outstanding",
+        "costs": "Costs"
       },
       "payouts": {
         "caption": "dashboard - payouts",
@@ -4567,8 +4572,8 @@
         "minimum": "Minimum payout",
         "codRemittance": "COD remittance",
         "weeklyFridays": "Weekly, Fridays",
-        "date": "Date",
-        "reference": "Reference"
+        "reference": "Reference",
+        "yourStore": "Your store"
       },
       "campaigns": {
         "caption": "admin - campaigns",
@@ -4589,9 +4594,7 @@
         "scheduleSend": "Schedule send",
         "tomorrowAt": "Tomorrow {time}",
         "opened": "Opened",
-        "clicked": "Clicked",
-        "channel": "Channel",
-        "value": "Value"
+        "clicked": "Clicked"
       },
       "mailer": {
         "caption": "admin - mailer",
@@ -4610,7 +4613,8 @@
         "scheduleCopy": "Pick a time or send now. Replies land in your inbox, bounces are handled for you.",
         "scheduleFor": "Schedule for {when}",
         "opened": "Opened",
-        "clicked": "Clicked"
+        "clicked": "Clicked",
+        "openRate": "Open rate over the first day"
       },
       "social": {
         "caption": "admin - social",
@@ -4631,7 +4635,9 @@
         "scheduleAt": "Schedule {when}",
         "reach": "Reach",
         "likes": "Likes",
-        "clicks": "Clicks"
+        "clicks": "Clicks",
+        "feedMugs": "Back in stock: clay mug sets.",
+        "feedLinen": "New linen throws for the festive season."
       },
       "offers": {
         "caption": "admin - offers",
@@ -4661,8 +4667,8 @@
         "welcomeSent": "Welcome email sent",
         "retail": "Retail",
         "wholesale": "Wholesale",
-        "lines": "Lines",
-        "b2bInvoice": "B2B tax invoice"
+        "b2bInvoice": "B2B tax invoice",
+        "quote": "Quote {id}"
       },
       "rfqs": {
         "caption": "admin - rfqs",
@@ -4695,7 +4701,6 @@
         "caption": "admin - crm",
         "stepHealth": "Health score",
         "stepAction": "Take action",
-        "name": "Name",
         "ordersSummary": "{orders} · last {count} days ago",
         "lifetimeValue": "Lifetime value",
         "health": "Health",
@@ -4717,7 +4722,12 @@
         "winBackCopy": "Enroll the segment in the win-back journey: email on day 0, WhatsApp on day 3 with a 10% code.",
         "startJourney": "Start journey",
         "journeyStarted": "Journey started",
-        "enrolled": "{count} enrolled"
+        "enrolled": "{count} enrolled",
+        "eventOrdered": "Ordered {product}",
+        "eventOpened": "Opened the festive offer email",
+        "eventAsked": "Asked about delivery on WhatsApp",
+        "eventVisit": "First visit from Instagram",
+        "day": "Day {count}"
       },
       "dashboard": {
         "caption": "admin - dashboard",
@@ -4732,7 +4742,8 @@
         "openReturns": "{count, plural, one {{count} open return} other {{count} open returns}}",
         "gstrDue": "{count, plural, one {GSTR-1 due in {count} day} other {GSTR-1 due in {count} days}}",
         "open": "Open",
-        "trendTitle": "{count, plural, one {Revenue · last {count} week} other {Revenue · last {count} weeks}}"
+        "trendTitle": "{count, plural, one {Revenue · last {count} week} other {Revenue · last {count} weeks}}",
+        "live": "Updates as orders come in"
       },
       "agent": {
         "caption": "admin - agent",
@@ -4750,7 +4761,8 @@
         "runCopy": "The agent only drafts; nothing is sent to suppliers until you approve.",
         "run": "Run",
         "drafted": "{count, plural, one {{count} PO drafted} other {{count} POs drafted}}",
-        "awaiting": "Awaiting approval"
+        "awaiting": "Awaiting approval",
+        "summary": "Both drafts are ready. Nothing goes to a supplier until you approve."
       },
       "team": {
         "caption": "admin - team",
@@ -4762,8 +4774,6 @@
         "inviteCopy": "They sign in with a one-time code; no passwords to manage.",
         "sendInvite": "Send invite",
         "invited": "Invited",
-        "member": "Member",
-        "role": "Role",
         "owner": "Owner",
         "operations": "Operations",
         "support": "Support",
@@ -4771,8 +4781,6 @@
         "opsCan": "Operations can",
         "opsCannot": "Operations cannot",
         "supportCan": "Support can",
-        "who": "Who",
-        "action": "Action",
         "confirmedOrder": "Confirmed order {id}",
         "approvedReturn": "Approved return {id}",
         "yesterday": "Yesterday",
@@ -4792,7 +4800,13 @@
         "avgTime": "Avg time",
         "visited": "Visited",
         "viewedProduct": "Viewed product",
-        "addedToCart": "Added to cart"
+        "addedToCart": "Added to cart",
+        "now": "On the store right now",
+        "lastWeek": "Last week"
+      },
+      "motionB": {
+        "pause": "Pause",
+        "play": "Play"
       }
     }
   },

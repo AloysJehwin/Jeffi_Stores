@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { UserPlus, Shield, KeyRound, Activity } from 'lucide-react'
-import { AppDemoShell, useSteps, Field, Done, Tag, Table, type DemoStep } from './kit'
+import clsx from 'clsx'
+import { UserPlus, Shield, KeyRound, Activity, Check, X } from 'lucide-react'
+import { Tag, type DemoStep } from './kit'
+import { Avatar, CARD, Film, Press, Rise, Typed, useFilm } from './motion-b'
 
 export default function TeamDemo() {
   const t = useTranslations('controller.ecom')
@@ -13,15 +14,80 @@ export default function TeamDemo() {
     { id: 'scopes', label: t('apps.demos.team.stepScopes'), icon: KeyRound },
     { id: 'activity', label: t('apps.demos.team.stepActivity'), icon: Activity },
   ]
-  const s = useSteps(STEPS)
-  const [sent, setSent] = useState(false)
+  const film = useFilm(STEPS, [4, 5, 3, 3])
+  const b = film.beat
   const active = t('apps.demos.team.active')
+  const members = [
+    { name: t('apps.words.you'), role: t('apps.demos.team.owner'), tone: 'ok' as const, status: active },
+    { name: 'Priya S.', role: t('apps.demos.team.operations'), tone: 'neutral' as const, status: b >= 5 ? active : t('apps.demos.team.invited') },
+    { name: 'Dev P.', role: t('apps.demos.team.support'), tone: 'neutral' as const, status: active },
+    { name: 'Meera N.', role: t('apps.demos.team.support'), tone: 'neutral' as const, status: active },
+  ]
+  const scopes = [
+    { label: t('apps.demos.team.opsCan'), list: ['orders:write', 'inventory:write', 'shipments:write'], can: true },
+    { label: t('apps.demos.team.opsCannot'), list: ['billing', 'payouts', 'team'], can: false },
+    { label: t('apps.demos.team.supportCan'), list: ['orders:read', 'customers:read', 'returns:write'], can: true },
+  ]
+  const activity = [
+    { when: '10:12', who: 'Priya S.', what: t('apps.demos.team.confirmedOrder', { id: '#1043' }) },
+    { when: '09:48', who: 'Dev P.', what: t('apps.demos.team.approvedReturn', { id: 'RT-07' }) },
+    { when: t('apps.demos.team.yesterday'), who: t('apps.words.you'), what: t('apps.demos.team.changedPlan', { plan: 'Pro' }) },
+  ]
   return (
-    <AppDemoShell steps={STEPS} step={s.step} onStep={s.go} caption={t('apps.demos.team.caption')}>
-      {s.step === 'invite' && <Done icon={UserPlus} title={t('apps.demos.team.inviteTitle', { email: 'priya@novashop.in' })} copy={t('apps.demos.team.inviteCopy')} done={sent} onAction={() => setSent(true)} actionLabel={t('apps.demos.team.sendInvite')} doneLabel={t('apps.demos.team.invited')} action={<Tag tone="warn">{t('apps.words.pending')}</Tag>} />}
-      {s.step === 'roles' && <Table cols={[t('apps.demos.team.member'), t('apps.demos.team.role'), t('apps.words.status')]} rows={[[t('apps.words.you'), <Tag key="t" tone="ok">{t('apps.demos.team.owner')}</Tag>, active], ['Priya S.', <Tag key="t" tone="neutral">{t('apps.demos.team.operations')}</Tag>, sent ? t('apps.demos.team.invited') : '—'], ['Dev P.', <Tag key="t" tone="neutral">{t('apps.demos.team.support')}</Tag>, active]]} />}
-      {s.step === 'scopes' && <div className="h-full max-w-md space-y-3"><Field label={t('apps.demos.team.opsCan')} value="orders:write · inventory:write · shipments:write" /><Field label={t('apps.demos.team.opsCannot')} value="billing · payouts · team" /><Field label={t('apps.demos.team.supportCan')} value="orders:read · customers:read · returns:write" /></div>}
-      {s.step === 'activity' && <Table cols={[t('apps.words.when'), t('apps.demos.team.who'), t('apps.demos.team.action')]} rows={[['10:12', 'Priya S.', t('apps.demos.team.confirmedOrder', { id: '#1043' })], ['09:48', 'Dev P.', t('apps.demos.team.approvedReturn', { id: 'RT-07' })], [t('apps.demos.team.yesterday'), t('apps.words.you'), t('apps.demos.team.changedPlan', { plan: 'Pro' })]]} />}
-    </AppDemoShell>
+    <Film film={film} caption={t('apps.demos.team.caption')}>
+      {film.step === 'invite' && (
+        <>
+          <h3 className="break-words font-display text-lg font-black">{t('apps.demos.team.inviteTitle', { email: 'priya@novashop.in' })}</h3>
+          <div className={CARD}>
+            <p className="text-[11px] text-foreground-muted">{t('apps.words.email')}</p>
+            <p className="truncate font-mono text-sm"><Typed chars text="priya@novashop.in" on={b >= 1} /></p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[t('apps.demos.team.operations'), t('apps.demos.team.support')].map((role, i) => (
+              <span key={role} className={clsx('rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-500', i === 0 && b >= 2 ? 'org-burgundy-bg' : 'bg-surface-elevated')}>{role}</span>
+            ))}
+          </div>
+          <Press pressed={b >= 3} done={b >= 4} label={t('apps.demos.team.sendInvite')} doneLabel={t('apps.demos.team.invited')} onClick={film.finish} />
+          <p className="text-sm text-foreground-secondary">{t('apps.demos.team.inviteCopy')}</p>
+        </>
+      )}
+
+      {film.step === 'roles' && members.map((m, i) => (
+        <Rise key={m.name} show={b >= i + 1} x={24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
+          <Avatar name={m.name} tone={i} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{m.name}</p>
+            <p className="text-xs text-foreground-muted">{m.status}</p>
+          </div>
+          <Tag tone={m.tone}>{m.role}</Tag>
+        </Rise>
+      ))}
+
+      {film.step === 'scopes' && scopes.map((group, i) => (
+        <Rise key={group.label} show={b >= i + 1} className={CARD}>
+          <p className="text-xs font-semibold text-foreground-muted">{group.label}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {group.list.map((scope, j) => (
+              <Rise key={scope} show={b >= i + 1} y={6} delay={0.2 + j * 0.1}>
+                <span className={clsx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px]', group.can ? 'org-sage org-sage-text' : 'org-sand text-foreground-muted')}>
+                  {group.can ? <Check aria-hidden className="h-3 w-3" /> : <X aria-hidden className="h-3 w-3" />}
+                  {scope}
+                </span>
+              </Rise>
+            ))}
+          </div>
+        </Rise>
+      ))}
+
+      {film.step === 'activity' && activity.map((a, i) => (
+        <Rise key={a.what} show={b >= i + 1} y={-16} className={clsx(CARD, 'flex items-center gap-3')}>
+          <Avatar name={a.who} tone={i + 1} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm">{a.what}</p>
+            <p className="text-xs text-foreground-muted">{a.who} · {a.when}</p>
+          </div>
+        </Rise>
+      ))}
+    </Film>
   )
 }

@@ -4496,7 +4496,6 @@
         "caption": "అడ్మిన్ - GST",
         "stepInvoice": "టాక్స్ ఇన్‌వాయిస్",
         "stepGstr": "GSTR ఎగుమతి",
-        "buyerState": "కొనుగోలుదారు రాష్ట్రం",
         "taxable": "పన్ను విధించదగినది",
         "intra": "{state} (రాష్ట్రంలోపల)",
         "inter": "{state} (అంతర్రాష్ట్రం)",
@@ -4509,7 +4508,10 @@
         "splitNote": "రాష్ట్రంలోపలి ఆర్డర్ → CGST + SGST. ఇతర రాష్ట్రమైతే ఆటోమేటిక్‌గా IGSTకి మారుతుంది.",
         "gstrTitle": "{month} నెల GSTR-1",
         "gstrCopy": "B2B, B2C-small, HSN సారాంశాలు పోర్టల్ JSON/CSV ఫార్మాట్‌లో ఎగుమతి అవుతాయి.",
-        "exportGstr": "GSTR-1 ఎగుమతి చేయండి"
+        "exportGstr": "GSTR-1 ఎగుమతి చేయండి",
+        "invoices": "ఇన్‌వాయిస్‌లు",
+        "totalTax": "మొత్తం పన్ను",
+        "sealReady": "ఫైల్ చేయడానికి సిద్ధం"
       },
       "payments": {
         "caption": "అడ్మిన్ - చెల్లింపులు",
@@ -4528,8 +4530,9 @@
         "yourShare": "మీ వాటా",
         "splitNote": "Razorpay Route ప్రతి చెల్లింపును ఆటోమేటిక్‌గా విభజిస్తుంది — చేత్తో సరిపోల్చాల్సిందేమీ లేదు.",
         "settlement": "సెటిల్‌మెంట్",
-        "period": "వ్యవధి",
-        "to": "జమ అయ్యే ఖాతా"
+        "to": "జమ అయ్యే ఖాతా",
+        "waiting": "UPI యాప్‌లో ఆమోదం కోసం వేచి ఉంది",
+        "received": "చెల్లింపు అందింది"
       },
       "financial": {
         "caption": "అడ్మిన్ - ఆర్థికం",
@@ -4549,7 +4552,9 @@
         "net": "నికరం",
         "exportTitle": "మీ అకౌంటెంట్ కోసం ఎగుమతి చేయండి",
         "exportCopy": "Tallyకి సిద్ధమైన XML లేదా సాధారణ CSV, GST కాలమ్‌లతో సహా.",
-        "exportMonth": "{month} ఎగుమతి చేయండి"
+        "exportMonth": "{month} ఎగుమతి చేయండి",
+        "outstanding": "బకాయి మొత్తం",
+        "costs": "ఖర్చులు"
       },
       "payouts": {
         "caption": "డాష్‌బోర్డ్ - పేఅవుట్‌లు",
@@ -4567,8 +4572,8 @@
         "minimum": "కనీస పేఅవుట్",
         "codRemittance": "COD మొత్తం జమ",
         "weeklyFridays": "వారానికోసారి, శుక్రవారాలు",
-        "date": "తేదీ",
-        "reference": "రిఫరెన్స్"
+        "reference": "రిఫరెన్స్",
+        "yourStore": "మీ స్టోర్"
       },
       "campaigns": {
         "caption": "అడ్మిన్ - ప్రచారాలు",
@@ -4589,9 +4594,7 @@
         "scheduleSend": "పంపడానికి షెడ్యూల్ చేయండి",
         "tomorrowAt": "రేపు {time}",
         "opened": "తెరిచినవి",
-        "clicked": "క్లిక్ చేసినవి",
-        "channel": "ఛానెల్",
-        "value": "విలువ"
+        "clicked": "క్లిక్ చేసినవి"
       },
       "mailer": {
         "caption": "అడ్మిన్ - మెయిలర్",
@@ -4610,7 +4613,8 @@
         "scheduleCopy": "సమయం ఎంచుకోండి లేదా ఇప్పుడే పంపండి. జవాబులు మీ ఇన్‌బాక్స్‌కు వస్తాయి, బౌన్స్ అయినవి మేమే చూసుకుంటాం.",
         "scheduleFor": "{when}కి షెడ్యూల్ చేయండి",
         "opened": "తెరిచినవి",
-        "clicked": "క్లిక్ చేసినవి"
+        "clicked": "క్లిక్ చేసినవి",
+        "openRate": "మొదటి రోజు ఓపెన్ రేటు"
       },
       "social": {
         "caption": "అడ్మిన్ - సోషల్",
@@ -4631,7 +4635,9 @@
         "scheduleAt": "{when}కి షెడ్యూల్ చేయండి",
         "reach": "రీచ్",
         "likes": "లైక్‌లు",
-        "clicks": "క్లిక్‌లు"
+        "clicks": "క్లిక్‌లు",
+        "feedMugs": "మళ్లీ స్టాక్‌లో: మట్టి మగ్ సెట్లు.",
+        "feedLinen": "పండుగ సీజన్ కోసం కొత్త లినెన్ థ్రోలు."
       },
       "offers": {
         "caption": "అడ్మిన్ - ఆఫర్‌లు",
@@ -4661,8 +4667,8 @@
         "welcomeSent": "స్వాగత ఈమెయిల్ పంపబడింది",
         "retail": "రిటైల్ ధర",
         "wholesale": "హోల్‌సేల్ ధర",
-        "lines": "లైన్‌లు",
-        "b2bInvoice": "B2B టాక్స్ ఇన్‌వాయిస్"
+        "b2bInvoice": "B2B టాక్స్ ఇన్‌వాయిస్",
+        "quote": "కొటేషన్ {id}"
       },
       "rfqs": {
         "caption": "అడ్మిన్ - RFQలు",
@@ -4695,7 +4701,6 @@
         "caption": "అడ్మిన్ - CRM",
         "stepHealth": "హెల్త్ స్కోర్",
         "stepAction": "చర్య తీసుకోండి",
-        "name": "పేరు",
         "ordersSummary": "{count, plural, one {{orders} · చివరిది {count} రోజు క్రితం} other {{orders} · చివరిది {count} రోజుల క్రితం}}",
         "lifetimeValue": "ఇప్పటివరకు మొత్తం కొనుగోలు",
         "health": "హెల్త్",
@@ -4717,7 +4722,12 @@
         "winBackCopy": "ఈ సెగ్మెంట్‌ను తిరిగి రప్పించే ప్రయాణంలో చేర్చండి: 0వ రోజు ఈమెయిల్, 3వ రోజు 10% కోడ్‌తో WhatsApp.",
         "startJourney": "ప్రయాణం ప్రారంభించండి",
         "journeyStarted": "ప్రయాణం ప్రారంభమైంది",
-        "enrolled": "{count, plural, one {{count} వ్యక్తి చేరారు} other {{count} మంది చేరారు}}"
+        "enrolled": "{count, plural, one {{count} వ్యక్తి చేరారు} other {{count} మంది చేరారు}}",
+        "eventOrdered": "{product} ఆర్డర్ చేశారు",
+        "eventOpened": "పండుగ ఆఫర్ ఇమెయిల్ తెరిచారు",
+        "eventAsked": "WhatsAppలో డెలివరీ గురించి అడిగారు",
+        "eventVisit": "Instagram నుంచి మొదటి సందర్శన",
+        "day": "రోజు {count}"
       },
       "dashboard": {
         "caption": "అడ్మిన్ - డాష్‌బోర్డ్",
@@ -4732,7 +4742,8 @@
         "openReturns": "{count, plural, one {{count} రిటర్న్ పెండింగ్‌లో} other {{count} రిటర్న్‌లు పెండింగ్‌లో}}",
         "gstrDue": "{count, plural, one {GSTR-1 గడువుకు {count} రోజు ఉంది} other {GSTR-1 గడువుకు {count} రోజులు ఉన్నాయి}}",
         "open": "పెండింగ్",
-        "trendTitle": "{count, plural, one {ఆదాయం · గత {count} వారం} other {ఆదాయం · గత {count} వారాలు}}"
+        "trendTitle": "{count, plural, one {ఆదాయం · గత {count} వారం} other {ఆదాయం · గత {count} వారాలు}}",
+        "live": "ఆర్డర్లు వచ్చే కొద్దీ అప్‌డేట్ అవుతుంది"
       },
       "agent": {
         "caption": "అడ్మిన్ - ఏజెంట్",
@@ -4750,7 +4761,8 @@
         "runCopy": "ఏజెంట్ డ్రాఫ్ట్ మాత్రమే చేస్తుంది; మీరు ఆమోదించే వరకు సప్లయర్‌లకు ఏమీ పంపబడదు.",
         "run": "అమలు చేయండి",
         "drafted": "{count, plural, one {{count} PO డ్రాఫ్ట్ సిద్ధం} other {{count} PO డ్రాఫ్ట్‌లు సిద్ధం}}",
-        "awaiting": "ఆమోదం కోసం వేచి ఉంది"
+        "awaiting": "ఆమోదం కోసం వేచి ఉంది",
+        "summary": "రెండు డ్రాఫ్ట్‌లూ సిద్ధంగా ఉన్నాయి. మీరు ఆమోదించే వరకు సరఫరాదారుకు ఏదీ వెళ్లదు."
       },
       "team": {
         "caption": "అడ్మిన్ - టీమ్",
@@ -4762,8 +4774,6 @@
         "inviteCopy": "వారు వన్-టైమ్ కోడ్‌తో సైన్ ఇన్ చేస్తారు; పాస్‌వర్డ్‌లు నిర్వహించాల్సిన పని లేదు.",
         "sendInvite": "ఆహ్వానం పంపండి",
         "invited": "ఆహ్వానించబడ్డారు",
-        "member": "సభ్యులు",
-        "role": "పాత్ర",
         "owner": "యజమాని",
         "operations": "ఆపరేషన్స్",
         "support": "సపోర్ట్",
@@ -4771,8 +4781,6 @@
         "opsCan": "ఆపరేషన్స్ చేయగలవి",
         "opsCannot": "ఆపరేషన్స్ చేయలేనివి",
         "supportCan": "సపోర్ట్ చేయగలవి",
-        "who": "ఎవరు",
-        "action": "చేసిన పని",
         "confirmedOrder": "ఆర్డర్ {id} నిర్ధారించారు",
         "approvedReturn": "రిటర్న్ {id} ఆమోదించారు",
         "yesterday": "నిన్న",
@@ -4792,7 +4800,13 @@
         "avgTime": "సగటు సమయం",
         "visited": "సందర్శించారు",
         "viewedProduct": "ఉత్పత్తి చూశారు",
-        "addedToCart": "కార్ట్‌కు జోడించారు"
+        "addedToCart": "కార్ట్‌కు జోడించారు",
+        "now": "ప్రస్తుతం స్టోర్‌లో",
+        "lastWeek": "గత వారం"
+      },
+      "motionB": {
+        "pause": "పాజ్ చేయండి",
+        "play": "ప్లే చేయండి"
       }
     }
   },

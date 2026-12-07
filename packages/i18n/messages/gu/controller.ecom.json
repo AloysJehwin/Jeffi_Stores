@@ -4496,7 +4496,6 @@
         "caption": "એડમિન - GST",
         "stepInvoice": "ટૅક્સ ઇન્વૉઇસ",
         "stepGstr": "GSTR એક્સપોર્ટ",
-        "buyerState": "ખરીદનારનું રાજ્ય",
         "taxable": "કરપાત્ર",
         "intra": "{state} (રાજ્યની અંદર)",
         "inter": "{state} (આંતરરાજ્ય)",
@@ -4509,7 +4508,10 @@
         "splitNote": "રાજ્યની અંદરનો ઓર્ડર → CGST + SGST. આંતરરાજ્ય હોય તો આપમેળે IGST લાગશે.",
         "gstrTitle": "{month} મહિનાનું GSTR-1",
         "gstrCopy": "B2B, B2C-small અને HSN સારાંશ પોર્ટલના JSON/CSV ફૉર્મેટમાં એક્સપોર્ટ થાય છે.",
-        "exportGstr": "GSTR-1 એક્સપોર્ટ કરો"
+        "exportGstr": "GSTR-1 એક્સપોર્ટ કરો",
+        "invoices": "ઇન્વૉઇસ",
+        "totalTax": "કુલ ટેક્સ",
+        "sealReady": "ફાઇલ કરવા માટે તૈયાર"
       },
       "payments": {
         "caption": "એડમિન - ચુકવણી",
@@ -4528,8 +4530,9 @@
         "yourShare": "તમારો હિસ્સો",
         "splitNote": "Razorpay Route દરેક ચુકવણીને આપમેળે વહેંચે છે — હાથથી કંઈ મેળવવું પડતું નથી.",
         "settlement": "સેટલમેન્ટ",
-        "period": "સમયગાળો",
-        "to": "કયા ખાતામાં"
+        "to": "કયા ખાતામાં",
+        "waiting": "UPI ઍપમાં મંજૂરીની રાહ",
+        "received": "ચુકવણી મળી ગઈ"
       },
       "financial": {
         "caption": "એડમિન - નાણાકીય",
@@ -4549,7 +4552,9 @@
         "net": "ચોખ્ખું",
         "exportTitle": "તમારા એકાઉન્ટન્ટ માટે એક્સપોર્ટ કરો",
         "exportCopy": "Tally માટે તૈયાર XML અથવા સાદું CSV, GST કૉલમ સાથે.",
-        "exportMonth": "{month} એક્સપોર્ટ કરો"
+        "exportMonth": "{month} એક્સપોર્ટ કરો",
+        "outstanding": "બાકી રકમ",
+        "costs": "ખર્ચ"
       },
       "payouts": {
         "caption": "ડેશબોર્ડ - પેઆઉટ",
@@ -4567,8 +4572,8 @@
         "minimum": "લઘુત્તમ પેઆઉટ",
         "codRemittance": "COD રકમ જમા",
         "weeklyFridays": "દર અઠવાડિયે, શુક્રવારે",
-        "date": "તારીખ",
-        "reference": "સંદર્ભ"
+        "reference": "સંદર્ભ",
+        "yourStore": "તમારો સ્ટોર"
       },
       "campaigns": {
         "caption": "એડમિન - ઝુંબેશ",
@@ -4589,9 +4594,7 @@
         "scheduleSend": "મોકલવાનું શેડ્યૂલ કરો",
         "tomorrowAt": "આવતીકાલે {time}",
         "opened": "ખોલાયા",
-        "clicked": "ક્લિક થયા",
-        "channel": "ચૅનલ",
-        "value": "મૂલ્ય"
+        "clicked": "ક્લિક થયા"
       },
       "mailer": {
         "caption": "એડમિન - મેઇલર",
@@ -4610,7 +4613,8 @@
         "scheduleCopy": "સમય પસંદ કરો અથવા હમણાં મોકલો. જવાબો તમારા ઇનબૉક્સમાં આવે છે, બાઉન્સ થયેલા ઈમેલ અમે સંભાળીએ છીએ.",
         "scheduleFor": "{when} માટે શેડ્યૂલ કરો",
         "opened": "ખોલાયા",
-        "clicked": "ક્લિક થયા"
+        "clicked": "ક્લિક થયા",
+        "openRate": "પહેલા દિવસનો ઓપન રેટ"
       },
       "social": {
         "caption": "એડમિન - સોશિયલ",
@@ -4631,7 +4635,9 @@
         "scheduleAt": "{when} પર શેડ્યૂલ કરો",
         "reach": "પહોંચ",
         "likes": "લાઇક",
-        "clicks": "ક્લિક"
+        "clicks": "ક્લિક",
+        "feedMugs": "ફરી સ્ટૉકમાં: માટીના મગ સેટ.",
+        "feedLinen": "તહેવારની મોસમ માટે નવા લિનન થ્રો."
       },
       "offers": {
         "caption": "એડમિન - ઑફર",
@@ -4661,8 +4667,8 @@
         "welcomeSent": "સ્વાગત ઈમેલ મોકલ્યો",
         "retail": "છૂટક ભાવ",
         "wholesale": "જથ્થાબંધ ભાવ",
-        "lines": "લાઇન",
-        "b2bInvoice": "B2B ટૅક્સ ઇન્વૉઇસ"
+        "b2bInvoice": "B2B ટૅક્સ ઇન્વૉઇસ",
+        "quote": "ક્વોટેશન {id}"
       },
       "rfqs": {
         "caption": "એડમિન - RFQ",
@@ -4695,7 +4701,6 @@
         "caption": "એડમિન - CRM",
         "stepHealth": "હેલ્થ સ્કોર",
         "stepAction": "પગલું લો",
-        "name": "નામ",
         "ordersSummary": "{count, plural, one {{orders} · છેલ્લો {count} દિવસ પહેલાં} other {{orders} · છેલ્લો {count} દિવસ પહેલાં}}",
         "lifetimeValue": "અત્યાર સુધીની કુલ ખરીદી",
         "health": "હેલ્થ",
@@ -4717,7 +4722,12 @@
         "winBackCopy": "આ સેગમેન્ટને ગ્રાહક પાછા લાવવાની શ્રેણીમાં જોડો: દિવસ 0 એ ઈમેલ, દિવસ 3 એ 10% કોડ સાથે WhatsApp.",
         "startJourney": "શ્રેણી શરૂ કરો",
         "journeyStarted": "શ્રેણી શરૂ થઈ",
-        "enrolled": "{count, plural, one {{count} ગ્રાહક જોડાયો} other {{count} ગ્રાહકો જોડાયા}}"
+        "enrolled": "{count, plural, one {{count} ગ્રાહક જોડાયો} other {{count} ગ્રાહકો જોડાયા}}",
+        "eventOrdered": "{product} ઑર્ડર કર્યું",
+        "eventOpened": "તહેવારની ઑફરનો ઇમેઇલ ખોલ્યો",
+        "eventAsked": "WhatsApp પર ડિલિવરી વિશે પૂછ્યું",
+        "eventVisit": "Instagram પરથી પહેલી મુલાકાત",
+        "day": "દિવસ {count}"
       },
       "dashboard": {
         "caption": "એડમિન - ડેશબોર્ડ",
@@ -4732,7 +4742,8 @@
         "openReturns": "{count, plural, one {{count} રિટર્ન બાકી} other {{count} રિટર્ન બાકી}}",
         "gstrDue": "{count, plural, one {GSTR-1 ભરવામાં {count} દિવસ બાકી} other {GSTR-1 ભરવામાં {count} દિવસ બાકી}}",
         "open": "બાકી",
-        "trendTitle": "{count, plural, one {આવક · છેલ્લું {count} અઠવાડિયું} other {આવક · છેલ્લાં {count} અઠવાડિયાં}}"
+        "trendTitle": "{count, plural, one {આવક · છેલ્લું {count} અઠવાડિયું} other {આવક · છેલ્લાં {count} અઠવાડિયાં}}",
+        "live": "ઑર્ડર આવે તેમ અપડેટ થાય છે"
       },
       "agent": {
         "caption": "એડમિન - એજન્ટ",
@@ -4750,7 +4761,8 @@
         "runCopy": "એજન્ટ ફક્ત ડ્રાફ્ટ બનાવે છે; તમે મંજૂરી ન આપો ત્યાં સુધી સપ્લાયરને કંઈ મોકલાતું નથી.",
         "run": "ચલાવો",
         "drafted": "{count, plural, one {{count} PO ડ્રાફ્ટ તૈયાર} other {{count} PO ડ્રાફ્ટ તૈયાર}}",
-        "awaiting": "મંજૂરીની રાહમાં"
+        "awaiting": "મંજૂરીની રાહમાં",
+        "summary": "બંને ડ્રાફ્ટ તૈયાર છે. તમારી મંજૂરી વિના સપ્લાયરને કંઈ મોકલાશે નહીં."
       },
       "team": {
         "caption": "એડમિન - ટીમ",
@@ -4762,8 +4774,6 @@
         "inviteCopy": "તેઓ વન-ટાઇમ કોડથી સાઇન ઇન કરે છે; પાસવર્ડ સંભાળવા પડતા નથી.",
         "sendInvite": "આમંત્રણ મોકલો",
         "invited": "આમંત્રણ મોકલ્યું",
-        "member": "સભ્ય",
-        "role": "ભૂમિકા",
         "owner": "માલિક",
         "operations": "ઑપરેશન્સ",
         "support": "સપોર્ટ",
@@ -4771,8 +4781,6 @@
         "opsCan": "ઑપરેશન્સ કરી શકે",
         "opsCannot": "ઑપરેશન્સ ન કરી શકે",
         "supportCan": "સપોર્ટ કરી શકે",
-        "who": "કોણે",
-        "action": "કામ",
         "confirmedOrder": "ઓર્ડર {id} ની પુષ્ટિ કરી",
         "approvedReturn": "રિટર્ન {id} મંજૂર કર્યું",
         "yesterday": "ગઈકાલે",
@@ -4792,7 +4800,13 @@
         "avgTime": "સરેરાશ સમય",
         "visited": "મુલાકાત લીધી",
         "viewedProduct": "પ્રોડક્ટ જોઈ",
-        "addedToCart": "કાર્ટમાં ઉમેર્યું"
+        "addedToCart": "કાર્ટમાં ઉમેર્યું",
+        "now": "અત્યારે સ્ટોર પર",
+        "lastWeek": "ગયું અઠવાડિયું"
+      },
+      "motionB": {
+        "pause": "થોભાવો",
+        "play": "ચલાવો"
       }
     }
   },
