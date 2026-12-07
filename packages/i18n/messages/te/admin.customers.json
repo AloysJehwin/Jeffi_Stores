@@ -2463,7 +2463,7 @@
     },
     "composer": {
       "uploadFailed": "అప్‌లోడ్ విఫలమైంది",
-      "fileTooLarge": "ఫైల్ చాలా పెద్దది",
+      "fileTooLarge": "ఫైల్‌లు 25 MB వరకు ఉండవచ్చు",
       "noteSaveFailed": "గమనికను సేవ్ చేయలేకపోయాం",
       "noteSaved": "గమనిక సేవ్ అయింది",
       "voiceFailed": "వాయిస్ నోట్ పంపలేకపోయాం",

@@ -2463,7 +2463,7 @@
     },
     "composer": {
       "uploadFailed": "અપલોડ નિષ્ફળ",
-      "fileTooLarge": "ફાઇલ ઘણી મોટી છે",
+      "fileTooLarge": "ફાઇલો 25 MB સુધીની હોઈ શકે",
       "noteSaveFailed": "નોંધ સાચવી શકાઈ નહીં",
       "noteSaved": "નોંધ સચવાઈ",
       "voiceFailed": "વૉઇસ નોટ મોકલી શકાઈ નહીં",

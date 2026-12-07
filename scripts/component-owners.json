@@ -1898,6 +1898,8 @@
   "packages/store-core/src/lib/shared/template-vars.ts": ["controller","admin"],
   "packages/store-core/src/lib/shared/transcribe.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/shared/trusted-media.ts": ["admin"],
+  "packages/store-core/src/lib/shared/upload-limits.json": ["controller","storefront","admin","business"],
+  "packages/store-core/src/lib/shared/upload-limits.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/shared/validate.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/shared/whatsapp.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shipping/courier-edd.ts": ["controller","storefront","admin","business","showcase"],

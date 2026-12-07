@@ -2463,7 +2463,7 @@
     },
     "composer": {
       "uploadFailed": "അപ്‌ലോഡ് പരാജയപ്പെട്ടു",
-      "fileTooLarge": "ഫയൽ വളരെ വലുതാണ്",
+      "fileTooLarge": "ഫയലുകൾ 25 MB വരെ ആകാം",
       "noteSaveFailed": "കുറിപ്പ് സേവ് ചെയ്യാനായില്ല",
       "noteSaved": "കുറിപ്പ് സേവ് ചെയ്തു",
       "voiceFailed": "വോയ്‌സ് നോട്ട് അയയ്ക്കാനായില്ല",

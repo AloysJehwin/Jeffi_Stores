@@ -1,6 +1,7 @@
 'use client'
 
 import { apiProofHeaders } from '@/lib/client/session-guard'
+import { UPLOAD_MAX_BYTES } from '@/lib/shared/upload-limits'
 import type { ReadyAttachment } from '@/components/chat/Composer'
 import type { DriveFile, DriveFolder, DriveKind, DriveLevel, DriveShare, DriveVisibility } from '@/lib/drive/types'
 
@@ -60,6 +61,7 @@ const shareUrl = (t: ShareTarget) => `/api/admin/drive/${t.kind === 'folder' ? '
 
 /** XHR for the progress bar; it isn't window.fetch, so it carries the session proof itself. */
 export async function uploadDriveFile(file: File, folderId: string | null, onProgress?: (pct: number) => void): Promise<{ file?: DriveFile; gallery?: { id: string; url: string } }> {
+  if (file.size > UPLOAD_MAX_BYTES) throw new Error(`Files can be up to ${UPLOAD_MAX_BYTES / (1024 * 1024)} MB`)
   const url = '/api/admin/drive/files'
   const proof = await apiProofHeaders('POST', url)
   return new Promise((resolve, reject) => {

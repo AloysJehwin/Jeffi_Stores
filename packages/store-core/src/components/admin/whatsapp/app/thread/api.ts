@@ -1,6 +1,7 @@
 import { makeOpsApi, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import type { ReadyAttachment } from '@/components/chat/Composer'
 import { apiProofHeaders } from '@/lib/client/session-guard'
+import { UPLOAD_MAX_BYTES } from '@/lib/shared/upload-limits'
 
 /** The WhatsApp page's API: `sessions/<id>/…` maps to `chats/<id>/…` under /api/admin/whatsapp. */
 export const wa = makeOpsApi(WHATSAPP_API)
@@ -13,7 +14,8 @@ export const WINDOW_CLOSED = 'The 24-hour window is closed. Send a template firs
 export const isWindowClosed = (r: { status: number; data?: any }) => r.status === 409 && r.data?.code === 'window_closed'
 
 /** Upload a file to the chat's Drive folder (XHR for progress); resolves with the attachment to send. `words`: the caller's error text. */
-export async function uploadChatFile(chatId: string, file: File, onProgress: (pct: number) => void, words = { failed: 'Upload failed', tooLarge: 'File too large' }): Promise<ReadyAttachment> {
+export async function uploadChatFile(chatId: string, file: File, onProgress: (pct: number) => void, words = { failed: 'Upload failed', tooLarge: 'Files can be up to 25 MB' }): Promise<ReadyAttachment> {
+  if (file.size > UPLOAD_MAX_BYTES) throw new Error(words.tooLarge)
   const url = `${WHATSAPP_API.base}/${WHATSAPP_API.chats}/${chatId}/attachments`
   const proof = await apiProofHeaders('POST', url).catch(() => ({}))
   return new Promise<ReadyAttachment>((resolve, reject) => {
