@@ -333,6 +333,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
   const [email, setEmail] = useState('')
   const [emailCode, setEmailCode] = useState('')
   const [ticket, setTicket] = useState('')
+  const [hint, setHint] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
 
@@ -372,6 +373,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
     if (!d) return
     if (d.needEmail) {
       setTicket(d.ticket)
+      setHint(typeof d.emailHint === 'string' ? d.emailHint : '')
       setStep('email')
     } else onDone()
   }
@@ -453,7 +455,9 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
   if (step === 'email')
     return (
       <form noValidate onSubmit={sendEmail} className="mt-6 space-y-4">
-        <p className="text-sm text-foreground-secondary">{t('auth.numberVerified')}</p>
+        <p className="text-sm text-foreground-secondary break-words">
+          {hint ? t.rich('auth.numberOnAccount', { email: hint, b: chunks => <span className="font-medium">{chunks}</span> }) : t('auth.numberVerified')}
+        </p>
         <div>
           <input
             className={input}

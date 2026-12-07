@@ -561,7 +561,8 @@
     "continue": "Continue",
     "checking": "Checking…",
     "differentNumber": "← Use a different number",
-    "numberVerified": "Your number is verified. Add an email to finish — we will send it a code too."
+    "numberVerified": "Your number is verified. Add an email to finish — we will send it a code too.",
+    "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it."
   },
   "claim": {
     "title": "Claim your site",

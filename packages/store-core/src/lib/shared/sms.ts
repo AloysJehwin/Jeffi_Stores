@@ -7,6 +7,7 @@ import { getSmsProvider } from '@/lib/shared/messaging'
 import { messagingGateAllows } from '@/lib/shared/messaging/billing'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { smsShortUrl } from '@/lib/messaging/short-links'
+import type { SenderAudience } from '@/lib/messaging/audiences'
 
 // SMS send path. The provider (Twilio today, AWS later) is chosen per-tenant by the Site Controls
 // selector in src/lib/shared/messaging; this file owns the shared concerns: phone normalization,
@@ -159,7 +160,8 @@ async function sendBySlug(
   phone: string | null | undefined,
   slug: string,
   variables: Record<string, SmsVar>,
-  reference?: string
+  reference?: string,
+  audience?: SenderAudience
 ): Promise<boolean> {
   const normalized = normalizePhone(phone)
   if (!normalized) return false
@@ -172,6 +174,7 @@ async function sendBySlug(
     to: normalized,
     variables: { store_name, ...vars },
     reference,
+    ...(audience ? { audience } : {}),
   })
   return res.status !== 'failed' && res.status !== 'skipped'
 }
@@ -233,11 +236,11 @@ export async function sendOrderCancelledSMS(params: {
   })
 }
 
-export async function sendOTPSMS(params: { phone?: string | null; otp: string }): Promise<boolean> {
+export async function sendOTPSMS(params: { phone?: string | null; otp: string; audience?: SenderAudience }): Promise<boolean> {
   return sendBySlug(params.phone, 'otp/verify', {
     code: params.otp,
     ttl_minutes: 10,
-  })
+  }, undefined, params.audience)
 }
 
 export async function sendVariantChangeRequestedSMS(params: {
