@@ -29,7 +29,8 @@ from .llm_client import build_llm_client
 from .log import get_logger, mask_text
 from .provider_config import VoiceConfig
 from .recording import CallRecorder, RecordingGate, Uploader, store_recording
-from .speech import build_stt, build_tts
+from .config import LLM_EFFORTS, LLM_MODELS
+from .speech import build_stt, build_tts, speech_opts, stt_model, tts_model
 from .tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 from .voicemail import Verdict, VoicemailDetector, is_beep
 
@@ -48,6 +49,18 @@ RESULT_MAX_WAIT_S = 15.0
 SUPPORTED_LANGS = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
 MAX_ACTIVITY = 200  # trace items per call
 AGENT_ENDS = ("tool_end", "redial", "silence")
+
+
+def llm_settings(over: Any, cfg: VoiceConfig, s: Any) -> tuple[str, str, int]:
+    """The call's model, effort and reply cap: a workflow AI Agent's pick when allowed, else the configured ones."""
+    o = over if isinstance(over, dict) else {}
+    model = o["model"] if o.get("model") in LLM_MODELS else (cfg.llm_model or s.llm_model)
+    effort = o["effort"] if o.get("effort") in LLM_EFFORTS else s.llm_effort
+    try:
+        cap = int(o.get("maxTokens") or 0)
+    except (TypeError, ValueError):
+        cap = 0
+    return model, effort, (min(1000, max(100, cap)) if cap > 0 else s.llm_max_tokens)
 
 
 def pipecat_language(code: str) -> Any:
@@ -459,23 +472,28 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
             audio_in_enabled=True, audio_out_enabled=True, add_wav_header=False, serializer=serializer
         ),
     )
-    stt, stt_engine = build_stt(cfg, s, lang)
-    tts, tts_engine = build_tts(cfg, s, lang, session.language, session.persona.voiceId)
-    log.info("speech engines", callId=call.call_id, stt=stt_engine, tts=tts_engine)
+    # A workflow call's Speech-to-text / Text-to-speech nodes and AI Agent override the settings for this call only.
+    speech = session.extra("speech")
+    stt_opts, tts_opts = speech_opts(speech, "stt"), speech_opts(speech, "tts")
+    tts_code = str(tts_opts.get("language") or session.language)
+    stt, stt_engine = build_stt(cfg, s, pipecat_language(str(stt_opts["language"])) if "language" in stt_opts else lang, stt_opts)
+    tts, tts_engine = build_tts(cfg, s, pipecat_language(tts_code), tts_code, session.persona.voiceId, tts_opts)
+    llm_model, llm_effort, llm_max_tokens = llm_settings(session.extra("llm"), cfg, s)
+    log.info("speech engines", callId=call.call_id, stt=stt_engine, tts=tts_engine, llm=llm_model)
     call.usage = {
-        "llm": {"provider": "anthropic", "model": cfg.llm_model or s.llm_model, "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "requests": 0},
-        "stt": {"provider": stt_engine, "model": (cfg.stt_model or s.stt_model) if stt_engine == "sarvam" else "azure-speech-stt", "seconds": 0.0},
-        "tts": {"provider": tts_engine, "model": (cfg.tts_model or s.tts_model) if tts_engine == "sarvam" else "*", "chars": 0},
+        "llm": {"provider": "anthropic", "model": llm_model, "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "requests": 0},
+        "stt": {"provider": stt_engine, "model": stt_model(cfg, s, stt_opts) if stt_engine == "sarvam" else "azure-speech-stt", "seconds": 0.0},
+        "tts": {"provider": tts_engine, "model": tts_model(cfg, s, tts_opts) if tts_engine == "sarvam" else "*", "chars": 0},
     }
     llm = AnthropicLLMService(
         api_key=cfg.anthropic_api_key,
         client=build_llm_client(cfg),
         settings=AnthropicLLMService.Settings(
-            model=cfg.llm_model or s.llm_model,
+            model=llm_model,
             system_instruction=session.systemPrompt,
             enable_prompt_caching=True,
-            max_tokens=s.llm_max_tokens,
-            effort=s.llm_effort,
+            max_tokens=llm_max_tokens,
+            effort=llm_effort,
         ),
     )
 

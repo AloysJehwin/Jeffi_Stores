@@ -9,7 +9,7 @@ import { checkExpression, collectExpressions } from './expr'
 import { TOOL_MANIFEST } from '../agent/tool-manifest'
 import { subNodes } from './attach'
 import { TOOL_NAME } from './node-manifest/attach'
-import { edgeKind, isMainEdge, NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
+import { EDGE_KINDS, edgeKind, isMainEdge, NODE_ON_ERROR, type EdgeKind, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
 
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Generic: per-type rules
 // live in library/checks.
@@ -143,8 +143,9 @@ function usesContact(config: Record<string, unknown> | undefined): boolean {
   return false
 }
 
-const SUB_KINDS = ['agent', 'tool'] as const
-const ATTACH_TO = { agent: 'a call', tool: 'an agent' } as const
+const SUB_KINDS = EDGE_KINDS.filter((k): k is Exclude<EdgeKind, 'main'> => k !== 'main')
+const ATTACH_TO = { agent: 'a call', tool: 'an agent', stt: 'a call', tts: 'a call' } as const
+const KIND_NAME = { agent: 'an agent', tool: 'a tool', stt: 'speech-to-text', tts: 'text-to-speech' } as const
 
 /** Sub-nodes: each edge goes from a node of that kind, by its kind, into a node with a slot for it; names are unique per agent. */
 function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, errors: GraphIssue[]) {
@@ -155,19 +156,19 @@ function subNodeIssues(graph: WorkflowGraph, byId: Map<string, WorkflowNode>, er
     if (isMainEdge(e)) continue
     const from = byId.get(e.from)
     const to = byId.get(e.to)
-    const kind = edgeKind(e) as (typeof SUB_KINDS)[number]
-    if (!from || !to) continue
+    const kind = edgeKind(e) as Exclude<EdgeKind, 'main'>
+    if (!from || !to || !(kind in KIND_NAME)) continue
     const fs = nodeSpec(from.type)
     const ts = nodeSpec(to.type)
     if (!fs || !ts) continue
-    if (fs.subNode !== kind) err(from.id, `${fs.label} cannot be attached as ${kind === 'agent' ? 'an agent' : 'a tool'}`)
+    if (fs.subNode !== kind) err(from.id, `${fs.label} cannot be attached as ${KIND_NAME[kind]}`)
     else if (e.fromPort !== kind) err(from.id, `${fs.label} attaches by its "${kind}" connection`)
-    else if (ts.slots?.[kind] === undefined) err(to.id, `${ts.label} cannot take ${kind === 'agent' ? 'an agent' : 'a tool'}`)
+    else if (ts.slots?.[kind] === undefined) err(to.id, `${ts.label} cannot take ${KIND_NAME[kind]}`)
     else {
       const key = `${to.id}\u0000${kind}`
       children.set(key, (children.get(key) ?? 0) + 1)
       const cap = ts.slots[kind]
-      if (typeof cap === 'number' && children.get(key)! > cap) err(to.id, `${ts.label} takes ${cap === 1 ? 'one' : cap} ${kind}${cap === 1 ? '' : 's'}`)
+      if (typeof cap === 'number' && children.get(key)! > cap) err(to.id, `${ts.label} takes ${cap === 1 ? 'one' : cap} ${kind === 'stt' || kind === 'tts' ? KIND_NAME[kind] : `${kind}${cap === 1 ? '' : 's'}`}`)
     }
     parentOf.set(from.id, (parentOf.get(from.id) ?? 0) + 1)
     if (parentOf.get(from.id)! > 1) err(from.id, 'This can be attached to only one parent')
@@ -284,6 +285,11 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
   errors.push(...parallelIssues({ nodes, edges }))
   warnings.push(...parallelWarnings({ nodes, edges }))
 
+  // A node with no connection at all, the trigger too (a lone trigger in a new workflow is fine). An unattached sub-node is told where to attach above.
+  const linked = new Set(edges.flatMap(e => [e.from, e.to]))
+  const loose = new Set(nodes.length > 1 ? nodes.filter(n => !linked.has(n.id) && !nodeSpec(n.type)?.subNode).map(n => n.id) : [])
+  for (const id of loose) errors.push({ nodeId: id, message: 'This node is not connected to anything' })
+
   // Reachability from the trigger.
   if (triggers.length === 1) {
     const seen = new Set<string>([triggers[0].id])
@@ -298,7 +304,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     }
     // A sub-node is reached through its parent: an agent under a reached call, its tools under that agent. Unattached ones are reported above.
     for (const kind of SUB_KINDS) for (const e of edges) if (edgeKind(e) === kind && seen.has(e.to)) seen.add(e.from)
-    for (const n of nodes) if (!seen.has(n.id) && nodeSpec(n.type) && !nodeSpec(n.type)!.subNode) errors.push({ nodeId: n.id, message: 'This node is not connected to the trigger' })
+    for (const n of nodes) if (!seen.has(n.id) && !loose.has(n.id) && nodeSpec(n.type) && !nodeSpec(n.type)!.subNode) errors.push({ nodeId: n.id, message: 'This node is not connected to the trigger' })
   }
 
   // Unconnected error and timeout exits are allowed but worth a look: an error exit that leads nowhere fails the run.

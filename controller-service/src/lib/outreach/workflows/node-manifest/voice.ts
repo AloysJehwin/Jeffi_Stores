@@ -1,4 +1,4 @@
-import { needContact, type NodeSpec } from './types'
+import { needContact, type NodeSpec, type SubNodeKind } from './types'
 
 /** Exits of a call in `outcomes` mode that are always there; a declared outcome never repeats one. `timeout`: the call never reported back in time. */
 export const CALL_EXITS = ['ended', 'no_answer', 'voicemail', 'busy', 'failed', 'timeout'] as const
@@ -18,17 +18,22 @@ export const callOutcomes = (config: Record<string, unknown>): string[] => {
 export const callPorts = (config: Record<string, unknown>): string[] =>
   config.exits === 'outcomes' ? [...new Set([...callOutcomes(config), ...CALL_EXITS])] : ['answered', 'no_answer', 'failed']
 
+/** What a call takes under it: one AI Agent, one Speech-to-text, one Text-to-speech. */
+export const CALL_SLOTS: Partial<Record<SubNodeKind, number | null>> = { agent: 1, stt: 1, tts: 1 }
+
+/** Conversation fields older calls kept on the call itself; an attached AI Agent's own win (nodes/voice.ts bindCall). */
+export const LEGACY_CALL_FIELDS = ['skillId', 'context', 'language', 'instruction', 'inputs'] as const
+
 export const VOICE_NODES: Record<string, NodeSpec> = needContact({
   // Voice
   'call.place': {
-    label: 'Phone call',
+    label: 'Call',
     category: 'voice',
-    description: 'Calls a phone number and waits for the call to end. Attach an Agent under it to run the conversation (inside the calling window; DND and attempt limits apply).',
+    description: 'Telephony only: calls a phone number and waits for the call to end (inside the calling window; DND and attempt limits apply). An AI Agent attached under it does the talking; Speech-to-text and Text-to-speech under it pick the speech engines.',
     ports: callPorts,
-    slots: { agent: 1 },
+    slots: CALL_SLOTS,
     fields: [
       { key: 'to', label: 'To (phone)', kind: 'phone', help: 'Empty: the number the run is about.' },
-      { key: 'skillId', label: 'Agent', kind: 'skill', help: 'Used when no Agent is attached under the call; an attached Agent wins.' },
       {
         key: 'exits',
         label: 'Exits',
@@ -40,10 +45,6 @@ export const VOICE_NODES: Record<string, NodeSpec> = needContact({
         ],
       },
       { key: 'outcomes', label: 'Outcomes', kind: 'labels', showIf: { key: 'exits', in: ['outcomes'] }, help: 'One exit each. The agent records one with setOutcome; a call that ends without one takes "ended".' },
-      { key: 'context', label: 'What the agent knows', kind: 'args', fillFromInputs: true, help: 'Name → value or expression. Empty: every workflow input.' },
-      { key: 'language', label: 'Language', kind: 'text', help: 'e.g. {{input.language}}; empty: the agent decides.' },
-      { key: 'instruction', label: 'Instruction', kind: 'textarea', help: "Added to the agent's prompt for this call." },
-      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: 'Values for the agent\'s declared inputs.' },
       { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 60 },
       { key: 'callbackWorkflowId', label: 'When they call back', kind: 'workflow', help: 'A workflow that starts with "Called by another workflow" and answers the call. An "Incoming call" workflow can hand a returning caller to it ({{trigger.data.lastCall.callbackWorkflowId}}).' },
     ],

@@ -52,7 +52,7 @@
             "op": "not_empty"
           },
           "position": {
-            "x": 260,
+            "x": 256,
             "y": 300
           }
         },
@@ -70,7 +70,7 @@
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 520,
+            "x": 512,
             "y": 120
           }
         },
@@ -81,7 +81,7 @@
             "outcome": "handed_over"
           },
           "position": {
-            "x": 780,
+            "x": 992,
             "y": 120
           }
         },
@@ -91,13 +91,11 @@
           "label": "Reception",
           "config": {
             "callId": "{{trigger.data.callId}}",
-            "skillId": "callback-booking",
             "exits": "classic",
-            "context": {},
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 780,
+            "x": 992,
             "y": 300
           }
         },
@@ -109,11 +107,12 @@
             "skillId": "callback-booking",
             "greeting": "Hello, thanks for calling. How can I help you today?",
             "instruction": "They called us; we did not call them. Ask what they are calling about, one question at a time. If they want to buy, get a price or a demo, run salesEnquiry with a short note of what they asked. If they need help with something they already have, run supportRequest with a short note of the problem. If neither fits, or they would rather talk to a person, offer a call-back from the team and book it with scheduleCallback. Before the call ends, record how it went with logOutcome.",
+            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 780,
-            "y": 520
+            "x": 1024,
+            "y": 496
           }
         },
         {
@@ -126,8 +125,8 @@
             "timeoutSeconds": 10
           },
           "position": {
-            "x": 400,
-            "y": 720
+            "x": 832,
+            "y": 620
           }
         },
         {
@@ -140,8 +139,8 @@
             "timeoutSeconds": 10
           },
           "position": {
-            "x": 590,
-            "y": 720
+            "x": 1024,
+            "y": 620
           }
         },
         {
@@ -149,8 +148,8 @@
           "type": "tool.getLead",
           "config": {},
           "position": {
-            "x": 780,
-            "y": 720
+            "x": 1200,
+            "y": 620
           }
         },
         {
@@ -158,8 +157,8 @@
           "type": "tool.updateLead",
           "config": {},
           "position": {
-            "x": 970,
-            "y": 720
+            "x": 832,
+            "y": 700
           }
         },
         {
@@ -167,8 +166,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 1160,
-            "y": 720
+            "x": 1024,
+            "y": 700
           }
         },
         {
@@ -176,8 +175,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 1350,
-            "y": 720
+            "x": 1200,
+            "y": 700
           }
         },
         {
@@ -185,8 +184,8 @@
           "type": "tool.logOutcome",
           "config": {},
           "position": {
-            "x": 1540,
-            "y": 720
+            "x": 832,
+            "y": 780
           }
         },
         {
@@ -194,8 +193,8 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 1730,
-            "y": 720
+            "x": 1024,
+            "y": 780
           }
         },
         {
@@ -203,8 +202,8 @@
           "type": "tool.endCall",
           "config": {},
           "position": {
-            "x": 1920,
-            "y": 720
+            "x": 1200,
+            "y": 780
           }
         },
         {
@@ -214,7 +213,7 @@
             "outcome": "answered"
           },
           "position": {
-            "x": 1040,
+            "x": 1456,
             "y": 160
           }
         },
@@ -225,7 +224,7 @@
             "outcome": "caller_hung_up"
           },
           "position": {
-            "x": 1040,
+            "x": 1456,
             "y": 300
           }
         },
@@ -238,7 +237,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 1040,
+            "x": 1456,
             "y": 440
           }
         },
@@ -249,8 +248,30 @@
             "outcome": "missed"
           },
           "position": {
-            "x": 1300,
+            "x": 1712,
             "y": 440
+          }
+        },
+        {
+          "id": "stt_reception",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 832,
+            "y": 496
+          }
+        },
+        {
+          "id": "tts_reception",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 1200,
+            "y": 496
           }
         }
       ],
@@ -384,6 +405,41 @@
           "from": "alert",
           "fromPort": "error",
           "to": "missed"
+        },
+        {
+          "id": "stt_reception.stt>reception",
+          "from": "stt_reception",
+          "fromPort": "stt",
+          "to": "reception",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_reception.tts>reception",
+          "from": "tts_reception",
+          "fromPort": "tts",
+          "to": "reception",
+          "kind": "tts"
+        }
+      ],
+      "groups": [
+        {
+          "id": "builder_reception",
+          "label": "Reception",
+          "nodes": [
+            "reception",
+            "stt_reception",
+            "agent_reception",
+            "tts_reception",
+            "agent_reception_sales",
+            "agent_reception_support",
+            "agent_reception_getLead",
+            "agent_reception_updateLead",
+            "agent_reception_recordConsent",
+            "agent_reception_scheduleCallback",
+            "agent_reception_logOutcome",
+            "agent_reception_markOutcome",
+            "agent_reception_endCall"
+          ]
         }
       ]
     }

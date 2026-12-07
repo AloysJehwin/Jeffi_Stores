@@ -1,6 +1,7 @@
 """Speech engines per call: Sarvam (default) or Azure AI Speech for STT and for TTS, chosen separately.
 
-The chosen engine is tried first; when it can't start (no credentials, the service refuses to build) the other one is
+A workflow call can pick its own (Speech-to-text and Text-to-speech nodes): the session's `speech` overrides provider,
+model, mode, voice and speed over Settings › Providers for that call only. The chosen engine is tried first; when it can't start (no credentials, the service refuses to build) the other one is
 used and the call goes on. A failure after the call has started is not handled here: that is the ProviderWatch's
 apology path. Pipecat is imported inside the builders, so nothing loads until a call runs.
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+from .config import SPEECH_ENGINES
 from .log import get_logger
 
 if TYPE_CHECKING:
@@ -42,6 +44,17 @@ def is_azure_voice(name: str) -> bool:
     return bool(_AZURE_VOICE.match(name or ""))
 
 
+def speech_opts(speech: Any, kind: str) -> dict[str, Any]:
+    """The overrides a workflow call set for `kind` ("stt" or "tts"), or {}."""
+    part = speech.get(kind) if isinstance(speech, dict) else None
+    return {k: v for k, v in part.items() if v not in (None, "")} if isinstance(part, dict) else {}
+
+
+def _provider(opts: dict[str, Any] | None, configured: str) -> str:
+    p = (opts or {}).get("provider")
+    return p if p in SPEECH_ENGINES else configured
+
+
 def engine_order(chosen: str, cfg: VoiceConfig) -> list[str]:
     """Engines to try, best first: the chosen one when it has credentials, then the other one. With neither usable,
     just the chosen one (building it then fails loudly; `cfg.missing()` normally refuses the call earlier)."""
@@ -51,7 +64,8 @@ def engine_order(chosen: str, cfg: VoiceConfig) -> list[str]:
     return order or [chosen]
 
 
-def _build_stt(engine: str, cfg: VoiceConfig, settings: Any, language: Any) -> Any:
+def _build_stt(engine: str, cfg: VoiceConfig, settings: Any, language: Any, opts: dict[str, Any] | None = None) -> Any:
+    o = opts or {}
     if engine == "azure":
         from pipecat.services.azure.stt import AzureSTTService
 
@@ -64,16 +78,28 @@ def _build_stt(engine: str, cfg: VoiceConfig, settings: Any, language: Any) -> A
 
     return SarvamSTTService(
         api_key=cfg.sarvam_api_key,
-        mode=settings.stt_mode,
-        settings=SarvamSTTService.Settings(model=cfg.stt_model or settings.stt_model, language=language),
+        mode=o.get("mode") or settings.stt_mode,
+        settings=SarvamSTTService.Settings(model=stt_model(cfg, settings, o), language=language),
     )
+
+
+def stt_model(cfg: VoiceConfig, settings: Any, opts: dict[str, Any] | None = None) -> str:
+    return (opts or {}).get("model") or cfg.stt_model or settings.stt_model
+
+
+def tts_model(cfg: VoiceConfig, settings: Any, opts: dict[str, Any] | None = None) -> str:
+    return (opts or {}).get("model") or cfg.tts_model or settings.tts_model
 
 
 def azure_voice(cfg: VoiceConfig, language_code: str, persona_voice: str = "") -> str:
     return persona_voice if is_azure_voice(persona_voice) else cfg.azure_voice_for(language_code)
 
 
-def _build_tts(engine: str, cfg: VoiceConfig, settings: Any, language: Any, language_code: str, persona_voice: str) -> Any:
+def _build_tts(
+    engine: str, cfg: VoiceConfig, settings: Any, language: Any, language_code: str, persona_voice: str, opts: dict[str, Any] | None = None
+) -> Any:
+    o = opts or {}
+    persona_voice = o.get("voice") or persona_voice
     if engine == "azure":
         from pipecat.services.azure.tts import AzureTTSService
 
@@ -84,8 +110,12 @@ def _build_tts(engine: str, cfg: VoiceConfig, settings: Any, language: Any, lang
         )
     from pipecat.services.sarvam.tts import SarvamTTSService
 
-    model = cfg.tts_model or settings.tts_model
-    tts_settings = SarvamTTSService.Settings(model=model, language=language, pace=settings.tts_pace)
+    model = tts_model(cfg, settings, o)
+    try:
+        pace = min(2.0, max(0.5, float(o["speed"]))) if "speed" in o else settings.tts_pace
+    except (TypeError, ValueError):
+        pace = settings.tts_pace
+    tts_settings = SarvamTTSService.Settings(model=model, language=language, pace=pace)
     if model.startswith("bulbul:v3"):
         tts_settings.temperature = settings.tts_temperature
     voice = "" if is_azure_voice(persona_voice) else persona_voice
@@ -115,15 +145,19 @@ def _first(kind: str, order: list[str], build: Any) -> tuple[Any, str]:
     raise failed
 
 
-def build_stt(cfg: VoiceConfig, settings: Any, language: Any) -> tuple[Any, str]:
-    """(service, engine used)."""
-    return _first("stt", engine_order(cfg.stt_provider, cfg), lambda e: _build_stt(e, cfg, settings, language))
+def build_stt(cfg: VoiceConfig, settings: Any, language: Any, opts: dict[str, Any] | None = None) -> tuple[Any, str]:
+    """(service, engine used). `opts`: a workflow call's Speech-to-text overrides (speech_opts)."""
+    return _first(
+        "stt", engine_order(_provider(opts, cfg.stt_provider), cfg), lambda e: _build_stt(e, cfg, settings, language, opts)
+    )
 
 
-def build_tts(cfg: VoiceConfig, settings: Any, language: Any, language_code: str, persona_voice: str = "") -> tuple[Any, str]:
-    """(service, engine used)."""
+def build_tts(
+    cfg: VoiceConfig, settings: Any, language: Any, language_code: str, persona_voice: str = "", opts: dict[str, Any] | None = None
+) -> tuple[Any, str]:
+    """(service, engine used). `opts`: a workflow call's Text-to-speech overrides (speech_opts)."""
     return _first(
         "tts",
-        engine_order(cfg.tts_provider, cfg),
-        lambda e: _build_tts(e, cfg, settings, language, language_code, persona_voice),
+        engine_order(_provider(opts, cfg.tts_provider), cfg),
+        lambda e: _build_tts(e, cfg, settings, language, language_code, persona_voice, opts),
     )

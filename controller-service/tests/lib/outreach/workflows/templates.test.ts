@@ -158,7 +158,7 @@ describe('the starter templates for the second wave of nodes', () => {
     const g = build('hot-lead-routing', AGENTS)
     for (const x of ['ai.score', 'call.place', 'whatsapp.template', 'contact.tag']) expect(types(g).has(x), x).toBe(true)
     expect(exits(g, 'score')).toEqual(['cold>tag', 'error>unscored', 'hot>call', 'warm>intro'])
-    expect(g.nodes.find(n => n.type === 'call.place')!.config.skillId).toBe('id-qualifier')
+    expect(g.nodes.find(n => n.type === 'agent.voice')!.config.skillId).toBe('id-qualifier')
     expect(graphAgentIds(g)).toEqual(['id-qualifier'])
     expect(g.nodes.find(n => n.type === 'contact.tag')!.config).toMatchObject({ tags: ['cold'], mode: 'add' })
   })
@@ -233,10 +233,10 @@ describe('templates on the generic input model', () => {
     const calls = g.nodes.filter(n => n.type === 'call.place')
     expect(calls).toHaveLength(2)
     for (const c of calls) {
-      expect(c.config).toMatchObject({ to: '{{input.phone}}', context: {}, language: '{{input.language}}' })
+      expect(c.config).toMatchObject({ to: '{{input.phone}}' })
       // The agent hangs under the call, with the showcase tools; the instruction lives on it.
       const agent = g.nodes.find(n => n.type === 'agent.voice' && g.edges.some(e => e.kind === 'agent' && e.from === n.id && e.to === c.id))!
-      expect(agent.config).toMatchObject({ skillId: 'agent-1', language: '{{input.language}}' })
+      expect(agent.config).toMatchObject({ skillId: 'agent-1', language: '{{input.language}}', context: {} })
       expect(agent.config.instruction).toContain('{{input.google_rating}}')
       const tools = g.edges.filter(e => e.kind === 'tool' && e.to === agent.id).map(e => g.nodes.find(n => n.id === e.from)!.type)
       expect(tools).toContain('tool.startPreview')

@@ -5,11 +5,13 @@ import { istDayStart } from '../agent/guards'
 import { outreachPool } from '../db'
 import { normalizePhone } from '../phone'
 import { recordEvent } from '../events'
+import { cleanGroups } from './builders'
 import { graphAgentIds, graphListedAgents, triggerNode } from './graph'
 import { resolveAgent } from './nodes/agent-pick'
 import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
 import { validateGraph } from './validate'
 import {
+  EDGE_KINDS,
   NODE_ON_ERROR,
   type GraphValidation,
   type NodeOnError,
@@ -86,7 +88,7 @@ export function toVersion(r: any): WorkflowVersionRow & VersionNote {
 
 const validate = (graph: WorkflowGraph) => validateGraph(graph, { toolNames: TOOL_NAMES })
 
-/** A graph from the editor: only nodes and edges, bounded, with the fields the engine reads. */
+/** A graph from the editor: nodes and edges, bounded, with the fields the engine reads; notes and builders for the canvas. */
 export function cleanGraph(raw: unknown): WorkflowGraph {
   const g = (raw && typeof raw === 'object' ? raw : {}) as Partial<WorkflowGraph>
   const nodes = Array.isArray(g.nodes) ? g.nodes : []
@@ -107,9 +109,10 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       from: String(e?.from ?? ''),
       fromPort: String(e?.fromPort ?? ''),
       to: String(e?.to ?? ''),
-      ...(e?.kind === 'agent' || e?.kind === 'tool' ? { kind: e.kind } : {}),
+      ...(e?.kind && e.kind !== 'main' && (EDGE_KINDS as readonly string[]).includes(e.kind) ? { kind: e.kind } : {}),
     })),
     ...cleanNotes(g.notes),
+    ...cleanGroups(g.groups, nodes.map(n => String(n?.id ?? ''))),
   }
 }
 

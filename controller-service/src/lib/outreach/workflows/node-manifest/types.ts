@@ -28,6 +28,9 @@ export type FieldKind =
   | 'connection' // a workflow connection (workflow_connections.id)
   | 'workflows' // several outreach workflows (workflows.id[]), e.g. an agent's tools
 
+/** agent: an AI Agent under a call; tool: a tool under an agent; stt / tts: speech engines under a call. */
+export type SubNodeKind = 'agent' | 'tool' | 'stt' | 'tts'
+
 export interface FieldSpec {
   key: string
   label: string
@@ -61,10 +64,10 @@ export interface NodeSpec {
    * without a subject.
    */
   needsContact?: boolean
-  /** A sub-node: never a step of the run; it attaches to its parent by an edge of this kind (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md). */
-  subNode?: 'agent' | 'tool'
+  /** A sub-node: never a step of the run; it attaches to its parent by an edge of this kind (docs/plans/WORKFLOW_BUILDER_NODES.md). */
+  subNode?: SubNodeKind
   /** The sub-node kinds this node takes, with how many (null: any number). */
-  slots?: Partial<Record<'agent' | 'tool', number | null>>
+  slots?: Partial<Record<SubNodeKind, number | null>>
   /** On a tool sub-node: the catalog tool it offers (tool.<name>), or none for tool.http / tool.workflow. */
   builtinTool?: string
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */

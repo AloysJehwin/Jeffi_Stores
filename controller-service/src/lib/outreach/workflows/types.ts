@@ -93,8 +93,8 @@ export interface WorkflowSettings {
   testNumbers?: string[]
 }
 
-/** main carries the run from a port to the next node; agent and tool attach a sub-node to its parent (from = sub-node). */
-export const EDGE_KINDS = ['main', 'agent', 'tool'] as const
+/** main carries the run from a port to the next node; the others attach a sub-node to its parent (from = sub-node). */
+export const EDGE_KINDS = ['main', 'agent', 'tool', 'stt', 'tts'] as const
 export type EdgeKind = (typeof EDGE_KINDS)[number]
 
 export interface WorkflowEdge {
@@ -115,6 +115,15 @@ export interface WorkflowGraph {
   edges: WorkflowEdge[]
   /** Sticky notes on the canvas (WP3.3); never run, never part of `nodes`. */
   notes?: StickyNote[]
+  /** Builders (docs/plans/WORKFLOW_BUILDER_NODES.md): boxes around nodes that make one thing. Layout only; never run. */
+  groups?: NodeGroup[]
+}
+
+/** A builder: its member nodes are ordinary nodes; the canvas draws one box around them. */
+export interface NodeGroup {
+  id: string
+  label?: string
+  nodes: string[]
 }
 
 export interface GraphIssue {

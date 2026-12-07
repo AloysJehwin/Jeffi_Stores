@@ -27,7 +27,7 @@ import { ATTACH_NODES } from './node-manifest/attach'
 // type to an executor (nodes/index.ts) and a test keeps the two key sets equal. Entries are one file per category in
 // node-manifest/; no runtime imports beyond that folder (the canvas bundles it).
 
-export { NODE_CATEGORIES, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec } from './node-manifest/types'
+export { NODE_CATEGORIES, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec, type SubNodeKind } from './node-manifest/types'
 export { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
 
 export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {

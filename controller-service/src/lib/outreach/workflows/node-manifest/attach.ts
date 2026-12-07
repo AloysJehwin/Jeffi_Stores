@@ -1,8 +1,8 @@
 import { TOOL_MANIFEST } from '../../agent/tool-manifest'
 import type { FieldSpec, NodeSpec } from './types'
 
-// Sub-nodes (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md): an agent under a call, tools under an agent. They are never steps of a
-// run; the call compiles them into its job when it dials. Imports only the tool manifest, never the catalog and its handlers.
+// Sub-nodes (docs/plans/WORKFLOW_BUILDER_NODES.md): an AI Agent and speech engines under a call, tools under an agent. They are
+// never steps of a run; the call compiles them into its job when it dials. Imports only the tool manifest, never the catalog and its handlers.
 
 /** What a tool node says it does, in plain words (the catalog's descriptions are written for the model). */
 const TOOL_TEXT: Record<string, [label: string, description: string]> = {
@@ -99,20 +99,104 @@ const builtinTools = (): Record<string, NodeSpec> => {
 
 export const TOOL_NAME = /^[a-z][a-zA-Z0-9_]{1,39}$/
 
+/** Models an AI Agent may pick; voice-service keeps its own allowlist (config.py LLM_MODELS). */
+export const AGENT_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'] as const
+const LLM_OPTIONS = [
+  { value: 'default', label: 'Default (Claude Haiku 5.5)' },
+  { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
+  { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+]
+export const SPEECH_ENGINES = ['sarvam', 'azure'] as const
+const SPEECH_PROVIDERS = [
+  { value: 'auto', label: 'Providers setting' },
+  { value: 'sarvam', label: 'Sarvam' },
+  { value: 'azure', label: 'Azure AI Speech' },
+]
+
 export const ATTACH_NODES: Record<string, NodeSpec> = {
   'agent.voice': {
-    label: 'Voice agent',
+    label: 'AI Agent',
     category: 'ai',
-    description: 'Runs the conversation of the call it is attached to: who it is, what it says first, and which tools it has.',
+    description: 'The listen, think and act loop of the call it is attached to: which agent it is, its prompt, model and memory, what it says first, and which tools it has.',
     ports: [],
     subNode: 'agent',
     slots: { tool: null },
     fields: [
       { key: 'skillId', label: 'Agent', kind: 'skill', required: true },
-      { key: 'greeting', label: 'Greeting', kind: 'textarea', help: "What it says first. Empty keeps the agent's own greeting." },
-      { key: 'language', label: 'Language', kind: 'text', help: "e.g. {{input.language}}; empty: the call's language." },
       { key: 'instruction', label: 'Instruction', kind: 'textarea', help: "Added to the agent's prompt for this call." },
+      { key: 'greeting', label: 'Greeting', kind: 'textarea', help: "What it says first. Empty keeps the agent's own greeting." },
+      { key: 'language', label: 'Language', kind: 'text', help: 'e.g. {{input.language}}; empty: the agent decides.' },
+      { key: 'context', label: 'What the agent knows', kind: 'args', fillFromInputs: true, help: 'Name → value or expression. Empty: every workflow input.' },
+      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: "Values for the agent's declared inputs." },
+      { key: 'model', label: 'Model', kind: 'select', default: 'default', options: LLM_OPTIONS, help: 'Faster models answer sooner on a call.' },
+      {
+        key: 'effort',
+        label: 'Thinking effort',
+        kind: 'select',
+        default: 'default',
+        options: [
+          { value: 'default', label: 'Default (low)' },
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+        ],
+        help: 'More effort answers later; low suits a phone call.',
+      },
+      { key: 'maxTokens', label: 'Longest reply (tokens)', kind: 'number', help: '100 to 1000; empty: 400.' },
+      {
+        key: 'memory',
+        label: 'Memory',
+        kind: 'select',
+        default: 'contact',
+        options: [
+          { value: 'contact', label: 'What earlier calls learnt about them' },
+          { value: 'workflow', label: 'That, plus a workflow memory' },
+          { value: 'none', label: 'Start fresh every call' },
+        ],
+      },
+      { key: 'memoryKey', label: 'Memory name', kind: 'text', showIf: { key: 'memory', in: ['workflow'] }, help: 'The memory Read memory and Write memory use (empty: the default one). The call summary is added to it when the call ends.' },
       { key: 'maxToolCallsPerTurn', label: 'Tool calls per turn', kind: 'number', default: 3, help: 'How many tools it may call before it answers.' },
+    ],
+  },
+  'voice.stt': {
+    label: 'Speech-to-text',
+    category: 'voice',
+    description: 'How the call hears the caller: the speech recognition provider, language and model. Empty fields keep Settings › Providers.',
+    ports: [],
+    subNode: 'stt',
+    fields: [
+      { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
+      { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
+      { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v3 or saarika:v2.5; empty: the Providers setting.' },
+      {
+        key: 'mode',
+        label: 'Mode',
+        kind: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: 'Providers setting' },
+          { value: 'transcribe', label: 'Transcribe' },
+          { value: 'translate', label: 'Translate to English' },
+          { value: 'verbatim', label: 'Verbatim' },
+          { value: 'translit', label: 'Transliterate' },
+          { value: 'codemix', label: 'Code-mixed' },
+        ],
+        help: 'Sarvam only.',
+      },
+    ],
+  },
+  'voice.tts': {
+    label: 'Text-to-speech',
+    category: 'voice',
+    description: 'How the call sounds: the speech provider, voice, language, model and speed. Empty fields keep Settings › Providers.',
+    ports: [],
+    subNode: 'tts',
+    fields: [
+      { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
+      { key: 'voice', label: 'Voice', kind: 'text', help: 'A Sarvam speaker like priya, or an Azure voice like hi-IN-SwaraNeural; empty: the Providers voice for the language.' },
+      { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
+      { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: bulbul:v3; empty: the Providers setting.' },
+      { key: 'speed', label: 'Speed', kind: 'number', help: '0.5 to 2; empty: 1.05.' },
     ],
   },
   ...builtinTools(),

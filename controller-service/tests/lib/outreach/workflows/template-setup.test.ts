@@ -121,7 +121,7 @@ describe('createFromTemplate', () => {
     const arg = h.createSkill.mock.calls[0][0]
     expect(arg).toMatchObject({ tenantId: null, program: 'program-lead', actor })
     expect(arg.content).toContain('name: showcase-offer')
-    expect(h.insert.mock.calls[0][0].graph.nodes.find((n: { id: string }) => n.id === 'call').config.skillId).toBe('created-1')
+    expect(h.insert.mock.calls[0][0].graph.nodes.find((n: { id: string }) => n.id === 'agent_call').config.skillId).toBe('created-1')
   })
 
   it('keeps the trigger inputs and the call parameters of the Showcase call, and passes no audience', async () => {
@@ -132,7 +132,8 @@ describe('createFromTemplate', () => {
     expect(input.name).toBe('Showcase reach on call')
     const nodes = input.graph.nodes as { id: string; type: string; config: Record<string, any> }[]
     expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(11)
-    expect(nodes.find(n => n.id === 'call')!.config).toMatchObject({ to: '{{input.phone}}', skillId: 'id-showcase-offer', context: {} })
+    expect(nodes.find(n => n.id === 'call')!.config).toMatchObject({ to: '{{input.phone}}' })
+    expect(nodes.find(n => n.id === 'agent_call')!.config).toMatchObject({ skillId: 'id-showcase-offer', context: {} })
   })
 
   it('a left requirement still creates the draft, with its step marked', async () => {

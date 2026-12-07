@@ -48,14 +48,15 @@ export const DRY: Record<string, DryFn> = {
   'ai.agent': agentSend,
   'agent.team': agentSend,
   'call.place': ctx => {
-    // An attached Agent wins over the call's own fields, as on a live call (nodes/voice.ts attachedContext).
+    // The attached AI Agent's fields win over the call's own, as on a live call (nodes/voice.ts bindCall).
     const node = ctx.graph ? attachedAgent(ctx.graph, ctx.node.id) : null
     const a = node ? renderTemplate(obj(node.config), ctx.scope) : {}
+    const facts = obj(a.context)
     return {
       channel: 'voice',
       to: maskedPhone(ctx.contact.phone || String(ctx.config.to ?? '')),
       agent: str(a.skillId, 200) || ctx.config.skillId,
-      context: callContext(ctx).facts,
+      context: callContext(Object.keys(facts).length ? { ...ctx, config: { ...ctx.config, context: facts } } : ctx).facts,
       instruction: str(a.instruction, 1000) || ctx.config.instruction || undefined,
       language: str(a.language, 10) || ctx.config.language || undefined,
     }

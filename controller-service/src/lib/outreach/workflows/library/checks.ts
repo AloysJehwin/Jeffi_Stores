@@ -276,11 +276,11 @@ const sheetsAppend: Rule = (_n, c, { err, warn }) => {
   if (empty(c.values)) err('values', 'Add at least one column to append')
 }
 
-/** A call needs an agent from somewhere, and outcome exits must make valid, distinct codes. */
+/** A call needs an AI Agent (attached, or an older call's own), and outcome exits must make valid, distinct codes. */
 const callPlace: CheckFn = (n, graph) => {
   const out: ReturnType<CheckFn> = []
   const err = (field: string, message: string) => out.push({ level: 'error', field, message })
-  if (empty(n.config?.skillId) && !attachedAgent(graph, n.id)) err('skillId', 'Pick an agent, or attach one under this call')
+  if (empty(n.config?.skillId) && !attachedAgent(graph, n.id)) out.push({ level: 'error', message: 'Attach an AI Agent to this call' })
   if (n.config?.exits !== 'outcomes') return out
   const list = strings(n.config.outcomes)
   if (list.length === 0) err('outcomes', 'Add at least one outcome')

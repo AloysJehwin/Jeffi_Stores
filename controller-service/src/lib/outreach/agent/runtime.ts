@@ -168,20 +168,23 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const { call, contact, skill, job } = ctx
   const slots = callSlots(job, contact)
   const attached = (job?.context as Partial<JobContext> | undefined)?.agent
+  const speech = (job?.context as Partial<JobContext> | undefined)?.speech
   const { language } = ctx
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
+  // An AI Agent with memory "none" starts every call fresh: no brief of earlier calls, no "continuing".
+  const fresh = attached?.memory === 'none'
   const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
-    shopper ? Promise.resolve({}) : knownBrief(contact.id),
-    hadAnsweredCall(contact.id, call.id),
+    shopper || fresh ? Promise.resolve({}) : knownBrief(contact.id),
+    fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
     shopper ? Promise.resolve(false) : previewSent(contact),
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
   return {
     language,
-    persona: { name: personaName, voiceId: settings.sarvam.voices[language] ?? '' },
+    persona: { name: personaName, voiceId: speech?.tts?.voice || (settings.sarvam.voices[language] ?? '') },
     systemPrompt: renderSystemPrompt(skill.skill, {
       channel: 'voice',
       language,
@@ -208,6 +211,8 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing }),
     tools: attached ? attachmentTools(attached) : withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice))),
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
+    ...(speech ? { speech } : {}),
+    ...(attached?.llm ? { llm: attached.llm } : {}),
     maxDurationS: MAX_DURATION_S,
     silenceS: SILENCE_S,
     // voice-service's default apology promises a WhatsApp message; only make that promise with consent.

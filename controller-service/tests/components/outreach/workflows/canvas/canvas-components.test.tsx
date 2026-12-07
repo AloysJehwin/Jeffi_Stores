@@ -8,6 +8,7 @@ vi.mock('@xyflow/react', () => ({
 vi.mock('@xyflow/react/dist/style.css', () => ({}))
 
 import StickyNoteNode, { newNote, renderNoteMarkdown } from '@controller/components/outreach/workflows/canvas/StickyNote'
+import BuilderGroupNode from '@controller/components/outreach/workflows/canvas/BuilderGroup'
 import NodeSearch, { searchNodes } from '@controller/components/outreach/workflows/canvas/NodeSearch'
 import ExecutionsSidebar from '@controller/components/outreach/workflows/canvas/ExecutionsSidebar'
 import RunOverlay from '@controller/components/outreach/workflows/canvas/RunOverlay'
@@ -19,6 +20,33 @@ afterEach(() => {
 })
 
 const note = { id: 'note_1', text: 'Hello **there**\n- one\n- two', color: 'blue', position: { x: 0, y: 0 }, size: { width: 260, height: 180 } }
+
+describe('BuilderGroup', () => {
+  const group = { id: 'builder', label: 'AI call', nodes: ['call', 'stt', 'agent', 'tts'] }
+
+  it('names the builder, counts its nodes, renames on double click and ungroups', () => {
+    const onRename = vi.fn()
+    const onUngroup = vi.fn()
+    render(<BuilderGroupNode {...({ id: 'group:builder', data: { group, onRename, onUngroup }, selected: false } as any)} />)
+    expect(screen.getByText('AI call')).toBeTruthy()
+    expect(screen.getByText('4 nodes')).toBeTruthy()
+    fireEvent.doubleClick(screen.getByText('AI call'))
+    const input = screen.getByLabelText('Builder name')
+    fireEvent.change(input, { target: { value: 'Ask call' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onRename).toHaveBeenCalledWith('builder', 'Ask call')
+    fireEvent.click(screen.getByLabelText('Ungroup'))
+    expect(onUngroup).toHaveBeenCalledWith('builder')
+  })
+
+  it('is read only without write access', () => {
+    render(<BuilderGroupNode {...({ id: 'group:builder', data: { group: { id: 'b', nodes: ['x'] }, readOnly: true }, selected: true } as any)} />)
+    expect(screen.getByText('Builder')).toBeTruthy()
+    expect(screen.queryByLabelText('Ungroup')).toBeNull()
+    fireEvent.doubleClick(screen.getByText('Builder'))
+    expect(screen.queryByLabelText('Builder name')).toBeNull()
+  })
+})
 
 describe('StickyNote', () => {
   it('draws markdown when idle, never raw HTML', () => {

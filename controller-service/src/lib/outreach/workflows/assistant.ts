@@ -1,6 +1,7 @@
 import { aiChat } from '@/lib/shared/ai-client'
 import { outreachPool } from '../db'
 import { asData, DATA_RULE } from './nodes/ai-util'
+import { BUILDERS } from './builders'
 import { NODE_MANIFEST, nodePorts } from './node-manifest'
 import { applyOps, diffGraphs, type AssistantDiff, type OpResult, type RejectedOp } from './assistant-ops'
 import { WorkflowError } from './store'
@@ -87,7 +88,7 @@ function optionsText(o?: AssistantOptions): string {
 
 const issueText = (i: GraphIssue) => `${i.nodeId ?? 'workflow'}${i.field ? `.${i.field}` : ''}: ${i.message}`
 
-const SYSTEM = `You edit an n8n-style workflow in the Jeffi Stores workflow editor. A workflow is a graph of typed nodes joined by edges; a main edge leaves one exit (port) of a node and enters the next node. Sub-nodes (agent, tool) attach to a parent by an edge whose kind is "agent" or "tool" and whose port is that kind.
+const SYSTEM = `You edit an n8n-style workflow in the Jeffi Stores workflow editor. A workflow is a graph of typed nodes joined by edges; a main edge leaves one exit (port) of a node and enters the next node. Sub-nodes attach to a parent by an edge whose kind is the sub-node's kind ("agent", "tool", "stt" or "tts") and whose port is that kind. A call (call.place, call.answer) is telephony only: the AI Agent (agent.voice) attached to it does the talking (agent, prompt, model, memory, context), Speech-to-text (voice.stt) and Text-to-speech (voice.tts) attached to it pick the speech engines, and tools attach to the agent. A builder is a box drawn around nodes that make one thing; it is layout only and runs as its nodes.
 
 Rules:
 - Use only node types from the catalog and only the config keys listed as fields; set select fields to one of their options.
@@ -103,17 +104,21 @@ Reply with one JSON object and nothing else; start the reply with {:
 {"answer": string (optional), "summary": string (what you changed, one or two sentences), "ops": Op[]}
 Op is one of:
 {"op":"updateNode","id":string,"label"?:string,"config"?:object (merged into the node's config; a null value deletes the key),"settings"?:object|null}
-{"op":"addNode","id"?:string,"type":string,"label"?:string,"config"?:object,"after"?:{"from":string,"port":string} (inserts after that exit),"attachTo"?:{"node":string,"kind":"agent"|"tool"} (for sub-nodes)}
+{"op":"addNode","id"?:string,"type":string,"label"?:string,"config"?:object,"after"?:{"from":string,"port":string} (inserts after that exit),"attachTo"?:{"node":string,"kind":"agent"|"tool"|"stt"|"tts"} (for sub-nodes)}
 {"op":"removeNode","id":string}
-{"op":"connect","from":string,"port":string,"to":string,"kind"?:"main"|"agent"|"tool"}
-{"op":"disconnect","from":string,"port":string,"to":string}`
+{"op":"connect","from":string,"port":string,"to":string,"kind"?:"main"|"agent"|"tool"|"stt"|"tts"}
+{"op":"disconnect","from":string,"port":string,"to":string}
+{"op":"addBuilder","builder":string (one of the builders listed),"after"?:{"from":string,"port":string}} (adds the builder's nodes, attached, in one box; then updateNode them by the ids the summary names)
+{"op":"group","nodes":string[],"label"?:string} (puts the nodes, with what is attached to them, in one builder)
+{"op":"ungroup","group":string}`
 
 function buildUser(i: ProposeInput, validation: GraphValidation): string {
   const sel = i.selectedNodeId ? i.graph.nodes.find(n => n.id === i.selectedNodeId) : undefined
   const parts = [
     `Node catalog (type [category] description | fields (key:kind, * required) | exits):\n${catalog()}`,
+    `Builders (for addBuilder):\n${Object.entries(BUILDERS).map(([k, b]) => `${k}: ${b.description} Parts: ${b.parts.map(p => p.type).join(', ')}`).join('\n')}`,
     optionsText(i.options),
-    `Current graph:\n${JSON.stringify({ nodes: i.graph.nodes.map(nodeJson), edges: i.graph.edges.map(e => ({ from: e.from, port: e.fromPort, to: e.to, ...(e.kind && e.kind !== 'main' ? { kind: e.kind } : {}) })) })}`,
+    `Current graph:\n${JSON.stringify({ nodes: i.graph.nodes.map(nodeJson), edges: i.graph.edges.map(e => ({ from: e.from, port: e.fromPort, to: e.to, ...(e.kind && e.kind !== 'main' ? { kind: e.kind } : {}) })), ...(i.graph.groups?.length ? { builders: i.graph.groups } : {}) })}`,
     sel ? `Selected node: ${JSON.stringify(nodeJson(sel))}` : 'No node is selected.',
     `Current validation issues:\n${[...validation.errors, ...validation.warnings].map(issueText).slice(0, 30).join('\n') || 'none'}`,
   ]
