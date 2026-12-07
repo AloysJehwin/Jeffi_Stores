@@ -7,21 +7,22 @@ import { WhatsAppConnectError, connectWhatsApp, disconnectWhatsApp, refreshProfi
 import { parseBody } from '@/lib/shared/validate'
 import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
 import { agentAttachments, agentReply } from '@/lib/support/admin'
-import { adminLanguage, agentRef, sseStream, type Admin } from '@/lib/support/http'
+import { adminAutoTranslate, adminLanguage, agentRef, sseStream, type Admin } from '@/lib/support/http'
 import { getInboxSettings, saveInboxSettings } from '@/lib/support/inbox-settings'
 import type { WaChatFilter } from '@/lib/support/inbox-types'
 import { inboxErrorResponse } from '@/lib/support/inbox/errors'
 import type { ChatCtx } from '@/lib/support/inbox/api/ctx'
 import { subscribeInbox } from '@/lib/support/events'
 import { getSessionDto, getSessionRow } from '@/lib/support/sessions'
-import { queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { reactToMessage } from '@/lib/support/reactions'
 import { WA_FILTERS, listWaChats, updateWaChat } from './chats'
 import { listChatMessages, markChatRead, messageInChat } from './messages'
 import { MAX_MEDIA, MEDIA_KINDS, listChatMedia, type MediaKind } from './media'
 import { searchChatMessages } from './search'
 import { saveTranslations } from '@/lib/support/messages'
-import { detectLang, translateOne } from '@/lib/support/translate'
+import { classifyText, customerLanguage } from '@/lib/support/lang-detect'
+import { translateInbox, translateReply } from '@/lib/support/inbox-translate'
 import { isSupportLanguage } from '@/lib/support/types'
 
 // Post-gate bodies of the WhatsApp page routes that have no Support twin.
@@ -198,7 +199,7 @@ export async function messagesGet(request: NextRequest, { admin, session }: Chat
     if (before && !z.string().uuid().safeParse(before).success) return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
     const lang = await adminLanguage(admin.adminId)
     const page = await listChatMessages(session.id, { before, limit: Number(sp.get('limit')) || undefined, lang, brand: await currentBrandNameAsync() })
-    return NextResponse.json({ ...page, lang })
+    return NextResponse.json({ ...page, lang, autoTranslate: await adminAutoTranslate(admin.adminId) })
   } catch (err) {
     console.error('[whatsapp] messages GET', err)
     return NextResponse.json({ error: 'Could not load the messages' }, { status: 500 })
@@ -260,7 +261,7 @@ export async function reaction(request: NextRequest, ctx: ChatCtx, messageId: st
 
 const translateSchema = z.object({ lang: z.string().refine(isSupportLanguage, 'Unsupported language') })
 
-// Translate one message into `lang`: the cached translation, or one fresh from the AI (then cached).
+// Translate one message into `lang`: the cached translation, or one fresh from the cheapest engine that reads it (then cached).
 export async function translateMessage(request: NextRequest, ctx: ChatCtx, messageId: string) {
   try {
     const parsed = parseBody(translateSchema, await request.json().catch(() => ({})))
@@ -268,17 +269,76 @@ export async function translateMessage(request: NextRequest, ctx: ChatCtx, messa
     const { lang } = parsed.data
     const row = z.string().uuid().safeParse(messageId).success ? await queryOne<{ message: string; lang: string | null; translations: Record<string, string> | null }>(`SELECT message, lang, translations FROM support_messages WHERE id = $1 AND session_id = $2`, [messageId, ctx.session.id]) : null
     if (!row) return NextResponse.json({ error: 'Message not found' }, { status: 404 })
-    const from = row.lang ?? detectLang(row.message)
+    const from = classifyText(row.message).lang ?? row.lang
     const cached = row.translations?.[lang]
     if (cached) return NextResponse.json({ translation: { text: cached, lang }, from })
-    if (!row.message.trim() || from === lang) return NextResponse.json({ error: 'Nothing to translate' }, { status: 400 })
-    const text = await translateOne(row.message, lang, from)
-    if (!text) return NextResponse.json({ error: 'Could not translate the message' }, { status: 502 })
+    if (!row.message.trim()) return NextResponse.json({ error: 'Nothing to translate' }, { status: 400 })
+    const out = await translateInbox([{ id: messageId, text: row.message }], lang)
+    if (out.skipped.length) return NextResponse.json({ error: 'Nothing to translate' }, { status: 400 })
+    const text = out.translations[messageId]
+    if (!text) return NextResponse.json({ error: 'Could not translate the message', walletEmpty: out.walletEmpty }, { status: out.walletEmpty ? 402 : 502 })
     await saveTranslations(messageId, ctx.session.id, { [lang]: text })
     return NextResponse.json({ translation: { text, lang }, from })
   } catch (err) {
     console.error('[whatsapp] translate POST', err)
     return NextResponse.json({ error: 'Could not translate the message' }, { status: 500 })
+  }
+}
+
+const batchSchema = z.object({
+  lang: z.string().refine(isSupportLanguage, 'Unsupported language'),
+  ids: z.array(z.string().uuid()).min(1).max(40),
+})
+
+// Translate several of the chat's messages into `lang` at once (the inbox's auto-translate): cached ones come back as
+// they are, the rest go through the engines in batches and are cached. `walletEmpty` tells the client to pause.
+export async function translateMessages(request: NextRequest, ctx: ChatCtx) {
+  try {
+    const parsed = parseBody(batchSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const { lang, ids } = parsed.data
+    const rows = await queryMany<{ id: string; message: string; translations: Record<string, string> | null }>(
+      `SELECT id, message, translations FROM support_messages WHERE session_id = $1 AND id = ANY($2::uuid[]) AND message <> ''`,
+      [ctx.session.id, ids]
+    )
+    const translations: Record<string, string> = {}
+    const todo: { id: string; text: string }[] = []
+    for (const r of rows) {
+      const cached = r.translations?.[lang]
+      if (cached) translations[r.id] = cached
+      else todo.push({ id: r.id, text: r.message })
+    }
+    const out = await translateInbox(todo, lang)
+    for (const [id, text] of Object.entries(out.translations)) {
+      translations[id] = text
+      await saveTranslations(id, ctx.session.id, { [lang]: text })
+    }
+    return NextResponse.json({ translations, skipped: out.skipped, walletEmpty: out.walletEmpty })
+  } catch (err) {
+    console.error('[whatsapp] translate batch POST', err)
+    return NextResponse.json({ error: 'Could not translate the messages' }, { status: 500 })
+  }
+}
+
+const replySchema = z.object({ text: z.string().trim().min(1).max(4000) })
+
+// The staff reply in the language the customer's recent messages use, for the composer's preview. Nothing is sent.
+export async function translateChatReply(request: NextRequest, ctx: ChatCtx) {
+  try {
+    const parsed = parseBody(replySchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const recent = await queryMany<{ message: string }>(
+      `SELECT message FROM support_messages WHERE session_id = $1 AND sender IN ('customer', 'user') AND message <> '' ORDER BY created_at DESC LIMIT 12`,
+      [ctx.session.id]
+    )
+    const lang = customerLanguage(recent.map(r => r.message).reverse(), ctx.session.customer_lang)
+    const r = await translateReply(parsed.data.text, lang)
+    if (r.same) return NextResponse.json({ lang, same: true, text: parsed.data.text })
+    if (!r.text) return NextResponse.json({ error: 'Could not translate the reply', lang, walletEmpty: r.walletEmpty }, { status: r.walletEmpty ? 402 : 502 })
+    return NextResponse.json({ lang, same: false, text: r.text })
+  } catch (err) {
+    console.error('[whatsapp] translate reply POST', err)
+    return NextResponse.json({ error: 'Could not translate the reply' }, { status: 500 })
   }
 }
 

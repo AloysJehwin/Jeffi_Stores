@@ -15,7 +15,12 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const admin = await adminFor(request, 'customers:read')
   if (admin instanceof NextResponse) return admin
-  const { lang } = await request.json().catch(() => ({}))
+  const { lang, autoTranslate } = await request.json().catch(() => ({}))
+  // The WhatsApp inbox's own switch, per member.
+  if (typeof autoTranslate === 'boolean') {
+    await query(`UPDATE admins SET inbox_auto_translate = $2 WHERE id = $1`, [admin.adminId, autoTranslate])
+    return NextResponse.json({ autoTranslate })
+  }
   if (!isSupportLanguage(lang)) return NextResponse.json({ error: 'Unsupported language' }, { status: 400 })
   await query(`UPDATE admins SET support_language = $2 WHERE id = $1`, [admin.adminId, lang])
   return NextResponse.json({ lang })

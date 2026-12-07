@@ -14,6 +14,9 @@ The checkpoints are gated on Hugging Face: the token's account must have accepte
 Endpoints:
   GET  /health    -> {"ok": true, "model": "...", "ready": <models loaded>}; 503 once loading failed.
                      /health?ready=1 also answers 503 until the models are loaded (k8s readiness).
+  POST /transliterate -> {"lang": "ta", "segments": ["vanakkam"]}            romanised text into the language's own script
+                  <- {"transliterations": ["வணக்கம்"], "model": "indicxlit"}  one per segment, in order
+                  <- 400 / 501 {"detail": "..."}                             a language it does not have / XLIT_ENABLED is off
   POST /translate -> {"source": "en", "target": "ta", "segments": ["..."], "keep": ["Brand"]}
                   <- {"translations": ["..."], "model": "..."}      one per segment, in order
                   <- 400 {"detail": "..."}                          a language it does not have, or too much text
@@ -59,6 +62,11 @@ INDIC = {
     "sd": "snd_Deva", "ta": "tam_Taml", "te": "tel_Telu", "ur": "urd_Arab",
 }
 
+# AI4Bharat IndicXlit (MIT), optional: XLIT_ENABLED=1 and the image built with WITH_XLIT=1 (requirements-xlit.txt).
+XLIT_MODEL = "indicxlit"
+XLIT_ENABLED = os.environ.get("XLIT_ENABLED", "") == "1"
+XLIT_LANGS = {"as", "bn", "gu", "hi", "kn", "ml", "mr", "ne", "or", "pa", "sa", "ta", "te", "ur"}
+
 MAX_SEGMENTS = 64
 MAX_CHARS = 40_000
 # The distilled models take 256 tokens: longer sentences are cut.
@@ -72,6 +80,7 @@ FIRST_ID = 901
 SENTENCE_END = re.compile(r"(?<=[.!?।॥])\s+")
 
 _models: dict = {}
+_xlit = None
 _load_error: Optional[str] = None
 # One inference at a time: it keeps the pod inside its CPU limit.
 _lock = threading.Lock()
@@ -237,6 +246,32 @@ def translate(segments: list, source: str, target: str, keep: list) -> list:
     return out
 
 
+# ── Transliteration ──────────────────────────────────────────────────────────
+def _xlit_engine():
+    """The IndicXlit engine for every language it serves, built once. Call with _lock held."""
+    global _xlit
+    if _xlit is None:
+        from ai4bharat.transliteration import XlitEngine
+
+        _xlit = XlitEngine(sorted(XLIT_LANGS), beam_width=4, src_script_type="en")
+    return _xlit
+
+
+def transliterate(segments: list, lang: str) -> list:
+    """Romanised segments in `lang`'s script. Segments with no letters are returned as they are."""
+    out = []
+    with _lock:
+        engine = _xlit_engine()
+        for segment in segments:
+            if not has_letter(segment):
+                out.append(segment)
+                continue
+            # A dict keyed by language when no code is given; a string when one is.
+            done = engine.translit_sentence(segment, lang_code=lang)
+            out.append((done.get(lang) if isinstance(done, dict) else done) or segment)
+    return out
+
+
 # ── HTTP ─────────────────────────────────────────────────────────────────────
 def _preload():
     global _load_error
@@ -245,6 +280,14 @@ def _preload():
             for direction in ARCHIVES:
                 _model(direction)
         print(f"[mt] {MODEL} loaded", flush=True)
+        if XLIT_ENABLED:
+            # Optional: a failure here leaves translation up and transliteration answering 501.
+            try:
+                with _lock:
+                    _xlit_engine()
+                print(f"[mt] {XLIT_MODEL} loaded", flush=True)
+            except Exception as e:
+                print(f"[mt] loading {XLIT_MODEL} failed: {e}", flush=True)
     except Exception as e:
         _load_error = str(e)
         print(f"[mt] loading {MODEL} failed: {e}", flush=True)
@@ -267,6 +310,11 @@ class TranslateRequest(BaseModel):
     keep: list[str] = []
 
 
+class TransliterateRequest(BaseModel):
+    lang: str
+    segments: list[str]
+
+
 @app.get("/health")
 async def health(ready: bool = False):
     # async: answered on the event loop, never queued behind translations waiting for the lock.
@@ -275,7 +323,7 @@ async def health(ready: bool = False):
         return JSONResponse({"ok": False, "model": MODEL, "ready": False, "error": _load_error}, status_code=503)
     if not loaded and ready:
         return JSONResponse({"ok": False, "model": MODEL, "ready": False}, status_code=503)
-    return {"ok": True, "model": MODEL, "ready": loaded}
+    return {"ok": True, "model": MODEL, "ready": loaded, "xlit": _xlit is not None}
 
 
 @app.post("/translate")
@@ -294,6 +342,22 @@ def translate_route(req: TranslateRequest):
     print(f"[mt] {req.source}->{req.target}: {len(req.segments)} segment(s), {chars} chars in {time.monotonic() - started:.1f}s", flush=True)
     known = set(INDIC) | {"en"}
     return {"translations": out, "model": MODEL if req.source in known and req.target in known else MADLAD_MODEL}
+
+
+@app.post("/transliterate")
+def transliterate_route(req: TransliterateRequest):
+    if not XLIT_ENABLED or _xlit is None:
+        raise HTTPException(status_code=501, detail="transliteration is not installed")
+    if req.lang not in XLIT_LANGS:
+        raise HTTPException(status_code=400, detail=f"no transliteration for {req.lang}")
+    chars = sum(len(s) for s in req.segments)
+    if len(req.segments) > MAX_SEGMENTS or chars > MAX_CHARS:
+        raise HTTPException(status_code=400, detail=f"at most {MAX_SEGMENTS} segments and {MAX_CHARS} characters")
+    try:
+        return {"transliterations": transliterate(req.segments, req.lang), "model": XLIT_MODEL}
+    except Exception as e:
+        print(f"[mt] transliterate {req.lang} {len(req.segments)} segment(s) failed: {e}", flush=True)
+        raise HTTPException(status_code=500, detail="transliteration failed")
 
 
 # ── Image build ──────────────────────────────────────────────────────────────
@@ -338,6 +402,14 @@ def fetch() -> None:
         print(f"[mt] fetched {direction}", flush=True)
 
 
+def fetch_xlit() -> None:
+    """Build time: build the engine so its checkpoints download into the image, and transliterate once."""
+    [out] = transliterate(["vanakkam nanbare"], "ta")
+    print(f"[mt] xlit warmup ta: {out}", flush=True)
+    if not re.search(r"[஀-௿]", out):
+        sys.exit("transliteration did not produce Tamil script")
+
+
 def warmup() -> None:
     """Translate both ways, so a broken install fails here (the image build), never in the pod."""
     sample = "Free delivery on orders above 500 rupees."
@@ -358,7 +430,9 @@ if __name__ == "__main__":
         fetch()
     if "--warmup" in sys.argv:
         warmup()
-    if "--fetch" not in sys.argv and "--warmup" not in sys.argv:
+    if "--fetch-xlit" in sys.argv:
+        fetch_xlit()
+    if not {"--fetch", "--warmup", "--fetch-xlit"} & set(sys.argv):
         import uvicorn
 
         uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT") or 8870), access_log=False)

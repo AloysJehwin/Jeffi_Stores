@@ -425,6 +425,20 @@ export interface TranslateResponse {
   model: string
 }
 
+// ── Transliteration (POST /v1/transliterate): romanised text into a language's own script (IndicXlit), free ──
+export interface TransliterateRequest {
+  /** ISO 639 code of the target script's language. */
+  lang: string
+  /** Romanised text: at most 64 segments and 40,000 characters. */
+  segments: string[]
+}
+
+/** 200: one transliteration per segment, in order. 400 bad request, 503 the model is not deployed or down: `{ error }`. */
+export interface TransliterateResponse {
+  transliterations: string[]
+  model: string
+}
+
 // ── OCR (POST /v1/ocr): PaddleOCR only, never a model, so a document reads the same every time ──
 export type OcrProviderName = 'paddleocr'
 export type OcrMimeType = 'image/png' | 'image/jpeg' | 'image/webp' | 'application/pdf'

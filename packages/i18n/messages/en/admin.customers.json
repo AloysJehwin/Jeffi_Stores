@@ -1730,7 +1730,8 @@
       "filterChats": "Filter chats",
       "filterByLabel": "Filter by label",
       "noMatch": "No chats match.",
-      "empty": "No chats yet. Customers who message your number show up here, or start one with the + button."
+      "empty": "No chats yet. Customers who message your number show up here, or start one with the + button.",
+      "phoneOnly": "Message on phone only"
     },
     "labels": {
       "title": "Labels",
@@ -2455,7 +2456,10 @@
       "aiQuote": "AI → Quotation",
       "readOnly": "You have read-only access to WhatsApp.",
       "closed": "This chat is closed. Sending a message reopens it.",
-      "reopen": "Reopen"
+      "reopen": "Reopen",
+      "autoTranslate": "Auto-translate",
+      "autoTranslateTitle": "Translate customer messages that aren't in your language",
+      "autoTranslatePaused": "Auto-translate is paused: your AI wallet has no credit."
     },
     "composer": {
       "uploadFailed": "Upload failed",
@@ -2495,7 +2499,14 @@
       "typePlaceholder": "Type a message",
       "saveNote": "Save note",
       "sendMessage": "Send message",
-      "recordVoice": "Record a voice note"
+      "recordVoice": "Record a voice note",
+      "sendInCustomerLanguage": "Send in customer's language",
+      "previewTitle": "Will be sent in {language}",
+      "confirmSend": "Send translated",
+      "keepEditing": "Keep editing",
+      "translatingReply": "Translating…",
+      "previewFailed": "Couldn’t translate your reply. Nothing was sent.",
+      "previewWalletEmpty": "Translation is paused until your AI wallet has credit. Nothing was sent."
     },
     "bubble": {
       "whatsappApp": "WhatsApp app",
@@ -2533,7 +2544,11 @@
       "yourReaction": "Your reaction {emoji}",
       "customerReactionWith": "Customer reaction {emoji}",
       "customerReaction": "Customer reaction",
-      "removeReaction": "Tap to remove your reaction"
+      "removeReaction": "Tap to remove your reaction",
+      "translatedFromRomanised": "Translated from {language} (typed in English letters) ·",
+      "translatedFromMixed": "Translated from {language} mixed with English ·",
+      "phoneOnlyTitle": "Open WhatsApp on your phone to see this message",
+      "phoneOnlyHint": "WhatsApp keeps some messages, like one-time codes, view-once photos and polls, on the phone only."
     },
     "media": {
       "openNewTab": "Open in a new tab",

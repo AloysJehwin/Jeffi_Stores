@@ -76,9 +76,64 @@ describe('WaBubble translate', () => {
     rerender(<WaBubble {...props(foreign, { targetLang: 'hi', onTranslate })} />)
     expect(screen.getByText('Vanakkam')).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Translate$/ })).toBeTruthy()
-    rerender(<WaBubble {...props(foreign, { targetLang: 'ta', onTranslate })} />)
+    rerender(<WaBubble {...props(msg({ text: 'வணக்கம்', lang: 'ta' }), { targetLang: 'ta', onTranslate })} />)
     expect(screen.queryByRole('button', { name: /^Translate$/ })).toBeNull()
     rerender(<WaBubble {...props(msg({ text: '', lang: 'ta' }), { targetLang: 'en', onTranslate })} />)
+    expect(screen.queryByRole('button', { name: /^Translate$/ })).toBeNull()
+  })
+})
+
+describe('WaBubble translate on every message', () => {
+  const onTranslate = vi.fn().mockResolvedValue('Where is my order')
+  afterEach(() => onTranslate.mockClear())
+
+  it('offers it on sent messages too, but never on plain English for an English reader', () => {
+    render(<WaBubble {...props(msg({ text: 'எப்போது வரும்', sender: 'admin' }), { targetLang: 'en', onTranslate })} />)
+    expect(screen.getByRole('button', { name: /^Translate$/ })).toBeTruthy()
+    cleanup()
+    render(<WaBubble {...props(msg({ text: 'Where is my order please', sender: 'admin' }), { targetLang: 'en', onTranslate })} />)
+    expect(screen.queryByRole('button', { name: /^Translate$/ })).toBeNull()
+  })
+
+  it('offers it on romanised text with no language saved on the message, and names it as typed in English letters', async () => {
+    render(<WaBubble {...props(msg({ text: 'enna ordar eppo varum', lang: null }), { targetLang: 'en', onTranslate })} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Translate$/ }))
+    await waitFor(() => screen.getByText('Where is my order'))
+    expect(screen.getByText(/Translated from Tamil \(typed in English letters\)/)).toBeTruthy()
+  })
+
+  it('names mixed text as mixed', async () => {
+    render(<WaBubble {...props(msg({ text: 'என் order number எங்கே' }), { targetLang: 'en', onTranslate })} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Translate$/ }))
+    await waitFor(() => screen.getByText('Where is my order'))
+    expect(screen.getByText(/Translated from Tamil mixed with English/)).toBeTruthy()
+  })
+
+  it('shows an auto translation at once, with a way back to the original', () => {
+    render(<WaBubble {...props(msg({ text: 'எப்போது வரும்' }), { targetLang: 'en', onTranslate, autoOn: true, autoTranslation: 'When will it come' })} />)
+    expect(screen.getByText('When will it come')).toBeTruthy()
+    expect(onTranslate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Show original' }))
+    expect(screen.getByText('எப்போது வரும்')).toBeTruthy()
+  })
+
+  it('uses a translation kept on the message when auto is on, and ignores it when auto is off', () => {
+    const kept = msg({ text: 'எப்போது வரும்', translation: { text: 'When will it come', lang: 'en' } })
+    render(<WaBubble {...props(kept, { targetLang: 'en', onTranslate, autoOn: true })} />)
+    expect(screen.getByText('When will it come')).toBeTruthy()
+    cleanup()
+    render(<WaBubble {...props(kept, { targetLang: 'en', onTranslate, autoOn: false })} />)
+    expect(screen.getByText('எப்போது வரும்')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Translate$/ })).toBeTruthy()
+  })
+})
+
+describe('WaBubble phone-only messages', () => {
+  it('says where to read it in place of the marker, with no translate control', () => {
+    render(<WaBubble {...props(msg({ text: '[unsupported message type: poll]' }), { targetLang: 'ta', onTranslate: vi.fn() })} />)
+    expect(screen.getByText('Open WhatsApp on your phone to see this message')).toBeTruthy()
+    expect(screen.getByText(/one-time codes, view-once photos and polls/)).toBeTruthy()
+    expect(screen.queryByText(/unsupported message type/)).toBeNull()
     expect(screen.queryByRole('button', { name: /^Translate$/ })).toBeNull()
   })
 })

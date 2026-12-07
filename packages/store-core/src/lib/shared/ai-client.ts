@@ -666,6 +666,23 @@ export async function aiTranslate(req: { source: string; target: string; segment
   return r
 }
 
+/** Romanised text written in `lang`'s own script by the gateway's transliterator (`/v1/transliterate`, IndicXlit): free,
+ *  nothing metered. Throws AiTranslateUnavailable when it is not deployed or down. */
+export async function aiTransliterate(req: { lang: string; segments: string[] }): Promise<{ transliterations: string[]; model: string }> {
+  let r: { transliterations: string[]; model: string }
+  try {
+    r = (await gatewayPost('/v1/transliterate', req, 'transliterate ', true)) as typeof r
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if ((err instanceof GatewayFailure && err.retryable) || /HTTP 40[04]|HTTP 501/.test(message)) throw new AiTranslateUnavailable(message)
+    throw err
+  }
+  if (!Array.isArray(r?.transliterations) || r.transliterations.length !== req.segments.length) {
+    throw new AiClientError('AI gateway transliterate returned a different number of segments', 'gateway')
+  }
+  return r
+}
+
 /** Vision/OCR via the gateway. `images` are base64 (no data: prefix). Never throws. Usage is
  *  recorded under capability 'vision' (Claude by tokens, OCR/Ollama per call). */
 export async function aiVision(

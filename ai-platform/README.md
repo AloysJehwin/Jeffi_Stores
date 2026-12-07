@@ -129,6 +129,12 @@ free to stores: no usage or price comes back and no model provider is ever a fal
 40,000 characters; `keep` lists terms that stay as written. 200 `{translations, model}`, 400 `{error}` for a bad
 request or a language it has no model for, 503 when the sidecar is down (`MT_TIMEOUT_MS`, 110 s).
 
+`POST /v1/transliterate` `{lang, segments}` writes romanised text ("Tanglish", "Hinglish") in the language's own script
+with AI4Bharat IndicXlit, so the translation model can read it. Free, same limits. 200 `{transliterations, model}`, 400
+for a bad request, 503 when the sidecar is down or its image has no IndicXlit. IndicXlit is opt-in: build the image with
+`WITH_XLIT=1` (adds `requirements-xlit.txt`) and set `XLIT_ENABLED=1` on the pod, with about 1 GiB more memory; off, the
+inbox sends romanised text to the AI engine instead.
+
 The sidecar is `translate/` (FastAPI on :8870, CPU): AI4Bharat's CTranslate2 ports of the distilled IndicTrans2
 models (MIT) for English and the 22 scheduled Indian languages; between two Indian languages it goes through
 English. The checkpoints are gated: building the image needs a Hugging Face read token whose account accepted the
