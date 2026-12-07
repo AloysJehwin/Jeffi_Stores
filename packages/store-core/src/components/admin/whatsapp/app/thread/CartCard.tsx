@@ -91,7 +91,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
             </p>
           ))}
           {step.p.skipped.map((s, n) => (
-            <p key={n} className="text-amber-700 dark:text-amber-400">{s.name}: {s.reason}</p>
+            <p key={n} className="text-amber-700 dark:text-amber-400 [overflow-wrap:anywhere]">{s.name}: {s.reason}</p>
           ))}
           <p className="flex justify-between font-semibold text-foreground tabular-nums">
             <span>{t('waThread.cart.total')}</span>
@@ -105,7 +105,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
           </div>
         </div>
       )}
-      {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
 
       {canWrite && step.s !== 'done' && (
         <div className="flex flex-wrap gap-2">

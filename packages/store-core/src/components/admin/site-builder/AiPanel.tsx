@@ -160,9 +160,9 @@ export default function AiPanel({
           ) : redo?.status === 'running' ? (
             <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.redo.otherRunning', { page: redo.label })}</p>
           ) : redoHere?.status === 'done' ? (
-            <p className="text-xs text-foreground-secondary">{redoHere.message ? t('siteBuilder.ai.redo.doneWithMessage', { message: redoHere.message }) : t('siteBuilder.ai.redo.done')}</p>
+            <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{redoHere.message ? t('siteBuilder.ai.redo.doneWithMessage', { message: redoHere.message }) : t('siteBuilder.ai.redo.done')}</p>
           ) : redoHere?.status === 'failed' ? (
-            <p className="text-xs text-red-600">{redoHere.message || t('siteBuilder.ai.redo.failed')}</p>
+            <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{redoHere.message || t('siteBuilder.ai.redo.failed')}</p>
           ) : (
             <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.redo.idle')}</p>
           )}
@@ -239,7 +239,7 @@ export default function AiPanel({
           <Sparkles className="w-4 h-4" /> {busy === 'page' ? t('siteBuilder.ai.building') : t('siteBuilder.ai.buildPage')}
         </button>
       </div>
-      {result && <p className={`text-xs ${result.ok ? 'text-foreground-secondary' : 'text-red-600'}`}>{result.text}</p>}
+      {result && <p className={`text-xs [overflow-wrap:anywhere] ${result.ok ? 'text-foreground-secondary' : 'text-red-600'}`}>{result.text}</p>}
     </div>
   )
 }

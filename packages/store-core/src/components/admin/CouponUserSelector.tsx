@@ -159,13 +159,13 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
           {selected.map(u => (
             <span
               key={u.id}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-accent-500/10 text-accent-500 text-xs font-medium rounded-full"
+              className="inline-flex min-w-0 max-w-full items-center gap-1.5 px-2.5 py-1 bg-accent-500/10 text-accent-500 text-xs font-medium rounded-full [overflow-wrap:anywhere]"
             >
               {u.full_name?.trim() || u.email}
               <button
                 type="button"
                 onClick={() => removeUser(u.id)}
-                className="hover:text-red-500 transition-colors leading-none"
+                className="shrink-0 hover:text-red-500 transition-colors leading-none"
               >
                 ×
               </button>

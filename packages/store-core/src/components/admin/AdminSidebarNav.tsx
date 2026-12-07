@@ -777,7 +777,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
           {Object.entries(groups).map(([groupName, links]) => (
             <div key={groupName} className="w-full flex flex-col items-center">
               <div className="w-6 border-t border-white/20 my-1" />
-              <span className="text-white/30 text-[8px] font-semibold uppercase tracking-widest mb-0.5 leading-none">
+              <span className="max-w-full truncate text-white/30 text-[8px] font-semibold uppercase tracking-widest mb-0.5 leading-none">
                 {links[0].groupShort ?? groupShortLabel(groupName)}
               </span>
               {links.map(link => {

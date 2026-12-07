@@ -59,7 +59,7 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
       action={canWrite && d?.config ? <IconButton icon={Settings2} label={t('channels.alerts.settings')} onClick={() => setEditing(e => !e)} /> : undefined}
     >
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
       ) : !d ? (
         <LoadingLines lines={3} />
       ) : open.length === 0 ? (
@@ -72,7 +72,7 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
             <li key={a.id} className={`rounded-lg border px-3 py-2 text-sm flex items-start gap-2 ${SEV[a.severity] ?? SEV.info}`}>
               <div className="flex-1 min-w-0 break-words">
                 <p className="font-medium">{a.title}</p>
-                {a.message && <p className="text-xs text-foreground-muted">{a.message}</p>}
+                {a.message && <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{a.message}</p>}
                 <p className="text-[11px] text-foreground-muted mt-0.5">{t('channels.alerts.since', { time: when(a.first_seen_at) })}</p>
               </div>
               {canWrite && (

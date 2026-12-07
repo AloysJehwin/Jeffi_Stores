@@ -534,7 +534,7 @@ function StepRow({ step }: { step: ToolStep }) {
     <li>
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-1.5 text-left hover:text-foreground max-md:py-1.5">
         {icon}
-        <span className="font-mono font-medium text-foreground">{step.name}</span>
+        <span title={step.name} className="max-w-[60%] shrink-0 truncate font-mono font-medium text-foreground">{step.name}</span>
         {args && <span title={args} className="font-mono text-foreground-muted truncate min-w-0">{args}</span>}
         {step.durationMs != null && (
           <span className="ml-auto text-foreground-muted shrink-0">{(step.durationMs / 1000).toFixed(1)}s</span>

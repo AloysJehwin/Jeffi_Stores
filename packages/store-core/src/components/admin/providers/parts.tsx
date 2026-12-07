@@ -146,7 +146,7 @@ export function TextField({
         autoComplete="off"
         onChange={e => onChange(e.target.value)}
       />
-      {error ? <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{error}</span> : help ? <span className="mt-1 block text-xs text-foreground-muted">{help}</span> : null}
+      {error ? <span className="mt-1 block text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</span> : help ? <span className="mt-1 block text-xs text-foreground-muted">{help}</span> : null}
     </label>
   )
 }

@@ -120,7 +120,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
       title={p.name || t('shared.productPreview.fallbackTitle')}
       description={
         p.sku ? (
-          <span className="inline-flex items-center gap-1 font-mono">
+          <span className="inline-flex items-center gap-1 font-mono [overflow-wrap:anywhere]">
             {p.sku}
             <CopySku sku={p.sku} />
           </span>

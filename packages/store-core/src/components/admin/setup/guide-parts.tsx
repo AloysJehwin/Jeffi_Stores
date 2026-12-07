@@ -265,7 +265,7 @@ export function PlatformApps() {
     },
     [load, toast]
   )
-  if (error) return <p className="text-sm text-red-600">{error}</p>
+  if (error) return <p className="text-sm text-red-600 [overflow-wrap:anywhere]">{error}</p>
   if (!data) return <LoadingLines lines={6} />
   return (
     <div className="space-y-4">

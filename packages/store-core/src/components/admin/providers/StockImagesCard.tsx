@@ -89,7 +89,7 @@ export default function StockImagesCard({ canWrite }: { canWrite: boolean }) {
   return (
     <Panel id="providers-stock" title={t('providers.stock.title')} description={t('providers.stock.description')}>
       {error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>
       ) : !keys ? (
         <p role="status" className="text-sm text-foreground-muted">
           {t('providers.stock.loading')}

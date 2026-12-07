@@ -86,8 +86,8 @@ export default function ProductStockMovements({ productId }: { productId: string
             <LoadingTable bare rows={5} columns={Object.values(cols)} numeric={[cols.qtyChange, cols.stockAfter]} />
           ) : rows.length === 0 && list.error ? (
             <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-red-600 dark:text-red-400" role="alert">
-              {list.error}
-              <button type="button" onClick={list.reload} className="control-xs border border-red-500/40 hover:bg-red-500/10">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{list.error}</span>
+              <button type="button" onClick={list.reload} className="control-xs shrink-0 border border-red-500/40 hover:bg-red-500/10">
                 {t('stockMovements.retry')}
               </button>
             </div>
@@ -161,10 +161,10 @@ export default function ProductStockMovements({ productId }: { productId: string
                       </td>
                       <td data-label={cols.batchSerial} className="px-4 py-2 text-foreground-secondary">
                         {tx.serial_number ? (
-                          <span className="font-mono text-xs">{tx.serial_number}</span>
+                          <span className="font-mono text-xs max-md:[overflow-wrap:anywhere]">{tx.serial_number}</span>
                         ) : tx.lot_number ? (
                           <div>
-                            <span className="font-mono text-xs">{tx.lot_number}</span>
+                            <span className="font-mono text-xs max-md:[overflow-wrap:anywhere]">{tx.lot_number}</span>
                             {tx.expiry_date && (
                               <div className="text-[11px] text-foreground-muted">
                                 {t('stockMovements.expiry', { date: fmt.date(tx.expiry_date) })}

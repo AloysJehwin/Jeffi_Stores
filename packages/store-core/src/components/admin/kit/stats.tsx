@@ -74,7 +74,7 @@ export function CompactStat({
         <p title={label} className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{label}</p>
         {pct !== undefined && <PctBadge value={pct ?? null} invert={invert} />}
       </div>
-      <p className={`text-lg font-bold tabular-nums leading-tight mt-1 ${tone || 'text-foreground'}`}>{value}</p>
+      <p className={`text-lg font-bold tabular-nums leading-tight mt-1 [overflow-wrap:anywhere] ${tone || 'text-foreground'}`}>{value}</p>
       {sub && <p title={sub} className="text-[11px] text-foreground-muted mt-0.5 truncate">{sub}</p>}
     </>
   )

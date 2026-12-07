@@ -42,9 +42,9 @@ export function Pager({ control, noun, className = '', dock = false }: { control
       className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || (dock ? 'pl-3 pr-[calc(0.75rem+var(--dock-offset,0px))]' : 'px-3')}`}
     >
       {error ? (
-        <span role="alert" className="flex items-center gap-2 text-red-600 dark:text-red-400">
+        <span role="alert" className="flex min-w-0 items-center gap-2 text-red-600 [overflow-wrap:anywhere] dark:text-red-400">
           {error}
-          <button type="button" onClick={retry ?? (() => setPage(page))} className="control-xs border border-red-500/40 hover:bg-red-500/10">
+          <button type="button" onClick={retry ?? (() => setPage(page))} className="control-xs shrink-0 border border-red-500/40 hover:bg-red-500/10">
             {t('pager.retry')}
           </button>
         </span>

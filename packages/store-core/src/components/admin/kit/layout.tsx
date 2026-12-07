@@ -41,8 +41,8 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
               <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>
               {badges}
             </div>
-            {description && <p className="mt-0.5 text-sm text-foreground-muted">{description}</p>}
-            {meta && <div className="mt-1 text-xs text-foreground-muted">{meta}</div>}
+            {description && <p className="mt-0.5 break-words text-sm text-foreground-muted">{description}</p>}
+            {meta && <div className="mt-1 break-words text-xs text-foreground-muted">{meta}</div>}
           </div>
         </div>
         {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -97,8 +97,8 @@ export function Card({ title, hint, action, children, flush }: { title?: ReactNo
       {(title || action) && (
         <div className={`flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 sm:px-5' : 'px-4 pt-4 pb-3 sm:px-5 sm:pt-5'}`}>
           <div className="min-w-0">
-            {title && <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>}
-            {hint && <p className="mt-0.5 text-xs text-foreground-muted">{hint}</p>}
+            {title && <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>}
+            {hint && <p className="mt-0.5 break-words text-xs text-foreground-muted">{hint}</p>}
           </div>
           {action}
         </div>
@@ -126,7 +126,7 @@ export function Field({ label, value, hint, copy, mono, span }: { label: ReactNo
         <span className="min-w-0">{isEmpty(value) ? '-' : value}</span>
         {copy && <CopyValue value={copy} />}
       </dd>
-      {hint && <p className="mt-0.5 text-xs text-foreground-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 break-words text-xs text-foreground-muted">{hint}</p>}
     </div>
   )
 }

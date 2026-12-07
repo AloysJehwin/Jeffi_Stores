@@ -65,7 +65,7 @@ export default function ExtensionTokenCard() {
             <span className="flex-1 min-w-0 overflow-hidden whitespace-nowrap">jfc_••••••••••••••••••••••••••••••</span>
           )}
         </div>
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>}
         {token && (
           <p className="text-xs text-amber-600 dark:text-amber-400">
             {t('account.extension.manualCopy')}

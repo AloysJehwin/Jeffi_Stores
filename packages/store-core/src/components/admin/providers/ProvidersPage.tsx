@@ -87,9 +87,9 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
           </div>
         ) : store && data?.scope.tenantName ? (
           <Badge tone="muted">
-            <span className="inline-flex items-center gap-1">
-              <Store aria-hidden className="h-3 w-3" />
-              {data.scope.tenantName}
+            <span className="inline-flex max-w-[16rem] items-center gap-1">
+              <Store aria-hidden className="h-3 w-3 shrink-0" />
+              <span className="truncate">{data.scope.tenantName}</span>
             </span>
           </Badge>
         ) : null}

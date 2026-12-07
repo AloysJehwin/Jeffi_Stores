@@ -187,7 +187,7 @@ export default function ScopedPushPanel({
           {t('channels.push.intro')}
         </p>
       </div>
-      {loadError && <p className="text-xs text-red-600 dark:text-red-400">{loadError}</p>}
+      {loadError && <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{loadError}</p>}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="min-w-0">
           <p className="mb-1 text-xs text-foreground-muted">{t('channels.push.brands')}</p>

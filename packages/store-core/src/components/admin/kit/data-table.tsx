@@ -14,6 +14,7 @@ import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type L
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
 import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
 import { StackedCard } from './stacked-card'
+import { fitLabel } from './fit-label'
 import { useExportRows } from '@/components/admin/export/export-rows'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
@@ -205,7 +206,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           {tc('actions.clear')}
         </button>
       )}
-      {children && <div className="ml-auto flex items-center gap-2 shrink-0">{children}</div>}
+      {children && <div className="ml-auto flex items-center gap-2 shrink-0 max-md:max-w-full max-md:flex-wrap max-md:justify-end">{children}</div>}
     </div>
   )
 }
@@ -214,9 +215,11 @@ function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: (
   const confirm = useConfirm()
   const allowed = useCanWrite(a.scope ?? 'none')
   const [busy, setBusy] = useState(false)
+  const { label, full } = fitLabel(a.label)
   return (
     <button
       type="button"
+      title={full}
       disabled={busy || (!!a.scope && !allowed)}
       onClick={async () => {
         if (a.confirm && !(await confirm({ message: a.confirm, variant: a.danger ? 'danger' : 'default' }))) return
@@ -228,10 +231,10 @@ function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: (
           setBusy(false)
         }
       }}
-      className={`control-sm border disabled:opacity-50 ${a.danger ? 'border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
+      className={`control-sm whitespace-nowrap border disabled:opacity-50 ${full ? 'min-w-0 max-w-full ' : ''}${a.danger ? 'border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
     >
       {a.icon}
-      {a.label}
+      {label}
     </button>
   )
 }

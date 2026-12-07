@@ -112,7 +112,7 @@ export default function ProductPickerField({
               <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={p.name}>
                 {p.name}
               </span>
-              {p.sku && <span className="text-[11px] text-foreground-muted shrink-0">{p.sku}</span>}
+              {p.sku && <span title={p.sku} className="max-w-[40%] shrink-0 truncate text-[11px] text-foreground-muted">{p.sku}</span>}
               <button
                 type="button"
                 disabled={disabled}

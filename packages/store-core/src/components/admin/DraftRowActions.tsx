@@ -118,7 +118,7 @@ export default function DraftRowActions({
       <Link href={editHref} className="flex-1 min-w-[10rem]">
         <p className="text-sm font-medium text-amber-900 dark:text-amber-200 break-words">{name}</p>
         {subtitle && <p className="text-xs text-amber-600 dark:text-amber-400">{subtitle}</p>}
-        {error && <p className="text-xs text-red-500 mt-0.5">{error}</p>}
+        {error && <p className="text-xs text-red-500 mt-0.5 [overflow-wrap:anywhere]">{error}</p>}
       </Link>
       <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
         <DraftLockBadge lock={lock} mine={lock?.mine} />

@@ -115,7 +115,7 @@ export default function CustomerRewards({ chatId, windowOpen }: { chatId: string
                 </div>
               )}
               {closed && <p role="alert" className="text-[11px] text-amber-600 dark:text-amber-400">{t('waApp.windowClosed')}</p>}
-              {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{error}</p>}
+              {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
               {made && <p className="text-[11px] text-emerald-700 dark:text-emerald-400 [overflow-wrap:anywhere]">{t('waApp.rewards.sentCode', { code: made })}</p>}
             </div>
           )}

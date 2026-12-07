@@ -147,7 +147,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
             <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('waApp.quote.reading', { count: messageIds!.length, n: formatNumber(messageIds!.length) })}
           </p>
         )}
-        {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error.text ?? t('waApp.quote.readFailed')}</p>}
+        {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error.text ?? t('waApp.quote.readFailed')}</p>}
         {created ? (
           <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-900/10 p-3 space-y-1.5">
             <p className="text-sm text-foreground">{t.rich(created.sent ? 'waApp.quote.createdSent' : 'waApp.quote.created', { number: created.number, b: c => <span className="font-semibold">{c}</span> })}</p>
@@ -248,7 +248,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
               </div>
               {unresolved > 0 && <p className="text-[11px] text-amber-700 dark:text-amber-400">{t('waApp.quote.unresolved')}</p>}
               {!canWrite && <p className="text-[11px] text-foreground-muted">{t('waApp.readOnly')}</p>}
-              {formError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{formError}</p>}
+              {formError && <p role="alert" className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{formError}</p>}
               <div className="flex flex-wrap gap-1.5">
                 <Btn busy={busy === 'create'} disabled={!can} onClick={() => void create(false)}>
                   {t('waApp.quote.create')}

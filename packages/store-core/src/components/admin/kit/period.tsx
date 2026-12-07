@@ -54,7 +54,7 @@ export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value
           <DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
         </div>
         <span className="hidden text-xs text-foreground-muted 2xl:inline">{versus}</span>
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap items-center justify-end gap-2">{actions}</div>}
         {onRefresh && (
           <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className="control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated">
             <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
@@ -116,7 +116,7 @@ export function AttentionList({ items, title, empty }: { items: AttentionItem[];
             const body = (
               <div className="flex items-start gap-2 py-2">
                 <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${cls}`} />
-                <div className="min-w-0">
+                <div className="min-w-0 break-words">
                   <p className="text-sm text-foreground">{text.title}</p>
                   {text.sub && <p className="text-xs text-foreground-muted">{text.sub}</p>}
                 </div>

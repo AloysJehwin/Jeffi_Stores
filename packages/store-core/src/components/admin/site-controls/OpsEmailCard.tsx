@@ -361,7 +361,7 @@ export default function OpsEmailCard({
             <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.dailyEmail.preview')}</p>
             {loadingPreview && <Loader2 className="h-4 w-4 animate-spin text-foreground-muted" />}
           </div>
-          {previewError && <p className="text-xs text-red-600">{previewError}</p>}
+          {previewError && <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{previewError}</p>}
           {preview && (
             <>
               <p className="text-sm text-foreground">

@@ -474,7 +474,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
           </div>
         ) : error && !rows.length ? (
           <div className="p-6 text-center text-sm text-foreground-muted">
-            <p>{error}</p>
+            <p className="[overflow-wrap:anywhere]">{error}</p>
             <button type="button" onClick={() => void load()} className="mt-2 font-medium text-primary-600 hover:underline dark:text-primary-400">{t('waApp.tryAgain')}</button>
           </div>
         ) : !rows.length ? (

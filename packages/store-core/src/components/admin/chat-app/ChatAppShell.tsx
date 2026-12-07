@@ -49,7 +49,7 @@ export function ChatEmptyState({ icon, title, body }: { icon: ReactNode; title: 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-elevated text-foreground-muted">{icon}</span>
-      <p className="text-lg font-medium text-foreground">{title}</p>
+      <p className="max-w-full text-lg font-medium text-foreground [overflow-wrap:anywhere]">{title}</p>
       <p className="max-w-sm text-sm text-foreground-muted">{body}</p>
     </div>
   )

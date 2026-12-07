@@ -314,10 +314,10 @@ export function SerialPicker({
           {item.product_name}
           {item.variant_name ? ` / ${item.variant_name}` : ''}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {scanMsg && (
             <span
-              className={`text-xs font-medium px-2 py-0.5 rounded ${
+              className={`min-w-0 [overflow-wrap:anywhere] text-xs font-medium px-2 py-0.5 rounded ${
                 scanMsg.kind === 'ok'
                   ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                   : scanMsg.kind === 'err'
@@ -436,18 +436,18 @@ export function SerialPicker({
                   <button
                     type="button"
                     onClick={() => toggleBatch(batch.lotKey)}
-                    className="w-full flex items-center justify-between px-3 py-2 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors text-left border-b border-border-default"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors text-left border-b border-border-default"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <svg
-                        className={`w-3 h-3 text-foreground-muted transition-transform ${collapsed ? '-rotate-90' : ''}`}
+                        className={`w-3 h-3 shrink-0 text-foreground-muted transition-transform ${collapsed ? '-rotate-90' : ''}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                       </svg>
-                      <span className="text-xs font-semibold text-foreground">{batch.lotLabel}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-xs font-semibold text-foreground">{batch.lotLabel}</span>
                       <span className="text-xs text-foreground-muted">
                         {t('serialEntry.picker.serialCount', { count: batch.serials.length })}
                       </span>

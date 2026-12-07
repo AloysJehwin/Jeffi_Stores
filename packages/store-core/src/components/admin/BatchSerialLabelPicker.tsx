@@ -459,7 +459,7 @@ export default function BatchSerialLabelPicker({
         {/* Output + copies */}
         <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-3">
           <CodesToggle value={codes} onChange={setCodes} />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(['thermal', 'sheet'] as const).map(m => (
               <button
                 key={m}
@@ -571,7 +571,7 @@ export default function BatchSerialLabelPicker({
                             {b.product_name}
                             {b.variant_name ? ` — ${b.variant_name}` : ''}
                           </p>
-                          <p className="text-[11px] text-foreground-muted">
+                          <p className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">
                             {t('batchLabels.batchLine', {
                               lot: b.lot_number || '—',
                               expiry: fmtDate(b.expiry_date),
@@ -698,8 +698,8 @@ export default function BatchSerialLabelPicker({
             ) : (
               <>
                 {resolvedProduct && (
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs text-foreground-secondary">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="min-w-0 break-words text-xs text-foreground-secondary">
                       {t.rich('batchLabels.productName', {
                         name: resolvedProduct.name,
                         b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
@@ -714,7 +714,7 @@ export default function BatchSerialLabelPicker({
                           setSelectedSerials([])
                           setResolvedProduct(null)
                         }}
-                        className="text-xs text-orange-500 hover:text-orange-600 font-medium"
+                        className="shrink-0 text-xs text-orange-500 hover:text-orange-600 font-medium"
                       >
                         {t('batchLabels.changeProduct')}
                       </button>
@@ -768,7 +768,7 @@ export default function BatchSerialLabelPicker({
                         </div>
                         <span className="text-sm font-mono text-foreground truncate" title={s.serial_number}>{s.serial_number}</span>
                         {s.lot_number && (
-                          <span className="text-[10px] text-foreground-muted ml-auto shrink-0">{t('batchLabels.lot', { lot: s.lot_number })}</span>
+                          <span className="text-[10px] text-foreground-muted ml-auto max-w-[40%] shrink-0 truncate" title={s.lot_number}>{t('batchLabels.lot', { lot: s.lot_number })}</span>
                         )}
                       </button>
                     )

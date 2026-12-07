@@ -204,7 +204,7 @@ export default function DrivePicker({
           {loading && !data ? (
             <DriveItemsLoading />
           ) : error ? (
-            <p className="py-16 text-center text-sm text-red-600">{error}</p>
+            <p className="py-16 text-center text-sm text-red-600 [overflow-wrap:anywhere]">{error}</p>
           ) : !folders.length && !files.length ? (
             <p className="py-16 text-center text-sm text-foreground-secondary">{q ? t('drive.picker.noMatch') : canUpload ? t('drive.picker.emptyUpload') : t('drive.picker.empty')}</p>
           ) : (

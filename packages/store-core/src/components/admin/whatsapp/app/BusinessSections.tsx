@@ -150,7 +150,7 @@ export function BusinessProfileBlock({ owner: isOwner }: { owner: boolean }) {
     toast.success(t('waApp.profile.nameSent'))
   }
 
-  if (error) return <Section title={t('waApp.profile.title')}><p className="text-sm text-foreground-muted">{error}</p></Section>
+  if (error) return <Section title={t('waApp.profile.title')}><p className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{error}</p></Section>
   if (!profile) return <Section title={t('waApp.profile.title')}><Loader2 className="h-4 w-4 animate-spin text-foreground-muted" /></Section>
 
   const disabled = !owner || !!busy
@@ -267,7 +267,7 @@ export function CatalogBlock({ owner: isOwner }: { owner: boolean }) {
     toast.success(done)
   }
 
-  if (error) return <Section title={t('waApp.catalog.title')}><p className="text-sm text-foreground-muted">{error}</p></Section>
+  if (error) return <Section title={t('waApp.catalog.title')}><p className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{error}</p></Section>
   if (!data) return <Section title={t('waApp.catalog.title')}><Loader2 className="h-4 w-4 animate-spin text-foreground-muted" /></Section>
 
   const connectedIds = new Set(data.connected.map(c => c.id))

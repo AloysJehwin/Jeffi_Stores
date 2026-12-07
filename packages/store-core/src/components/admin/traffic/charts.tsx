@@ -43,7 +43,7 @@ export function BarSeries({
         {rows.map((r, i) => (
           <div key={i} className="flex-1 relative h-full flex items-end justify-center gap-0.5" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             {hover === i && (
-              <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-10 text-[10px] rounded px-2 py-1.5 whitespace-nowrap pointer-events-none shadow-lg" style={tipStyle}>
+              <div className="absolute bottom-full mb-1 left-1/2 z-10 text-[10px] rounded px-2 py-1.5 whitespace-nowrap pointer-events-none shadow-lg" style={{ ...tipStyle, transform: `translateX(-${(i / Math.max(rows.length - 1, 1)) * 100}%)` }}>
                 <div className="font-semibold">{label(r)}</div>
                 {series.map(s => (
                   <div key={s.key}>

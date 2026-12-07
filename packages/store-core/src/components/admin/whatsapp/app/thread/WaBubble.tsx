@@ -82,7 +82,7 @@ function PhoneOnlyNotice() {
   )
 }
 
-function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; canWrite: boolean; onClose: () => void }) {
+function BubbleMenu({ m, mine, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; mine: boolean; canWrite: boolean; onClose: () => void }) {
   const t = useTranslations('admin.customers')
   const [picker, setPicker] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -97,7 +97,7 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
     onClose()
   }
   return (
-    <div ref={box} role="menu" aria-label={t('waThread.bubble.actions')} className="absolute z-20 top-6 right-0 w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+    <div ref={box} role="menu" aria-label={t('waThread.bubble.actions')} className={`absolute z-20 top-6 ${mine ? 'right-0' : 'left-0'} w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden`}>
       {canWrite && (
         <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border-default">
           {QUICK_EMOJIS.map(e => (
@@ -180,7 +180,7 @@ export default function WaBubble(p: BubbleProps) {
   if (m.sender === 'system') {
     return (
       <div data-mid={m.id} className="flex justify-center my-1">
-        <span className="max-w-[80%] rounded-full bg-surface-secondary px-3 py-1 text-[11px] text-foreground-muted text-center">{m.text}</span>
+        <span className="min-w-0 max-w-[80%] rounded-full bg-surface-secondary px-3 py-1 text-[11px] text-foreground-muted text-center [overflow-wrap:anywhere]">{m.text}</span>
       </div>
     )
   }
@@ -301,7 +301,7 @@ export default function WaBubble(p: BubbleProps) {
             <button type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            {menu && <BubbleMenu m={m} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
+            {menu && <BubbleMenu m={m} mine={mine} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
           </>
         )}
       </div>

@@ -1215,7 +1215,7 @@ export default function LineItemsSection({
                       )}
                       <div className="flex flex-wrap items-center gap-2 mt-0.5">
                         {item.product_sku && (
-                          <p className="text-xs text-foreground-muted font-mono">
+                          <p className="min-w-0 text-xs text-foreground-muted font-mono [overflow-wrap:anywhere]">
                             <span className="inline-flex items-center gap-1">
                               {item.product_sku}
                               <CopySku sku={item.product_sku} />
@@ -1749,7 +1749,7 @@ export default function LineItemsSection({
                         }
                         className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left"
                       >
-                        <span className="text-xs font-medium text-foreground-secondary">
+                        <span className="min-w-0 text-xs font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                           {summary?.label ?? t('lineItems.assignDefault')}
                         </span>
                         <span className="flex items-center gap-2 shrink-0">
@@ -1842,8 +1842,8 @@ export default function LineItemsSection({
         createPortal(
           <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50">
             <div className="bg-surface-elevated border border-border-default rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border-default shrink-0">
-                <div>
+              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border-default shrink-0">
+                <div className="min-w-0 break-words">
                   <h3 className="text-sm font-semibold text-foreground">{t('lineItems.selectProduct')}</h3>
                   <p className="text-xs text-foreground-muted mt-0.5">
                     {categories.find(c => c.id === pickerCatId)?.name || t('lineItems.allProducts')}
@@ -1853,7 +1853,7 @@ export default function LineItemsSection({
                   type="button"
                   onClick={() => setPickerOpen(false)}
                   aria-label={tc('actions.close')}
-                  className="p-1.5 text-foreground-secondary hover:text-foreground transition-colors"
+                  className="shrink-0 p-1.5 text-foreground-secondary hover:text-foreground transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />

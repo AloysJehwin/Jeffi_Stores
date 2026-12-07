@@ -332,7 +332,7 @@ export default function UpiCollectionCard() {
             )}
 
             {(pp.merchantId || pp.clientVersion) && (
-              <p className="text-xs text-foreground-muted">
+              <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                 {pp.merchantId ? t.rich('integrations.upi.merchantIdValue', { value: pp.merchantId, mono: chunks => <span className="font-mono text-foreground">{chunks}</span> }) : null}
                 {pp.merchantId && pp.clientVersion ? ' · ' : ''}
                 {pp.clientVersion ? t.rich('integrations.upi.clientVersionValue', { value: pp.clientVersion, mono: chunks => <span className="font-mono text-foreground">{chunks}</span> }) : null}

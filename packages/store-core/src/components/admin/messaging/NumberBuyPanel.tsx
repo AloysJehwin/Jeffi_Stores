@@ -104,7 +104,7 @@ export default function NumberBuyPanel({
             {t.has(`senders.buy.waStatus.${waStatus}`) ? t(`senders.buy.waStatus.${waStatus}`) : `WhatsApp ${waStatus.toLowerCase().replace('_', ' ')}`}
           </Badge>
         )}
-        {waError && <span className="text-amber-600 dark:text-amber-400">{waError}</span>}
+        {waError && <span className="text-amber-600 dark:text-amber-400 [overflow-wrap:anywhere]">{waError}</span>}
         <ActionButton action={{ label: t('senders.buy.refreshStatus'), icon: RefreshCw, onClick: refresh, disabled: busy }} />
         {(waStatus === 'NOT_REGISTERED' || waStatus === 'OFFLINE') && <ActionButton action={{ label: t('senders.buy.retryWa'), icon: RotateCcw, onClick: retry, disabled: busy }} />}
         <ActionButton

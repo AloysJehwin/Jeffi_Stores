@@ -2981,7 +2981,7 @@ export default function ProductForm({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 items-end gap-3">
             {/* MRP (Ex. GST) — primary input from price catalog */}
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
+              <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.mrpExGstRequired')}
               </label>
               <input
@@ -3015,7 +3015,7 @@ export default function ProductForm({
             </div>
             {/* Discount % — product-level read-only */}
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
+              <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.discountPct')}
               </label>
               <input
@@ -3030,7 +3030,7 @@ export default function ProductForm({
             </div>
             {/* MRP (incl. GST) — locked */}
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
+              <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.mrpInclGst')}
               </label>
               <input
@@ -3045,7 +3045,7 @@ export default function ProductForm({
             </div>
             {/* Selling Price (incl. GST) — locked */}
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
+              <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.priceInclGst')}
               </label>
               <input
@@ -3060,7 +3060,7 @@ export default function ProductForm({
             </div>
             {/* Selling Price (Ex. GST) — locked */}
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
+              <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.priceExGst')}
               </label>
               <input
@@ -3476,7 +3476,7 @@ export default function ProductForm({
                       {sv.sub_variant_name || t('productForm.subVariantList.untitled')}
                     </span>
                     {sv.sku && (
-                      <span className="font-mono text-xs text-foreground-muted">{sv.sku}</span>
+                      <span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{sv.sku}</span>
                     )}
                     <Badge tone={stockTone}>{stockText(stockLabel)}</Badge>
                     <span className="ml-auto text-xs tabular-nums text-foreground-muted">
@@ -3537,7 +3537,7 @@ export default function ProductForm({
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.name')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.name')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3555,7 +3555,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpExGst')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpExGst')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3565,7 +3565,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.discShort')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.discShort')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3574,7 +3574,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpIncl')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpIncl')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3584,7 +3584,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceIncl')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceIncl')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3594,7 +3594,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceEx')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceEx')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3604,7 +3604,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.stockStatus')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.stockStatus')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3792,7 +3792,7 @@ export default function ProductForm({
               ref={topErrorRef}
               className="p-4 bg-red-500/5 border border-red-500/40 rounded-xl text-red-600 dark:text-red-400"
             >
-              <p className="font-medium">{error}</p>
+              <p className="font-medium [overflow-wrap:anywhere]">{error}</p>
               {errorDetails.length > 1 && (
                 <ul className="mt-2 list-disc pl-5 text-sm space-y-0.5">
                   {errorDetails.map(d => (
@@ -4961,7 +4961,7 @@ export default function ProductForm({
                                                     : t('productForm.bootstrap.required', { count: serialCount })}
                                                 </span>
                                               </div>
-                                              <div className="flex items-center gap-2">
+                                              <div className="flex flex-wrap items-center gap-2">
                                                 {entered === serialCount ? (
                                                   <span className="text-xs text-green-600 dark:text-green-400">
                                                     {t('productForm.bootstrap.enteredDone', { entered, count: serialCount })}
@@ -4973,7 +4973,7 @@ export default function ProductForm({
                                                 )}
                                                 <button
                                                   type="button"
-                                                  className="text-xs px-2 h-control-sm whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                                  className="text-xs px-2 h-control-sm max-md:h-11 whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                                   onClick={() => generateAll(g)}
                                                 >
                                                   {t('productForm.bootstrap.generateAll')}
@@ -5582,7 +5582,7 @@ export default function ProductForm({
                                 {t('productForm.subscription.minCyclesHint')}
                               </p>
                             </div>
-                            {cyclesError && <p className="sm:col-span-2 text-xs text-red-600 dark:text-red-400">{cyclesError}</p>}
+                            {cyclesError && <p className="sm:col-span-2 text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{cyclesError}</p>}
                           </div>
                           <div className="pt-2">
                             <p className="text-xs font-medium text-foreground-muted mb-1">{t('productForm.subscription.prices')}</p>
@@ -5639,7 +5639,7 @@ export default function ProductForm({
                                                 onChange={e => setSellableIntervalPrice(item, o.value, e.target.value)}
                                                 className={`${inputCls} !w-28 ${err ? 'border-red-500' : ''}`}
                                               />
-                                              {err && <div className="text-red-600 dark:text-red-400 mt-0.5">{err}</div>}
+                                              {err && <div className="text-red-600 dark:text-red-400 mt-0.5 [overflow-wrap:anywhere]">{err}</div>}
                                               {(hint || perMonth) && (
                                                 <div className="mt-0.5 space-x-1 whitespace-nowrap">
                                                   {perMonth && <span className="text-foreground-muted">{perMonth}</span>}
@@ -5666,7 +5666,7 @@ export default function ProductForm({
                               </div>
                             )}
                             {subscriptionPricesError && (
-                              <p className="text-xs text-red-600 dark:text-red-400 mt-1">{subscriptionPricesError}</p>
+                              <p className="text-xs text-red-600 dark:text-red-400 mt-1 [overflow-wrap:anywhere]">{subscriptionPricesError}</p>
                             )}
                             <p className="text-xs text-foreground-muted mt-1">
                               {t('productForm.subscription.pricesHint', { max: fmt.number(MAX_CYCLE_AMOUNT_INR) })}
@@ -5820,9 +5820,10 @@ export default function ProductForm({
                               .querySelector(`[data-variant-card="${v.id}"]`)
                               ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                           }}
-                          className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
+                          title={v.variant_name || v.sku || undefined}
+                          className="control-sm min-w-0 max-w-full border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
                         >
-                          {v.variant_name || v.sku || t('productForm.variantList.untitled')}
+                          <span className="truncate">{v.variant_name || v.sku || t('productForm.variantList.untitled')}</span>
                         </button>
                       ))}
                     </>
@@ -6249,7 +6250,7 @@ export default function ProductForm({
                                   <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={variant.variant_name || undefined}>
                                     {variant.variant_name || t('productForm.variantList.untitled')}
                                   </span>
-                                  <span className="font-mono text-xs text-foreground-muted">{variant.sku || variantAutoSku(variant)}</span>
+                                  <span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{variant.sku || variantAutoSku(variant)}</span>
                                   <Badge tone={stockLabel === 'Out of Stock' ? 'red' : stockLabel === 'Low Stock' ? 'amber' : 'green'}>
                                     {stockText(stockLabel)}
                                   </Badge>
@@ -6275,7 +6276,7 @@ export default function ProductForm({
                                 </div>
                                 <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 xl:grid-cols-8">
                               <div>
-                                <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.nameRequired')}</label>
+                                <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.nameRequired')}</label>
                                 <input
                                   type="text"
                                   value={variant.variant_name}
@@ -6302,7 +6303,7 @@ export default function ProductForm({
                                   ) : (
                                     <>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpExGstRequired')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpExGstRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6335,7 +6336,7 @@ export default function ProductForm({
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.discShort')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.discShort')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6347,7 +6348,7 @@ export default function ProductForm({
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpIncl')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpIncl')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6359,7 +6360,7 @@ export default function ProductForm({
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceInclRequired')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceInclRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6372,7 +6373,7 @@ export default function ProductForm({
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceEx')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceEx')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6386,7 +6387,7 @@ export default function ProductForm({
                                     </>
                                   )}
                                   <div>
-                                    <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.stockStatusRequired')}</label>
+                                    <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.stockStatusRequired')}</label>
                                     {variant.sub_variant_type_on ? (
                                       <input
                                         type="text"
@@ -6450,14 +6451,15 @@ export default function ProductForm({
                         type="button"
                         onClick={() => setSvVariantId(v.id ?? null)}
                         aria-pressed={v.id === svParent.id}
-                        className={`control-sm border ${
+                        title={v.variant_name || v.sku || undefined}
+                        className={`control-sm min-w-0 max-w-full border ${
                           v.id === svParent.id
                             ? 'border-accent-500 bg-accent-500/10 text-foreground font-medium'
                             : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                         }`}
                       >
-                        {v.variant_name || v.sku || t('productForm.variantList.untitled')}
-                        <span className="ml-1 tabular-nums text-foreground-muted">
+                        <span className="truncate">{v.variant_name || v.sku || t('productForm.variantList.untitled')}</span>
+                        <span className="ml-1 shrink-0 tabular-nums text-foreground-muted">
                           ({(subVariantsMap[v.id || ''] || []).length})
                         </span>
                       </button>
@@ -6474,9 +6476,10 @@ export default function ProductForm({
                                 .querySelector(`[data-sub-variant-card="${sv.id}"]`)
                                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                             }
-                            className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
+                            title={sv.sub_variant_name || sv.sku || undefined}
+                            className="control-sm min-w-0 max-w-full border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
                           >
-                            {sv.sub_variant_name || sv.sku || t('productForm.subVariantList.untitled')}
+                            <span className="truncate">{sv.sub_variant_name || sv.sku || t('productForm.subVariantList.untitled')}</span>
                           </button>
                         ))}
                       </>

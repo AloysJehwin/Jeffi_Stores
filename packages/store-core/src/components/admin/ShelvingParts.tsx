@@ -701,7 +701,7 @@ export function StockRow({
                                 type="button"
                                 onClick={() => setBatchMoveQtys(s => ({ ...s, [b.id]: Math.max(1, bQty - 1) }))}
                                 disabled={bQty <= 1}
-                                className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                className="w-[26px] h-[26px] shrink-0 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                               >
                                 ‹
                               </button>
@@ -729,7 +729,7 @@ export function StockRow({
                                   setBatchMoveQtys(s => ({ ...s, [b.id]: Math.min(b.quantity_remaining, bQty + 1) }))
                                 }
                                 disabled={bQty >= b.quantity_remaining}
-                                className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                className="w-[26px] h-[26px] shrink-0 flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                               >
                                 ›
                               </button>

@@ -200,8 +200,8 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
               {t('siteBuilder.redesign.stopped', { built, total: pages.length })}
             </p>
           )}
-          {build?.status === 'failed' && <p className="text-sm text-red-600">{build.error || t('siteBuilder.redesign.failed')}</p>}
-          {build?.note && <p className="text-xs text-foreground-secondary">{build.note}</p>}
+          {build?.status === 'failed' && <p className="text-sm text-red-600 [overflow-wrap:anywhere]">{build.error || t('siteBuilder.redesign.failed')}</p>}
+          {build?.note && <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{build.note}</p>}
           {pages.length > 0 && <Progress pages={pages} built={built} />}
           {!build?.note && left.some(p => p.status === 'failed') && (
             <p className="text-xs text-foreground-secondary">
@@ -230,7 +230,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
               {t('siteBuilder.redesign.startNew')}
             </button>
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{error}</p>}
         </div>
       ) : (
         <>
@@ -271,7 +271,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
             <button type="button" disabled={starting || (!!quote && !quote.free && quote.shortInr > 0)} onClick={() => void start()} className={primary}>
               <Sparkles className="w-4 h-4" /> {starting ? t('siteBuilder.redesign.starting') : t('siteBuilder.redesign.start')}
             </button>
-            {error && <p className="text-xs text-red-600">{error}</p>}
+            {error && <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{error}</p>}
           </div>
         </>
       )}

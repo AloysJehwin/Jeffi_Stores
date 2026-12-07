@@ -258,6 +258,7 @@
   "packages/store-core/src/components/admin/kit/draft-request.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/kit/draft.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/kit/edit-session.tsx": ["controller","admin"],
+  "packages/store-core/src/components/admin/kit/fit-label.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/admin/kit/form.tsx": ["controller","admin"],
   "packages/store-core/src/components/admin/kit/format.ts": ["controller","admin"],
   "packages/store-core/src/components/admin/kit/index.ts": ["controller","admin"],
