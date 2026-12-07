@@ -40,7 +40,7 @@ const mondayOf = (s: string) => parseDay(s) - ((new Date(parseDay(s)).getUTCDay(
 export async function getDashboardActivity({
   weeks: weeksIn = 26,
   channel: channelIn = 'all',
-  range,
+  range: windowRange,
 }: { weeks?: number; channel?: ActivityChannel; range?: AnalyticsRange } = {}): Promise<DashboardActivity> {
   const channel: ActivityChannel = channelIn in CHANNEL_SQL ? channelIn : 'all'
   const chan = CHANNEL_SQL[channel]
@@ -50,7 +50,7 @@ export async function getDashboardActivity({
   )
   const today = todayRow?.today ?? fmtDay(Date.now() + 5.5 * 3_600_000)
   const monday = mondayOf(today)
-  const win = range ? dashboardWindow(range) : null
+  const win = windowRange ? dashboardWindow(windowRange) : null
   const sinceRow = win
     ? await queryOne<{ since: string }>(`SELECT to_char(((${win.startExpr}) AT TIME ZONE ${TZ})::date, 'YYYY-MM-DD') AS since`)
     : null

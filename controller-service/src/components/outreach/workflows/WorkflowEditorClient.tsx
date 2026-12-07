@@ -303,7 +303,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   useEffect(() => {
     const hidden = collapsedMembers(graph, collapsed)
     setRfEdges(cur =>
-      graph.edges.flatMap(e => {
+      graph.edges.flatMap((e): Edge[] => {
         const ends = collapseEdge(e, hidden)
         if (!ends) return []
         const selected = cur.find(c => c.id === e.id)?.selected

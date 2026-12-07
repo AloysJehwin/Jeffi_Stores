@@ -22,10 +22,10 @@ describe('GET /api/cron/content-translation', () => {
   })
 
   it('runs the job and returns its result', async () => {
-    vi.mocked(runContentTranslationJob).mockResolvedValue({ paused: false, queued: 3, orphans: 0, drain: null })
+    vi.mocked(runContentTranslationJob).mockResolvedValue({ paused: false, queued: 3, stale: 1, orphans: 0, drain: null })
     const res = await run(OK)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ok: true, paused: false, queued: 3, orphans: 0, drain: null })
+    expect(await res.json()).toEqual({ ok: true, paused: false, queued: 3, stale: 1, orphans: 0, drain: null })
   })
 
   it('500 with the message when the job throws', async () => {
