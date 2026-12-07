@@ -30,7 +30,7 @@ function Heading({ eyebrow, title, body }: { eyebrow: string; title: string; bod
     <Reveal className="mx-auto max-w-2xl text-center">
       <Eyebrow>{eyebrow}</Eyebrow>
       <Display className="mt-3 text-3xl sm:text-4xl lg:text-5xl">{title}</Display>
-      {body && <p className="mt-4 text-base sm:text-lg text-foreground-secondary">{body}</p>}
+      {body && <p className="mt-4 break-words text-base sm:text-lg text-foreground-secondary">{body}</p>}
     </Reveal>
   )
 }
@@ -80,18 +80,18 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
               <Medallion name={app.icon} size="lg" tone={GROUP_TONE[app.group] === 'gold' ? 'gold' : 'burgundy'} />
               <Eyebrow className="mt-6">{group}</Eyebrow>
               <Display as="h1" className="mt-2 text-4xl sm:text-5xl lg:text-6xl">{name}</Display>
-              <p className="mt-4 font-display text-xl sm:text-2xl font-bold leading-snug org-burgundy-text">{t(`apps.items.${key}.headline`)}</p>
-              <p className="mt-3 text-base sm:text-lg text-foreground-secondary">{t(`apps.items.${key}.blurb`)}</p>
+              <p className="mt-4 break-words font-display text-xl sm:text-2xl font-bold leading-snug org-burgundy-text">{t(`apps.items.${key}.headline`)}</p>
+              <p className="mt-3 break-words text-base sm:text-lg text-foreground-secondary">{t(`apps.items.${key}.blurb`)}</p>
               {planNote && (
-                <p className="mt-4 inline-flex items-center gap-2 rounded-full org-sage px-4 py-1.5 text-sm font-semibold org-sage-text">
+                <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full org-sage px-4 py-1.5 text-sm font-semibold org-sage-text">
                   <Check aria-hidden className="h-4 w-4 shrink-0" />
-                  {planNote}
+                  <span className="min-w-0 truncate" title={planNote}>{planNote}</span>
                 </p>
               )}
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Pill href="/signup" className="ecom-sheen min-h-12 w-full sm:w-auto px-7">{t('apps.startStore')}</Pill>
                 <Pill href="#walkthrough" tone="sand" className="min-h-12 w-full lg:hidden sm:w-auto">{t('apps.detail.tryIt')}</Pill>
-                <Pill href="/apps" tone="ghost" className="min-h-11">{t('apps.allApps')}</Pill>
+                <Pill href="/apps" tone="ghost" className="min-h-12">{t('apps.allApps')}</Pill>
               </div>
               <p className="mt-3 text-sm text-foreground-muted">{plansLine(t, fromInr)}</p>
             </Reveal>
@@ -121,7 +121,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
             <StaggerItem as="li" key={f}>
               <div className="ecom-lift flex h-full items-start gap-3 rounded-[1.5rem] bg-surface-elevated p-5">
                 <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full org-sage org-sage-text"><Check className="h-4 w-4" /></span>
-                <span className="min-w-0 pt-1 text-sm sm:text-base text-foreground">{f}</span>
+                <span className="min-w-0 break-words pt-1 text-sm sm:text-base text-foreground">{f}</span>
               </div>
             </StaggerItem>
           ))}
@@ -134,7 +134,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <Stagger as="ul" className="mx-auto mt-8 sm:mt-10 grid max-w-5xl grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 sm:gap-4">
             {rows.map((p, i) => (
               <StaggerItem as="li" key={p.slug}>
-                <div className={clsx('relative h-full overflow-hidden rounded-[1.5rem] border p-4 sm:p-5', p.included ? 'border-[var(--org-gold)] bg-surface-elevated' : 'border-border-default org-sand')}>
+                <div className={clsx('relative h-full min-w-0 overflow-hidden break-words rounded-[1.5rem] border p-4 sm:p-5', p.included ? 'border-[var(--org-gold)] bg-surface-elevated' : 'border-border-default org-sand')}>
                   {i === startsAt && !everyPlan && <span aria-hidden className="ecom-zari absolute inset-x-0 top-0" />}
                   <span aria-hidden className={clsx('grid h-9 w-9 place-items-center rounded-full', p.included ? 'org-burgundy-bg' : 'bg-surface-elevated text-foreground-muted')}>
                     {p.included ? <Check className="h-4 w-4" /> : <Minus className="h-4 w-4" />}

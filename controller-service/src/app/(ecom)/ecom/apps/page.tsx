@@ -37,7 +37,7 @@ export default async function AppsIndexPage() {
             </p>
             <dl className="mt-6 sm:mt-8 flex flex-wrap gap-x-10 gap-y-4">
               {counts.map(c => (
-                <div key={c.label} className="flex flex-col-reverse">
+                <div key={c.label} className="flex min-w-0 flex-col-reverse break-words">
                   <dt className="text-sm text-foreground-secondary">{c.label}</dt>
                   <dd className="font-display font-black text-4xl sm:text-5xl org-burgundy-text"><CountUp value={c.value} /></dd>
                 </div>
@@ -45,7 +45,7 @@ export default async function AppsIndexPage() {
             </dl>
             <div className="mt-7 sm:mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6">
               <Pill href="/signup" className="ecom-sheen min-h-12 w-full sm:w-auto px-8 text-base">{t('apps.startStore')}</Pill>
-              <Pill tone="ghost" href="/pricing" className="min-h-11 text-base">{t('apps.comparePlans')}</Pill>
+              <Pill tone="ghost" href="/pricing" className="min-h-12 text-base">{t('apps.comparePlans')}</Pill>
             </div>
             <p className="mt-3 text-sm text-foreground-muted">{plansLine(t, fromInr)}</p>
           </Reveal>

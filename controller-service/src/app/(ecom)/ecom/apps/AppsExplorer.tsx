@@ -64,11 +64,11 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
                   type="button"
                   aria-pressed={on}
                   onClick={() => pick(c.id)}
-                  className={clsx('relative inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors', on ? 'text-white' : 'text-foreground-secondary hover:text-foreground')}
+                  className={clsx('relative inline-flex min-h-11 sm:min-h-10 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors', on ? 'text-white' : 'text-foreground-secondary hover:text-foreground')}
                 >
                   {on && <motion.span aria-hidden layoutId="apps-filter" className="absolute inset-0 rounded-full org-burgundy-bg" transition={{ duration: reduce ? 0 : 0.4, ease: EASE }} />}
-                  <span className="relative z-10">{c.label}</span>
-                  <span className={clsx('relative z-10 text-xs font-medium tabular-nums', on ? 'opacity-75' : 'text-foreground-muted')}>{c.count}</span>
+                  <span className="relative z-10 min-w-0 truncate" title={c.label}>{c.label}</span>
+                  <span className={clsx('relative z-10 shrink-0 text-xs font-medium tabular-nums', on ? 'opacity-75' : 'text-foreground-muted')}>{c.count}</span>
                 </button>
               )
             })}
@@ -83,8 +83,8 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
             <section key={g.group} id={g.group} className="scroll-mt-36">
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div className="min-w-0">
-                  <h2 className="font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">{t(`apps.groups.${g.group}`)}</h2>
-                  <p className="mt-2 max-w-2xl text-foreground-secondary">{t(`apps.groupIntro.${g.group}`)}</p>
+                  <h2 className="break-words font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">{t(`apps.groups.${g.group}`)}</h2>
+                  <p className="mt-2 max-w-2xl break-words text-foreground-secondary">{t(`apps.groupIntro.${g.group}`)}</p>
                 </div>
                 <span className="text-sm text-foreground-muted">{t('apps.appCount', { count: g.apps.length })}</span>
               </div>
@@ -97,8 +97,8 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
                         <Medallion name={a.icon} tone={GROUP_TONE[g.group]} />
                         {tags[a.slug] && <PlanTag label={tags[a.slug]} />}
                       </span>
-                      <span className="mt-4 font-display font-black text-xl text-foreground">{t(`apps.items.${appKey(a.slug)}.name`)}</span>
-                      <span className="mt-1.5 text-sm text-foreground-secondary">{t(`apps.items.${appKey(a.slug)}.blurb`)}</span>
+                      <span className="mt-4 break-words font-display font-black text-xl text-foreground">{t(`apps.items.${appKey(a.slug)}.name`)}</span>
+                      <span className="mt-1.5 break-words text-sm text-foreground-secondary">{t(`apps.items.${appKey(a.slug)}.blurb`)}</span>
                       <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold ecom-accent-text">
                         {t('apps.index.openWalkthrough')}
                         <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />

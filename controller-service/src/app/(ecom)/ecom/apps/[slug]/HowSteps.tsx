@@ -28,7 +28,7 @@ export default function HowSteps({ steps }: { steps: { title: string; text: stri
             <motion.span custom={i} variants={seal} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[var(--org-gold)] org-burgundy-bg font-display text-lg font-black ${still}`}>
               {i + 1}
             </motion.span>
-            <motion.div custom={i} variants={seal} className={`min-w-0 md:max-w-xs ${still}`}>
+            <motion.div custom={i} variants={seal} className={`min-w-0 break-words md:w-full md:max-w-xs ${still}`}>
               <h3 className="font-display text-xl font-black text-foreground">{s.title}</h3>
               <p className="mt-1.5 text-sm sm:text-base text-foreground-secondary">{s.text}</p>
             </motion.div>

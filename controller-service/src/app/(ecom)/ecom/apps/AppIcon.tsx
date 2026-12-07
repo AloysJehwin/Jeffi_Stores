@@ -109,5 +109,5 @@ export function Medallion({ name, tone = 'burgundy', size = 'md', className = ''
 
 /** The lowest plan an app needs ("Grow+"), from appPlanTags. */
 export function PlanTag({ label }: { label: string }) {
-  return <span className="shrink-0 rounded-full border border-[var(--org-gold)] bg-surface-elevated px-2 py-0.5 text-[11px] font-semibold leading-4 text-foreground-secondary">{label}</span>
+  return <span title={label} className="inline-block max-w-[9rem] shrink-0 truncate rounded-full border border-[var(--org-gold)] bg-surface-elevated px-2 py-0.5 text-[11px] font-semibold leading-4 text-foreground-secondary">{label}</span>
 }

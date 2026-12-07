@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useId, Fragment, type ReactNode, type ComponentType } from 'react'
+import { useState, useEffect, useRef, useId, Children, Fragment, type ReactNode, type ComponentType } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
@@ -63,7 +63,7 @@ export function AppDemoShell({
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 inline-flex items-center gap-2 text-sm font-semibold text-foreground">
             <CurIcon className="w-4 h-4 shrink-0 ecom-accent-text" />
-            <span className="truncate">{cur.label}</span>
+            <span className="truncate" title={cur.label}>{cur.label}</span>
           </span>
           <span className="shrink-0 text-xs font-medium tabular-nums text-foreground-muted">{t('apps.kit.stepCount', { current: idx + 1, total: steps.length })}</span>
         </div>
@@ -169,7 +169,14 @@ export const TONE: Record<string, string> = {
 }
 
 export function Tag({ tone = 'neutral', children }: { tone?: keyof typeof TONE; children: ReactNode }) {
-  return <span className={clsx('inline-flex max-w-full sm:max-w-none rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-normal sm:whitespace-nowrap', TONE[tone])}>{children}</span>
+  const parts = Children.toArray(children)
+  // Plain text is cut with a tooltip; anything richer wraps.
+  const text = parts.every(p => typeof p === 'string' || typeof p === 'number') ? parts.join('') : null
+  return (
+    <span title={text ?? undefined} className={clsx('inline-flex max-w-full shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold', text === null && 'whitespace-normal', TONE[tone])}>
+      {text === null ? children : <span className="truncate">{children}</span>}
+    </span>
+  )
 }
 
 export function Field({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
@@ -177,7 +184,7 @@ export function Field({ label, value, hint }: { label: string; value: ReactNode;
     <label className="block min-w-0">
       <span className="text-xs font-medium text-foreground-muted">{label}</span>
       <div className="mt-1 flex items-center justify-between rounded-xl bg-surface-elevated px-3 py-2 text-sm text-foreground">
-        <span className="min-w-0 break-words sm:truncate">{value}</span>
+        <span className="min-w-0 break-words sm:truncate" title={typeof value === 'string' ? value : undefined}>{value}</span>
         {hint && <span className="ml-2 shrink-0 text-[11px] text-foreground-muted">{hint}</span>}
       </div>
     </label>
@@ -188,8 +195,8 @@ export function Panel({ title, action, children, className = '' }: { title?: str
   return (
     <div className={clsx('h-full flex flex-col min-h-0', className)}>
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 mb-3 sm:flex-nowrap sm:gap-0">
-          {title && <h3 className="min-w-0 font-display font-black text-lg text-foreground">{title}</h3>}
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 mb-3 sm:flex-nowrap sm:gap-3">
+          {title && <h3 title={title} className="min-w-0 break-words font-display font-black text-lg text-foreground sm:truncate">{title}</h3>}
           {action}
         </div>
       )}
@@ -205,7 +212,7 @@ export function Btn({ children, onClick, disabled, tone = 'solid' }: { children:
       onClick={onClick}
       disabled={disabled}
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full min-h-11 sm:min-h-0 px-4 py-2 text-sm font-semibold disabled:opacity-40 transition-colors',
+        'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full min-h-11 sm:min-h-0 px-4 py-2 text-center text-sm font-semibold disabled:opacity-40 transition-colors [&>svg]:shrink-0',
         tone === 'solid' ? 'ecom-accent-bg text-white' : 'org-sand org-sand-hover text-foreground'
       )}
     >
@@ -230,11 +237,11 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
           {rows.map((r, i) => (
             <motion.div key={i} {...arrive(i, reduce)} className="rounded-2xl bg-surface-elevated px-3 py-2.5">
               <div className="break-words text-sm font-medium text-foreground">{r[0]}</div>
-              <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+              <dl className="mt-1.5 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                 {cols.slice(1).map((h, j) =>
                   r[j + 1] === '' || r[j + 1] == null ? null : (
                     <Fragment key={j}>
-                      <dt className="text-foreground-muted">{h}</dt>
+                      <dt className="min-w-0 break-words text-foreground-muted">{h}</dt>
                       <dd className="min-w-0 break-words text-right text-foreground-secondary">{r[j + 1]}</dd>
                     </Fragment>
                   )
@@ -244,7 +251,7 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
           ))}
         </div>
       )}
-      <div className={clsx('h-full overflow-hidden rounded-2xl bg-surface-elevated', stack && 'hidden sm:block')}>
+      <div className={clsx('h-full overflow-x-auto overflow-y-hidden rounded-2xl bg-surface-elevated', stack && 'hidden sm:block')}>
         <table className="w-full text-sm">
           <thead className="org-sand text-foreground-secondary">
             <tr>
@@ -271,8 +278,8 @@ export function Table({ cols, rows }: { cols: string[]; rows: ReactNode[][] }) {
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'accent' }) {
   return (
     <div className="min-w-0 rounded-2xl org-sand p-3 sm:p-4">
-      <div className="text-[11px] uppercase tracking-wider text-foreground-muted sm:tracking-widest">{label}</div>
-      <div className={clsx('mt-1 font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
+      <div className="break-words text-[11px] uppercase tracking-wider text-foreground-muted sm:tracking-widest">{label}</div>
+      <div className={clsx('mt-1 break-words font-display font-black text-xl tabular-nums sm:text-2xl', tone === 'accent' ? 'ecom-accent-text' : 'text-foreground')}>{value}</div>
     </div>
   )
 }
@@ -300,8 +307,8 @@ export function Done({ icon: Icon, title, copy, action, done, onAction, actionLa
         >
           {done ? <Check className="w-8 h-8" /> : <Icon className="w-8 h-8" />}
         </motion.span>
-        <h3 className="mt-5 font-display font-black text-2xl text-foreground">{done ? (doneLabel ?? t('apps.kit.done')) : title}</h3>
-        <p className="mt-2 text-sm text-foreground-secondary">{copy}</p>
+        <h3 className="mt-5 break-words font-display font-black text-2xl text-foreground">{done ? (doneLabel ?? t('apps.kit.done')) : title}</h3>
+        <p className="mt-2 break-words text-sm text-foreground-secondary">{copy}</p>
         <div className="mt-5">{done ? action : <Btn onClick={onAction}>{actionLabel}</Btn>}</div>
       </div>
     </div>

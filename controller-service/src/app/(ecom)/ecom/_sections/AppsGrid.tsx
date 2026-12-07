@@ -60,20 +60,20 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
                   <h3 className="min-w-0 flex-1 font-display font-black text-2xl break-words">{t(`apps.groups.${group.group}`)}</h3>
                   <ArrowRight aria-hidden className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
                 </Link>
-                <p className={clsx('relative mt-3 text-sm sm:text-base', dark ? 'opacity-85' : 'text-foreground-secondary')}>{t(`apps.groupIntro.${group.group}`)}</p>
+                <p className={clsx('relative mt-3 break-words text-sm sm:text-base', dark ? 'opacity-85' : 'text-foreground-secondary')}>{t(`apps.groupIntro.${group.group}`)}</p>
                 <ul className="relative mt-auto flex flex-wrap gap-2 pt-5">
                   {group.apps.map(app => (
                     <li key={app.slug} className="max-w-full">
                       <Link
                         href={`/apps/${app.slug}`}
-                        title={t(`apps.items.${appKey(app.slug)}.blurb`)}
+                        title={`${t(`apps.items.${appKey(app.slug)}.name`)} · ${t(`apps.items.${appKey(app.slug)}.blurb`)}`}
                         className={clsx(
                           'inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
                           dark ? 'bg-white/10 text-[var(--org-band-text)] hover:bg-white/20 focus-visible:outline-[var(--org-gold)]' : tile.fill === 'paper' ? 'org-sand org-sand-hover text-foreground' : 'bg-surface-elevated text-foreground hover:bg-surface'
                         )}
                       >
                         <AppIcon name={app.icon} className={clsx('h-4 w-4 shrink-0', dark ? 'text-[var(--org-gold)]' : 'org-burgundy-text')} />
-                        <span className="min-w-0 break-words">{t(`apps.items.${appKey(app.slug)}.name`)}</span>
+                        <span className="min-w-0 truncate">{t(`apps.items.${appKey(app.slug)}.name`)}</span>
                         {tags[app.slug] && <PlanTag label={tags[app.slug]} />}
                       </Link>
                     </li>
@@ -85,13 +85,13 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
         })}
         <StaggerItem className="sm:col-span-2 lg:col-span-12">
           <Link href="/apps" className="ecom-lift group flex min-h-24 flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-[var(--org-gold)] bg-surface-elevated px-5 py-5 sm:px-8">
-            <span className="flex items-baseline gap-3">
-              <span className="font-display font-black text-5xl org-burgundy-text"><CountUp value={APP_COUNT} /></span>
-              <span className="text-base sm:text-lg text-foreground-secondary">{t('apps.grid.countLabel')}</span>
+            <span className="flex min-w-0 items-baseline gap-3">
+              <span className="shrink-0 font-display font-black text-5xl org-burgundy-text"><CountUp value={APP_COUNT} /></span>
+              <span className="min-w-0 break-words text-base sm:text-lg text-foreground-secondary">{t('apps.grid.countLabel')}</span>
             </span>
-            <span className="inline-flex items-center gap-2 font-display font-bold ecom-accent-text">
+            <span className="inline-flex max-w-full items-center gap-2 font-display font-bold ecom-accent-text">
               {t('apps.grid.cta')}
-              <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              <ArrowRight aria-hidden className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
             </span>
           </Link>
         </StaggerItem>

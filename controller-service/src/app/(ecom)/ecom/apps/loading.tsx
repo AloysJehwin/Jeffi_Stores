@@ -23,7 +23,7 @@ export default function Loading() {
         <Sk className="h-[52px] w-full max-w-3xl rounded-full" />
       </div>
       <section className="px-4 sm:px-6 lg:px-12 py-8 sm:py-12">
-        <h2 className="font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">{t(`apps.groups.${first.group}`)}</h2>
+        <h2 className="break-words font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">{t(`apps.groups.${first.group}`)}</h2>
         <Sk className="mt-3 h-4 w-80 max-w-full" />
         <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {first.apps.map(a => <Sk key={a.slug} className="h-48 rounded-[1.75rem]" />)}
