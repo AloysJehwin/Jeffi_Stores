@@ -121,11 +121,20 @@ export const header = (m: Message, name: string): string => m.payload?.headers?.
 
 const decode = (d?: string): string => (d ? Buffer.from(d, 'base64url').toString('utf8') : '')
 
-const htmlToText = (h: string): string =>
-  h
-    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
+function htmlToText(h: string): string {
+  // Each removal repeats until nothing changes, so pieces one pass leaves can't join into a new tag.
+  let s = h
+  let prev: string
+  do {
+    prev = s
+    s = s.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '')
+  } while (s !== prev)
+  s = s.replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n')
+  do {
+    prev = s
+    s = s.replace(/<[^>]+>/g, '')
+  } while (s !== prev)
+  return s
     .replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -134,6 +143,7 @@ const htmlToText = (h: string): string =>
     .replace(/&amp;/g, '&')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
 
 /** The plain text of a message (its text/plain part, else its HTML as text) and its attachments' names. */
 export function bodyOf(p: Part | undefined): { text: string; attachments: { filename: string; mimeType: string; size: number }[] } {

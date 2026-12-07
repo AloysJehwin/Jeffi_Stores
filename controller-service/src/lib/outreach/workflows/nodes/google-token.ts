@@ -1,4 +1,4 @@
-import { createSign } from 'node:crypto'
+import { sign } from 'node:crypto'
 import { googleHostAllowed } from './connector-hosts'
 import { ConnectorRefused } from './connector-send'
 
@@ -60,7 +60,7 @@ export function parseServiceAccountKey(json: string): ServiceAccount {
 export function signJwt(acct: ServiceAccount, nowSec: number, scope: string = SCOPES.sheets, sub?: string): string {
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
   const claims = b64url(JSON.stringify({ iss: acct.client_email, ...(sub ? { sub } : {}), scope, aud: acct.token_uri, iat: nowSec, exp: nowSec + 3600 }))
-  const sig = createSign('RSA-SHA256').update(`${head}.${claims}`).sign(acct.private_key)
+  const sig = sign('sha256', Buffer.from(`${head}.${claims}`), acct.private_key)
   return `${head}.${claims}.${b64url(sig)}`
 }
 
