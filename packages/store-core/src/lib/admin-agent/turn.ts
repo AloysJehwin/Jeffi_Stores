@@ -106,8 +106,13 @@ const TOOL_GROUPS: { test: RegExp; tools: string[] }[] = [
   { test: /\[attachment_id=|\b(attach(ed|ment)?|pdf|document|image|photo|screenshot|spreadsheet|excel|csv|sheet)\b/i, tools: ['read_attachment', 'extract_quotation_lines_from_attachment'] },
   {
     // One change to many products through Controls, and its undo.
-    test: /\b(bulk|batch|mass|controls|discounts?|inflate|mark ?up|price (hike|increase|rise|drop|cut)|roll ?back|undo|revert|delist|(these|those|all|every|multiple|many|several|\d+) (\w+ )?products?)\b|%\s*off\b/i,
+    test: /\b(bulk|batch|mass|controls|discounts?|inflate|mark ?up|price (hike|increase|rise|drop|cut)|roll ?back|undo|revert|delist|(these|those|all|every|multiple|many|several|\d+) (\w+ )?products?|stock (sync|status)|gst (rate|slab)|low[- ]stock threshold|moq|minimum order|fragile|hazardous|flammable|oversized|warranty|return window|lead time|launch date|discontinue|legal declarations?|package (size|weight))\b|%\s*off\b/i,
     tools: ['find_products_for_bulk_update', 'propose_bulk_update_products', 'propose_rollback_bulk_update'],
+  },
+  {
+    // One action on many customers (the customers list's bulk actions).
+    test: /\b(bulk|batch|mass|all|these|those|every|many|several|\d+)\b.*\b(customers?|buyers?|accounts?|users?)\b|\b(customers?|buyers?|accounts?)\b.*\b(bulk|batch|mass|tag|untag|flag|deactivate|activate|suspend)\b/i,
+    tools: ['search_customers', 'list_customers_by_tag', 'propose_bulk_customer_action'],
   },
   { test: /\b(similar|recommend|like this|related)\b/i, tools: ['find_similar_products'] },
   { test: /\b(recent|latest|new)\b/i, tools: ['get_recent_customers', 'get_recent_products'] },

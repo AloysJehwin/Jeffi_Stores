@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/admin/kit/layout'
-import { LoadingTabBar, LoadingPeriodBar } from '../products/_components/loading-parts'
+import { LoadingTabBar } from '../products/_components/loading-parts'
 import EnrichmentOverviewSkeleton from './EnrichmentOverviewSkeleton'
 
 export default function Loading() {
@@ -15,7 +15,6 @@ export default function Loading() {
       />
       <LoadingTabBar tabs={[t('enrichment.tabs.overview'), t('enrichment.tabs.suggestions'), t('enrichment.tabs.entities')]} />
       <div className="space-y-4">
-        <LoadingPeriodBar />
         <EnrichmentOverviewSkeleton />
       </div>
     </div>

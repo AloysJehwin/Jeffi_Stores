@@ -96,7 +96,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
   return (
     <div className={`shrink-0 border-t border-border-default bg-surface px-3 py-3 space-y-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`}>
       {intro && <p className="text-xs text-foreground-muted">{intro}</p>}
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div ref={box} className="relative">
         <div className="relative">
           <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -134,7 +134,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                     <span className="text-sm font-medium text-foreground truncate">{tpl.name}</span>
                     {!tpl.approved && <span className="shrink-0 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded px-1.5 py-0.5">{waiting}</span>}
                   </span>
-                  <span className="block text-xs text-foreground-muted line-clamp-2 mt-0.5">{tpl.body}</span>
+                  <span className="block text-xs text-foreground-muted line-clamp-2 mt-0.5 [overflow-wrap:anywhere]">{tpl.body}</span>
                 </button>
               </li>
             ))}

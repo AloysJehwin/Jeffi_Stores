@@ -3,7 +3,7 @@ import type { Address } from '../../types'
 
 // Hand-off between the Order Review screen (choices) and the payment screens (Razorpay / UPI / COD placement).
 // 'manual' is the business portal's pay-later order (our team follows up); never COD for a business.
-export type PayMethod = 'upi' | 'razorpay' | 'cod' | 'manual'
+export type PayMethod = 'upi' | 'razorpay' | 'bank_transfer' | 'cod' | 'manual'
 
 export interface PlaceOrderRequest {
   mode: 'cart' | 'buyNow'

@@ -923,6 +923,21 @@
       "reasonLabel": "बदलाव का कारण",
       "applying": "लागू हो रहा है",
       "apply": "लागू करें"
+    },
+    "bulk": {
+      "addTag": "टैग जोड़ें",
+      "removeTag": "टैग हटाएँ",
+      "activate": "फिर सक्रिय करें",
+      "deactivate": "निष्क्रिय करें",
+      "flag": "संदिग्ध के रूप में चिह्नित करें",
+      "activateConfirm": "चुने गए ग्राहक फिर साइन इन कर सकेंगे, और उन पर लगा कोई भी फ़्लैग हट जाएगा।",
+      "deactivateConfirm": "फिर सक्रिय होने तक चुने गए ग्राहक साइन इन नहीं कर पाएँगे।",
+      "tag": "टैग",
+      "reason": "फ़्लैग करने का कारण (वैकल्पिक)",
+      "selected": "{count, plural, one {{count} ग्राहक चुना गया} other {{count} ग्राहक चुने गए}}",
+      "apply": "लागू करें",
+      "done": "{count, plural, one {{count} ग्राहक अपडेट हुआ} other {{count} ग्राहक अपडेट हुए}}",
+      "failed": "कार्रवाई विफल रही। फिर कोशिश करें।"
     }
   },
   "campaigns": {
@@ -1715,7 +1730,8 @@
       "filterChats": "चैट फ़िल्टर करें",
       "filterByLabel": "लेबल से फ़िल्टर करें",
       "noMatch": "कोई चैट नहीं मिली।",
-      "empty": "अभी कोई चैट नहीं। आपके नंबर पर संदेश भेजने वाले ग्राहक यहां दिखेंगे, या + बटन से चैट शुरू करें।"
+      "empty": "अभी कोई चैट नहीं। आपके नंबर पर संदेश भेजने वाले ग्राहक यहां दिखेंगे, या + बटन से चैट शुरू करें।",
+      "phoneOnly": "संदेश सिर्फ़ फ़ोन पर"
     },
     "labels": {
       "title": "लेबल",
@@ -2440,11 +2456,14 @@
       "aiQuote": "AI → कोटेशन",
       "readOnly": "आपके पास WhatsApp सिर्फ़ देखने की अनुमति है।",
       "closed": "यह चैट बंद है। संदेश भेजने पर यह फिर खुल जाएगी।",
-      "reopen": "फिर खोलें"
+      "reopen": "फिर खोलें",
+      "autoTranslate": "ऑटो-अनुवाद",
+      "autoTranslateTitle": "जो ग्राहक संदेश आपकी भाषा में नहीं हैं, उनका अनुवाद करें",
+      "autoTranslatePaused": "ऑटो-अनुवाद रुका है: आपके AI वॉलेट में क्रेडिट नहीं है।"
     },
     "composer": {
       "uploadFailed": "अपलोड विफल रहा",
-      "fileTooLarge": "फ़ाइल बहुत बड़ी है",
+      "fileTooLarge": "फ़ाइलें 25 MB तक की हो सकती हैं",
       "noteSaveFailed": "नोट सहेजा नहीं जा सका",
       "noteSaved": "नोट सहेजा गया",
       "voiceFailed": "वॉइस नोट नहीं भेजा जा सका",
@@ -2480,7 +2499,14 @@
       "typePlaceholder": "संदेश लिखें",
       "saveNote": "नोट सहेजें",
       "sendMessage": "संदेश भेजें",
-      "recordVoice": "वॉइस नोट रिकॉर्ड करें"
+      "recordVoice": "वॉइस नोट रिकॉर्ड करें",
+      "sendInCustomerLanguage": "ग्राहक की भाषा में भेजें",
+      "previewTitle": "{language} में भेजा जाएगा",
+      "confirmSend": "अनुवाद भेजें",
+      "keepEditing": "संपादन जारी रखें",
+      "translatingReply": "अनुवाद हो रहा है…",
+      "previewFailed": "आपके जवाब का अनुवाद नहीं हो सका। कुछ नहीं भेजा गया।",
+      "previewWalletEmpty": "आपके AI वॉलेट में क्रेडिट आने तक अनुवाद रुका है। कुछ नहीं भेजा गया।"
     },
     "bubble": {
       "whatsappApp": "WhatsApp ऐप",
@@ -2518,7 +2544,11 @@
       "yourReaction": "आपका रिएक्शन {emoji}",
       "customerReactionWith": "ग्राहक का रिएक्शन {emoji}",
       "customerReaction": "ग्राहक का रिएक्शन",
-      "removeReaction": "अपना रिएक्शन हटाने के लिए टैप करें"
+      "removeReaction": "अपना रिएक्शन हटाने के लिए टैप करें",
+      "translatedFromRomanised": "{language} से अनुवादित (अंग्रेज़ी अक्षरों में लिखा) ·",
+      "translatedFromMixed": "{language} और अंग्रेज़ी मिश्रित से अनुवादित ·",
+      "phoneOnlyTitle": "यह संदेश देखने के लिए अपने फ़ोन पर WhatsApp खोलें",
+      "phoneOnlyHint": "WhatsApp कुछ संदेश, जैसे वन-टाइम कोड, एक बार देखने वाली फ़ोटो और पोल, सिर्फ़ फ़ोन पर ही रखता है।"
     },
     "media": {
       "openNewTab": "नए टैब में खोलें",

@@ -23,6 +23,7 @@ vi.mock('@/lib/orders/order-commit', () => ({
   cartItemsForHash: vi.fn(),
   validateCouponForUser: vi.fn(),
 }))
+vi.mock('@/lib/orders/cart-limit', () => ({ cartFullFor: vi.fn(async () => null), cartLimitError: vi.fn(async () => null) }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }

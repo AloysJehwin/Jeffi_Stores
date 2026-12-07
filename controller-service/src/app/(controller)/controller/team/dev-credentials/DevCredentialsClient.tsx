@@ -148,7 +148,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
           <p className="text-xs text-foreground-muted">
             {t('devCredentials.nameCount', { label: setLabel(t, current), count: current.credentials.length })}
           </p>
-          {current.error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{current.error}</p>}
+          {current.error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{current.error}</p>}
 
           {!shown.length ? (
             <EmptyState title={needle ? t('devCredentials.noNameMatches') : t('devCredentials.emptySet')} icon={<KeyRound className="h-5 w-5" />} />
@@ -209,7 +209,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
               <li key={d.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
                 <div className="min-w-0">
                   <div className="break-all font-medium text-foreground">{d.machine}</div>
-                  <div className="text-xs text-foreground-muted">{[d.email, d.os, d.ip].filter(Boolean).join(', ')}</div>
+                  <div className="break-words text-xs text-foreground-muted">{[d.email, d.os, d.ip].filter(Boolean).join(', ')}</div>
                   <div className="text-xs text-foreground-muted">
                     {d.lastUsedAt
                       ? t('devCredentials.signedInUsed', { created: when(d.createdAt), expires: when(d.expiresAt), used: when(d.lastUsedAt) })
@@ -370,7 +370,7 @@ function ValueDialog({
             <RoleChecks value={roles ?? entry?.roles ?? DEFAULT_ROLES} onChange={setRoles} />
           </FormField>
         )}
-        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       </div>
     </Dialog>
   )
@@ -396,7 +396,7 @@ function RolesDialog({ set, entry, onClose, onDone }: { set: string; entry: Cred
     <Dialog
       open
       onClose={onClose}
-      title={t('devCredentials.whoGets', { name: entry.name })}
+      title={<span className="break-all">{t('devCredentials.whoGets', { name: entry.name })}</span>}
       description={t('devCredentials.rolesHint')}
       footer={
         <>
@@ -406,7 +406,7 @@ function RolesDialog({ set, entry, onClose, onDone }: { set: string; entry: Cred
       }
     >
       <RoleChecks value={roles} onChange={setRoles} />
-      {error && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-3 break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
     </Dialog>
   )
 }

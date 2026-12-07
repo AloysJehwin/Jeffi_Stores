@@ -126,7 +126,7 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string):
         >
           {person.name}
         </Link>
-        <p className="text-xs text-foreground-muted">{person.email}</p>
+        <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={person.email}>{person.email}</p>
       </td>
     ))}
     <td className="px-4 py-3">

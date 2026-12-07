@@ -66,7 +66,7 @@ export default function BulkBar({ filters, meta = null, only, label }: { filters
     <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="bulk-bar">
       {pick && preview ? (
         <span className="flex flex-wrap items-center gap-2" role="group" aria-label={tr('bulk.confirmAria')}>
-          <span className="text-foreground">
+          <span className="min-w-0 break-words text-foreground">
             {preview.count === 0 ? tr('bulk.noMatch') : `${tr(`bulk.${pick.sentence}`, { count: preview.count })}${preview.capped ? ` ${tr('bulk.capped')}` : ''}`}
           </span>
           {preview.count > 0 && <FormButton type="button" pending={busy} pendingLabel={tr('bulk.working')} onClick={confirm}>{tr('bulk.confirm', { count: preview.count })}</FormButton>}
@@ -79,8 +79,8 @@ export default function BulkBar({ filters, meta = null, only, label }: { filters
           </FormButton>
         ))
       )}
-      {message && <span role="status" className="text-foreground-muted">{message}</span>}
-      {error && <span role="alert" className="text-red-600 dark:text-red-400">{error}</span>}
+      {message && <span role="status" className="min-w-0 break-words text-foreground-muted">{message}</span>}
+      {error && <span role="alert" className="min-w-0 break-words text-red-600 dark:text-red-400">{error}</span>}
     </div>
   )
 }

@@ -344,7 +344,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
     </svg>
   ),
-  'UPI Confirmations': (
+  'Payment confirmations': (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
     </svg>
@@ -777,7 +777,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
           {Object.entries(groups).map(([groupName, links]) => (
             <div key={groupName} className="w-full flex flex-col items-center">
               <div className="w-6 border-t border-white/20 my-1" />
-              <span className="text-white/30 text-[8px] font-semibold uppercase tracking-widest mb-0.5 leading-none">
+              <span className="max-w-full truncate text-white/30 text-[8px] font-semibold uppercase tracking-widest mb-0.5 leading-none">
                 {links[0].groupShort ?? groupShortLabel(groupName)}
               </span>
               {links.map(link => {

@@ -319,7 +319,7 @@ export default function NotificationBell() {
                         </a>
                         <div className="flex w-full items-center justify-end gap-2 pl-5 text-xs">
                           {done ? (
-                            <span className={done.ok ? 'text-foreground-muted' : 'text-red-600 dark:text-red-400'}>{done.text}</span>
+                            <span className={`min-w-0 [overflow-wrap:anywhere] ${done.ok ? 'text-foreground-muted' : 'text-red-600 dark:text-red-400'}`}>{done.text}</span>
                           ) : (
                             <>
                               <button

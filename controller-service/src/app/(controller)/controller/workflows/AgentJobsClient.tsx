@@ -100,7 +100,7 @@ export default function AgentJobsClient({
             <AdminSelect ariaLabel={tx('outreach.agentJobs.filterOutcome')} className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: tx('outreach.agentJobs.anyOutcome') }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
           </div>
 
-          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
           {!data && !error && <div className="h-32 rounded-lg bg-surface-secondary animate-pulse" />}
           {data && !rows.length && <p className="text-sm text-foreground-muted py-6 text-center">{tx('outreach.agentJobs.empty')}</p>}
           {data && !!rows.length && (

@@ -70,12 +70,12 @@ export default function TestStep({ workflowId, node, runId, input, disabled, onP
         <TextArea aria-label={t('ndv.testStep.inputScope')} className="min-h-24 font-mono text-xs" placeholder='{ "input": { "text": "hi" }, "vars": {}, "nodes": {} }' value={scopeText} onChange={e => setScopeText(e.target.value)} />
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
       {answer && (
-        <div className="space-y-2 rounded-lg border border-border-default bg-surface-secondary p-2 text-xs" aria-label={t('ndv.testStep.result')}>
+        <div className="space-y-2 break-words rounded-lg border border-border-default bg-surface-secondary p-2 text-xs" aria-label={t('ndv.testStep.result')}>
           {answer.unavailable ? (
             <p className="text-foreground-secondary">{answer.unavailable}</p>
           ) : (

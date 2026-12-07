@@ -138,7 +138,7 @@ export default function DeliveryEstimateCard() {
     >
       {error && (
         <FullSpan>
-          <p className="text-sm text-red-500">{error}</p>
+          <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
         </FullSpan>
       )}
       {settings && (
@@ -232,7 +232,7 @@ export default function DeliveryEstimateCard() {
                     })}
                   </p>
                 )}
-                {previewError && <p className="text-sm text-red-500">{previewError}</p>}
+                {previewError && <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{previewError}</p>}
               </div>
             </div>
           </FullSpan>

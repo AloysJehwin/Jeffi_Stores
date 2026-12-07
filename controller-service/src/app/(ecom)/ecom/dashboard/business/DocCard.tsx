@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
+import { motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MinusCircle, RotateCcw, Trash2, Upload, XCircle } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -18,15 +19,15 @@ import { kybCall } from './api'
 const MAX_BYTES = 5 * 1024 * 1024
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
-const errCls = 'mt-1 text-xs text-[#8a2e1f]'
-const noteBox = 'mt-3 rounded-xl px-3.5 py-2.5 text-sm'
+const errCls = 'mt-1 text-xs org-burgundy-text [overflow-wrap:anywhere]'
+const noteBox = 'mt-3 rounded-xl px-3.5 py-2.5 text-sm [overflow-wrap:anywhere]'
 
 type Tone = 'sage' | 'peach' | 'red' | 'muted'
 
 const CHECK: Record<CheckStatus, { Icon: typeof CheckCircle2; cls: string }> = {
   pass: { Icon: CheckCircle2, cls: 'org-sage-text' },
   warn: { Icon: AlertTriangle, cls: 'org-brown' },
-  fail: { Icon: XCircle, cls: 'text-[#8a2e1f]' },
+  fail: { Icon: XCircle, cls: 'org-burgundy-text' },
   missing: { Icon: MinusCircle, cls: 'text-foreground-muted' },
 }
 
@@ -71,6 +72,7 @@ export default function DocCard({
   const locale = useLocale()
   const confirm = useConfirm()
   const { showToast } = useToast()
+  const reduce = useReducedMotion()
   const [replacing, setReplacing] = useState(false)
   const [explaining, setExplaining] = useState(false)
   const [ownerNote, setOwnerNote] = useState('')
@@ -176,12 +178,14 @@ export default function DocCard({
   }
 
   return (
-    <div id={id} className="rounded-xl border border-border-default bg-surface p-4">
+    // Only a file on record lifts: a transform would move the date picker of a card being filled in.
+    <motion.div id={id} className={`rounded-xl border border-border-default bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
+      initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="break-words text-sm font-semibold text-foreground">{label}</h3>
+          <h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{label}</h3>
           {doc ? (
-            <p className="mt-0.5 break-words text-xs text-foreground-muted">
+            <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]">
               {doc.fileName || t('business.docCard.fileOnRecord')} · {t('business.docCard.uploadedOn', { date: formatDate(doc.uploadedAt, locale, DAY) })}
               {withNumber && doc.number && (
                 <>
@@ -206,7 +210,7 @@ export default function DocCard({
         </div>
       </div>
 
-      {note && <p className="mt-2 text-sm text-[#8a2e1f]">{note}</p>}
+      {note && <p className="mt-2 text-sm org-burgundy-text">{note}</p>}
 
       {settled && doc?.analysis && doc.analysis.checks.length > 0 && (
         <ul className="mt-3 space-y-1.5" aria-label={t('business.docCard.checksAria')}>
@@ -216,7 +220,7 @@ export default function DocCard({
             return (
               <li key={`${c.field}-${i}`} className="flex items-start gap-2 text-sm">
                 <k.Icon aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 ${k.cls}`} />
-                <span className="min-w-0 break-words text-foreground-secondary">
+                <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
                   <span className="sr-only">{t(`business.docCard.check.${status}`)}: </span>
                   {c.message}
                 </span>
@@ -229,7 +233,7 @@ export default function DocCard({
       {stalled && doc?.analysisStatus === 'pending' && <p className="mt-2 text-xs text-foreground-muted">{t('business.docCard.slow')}</p>}
 
       {doc?.status === 'rejected' && (
-        <div className={`${noteBox} bg-[#f2d4cd] text-[#8a2e1f]`}>
+        <div className={`${noteBox} org-rose org-burgundy-text`}>
           <span className="font-semibold">{t('business.docCard.whyRejected')} </span>
           {doc.reviewNote || t('business.docCard.uploadClear')}
         </div>
@@ -297,7 +301,7 @@ export default function DocCard({
 
       {showForm &&
         (blocked ? (
-          <p className="mt-3 rounded-xl bg-surface-secondary px-3.5 py-2.5 text-sm text-foreground-secondary">{blocked}</p>
+          <p className="mt-3 rounded-xl bg-surface-secondary px-3.5 py-2.5 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{blocked}</p>
         ) : (
           <div className="mt-4 space-y-3">
             {doc && <p className="text-xs text-foreground-muted">{t(`business.docs.${docType}.hint`)}</p>}
@@ -361,8 +365,8 @@ export default function DocCard({
               <label
                 className={`ecom-field flex min-h-11 items-center justify-center gap-2 rounded-xl border-dashed bg-surface px-3 py-2 text-sm text-foreground-secondary transition-colors ${busy === 'upload' ? 'cursor-wait' : 'cursor-pointer hover:text-foreground'}`}
               >
-                {busy === 'upload' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Upload aria-hidden className="h-4 w-4" />}
-                {busy === 'upload' ? t('business.docCard.uploading') : doc ? t('business.docCard.chooseNew') : t('business.docCard.uploadThe', { name })}
+                {busy === 'upload' ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" /> : <Upload aria-hidden className="h-4 w-4 shrink-0" />}
+                <span className="min-w-0 text-center [overflow-wrap:anywhere]">{busy === 'upload' ? t('business.docCard.uploading') : doc ? t('business.docCard.chooseNew') : t('business.docCard.uploadThe', { name })}</span>
                 <input
                   type="file"
                   className="sr-only"
@@ -422,6 +426,6 @@ export default function DocCard({
           )}
         </div>
       )}
-    </div>
+    </motion.div>
   )
 }

@@ -286,18 +286,18 @@ export default function OwnerConversation({
             onChange={s => void patch({ status: s })}
             options={SUPPORT_STATUSES.map(s => ({ value: s, label: statusText(t, s) }))}
           />
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full">
             <button
               type="button"
               aria-haspopup="menu"
               aria-expanded={assignOpen}
               onClick={() => setAssignOpen(o => !o)}
-              className="h-control inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground"
+              className="h-control inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground"
             >
-              {t.rich('support.conversation.assignee', { name: assignee, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })} <ChevronDown className="w-3 h-3" />
+              <span className="truncate" title={assignee}>{t.rich('support.conversation.assignee', { name: assignee, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</span> <ChevronDown className="w-3 h-3 shrink-0" />
             </button>
             {assignOpen && (
-              <ul role="menu" className="absolute z-20 left-0 mt-1 min-w-40 rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
+              <ul role="menu" className="absolute z-20 left-0 mt-1 w-max min-w-40 max-w-[16rem] break-words rounded-lg border border-border-default bg-surface-elevated shadow-lg py-1">
                 {me && (
                   <li role="none">
                     <button type="button" role="menuitem" onClick={() => { setAssignOpen(false); void patch({ assigneeId: me }) }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-surface-secondary">
@@ -333,7 +333,7 @@ export default function OwnerConversation({
         {messages.map(m => {
           if (m.sender === 'system') {
             return (
-              <p key={m.id} className="text-center text-[11px] text-foreground-muted">
+              <p key={m.id} className="break-words text-center text-[11px] text-foreground-muted">
                 {m.body}
               </p>
             )
@@ -354,7 +354,7 @@ export default function OwnerConversation({
                   <ul className="mt-1 space-y-0.5">
                     {m.attachments.map((a, i) => (
                       <li key={i} className="flex items-center gap-1 text-xs text-foreground-muted">
-                        <Paperclip className="w-3 h-3" /> {a.name ?? t('support.conversation.attachment')}
+                        <Paperclip className="w-3 h-3 shrink-0" /> <span className="min-w-0 break-all">{a.name ?? t('support.conversation.attachment')}</span>
                       </li>
                     ))}
                   </ul>
@@ -367,7 +367,7 @@ export default function OwnerConversation({
                   {mine && !note && m.status === 'sent' && <span>{t('support.conversation.sent')}</span>}
                 </p>
                 {mine && !note && m.status === 'failed' && (
-                  <div role="alert" className="mt-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-2 py-1.5 text-xs text-red-600 dark:text-red-400">
+                  <div role="alert" className="mt-1.5 break-words rounded-lg border border-red-500/30 bg-red-500/5 px-2 py-1.5 text-xs text-red-600 dark:text-red-400">
                     <p className="font-medium">{t('support.conversation.couldNotSend')}</p>
                     {m.error && <p>{m.error}</p>}
                     {retryError[m.id] && <p>{retryError[m.id]}</p>}
@@ -393,7 +393,7 @@ export default function OwnerConversation({
               { value: 'note', label: t('support.conversation.internalNote') },
             ]}
           />
-          <p className="text-[11px] text-foreground-muted">{mode === 'note' ? t('support.conversation.notesOnly') : channelLine}</p>
+          <p className="min-w-0 break-words text-[11px] text-foreground-muted">{mode === 'note' ? t('support.conversation.notesOnly') : channelLine}</p>
         </div>
         <div className="relative">
           {cannedOpen && (
@@ -412,7 +412,7 @@ export default function OwnerConversation({
                 {canned !== null && shownCanned.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">{t('support.conversation.noCanned')}</li>}
                 {shownCanned.map(c => (
                   <li key={c.id}>
-                    <button type="button" onClick={() => insert(c)} className="w-full text-left px-3 py-2 text-sm text-foreground hover:bg-surface-secondary">
+                    <button type="button" onClick={() => insert(c)} className="w-full break-words text-left px-3 py-2 text-sm text-foreground hover:bg-surface-secondary">
                       {c.title}
                     </button>
                   </li>

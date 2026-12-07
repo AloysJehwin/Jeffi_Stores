@@ -90,3 +90,13 @@ def test_the_terminal_event_says_why_and_who_hung_up() -> None:
                 provider_status=CallStatus.COMPLETED, provider_terminal_at=9, hangup_by="caller", end_reason="remote_hangup")
     _, data = terminal_event(done, 9)  # type: ignore[misc]
     assert data["hangupBy"] == "caller" and data["endReason"] == "remote_hangup"
+
+
+def test_each_way_a_call_ends_has_its_event_and_payload() -> None:
+    done = {"answered_at": 1, "stream_started_at": 1, "pipeline_done": True, "stream_ended_at": 9,
+            "provider_status": CallStatus.COMPLETED, "provider_terminal_at": 9, "provider_duration_s": 8}
+    for who, why in (("caller", "remote_hangup"), ("agent", "tool_end"), ("agent", "silence"), ("operator", "hangup")):
+        kind, data = terminal_event(call(**done, hangup_by=who, end_reason=why), 9)  # type: ignore[misc]
+        assert kind == "ended" and data["hangupBy"] == who and data["endReason"] == why and data["durationS"] == 8
+    kind, data = terminal_event(call(**done, outcome=Outcome.VOICEMAIL, hangup_by="system", end_reason="voicemail"), 9)  # type: ignore[misc]
+    assert kind == "voicemail" and data["hangupBy"] == "system" and data["transcript"] == []

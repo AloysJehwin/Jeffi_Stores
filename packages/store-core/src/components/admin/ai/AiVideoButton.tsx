@@ -368,7 +368,7 @@ function VideoDialog({
                   {price != null ? ` ${t('ai.video.aboutPrice', { price: price.toFixed(2) })}` : ''}
                 </p>
               )}
-              {error && <p className="text-xs text-red-600">{error}</p>}
+              {error && <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{error}</p>}
               {videoUrl && (
                 <video
                   key={videoUrl}

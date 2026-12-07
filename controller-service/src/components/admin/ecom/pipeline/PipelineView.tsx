@@ -96,7 +96,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
 
       {err && (
         <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4">
-          <p className="text-sm text-red-700 dark:text-red-400">{errText}</p>
+          <p className="break-words text-sm text-red-700 dark:text-red-400">{errText}</p>
         </div>
       )}
 

@@ -62,7 +62,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
       </div>
 
       {error ? (
-        <p className="text-sm text-red-500 py-6 text-center">{error}</p>
+        <p className="[overflow-wrap:anywhere] text-sm text-red-500 py-6 text-center">{error}</p>
       ) : loading ? (
         <LoadingTable
           bare

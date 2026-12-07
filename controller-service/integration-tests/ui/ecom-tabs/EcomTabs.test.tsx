@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/billing' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/billing', useSearchParams: () => new URLSearchParams() }))
 
 import EcomTabs, { ecomTab } from '@controller/app/(controller)/controller/_components/EcomTabs'
 import { EcomListLoading } from '@controller/app/(controller)/controller/_components/skeletons'

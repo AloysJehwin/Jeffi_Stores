@@ -8,11 +8,23 @@ import AdFreeCard from './AdFreeCard'
 import MessagingAddonCard from './MessagingAddonCard'
 import { messagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
 import { adFreeState } from '@controller/lib/ecom/ad-free-state'
+import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { getTenantCompute } from '@controller/lib/compute/store'
+import { legacySpecFor } from '@/lib/compute/legacy'
+import { getTenantS3UsageBytes } from '@jeffi/tenancy'
+import Invoices, { type InvoiceRow } from './Invoices'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
   return { title: t('billing.title') }
+}
+
+/** Files stored against the plan's file-storage size (as Plan & servers shows it); null without a limit. */
+async function storageUse(tenantId: string, plan: string | null) {
+  const [row, bytes] = await Promise.all([getTenantCompute(tenantId), getTenantS3UsageBytes(tenantId)])
+  const capGb = (row?.desired ?? row?.applied ?? legacySpecFor(plan))?.storage?.s3Gb ?? 0
+  return capGb > 0 ? { usedGb: bytes / 1024 ** 3, capGb } : null
 }
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
@@ -21,7 +33,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const isStore = hasService(tenant, 'store')
   // Ad-free and SMS & WhatsApp are store add-ons.
   const addons = isStore && tenant.status === 'active'
-  const [plans, priceRow, overview, adFree, messaging] = await Promise.all([
+  const [plans, priceRow, overview, adFree, messaging, storage, invoices] = await Promise.all([
     listPlans('any', { cached: true }),
     controlPlanePool()
       .query<{ price: string | null }>(`SELECT price_inr_month AS price FROM tenant_compute WHERE tenant_id = $1`, [tenant.id])
@@ -29,6 +41,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     billingOverview(tenant.id).catch(() => null),
     addons ? adFreeState(tenant.id).catch(() => null) : null,
     addons ? messagingAddonState(tenant.id).catch(() => null) : null,
+    addons ? storageUse(tenant.id, tenant.plan).catch(() => null) : null,
+    controlPlanePool()
+      .query<InvoiceRow>(
+        `SELECT id, kind, number, view_url, total_inr, COALESCE(sent_at, created_at) AS issued_at
+           FROM platform_invoices WHERE tenant_id = $1 AND number IS NOT NULL ORDER BY created_at DESC LIMIT 12`,
+        [tenant.id]
+      )
+      .then(r => r.rows)
+      .catch(() => null),
   ])
   const t = await getTranslations('controller.ecom')
   const priceInrMonth = priceRow.rows[0]?.price == null ? null : Number(priceRow.rows[0].price)
@@ -36,9 +57,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader eyebrow={t('billing.eyebrow')} title={t('billing.title')} description={t('billing.description')} />
-      <BillingClient tenant={tenant} plans={plans} overview={overview} isStore={isStore} priceInrMonth={priceInrMonth}>
+      <BillingClient tenant={tenant} plans={plans} overview={overview} isStore={isStore} priceInrMonth={priceInrMonth} storage={storage} yearlyMonths={YEARLY_MULTIPLIER}>
         {adFree && <AdFreeCard initial={adFree} tenantSlug={tenant.slug} />}
         {messaging && <MessagingAddonCard initial={messaging} tenantSlug={tenant.slug} />}
+        {invoices && <Invoices rows={invoices} />}
       </BillingClient>
     </>
   )

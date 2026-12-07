@@ -23,7 +23,7 @@ vi.mock('@/lib/support/inbox-settings', () => ({ getInboxSettings: vi.fn(), save
 vi.mock('@/lib/support/events', () => ({ subscribeInbox: vi.fn() }))
 vi.mock('@/lib/support/admin', () => ({ agentAttachments: vi.fn(), agentReply: vi.fn() }))
 vi.mock('@/lib/support/reactions', () => ({ reactToMessage: vi.fn() }))
-vi.mock('@/lib/support/translate', () => ({ detectLang: vi.fn(() => 'en'), translateOne: vi.fn() }))
+vi.mock('@/lib/support/inbox-translate', () => ({ translateInbox: vi.fn(), translateReply: vi.fn() }))
 vi.mock('@/lib/support/messages', () => ({ saveTranslations: vi.fn() }))
 vi.mock('@/lib/whatsapp/chats', () => ({ WA_FILTERS: ['all', 'unread', 'mine', 'unassigned', 'archived'], listWaChats: vi.fn(), updateWaChat: vi.fn() }))
 vi.mock('@/lib/whatsapp/messages', () => ({ listChatMessages: vi.fn(), markChatRead: vi.fn(), messageInChat: vi.fn() }))
@@ -61,6 +61,8 @@ import * as chat from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/r
 import * as messages from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/route'
 import * as reaction from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/[messageId]/reaction/route'
 import * as translate from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/[messageId]/translate/route'
+import * as translateBatch from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/translate/route'
+import * as translateReplyRoute from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/translate-reply/route'
 import * as attachments from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/attachments/route'
 import * as read from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/read/route'
 import * as context from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/context/route'
@@ -79,7 +81,7 @@ import * as aiInsight from '@admin/app/api/(admin)/admin/whatsapp/chats/[session
 
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
-import { queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { getSessionRow, getSessionDto } from '@/lib/support/sessions'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
@@ -91,7 +93,7 @@ import { reactToMessage } from '@/lib/support/reactions'
 import { listWaChats, updateWaChat } from '@/lib/whatsapp/chats'
 import { listChatMessages, markChatRead, messageInChat } from '@/lib/whatsapp/messages'
 import { sseStream } from '@/lib/support/http'
-import { translateOne } from '@/lib/support/translate'
+import { translateInbox, translateReply } from '@/lib/support/inbox-translate'
 import { saveTranslations } from '@/lib/support/messages'
 
 const SID = '11111111-1111-4111-8111-111111111111'
@@ -128,6 +130,8 @@ const ROUTES: Array<[string, Mod, 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', s
   ['messages', messages, 'POST', `/chats/${SID}/messages`, 'whatsapp:write'],
   ['reaction', reaction, 'POST', `/chats/${SID}/messages/${MID}/reaction`, 'whatsapp:write'],
   ['translate', translate, 'POST', `/chats/${SID}/messages/${MID}/translate`, 'whatsapp:read'],
+  ['translate batch', translateBatch, 'POST', `/chats/${SID}/translate`, 'whatsapp:read'],
+  ['translate reply', translateReplyRoute, 'POST', `/chats/${SID}/translate-reply`, 'whatsapp:read'],
   ['attachments', attachments, 'POST', `/chats/${SID}/attachments`, 'whatsapp:write'],
   ['read', read, 'POST', `/chats/${SID}/read`, 'whatsapp:write'],
   ['context', context, 'GET', `/chats/${SID}/context`, 'whatsapp:read'],
@@ -169,7 +173,7 @@ beforeEach(() => {
 
 describe('every WhatsApp route is gated', () => {
   it('covers every route file', () => {
-    expect(ROUTES.length).toBe(43)
+    expect(ROUTES.length).toBe(45)
   })
 
   describe.each(ROUTES)('%s %s %s', (_label, mod, method, path, scope) => {
@@ -336,7 +340,7 @@ describe('messages', () => {
     vi.mocked(currentBrandNameAsync).mockResolvedValue('Jeffi')
     vi.mocked(listChatMessages).mockResolvedValue({ messages: [], hasMore: true })
     const res = await messages.GET(req('GET', `/chats/${SID}/messages?before=${MID}&limit=20`), PARAMS)
-    expect(await res.json()).toEqual({ messages: [], hasMore: true, lang: 'en' })
+    expect(await res.json()).toEqual({ messages: [], hasMore: true, lang: 'en', autoTranslate: true })
     expect(listChatMessages).toHaveBeenCalledWith(SID, { before: MID, limit: 20, lang: 'en', brand: 'Jeffi' })
   })
 
@@ -388,24 +392,26 @@ describe('messages', () => {
   })
 })
 
+const outcome = (over: Record<string, unknown> = {}) => ({ translations: {}, skipped: [], failed: [], walletEmpty: false, ...over })
+
 describe('translate', () => {
   const url = `/chats/${SID}/messages/${MID}/translate`
   const row = (over: Record<string, unknown> = {}) => vi.mocked(queryOne).mockResolvedValue({ message: 'Vanakkam', lang: 'ta', translations: {}, ...over } as any)
 
   it('translates on demand and caches it', async () => {
     row()
-    vi.mocked(translateOne).mockResolvedValue('Hello')
+    vi.mocked(translateInbox).mockResolvedValue(outcome({ translations: { [MID]: 'Hello' } }))
     const res = await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)
     expect(await res.json()).toEqual({ translation: { text: 'Hello', lang: 'en' }, from: 'ta' })
-    expect(translateOne).toHaveBeenCalledWith('Vanakkam', 'en', 'ta')
+    expect(translateInbox).toHaveBeenCalledWith([{ id: MID, text: 'Vanakkam' }], 'en')
     expect(saveTranslations).toHaveBeenCalledWith(MID, SID, { en: 'Hello' })
   })
 
-  it('answers from the cache without the AI', async () => {
+  it('answers from the cache without the engines', async () => {
     row({ translations: { en: 'Hello' } })
     const res = await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)
     expect(await res.json()).toEqual({ translation: { text: 'Hello', lang: 'en' }, from: 'ta' })
-    expect(translateOne).not.toHaveBeenCalled()
+    expect(translateInbox).not.toHaveBeenCalled()
   })
 
   it('works for a read-only member', async () => {
@@ -414,21 +420,80 @@ describe('translate', () => {
     expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(200)
   })
 
-  it('404 for a message of another chat, 400 for a bad language or nothing to translate', async () => {
+  it('404 for a message of another chat, 400 for a bad language or text the reader already reads', async () => {
     vi.mocked(queryOne).mockResolvedValue(null as any)
     expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(404)
     row()
     expect((await translate.POST(req('POST', url, { lang: 'xx' }), PARAMS)).status).toBe(400)
-    row({ lang: 'en' })
+    row({ message: 'Hello there', lang: 'en' })
+    vi.mocked(translateInbox).mockResolvedValue(outcome({ skipped: [MID] }))
     expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(400)
-    expect(translateOne).not.toHaveBeenCalled()
+    expect(saveTranslations).not.toHaveBeenCalled()
   })
 
-  it('502 when the AI fails, and nothing is cached', async () => {
+  it('502 when the engines fail and 402 when the AI wallet is empty, and nothing is cached', async () => {
     row()
-    vi.mocked(translateOne).mockResolvedValue(null)
+    vi.mocked(translateInbox).mockResolvedValue(outcome({ failed: [MID] }))
     expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(502)
+    vi.mocked(translateInbox).mockResolvedValue(outcome({ failed: [MID], walletEmpty: true }))
+    const res = await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)
+    expect(res.status).toBe(402)
+    expect((await res.json()).walletEmpty).toBe(true)
     expect(saveTranslations).not.toHaveBeenCalled()
+  })
+})
+
+describe('translate batch', () => {
+  const url = `/chats/${SID}/translate`
+  const ID2 = '33333333-3333-4333-8333-333333333333'
+
+  it('returns cached translations, translates the rest in one call and caches them', async () => {
+    vi.mocked(queryMany).mockResolvedValue([
+      { id: MID, message: 'Vanakkam', translations: { en: 'Hello' } },
+      { id: ID2, message: 'Eppo varum', translations: {} },
+    ] as any)
+    vi.mocked(translateInbox).mockResolvedValue(outcome({ translations: { [ID2]: 'When will it come' } }))
+    const res = await translateBatch.POST(req('POST', url, { lang: 'en', ids: [MID, ID2] }), PARAMS)
+    expect(await res.json()).toEqual({ translations: { [MID]: 'Hello', [ID2]: 'When will it come' }, skipped: [], walletEmpty: false })
+    expect(translateInbox).toHaveBeenCalledWith([{ id: ID2, text: 'Eppo varum' }], 'en')
+    expect(saveTranslations).toHaveBeenCalledTimes(1)
+    expect(saveTranslations).toHaveBeenCalledWith(ID2, SID, { en: 'When will it come' })
+  })
+
+  it('passes the wallet state on and 400s a bad body', async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ id: ID2, message: 'Eppo varum', translations: {} }] as any)
+    vi.mocked(translateInbox).mockResolvedValue(outcome({ failed: [ID2], walletEmpty: true }))
+    expect((await (await translateBatch.POST(req('POST', url, { lang: 'en', ids: [ID2] }), PARAMS)).json()).walletEmpty).toBe(true)
+    for (const body of [{ lang: 'xx', ids: [ID2] }, { lang: 'en', ids: [] }, { lang: 'en', ids: ['nope'] }]) {
+      expect((await translateBatch.POST(req('POST', url, body), PARAMS)).status).toBe(400)
+    }
+  })
+})
+
+describe('translate reply', () => {
+  const url = `/chats/${SID}/translate-reply`
+
+  it("writes the reply in the language of the customer's recent messages", async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ message: 'எப்போது வரும்' }, { message: 'ஆர்டர் எங்கே' }] as any)
+    vi.mocked(translateReply).mockResolvedValue({ text: 'நாளை வரும்', same: false, walletEmpty: false })
+    const res = await translateReplyRoute.POST(req('POST', url, { text: 'It arrives tomorrow' }), PARAMS)
+    expect(await res.json()).toEqual({ lang: 'ta', same: false, text: 'நாளை வரும்' })
+    expect(translateReply).toHaveBeenCalledWith('It arrives tomorrow', 'ta')
+  })
+
+  it('says same when the customer writes the language the reply is in', async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ message: 'When will it arrive' }] as any)
+    vi.mocked(translateReply).mockResolvedValue({ text: null, same: true, walletEmpty: false })
+    expect(await (await translateReplyRoute.POST(req('POST', url, { text: 'Tomorrow' }), PARAMS)).json()).toEqual({ lang: 'en', same: true, text: 'Tomorrow' })
+  })
+
+  it('502 on failure, 402 on an empty wallet, 400 on empty text', async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ message: 'எப்போது வரும்' }] as any)
+    vi.mocked(translateReply).mockResolvedValue({ text: null, same: false, walletEmpty: false })
+    expect((await translateReplyRoute.POST(req('POST', url, { text: 'Tomorrow' }), PARAMS)).status).toBe(502)
+    vi.mocked(translateReply).mockResolvedValue({ text: null, same: false, walletEmpty: true })
+    expect((await translateReplyRoute.POST(req('POST', url, { text: 'Tomorrow' }), PARAMS)).status).toBe(402)
+    expect((await translateReplyRoute.POST(req('POST', url, { text: '  ' }), PARAMS)).status).toBe(400)
   })
 })
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
+import { Boxes, ChevronDown, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, btnGhost } from '@/components/admin/kit/core'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
@@ -11,8 +11,9 @@ import Toggle from '@/components/ui/Toggle'
 import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
-import type { NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { attachedTo, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
+import { groupFields } from './inspector-groups'
 import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
 import NodeDataPanel from './ndv/NodeDataPanel'
@@ -137,7 +138,7 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
           {node.pinned && (
             <div className="space-y-1" data-testid="node-pinned">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground">{tw('inspector.settings.pinnedExit', { port: portName(node, node.pinned.port, tw) })}</span>
+                <span className="min-w-0 break-words font-medium text-foreground">{tw('inspector.settings.pinnedExit', { port: portName(node, node.pinned.port, tw) })}</span>
                 {!disabled && (
                   <button type="button" className={btnGhost} onClick={() => onChange({ pinned: null })}>
                     {tw('inspector.settings.unpin')}
@@ -167,7 +168,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   const parent = sub ? parentOf(graph, node.id) : undefined
   if (!slots.length && !sub) return null
   const link = (n: WorkflowNode) => (
-    <button key={n.id} type="button" className="rounded border border-border-default bg-surface px-1.5 py-0.5 text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
+    <button key={n.id} type="button" className="min-w-0 max-w-full break-words rounded border border-border-default bg-surface px-1.5 py-0.5 text-left text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
       {subNodeTitle(n, words)}
     </button>
   )
@@ -181,7 +182,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
           const list = attachedTo(graph, node.id, kind)
           return (
             <div key={kind} className="flex flex-wrap items-center gap-1">
-              <span className="w-12 shrink-0">{tw(`canvas.slot.${kind}`)}</span>
+              <span className="w-12 shrink-0 break-words">{tw(`canvas.slot.${kind}`)}</span>
               {list.length ? list.map(link) : <span>{tw('inspector.attached.none')}</span>}
             </div>
           )
@@ -191,7 +192,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   )
 }
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi }: {
+export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi, builder, onLeaveBuilder }: {
   workflowId?: string
   /** Opens the Ask AI panel scoped to this node. */
   onAskAi?: () => void
@@ -212,6 +213,9 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   disabled?: boolean
   onChange: (patch: NodePatch) => void
   onDelete: () => void
+  /** The builder the node is in, and taking it out (with what is attached to it). */
+  builder?: NodeGroup
+  onLeaveBuilder?: () => void
 }) {
   const spec = nodeSpec(node.type)
   const tw = useTranslations('controller.workflows')
@@ -241,6 +245,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   const paths = useMemo(() => inputPaths(graph, node.id, pathWords), [graph, node.id, pathWords])
   const declared = useMemo(() => workflowInputs(graph), [graph])
   if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">{tw('inspector.unknownType', { type: node.type })}</p>
+  // i18n-keys: controller.workflows.inspector.group.*
+  const sectionTitle = (id: string) => (tw.has(`inspector.group.${id}`) ? tw(`inspector.group.${id}`) : id)
   const setField = (key: string, v: unknown) => onChange({ config: { ...node.config, [key]: v } })
   const pick = (root: string, segments: (string | number)[]) => {
     const t = target.current
@@ -248,18 +254,29 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   }
   return (
     <NdvContext.Provider value={ndv}>
-    <div className="space-y-4" data-testid="inspector">
+    <div className="space-y-4 break-words" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">{words.label(node.type)}</p>
-          <p className="mt-0.5 text-xs text-foreground-muted">{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
+          <p className="truncate text-sm font-semibold text-foreground" title={words.label(node.type)}>{words.label(node.type)}</p>
+          <p className="mt-0.5 truncate text-xs text-foreground-muted" title={node.id}>{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
         </div>
-        <div className="flex items-center gap-1">
-          {!disabled && onAskAi && <IconButton icon={Sparkles} label={tw('assistant.askAboutNode')} onClick={onAskAi} />}
-          {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} variant="danger" onClick={onDelete} />}
+        <div className="flex shrink-0 items-center gap-1">
+          {!disabled && onAskAi && <IconButton icon={Sparkles} label={tw('assistant.askAboutNode')} tooltipPosition="left" onClick={onAskAi} />}
+          {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} tooltipPosition="left" variant="danger" onClick={onDelete} />}
         </div>
       </div>
       <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>
+      {builder && (
+        <div className="flex items-center gap-2 rounded-lg border border-dashed border-violet-400/60 px-2.5 py-1.5 text-xs text-foreground-muted" data-testid="inspector-builder">
+          <Boxes size={13} className="shrink-0 text-violet-600 dark:text-violet-400" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{tw('inspector.builder.in', { name: builder.label?.trim() || tw('canvas.builder.untitled') })}</span>
+          {!disabled && !spec.subNode && onLeaveBuilder && (
+            <button type="button" className={btnGhost} onClick={onLeaveBuilder}>
+              {tw('inspector.builder.leave')}
+            </button>
+          )}
+        </div>
+      )}
       {spec.outputs && (
         <details className="text-xs text-foreground-muted">
           <summary className="cursor-pointer select-none">{tw('inspector.outputsTitle')}</summary>
@@ -278,15 +295,20 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
         {tw('inspector.nameOnCanvas')}
         <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
-      {visibleFields(node, spec.fields).map(field => localField(node, field, words, tw)).map(f => (
-        <div key={f.key} className="space-y-1 text-xs text-foreground-muted">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span>{f.label}</span>
-            {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
-          </div>
-          <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} />
-          {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
-        </div>
+      {groupFields(node.type, visibleFields(node, spec.fields).map(field => localField(node, field, words, tw))).map(section => (
+        <section key={section.id} className={section.id ? 'space-y-3 border-t border-border-default pt-3' : 'space-y-4'} aria-label={section.id ? sectionTitle(section.id) : undefined} data-testid={section.id ? `inspector-group-${section.id}` : undefined}>
+          {section.id && <h4 className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{sectionTitle(section.id)}</h4>}
+          {section.fields.map(f => (
+            <div key={f.key} className="space-y-1 text-xs text-foreground-muted">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="min-w-0 truncate" title={f.label}>{f.label}</span>
+                {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
+              </div>
+              <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} />
+              {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
+            </div>
+          ))}
+        </section>
       ))}
       {isEventTrigger(node.type) && <EventInputsNote graph={graph} />}
       {isTrigger(node) && <TriggerListen workflowId={workflowId} nodeType={node.type} disabled={disabled} />}

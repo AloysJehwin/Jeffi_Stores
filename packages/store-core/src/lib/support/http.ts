@@ -59,6 +59,12 @@ export async function adminLanguage(adminId: string): Promise<string> {
   return r?.support_language || 'en'
 }
 
+/** Whether this member's WhatsApp inbox translates incoming messages by itself (on unless they turned it off). */
+export async function adminAutoTranslate(adminId: string): Promise<boolean> {
+  const r = await Promise.resolve(queryOne<{ inbox_auto_translate: boolean | null }>(`SELECT inbox_auto_translate FROM admins WHERE id = $1`, [adminId])).catch(() => null)
+  return r?.inbox_auto_translate !== false
+}
+
 /** The agent as the chat shows them: name and chat language. */
 export async function agentRef(admin: Admin): Promise<{ adminId: string; name: string; lang: string }> {
   const r = await queryOne<{ name: string | null; support_language: string | null }>(

@@ -231,7 +231,7 @@ function SettlementLines({ id }: { id: string }) {
   const { fmtDate } = useDates()
   const { data, error, loading } = useOverviewData<SettlementDetail>(`/api/admin/financial/razorpay-settlements/${encodeURIComponent(id)}`)
   if (loading) return <SettlementLinesSkeleton />
-  if (error || !data) return <p className="text-xs text-red-600">{error || t('financial.rzp.loadFailed')}</p>
+  if (error || !data) return <p className="[overflow-wrap:anywhere] text-xs text-red-600">{error || t('financial.rzp.loadFailed')}</p>
   if (!data.groups.length) return <p className="text-xs text-foreground-muted">{t('financial.rzp.noLines')}</p>
   const s = data.settlement
   const cols = lineCols(t, fmtDate)
@@ -262,6 +262,7 @@ function SettlementLines({ id }: { id: string }) {
 const lineCols = (t: T, fmtDate: (v: string | null) => string): Col<SettlementLine>[] => [
   {
     key: 'what',
+    wrap: true,
     label: t('financial.rzp.for'),
     render: l =>
       l.order_id ? (

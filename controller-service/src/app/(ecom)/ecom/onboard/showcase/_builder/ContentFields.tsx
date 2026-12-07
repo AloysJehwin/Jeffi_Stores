@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
 import { Card } from '../../../dashboard/_components/Card'
-import { fieldInput, fieldLabel, secondaryBtn } from '../../ui'
+import { errorCls, fieldInput, fieldLabel, Rise, secondaryBtn } from '../../ui'
 import { SHOWCASE_LIMITS } from '@/lib/showcase/clean'
 import type { ShowcaseContent, ShowcaseFaq, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWork } from '@/lib/showcase/types'
 import ImageField from './ImageField'
@@ -59,45 +59,47 @@ function ListCard<T>({
       return next
     })
   return (
-    <Card title={title}>
-      <p className="-mt-2 mb-4 text-xs text-foreground-muted">{hint}</p>
-      <ol className="space-y-3">
-        {items.map((item, i) => (
-          <li key={i} className="rounded-xl border border-border-default bg-surface p-3 sm:p-4">
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                {(item as { ai?: boolean }).ai && (
-                  <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 py-1 text-xs text-foreground-secondary">
-                    <Sparkles className="h-3.5 w-3.5" /> {aiNote ?? t('showcase.content.suggested')}
-                  </p>
-                )}
-                {render(item, patch => update(list => list.map((x, j) => (j === i ? edited(x, patch) : x))), i)}
+    <Rise i={1}>
+      <Card title={title}>
+        <p className="-mt-2 mb-4 text-xs text-foreground-muted">{hint}</p>
+        <ol className="space-y-3">
+          {items.map((item, i) => (
+            <li key={i} className="rounded-xl border border-border-default bg-surface p-3 motion-safe:animate-fade-in-up sm:p-4">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  {(item as { ai?: boolean }).ai && (
+                    <p className="org-sand mb-2 inline-flex max-w-full items-center gap-1.5 rounded-2xl px-2.5 py-1 text-xs text-foreground-secondary">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" /> {aiNote ?? t('showcase.content.suggested')}
+                    </p>
+                  )}
+                  {render(item, patch => update(list => list.map((x, j) => (j === i ? edited(x, patch) : x))), i)}
+                </div>
+                <div className="flex shrink-0 flex-col gap-1">
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 sm:h-8 sm:w-8">
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 sm:h-8 sm:w-8">
+                    <ArrowDown className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 sm:h-8 sm:w-8">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex shrink-0 flex-col gap-1">
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30">
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30">
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-[#8a2e1f]">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {items.length < limit && (
-          <button type="button" onClick={() => update(list => [...list, blank()].slice(0, limit))} className={secondaryBtn}>
-            <Plus className="h-4 w-4" /> {addLabel}
-          </button>
-        )}
-        {extra}
-        {items.length >= limit && <span className="text-xs text-foreground-muted">{t('showcase.content.upTo', { limit })}</span>}
-      </div>
-    </Card>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {items.length < limit && (
+            <button type="button" onClick={() => update(list => [...list, blank()].slice(0, limit))} className={secondaryBtn}>
+              <Plus className="h-4 w-4" /> {addLabel}
+            </button>
+          )}
+          {extra}
+          {items.length >= limit && <span className="text-xs text-foreground-muted">{t('showcase.content.upTo', { limit })}</span>}
+        </div>
+      </Card>
+    </Rise>
   )
 }
 
@@ -139,7 +141,7 @@ function AddPictures({ room, onAdd, siteId }: { room: number; onAdd: (urls: stri
           }}
         />
       </label>
-      {error && <span className="text-xs text-[#8a2e1f]">{error}</span>}
+      {error && <span role="alert" className={`min-w-0 break-words text-xs ${errorCls}`}>{error}</span>}
     </>
   )
 }
@@ -156,7 +158,7 @@ function Stars({ value, onChange }: { value: number | undefined; onChange: (v: n
           aria-checked={value === n}
           aria-label={t('showcase.content.stars', { count: n })}
           onClick={() => onChange(value === n ? undefined : n)}
-          className="ecom-focus rounded p-0.5 text-[#c99a2e]"
+          className="ecom-focus rounded p-0.5 text-[var(--org-gold)] transition-transform motion-safe:hover:scale-110"
         >
           <Star className={`h-5 w-5 ${value && n <= value ? 'fill-current' : 'opacity-35'}`} />
         </button>
@@ -242,7 +244,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                   {t('showcase.content.work.link')}
                 </label>
                 <input id={`wk-link-${i}`} className={inp} inputMode="url" maxLength={500} placeholder="https://" value={w.link ?? ''} onChange={e => set({ link: e.target.value.trim() })} />
-                {w.link && !/^https:\/\//i.test(w.link) && <p className="mt-1 text-xs text-[#8a2e1f]">{t('showcase.content.work.linkNote')}</p>}
+                {w.link && !/^https:\/\//i.test(w.link) && <p className={`mt-1 text-xs ${errorCls}`}>{t('showcase.content.work.linkNote')}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor={`wk-desc-${i}`} className={lbl}>
@@ -250,7 +252,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                 </label>
                 <input id={`wk-desc-${i}`} className={inp} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
               </div>
-              {!w.image && <p className="text-xs text-[#8a2e1f] sm:col-span-2">{t('showcase.content.work.needPicture')}</p>}
+              {!w.image && <p className={`text-xs sm:col-span-2 ${errorCls}`}>{t('showcase.content.work.needPicture')}</p>}
             </div>
           </div>
         )}
@@ -323,7 +325,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
         blank={() => ({ value: '', label: '' })}
         addLabel={t('showcase.content.stats.add')}
         render={(s, set, i) => (
-          <div className="grid grid-cols-[7rem_1fr] gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-[7rem_minmax(0,1fr)]">
             <div>
               <label htmlFor={`st-value-${i}`} className={lbl}>
                 {t('showcase.content.stats.number')}

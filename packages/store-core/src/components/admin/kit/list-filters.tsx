@@ -18,6 +18,7 @@ import AdvancedFilterPanel, { chipLabel, fieldIsActive } from '@/components/admi
 import { DataToolbar, type FilterDef } from './data-table'
 import { SavedViewsMenu, ShareFilterLink } from './saved-views'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { fitLabel } from './fit-label'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -144,14 +145,17 @@ export function ListFilters({
 
       {active.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {active.map(f => (
-            <span key={paramNamesOf(f)[0]} className={chipCls}>
-              {chipLabel(f, params, chipWords)}
-              <button type="button" onClick={() => remove(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="relative hit-44">
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
+          {active.map(f => {
+            const { label, full } = fitLabel(chipLabel(f, params, chipWords))
+            return (
+              <span key={paramNamesOf(f)[0]} className={full ? `${chipCls} min-w-0 max-w-full` : chipCls} title={full}>
+                {label}
+                <button type="button" onClick={() => remove(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="relative hit-44 shrink-0">
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )
+          })}
         </div>
       )}
 

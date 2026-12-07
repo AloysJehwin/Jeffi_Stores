@@ -32,7 +32,8 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const allDigital = order.status === 'granted' || (orderItems.length > 0 && orderItems.every((i: any) => i.is_digital))
   const hasDigital = allDigital || orderItems.some((i: any) => i.is_digital)
   const vaultLink = hasDigital ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
-  const nextSteps = t(`orderConfirmation.${allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : 'next'}`)
+  const awaitingTransfer = order.payment_mode === 'bank_transfer' && order.payment_status !== 'paid'
+  const nextSteps = t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : 'next'}`)
   const html = mailShell({
     brand,
     ...m.frame,
@@ -167,7 +168,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
   const status = String(order.status || 'pending')
   const statusColor = order.status === 'cancelled' ? '#ef4444' : order.status === 'pending' ? '#d97706' : '#16a34a'
   // payment_mode defaults to 'cash' for online (Razorpay) orders.
-  const mode = isCod ? 'cod' : order.payment_mode === 'upi_qr' ? 'upiQr' : order.payment_mode === 'credit' ? 'credit' : 'online'
+  const mode = isCod ? 'cod' : order.payment_mode === 'upi_qr' ? 'upiQr' : order.payment_mode === 'credit' ? 'credit' : order.payment_mode === 'bank_transfer' ? 'bankTransfer' : 'online'
   const payState = paid ? (isCod ? 'collected' : 'paid') : String(order.payment_status || 'pending')
 
   try {

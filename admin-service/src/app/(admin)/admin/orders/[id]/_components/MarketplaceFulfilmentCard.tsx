@@ -229,7 +229,7 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
                   return (
                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
                       <div className="min-w-0">
-                        <p className="font-mono text-xs text-foreground">{r.externalReturnId}</p>
+                        <p className="break-all font-mono text-xs text-foreground">{r.externalReturnId}</p>
                         <p className="text-xs text-foreground-muted">
                           {[r.type, r.reason, r.refundAmount ? t('orders.market.refundLine', { amount: String(r.refundAmount) }) : null, r.restocked ? t('orders.market.restocked') : null]
                             .filter(Boolean)
@@ -256,7 +256,7 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
                   <li key={`${e.receivedAt}-${i}`} className="flex flex-wrap items-baseline gap-x-2 text-foreground-muted">
                     <span className="tabular-nums">{when(e.receivedAt)}</span>
                     <span className="text-foreground">{[e.type, e.status].filter(Boolean).join(' · ') || t('orders.market.event')}</span>
-                    {e.lastError && <span className="text-red-600 dark:text-red-400">{e.lastError}</span>}
+                    {e.lastError && <span className="min-w-0 text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{e.lastError}</span>}
                   </li>
                 ))}
               </ul>

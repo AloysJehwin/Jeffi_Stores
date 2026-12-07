@@ -8,7 +8,7 @@ vi.mock('@/lib/shipping/delivery-settings', () => ({ invalidateDeliverySettingsC
 vi.mock('@/lib/catalog/site-controls', () => ({ invalidateSiteControlsCache: vi.fn() }))
 vi.mock('@/lib/loyalty/settings', () => ({ getLoyaltySettings: vi.fn() }))
 vi.mock('@/lib/loyalty/reconcile', () => ({ reconcileLoyaltyUntilDone: vi.fn() }))
-vi.mock('@/lib/i18n/content/site-content', () => ({ queueSettingTranslations: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/site-content', () => ({ trackSettingTranslations: vi.fn(async () => async () => {}) }))
 
 import { PATCH } from '@admin/app/api/(admin)/admin/settings/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'

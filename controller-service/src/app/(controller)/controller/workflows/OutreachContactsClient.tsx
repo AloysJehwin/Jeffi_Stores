@@ -82,7 +82,7 @@ export default function OutreachContactsClient() {
       </div>
       <ListFilters entity={OUTREACH_CONTACTS_KEY} fields={OUTREACH_CONTACTS_FIELDS} search={{ ...OUTREACH_CONTACTS_SEARCH, placeholder: t('outreach.contacts.searchPlaceholder') }} noun={t('outreach.contacts.noun')} tab="contacts" exportable />
 
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!data && !error && <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
       {data && !data.rows.length && (
         <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{t('outreach.contacts.empty')}</div>

@@ -20,6 +20,9 @@ vi.mock('@/components/payments', () => ({
   useUpiPayment: () => ({ start: upiStart, busy: false, error: null, manual: null, confirmUtr: vi.fn<(...a: any[]) => any>(), dismissManual: vi.fn<(...a: any[]) => any>() }),
 }))
 
+// Under reduced motion the figures show at once; happy-dom has no observer or frame loop to run the count.
+vi.mock('motion/react', async importOriginal => ({ ...(await importOriginal<typeof import('motion/react')>()), useReducedMotion: () => true }))
+
 import WalletClient from '@controller/app/(ecom)/ecom/dashboard/wallet/WalletClient'
 
 const today = new Date().toISOString()

@@ -62,7 +62,7 @@ export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [
         </table>
       </div>
       {issues.some(x => x.error) && (
-        <ul className="space-y-0.5 text-xs text-red-600 dark:text-red-400" data-testid="row-issues">
+        <ul className="space-y-0.5 break-words text-xs text-red-600 dark:text-red-400" data-testid="row-issues">
           {issues.filter(x => x.error).map(x => (
             <li key={x.row}>{x.missing.length ? ti('rowErrorMissing', { number: x.row + 1, error: x.error!, names: x.missing.map(nameOf).join(', ') }) : ti('rowError', { number: x.row + 1, error: x.error! })}</li>
           ))}

@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { FileText, Image as ImageIcon, ListChecks, Loader2, MapPin, MessageSquareText, Mic, Package, Paperclip, Receipt, SendHorizontal, Smile, Sparkles, UserRound, X } from 'lucide-react'
+import { FileText, Image as ImageIcon, Languages, ListChecks, Loader2, MapPin, MessageSquareText, Mic, Package, Paperclip, Receipt, SendHorizontal, Smile, Sparkles, UserRound, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
@@ -11,7 +11,7 @@ import { fileSize } from '@/components/chat/format'
 import VoiceRecorder, { voiceSupported } from '@/components/chat/VoiceRecorder'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
-import type { SupportMessage, SupportSession } from '@/lib/support/types'
+import { languageLabel, type SupportMessage, type SupportSession } from '@/lib/support/types'
 import { chatPath, uploadChatFile, wa } from './api'
 import DocumentsMenu from './DocumentsMenu'
 import EmojiPicker from './EmojiPicker'
@@ -79,6 +79,11 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
   const [slashOff, setSlashOff] = useState(false)
   const [slashIdx, setSlashIdx] = useState(0)
   const [unblocked, setUnblocked] = useState(false)
+  // "Send in customer's language": the reply is translated, shown, and sent only once the member confirms it.
+  const [inCustomer, setInCustomer] = useState(false)
+  const [preview, setPreview] = useState<{ text: string; lang: string } | null>(null)
+  const [previewBusy, setPreviewBusy] = useState(false)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const media = useRef<HTMLInputElement>(null)
   const docs = useRef<HTMLInputElement>(null)
@@ -104,6 +109,10 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
     if (replyTo) input.current?.focus()
   }, [replyTo])
   useEffect(() => setUnblocked(false), [chat.id, chat.blocked])
+  useEffect(() => {
+    setPreview(null)
+    setPreviewError(null)
+  }, [chat.id])
 
   const templateMode = !windowOpen && mode === 'reply'
   const note = mode === 'note'
@@ -127,7 +136,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
       input.current?.setSelectionRange(at, at)
     }, 0)
   }
-  const canSend = !uploading && !voiceBusy && (askText !== null ? !!askText : note ? !!text.trim() : !!text.trim() || ready.length > 0)
+  const canSend = !uploading && !voiceBusy && !previewBusy && (askText !== null ? !!askText : note ? !!text.trim() : !!text.trim() || ready.length > 0)
 
   const uploadWords = { failed: t('waThread.composer.uploadFailed'), tooLarge: t('waThread.composer.fileTooLarge') }
   const addFiles = (files: File[]) => {
@@ -160,7 +169,25 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
       } else toast.success(t('waThread.composer.noteSaved'))
       return
     }
-    onSend({ text: text.trim(), attachments: ready, replyTo })
+    if (preview) return sendNow(preview.text)
+    if (inCustomer && text.trim()) return void (await previewReply())
+    sendNow(text.trim())
+  }
+
+  const previewReply = async () => {
+    setPreviewBusy(true)
+    setPreviewError(null)
+    const r = await wa.api<{ text: string; lang: string; same?: boolean }>(chatPath(chat.id, 'translate-reply'), 'POST', { text: text.trim() })
+    setPreviewBusy(false)
+    if (!r.ok) setPreviewError(r.status === 402 ? t('waThread.composer.previewWalletEmpty') : t('waThread.composer.previewFailed'))
+    else if (r.data.same) sendNow(text.trim())
+    else setPreview({ text: r.data.text, lang: r.data.lang })
+  }
+
+  const sendNow = (body: string) => {
+    onSend({ text: body, attachments: ready, replyTo })
+    setPreview(null)
+    setPreviewError(null)
     const urls = pending.map(p => p.previewUrl).filter(Boolean) as string[]
     setTimeout(() => urls.forEach(u => URL.revokeObjectURL(u)), 120_000)
     setText('')
@@ -222,6 +249,17 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
       <div className="flex items-center gap-2 border-t border-border-default px-3 pt-2">
         {modeSwitch}
         {note && <span className="text-[11px] text-amber-700 dark:text-amber-400">{t('waThread.composer.teamOnly')}</span>}
+        {!note && !templateMode && canWrite && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={inCustomer}
+            onClick={() => { setInCustomer(v => !v); setPreview(null); setPreviewError(null) }}
+            className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${inCustomer ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'bg-surface-secondary text-foreground-muted'}`}
+          >
+            <Languages className="w-3 h-3" /> {t('waThread.composer.sendInCustomerLanguage')}
+          </button>
+        )}
       </div>
       {templateMode ? (
         <OpsApiScope>
@@ -238,6 +276,22 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
               <button type="button" onClick={onCancelReply} aria-label={t('waThread.composer.cancelReply')} className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface">
                 <X className="w-4 h-4" />
               </button>
+            </div>
+          )}
+          {inCustomer && !note && (preview || previewBusy || previewError) && (
+            <div role="status" className="mb-1.5 rounded-lg border border-border-default bg-surface-secondary px-2.5 py-2 space-y-1.5">
+              {previewBusy && <p className="inline-flex items-center gap-1.5 text-xs text-foreground-muted"><Loader2 className="w-3 h-3 animate-spin" /> {t('waThread.composer.translatingReply')}</p>}
+              {previewError && <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{previewError}</p>}
+              {preview && (
+                <>
+                  <p className="text-[11px] font-semibold text-primary-700 dark:text-primary-300">{t('waThread.composer.previewTitle', { language: languageLabel(preview.lang) })}</p>
+                  <p className="text-sm text-foreground whitespace-pre-wrap break-words">{preview.text}</p>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => void send()} className="h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold">{t('waThread.composer.confirmSend')}</button>
+                    <button type="button" onClick={() => setPreview(null)} className="h-8 px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface">{t('waThread.composer.keepEditing')}</button>
+                  </div>
+                </>
+              )}
             </div>
           )}
           {askText !== null && (
@@ -338,6 +392,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                 onChange={e => {
                   const v = e.target.value
                   setText(v)
+                  setPreview(null)
                   setCaret(e.target.selectionStart ?? v.length)
                   setSlashOff(false)
                   setSlashIdx(0)

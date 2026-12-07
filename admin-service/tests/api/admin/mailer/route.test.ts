@@ -25,10 +25,10 @@ vi.mock('@/lib/admin/draft-locks', async importOriginal => ({
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
-vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
+const saved = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => saved) }))
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/mailer/route'
-import { translateAfterSave } from '@/lib/i18n/content/job'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryMany, queryCount } from '@/lib/shared/db'
@@ -212,7 +212,7 @@ describe('POST /api/admin/mailer', () => {
     expect(res.status).toBe(201)
     const body = await res.json()
     expect(body.id).toBe('campaign-new-1')
-    expect(translateAfterSave).toHaveBeenCalledWith('broadcast', ['campaign-new-1'])
+    expect(saved).toHaveBeenCalledWith(['campaign-new-1'])
   })
 
   it('passes all fields including adminId to DB insert', async () => {

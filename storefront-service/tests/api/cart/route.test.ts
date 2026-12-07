@@ -26,6 +26,8 @@ vi.mock('next/headers', () => ({
   }),
 }))
 
+vi.mock('@/lib/orders/cart-limit', () => ({ cartFullFor: vi.fn(async () => null), cartLimitError: vi.fn(async () => null) }))
+
 vi.mock('@/lib/shared/ai-feedback', () => ({
   recordImplicitSignal: vi.fn().mockResolvedValue(undefined),
 }))
@@ -46,6 +48,7 @@ import { GET, POST, PATCH, DELETE } from '@storefront/app/api/(public)/cart/rout
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { cookies } from 'next/headers'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
+import { cartFullFor } from '@/lib/orders/cart-limit'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -341,6 +344,33 @@ describe('DELETE /api/cart', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.message).toBe('Item removed from cart')
+  })
+})
+
+describe('the products-per-cart limit', () => {
+  beforeEach(() => {
+    vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
+    vi.mocked(query).mockClear()
+  })
+
+  it('refuses a new product once the cart is full', async () => {
+    vi.mocked(queryOne).mockReset().mockResolvedValueOnce({ id: PRODUCT_ID, base_price: 100, is_active: true } as any)
+    vi.mocked(cartFullFor).mockResolvedValueOnce(3)
+    const res = await POST(makeRequest('POST', 'http://localhost/api/cart', { productId: PRODUCT_ID, quantity: 1 }) as any)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({
+      error: 'Your cart can hold 3 different products. Remove one to add another.',
+      code: 'CART_PRODUCT_LIMIT',
+    })
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('refuses moving a saved product back into a full cart', async () => {
+    vi.mocked(queryOne).mockReset().mockResolvedValueOnce({ id: CART_ITEM_ID, product_id: PRODUCT_ID, is_digital: false } as any)
+    vi.mocked(cartFullFor).mockResolvedValueOnce(3)
+    const res = await PATCH(makeRequest('PATCH', 'http://localhost/api/cart', { cartItemId: CART_ITEM_ID, savedForLater: false }) as any)
+    expect(res.status).toBe(409)
+    expect(query).not.toHaveBeenCalled()
   })
 })
 

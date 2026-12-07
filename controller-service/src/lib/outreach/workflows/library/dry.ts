@@ -24,6 +24,8 @@ const secretRef = (v: unknown): string => (secretNames(v).length ? secretNames(v
 /** A chat webhook post: where (the secret's name, or the host of a pasted URL, never its path) and what. */
 const chat = (channel: string, extra: DryFn = () => ({})): DryFn => ctx => ({ channel, webhook: safeTarget(ctx.config.webhook), ...extra(ctx), text: str(ctx.config.text, 4000) })
 
+const google = (kind: string, extra: DryFn = () => ({})): DryFn => ctx => ({ channel: 'google', kind, connection: str(ctx.config.connectionId, 40), ...extra(ctx) })
+
 export const DRY: Record<string, DryFn> = {
   'whatsapp.template': templated('whatsapp'),
   'sms.template': templated('sms'),
@@ -48,14 +50,15 @@ export const DRY: Record<string, DryFn> = {
   'ai.agent': agentSend,
   'agent.team': agentSend,
   'call.place': ctx => {
-    // An attached Agent wins over the call's own fields, as on a live call (nodes/voice.ts attachedContext).
+    // The attached AI Agent's fields win over the call's own, as on a live call (nodes/voice.ts bindCall).
     const node = ctx.graph ? attachedAgent(ctx.graph, ctx.node.id) : null
     const a = node ? renderTemplate(obj(node.config), ctx.scope) : {}
+    const facts = obj(a.context)
     return {
       channel: 'voice',
       to: maskedPhone(ctx.contact.phone || String(ctx.config.to ?? '')),
       agent: str(a.skillId, 200) || ctx.config.skillId,
-      context: callContext(ctx).facts,
+      context: callContext(Object.keys(facts).length ? { ...ctx, config: { ...ctx.config, context: facts } } : ctx).facts,
       instruction: str(a.instruction, 1000) || ctx.config.instruction || undefined,
       language: str(a.language, 10) || ctx.config.language || undefined,
     }
@@ -69,5 +72,12 @@ export const DRY: Record<string, DryFn> = {
   'discord.message': chat('discord'),
   'teams.message': chat('teams', ctx => ({ title: str(ctx.config.title, 200) })),
   'telegram.message': ctx => ({ channel: 'telegram', bot: secretRef(ctx.config.botToken), chatId: str(ctx.config.chatId, 100), text: str(ctx.config.text, 4096) }),
+  'gmail.send': google('gmail_send', ctx => ({ to: str(ctx.config.to, 300), cc: str(ctx.config.cc, 300), bcc: str(ctx.config.bcc, 300), subject: str(ctx.config.subject, 300), body: str(ctx.config.body, 5000), attachments: str(ctx.config.attachments, 1).length ? 'yes' : 'none' })),
+  'gmail.reply': google('gmail_reply', ctx => ({ messageId: str(ctx.config.messageId, 100), replyAll: ctx.config.replyAll === true, body: str(ctx.config.body, 5000) })),
+  'gmail.label': google('gmail_label', ctx => ({ messageId: str(ctx.config.messageId, 100), add: ctx.config.add ?? [], remove: ctx.config.remove ?? [] })),
+  'gmail.mark_read': google('gmail_mark', ctx => ({ messageId: str(ctx.config.messageId, 100), state: ctx.config.state === 'unread' ? 'unread' : 'read' })),
+  'calendar.create': google('calendar_create', ctx => ({ calendar: str(ctx.config.calendarId, 200) || 'primary', title: str(ctx.config.title, 300), start: str(ctx.config.start, 40), end: str(ctx.config.end, 40), durationMinutes: ctx.config.durationMinutes ?? null, timezone: str(ctx.config.timezone, 60), attendees: str(ctx.config.attendees, 500), meet: ctx.config.meet === true })),
+  'calendar.update': google('calendar_update', ctx => ({ calendar: str(ctx.config.calendarId, 200) || 'primary', eventId: str(ctx.config.eventId, 200), title: str(ctx.config.title, 300), start: str(ctx.config.start, 40), end: str(ctx.config.end, 40) })),
+  'calendar.cancel': google('calendar_cancel', ctx => ({ calendar: str(ctx.config.calendarId, 200) || 'primary', eventId: str(ctx.config.eventId, 200) })),
   'sheets.append': ctx => ({ channel: 'sheets', credentials: secretRef(ctx.config.credentials), spreadsheetId: str(ctx.config.spreadsheetId, 100), sheet: str(ctx.config.sheet, 100) || 'Sheet1', row: Object.values(obj(ctx.config.values)).map(v => str(v, 200)) }),
 }

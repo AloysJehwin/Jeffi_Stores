@@ -242,3 +242,35 @@ async def test_a_background_tool_the_controller_refuses_is_a_normal_failure() ->
     d.meta = tool_meta([{"name": "requestChange", "background": True}])
     out = await d.dispatch("requestChange", {"instruction": "x"})
     assert out.result == {"ok": False, "error": "no_draft"}
+
+
+async def test_a_waiting_tool_holds_the_turn_with_its_hold_text_and_is_traced() -> None:
+    rec = Recorder()
+    notes: list[tuple[str, str, str, str | None]] = []
+    d = dispatcher(Backend(ToolResult(ok=True, data={"x": 1}), delay_s=0.1), rec, filler_after_s=0.02)
+    d.meta = tool_meta([{"name": "startPreview", "filler": "Building it now."}])
+    d.on_note = lambda *n: notes.append(n)
+    out = await d.dispatch("startPreview", {})
+    assert rec.spoken == [("Building it now.", False)] and rec.hooks == ["start", "finish"]
+    assert out.result["ok"] is True
+    assert notes == [("tool_started", "startPreview", "wait", None), ("tool_finished", "startPreview", "wait", "ok")]
+
+
+async def test_a_background_tool_is_traced_as_started_and_never_holds_the_turn() -> None:
+    rec = Recorder()
+    notes: list[tuple[str, str, str, str | None]] = []
+    d = dispatcher(BackgroundBackend(ToolResult(ok=True, data={"started": True})), rec, filler_after_s=0.0)
+    d.meta = tool_meta([{"name": "publishSite", "background": True}])
+    d.on_note = lambda *n: notes.append(n)
+    await d.dispatch("publishSite", {}, "tc-9")
+    assert notes == [("tool_started", "publishSite", "background", None)] and rec.hooks == []
+
+
+async def test_a_failed_waiting_tool_is_traced_and_answered_gracefully() -> None:
+    rec = Recorder()
+    notes: list[tuple[str, str, str, str | None]] = []
+    d = dispatcher(Backend(ControllerError("tool x 500")), rec)
+    d.on_note = lambda *n: notes.append(n)
+    out = await d.dispatch("sendLink", {})
+    assert notes[-1] == ("tool_finished", "sendLink", "wait", "failed")
+    assert out.result["ok"] is False and "Let's continue" in out.result["error"] and rec.spoken == []

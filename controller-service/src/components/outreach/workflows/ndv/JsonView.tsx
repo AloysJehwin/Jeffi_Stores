@@ -21,7 +21,7 @@ function Entry({ name, value, root, segments, depth, onPick }: { name: string; v
       draggable
       aria-label={t('ndv.insertPath', { path: text })}
       title={text}
-      className="font-mono text-[11px] text-foreground hover:underline"
+      className="break-all text-left font-mono text-[11px] text-foreground hover:underline"
       onDragStart={e => {
         e.dataTransfer.setData(NDV_MIME, JSON.stringify({ root, segments }))
         e.dataTransfer.setData('text/plain', text)

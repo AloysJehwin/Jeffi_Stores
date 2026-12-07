@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { MessageSquare, PanelsTopLeft } from 'lucide-react'
+import { Check as CheckIcon } from 'lucide-react'
 import {
   listPlans,
   planFeatureMatrix,
@@ -12,6 +12,9 @@ import { addonPrices } from '@/lib/billing/requested-addons'
 import type { AddonPrice } from '@/lib/billing/addons'
 import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import PricingCards from './PricingCards'
+import { ApiArt, FaqList, ScrollItem, ScrollRow, ShowcaseArt } from './PricingMotion'
+import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
+import { Eyebrow } from '../_ui'
 import { floorPrices } from '@controller/lib/compute/floor-prices'
 import { domainAllowanceText, domainAnswer, inrPrice } from '../_sections/plan-facts'
 import { groupLabel, rowLabel } from './rows'
@@ -23,9 +26,11 @@ export async function generateMetadata() {
   return { title: t('pricing.metaTitle') }
 }
 
-function Check() {
+function Check({ label }: { label: string }) {
   return (
     <svg
+      role="img"
+      aria-label={label}
       className="w-5 h-5 mx-auto org-sage-text"
       fill="none"
       viewBox="0 0 24 24"
@@ -36,8 +41,8 @@ function Check() {
     </svg>
   )
 }
-function Dash() {
-  return <span className="text-foreground-muted/40">—</span>
+function Dash({ label }: { label: string }) {
+  return <span aria-label={label} role="img" className="text-foreground-muted">—</span>
 }
 
 export default async function PricingPage() {
@@ -68,7 +73,7 @@ export default async function PricingPage() {
   const rdsExtra = (slug: string) => prices?.rdsExtra[slug]
   const dedicatedDb = (slug: string, cls: string) => {
     const extra = rdsExtra(slug)
-    return extra == null ? <Check /> : <span className={`text-xs text-foreground-muted ${cls}`}>{t('pricing.extraPerMonthGst', { price: inrPrice(extra) })}</span>
+    return extra == null ? <Check label={t('pricing.included')} /> : <span className={`text-xs text-foreground-muted ${cls}`}>{t('pricing.extraPerMonthGst', { price: inrPrice(extra) })}</span>
   }
   const addonPrice = (id: string) => addons.find(a => a.id === id)?.priceInr
   const perMonth = (inr: number | undefined) => (inr == null ? null : t('pricing.perMonth', { price: inrPrice(inr) }))
@@ -80,7 +85,7 @@ export default async function PricingPage() {
       group: t('pricing.groups.domain'),
       rows: [
         { label: t('pricing.extra.customDomain'), cell: p => domainAllowanceText(t, p.max_custom_domains) },
-        { label: t('pricing.extra.ownServer'), cell: () => <Check /> },
+        { label: t('pricing.extra.ownServer'), cell: () => <Check label={t('pricing.included')} /> },
         { label: t('pricing.extra.managedDb'), cell: (p, cls) => dedicatedDb(p.slug, cls) },
       ],
     },
@@ -98,26 +103,48 @@ export default async function PricingPage() {
     <div className="text-foreground">
       {/* Header */}
       <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="org-sage absolute -top-28 -right-32 -z-10 w-[300px] h-[300px] sm:-top-40 sm:-right-24 sm:w-[520px] sm:h-[520px] rounded-full opacity-70"
-        />
+        <div aria-hidden className="ecom-float-slow absolute -top-28 -right-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
+        <div aria-hidden className="ecom-float absolute top-24 right-[18%] -z-10 hidden h-14 w-14 rounded-full sm:block" style={{ background: 'var(--org-gold)', opacity: 0.55 }} />
+        <div aria-hidden className="ecom-float absolute bottom-6 left-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-[2rem] sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
-          <h1 className="font-display font-black text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
-          <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">
-            {t('pricing.intro')}
-          </p>
+          <Reveal>
+            <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
+            <h1 className="mt-3 font-display font-black text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
+            <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">
+              {t('pricing.intro')}
+            </p>
+            <p className="mt-4 inline-flex items-center gap-2 text-xs text-foreground-muted">
+              <span aria-hidden className="ecom-live-dot" />
+              {t('pricing.liveNote')}
+            </p>
+          </Reveal>
         </div>
+        <Zari />
       </section>
 
       {/* Interactive plan cards with monthly/yearly toggle */}
-      <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
+      <section className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-8 sm:pt-14 sm:pb-10">
         <PricingCards plans={plans} fromInr={floors} gstRate={prices?.gstRate} />
+      </section>
+
+      {/* What every plan includes */}
+      <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
+        <Reveal className="rounded-3xl sm:rounded-[2rem] org-gold-soft px-5 py-6 sm:px-8">
+          <h2 className="font-display font-black text-xl sm:text-2xl">{t('pricing.includes.title')}</h2>
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(['storefront', 'server', 'gst', 'cancel'] as const).map(k => (
+              <li key={k} className="flex gap-2 text-sm text-foreground-secondary">
+                <CheckIcon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 ecom-accent-text" />
+                {t(`pricing.includes.${k}`)}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </section>
 
       {/* Detailed comparison table */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
-        <h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.compare')}</h2>
+        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.compare')}</h2></Reveal>
         <div className="md:hidden">
           <div style={cols} className="sticky top-14 z-10 grid rounded-2xl bg-surface-secondary px-2 py-2.5 shadow-sm">
             {ordered.map(p => (
@@ -135,16 +162,16 @@ export default async function PricingPage() {
               <div className="px-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{groupLabel(t, group)}</div>
               <ul className="mt-2 rounded-2xl bg-surface-elevated divide-y divide-border-default/60">
                 {COMPARISON_ROWS.filter(r => r.group === group).map(row => (
-                  <li key={row.label} className="px-2 py-3">
+                  <ScrollItem key={row.label} className="px-2 py-3">
                     <div className="px-1 text-sm text-foreground-secondary">{rowLabel(t, row.label)}</div>
                     <div style={cols} className="mt-2 grid">
                       {ordered.map(p => (
                         <div key={p.slug} className="flex justify-center">
-                          {has(p.slug, row.scopeKey) ? <Check /> : <Dash />}
+                          {has(p.slug, row.scopeKey) ? <Check label={t('pricing.included')} /> : <Dash label={t('pricing.notIncluded')} />}
                         </div>
                       ))}
                     </div>
-                  </li>
+                  </ScrollItem>
                 ))}
               </ul>
             </div>
@@ -154,7 +181,7 @@ export default async function PricingPage() {
               <div className="px-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{group}</div>
               <ul className="mt-2 rounded-2xl bg-surface-elevated divide-y divide-border-default/60">
                 {rows.map(({ label, cell, all }) => (
-                  <li key={label} className="px-2 py-3">
+                  <ScrollItem key={label} className="px-2 py-3">
                     <div className="px-1 text-sm text-foreground-secondary">{label}</div>
                     <div style={cols} className="mt-2 grid">
                       {cell ? (
@@ -167,21 +194,21 @@ export default async function PricingPage() {
                         <div className="col-span-full text-center text-xs text-foreground-muted">{t('pricing.onEveryPlan', { value: all! })}</div>
                       )}
                     </div>
-                  </li>
+                  </ScrollItem>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="hidden md:block w-full overflow-x-auto rounded-[2rem] bg-surface-elevated">
-          <table className="w-full text-sm min-w-[720px]">
-            <thead className="sticky top-0">
-              <tr className="bg-surface-secondary">
-                <th className="text-left px-5 py-4 font-semibold text-foreground w-2/5">{t('pricing.feature')}</th>
+        <div className="hidden md:block w-full rounded-[2rem] bg-surface-elevated">
+          <table className="w-full text-sm">
+            <thead>
+              <tr>
+                <th className="sticky top-14 z-10 bg-surface-secondary rounded-tl-[2rem] text-left px-5 py-4 font-semibold text-foreground w-2/5">{t('pricing.feature')}</th>
                 {ordered.map(p => (
                   <th
                     key={p.slug}
-                    className={`px-4 py-4 text-center font-semibold ${p.slug === 'growth' ? 'ecom-accent-text' : 'text-foreground'}`}
+                    className={`sticky top-14 z-10 bg-surface-secondary px-4 py-4 text-center font-semibold last:rounded-tr-[2rem] ${p.slug === 'growth' ? 'ecom-accent-text' : 'text-foreground'}`}
                   >
                     {p.name}
                     <div className="text-xs font-normal text-foreground-muted">{fromLabel(p)}</div>
@@ -201,14 +228,14 @@ export default async function PricingPage() {
                     </td>
                   </tr>
                   {COMPARISON_ROWS.filter(r => r.group === group).map(row => (
-                    <tr key={row.label} className="border-t border-border-default/60 hover:bg-surface-secondary/30">
+                    <ScrollRow key={row.label} className="border-t border-border-default/60 hover:bg-surface-secondary/30">
                       <td className="px-5 py-3 text-foreground-secondary">{rowLabel(t, row.label)}</td>
                       {ordered.map(p => (
                         <td key={p.slug} className="px-4 py-3 text-center">
-                          {has(p.slug, row.scopeKey) ? <Check /> : <Dash />}
+                          {has(p.slug, row.scopeKey) ? <Check label={t('pricing.included')} /> : <Dash label={t('pricing.notIncluded')} />}
                         </td>
                       ))}
-                    </tr>
+                    </ScrollRow>
                   ))}
                 </Fragment>
               ))}
@@ -223,7 +250,7 @@ export default async function PricingPage() {
                     </td>
                   </tr>
                   {rows.map(({ label, cell, all }) => (
-                    <tr key={label} className="border-t border-border-default/60 hover:bg-surface-secondary/30">
+                    <ScrollRow key={label} className="border-t border-border-default/60 hover:bg-surface-secondary/30">
                       <td className="px-5 py-3 text-foreground-secondary">{label}</td>
                       {cell ? (
                         ordered.map(p => (
@@ -236,7 +263,7 @@ export default async function PricingPage() {
                           {t('pricing.onEveryPlan', { value: all! })}
                         </td>
                       )}
-                    </tr>
+                    </ScrollRow>
                   ))}
                 </Fragment>
               ))}
@@ -246,7 +273,7 @@ export default async function PricingPage() {
         <div className="text-center mt-8 sm:mt-10">
           <Link
             href="/signup"
-            className="ecom-accent-bg block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors"
+            className="ecom-accent-bg ecom-sheen block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors"
           >
             {t('pricing.startStore')}
           </Link>
@@ -255,48 +282,52 @@ export default async function PricingPage() {
 
       {/* The products that don't need a store */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
-        <h2 className="font-display font-black text-3xl lg:text-4xl">{t('pricing.noStore.title')}</h2>
-        <p className="mt-3 text-foreground-secondary max-w-2xl">{t('pricing.noStore.body')}</p>
-        <div className="mt-6 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-5">
+        <Reveal>
+          <h2 className="font-display font-black text-3xl lg:text-4xl">{t('pricing.noStore.title')}</h2>
+          <p className="mt-3 text-foreground-secondary max-w-2xl">{t('pricing.noStore.body')}</p>
+        </Reveal>
+        <Stagger className="mt-6 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-5">
           {[
             {
               title: 'Showcase',
-              icon: PanelsTopLeft,
+              art: <ShowcaseArt />,
               copy: t('pricing.noStore.showcaseCopy'),
               price: t('pricing.noStore.showcasePrice', { days: String(SHOWCASE_FREE_DAYS), price: inrPrice(SHOWCASE_PRICE_INR) }),
               cta: t('pricing.noStore.showcaseCta'),
+              tone: 'org-sand',
             },
             {
               title: t('pricing.noStore.apiTitle'),
-              icon: MessageSquare,
+              art: <ApiArt />,
               copy: t('pricing.noStore.apiCopy'),
               price: t('pricing.noStore.apiPrice', { credit: inrPrice(SIGNUP_CREDIT_INR) }),
               cta: t('pricing.noStore.apiCta'),
+              tone: 'org-rose',
             },
-          ].map(({ title, icon: Icon, copy, price, cta }) => (
-            <div key={title} className="min-w-0 rounded-3xl sm:rounded-[2rem] bg-surface-elevated p-6 sm:p-8 flex flex-col">
-              <span className="grid place-items-center w-10 h-10 rounded-full org-sage org-sage-text">
-                <Icon className="w-5 h-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-display font-black text-2xl">{title}</h3>
-              <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>
-              <p className="mt-4 text-sm font-semibold text-foreground">{price}</p>
-              <Link
-                href="/signup"
-                className="mt-6 self-stretch sm:self-start text-center px-6 py-3 sm:py-2.5 rounded-full text-sm font-display font-bold org-sand org-sand-hover text-foreground transition-colors"
-              >
-                {cta}
-              </Link>
-            </div>
+          ].map(({ title, art, copy, price, cta, tone }) => (
+            <StaggerItem key={title} className="flex min-w-0">
+              <div className={`ecom-lift min-w-0 flex-1 rounded-3xl sm:rounded-[2rem] p-6 sm:p-8 flex flex-col ${tone}`}>
+                {art}
+                <h3 className="mt-4 font-display font-black text-2xl">{title}</h3>
+                <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>
+                <p className="mt-4 text-sm font-semibold text-foreground">{price}</p>
+                <Link
+                  href="/signup"
+                  className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-3 sm:py-2.5 min-h-[44px] rounded-full text-sm font-display font-bold text-white transition-colors"
+                >
+                  {cta}
+                </Link>
+              </div>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </section>
 
       {/* FAQ */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24 pt-4 sm:pt-8">
-        <h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.faq.title')}</h2>
-        <div className="max-w-3xl mx-auto space-y-4">
-          {[
+        <Reveal><h2 className="font-display font-black text-3xl lg:text-4xl mb-6 sm:mb-10">{t('pricing.faq.title')}</h2></Reveal>
+        <FaqList
+          items={[
             [t('pricing.faq.limitedQ'), t('pricing.faq.limitedA')],
             [t('pricing.faq.includesQ'), t('pricing.faq.includesA', { gst: gstPct })],
             [t('pricing.faq.yearlyQ'), t('pricing.faq.yearlyA')],
@@ -304,18 +335,8 @@ export default async function PricingPage() {
             [t('pricing.faq.domainQ'), domainAnswer(t, plans)],
             [t('pricing.faq.upgradeQ'), t('pricing.faq.upgradeA')],
             [t('pricing.faq.gstQ'), t('pricing.faq.gstA')],
-          ].map(([q, a]) => (
-            <details key={q} className="group rounded-3xl sm:rounded-[2rem] org-sand px-5 py-4 sm:px-8 sm:py-5">
-              <summary className="flex items-center justify-between gap-4 cursor-pointer font-display font-black text-lg text-foreground list-none">
-                {q}
-                <span className="shrink-0 text-foreground-muted group-open:rotate-45 transition-transform text-xl leading-none">
-                  +
-                </span>
-              </summary>
-              <p className="text-sm text-foreground-secondary mt-3">{a}</p>
-            </details>
-          ))}
-        </div>
+          ].map(([q, a]) => ({ q, a }))}
+        />
       </section>
     </div>
   )

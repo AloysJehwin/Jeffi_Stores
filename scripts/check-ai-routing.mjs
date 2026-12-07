@@ -50,7 +50,7 @@ export const RULES = [
   { id: 'sdk', re: new RegExp(`^\\s*(?:import\\s+(?:${PY_SDKS.join('|')})\\b|from\\s+(?:${PY_SDKS.join('|')})\\b|from\\s+google\\s+import\\s+genai\\b)`), py: true },
   { id: 'host', re: new RegExp(`(?:^|[^\\w.-])(?:${HOSTS.join('|')})`) },
   { id: 'ollama', re: /:11434\b|\/api\/(?:chat|embeddings|generate|tags)\b|\b(?:RAG_)?OLLAMA_[A-Z_]*URLS?\b/ },
-  { id: 'razer-backend', re: /\/sdapi\/v1\/|:8866\b/ },
+  { id: 'razer-backend', re: /\/sdapi\/v1\/|:88(?:66|70)\b/ },
 ]
 
 export function isScanned(file) {

@@ -20,6 +20,7 @@ import { actorOf, draftLockResponse, epochFrom, withDraftPublish } from '@/lib/a
 import { draftConflictResponse } from '@/lib/admin/draft-branches'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -67,6 +68,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         )
       }
 
+      const created = await trackTranslations('product', [])
       await withDraftPublish(
         actorOf(admin),
         'product',
@@ -74,6 +76,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         db => db.query(`UPDATE products SET is_draft = false, is_active = true, updated_at = NOW() WHERE id = $1`, [id]),
         { epoch: epochFrom(req) }
       )
+      await created([id])
       revalidatePath('/admin/products')
       return NextResponse.json({ success: true, productId: id })
     }
@@ -91,7 +94,9 @@ export async function POST(req: NextRequest, { params }: Params) {
       )
     }
 
+    const translations = await trackTranslations('product', [id])
     await publishProductDraft(id, { activate: true, actor: actorOf(admin), epoch: epochFrom(req), draftId, resolutions: body?.resolutions })
+    await translations()
     revalidatePath('/admin/products')
     return NextResponse.json({ success: true, productId: id })
   } catch (err: unknown) {

@@ -33,7 +33,7 @@ function TagRow({ entry }: { entry: TagEntry }) {
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-foreground truncate" title={entry.name}>{entry.name}</p>
-        <span className="inline-block px-2 py-0.5 mt-0.5 bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 rounded-full text-[10px] font-medium">
+        <span title={entry.tag} className="inline-block max-w-full truncate px-2 py-0.5 mt-0.5 bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 rounded-full text-[10px] font-medium">
           {entry.tag}
         </span>
       </div>
@@ -51,7 +51,7 @@ export default function RecentTagsCard({ items }: { items: TagEntry[] }) {
   return (
     <>
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.tags.title')}</h2>
           {hasMore && (
             <button onClick={() => setOpen(true)} className="text-xs text-accent-500 hover:text-accent-600 font-medium">

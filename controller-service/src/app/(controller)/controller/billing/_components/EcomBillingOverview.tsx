@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { AttentionList } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, money, count, pct, type Col } from '@/components/admin/channels/ui'
+import { badgeCls } from '@/components/admin/kit/tones'
+import { Kpi, KpiGrid, Section, Table, money, count, pct, type Col } from '@/components/admin/channels/ui'
 import { TrendChart, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import type { EcomBillingOverview as Data } from '@controller/lib/overviews/ecom-billing'
 import { lineKindText } from '@controller/components/admin/ecom/detail/BillingTables'
@@ -195,9 +196,9 @@ export default function EcomBillingOverview() {
                     <>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center text-xs">
                         {states.map(([k, tone]) => (
-                          <div key={k} className={`rounded-lg bg-surface-secondary p-2 ${onBilling ? '' : 'last:col-span-2 sm:last:col-span-1'}`}>
+                          <div key={k} className={`min-w-0 rounded-lg bg-surface-secondary p-2 ${onBilling ? '' : 'last:col-span-2 sm:last:col-span-1'}`}>
                             <p className="text-lg font-semibold text-foreground tabular-nums">{count(counts[k])}</p>
-                            <Badge tone={tone}>{t(`billing.overview.states.${k}`)}</Badge>
+                            <span className={`${badgeCls(tone)} max-w-full !whitespace-normal break-words`}>{t(`billing.overview.states.${k}`)}</span>
                           </div>
                         ))}
                       </div>

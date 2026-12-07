@@ -1,21 +1,22 @@
-import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
 import { humanize, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
-import { isMainEdge, type EdgeKind, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { isMainEdge, type EdgeKind, type NodeGroup, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { pruneGroups } from '@controller/lib/outreach/workflows/builders'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { textKey, type NodeText } from './node-text'
-import { nodeHeight } from './canvas/layout'
+import { NODE_WIDTH, nodeHeight, SUB_WIDTH } from './canvas/layout'
 import { stableJson } from './types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
-  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations', tool: 'Tools',
+  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations', google: 'Google', tool: 'Tools',
 }
 
 export const CATEGORY_ICON: Record<NodeCategory, LucideIcon> = {
-  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug, tool: Wrench,
+  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug, google: CalendarDays, tool: Wrench,
 }
 
 // Literal class strings so Tailwind sees them: a stripe/border colour, a soft icon tile.
@@ -24,7 +25,7 @@ export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string
   message: { stripe: 'border-l-blue-500', tile: 'bg-blue-500/15 text-blue-700 dark:text-blue-400' },
   voice: { stripe: 'border-l-violet-500', tile: 'bg-violet-500/15 text-violet-700 dark:text-violet-400' },
   wait: { stripe: 'border-l-amber-500', tile: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
-  logic: { stripe: 'border-l-slate-500', tile: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' },
+  logic: { stripe: 'border-l-border-secondary', tile: 'bg-surface-secondary text-foreground-secondary' },
   flow: { stripe: 'border-l-indigo-500', tile: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400' },
   data: { stripe: 'border-l-cyan-500', tile: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400' },
   people: { stripe: 'border-l-rose-500', tile: 'bg-rose-500/15 text-rose-700 dark:text-rose-400' },
@@ -33,6 +34,7 @@ export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string
   showcase: { stripe: 'border-l-pink-500', tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
   contact: { stripe: 'border-l-teal-500', tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-400' },
   integration: { stripe: 'border-l-orange-500', tile: 'bg-orange-500/15 text-orange-700 dark:text-orange-400' },
+  google: { stripe: 'border-l-red-500', tile: 'bg-red-500/15 text-red-700 dark:text-red-400' },
   tool: { stripe: 'border-l-sky-500', tile: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
 }
 
@@ -135,7 +137,7 @@ export function pruneEdges(graph: WorkflowGraph): WorkflowGraph {
 }
 
 export function removeNode(graph: WorkflowGraph, id: string): WorkflowGraph {
-  return { ...graph, nodes: graph.nodes.filter(n => n.id !== id), edges: graph.edges.filter(e => e.from !== id && e.to !== id) }
+  return pruneGroups({ ...graph, nodes: graph.nodes.filter(n => n.id !== id), edges: graph.edges.filter(e => e.from !== id && e.to !== id) })
 }
 
 export const isTrigger = (n: Pick<WorkflowNode, 'type'>) => !!nodeSpec(n.type)?.trigger
@@ -179,10 +181,13 @@ export function fragmentOf(graph: WorkflowGraph, nodeIds: Iterable<string>, note
   const ids = new Set(nodeIds)
   const notes = new Set(noteIds)
   const picked = (graph.notes ?? []).filter(n => notes.has(n.id))
+  // A builder travels when all of its nodes do.
+  const groups = (graph.groups ?? []).filter(g => g.nodes.every(id => ids.has(id)))
   return {
     nodes: graph.nodes.filter(n => ids.has(n.id)),
     edges: graph.edges.filter(e => ids.has(e.from) && ids.has(e.to)),
     ...(picked.length ? { notes: picked } : {}),
+    ...(groups.length ? { groups } : {}),
   }
 }
 
@@ -202,8 +207,9 @@ export function parseFragment(text: string): GraphFragment | null {
   if (!Array.isArray(r.nodes) || !r.nodes.every(n => n && typeof n === 'object' && typeof (n as WorkflowNode).id === 'string' && typeof (n as WorkflowNode).type === 'string')) return null
   const edges = Array.isArray(r.edges) ? (r.edges as WorkflowEdge[]).filter(e => e && typeof e.from === 'string' && typeof e.to === 'string') : []
   const notes = Array.isArray(r.notes) ? (r.notes as StickyNote[]).filter(n => n && typeof n.id === 'string') : []
+  const groups = Array.isArray(r.groups) ? (r.groups as NodeGroup[]).filter(g => g && typeof g.id === 'string' && Array.isArray(g.nodes)) : []
   if (!r.nodes.length && !notes.length) return null
-  return { nodes: r.nodes as WorkflowNode[], edges, ...(notes.length ? { notes } : {}) }
+  return { nodes: r.nodes as WorkflowNode[], edges, ...(notes.length ? { notes } : {}), ...(groups.length ? { groups } : {}) }
 }
 
 const noteId = (taken: Set<string>) => {
@@ -241,6 +247,16 @@ export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, off
   }
   const next: WorkflowGraph = { ...graph, nodes: [...graph.nodes, ...nodes], edges: [...graph.edges, ...edges] }
   if (notes.length || graph.notes) next.notes = [...(graph.notes ?? []), ...notes]
+  const groupTaken = new Set((graph.groups ?? []).map(g => g.id))
+  const groups: NodeGroup[] = []
+  for (const g of fragment.groups ?? []) {
+    const members = g.nodes.map(id => map.get(id)).filter((id): id is string => !!id)
+    if (!members.length) continue
+    const id = newNodeId('builder', groupTaken)
+    groupTaken.add(id)
+    groups.push({ id, ...(g.label ? { label: g.label } : {}), nodes: members })
+  }
+  if (groups.length) next.groups = [...(graph.groups ?? []), ...groups]
   return { graph: next, nodeIds: nodes.map(n => n.id), noteIds: notes.map(n => n.id) }
 }
 
@@ -308,9 +324,33 @@ export const subKindOf = (type: string): SubKind | null => nodeSpec(type)?.subNo
 export const slotsOf = (type: string): [SubKind, number | null][] => Object.entries(nodeSpec(type)?.slots ?? {}) as [SubKind, number | null][]
 export const subEdges = (edges: readonly WorkflowEdge[]) => edges.filter(e => !isMainEdge(e))
 
-/** Card height: a sub-node is compact; a node with slots has a footer row for them. */
+/** Card height: a sub-node is compact; a node with slots (a call, an AI Agent) has a footer row for them. */
 export const SUB_HEIGHT = 56
-export const cardHeight = (n: Pick<WorkflowNode, 'type' | 'config'>) => (subKindOf(n.type) ? SUB_HEIGHT : nodeHeight(nodePorts(n).length) + (slotsOf(n.type).length ? 20 : 0))
+export const cardHeight = (n: Pick<WorkflowNode, 'type' | 'config'>) => (subKindOf(n.type) ? SUB_HEIGHT : nodeHeight(nodePorts(n).length)) + (slotsOf(n.type).length ? 20 : 0)
+
+// ---- builders (docs/plans/WORKFLOW_BUILDER_NODES.md): one box around their nodes ----
+
+export const GROUP_PREFIX = 'group:'
+export const GROUP_PAD = 16
+export const GROUP_HEADER = 32
+
+/** A builder's box: its members' bounds, with room around them and a header row on top. Null when it has no nodes. */
+export function groupBox(graph: Pick<WorkflowGraph, 'nodes'>, g: NodeGroup): { x: number; y: number; width: number; height: number } | null {
+  const ns = graph.nodes.filter(n => g.nodes.includes(n.id))
+  if (!ns.length) return null
+  const width = (n: WorkflowNode) => (subKindOf(n.type) ? SUB_WIDTH : NODE_WIDTH)
+  const minX = Math.min(...ns.map(n => n.position.x))
+  const minY = Math.min(...ns.map(n => n.position.y))
+  const maxX = Math.max(...ns.map(n => n.position.x + width(n)))
+  const maxY = Math.max(...ns.map(n => n.position.y + cardHeight(n)))
+  return { x: minX - GROUP_PAD, y: minY - GROUP_PAD - GROUP_HEADER, width: maxX - minX + GROUP_PAD * 2, height: maxY - minY + GROUP_PAD * 2 + GROUP_HEADER }
+}
+
+/** The builder whose box holds the point, innermost (smallest) first. */
+export function groupAt(graph: WorkflowGraph, at: { x: number; y: number }): NodeGroup | undefined {
+  const hits = (graph.groups ?? []).map(g => ({ g, b: groupBox(graph, g) })).filter(h => h.b && at.x >= h.b.x && at.x <= h.b.x + h.b.width && at.y >= h.b.y && at.y <= h.b.y + h.b.height)
+  return hits.sort((a, b) => a.b!.width * a.b!.height - b.b!.width * b.b!.height)[0]?.g
+}
 
 /** Why dragging `c` is refused, or null when it is fine. Main-to-main connections are not judged here. */
 export function connectRefusal(graph: WorkflowGraph, c: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }): ConnectRefusal | null {
@@ -355,7 +395,7 @@ export function subNodeTitle(n: Pick<WorkflowNode, 'type' | 'label' | 'config'>,
 /** Edge props React Flow needs for a sub-node edge: dashed, muted, no arrowhead, no label. */
 export const subEdgeProps = (e: WorkflowEdge) => ({
   id: e.id, source: e.from, sourceHandle: `${SUB_PREFIX}${e.kind}`, target: e.to, targetHandle: `${SLOT_PREFIX}${e.kind}`,
-  style: { stroke: '#94a3b8', strokeWidth: 1.5, strokeDasharray: '5 4' }, selectable: true,
+  style: { stroke: 'var(--color-foreground-muted)', strokeWidth: 1.5, strokeDasharray: '5 4' }, selectable: true,
 })
 
 /** Palette groups for the tool nodes: the catalog area of the built-in tool a node offers. */

@@ -25,7 +25,7 @@ import { STAFF_PRODUCT_LIST } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
 import ProductsTableClient from './ProductsTableClient'
 import DraftRowActions from '@/components/admin/DraftRowActions'
-import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import ProductBreakdownChart from '@/components/admin/ProductBreakdownChart'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
@@ -198,7 +198,7 @@ async function ProductPendingDrafts() {
   const t = await getTranslations('admin.commerce')
   return (
             <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
-              <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
+              <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 py-1 min-h-11">
                 <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
                   <svg
                     className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
@@ -235,11 +235,11 @@ async function ProductPendingDrafts() {
                     ) : (
                       <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
                         <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
-                        <p className="text-xs text-foreground-muted font-mono inline-flex items-center gap-1">
-                          {d.sku}
+                        <p className="text-xs text-foreground-muted font-mono inline-flex min-w-0 max-w-[45%] items-center gap-1">
+                          <span className="truncate" title={d.sku || undefined}>{d.sku}</span>
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
-                        <span className="text-xs text-foreground-muted">{t('products.drafts.new')}</span>
+                        <span className="shrink-0 text-xs text-foreground-muted">{t('products.drafts.new')}</span>
                         <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
                       </div>
                     )
@@ -264,8 +264,8 @@ async function ProductPendingDrafts() {
                     ) : (
                       <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
                         <p className="min-w-0 text-sm font-medium text-foreground truncate" title={name}>{name}</p>
-                        <p className="text-xs text-foreground-muted font-mono inline-flex items-center gap-1">
-                          {d.sku}
+                        <p className="text-xs text-foreground-muted font-mono inline-flex min-w-0 max-w-[45%] items-center gap-1">
+                          <span className="truncate" title={d.sku || undefined}>{d.sku}</span>
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
                         <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
@@ -327,6 +327,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <PageBody>
       <PageHeader title={t('products.page.title')} description={t('products.page.description')} />
 
+      <TabActionsHost>
       <TabLinks
         base="/admin/products"
         active={tab}
@@ -381,6 +382,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <ProductsListSection searchParams={searchParams} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

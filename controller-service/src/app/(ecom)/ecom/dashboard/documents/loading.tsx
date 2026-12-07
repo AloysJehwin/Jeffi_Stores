@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { FileText, Layers, Palette } from 'lucide-react'
-import { CardLoading, ConsoleLoading, SandTableLoading, SegmentedLoading } from '../_components/Skeleton'
+import { CardLoading, ConsoleLoading, SandTableLoading, SegmentedLoading, Sk } from '../_components/Skeleton'
 import { DOCUMENT_COLUMNS } from './columns'
 
 // i18n-keys: controller.ecom.documents.columns.*
@@ -13,9 +13,12 @@ export default function Loading() {
       description={t('documents.description')}
       actions={<SegmentedLoading labels={[t('documents.tabs.documents'), t('documents.tabs.designs'), t('documents.tabs.bulk')]} icons={[FileText, Palette, Layers]} />}
     >
-      <CardLoading>
-        <SandTableLoading columns={DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))} edge="-m-6" minWidth="min-w-[720px]" />
-      </CardLoading>
+      <div className="space-y-6">
+        <Sk className="h-80 w-full rounded-[2rem]" />
+        <CardLoading>
+          <SandTableLoading columns={DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))} edge="-m-6" minWidth="min-w-[760px]" />
+        </CardLoading>
+      </div>
     </ConsoleLoading>
   )
 }

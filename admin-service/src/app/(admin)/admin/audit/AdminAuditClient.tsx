@@ -753,7 +753,7 @@ export default function AdminAuditClient() {
                             </span>
                           )}
                           {row.template_name && (
-                            <span className="text-[10px] font-mono text-foreground-muted">{row.template_name}</span>
+                            <span className="break-all text-[10px] font-mono text-foreground-muted">{row.template_name}</span>
                           )}
                         </div>
                       </div>
@@ -1162,7 +1162,7 @@ export default function AdminAuditClient() {
                         </div>
                         <p className="text-[11px] text-foreground-muted mt-0.5 font-mono break-all">{job.path}</p>
                         {job.inPlan && job.lastRun && (
-                          <p className="text-[11px] text-foreground-muted mt-0.5">
+                          <p className="[overflow-wrap:anywhere] text-[11px] text-foreground-muted mt-0.5">
                             {t('audit.cron.lastRun', { date: new Date(job.lastRun).toLocaleString('en-IN') })}
                             {job.lastError ? ` — ${job.lastError}` : ''}
                           </p>

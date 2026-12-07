@@ -151,5 +151,6 @@
   "failedToCreateDraft": "வரைவை உருவாக்க முடியவில்லை",
   "autosaveFailed": "தானியங்கிச் சேமிப்பு தோல்வியடைந்தது",
   "failedToDiscardDraft": "வரைவை நிராகரிக்க முடியவில்லை",
-  "failedToCreateDraftProduct": "வரைவுப் பொருளை உருவாக்க முடியவில்லை"
+  "failedToCreateDraftProduct": "வரைவுப் பொருளை உருவாக்க முடியவில்லை",
+  "tooManyCustomers": "ஒரே நேரத்தில் அதிகபட்சம் {max} வாடிக்கையாளர்களைத் தேர்வுசெய்யவும்."
 }

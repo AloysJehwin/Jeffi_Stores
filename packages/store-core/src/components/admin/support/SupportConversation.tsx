@@ -231,7 +231,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const showTicks = useCallback((m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system', [])
   const orderHref = useCallback((id: string) => ap(`/admin/orders/${id}`), [])
 
-  if (chat.error && !s) return <div className="h-full flex items-center justify-center text-sm text-foreground-muted p-6 text-center">{chat.error}</div>
+  if (chat.error && !s) return <div className="h-full flex items-center justify-center text-sm text-foreground-muted p-6 text-center [overflow-wrap:anywhere]">{chat.error}</div>
   if (!s) return <ConversationLoading />
 
   const closed = s.status === 'closed'
@@ -283,9 +283,9 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
               </>
             )}
             {present && <PresenceBadge lastSeenAt={s.customerLastSeenAt} />}
-            <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-              {s.handler === 'ai' ? <Bot className="h-3.5 w-3.5" /> : <UserRoundCheck className="h-3.5 w-3.5" />}
-              {closed ? t('support.filter.closed') : s.handler === 'ai' ? t('support.conversation.assistantHandling') : mineToHandle ? t('support.conversation.youHandling') : s.adminName ? t('support.conversation.nameHandling', { name: s.adminName }) : t('support.conversation.waitingAgent')}
+            <span className={`inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              {s.handler === 'ai' ? <Bot className="h-3.5 w-3.5 shrink-0" /> : <UserRoundCheck className="h-3.5 w-3.5 shrink-0" />}
+              <span className="truncate">{closed ? t('support.filter.closed') : s.handler === 'ai' ? t('support.conversation.assistantHandling') : mineToHandle ? t('support.conversation.youHandling') : s.adminName ? t('support.conversation.nameHandling', { name: s.adminName }) : t('support.conversation.waitingAgent')}</span>
             </span>
             {isWa && <WaWindowChip expiresAt={s.waWindowExpiresAt} />}
             {isWa && s.waProvider === 'meta' && <span title={t('support.conversation.ownNumberTitle')} className="inline-flex items-center whitespace-nowrap rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">{t('support.conversation.yourNumber')}</span>}
@@ -349,11 +349,11 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
     <>
       {s.handler === 'human' && !closed && (s.handoffSummary || s.handoffReason) && (
         <div className="px-4 py-2 shrink-0 border-b border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 text-xs text-amber-900 dark:text-amber-200">
-          <p className="font-semibold flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5" />
+          <p className="font-semibold flex items-center gap-1 [overflow-wrap:anywhere]">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
             {s.handoffReason ? t('support.conversation.handedOverReason', { reason: s.handoffReason }) : t('support.conversation.handedOver')}
           </p>
-          {s.handoffSummary && <p className="mt-0.5 whitespace-pre-wrap">{s.handoffSummary}</p>}
+          {s.handoffSummary && <p className="mt-0.5 max-h-32 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{s.handoffSummary}</p>}
         </div>
       )}
       {waClosed && !closed && s.waProvider !== 'meta' && !templateMode && (

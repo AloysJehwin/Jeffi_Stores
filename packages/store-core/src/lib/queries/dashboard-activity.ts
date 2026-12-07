@@ -1,9 +1,11 @@
-import { queryOne, queryMany } from './shared'
+import { queryOne, queryMany, type AnalyticsRange } from './shared'
+import { dashboardWindow } from './dashboard'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import type { ActivityChannel, ActivityDay, DashboardActivity } from '@/lib/dashboard/activity-types'
 
 const TZ = `'Asia/Kolkata'` // the store's local timezone, as every overview uses
 const WEEKS_MAX = 52
+const WEEKS_RANGE_MAX = 54 // a 12-month window can touch 54 calendar weeks
 const TTS_BUCKETS = ['<1d', '1-2d', '2-4d', '4-7d', '7d+'] as const
 
 // Channels are mutually exclusive: business buyer (GSTIN or business discount) first, then COD, then the rest.
@@ -16,6 +18,7 @@ const CHANNEL_SQL: Record<ActivityChannel, string> = {
   online: `NOT ${BIZ} AND NOT ${COD}`,
 }
 
+const int = (v: unknown) => (v == null ? 0 : parseInt(String(v), 10) || 0)
 const num = (v: unknown) => (v == null ? 0 : parseFloat(String(v)) || 0)
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d
 const pct = (a: number, b: number) => (b > 0 ? round((a / b) * 100, 1) : null)
@@ -30,12 +33,15 @@ const mondayOf = (s: string) => parseDay(s) - ((new Date(parseDay(s)).getUTCDay(
  * "Shipped" = orders.shipped_at: the one timestamp every shipping path stamps (admin status change,
  * Delhivery sync, track route), and the one the orders overview already uses. Days are Asia/Kolkata days.
  * On-time = shipped within 2 days (< 48h) of being placed.
+ * With `range`, the card follows that dashboard window: the grid spans the weeks the window touches, only orders inside the
+ * window count, `thisWeek` holds placed orders per weekday (Mon..Sun) inside the window, and `placedAvg8w` the previous
+ * equal-length window's per-weekday average.
  */
 export async function getDashboardActivity({
   weeks: weeksIn = 26,
   channel: channelIn = 'all',
-}: { weeks?: number; channel?: ActivityChannel } = {}): Promise<DashboardActivity> {
-  const weeks = Math.min(WEEKS_MAX, Math.max(1, Math.floor(weeksIn) || 26))
+  range: windowRange,
+}: { weeks?: number; channel?: ActivityChannel; range?: AnalyticsRange } = {}): Promise<DashboardActivity> {
   const channel: ActivityChannel = channelIn in CHANNEL_SQL ? channelIn : 'all'
   const chan = CHANNEL_SQL[channel]
 
@@ -44,6 +50,14 @@ export async function getDashboardActivity({
   )
   const today = todayRow?.today ?? fmtDay(Date.now() + 5.5 * 3_600_000)
   const monday = mondayOf(today)
+  const win = windowRange ? dashboardWindow(windowRange) : null
+  const sinceRow = win
+    ? await queryOne<{ since: string }>(`SELECT to_char(((${win.startExpr}) AT TIME ZONE ${TZ})::date, 'YYYY-MM-DD') AS since`)
+    : null
+  const since = sinceRow?.since ?? null
+  const weeks = since
+    ? Math.min(WEEKS_RANGE_MAX, Math.max(1, Math.round((monday - mondayOf(since)) / (7 * DAY_MS)) + 1))
+    : Math.min(WEEKS_MAX, Math.max(1, Math.floor(weeksIn) || 26))
   const fromMs = monday - (weeks - 1) * 7 * DAY_MS
   const from = fmtDay(fromMs)
   const to = fmtDay(monday + 6 * DAY_MS)
@@ -55,7 +69,8 @@ export async function getDashboardActivity({
   const shippedWhere = `o.shipped_at IS NOT NULL AND ${range('o.shipped_at')} AND o.status <> 'draft' AND ${chan}`
   const days_ = `GREATEST(EXTRACT(EPOCH FROM (o.shipped_at - o.created_at)) / 86400, 0)`
   const localDay = `(o.shipped_at AT TIME ZONE ${TZ})::date`
-  const args = [from, to, mondayStr]
+  // Queries start at the window's first day (days before it in the first week stay empty); the grid still starts on Monday.
+  const args = [since && since > from ? since : from, to, mondayStr]
 
   const weekCols = Array.from({ length: 8 }, (_, k) => `SUM(oi.quantity) FILTER (WHERE ts.wk = ${k}) AS w${k}`).join(', ')
 
@@ -174,10 +189,36 @@ export async function getDashboardActivity({
   })
 
   const weekStartIdx = (weeks - 1) * 7
-  const thisWeek = days.slice(weekStartIdx).map(d => ({ date: d.date, placed: d.placed }))
+  let thisWeek = days.slice(weekStartIdx).map(d => ({ date: d.date, placed: d.placed }))
   const prevWeeks = Math.min(8, weeks - 1)
   const prevDays = days.slice(weekStartIdx - prevWeeks * 7, weekStartIdx)
-  const placedAvg8w = prevDays.length ? round(prevDays.reduce((s, d) => s + d.placed, 0) / prevDays.length) : 0
+  let placedAvg8w = prevDays.length ? round(prevDays.reduce((s, d) => s + d.placed, 0) / prevDays.length) : 0
+
+  if (win) {
+    // Placed orders per weekday inside the window vs the window before it; each weekday is dated by its latest occurrence.
+    const dowRows = await queryMany<Record<string, string>>(
+      `SELECT EXTRACT(ISODOW FROM o.created_at AT TIME ZONE ${TZ})::int AS dow,
+              COUNT(*) FILTER (WHERE o.created_at >= ${win.startExpr}) AS cur,
+              COUNT(*) FILTER (WHERE o.created_at >= ${win.prevStartExpr} AND o.created_at < ${win.prevEndExpr}) AS prev
+         FROM orders o
+        WHERE o.created_at >= ${win.prevStartExpr} AND o.status <> 'draft' AND ${chan}
+        GROUP BY 1`
+    )
+    const cur = new Array<number>(7).fill(0)
+    let prevTotal = 0
+    for (const r of dowRows ?? []) {
+      const i = int(r.dow) - 1
+      if (i >= 0 && i < 7) cur[i] = int(r.cur)
+      prevTotal += int(r.prev)
+    }
+    const dateByDow: string[] = []
+    for (let k = 0; k < 7; k++) {
+      const ms = parseDay(today) - k * DAY_MS
+      dateByDow[(new Date(ms).getUTCDay() + 6) % 7] = fmtDay(ms)
+    }
+    thisWeek = cur.map((placed, i) => ({ date: dateByDow[i], placed }))
+    placedAvg8w = round(prevTotal / 7)
+  }
 
   const throughput = Array.from({ length: weeks }, (_, w) => {
     const wk = days.slice(w * 7, w * 7 + 7)

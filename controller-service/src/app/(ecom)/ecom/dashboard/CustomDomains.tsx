@@ -3,11 +3,16 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { ExternalLink } from 'lucide-react'
 import { SkeletonRows } from './_components/Skeleton'
 import { Card } from './_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { disabledBtn, fieldRow, primaryBtn } from '../onboard/ui'
+import { Reveal } from '../_ui/motion'
+import FadeSwap from './domains/FadeSwap'
+import StatusRail from './domains/StatusRail'
+import { DANGER } from './domains/tones'
 
 interface Domain {
   id: string
@@ -25,7 +30,46 @@ const STATUS_KEY: Record<string, string> = {
   failed: 'failed',
   expired: 'expired',
 }
-const rowBtn = `text-xs px-3 py-1 rounded-xl border border-border-default text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
+const rowBtn = `inline-flex h-9 items-center rounded-xl border border-border-default px-3 text-xs text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
+// Checks passed per status, on the rail ownership → pointing record → HTTPS → live.
+const RAIL_AT: Record<string, number> = { pending: 0, verifying: 0, 'dns-verified': 1, 'cert-pending': 2, verified: 4 }
+const STATUS_COLOR: Record<string, string> = {
+  verified: 'org-sage org-sage-text',
+  verifying: 'org-sand org-brown',
+  pending: 'org-peach org-brown',
+  'dns-verified': 'org-sand org-brown',
+  'cert-pending': 'org-gold-soft text-foreground',
+  failed: DANGER,
+  expired: DANGER,
+}
+
+function DnsRecord({ type, name, value, note }: { type: string; name: string; value: string; note?: React.ReactNode }) {
+  const t = useTranslations('controller.ecom')
+  const [copied, setCopied] = useState(false)
+  function copy() {
+    navigator.clipboard.writeText(value).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    })
+  }
+  return (
+    <li className="flex items-start gap-3 rounded-xl border border-border-default/60 bg-surface-elevated px-3 py-2.5 text-xs">
+      <span className="org-gold-soft shrink-0 rounded-md px-1.5 py-0.5 font-mono font-semibold text-foreground">{type}</span>
+      <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <dt className="text-foreground-muted">{t('domains.records.name')}</dt>
+        <dd className="min-w-0 break-all font-mono text-foreground">{name}</dd>
+        <dt className="text-foreground-muted">{t('domains.records.value')}</dt>
+        <dd className="min-w-0 break-all font-mono text-foreground">
+          {value}
+          {note && <span className="mt-0.5 block break-words font-sans text-foreground-secondary">{note}</span>}
+        </dd>
+      </dl>
+      <button type="button" onClick={copy} aria-label={t('domains.records.copy', { type })} className={`${rowBtn} shrink-0`}>
+        {copied ? t('console.subdomains.copied') : t('console.subdomains.copy')}
+      </button>
+    </li>
+  )
+}
 
 /** Domains the owner already has, pointed at the store (or with siteId at that Showcase site; slug is then its site- label). Buying one is DomainPurchase. */
 export default function CustomDomains({
@@ -53,6 +97,7 @@ export default function CustomDomains({
   const [aRecord, setARecord] = useState<string | null>(null)
   const [newDomain, setNewDomain] = useState('')
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState<string | null>(null)
 
   async function del(id: string, domain: string) {
     const ok = await confirm({
@@ -106,11 +151,13 @@ export default function CustomDomains({
 
   async function verify(id: string) {
     setBusy(true)
+    setChecking(id)
     const res = await fetch(`/api/ecom/domains/${id}/verify`, { method: 'POST' })
     const data = await res.json()
     if (!res.ok) showToast(data.error, 'error')
     else showToast(data.message, 'success')
     await load()
+    setChecking(null)
     setBusy(false)
   }
 
@@ -135,15 +182,12 @@ export default function CustomDomains({
   // Failed and expired claims don't hold a slot (custom-domains.ts).
   const used = domains.filter(d => d.status !== 'failed' && d.status !== 'expired').length
 
-  const statusColor: Record<string, string> = {
-    verified: 'org-sage org-sage-text',
-    verifying: 'org-sand org-brown',
-    pending: 'org-peach org-brown',
-    'dns-verified': 'org-sand org-brown',
-    'cert-pending': 'org-peach org-brown',
-    failed: 'bg-[#f2d4cd] text-[#8a2e1f]',
-    expired: 'bg-[#f2d4cd] text-[#8a2e1f]',
-  }
+  const rail = [
+    { id: 'ownership', label: t('domains.rail.ownership') },
+    { id: 'pointing', label: t('domains.rail.pointing') },
+    { id: 'https', label: t('domains.steps.https') },
+    { id: 'live', label: t('domains.steps.live') },
+  ]
 
   return (
     <Card title={t('domains.connect.title')} action={<span className="text-xs text-foreground-secondary">{t('domains.connect.used', { used: String(used), max: String(maxDomains) })}</span>}>
@@ -152,58 +196,63 @@ export default function CustomDomains({
       </p>
 
       {!loaded && <SkeletonRows rows={2} cols={3} />}
-      {domains.map(d => (
-        <div key={d.id} className="py-2.5 border-b border-border-default/60 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="font-mono text-foreground break-all">{d.domain}</span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColor[d.status] ?? ''}`}>
-                {STATUS_KEY[d.status] ? t(`domains.connect.status.${STATUS_KEY[d.status]}`) : d.status}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {d.status !== 'verified' && (
-                <button
-                  onClick={() => verify(d.id)}
-                  disabled={busy}
-                  className={rowBtn}
-                >
-                  {t('domains.connect.verify')}
-                </button>
-              )}
-              <button
-                onClick={() => del(d.id, d.domain)}
-                disabled={busy}
-                className={rowBtn}
-              >
-                {t('domains.connect.delete')}
-              </button>
-            </div>
-          </div>
-          {(d.status === 'pending' || d.status === 'dns-verified') && (
-            <ol className="mt-1 text-xs text-foreground-secondary list-decimal pl-4 space-y-0.5">
-              {d.status === 'pending' && d.verification_token && (
-                <li>
-                  TXT <span className="font-mono text-foreground">_jeffi.{d.domain}</span> ={' '}
-                  <span className="font-mono text-foreground break-all">{d.verification_token}</span>
-                </li>
-              )}
-              <li>
-                CNAME <span className="font-mono text-foreground">{d.domain}</span> →{' '}
-                <span className="font-mono text-foreground break-all">{cnameTarget}</span>
-                {aRecord && (
-                  <>
-                    {' '}{t.rich('domains.connect.rootRecord', { ip: aRecord, mono })}
-                  </>
+      {domains.length > 0 && (
+        <ul className="space-y-3">
+          {domains.map((d, i) => (
+            <Reveal as="li" key={d.id} delay={i * 0.07} y={12}>
+              <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    {d.status === 'verified' ? (
+                      <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 font-mono text-base text-foreground underline-offset-2 hover:underline">
+                        <span className="min-w-0 break-all">{d.domain}</span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      </a>
+                    ) : (
+                      <span className="min-w-0 break-all font-mono text-base text-foreground">{d.domain}</span>
+                    )}
+                    <FadeSwap id={d.status}>
+                      <span className={`inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[d.status] ?? ''}`}>
+                        <span className="truncate" title={STATUS_KEY[d.status] ? t(`domains.connect.status.${STATUS_KEY[d.status]}`) : d.status}>
+                          {STATUS_KEY[d.status] ? t(`domains.connect.status.${STATUS_KEY[d.status]}`) : d.status}
+                        </span>
+                      </span>
+                    </FadeSwap>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {d.status !== 'verified' && (
+                      <button
+                        onClick={() => verify(d.id)}
+                        disabled={busy}
+                        className={rowBtn}
+                      >
+                        {t('domains.connect.verify')}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => del(d.id, d.domain)}
+                      disabled={busy}
+                      className={rowBtn}
+                    >
+                      {t('domains.connect.delete')}
+                    </button>
+                  </div>
+                </div>
+                {RAIL_AT[d.status] !== undefined && <StatusRail className="mt-4" steps={rail} at={RAIL_AT[d.status]} busy={checking === d.id} />}
+                {(d.status === 'pending' || d.status === 'dns-verified') && (
+                  <ol className="mt-4 space-y-2">
+                    {d.status === 'pending' && d.verification_token && <DnsRecord type="TXT" name={`_jeffi.${d.domain}`} value={d.verification_token} />}
+                    <DnsRecord type="CNAME" name={d.domain} value={cnameTarget} note={aRecord ? t.rich('domains.connect.rootRecord', { ip: aRecord, mono }) : undefined} />
+                  </ol>
                 )}
-              </li>
-            </ol>
-          )}
-          {(d.status === 'failed' || d.status === 'expired') && (
-            <div className="mt-1 text-xs text-foreground-secondary">{t('domains.connect.deleteAgain')}</div>
-          )}
-        </div>
-      ))}
+                {(d.status === 'failed' || d.status === 'expired') && (
+                  <div className="mt-2 text-xs text-foreground-secondary">{t('domains.connect.deleteAgain')}</div>
+                )}
+              </div>
+            </Reveal>
+          ))}
+        </ul>
+      )}
 
       {used < maxDomains && (
         <div className="mt-4 space-y-2">
@@ -215,7 +264,7 @@ export default function CustomDomains({
               aria-label={t('domains.connect.inputAria')}
               className="min-w-0 flex-1 rounded-xl border border-border-default bg-surface px-3 py-2 text-sm text-foreground ecom-field"
             />
-            <button onClick={addDomain} disabled={busy || !newDomain} className={`${primaryBtn} ${fieldRow}`}>
+            <button onClick={addDomain} disabled={busy || !newDomain} className={`${primaryBtn} ${fieldRow} ecom-sheen shrink-0`}>
               {t('domains.connect.add')}
             </button>
           </div>

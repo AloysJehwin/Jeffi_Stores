@@ -8,7 +8,7 @@ import { getTranslations } from 'next-intl/server'
 import { formatNumber } from '@jeffi/i18n'
 import { normalizeParams } from '@jeffi/list-filters/client'
 import { normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
-import { Kpi, ListFilters, PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import { cookies } from 'next/headers'
 import { verifyToken } from '@/lib/auth/jwt'
@@ -120,6 +120,7 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
     <PageBody>
       <PageHeader title={t('business.customers.title')} description={t('business.customers.description')} />
 
+      <TabActionsHost>
       <TabLinks
         tabs={[
           { id: 'overview', label: t('business.overviewTab'), href: href('overview') },
@@ -154,6 +155,7 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
           </Suspense>
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

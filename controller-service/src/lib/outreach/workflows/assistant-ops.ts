@@ -1,14 +1,18 @@
-import { nodePorts, nodeSpec } from './node-manifest'
-import { edgeKind, isMainEdge, type EdgeKind, type NodeSettings, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from './types'
+import { groupNodes, instantiateBuilder, isBuilder, pruneGroups, ungroup } from './builders'
+import { nodePorts, nodeSpec, type SubNodeKind } from './node-manifest'
+import { EDGE_KINDS, edgeKind, isMainEdge, type EdgeKind, type NodeSettings, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from './types'
 
 // The edits the workflow assistant may propose, applied to a copy of the graph. Pure: no DB, no AI.
 
 export type AssistantOp =
   | { op: 'updateNode'; id: string; label?: string; config?: Record<string, unknown>; settings?: Record<string, unknown> | null }
-  | { op: 'addNode'; id?: string; type: string; label?: string; config?: Record<string, unknown>; after?: { from: string; port: string }; attachTo?: { node: string; kind: 'agent' | 'tool' } }
+  | { op: 'addNode'; id?: string; type: string; label?: string; config?: Record<string, unknown>; after?: { from: string; port: string }; attachTo?: { node: string; kind: SubNodeKind } }
   | { op: 'removeNode'; id: string }
   | { op: 'connect'; from: string; port: string; to: string; kind?: EdgeKind }
   | { op: 'disconnect'; from: string; port: string; to: string }
+  | { op: 'addBuilder'; builder: string; after?: { from: string; port: string } }
+  | { op: 'group'; nodes: string[]; label?: string }
+  | { op: 'ungroup'; group: string }
 
 export interface OpResult {
   op: AssistantOp['op']
@@ -129,7 +133,7 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
       let from: WorkflowNode | undefined
       let parent: WorkflowNode | undefined
       let port = ''
-      let kind: 'agent' | 'tool' | undefined
+      let kind: SubNodeKind | undefined
       if (spec.subNode) {
         if (!o.attachTo) return `${o.type} is a sub-node: give attachTo { node, kind }`
         parent = find(c, o.attachTo.node)
@@ -169,6 +173,7 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
       if (!n) return `No node ${String(o.id)}`
       c.g.nodes = c.g.nodes.filter(x => x.id !== n.id)
       c.g.edges = c.g.edges.filter(e => e.from !== n.id && e.to !== n.id)
+      c.g = pruneGroups(c.g)
       return { op: 'removeNode', node: n.id, summary: `Removed ${n.id}` }
     }
     case 'connect': {
@@ -176,7 +181,7 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
       const to = find(c, o.to)
       if (!from) return `No node ${String(o.from)}`
       if (!to) return `No node ${String(o.to)}`
-      const kind: EdgeKind = o.kind === 'agent' || o.kind === 'tool' ? o.kind : 'main'
+      const kind: EdgeKind = typeof o.kind === 'string' && (EDGE_KINDS as readonly string[]).includes(o.kind) ? o.kind : 'main'
       const why = link(c, from, kind === 'main' ? String(o.port) : kind, to, kind)
       return why ?? { op: 'connect', node: from.id, summary: `Connected ${from.id}${kind === 'main' ? ` (${o.port})` : ''} to ${to.id}` }
     }
@@ -184,6 +189,45 @@ function applyOne(c: Ctx, o: AssistantOp): OpResult | string {
       const before = c.g.edges.length
       c.g.edges = c.g.edges.filter(e => !(e.from === o.from && e.fromPort === o.port && e.to === o.to))
       return c.g.edges.length === before ? `No connection from ${String(o.from)} (${String(o.port)}) to ${String(o.to)}` : { op: 'disconnect', node: String(o.from), summary: `Disconnected ${o.from} (${o.port}) from ${o.to}` }
+    }
+    case 'addBuilder': {
+      if (typeof o.builder !== 'string' || !isBuilder(o.builder)) return `Unknown builder ${String(o.builder)}`
+      let from: WorkflowNode | undefined
+      if (o.after) {
+        from = find(c, o.after.from)
+        if (!from) return `No node ${String(o.after.from)} to follow`
+        if (!nodePorts(from).includes(o.after.port)) return `${from.id} has no exit "${o.after.port}" (exits: ${nodePorts(from).join(', ') || 'none'})`
+      }
+      const at = from ? { x: from.position.x + COL, y: from.position.y } : { x: Math.max(0, ...c.g.nodes.map(n => n.position.x + COL)), y: 0 }
+      const b = instantiateBuilder(o.builder, c.g, place(c.g.nodes, at))
+      if (!b) return `Unknown builder ${o.builder}`
+      c.g.nodes.push(...b.nodes)
+      c.g.edges.push(...b.edges)
+      c.g.groups = [...(c.g.groups ?? []), b.group]
+      if (from && o.after) {
+        const next = c.g.edges.find(e => isMainEdge(e) && e.from === from!.id && e.fromPort === o.after!.port)
+        const main = b.nodes[0]
+        link(c, from, o.after.port, main, 'main')
+        const first = nodePorts(main)[0]
+        const target = next && c.g.nodes.find(n => n.id === next.to)
+        if (target && first) link(c, main, first, target, 'main')
+      }
+      return { op: 'addBuilder', node: b.nodes[0].id, summary: `Added ${b.group.id} (${o.builder}): ${b.nodes.map(n => n.id).join(', ')}` }
+    }
+    case 'group': {
+      const ids = Array.isArray(o.nodes) ? o.nodes.filter((x): x is string => typeof x === 'string') : []
+      const missing = ids.filter(id => !find(c, id))
+      if (!ids.length) return 'group needs nodes'
+      if (missing.length) return `No node ${missing.join(', ')}`
+      const r = groupNodes(c.g, ids, typeof o.label === 'string' ? o.label : undefined)
+      if (!r.groupId) return 'Nothing to group'
+      c.g = r.graph
+      return { op: 'group', node: ids[0], summary: `Put ${ids.join(', ')} in builder ${r.groupId}` }
+    }
+    case 'ungroup': {
+      if (!(c.g.groups ?? []).some(g => g.id === o.group)) return `No builder ${String(o.group)}`
+      c.g = ungroup(c.g, o.group)
+      return { op: 'ungroup', summary: `Ungrouped ${o.group}` }
     }
     default:
       return `Unknown op ${String((o as { op?: unknown }).op)}`

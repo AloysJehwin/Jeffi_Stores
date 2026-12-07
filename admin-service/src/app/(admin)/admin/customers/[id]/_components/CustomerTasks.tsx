@@ -185,7 +185,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.tasks.title')}</h2>
         <div className="flex items-center gap-2">
           <button

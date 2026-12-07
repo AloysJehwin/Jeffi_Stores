@@ -216,7 +216,7 @@ function ProviderCard({
         </p>
       </div>
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
 
       {canWrite && (
         <div className="flex items-center gap-2">

@@ -32,6 +32,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
   const cartCols: Col<Abandoned>[] = [
     {
       key: 'who',
+      wrap: true,
       label: t('traffic.columns.customer'),
       render: r => (
         <a href={ap(`/admin/customers/${r.userId}`)} className="hover:text-accent-600">

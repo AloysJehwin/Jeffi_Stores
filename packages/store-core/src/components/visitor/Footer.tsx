@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useChromeLabels } from './chrome-labels'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { CookieSettingsLink } from './CookieConsentBanner'
@@ -79,6 +80,7 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
         </div>
 
         <div className="border-t border-secondary-500 mt-2 pt-2 sm:mt-5 sm:pt-3">
+          <LanguageSwitcher tone="bar" showLabel className="flex justify-center lg:justify-start mb-2" />
           <p className="text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left">
             {chrome?.footer?.note ?? t('footer.rights', { year: new Date().getFullYear(), name: identity.name })}
           </p>

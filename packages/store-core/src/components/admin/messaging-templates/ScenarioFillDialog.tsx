@@ -281,7 +281,7 @@ export default function ScenarioFillDialog({
               )}
             </div>
 
-            {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
           </div>
         ) : (
           proposed && (
@@ -290,7 +290,7 @@ export default function ScenarioFillDialog({
                 {t('templates.scenario.review')}
               </p>
               <ScenarioFillDiff channel={channel} current={current} proposed={proposed} />
-              {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+              {error && <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
             </div>
           )
         )}

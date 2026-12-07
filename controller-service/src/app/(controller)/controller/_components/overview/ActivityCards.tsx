@@ -11,6 +11,12 @@ import { asPct } from './palette'
 import { SectionLink } from './SectionLink'
 import { attentionItems } from '../console-text'
 
+// Snapshot cards show the state right now, whatever period is picked.
+export function NowTag() {
+  const t = useTranslations('controller.console')
+  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('overview.now')}</span>
+}
+
 const SEV: Record<AttentionItem['severity'], { Icon: LucideIcon; cls: string }> = {
   critical: { Icon: AlertCircle, cls: 'text-red-500' },
   warning: { Icon: AlertTriangle, cls: 'text-amber-500' },
@@ -28,7 +34,7 @@ export function AttentionCard({ items, className = '' }: { items: AttentionItem[
   return (
     <DashCard
       className={`h-full ${className}`}
-      title={items.length ? t('overview.needsAttentionCount', { count: items.length }) : t('overview.needsAttention')}
+      title={<>{items.length ? t('overview.needsAttentionCount', { count: items.length }) : t('overview.needsAttention')}<NowTag /></>}
       hint={counts.length ? counts.map(([s, n]) => t(`overview.severityCount.${s}`, { count: n })).join(' · ') : undefined}
       action={<SectionLink href="/approvals" label={t('nav.approvals')} />}
     >
@@ -45,7 +51,7 @@ export function AttentionCard({ items, className = '' }: { items: AttentionItem[
               <div className="flex items-start gap-2 py-2.5">
                 <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cls}`} aria-label={t(`overview.severity.${it.severity}`)} />
                 <div className="min-w-0">
-                  <p className="text-sm text-foreground">{it.title}</p>
+                  <p className="text-sm text-foreground break-words">{it.title}</p>
                   {it.sub && <p className="truncate text-xs text-foreground-muted" title={it.sub}>{it.sub}</p>}
                 </div>
               </div>
@@ -86,7 +92,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
   const fmt = createFormatters(useLocale())
   const b = (chunks: ReactNode) => <span className="font-medium">{chunks}</span>
   return (
-    <DashCard className="h-full" title={t('overview.cards.recentActivity')} hint={t('overview.activity.hint')} action={<SectionLink href="/tenants?tab=list" label={t('overview.allStores')} />}>
+    <DashCard className="h-full" title={t('overview.cards.recentActivity')} hint={`${t('overview.activity.hint')} · ${t('overview.thisPeriod')}`} action={<SectionLink href="/tenants?tab=list" label={t('overview.allStores')} />}>
       {rows.length === 0 ? (
         <p className="py-8 text-center text-xs text-foreground-muted">{t('overview.activity.empty')}</p>
       ) : (
@@ -100,7 +106,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
                     <a.Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-foreground">
+                    <span className="block text-xs text-foreground break-words">
                       {t.rich(`overview.activity.${a.line(r)}`, { b, name: r.name, plan: r.detail ?? '', amount: rs(r.amount ?? 0) })}
                     </span>
                     <time dateTime={r.at} className="block text-[11px] text-foreground-muted tabular-nums">

@@ -2,6 +2,7 @@ import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, EcomStatCard, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
@@ -25,10 +26,14 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
     return (
       <div className="p-4 sm:p-6 space-y-5">
         <PageHeader title={t('nav.instances')} description={t('instances.description')} />
-        <EcomTabs base="/instances" active="overview" listLabel={t('instances.listLabel')} />
-        <Suspense>
-          <EcomInstancesOverview />
-        </Suspense>
+        <TabActionsHost>
+          <div className="space-y-5">
+            <EcomTabs base="/instances" active="overview" listLabel={t('instances.listLabel')} />
+            <Suspense>
+              <EcomInstancesOverview />
+            </Suspense>
+          </div>
+        </TabActionsHost>
       </div>
     )
   const filters = { status: one(sp, 'status'), plan: one(sp, 'plan'), q: one(sp, 'q'), product: 'store' as const }

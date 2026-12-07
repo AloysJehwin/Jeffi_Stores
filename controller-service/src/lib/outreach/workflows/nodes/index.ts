@@ -8,6 +8,7 @@ import { contactCheck } from './contact-check'
 import { contactConsent } from './consent'
 import { CONNECTOR_EXECUTORS } from './connectors'
 import { sheetsAppend } from './google-sheets'
+import { GOOGLE_EXECUTORS } from './google'
 import { dataJson, dataMath, dataRandom } from './data-extra'
 import { eventEmit, flowBusinessHours, flowDedupe } from './flow-extra'
 import { humanTask } from './human-task'
@@ -27,7 +28,7 @@ import { messageSend } from './message-send'
 import { dataValidate } from './validate'
 import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from './messages'
 import { runMeta } from './run-meta'
-import { showcaseBuild, showcaseChange, showcasePreview, showcasePublish } from './showcase'
+import { showcaseBuild, showcaseChange, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcasePublish, showcaseQa } from './showcase'
 import { callCallback, callLast, waitCallEvent } from './call-steps'
 import { CALLABLE_EXECUTORS } from './callable'
 import { INBOUND_EXECUTORS } from './inbound'
@@ -45,6 +46,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...INBOUND_EXECUTORS,
   ...MEMORY_EXECUTORS,
   ...CONNECTOR_EXECUTORS,
+  ...GOOGLE_EXECUTORS,
   'sheets.append': sheetsAppend,
   'ai.tool_agent': aiToolAgent,
   'whatsapp.template': whatsappTemplate,
@@ -63,6 +65,11 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'ai.classify': aiClassify,
   'ai.respond': aiRespond,
   'showcase.build': showcaseBuild,
+  'showcase.facts': showcaseFacts,
+  'showcase.copy': showcaseCopy,
+  'showcase.pictures': showcasePictures,
+  'showcase.compose': showcaseCompose,
+  'showcase.qa': showcaseQa,
   'showcase.publish': showcasePublish,
   'showcase.preview': showcasePreview,
   'showcase.change': showcaseChange,

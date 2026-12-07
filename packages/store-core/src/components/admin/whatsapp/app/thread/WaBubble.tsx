@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Copy, Loader2, FileText, ListChecks, Mic, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
+import { ChevronDown, Copy, Loader2, FileText, ListChecks, Mic, Smartphone, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import PayloadView from '@/components/chat/PayloadView'
 import Ticks from '@/components/chat/Ticks'
 import { isSticker } from '@/components/chat/AttachmentView'
 import { timeLabel, fullTimeLabel } from '@/components/chat/format'
+import { classifyText, needsTranslation } from '@/lib/support/lang-detect'
+import { isPhoneOnlyText } from '@/lib/support/phone-only'
 import { languageLabel, type AttachmentKind, type SupportMessage } from '@/lib/support/types'
 import EmojiPicker, { QUICK_EMOJIS } from './EmojiPicker'
 import CartCard from './CartCard'
@@ -33,6 +35,9 @@ export interface BubbleProps {
   /** The language the agent reads in, and how to get a message in it (null = failed). */
   targetLang?: string
   onTranslate?: (m: SupportMessage, to: string) => Promise<string | null>
+  /** Auto-translate is on: a translation made for this message (or kept from before) shows at once. */
+  autoOn?: boolean
+  autoTranslation?: string | null
 }
 
 const KIND_ICON: Partial<Record<AttachmentKind, typeof ImageIcon>> = { image: ImageIcon, video: Video, audio: Mic, pdf: FileText, doc: FileText }
@@ -63,7 +68,21 @@ function Text({ text }: { text: string }) {
   )
 }
 
-function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; canWrite: boolean; onClose: () => void }) {
+/** In place of the stored marker: the message exists only in WhatsApp on the phone. */
+function PhoneOnlyNotice() {
+  const t = useTranslations('admin.customers')
+  return (
+    <div className="flex items-start gap-2 min-w-0">
+      <Smartphone className="w-4 h-4 mt-0.5 shrink-0 text-foreground-muted" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-sm text-foreground break-words [overflow-wrap:anywhere]">{t('waThread.bubble.phoneOnlyTitle')}</p>
+        <p className="text-xs text-foreground-muted break-words [overflow-wrap:anywhere]">{t('waThread.bubble.phoneOnlyHint')}</p>
+      </div>
+    </div>
+  )
+}
+
+function BubbleMenu({ m, mine, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; mine: boolean; canWrite: boolean; onClose: () => void }) {
   const t = useTranslations('admin.customers')
   const [picker, setPicker] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -78,7 +97,7 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
     onClose()
   }
   return (
-    <div ref={box} role="menu" aria-label={t('waThread.bubble.actions')} className="absolute z-20 top-6 right-0 w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+    <div ref={box} role="menu" aria-label={t('waThread.bubble.actions')} className={`absolute z-20 top-6 ${mine ? 'right-0' : 'left-0'} w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden`}>
       {canWrite && (
         <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border-default">
           {QUICK_EMOJIS.map(e => (
@@ -97,9 +116,11 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
           <Reply className="w-3.5 h-3.5" /> {t('waThread.bubble.reply')}
         </button>
       )}
-      <button type="button" role="menuitem" className={item} onClick={run(() => navigator.clipboard?.writeText(m.text || m.attachments.map(a => a.name).join(', ')).catch(() => {}))}>
-        <Copy className="w-3.5 h-3.5" /> {t('waThread.bubble.copy')}
-      </button>
+      {!isPhoneOnlyText(m.text) && (
+        <button type="button" role="menuitem" className={item} onClick={run(() => navigator.clipboard?.writeText(m.text || m.attachments.map(a => a.name).join(', ')).catch(() => {}))}>
+          <Copy className="w-3.5 h-3.5" /> {t('waThread.bubble.copy')}
+        </button>
+      )}
       {canWrite && (
         <>
           <button type="button" role="menuitem" className={item} onClick={run(() => cb.onQuote(m))}>
@@ -132,7 +153,18 @@ export default function WaBubble(p: BubbleProps) {
     setShowTr(false)
     setFailed(false)
   }, [p.targetLang])
-  const canTranslate = !!p.onTranslate && !!p.targetLang && !!m.text && !!m.lang && m.lang !== p.targetLang && !m.id.startsWith('tmp:')
+  // Every message, sent or received, can be read in the viewer's language unless it already is.
+  const cls = classifyText(m.text ?? '')
+  const phoneOnly = isPhoneOnlyText(m.text)
+  const canTranslate = !phoneOnly && !!p.onTranslate &&!!p.targetLang && !!m.text && !m.id.startsWith('tmp:') && needsTranslation(m.text, p.targetLang, cls)
+  const auto = p.autoOn ? p.autoTranslation ?? (m.translation && m.translation.lang === p.targetLang ? m.translation.text : null) : null
+  useEffect(() => {
+    if (auto && canTranslate) {
+      setTr(auto)
+      setShowTr(true)
+    }
+  }, [auto, canTranslate, p.targetLang])
+  const fromLanguage = languageLabel(cls.lang ?? m.lang)
   const translate = async () => {
     if (!p.onTranslate || !p.targetLang) return
     setBusy(true)
@@ -148,7 +180,7 @@ export default function WaBubble(p: BubbleProps) {
   if (m.sender === 'system') {
     return (
       <div data-mid={m.id} className="flex justify-center my-1">
-        <span className="max-w-[80%] rounded-full bg-surface-secondary px-3 py-1 text-[11px] text-foreground-muted text-center">{m.text}</span>
+        <span className="min-w-0 max-w-[80%] rounded-full bg-surface-secondary px-3 py-1 text-[11px] text-foreground-muted text-center [overflow-wrap:anywhere]">{m.text}</span>
       </div>
     )
   }
@@ -209,12 +241,12 @@ export default function WaBubble(p: BubbleProps) {
           {cart?.type === 'cart' && <CartCard chatId={p.chatId ?? m.sessionId} cart={cart} onQuote={() => p.onQuote(m)} />}
           {productRef?.type === 'product_ref' && <ProductRefCard p={productRef} />}
           <PayloadView payloads={m.payloads.filter(x => x.type !== 'location' && x.type !== 'contacts' && x.type !== 'cart' && x.type !== 'product_ref')} />
-          {m.text && <Text text={showTr && tr ? tr : m.text} />}
+          {phoneOnly ? <PhoneOnlyNotice /> : m.text && <Text text={showTr && tr ? tr : m.text} />}
           {canTranslate && (
             <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
               {tr ? (
                 <>
-                  {showTr && <span>{t('waThread.bubble.translatedFrom', { language: languageLabel(m.lang) })}</span>}
+                  {showTr && <span>{cls.kind === 'romanised' ? t('waThread.bubble.translatedFromRomanised', { language: fromLanguage }) : cls.kind === 'mixed' ? t('waThread.bubble.translatedFromMixed', { language: fromLanguage }) : t('waThread.bubble.translatedFrom', { language: fromLanguage })}</span>}
                   <button type="button" onClick={e => { e.stopPropagation(); setShowTr(v => !v) }} className="hover:underline">{showTr ? t('waThread.bubble.showOriginal') : t('waThread.bubble.showTranslation')}</button>
                 </>
               ) : (
@@ -269,7 +301,7 @@ export default function WaBubble(p: BubbleProps) {
             <button type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            {menu && <BubbleMenu m={m} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
+            {menu && <BubbleMenu m={m} mine={mine} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
           </>
         )}
       </div>

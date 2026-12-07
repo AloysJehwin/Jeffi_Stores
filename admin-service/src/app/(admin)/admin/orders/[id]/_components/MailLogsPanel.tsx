@@ -109,7 +109,7 @@ export default function MailLogsPanel({ orderId }: Props) {
             </div>
           )}
 
-          {error && <p className="text-sm text-red-500 py-4">{error}</p>}
+          {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500 py-4">{error}</p>}
 
           {!loading && !error && logs !== null && logs.length === 0 && (
             <p className="text-sm text-foreground-muted py-4">{t('orders.mailLogs.empty')}</p>

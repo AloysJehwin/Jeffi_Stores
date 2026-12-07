@@ -1,6 +1,5 @@
 import { useTranslations } from 'next-intl'
 import { LoadingTabs, PageLoading } from '@/components/admin/kit/skeleton'
-import { LoadingPeriodBar } from '../products/_components/loading-parts'
 import TeamOverviewSkeleton from './_components/TeamOverviewSkeleton'
 
 // The Settings hub on its Team tab, Overview open.
@@ -18,7 +17,6 @@ export default function Loading() {
       <div className="space-y-6">
         <LoadingTabs tabs={[t('team.tabs.overview'), t('team.tabs.members')]} />
         <div className="pt-1 space-y-3">
-          <LoadingPeriodBar />
           <TeamOverviewSkeleton />
         </div>
       </div>

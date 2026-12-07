@@ -11,7 +11,7 @@ import { CUSTOMER_FIELDS, CUSTOMER_SEARCH } from '@/lib/filters/fields/customers
 import CustomersTable from './_components/CustomersTable'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader } from '@/components/admin/kit'
+import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import CustomerEngagementChart from '@/components/admin/CustomerEngagementChart'
 import CustomersOverview from './_components/CustomersOverview'
@@ -59,6 +59,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <PageBody>
       <PageHeader title={t('customers.title')} description={t('customers.description')} />
 
+      <TabActionsHost>
       <OverviewTabs
         basePath={ap('/admin/customers', host)}
         active={tab}
@@ -89,6 +90,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           <CustomersListSection resolvedSearchParams={sp} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

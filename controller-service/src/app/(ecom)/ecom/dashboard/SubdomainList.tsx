@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { motion, useReducedMotion } from 'motion/react'
+import { Stagger, StaggerItem } from '../_ui/motion'
 
 interface SubdomainEntry {
   label: string
@@ -25,7 +27,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={copy}
-      className="text-xs px-2 py-0.5 rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors flex-shrink-0"
+      className="inline-flex h-8 flex-shrink-0 items-center rounded-full border border-border-default px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
     >
       {copied ? t('console.subdomains.copied') : t('console.subdomains.copy')}
     </button>
@@ -38,6 +40,7 @@ const PRO = ['pro', 'enterprise']
 
 export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; plan: string | null; rdsReady: boolean }) {
   const t = useTranslations('controller.ecom')
+  const reduce = useReducedMotion()
   const p = plan ?? 'basic'
   // The store's own hosts (storefront, admin, its invoice portal) come up with the store.
   const store = (label: string, url: string): SubdomainEntry => ({ label, url, available: rdsReady, note: rdsReady ? undefined : t('console.subdomains.availableAfterSetup') })
@@ -54,33 +57,53 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
     tier(t('console.subdomains.b2bPortal'), `${slug}.business.jeffistores.in`, PRO, t('console.subdomains.proAndAbove')),
   ]
 
+  const live = subdomains.filter(s => s.available).length
   return (
-    <ul className="space-y-2">
-      {subdomains.map(s => (
-        <li
-          key={s.url}
-          className={`flex flex-col gap-1.5 px-4 py-2.5 rounded-xl border text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${s.available ? 'border-border-default bg-surface' : 'border-border-default/60 bg-surface-secondary/40'}`}
-        >
-          <div className="flex items-start gap-3 min-w-0 sm:items-center">
-            <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 sm:mt-0 ${s.available ? 'ecom-accent-bg' : 'bg-foreground-muted/50'}`} />
-            <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
-              <span className="text-foreground-secondary text-xs font-medium sm:w-28 sm:flex-shrink-0">{s.label}</span>
-              <span className={`font-mono text-xs break-all ${s.available ? 'text-foreground' : 'text-foreground-secondary'}`}>{s.url}</span>
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 text-xs text-foreground-secondary">
+        <span className="shrink-0">{t('domains.liveCount', { live: String(live), total: String(subdomains.length) })}</span>
+        <span aria-hidden className="org-sand h-1.5 min-w-0 flex-1 overflow-hidden rounded-full">
+          <motion.span
+            className="block h-full origin-left rounded-full"
+            style={{ background: 'linear-gradient(90deg, var(--org-burgundy), var(--org-gold))', width: `${(live / subdomains.length) * 100}%` }}
+            initial={reduce ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
+          />
+        </span>
+      </div>
+      <Stagger as="ul" className="space-y-2">
+        {subdomains.map((s, i) => (
+          <StaggerItem
+            as="li"
+            key={s.url}
+            className={`flex flex-col gap-1.5 px-4 py-2.5 rounded-xl border text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${s.available ? 'border-border-default bg-surface' : 'org-frame border-border-default/60'}`}
+          >
+            <div className="flex items-start gap-3 min-w-0 sm:items-center">
+              <span aria-hidden className={`mt-1.5 flex-shrink-0 sm:mt-0 ${!s.available ? 'h-2 w-2 rounded-full border border-border-secondary' : i === 0 ? 'ecom-live-dot' : 'org-burgundy-bg h-2 w-2 rounded-full'}`} />
+              <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-foreground-secondary text-xs font-medium break-words sm:w-28 sm:flex-shrink-0">{s.label}</span>
+                {s.available ? (
+                  <a href={`https://${s.url}`} target="_blank" rel="noopener noreferrer" className="min-w-0 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline">{s.url}</a>
+                ) : (
+                  <span className="min-w-0 break-all font-mono text-xs text-foreground-secondary">{s.url}</span>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pl-5 sm:pl-0 sm:flex-shrink-0 sm:justify-end">
-            {s.note &&
-              (s.upgrade ? (
-                <Link href="/dashboard/compute" className="text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground">
-                  {s.note}
-                </Link>
-              ) : (
-                <span className="text-xs text-foreground-secondary">{s.note}</span>
-              ))}
-            {s.available && <CopyButton text={`https://${s.url}`} />}
-          </div>
-        </li>
-      ))}
-    </ul>
+            <div className="flex flex-wrap items-center gap-2 pl-5 sm:pl-0 sm:flex-shrink-0 sm:justify-end">
+              {s.note &&
+                (s.upgrade ? (
+                  <Link href="/dashboard/compute" className="text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground">
+                    {s.note}
+                  </Link>
+                ) : (
+                  <span className="text-xs text-foreground-secondary">{s.note}</span>
+                ))}
+              {s.available && <CopyButton text={`https://${s.url}`} />}
+            </div>
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </div>
   )
 }

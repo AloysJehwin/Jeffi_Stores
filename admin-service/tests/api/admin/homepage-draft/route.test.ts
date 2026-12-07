@@ -7,7 +7,8 @@ vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn().mockReturnValue(true) })
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/shared/internal-http', () => ({ internalRequest: vi.fn().mockResolvedValue({ ok: true, status: 200, body: '' }) }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn().mockResolvedValue(undefined) }))
-vi.mock('@/lib/i18n/content/site-content', () => ({ queueHomepageTranslations: vi.fn(async () => {}) }))
+const published = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/lib/i18n/content/site-content', () => ({ trackHomepageTranslations: vi.fn(async () => published) }))
 
 const fake = makeHomepageDraftDb()
 vi.mock('@/lib/shared/db', () => ({
@@ -27,7 +28,6 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { revalidatePath } from 'next/cache'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
-import { queueHomepageTranslations } from '@/lib/i18n/content/site-content'
 import { GET, DELETE } from '@admin/app/api/(admin)/admin/homepage-draft/route'
 import { POST as PUBLISH } from '@admin/app/api/(admin)/admin/homepage-draft/publish/route'
 
@@ -160,7 +160,7 @@ describe('POST /api/admin/homepage-draft/publish', () => {
     expect(fake.state.live.sections.find(s => s.id === C)).toMatchObject({ title: 'Edited', display_order: 0 })
     expect(fake.state.live.hero_slides[0].image_url).toBe('https://cdn.example.com/new.png')
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith('/')
-    expect(vi.mocked(queueHomepageTranslations)).toHaveBeenCalledTimes(1)
+    expect(published).toHaveBeenCalledTimes(1)
     expect(vi.mocked(logAdminAudit)).toHaveBeenCalledWith(
       expect.objectContaining({
         adminId: ADMIN_ID,
@@ -190,12 +190,12 @@ describe('POST /api/admin/homepage-draft/publish', () => {
     expect(fake.state.live.sections.map(s => s.id)).toEqual([A, B, C])
     expect(fake.state.draft).not.toBeNull()
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled()
-    expect(vi.mocked(queueHomepageTranslations)).not.toHaveBeenCalled()
+    expect(published).not.toHaveBeenCalled()
   })
 
-  it('publishes even when queueing translations fails', async () => {
+  it('publishes even when looking for translations fails', async () => {
     seedDraft()
-    vi.mocked(queueHomepageTranslations).mockRejectedValueOnce(new Error('queue down'))
+    published.mockRejectedValueOnce(new Error('queue down'))
     expect((await PUBLISH(req('POST'))).status).toBe(200)
   })
 })

@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, Tabs, change, count, pct, type Col } from '@/components/admin/channels/ui'
-import { CHART_MUTED, BarSeries, chartColor } from '@/components/admin/traffic/charts'
+import { Badge, Empty, Kpi, KpiGrid, Section, Table, change, count, pct, type Col } from '@/components/admin/channels/ui'
+import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
+import { Segmented } from '../../../../../_ui/choice'
+import { GrowBars } from './charts'
 import type { ShowcaseAcquisition, ShowcaseChannelRow, ShowcaseDrillRow } from '@/lib/traffic/showcase-types'
 import { Change, Note, bucketLabel, rateText, ratio, serverLabel } from './shared'
 
@@ -69,7 +71,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
   ]
 
   const drillCols = (label: string): Col<ShowcaseDrillRow>[] => [
-    { key: 'key', label, render: r => <span className="break-all">{r.key}</span>, sort: r => r.key },
+    { key: 'key', label, wrap: true, render: r => <span className="break-all">{r.key}</span>, sort: r => r.key },
     { key: 'sessions', label: visits, num: true, sort: r => r.sessions, render: r => count(r.sessions) },
     { key: 'conv', label: contactRate, num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
     { key: 'leads', label: enquiries, num: true, sort: r => r.leads, render: r => count(r.leads) },
@@ -93,7 +95,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
       </Section>
 
       <Section title={data.period.bucket === 'week' ? t('showcase.analytics.acquisition.paidByWeek') : t('showcase.analytics.acquisition.paidByDay')}>
-        <BarSeries
+        <GrowBars
           stacked
           rows={data.paidTrend}
           label={r => bucketLabel(r.bucket, data.period.bucket)}
@@ -106,7 +108,7 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
 
       <Section title={t('showcase.analytics.acquisition.drillDown')}>
         <div className="space-y-3">
-          <Tabs<Drill> value={drill} onChange={setDrill} tabs={DRILLS.map(id => ({ id, label: drillName(id) }))} />
+          <Segmented<Drill> value={drill} onChange={setDrill} options={DRILLS.map(id => ({ value: id, label: drillName(id) }))} ariaLabel={t('showcase.analytics.acquisition.drillDown')} size="sm" wrap="rows" />
           {/* i18n-keys: controller.ecom.showcase.analytics.acquisition.drillEmpty.* */}
           <Table key={drill} rows={rows} cols={drillCols(drillName(drill))} rowKey={r => r.key} empty={t(`showcase.analytics.acquisition.drillEmpty.${drill}`)} />
         </div>

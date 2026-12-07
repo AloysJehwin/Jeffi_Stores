@@ -118,7 +118,7 @@ export default function ReviewFormsTable({
         <HoverCard
           trigger={
             <span
-              className="cursor-pointer font-medium text-foreground transition-colors hover:text-accent-500"
+              className="min-w-0 max-w-[260px] truncate cursor-pointer font-medium text-foreground transition-colors hover:text-accent-500"
               onClick={e => e.stopPropagation()}
             >
               {f.title}

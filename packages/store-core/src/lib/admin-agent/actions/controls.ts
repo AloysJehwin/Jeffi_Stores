@@ -1,4 +1,5 @@
 import { BULK_MAX, BULK_OPERATIONS } from '@/lib/admin-agent/tools/controls'
+import { extraOperation } from '@/lib/admin-agent/tools/controls-extra-ops'
 import { callInternalApi, type AgentAction, type ActionResult } from './shared'
 
 // Approved bulk changes go through the Controls page's own endpoints with the approving admin's session,
@@ -16,14 +17,15 @@ const plural = (n: number) => `${n} product${n === 1 ? '' : 's'}`
 
 export async function bulkUpdateProducts(action: AgentAction, cookieHeader: string): Promise<ActionResult> {
   const p = action.payload ?? {}
-  if (typeof p.operation !== 'string' || !Object.hasOwn(BULK_OPERATIONS, p.operation)) {
+  if (typeof p.operation !== 'string' || !(Object.hasOwn(BULK_OPERATIONS, p.operation) || extraOperation(p.operation))) {
     return { result: null, error: 'Unsupported Controls operation' }
   }
   const ids: unknown[] = Array.isArray(p.productIds) ? p.productIds : []
   if (!ids.length || ids.length > BULK_MAX || !ids.every(id => typeof id === 'string' && UUID_RE.test(id))) {
     return { result: null, error: 'Invalid product list' }
   }
-  if (p.value == null || p.value === '') return { result: null, error: 'value missing' }
+  // Some extra operations clear a field with a blank value.
+  if (p.value == null || (p.value === '' && !extraOperation(p.operation))) return { result: null, error: 'value missing' }
   // The body the Controls page sends.
   const r = await callInternalApi(cookieHeader, 'POST', '/api/admin/controls', {
     operation: p.operation,

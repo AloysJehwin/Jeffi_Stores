@@ -2,6 +2,7 @@ import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planMix, planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, PlanMixChart, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
@@ -25,10 +26,14 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
     return (
       <div className="p-4 sm:p-6 space-y-5">
         <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
-        <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} />
-        <Suspense>
-          <EcomCustomersOverview />
-        </Suspense>
+        <TabActionsHost>
+          <div className="space-y-5">
+            <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} />
+            <Suspense>
+              <EcomCustomersOverview />
+            </Suspense>
+          </div>
+        </TabActionsHost>
       </div>
     )
   const filters = { status: one(sp, 'status'), plan: one(sp, 'plan'), q: one(sp, 'q') }

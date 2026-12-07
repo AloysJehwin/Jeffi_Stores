@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { isListUrl } from '@/lib/admin/filter-url'
 import { REPLACEMENT_FIELDS } from '@/lib/filters/fields/returns'
 import { useTab } from '../../orders/_components/overview-shared'
@@ -21,9 +21,11 @@ export default function ReplacementsTabs() {
     legacy: sp => (sp.get('bucket') || isListUrl(Object.fromEntries(sp), REPLACEMENT_FIELDS) ? 'list' : null),
   })
   return (
-    <div className="space-y-5">
-      <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'overview' ? <ReplacementsOverview /> : <AdminReplacementsClient />}
-    </div>
+    <TabActionsHost>
+      <div className="space-y-5">
+        <Tabs tabs={tabs} value={tab} onChange={setTab} />
+        {tab === 'overview' ? <ReplacementsOverview /> : <AdminReplacementsClient />}
+      </div>
+    </TabActionsHost>
   )
 }

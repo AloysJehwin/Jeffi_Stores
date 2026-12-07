@@ -51,7 +51,7 @@ export default function TeamTable({
           <div className="w-7 h-7 rounded-full bg-surface-secondary flex items-center justify-center shrink-0">
             <span className="text-xs font-bold text-foreground-secondary uppercase">{(a.first_name || a.username)[0]}</span>
           </div>
-          <p title={name(a)} className="min-w-0 truncate font-medium text-foreground">
+          <p title={name(a)} className="min-w-0 max-w-[220px] truncate font-medium text-foreground">
             {name(a)}
             {a.id === currentAdminId && <span className="ml-1 text-xs font-normal text-accent-500">{t('team.you')}</span>}
           </p>

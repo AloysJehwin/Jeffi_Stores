@@ -13,7 +13,7 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 // to PATCH /api/admin/settings on blur (text/number) or on change (toggle),
 // mirroring DeliverySettingsForm's pattern.
 
-async function patchSetting(key: string, value: string | number | boolean): Promise<boolean> {
+async function patchSetting(key: string, value: string | number | boolean, onRefused?: (reason: string) => void): Promise<boolean> {
   const res = await fetch('/api/admin/settings', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -23,6 +23,14 @@ async function patchSetting(key: string, value: string | number | boolean): Prom
       value: typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value),
     }),
   })
+  if (!res.ok && onRefused) {
+    try {
+      const { error } = await res.json()
+      if (typeof error === 'string') onRefused(error)
+    } catch {
+      // no body: the caller's generic message
+    }
+  }
   return res.ok
 }
 
@@ -84,10 +92,11 @@ export function TextControl({
   async function save() {
     if (!dirty) return
     setSaving(true)
-    const ok = await patchSetting(settingKey, value)
+    let refused = ''
+    const ok = await patchSetting(settingKey, value, r => (refused = r))
     setSaving(false)
     setDirty(false)
-    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : refused || t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
     if (ok && refreshOnSave) router.refresh()
   }
 
@@ -202,16 +211,19 @@ export function NumberControl({
   min = 0,
   max,
   step = 1,
+  allowEmpty = false,
 }: {
   settingKey: string
   label: string
   hint?: string
-  initial: number
+  initial: number | null
   prefix?: string
   suffix?: string
   min?: number
   max?: number
   step?: number
+  /** Blank is a value of its own ("no limit"), saved as ''. */
+  allowEmpty?: boolean
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
@@ -219,20 +231,21 @@ export function NumberControl({
   const tc = useTranslations('common')
   // Held as a string so the field can be genuinely empty while typing. Coercing to a number
   // here would re-render a 0 the moment the last digit is deleted, making it unclearable.
-  const [value, setValue] = useState<string>(String(initial))
-  const [saved, setSaved] = useState<string>(String(initial))
+  const [value, setValue] = useState<string>(String(initial ?? ''))
+  const [saved, setSaved] = useState<string>(String(initial ?? ''))
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
 
   async function save() {
-    if (value.trim() === '') {
+    const blank = value.trim() === ''
+    if (blank && !allowEmpty) {
       setValue(saved)
       setDirty(false)
       return
     }
     if (!dirty) return
-    const parsed = parseFloat(value)
-    if (!Number.isFinite(parsed)) {
+    const parsed = blank ? '' : parseFloat(value)
+    if (parsed !== '' && !Number.isFinite(parsed)) {
       setValue(saved)
       setDirty(false)
       return
@@ -252,9 +265,9 @@ export function NumberControl({
 
   return (
     <div>
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
+      <label className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{hint}</span>}
+        {hint && <span title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
       </label>
       <div className="relative max-w-xs">
         {prefix && (
@@ -266,6 +279,7 @@ export function NumberControl({
           max={max}
           step={step}
           value={value}
+          aria-label={label}
           onChange={e => {
             setValue(e.target.value)
             setDirty(true)
@@ -312,11 +326,12 @@ export function ToggleControl({
     if (locked) return
     setChecked(next)
     setSaving(true)
-    const ok = await patchSetting(settingKey, next)
+    let refused = ''
+    const ok = await patchSetting(settingKey, next, r => (refused = r))
     setSaving(false)
     if (!ok) {
       setChecked(!next)
-      showToast(t('siteControls.toast.saveFailed'), 'error')
+      showToast(refused || t('siteControls.toast.saveFailed'), 'error')
     } else {
       showToast(tc('status.saved'), 'success')
       if (refreshOnSave) router.refresh()

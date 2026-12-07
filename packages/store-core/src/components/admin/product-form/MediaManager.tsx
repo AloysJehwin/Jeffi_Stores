@@ -828,8 +828,8 @@ function CopyDialog({
           })}
           {all.map(x => (
             <label key={x.key} className={`flex items-center gap-2 py-0.5 max-md:min-h-11 text-sm ${x.nested ? 'pl-5' : ''}`}>
-              <input type="checkbox" checked={picked.has(x.key)} onChange={e => toggle(x.key, e.target.checked)} />
-              {x.label}
+              <input type="checkbox" className="shrink-0" checked={picked.has(x.key)} onChange={e => toggle(x.key, e.target.checked)} />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{x.label}</span>
             </label>
           ))}
         </div>
@@ -1001,7 +1001,7 @@ function ItemEditor({
           </>
         )}
         {busy && <Loader2 className="h-4 w-4 animate-spin text-foreground-muted" />}
-        {err && <p className="text-xs text-red-500">{err}</p>}
+        {err && <p className="text-xs text-red-500 [overflow-wrap:anywhere]">{err}</p>}
         {!UUID_RE.test(m.id) && <p className="text-xs text-red-500">{t('productMedia.invalidId')}</p>}
       </div>
     </div>

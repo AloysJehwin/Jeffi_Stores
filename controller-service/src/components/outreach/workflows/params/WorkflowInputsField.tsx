@@ -29,7 +29,7 @@ export default function WorkflowInputsField({ value, onChange, options, workflow
       {inputs.map(i => (
         <div key={i.name} className="space-y-1 text-xs text-foreground-muted">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono">{i.name}</span>
+            <span className="min-w-0 break-all font-mono">{i.name}</span>
             <span className="text-[11px]">{i.type}</span>
             {i.required && <Badge tone="blue">{t('params.required')}</Badge>}
           </span>

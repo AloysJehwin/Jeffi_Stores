@@ -3,7 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { Empty, Section, Table, count, type Col } from '@/components/admin/channels/ui'
-import { Donut, PALETTE } from '@/components/admin/traffic/charts'
+import { PALETTE } from '@/components/admin/traffic/charts'
+import { GrowDonut } from './charts'
 import { rateText, ratio } from '@/components/admin/traffic/shared'
 import type { ShowcaseShareRow } from '@/lib/traffic/showcase-types'
 
@@ -87,7 +88,7 @@ export function ShareCard({ title, rows, colors, label }: { title: string; rows:
         <Empty msg={t('showcase.analytics.noDetail')} />
       ) : (
         <div className="space-y-4">
-          <Donut size={110} segments={rows.slice(0, 8).map((r, i) => ({ label: name(r.key), value: r.sessions, color: colors?.[r.key] ?? PALETTE[i % PALETTE.length] }))} />
+          <GrowDonut size={110} segments={rows.slice(0, 8).map((r, i) => ({ label: name(r.key), value: r.sessions, color: colors?.[r.key] ?? PALETTE[i % PALETTE.length] }))} />
           <Table rows={rows} cols={cols} rowKey={r => r.key} pageSize={10} />
         </div>
       )}

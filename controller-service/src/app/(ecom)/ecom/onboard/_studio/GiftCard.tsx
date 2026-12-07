@@ -16,7 +16,7 @@ const SPARKS = Array.from({ length: 12 }, (_, i) => {
   const dist = 46 + (i % 3) * 16
   return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, size: i % 3 === 0 ? 7 : 5, delay: 0.25 + (i % 4) * 0.04, star: i % 3 === 0 }
 })
-const SPARK_COLORS = ['var(--org-terracotta)', 'var(--org-apricot)', 'var(--org-sage-deep)', '#e9b949']
+const SPARK_COLORS = ['var(--org-burgundy)', 'var(--org-gold)', 'var(--org-sage-deep)', 'var(--org-rose-deep)']
 
 function seenLocally(): boolean {
   try {
@@ -68,7 +68,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
           className="fixed z-50 bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="relative overflow-visible rounded-3xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pr-11 shadow-[0_18px_50px_-12px_rgba(42,40,34,0.35)]">
+          <div className="relative overflow-visible rounded-3xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pr-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -123,9 +123,9 @@ export function FreeChip({ free }: { free: 'available' | 'resume' | 'used' | nul
   if (!free) return null
   const label = free === 'available' ? t('studio.gift.freeAvailable') : free === 'resume' ? t('studio.gift.freeInProgress') : t('studio.gift.freeUsed')
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${free === 'used' ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
-      <Gift className="h-3.5 w-3.5" />
-      {label}
+    <span title={label} className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${free === 'used' ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
+      <Gift className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate">{label}</span>
     </span>
   )
 }

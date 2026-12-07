@@ -44,6 +44,11 @@ const h = vi.hoisted(() => {
     startDraft: guarded(() => ({ siteId: 's1', previewUrl: 'https://preview.example.com/s1' })),
     requestChange: guarded(() => ({ ok: true, summary: 'Header is blue' })),
     sitePictures: guarded(() => 2),
+    runFacts: guarded(() => ({ siteId: 's1', ready: true, missing: [], brief: { whatTheyDo: 'Sweets', language: 'hi' } })),
+    runCopy: guarded(() => ({ siteId: 's1', tagline: 'Fresh sweets', about: 'About', services: 3 })),
+    runPictures: guarded(() => ({ siteId: 's1', pictures: 2, searched: true })),
+    runQa: guarded(() => ({ siteId: 's1', checked: true, found: 1, fixed: 1, left: [] })),
+    recordStep: guarded(),
     getContact: guarded(() => ({ showcase_site_id: 's1', extra: {} })),
     transition: guarded(),
     shopperConsent: guarded(() => ({ userId: 'u1', marketingOptOut: false, whatsappOptIn: true })),
@@ -86,6 +91,7 @@ vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.b.
 vi.mock('@controller/lib/outreach/inbound-calls', () => ({ inboundCallOf: h.b.inboundCallOf, claimInboundCall: h.b.claimInboundCall }))
 vi.mock('@controller/lib/outreach/worker', () => ({ inCallingWindow: () => true, nextWindowTime: (d: Date) => d }))
 vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: h.b.mergeBrief, startDraft: h.b.startDraft, requestChange: h.b.requestChange, sitePictures: h.b.sitePictures, OutreachBuildError: class OutreachBuildError extends Error { code = 'x' } }))
+vi.mock('@controller/lib/outreach/build/steps', () => ({ runFacts: h.b.runFacts, runCopy: h.b.runCopy, runPictures: h.b.runPictures, runQa: h.b.runQa, recordStep: h.b.recordStep }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: () => ({}), isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: h.b.getContact }))
 vi.mock('@controller/lib/outreach/state', () => ({ transition: h.b.transition, InvalidTransitionError: class InvalidTransitionError extends Error {} }))

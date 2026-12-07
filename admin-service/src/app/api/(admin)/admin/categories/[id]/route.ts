@@ -12,6 +12,7 @@ import { applyCategoryProfile, categoryContentOf, reorderIntervalDays } from '@/
 import { CATEGORY_PROFILE_FIELDS } from '@/lib/catalog/category-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
@@ -26,6 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // Publish a create-draft: flip is_draft = false (+ is_active) without requiring the full body.
   if (body.is_draft === false && body.name === undefined) {
+    const created = await trackTranslations('category', [])
     try {
       await withDraftPublish(
         actorOf(admin),
@@ -43,6 +45,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (locked) return locked
       throw err
     }
+    await created([id])
     revalidatePath('/admin/categories')
     const updated = await queryOne<any>('SELECT * FROM categories WHERE id = $1', [id])
     return NextResponse.json(updated)
@@ -95,6 +98,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const replAllowed = replacement_allowed == null ? null : !!replacement_allowed
   const replDays = replacement_allowed == null ? null : Math.max(1, parseInt(replacement_window_days) || 7)
 
+  const translations = await trackTranslations('category', [id])
   await query(
     `UPDATE categories SET
       name = $1, slug = $2, description = $3, parent_category_id = $4,
@@ -129,6 +133,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   )
   // Profile columns (category-fields.ts): only the keys the body carries.
   await applyCategoryProfile(poolDb, id, parseBodyFields(CATEGORY_PROFILE_FIELDS, body))
+  await translations()
 
   revalidatePath('/admin/categories')
 

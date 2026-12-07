@@ -111,6 +111,7 @@ class ToolDispatcher:
     on_started: Hook | None = None
     on_finished: Hook | None = None
     on_failed: Callable[[str, str], None] | None = None  # (tool, why) for the call's trace
+    on_note: Callable[[str, str, str, str | None], None] | None = None  # (kind, tool, "wait"|"background", detail) for the trace
     _fillers_played: int = field(default=0, init=False)
     # tool -> (failure, times in a row, the last failed arguments)
     _failures: dict[str, tuple[str, int, str]] = field(default_factory=dict, init=False)
@@ -132,6 +133,8 @@ class ToolDispatcher:
             self._failed(name, "blocked_after_repeated_failures")
             return ToolOutcome(result=dict(BLOCKED_RESULT))
         meta = self.meta.get(name)
+        step = "background" if meta and meta.background else "wait"
+        self._note("tool_started", name, step)
         if meta and meta.background:
             res = await self._start(name, args, tool_call_id)
             if res is STARTED:
@@ -146,6 +149,8 @@ class ToolDispatcher:
             finally:
                 if self.on_finished:
                     self.on_finished()
+        if step == "wait":
+            self._note("tool_finished", name, step, "timeout" if isinstance(res, _TimedOut) else "ok" if res and res.ok else "failed")
         if isinstance(res, _TimedOut):
             # Not a failure to count: the action may still happen, so the model must not run it again.
             log.warning("tool timed out", callId=self.call_id, tool=name)
@@ -158,6 +163,10 @@ class ToolDispatcher:
         if outcome.end or outcome.redial_language:
             await self.end_call(outcome.redial_language, outcome.say is not None)
         return outcome
+
+    def _note(self, kind: str, name: str, step: str, detail: str | None = None) -> None:
+        if self.on_note:
+            self.on_note(kind, name, step, detail)
 
     async def _start(self, name: str, args: dict[str, Any], tool_call_id: str | None) -> ToolResult | None | _Started:
         """Asks the controller to run the tool in the background: no filler; STARTED when it took it."""

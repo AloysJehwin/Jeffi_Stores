@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
   const body = bodySchema.safeParse(await request.json().catch(() => ({})))
   const resolutions = (body.success ? body.data.resolutions : undefined) as Record<string, Resolution> | undefined
 
+  const translations = await import('@/lib/i18n/content/site-content').then(m => m.trackHomepageTranslations()).catch(() => null)
   let published: Awaited<ReturnType<typeof publishHomepageDraft>>
   try {
     const lock = homepageLockFrom(admin, request)
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
   // The loading skeletons read the layout from Redis, which the storefront and business apps share.
   await invalidateHomepageLayoutCache().catch(() => {})
   await refreshStorefront(request)
-  await import('@/lib/i18n/content/site-content').then(m => m.queueHomepageTranslations()).catch(() => {})
+  await translations?.().catch(() => {})
   await logAdminAudit({
     adminId: admin.adminId,
     action: 'update',

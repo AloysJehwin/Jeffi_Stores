@@ -421,15 +421,20 @@ async function writePage(client: PoolClient, ref: PageRef, doc: PageDoc, version
   return res?.rows?.[0]?.id ?? null
 }
 
-/** Queues the translations of pages just published (the cron's change sweep would find them later anyway). */
-async function translatePages(ids: (string | null)[]): Promise<void> {
-  const list = ids.filter((id): id is string => !!id)
-  if (!list.length) return
+/** Call before a publish; the returned function offers the changed text of the pages written (nothing is translated). */
+async function trackPages(): Promise<(ids: (string | null)[]) => Promise<void>> {
   try {
-    const { translateAfterSave } = await import('@/lib/i18n/content/job')
-    await translateAfterSave('site_page', list)
+    const { trackTranslations } = await import('@/lib/i18n/content/save')
+    const saved = await trackTranslations('site_page', async () =>
+      (await queryMany<{ id: string }>('SELECT id::text AS id FROM site_pages WHERE published_doc IS NOT NULL')).map(r => r.id)
+    )
+    return async ids => {
+      const list = ids.filter((id): id is string => !!id)
+      if (list.length) await saved(list)
+    }
   } catch (err) {
-    console.warn('[site] translation queueing failed:', (err as Error).message)
+    console.warn('[site] translation check failed:', (err as Error).message)
+    return async () => {}
   }
 }
 
@@ -440,6 +445,7 @@ async function translatePages(ids: (string | null)[]): Promise<void> {
  */
 export async function publishSiteDraft(draftId: string, adminId: string | null) {
   const written: (string | null)[] = []
+  const published = await trackPages()
   const result = await withTransaction(async client => {
     const draft = (await client.query<SiteDraft>(`SELECT * FROM site_drafts WHERE id = $1 FOR UPDATE`, [draftId])).rows[0]
     if (!draft) return null
@@ -471,7 +477,7 @@ export async function publishSiteDraft(draftId: string, adminId: string | null) 
     return { pages, conflicts, theme: Object.keys(draft.docs.theme ?? {}) }
   })
   invalidateSiteCache()
-  if (result) await translatePages(written)
+  if (result) await published(written)
   return result
 }
 
@@ -485,6 +491,7 @@ export function listPageVersions(ref: PageRef) {
 /** Republishes an earlier version of a page as its newest version. */
 export async function rollbackPage(ref: PageRef, version: number, adminId: string | null): Promise<number | null> {
   let written: string | null = null
+  const published = await trackPages()
   const next = await withTransaction(async client => {
     const old = (
       await client.query<{ doc: PageDoc }>(`SELECT doc FROM site_versions WHERE target = 'page' AND target_key = $1 AND version = $2`, [pageRefKey(ref), version])
@@ -496,6 +503,6 @@ export async function rollbackPage(ref: PageRef, version: number, adminId: strin
     return v
   })
   invalidateSiteCache()
-  if (next !== null) await translatePages([written])
+  if (next !== null) await published([written])
   return next
 }

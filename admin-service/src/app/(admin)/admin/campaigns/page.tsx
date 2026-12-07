@@ -9,7 +9,7 @@ import CampaignsListClient from './CampaignsListClient'
 import ScenariosListClient from './scenarios/ScenariosListClient'
 import CampaignsOverview from './_components/CampaignsOverview'
 import ScenarioDrafts from './_components/ScenarioDrafts'
-import { PageBody, PageHeader, TabAction, TabLinks } from '@/components/admin/kit'
+import { PageBody, PageHeader, TabAction, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +37,7 @@ export default async function CampaignsPage({
   return (
     <PageBody>
       <PageHeader title={t('campaigns.page.title')} description={t('campaigns.page.description')} />
+      <TabActionsHost>
       <div className="mb-5">
         <TabLinks
           tabs={tabs}
@@ -68,6 +69,7 @@ export default async function CampaignsPage({
       ) : (
         <CampaignsListClient />
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

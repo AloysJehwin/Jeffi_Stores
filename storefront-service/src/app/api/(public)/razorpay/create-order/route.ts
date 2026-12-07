@@ -9,6 +9,7 @@ import { checkoutStockError } from '@/lib/orders/placement'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { translateError } from '@storefront/lib/payment-messages'
+import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateRazorpayOrderSchema = z.object({
@@ -68,6 +69,8 @@ async function handleDraftToken(token: string, userId: string) {
         { status: 409 }
       )
     }
+    const limitError = await cartLimitError(cart)
+    if (limitError) return NextResponse.json({ error: limitError }, { status: 409 })
     // Orders go straight to processing with stock checks: never take payment the shelves can't fill.
     const stockError = await checkoutStockError(
       cart.map(i => ({

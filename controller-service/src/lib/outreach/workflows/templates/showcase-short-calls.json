@@ -133,7 +133,7 @@
             "key": ""
           },
           "position": {
-            "x": 260,
+            "x": 256,
             "y": 300
           }
         },
@@ -145,7 +145,7 @@
             "outcome": "already_contacted"
           },
           "position": {
-            "x": 520,
+            "x": 512,
             "y": 120
           }
         },
@@ -157,7 +157,7 @@
             "channel": "any"
           },
           "position": {
-            "x": 520,
+            "x": 512,
             "y": 300
           }
         },
@@ -169,7 +169,7 @@
             "outcome": "not_reachable"
           },
           "position": {
-            "x": 780,
+            "x": 784,
             "y": 120
           }
         },
@@ -183,7 +183,7 @@
             }
           },
           "position": {
-            "x": 780,
+            "x": 784,
             "y": 300
           }
         },
@@ -211,7 +211,7 @@
             "compare": "4"
           },
           "position": {
-            "x": 1300,
+            "x": 1296,
             "y": 300
           }
         },
@@ -225,7 +225,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 1560,
+            "x": 1760,
             "y": 120
           }
         },
@@ -237,8 +237,8 @@
             "outcome": "gave_up"
           },
           "position": {
-            "x": 1820,
-            "y": 120
+            "x": 2240,
+            "y": -180
           }
         },
         {
@@ -247,7 +247,6 @@
           "label": "Call 1: ask",
           "config": {
             "to": "{{input.phone}}",
-            "skillId": "showcase-offer",
             "exits": "outcomes",
             "outcomes": [
               "yes",
@@ -256,12 +255,10 @@
               "wrong_number",
               "no_consent"
             ],
-            "context": {},
-            "language": "{{input.language}}",
             "timeoutMinutes": 30
           },
           "position": {
-            "x": 1560,
+            "x": 1760,
             "y": 300
           },
           "settings": {
@@ -279,13 +276,14 @@
           "label": "Ask agent",
           "config": {
             "skillId": "showcase-offer",
-            "language": "{{input.language}}",
             "instruction": "Keep this call short. Ask only whether they would like a free website for their business; build nothing and show nothing on this call. If they say yes, ask whether we may send the preview link on WhatsApp and record it with recordConsent, then tell them we will send it shortly and call again to hear what they think. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: yes (they want it and agreed to WhatsApp), later (they asked for another time: book it with scheduleCallback first), no (they said no), wrong_number (this is not the business), no_consent (they want it but did not agree to WhatsApp messages).",
+            "language": "{{input.language}}",
+            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 1560,
-            "y": 520
+            "x": 1792,
+            "y": 656
           }
         },
         {
@@ -293,8 +291,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 1370,
-            "y": 720
+            "x": 1600,
+            "y": 780
           }
         },
         {
@@ -302,8 +300,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 1560,
-            "y": 720
+            "x": 1792,
+            "y": 780
           }
         },
         {
@@ -311,8 +309,8 @@
           "type": "tool.switchLanguage",
           "config": {},
           "position": {
-            "x": 1750,
-            "y": 720
+            "x": 1984,
+            "y": 780
           }
         },
         {
@@ -326,7 +324,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 480
           }
         },
@@ -338,7 +336,7 @@
             "outcome": "not_interested"
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 840
           }
         },
@@ -350,7 +348,7 @@
             "outcome": "wrong_number"
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 980
           }
         },
@@ -362,7 +360,7 @@
             "outcome": "no_consent"
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 1120
           }
         },
@@ -376,24 +374,23 @@
             "severity": "warning"
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 660
           }
         },
         {
-          "id": "build",
-          "type": "showcase.build",
-          "label": "Build the site",
+          "id": "site_facts",
+          "type": "showcase.facts",
+          "label": "Business facts",
           "config": {
             "businessName": "{{input.business_name}}",
             "whatTheyDo": "{{input.category}}",
             "city": "{{input.city}}",
             "highlights": "{{input.notes}}",
-            "language": "{{input.language}}",
-            "timeoutMinutes": 45
+            "language": "{{input.language}}"
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 0
           },
           "settings": {
@@ -405,16 +402,65 @@
           }
         },
         {
+          "id": "site_copy",
+          "type": "showcase.copy",
+          "label": "Write copy",
+          "config": {},
+          "position": {
+            "x": 2560,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_pictures",
+          "type": "showcase.pictures",
+          "label": "Find pictures",
+          "config": {},
+          "position": {
+            "x": 2880,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_compose",
+          "type": "showcase.compose",
+          "label": "Compose site",
+          "config": {
+            "timeoutMinutes": 45
+          },
+          "position": {
+            "x": 3200,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 300,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "site_qa",
+          "type": "showcase.qa",
+          "label": "Design QA",
+          "config": {},
+          "position": {
+            "x": 3520,
+            "y": 0
+          }
+        },
+        {
           "id": "build_alert",
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
             "title": "Showcase build failed: {{input.business_name}}",
-            "message": "{{nodes.build.error}}",
+            "message": "{{nodes.site_facts.error}}{{nodes.site_copy.error}}{{nodes.site_pictures.error}}{{nodes.site_compose.error}}{{nodes.site_qa.error}}",
             "severity": "warning"
           },
           "position": {
-            "x": 2080,
+            "x": 3840,
             "y": -180
           }
         },
@@ -426,7 +472,7 @@
             "outcome": "build_failed"
           },
           "position": {
-            "x": 2340,
+            "x": 4096,
             "y": -180
           }
         },
@@ -439,7 +485,7 @@
             "language": "{{input.language}}"
           },
           "position": {
-            "x": 2080,
+            "x": 3840,
             "y": 0
           }
         },
@@ -452,7 +498,7 @@
             "link": "preview"
           },
           "position": {
-            "x": 2340,
+            "x": 4096,
             "y": 0
           },
           "settings": {
@@ -473,7 +519,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2340,
+            "x": 4096,
             "y": 180
           }
         },
@@ -485,7 +531,7 @@
             "outcome": "preview_not_sent"
           },
           "position": {
-            "x": 2600,
+            "x": 4352,
             "y": 180
           }
         },
@@ -498,7 +544,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 2600,
+            "x": 4352,
             "y": 0
           }
         },
@@ -513,7 +559,7 @@
             ]
           },
           "position": {
-            "x": 2860,
+            "x": 4624,
             "y": 0
           }
         },
@@ -523,7 +569,6 @@
           "label": "Call 2: confirm",
           "config": {
             "to": "{{input.phone}}",
-            "skillId": "showcase-offer",
             "exits": "outcomes",
             "outcomes": [
               "published",
@@ -531,21 +576,10 @@
               "later",
               "no"
             ],
-            "context": {
-              "business_name": "{{input.business_name}}",
-              "category": "{{input.category}}",
-              "city": "{{input.city}}",
-              "owner_name": "{{input.owner_name}}",
-              "call1_outcome": "{{nodes.call1.outcome}}",
-              "call1_summary": "{{nodes.call1.summary}}",
-              "call1_status": "{{nodes.call1.status}}",
-              "preview_link": "{{nodes.link.previewUrl}}"
-            },
-            "language": "{{input.language}}",
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 3120,
+            "x": 5088,
             "y": -120
           },
           "settings": {
@@ -563,13 +597,23 @@
           "label": "Confirm agent",
           "config": {
             "skillId": "showcase-offer",
-            "language": "{{input.language}}",
             "instruction": "We have just sent them a free website preview on WhatsApp. If our first call reached them (it went: {{nodes.call1.outcome}}; what they said: {{nodes.call1.summary}}), this is the follow-up they agreed to. If it never reached them, introduce yourself, say we made them a free website and sent the link, and ask whether they had a look. Check they got it; if not, send it again with sendLink. Ask what they would like changed. For each change, call change_requested with the change in their words: it is made while you talk, so carry on and do not wait for it. When they are happy, offer to put the site live; publishSite runs in the background and you will be told when it is done. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: published (publishSite finished), happy (they like it but are not going live yet), later (they asked for another time: book it with scheduleCallback first), no (they do not want it).",
+            "language": "{{input.language}}",
+            "context": {
+              "business_name": "{{input.business_name}}",
+              "category": "{{input.category}}",
+              "city": "{{input.city}}",
+              "owner_name": "{{input.owner_name}}",
+              "call1_outcome": "{{nodes.call1.outcome}}",
+              "call1_summary": "{{nodes.call1.summary}}",
+              "call1_status": "{{nodes.call1.status}}",
+              "preview_link": "{{nodes.link.previewUrl}}"
+            },
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 3120,
-            "y": 100
+            "x": 5120,
+            "y": 208
           }
         },
         {
@@ -583,8 +627,8 @@
             }
           },
           "position": {
-            "x": 2740,
-            "y": 300
+            "x": 4928,
+            "y": 332
           }
         },
         {
@@ -592,8 +636,8 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 2930,
-            "y": 300
+            "x": 5120,
+            "y": 332
           }
         },
         {
@@ -601,8 +645,8 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 3120,
-            "y": 300
+            "x": 5312,
+            "y": 332
           }
         },
         {
@@ -612,8 +656,8 @@
             "runtime": "background"
           },
           "position": {
-            "x": 3310,
-            "y": 300
+            "x": 4928,
+            "y": 412
           }
         },
         {
@@ -621,8 +665,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 3500,
-            "y": 300
+            "x": 5120,
+            "y": 412
           }
         },
         {
@@ -630,8 +674,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 3690,
-            "y": 300
+            "x": 5312,
+            "y": 412
           }
         },
         {
@@ -639,8 +683,8 @@
           "type": "tool.switchLanguage",
           "config": {},
           "position": {
-            "x": 3880,
-            "y": 300
+            "x": 4928,
+            "y": 492
           }
         },
         {
@@ -652,7 +696,7 @@
             "timeoutMinutes": 120
           },
           "position": {
-            "x": 3120,
+            "x": 5088,
             "y": -360
           }
         },
@@ -664,7 +708,7 @@
             "instruction": "{{nodes.on_change.data.changes}}"
           },
           "position": {
-            "x": 3380,
+            "x": 5552,
             "y": -480
           }
         },
@@ -677,7 +721,7 @@
             "timeoutMinutes": 0
           },
           "position": {
-            "x": 3640,
+            "x": 5824,
             "y": -120
           }
         },
@@ -695,7 +739,7 @@
             ]
           },
           "position": {
-            "x": 3900,
+            "x": 6080,
             "y": -120
           }
         },
@@ -707,7 +751,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 4160,
+            "x": 6336,
             "y": -480
           }
         },
@@ -721,7 +765,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4160,
+            "x": 6336,
             "y": -300
           }
         },
@@ -733,7 +777,7 @@
             "outcome": "warm"
           },
           "position": {
-            "x": 4420,
+            "x": 6592,
             "y": -300
           }
         },
@@ -747,7 +791,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4160,
+            "x": 6336,
             "y": -120
           }
         },
@@ -759,7 +803,7 @@
             "outcome": "callback"
           },
           "position": {
-            "x": 4420,
+            "x": 6592,
             "y": -120
           }
         },
@@ -771,7 +815,7 @@
             "outcome": "not_interested"
           },
           "position": {
-            "x": 4160,
+            "x": 6336,
             "y": 60
           }
         },
@@ -785,7 +829,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4160,
+            "x": 6336,
             "y": 240
           }
         },
@@ -797,8 +841,52 @@
             "outcome": "preview_sent"
           },
           "position": {
-            "x": 4420,
+            "x": 6592,
             "y": 240
+          }
+        },
+        {
+          "id": "stt_call1",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 1600,
+            "y": 656
+          }
+        },
+        {
+          "id": "tts_call1",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 1984,
+            "y": 656
+          }
+        },
+        {
+          "id": "stt_call2",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 4928,
+            "y": 208
+          }
+        },
+        {
+          "id": "tts_call2",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 5312,
+            "y": 208
           }
         }
       ],
@@ -960,10 +1048,10 @@
           "to": "gave_up_end"
         },
         {
-          "id": "call1.yes>build",
+          "id": "call1.yes>site_facts",
           "from": "call1",
           "fromPort": "yes",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "call1.later>wait_cb",
@@ -978,28 +1066,28 @@
           "to": "wait_cb"
         },
         {
-          "id": "call1.no_answer>build",
+          "id": "call1.no_answer>site_facts",
           "from": "call1",
           "fromPort": "no_answer",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call1.busy>build",
+          "id": "call1.busy>site_facts",
           "from": "call1",
           "fromPort": "busy",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call1.voicemail>build",
+          "id": "call1.voicemail>site_facts",
           "from": "call1",
           "fromPort": "voicemail",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call1.timeout>build",
+          "id": "call1.timeout>site_facts",
           "from": "call1",
           "fromPort": "timeout",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "call1.no>declined",
@@ -1026,16 +1114,16 @@
           "to": "call_alert"
         },
         {
-          "id": "call_alert.ok>build",
+          "id": "call_alert.ok>site_facts",
           "from": "call_alert",
           "fromPort": "ok",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call_alert.error>build",
+          "id": "call_alert.error>site_facts",
           "from": "call_alert",
           "fromPort": "error",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "wait_cb.out>count",
@@ -1044,14 +1132,38 @@
           "to": "count"
         },
         {
-          "id": "build.ready>link",
-          "from": "build",
-          "fromPort": "ready",
+          "id": "site_qa.ok>link",
+          "from": "site_qa",
+          "fromPort": "ok",
           "to": "link"
         },
         {
-          "id": "build.failed>build_alert",
-          "from": "build",
+          "id": "site_facts.failed>build_alert",
+          "from": "site_facts",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_copy.failed>build_alert",
+          "from": "site_copy",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_pictures.failed>build_alert",
+          "from": "site_pictures",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_compose.failed>build_alert",
+          "from": "site_compose",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_qa.failed>build_alert",
+          "from": "site_qa",
           "fromPort": "failed",
           "to": "build_alert"
         },
@@ -1288,6 +1400,101 @@
           "from": "missed",
           "fromPort": "error",
           "to": "sent_end"
+        },
+        {
+          "id": "stt_call1.stt>call1",
+          "from": "stt_call1",
+          "fromPort": "stt",
+          "to": "call1",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_call1.tts>call1",
+          "from": "tts_call1",
+          "fromPort": "tts",
+          "to": "call1",
+          "kind": "tts"
+        },
+        {
+          "id": "stt_call2.stt>call2",
+          "from": "stt_call2",
+          "fromPort": "stt",
+          "to": "call2",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_call2.tts>call2",
+          "from": "tts_call2",
+          "fromPort": "tts",
+          "to": "call2",
+          "kind": "tts"
+        },
+        {
+          "id": "site_facts.ok>site_copy",
+          "from": "site_facts",
+          "fromPort": "ok",
+          "to": "site_copy"
+        },
+        {
+          "id": "site_copy.ok>site_pictures",
+          "from": "site_copy",
+          "fromPort": "ok",
+          "to": "site_pictures"
+        },
+        {
+          "id": "site_pictures.ok>site_compose",
+          "from": "site_pictures",
+          "fromPort": "ok",
+          "to": "site_compose"
+        },
+        {
+          "id": "site_compose.ok>site_qa",
+          "from": "site_compose",
+          "fromPort": "ok",
+          "to": "site_qa"
+        }
+      ],
+      "groups": [
+        {
+          "id": "builder_call1",
+          "label": "Call 1: ask",
+          "nodes": [
+            "call1",
+            "stt_call1",
+            "agent_ask",
+            "tts_call1",
+            "agent_ask_recordConsent",
+            "agent_ask_scheduleCallback",
+            "agent_ask_switchLanguage"
+          ]
+        },
+        {
+          "id": "builder_call2",
+          "label": "Call 2: confirm",
+          "nodes": [
+            "call2",
+            "stt_call2",
+            "agent_confirm",
+            "tts_call2",
+            "agent_confirm_change",
+            "agent_confirm_getSiteStatus",
+            "agent_confirm_sendLink",
+            "agent_confirm_publishSite",
+            "agent_confirm_recordConsent",
+            "agent_confirm_scheduleCallback",
+            "agent_confirm_switchLanguage"
+          ]
+        },
+        {
+          "id": "builder_site",
+          "label": "Showcase site",
+          "nodes": [
+            "site_facts",
+            "site_copy",
+            "site_pictures",
+            "site_compose",
+            "site_qa"
+          ]
         }
       ]
     }

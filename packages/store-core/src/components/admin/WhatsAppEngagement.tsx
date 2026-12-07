@@ -271,7 +271,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
   const conversation = (
     <ChatShell
       banner={
-        sendError ? <p className="px-4 py-1.5 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-900/40">{sendError}</p> : undefined
+        sendError ? <p className="px-4 py-1.5 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-900/40 [overflow-wrap:anywhere]">{sendError}</p> : undefined
       }
       composer={
         canWrite ? (

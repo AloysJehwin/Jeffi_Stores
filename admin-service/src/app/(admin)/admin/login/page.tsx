@@ -601,7 +601,7 @@ export default function AdminLogin() {
                 clipRule="evenodd"
               />
             </svg>
-            <span className="text-sm font-medium">{error}</span>
+            <span className="[overflow-wrap:anywhere] text-sm font-medium">{error}</span>
           </div>
         )}
 

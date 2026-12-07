@@ -213,7 +213,7 @@ export default function AccessPanel() {
                 <span className="font-medium text-foreground">{s.label}</span>
                 <span className={`text-xs ${configured ? 'text-foreground-muted' : 'text-amber-600 dark:text-amber-400'}`}>{configured ? t('team.connectors.configured') : t('team.connectors.notConfigured')}</span>
               </div>
-              {!configured && c?.missing?.length ? <p className="mt-1 text-xs text-foreground-muted">{t('team.access.missing', { list: c.missing.join(', ') })}</p> : null}
+              {!configured && c?.missing?.length ? <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">{t('team.access.missing', { list: c.missing.join(', ') })}</p> : null}
               <div className="mt-2" aria-busy={busy === `mode:${s.id}`}>
                 {data.canSetMode ? (
                   <SegmentedControl
@@ -233,7 +233,7 @@ export default function AccessPanel() {
                   <StatusBadge status={mode} map={MODE} />
                 )}
               </div>
-              {by && <p className="mt-2 text-xs text-foreground-muted">{by}</p>}
+              {by && <p className="mt-2 text-xs text-foreground-muted [overflow-wrap:anywhere]">{by}</p>}
             </div>
           )
         })}
@@ -259,7 +259,7 @@ export default function AccessPanel() {
               <StatusBadge status={certMode?.mode ?? 'dry_run'} map={MODE} />
             )}
           </div>
-          {certMode?.updated_by_email && certMode.updated_at && <p className="mt-2 text-xs text-foreground-muted">{t('team.access.changedBy', { email: certMode.updated_by_email, when: f.date(certMode.updated_at, WHEN) })}</p>}
+          {certMode?.updated_by_email && certMode.updated_at && <p className="mt-2 text-xs text-foreground-muted [overflow-wrap:anywhere]">{t('team.access.changedBy', { email: certMode.updated_by_email, when: f.date(certMode.updated_at, WHEN) })}</p>}
         </div>
       </div>
 
@@ -307,7 +307,7 @@ export default function AccessPanel() {
                                 <StatusBadge status={p.state} map={STATE} />
                                 {needsLogin(m, p) && <FixLogin m={m} me={data.me} canWrite={data.canWrite} />}
                                 {p.state === 'failed' && (p.error || p.items.find(i => i.error)?.error) && (
-                                  <div className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">{p.error || p.items.find(i => i.error)?.error}</div>
+                                  <div className="mt-1 max-w-xs break-words text-xs text-red-600 dark:text-red-400">{p.error || p.items.find(i => i.error)?.error}</div>
                                 )}
                               </>
                             ) : (
@@ -356,10 +356,10 @@ export default function AccessPanel() {
                                     {p.items.map(i => (
                                       <li key={`${i.target}:${i.grantId ?? i.status}`} className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                          <div className="break-words text-foreground">{targetName(t, i.target)}</div>
+                                          <div className="text-foreground [overflow-wrap:anywhere]">{targetName(t, i.target)}</div>
                                           <div className={`text-xs ${itemTone(i.status)}`}>{itemLabel(t, f, i, p.mode)}</div>
                                           {i.reason && i.status !== 'waiting' && <div className="text-xs text-foreground-muted">{reasonText(t, i.reason)}</div>}
-                                          {i.error && <div className="text-xs text-red-600 dark:text-red-400">{i.error}</div>}
+                                          {i.error && <div className="text-xs text-red-600 [overflow-wrap:anywhere] dark:text-red-400">{i.error}</div>}
                                           {(i.status === 'failed' || i.status === 'waiting') && i.attempts > 0 && <div className="text-xs text-foreground-muted">{t('team.access.attempts', { count: i.attempts })}</div>}
                                         </div>
                                         {data.canWrite && i.grantId && (i.status === 'failed' || i.status === 'waiting') && (
@@ -429,7 +429,7 @@ export default function AccessPanel() {
         open={!!revokeCert}
         onClose={() => setRevokeCert(null)}
         title={t('team.revokeCertificate.title')}
-        description={revokeCert ? t('team.revokeCertificate.body', { email: revokeCert.email }) : undefined}
+        description={revokeCert ? <span className="break-words">{t('team.revokeCertificate.body', { email: revokeCert.email })}</span> : undefined}
         footer={
           <>
             <button type="button" className={btnGhost} onClick={() => setRevokeCert(null)}>

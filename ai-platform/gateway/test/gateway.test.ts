@@ -264,13 +264,14 @@ describe('razer circuit breaker', () => {
     await sd.probe()
     const { p: ocr } = probe([null])
     const ollama = poolSource({ status: () => ({ ok: true, active: A, urls: [A], checkedAt: 1 }), knownDown: () => false })
-    const m = new RazerHealthMonitor({ ollama, sd, paddleocr: ocr })
-    expect(RAZER_BACKEND).toEqual({ text: 'ollama', vision: 'ollama', embed: 'ollama', image: 'sd', ocr: 'paddleocr' })
-    expect([m.up('text'), m.up('embed'), m.up('image'), m.up('ocr')]).toEqual([true, true, false, true])
+    const m = new RazerHealthMonitor({ ollama, sd, paddleocr: ocr, translate: sd })
+    expect(RAZER_BACKEND).toEqual({ text: 'ollama', vision: 'ollama', embed: 'ollama', image: 'sd', ocr: 'paddleocr', translate: 'translate' })
+    expect([m.up('text'), m.up('embed'), m.up('image'), m.up('ocr'), m.up('translate')]).toEqual([true, true, false, true, false])
     expect(m.report()).toMatchObject({
       ollama: { configured: true, ok: true, open: false, checkedAt: 1 },
       sd: { ok: false, open: true, reason: 'down' },
       paddleocr: { ok: false, open: false },
+      translate: { ok: false, open: true },
     })
   })
 

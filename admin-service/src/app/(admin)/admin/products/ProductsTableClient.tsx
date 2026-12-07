@@ -223,8 +223,8 @@ export default function ProductsTableClient({
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-foreground leading-tight truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted mt-0.5">
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        {product.sku}
+                      <span className="inline-flex max-w-full items-center gap-1 font-mono">
+                        <span className="min-w-0 break-all">{product.sku}</span>
                         {product.sku && <CopySku sku={product.sku} />}
                       </span>
                     </p>
@@ -240,11 +240,11 @@ export default function ProductsTableClient({
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs border-t border-border-default pt-2">
-                  <div>
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-foreground-muted">{t('products.columns.category')}</p>
                     <p className="text-foreground font-medium">{product.categories?.name || '-'}</p>
                   </div>
-                  <div>
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-foreground-muted">{t('products.columns.brand')}</p>
                     <p className="text-foreground font-medium">{product.brands?.name || '-'}</p>
                   </div>
@@ -264,13 +264,13 @@ export default function ProductsTableClient({
       sortParam: 'sku',
       render: product => (
         <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground-secondary">
-          {product.sku}
+          <span className="max-w-[160px] truncate" title={product.sku || undefined}>{product.sku}</span>
           {product.sku && <CopySku sku={product.sku} />}
         </span>
       ),
     },
-    { key: 'category', label: t('products.columns.category'), sortParam: 'category', hideBelow: 'md', render: product => <span className="text-foreground">{product.categories?.name || 'N/A'}</span> },
-    { key: 'brand', label: t('products.columns.brand'), sortParam: 'brand', hideBelow: 'lg', render: product => <span className="text-foreground">{product.brands?.name || 'N/A'}</span> },
+    { key: 'category', label: t('products.columns.category'), sortParam: 'category', hideBelow: 'md', render: product => <span className="block max-w-[160px] truncate text-foreground" title={product.categories?.name || undefined}>{product.categories?.name || 'N/A'}</span> },
+    { key: 'brand', label: t('products.columns.brand'), sortParam: 'brand', hideBelow: 'lg', render: product => <span className="block max-w-[160px] truncate text-foreground" title={product.brands?.name || undefined}>{product.brands?.name || 'N/A'}</span> },
     { key: 'price', label: t('products.columns.price'), sortParam: 'price', num: true, render: product => <PriceCell product={product} /> },
     { key: 'stock', label: t('products.columns.stock'), sortParam: 'stock', render: product => <StockCell product={product} /> },
     {

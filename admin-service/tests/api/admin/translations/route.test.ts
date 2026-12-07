@@ -4,15 +4,19 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/i18n/content/admin', () => {
-  class TranslationInputError extends Error {}
-  return { getTranslationPanel: vi.fn(), saveHumanTranslation: vi.fn(), retranslate: vi.fn(), TranslationInputError }
+  class TranslationInputError extends Error {
+    constructor(message: string, readonly code?: string) {
+      super(message)
+    }
+  }
+  return { getTranslationPanel: vi.fn(), saveHumanTranslation: vi.fn(), translateRecord: vi.fn(), aiTranslationAllowed: vi.fn(), TranslationInputError }
 })
 
 import { GET, PUT, POST } from '@admin/app/api/(admin)/admin/translations/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { CONTENT_ENTITIES } from '@/lib/i18n/content/registry'
-import { getTranslationPanel, saveHumanTranslation, retranslate, TranslationInputError } from '@/lib/i18n/content/admin'
+import { getTranslationPanel, saveHumanTranslation, translateRecord, aiTranslationAllowed, TranslationInputError } from '@/lib/i18n/content/admin'
 
 const admin = { adminId: 'admin-1', username: 'a', role: 'manager', scopes: [] }
 const url = 'http://localhost/api/admin/translations'
@@ -25,6 +29,9 @@ describe('/api/admin/translations', () => {
     vi.clearAllMocks()
     vi.mocked(authenticateAdmin).mockResolvedValue(admin as never)
     vi.mocked(hasScope).mockReturnValue(true)
+    vi.mocked(aiTranslationAllowed).mockResolvedValue(true)
+    vi.mocked(getTranslationPanel).mockResolvedValue({} as never)
+    vi.mocked(translateRecord).mockResolvedValue({ translated: 0, failed: 0, remaining: 0, chargedInr: 0, stoppedBy: 'empty' } as never)
   })
 
   it('returns 401 when signed out, on every method', async () => {
@@ -66,7 +73,7 @@ describe('/api/admin/translations', () => {
     expect((await POST(send('POST', { entity: 'category', id: 'c1' }))).status).toBe(403)
     expect(hasScope).toHaveBeenLastCalledWith('manager', [], 'categories:write')
     expect(saveHumanTranslation).not.toHaveBeenCalled()
-    expect(retranslate).not.toHaveBeenCalled()
+    expect(translateRecord).not.toHaveBeenCalled()
   })
 
   it('PUT saves the text as the signed-in admin', async () => {
@@ -84,15 +91,27 @@ describe('/api/admin/translations', () => {
     const put = await PUT(send('PUT', { entity: 'product', id: 'p1', field: 'name', locale: 'hi', text: 'x' }))
     expect(put.status).toBe(400)
     expect(await put.json()).toEqual({ error: 'Too long' })
-    vi.mocked(retranslate).mockRejectedValueOnce(new TranslationInputError('The store does not offer this language'))
-    expect((await POST(send('POST', { entity: 'product', id: 'p1', locale: 'xx' }))).status).toBe(400)
+    vi.mocked(translateRecord).mockRejectedValueOnce(new TranslationInputError('The store does not offer this language'))
+    expect((await POST(send('POST', { entity: 'product', id: 'p1', engine: 'free', locale: 'xx' }))).status).toBe(400)
+    vi.mocked(saveHumanTranslation).mockRejectedValueOnce(new TranslationInputError('Other script', 'wrong_script'))
+    const script = await PUT(send('PUT', { entity: 'product', id: 'p1', field: 'name', locale: 'ta', text: 'x' }))
+    expect(await script.json()).toEqual({ error: 'Other script', code: 'wrong_script' })
   })
 
-  it('POST re-translates and reports how many were queued', async () => {
-    vi.mocked(retranslate).mockResolvedValueOnce(3)
-    const res = await POST(send('POST', { entity: 'product', id: 'p1', field: 'name', locale: 'hi' }))
-    expect(await res.json()).toEqual({ queued: 3 })
-    expect(retranslate).toHaveBeenCalledWith({ entity: 'product', id: 'p1', field: 'name', locale: 'hi' })
+  it('POST translates with the chosen engine and reports the charge', async () => {
+    const outcome = { translated: 2, failed: 0, remaining: 0, chargedInr: 0.04, stoppedBy: 'empty' }
+    vi.mocked(translateRecord).mockResolvedValueOnce(outcome as never)
+    const res = await POST(send('POST', { entity: 'product', id: 'p1', engine: 'ai', fields: ['name', 7], locale: 'hi' }))
+    expect(await res.json()).toEqual(outcome)
+    expect(translateRecord).toHaveBeenCalledWith({ entity: 'product', id: 'p1', engine: 'ai', fields: ['name'], locale: 'hi', force: false, resume: false })
+  })
+
+  it('POST needs an engine, and a plan with AI for the paid one', async () => {
+    expect((await POST(send('POST', { entity: 'product', id: 'p1' }))).status).toBe(400)
+    vi.mocked(aiTranslationAllowed).mockResolvedValue(false)
+    expect((await POST(send('POST', { entity: 'product', id: 'p1', engine: 'ai' }))).status).toBe(403)
+    expect(translateRecord).not.toHaveBeenCalled()
+    expect((await POST(send('POST', { entity: 'product', id: 'p1', engine: 'free' }))).status).toBe(200)
   })
 
   it('keeps its literal scopes equal to the registry', async () => {
@@ -100,7 +119,7 @@ describe('/api/admin/translations', () => {
       vi.mocked(hasScope).mockClear()
       await GET(get(`?entity=${name}&id=1`))
       expect(hasScope).toHaveBeenCalledWith('manager', [], def.scopes.read)
-      await POST(send('POST', { entity: name, id: '1' }))
+      await POST(send('POST', { entity: name, id: '1', engine: 'free' }))
       expect(hasScope).toHaveBeenLastCalledWith('manager', [], def.scopes.write)
     }
   })

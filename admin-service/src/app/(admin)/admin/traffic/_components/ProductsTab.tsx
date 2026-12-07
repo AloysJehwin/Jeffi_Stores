@@ -32,7 +32,7 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
   const orders = sum(p => p.orders)
 
   const cols: Col<ProductRow>[] = [
-    { key: 'name', label: t('traffic.columns.product'), sort: r => r.name, render: r => <span className="block max-w-[260px]">{name(r.productId, r.name)}</span> },
+    { key: 'name', label: t('traffic.columns.product'), sort: r => r.name, render: r => <span title={r.name} className="block max-w-[260px] truncate">{name(r.productId, r.name)}</span> },
     { key: 'views', label: t('traffic.columns.views'), num: true, sort: r => r.views, render: r => count(r.views) },
     { key: 'uniq', label: t('traffic.columns.viewers'), num: true, sort: r => r.uniqueViewers, render: r => count(r.uniqueViewers) },
     { key: 'adds', label: t('traffic.columns.cartAdds'), num: true, sort: r => r.cartAdds, render: r => count(r.cartAdds) },

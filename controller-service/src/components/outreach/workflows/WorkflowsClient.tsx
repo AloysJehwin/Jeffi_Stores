@@ -8,6 +8,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { Archive, Copy, Download, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { FileButton, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { Card } from '@/components/admin/kit/layout'
@@ -217,7 +218,7 @@ export default function WorkflowsClient() {
         }
       >
         {imported && (
-          <div role="status" data-testid="import-notice" className="mb-3 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          <div role="status" data-testid="import-notice" className="mb-3 space-y-2 break-words rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
             <p className="font-medium">{tx('imported', { name: imported.name })}</p>
             <ul className="list-disc pl-5 text-xs">
               {imported.unresolved.map((u, i) => (
@@ -256,7 +257,7 @@ export default function WorkflowsClient() {
               <div className="flex flex-wrap items-center gap-2">
                 <AdminSelect
                   ariaLabel={tx('categoryAria')}
-                  className="sm:w-44"
+                  className="w-full min-w-0 sm:w-44"
                   sm
                   value={tplCat}
                   onChange={setTplCat}
@@ -276,12 +277,12 @@ export default function WorkflowsClient() {
                   className={`rounded-lg border p-3 text-left text-sm ${pick === t.key ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-foreground">{t.name}</span>
+                    <span className="min-w-0 break-words font-medium text-foreground">{t.name}</span>
                     <span className="flex shrink-0 items-center gap-1">
                       {'category' in t && t.category && <Badge tone="blue">{t.category}</Badge>}
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs text-foreground-muted">{t.description}</span>
+                  <span className="mt-1 block break-words text-xs text-foreground-muted">{t.description}</span>
                 </button>
               ))}
             </div>
@@ -305,7 +306,7 @@ export default function WorkflowsClient() {
         {(facets.folders.length > 0 || folderFilter) && (
           <AdminSelect
             ariaLabel={tx('folder')}
-            className="sm:w-44"
+            className="w-full min-w-0 sm:w-44"
             sm
             value={folderFilter}
             onChange={setFolderFilter}
@@ -317,8 +318,9 @@ export default function WorkflowsClient() {
             key={t}
             type="button"
             aria-pressed={tagFilter.includes(t)}
+            title={t}
             onClick={() => setTagFilter(cur => (cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]))}
-            className={`h-control rounded-lg border px-3 text-sm ${tagFilter.includes(t) ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+            className={`h-control max-w-full truncate rounded-lg border px-3 text-sm ${tagFilter.includes(t) ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             {t}
           </button>
@@ -333,24 +335,24 @@ export default function WorkflowsClient() {
           const published = w.published ?? !!w.current_version_id
           return (
             <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5" data-testid={`workflow-${w.id}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-40">
                   <Link href={`${BASE}/${w.id}`} title={w.name} className="block truncate text-sm font-semibold text-foreground hover:underline">
                     {w.name}
                   </Link>
-                  <p className="mt-0.5 text-xs text-foreground-muted">
+                  <p className="mt-0.5 break-words text-xs text-foreground-muted">
                     {triggerLabel(w)}
                     {w.folder ? ` · ${w.folder}` : ''}
                   </p>
                   {!!w.tags?.length && (
                     <div className="mt-1.5 flex flex-wrap gap-1" data-testid={`tags-${w.id}`}>
                       {w.tags.map(t => (
-                        <Badge key={t}>{t}</Badge>
+                        <span key={t} className={`${badgeCls()} max-w-full truncate`} title={t}>{t}</span>
                       ))}
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
                   {(() => {
                     const st = workflowState(w.status, published)
                     return <Badge tone={st.tone}>{word(`state.${STATE_KEY[st.label]}`, st.label)}</Badge>
@@ -392,7 +394,7 @@ export default function WorkflowsClient() {
               )}
               <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
                 {([[tx('columns.open'), c.running], [tx('columns.waiting'), c.waiting], [tx('columns.done'), c.completed], [tx('columns.failed'), c.failed]] as const).map(([k, v]) => (
-                  <div key={k} className="rounded-lg bg-surface-secondary px-2 py-1.5">
+                  <div key={k} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
                     <dd className="text-sm font-semibold text-foreground">{v ?? 0}</dd>
                     <dt className="text-[11px] text-foreground-muted">{k}</dt>
                   </div>

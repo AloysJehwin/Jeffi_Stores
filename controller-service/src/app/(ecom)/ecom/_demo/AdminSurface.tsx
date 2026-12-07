@@ -51,14 +51,14 @@ import {
 const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
 const BTN =
   'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
-const statusPill = (s: string) => STATUS_CLASSES[s] ?? 'org-peach org-brown'
+const statusPill = (s: string) => STATUS_CLASSES[s] ?? 'org-rose org-burgundy-text'
 const resolveOrder = (world: World): Order | null => world.order ?? world.orders[0] ?? null
 
 const HEALTH: Record<string, { tier: string; tone: string }> = {
   VIP: { tier: 'healthy', tone: 'org-sage org-sage-text' },
   Loyal: { tier: 'healthy', tone: 'org-sage org-sage-text' },
-  Repeat: { tier: 'at_risk', tone: 'org-peach org-brown' },
-  New: { tier: 'at_risk', tone: 'org-peach org-brown' },
+  Repeat: { tier: 'at_risk', tone: 'org-rose org-burgundy-text' },
+  New: { tier: 'at_risk', tone: 'org-rose org-burgundy-text' },
 }
 const SHIP_STAGE: Record<string, string> = {
   pending: 'created',
@@ -154,9 +154,9 @@ function DashboardView({ reducedMotion }: { reducedMotion: boolean }) {
     { label: t('demo.dashboard.grossMargin'), node: '38%' },
   ]
   const attention = [
-    { label: t('demo.dashboard.pendingOver24h', { count: 1 }), tone: 'org-peach org-brown' },
-    { label: t('demo.dashboard.lowStock', { count: lowStock }), tone: 'bg-[#f2d4cd] text-[#8a2e1f]' },
-    { label: t('demo.dashboard.openReturn', { count: 1 }), tone: 'org-sand org-brown' },
+    { label: t('demo.dashboard.pendingOver24h', { count: 1 }), tone: 'org-rose org-burgundy-text' },
+    { label: t('demo.dashboard.lowStock', { count: lowStock }), tone: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]' },
+    { label: t('demo.dashboard.openReturn', { count: 1 }), tone: 'org-sand org-burgundy-text' },
   ]
   return (
     <div className="h-full min-h-0 flex flex-col gap-2 sm:gap-3">
@@ -501,7 +501,7 @@ function CrmView() {
               head: t('demo.cols.segment'),
               align: 'right',
               cell: c => (
-                <span className="px-2 py-0.5 text-xs font-semibold rounded-full org-sand org-brown">
+                <span className="px-2 py-0.5 text-xs font-semibold rounded-full org-sand org-burgundy-text">
                   {/* i18n-keys: controller.ecom.demo.segment.* */}
                   {t(`demo.segment.${(c.tag as string).toLowerCase()}`)}
                 </span>

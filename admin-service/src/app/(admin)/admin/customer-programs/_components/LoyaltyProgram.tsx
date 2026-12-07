@@ -96,7 +96,7 @@ const memberRow = (member: LoyaltyMember, host: string, t: T, locale: string): P
       >
         {member.name}
       </Link>
-      <p className="text-xs text-foreground-muted">{member.email}</p>
+      <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={member.email}>{member.email}</p>
     </td>
     <td className="px-4 py-3">
       <span

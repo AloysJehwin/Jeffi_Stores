@@ -1,3 +1,4 @@
+import { recordEvent } from '../events'
 import { injectToolResult } from '../voice-client'
 import { appendCallLog } from '../workflows/call-log'
 import { appendTurns } from '../workflows/nodes/memory'
@@ -71,6 +72,8 @@ async function finish(job: BackgroundJob, t0: number): Promise<void> {
       data: { tool: job.tool, ok: r.ok, ...(r.error ? { error: r.error } : {}), told, durationMs: Date.now() - t0 },
     },
   ])
+  // The call node (and call.last) read this back as backgroundResults.
+  await recordEvent(job.contactId, 'tool_background', { callId: job.callId, actor: 'voice', data: { tool: job.tool, ok: r.ok, text: clip(r.text || r.error || ''), told } }).catch(() => {})
   await appendTurns({ type: 'contact', id: job.contactId, key: BACKGROUND_MEMORY_KEY }, [{ role: 'assistant', text }], MEMORY_KEEP).catch(e =>
     console.warn(`[outreach] background tool ${job.tool} not kept in memory:`, (e as Error)?.message)
   )

@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Loader2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import OnboardShell from '../OnboardShell'
 import PageHeader from '../../dashboard/_components/PageHeader'
-import { ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
+import { errorCls, ghostBtn, noteCls, primaryBtn } from '../ui'
+import { StepSlide } from '../fx'
+import { DrawCheck, DrawZari } from '../success/Celebration'
 import type { RailStep } from '../steps'
 import type { StudioView } from '../_studio/api'
 import { SHOWCASE_HOST_PREFIX, SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
@@ -35,10 +37,12 @@ function putSiteInUrl(site: ClientSite) {
 const hasAnyContent = (c: ClientSite['content'] | undefined) => !!c && (c.services.length + c.work.length + c.reviews.length + c.stats.length + c.faqs.length > 0)
 
 const publishedLink = (href: string, children: ReactNode) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="font-mono text-foreground underline">
+  <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-mono font-semibold text-white underline">
     {children}
   </a>
 )
+
+const bandBtn = 'ecom-focus inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-semibold text-[var(--org-band-text)]'
 
 export default function ShowcaseOnboard({
   owner,
@@ -100,74 +104,81 @@ export default function ShowcaseOnboard({
       onSelect={i => setStep(i)}
       saving={d.saving}
     >
-      <div ref={top} className="w-full scroll-mt-24">
-        {published ? (
-          <div className="mx-auto max-w-xl py-6 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 org-sage-text" />
-            <h1 className="mt-4 font-display text-3xl font-black text-foreground">{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>
-            <p className="mt-2 text-sm text-foreground-secondary">
-              {published.first ? (
-                t.rich('showcase.onboard.shareIt', { url: published.url.replace(/^https?:\/\//, ''), site: chunks => publishedLink(published.url, chunks) })
-              ) : (
-                <>{publishedLink(published.url, published.url.replace(/^https?:\/\//, ''))}.</>
-              )}
-            </p>
-            <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
-              <a href={published.url} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
-                {t('showcase.onboard.openYourSite')} <ExternalLink className="h-4 w-4" />
-              </a>
-              {published.site.tenantId ? (
-                <a href={`/dashboard/showcase/${published.site.id}/edit`} className={secondaryBtn}>
-                  {t('showcase.onboard.toDashboard')}
-                </a>
-              ) : (
-                <button type="button" onClick={() => setPublished(null)} className={secondaryBtn}>
-                  {t('showcase.onboard.keepEditing')}
+      <div ref={top} className="w-full min-w-0 scroll-mt-24">
+        <StepSlide index={published ? steps.length : step}>
+          {published ? (
+            <section className="org-band-burgundy relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 py-12 text-center sm:px-10">
+              <DrawZari className="absolute inset-x-6 top-4" />
+              <DrawZari className="absolute inset-x-6 bottom-4" delay={0.3} from="right" />
+              <div className="flex flex-col items-center">
+                <DrawCheck />
+                <h1 className="mt-4 max-w-full break-words font-display text-3xl font-black text-[var(--org-band-text)]">{published.first ? t('showcase.site.nowLive') : t('showcase.onboard.changesLive')}</h1>
+                <p className="mt-2 max-w-full break-words text-sm">
+                  {published.first ? (
+                    t.rich('showcase.onboard.shareIt', { url: published.url.replace(/^https?:\/\//, ''), site: chunks => publishedLink(published.url, chunks) })
+                  ) : (
+                    <>{publishedLink(published.url, published.url.replace(/^https?:\/\//, ''))}.</>
+                  )}
+                </p>
+                <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2 sm:w-auto sm:flex-row">
+                  <a href={published.url} target="_blank" rel="noopener noreferrer" className="ecom-sheen ecom-focus inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-bold text-[var(--org-band)]">
+                    {t('showcase.onboard.openYourSite')} <ExternalLink className="h-4 w-4" />
+                  </a>
+                  {published.site.tenantId ? (
+                    <a href={`/dashboard/showcase/${published.site.id}/edit`} className={bandBtn}>
+                      {t('showcase.onboard.toDashboard')}
+                    </a>
+                  ) : (
+                    <button type="button" onClick={() => setPublished(null)} className={bandBtn}>
+                      {t('showcase.onboard.keepEditing')}
+                    </button>
+                  )}
+              </div>
+              </div>
+            </section>
+          ) : step === 0 ? (
+            // The scroll margin keeps a focused field clear of the sticky bar below.
+            <div className="[&_input]:scroll-mb-28 [&_textarea]:scroll-mb-28">
+              <PageHeader eyebrow={t('shared.serviceName.showcase')} title={t('showcase.yourBusiness')} description={t('showcase.onboard.businessBlurb')} />
+              <BusinessFields form={d.form} setForm={d.setForm} slug={d.slug} slugLocked={!!site && site.status !== 'draft'} slugTouched={slugTouched} onSlugTouched={() => setSlugTouched(true)} siteId={site?.id ?? null} />
+              <h2 className="mb-1 mt-10 font-display text-xl font-black text-foreground">{t('showcase.onboard.pageShows')}</h2>
+              <p className="mb-4 text-sm text-foreground-secondary">{t('showcase.onboard.optionalNote')}</p>
+              <ContentFields form={d.form} setForm={d.setForm} siteId={site?.id ?? null} />
+              <div className="sticky bottom-0 z-10 -mx-1 mt-6 flex items-center justify-between gap-3 border-t border-border-default bg-surface px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pt-4 sm:pb-4">
+                <p className="line-clamp-3 min-w-0 flex-1 break-words text-xs text-foreground-muted" aria-live="polite">
+                  {d.saveError && d.saveError.field !== 'slug' ? <span className={errorCls}>{d.saveError.error}</span> : d.saving ? t('showcase.saving') : site ? t('showcase.onboard.saved') : problem ?? ''}
+                </p>
+                <button type="button" onClick={next} disabled={continuing} className={`${primaryBtn} shrink-0`}>
+                  {continuing ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('showcase.onboard.continue')} <ArrowRight className="h-4 w-4" />
                 </button>
-              )}
+              </div>
             </div>
-          </div>
-        ) : step === 0 ? (
-          <>
-            <PageHeader eyebrow={t('shared.serviceName.showcase')} title={t('showcase.yourBusiness')} description={t('showcase.onboard.businessBlurb')} />
-            <BusinessFields form={d.form} setForm={d.setForm} slug={d.slug} slugLocked={!!site && site.status !== 'draft'} slugTouched={slugTouched} onSlugTouched={() => setSlugTouched(true)} siteId={site?.id ?? null} />
-            <h2 className="mb-1 mt-10 font-display text-xl font-black text-foreground">{t('showcase.onboard.pageShows')}</h2>
-            <p className="mb-4 text-sm text-foreground-secondary">{t('showcase.onboard.optionalNote')}</p>
-            <ContentFields form={d.form} setForm={d.setForm} siteId={site?.id ?? null} />
-            <div className="sticky bottom-0 z-10 -mx-1 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-default bg-surface px-1 py-4">
-              <p className="min-w-0 text-xs text-foreground-muted" aria-live="polite">
-                {d.saveError && d.saveError.field !== 'slug' ? <span className="text-[#8a2e1f]">{d.saveError.error}</span> : d.saving ? t('showcase.saving') : site ? t('showcase.onboard.saved') : problem ?? ''}
-              </p>
-              <button type="button" onClick={next} disabled={continuing} className={primaryBtn}>
-                {continuing ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('showcase.onboard.continue')} <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <PageHeader eyebrow={t('shared.serviceName.showcase')} title={t('showcase.yourSite')} description={t('showcase.onboard.siteBlurb')} />
-            <div className="space-y-4">
-              <ThemesEntry>
-                <ShowcaseThemes
-                  name={d.form.business.name.trim() || t('showcase.yourBusiness')}
-                  view={studio}
-                  onApplied={v => {
-                    setStudio(v)
-                    setStudioKey(k => k + 1)
-                  }}
-                />
-              </ThemesEntry>
-              <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasAnyContent(d.form.content)} onView={setStudio} />
-              <PublishPanel site={site} ready={ready} blocker={problem} siteUrl={siteUrl} onPublished={p => setPublished(p)} />
-              {problem && <p className={`${noteCls} org-peach text-foreground`}>{problem} {t('showcase.onboard.backToDetails')}</p>}
-            </div>
-            <div className="mt-6">
-              <button type="button" onClick={() => setStep(0)} className={ghostBtn}>
-                <ArrowLeft className="h-4 w-4" /> {t('showcase.details')}
-              </button>
-            </div>
-          </>
-        )}
+          ) : (
+            <>
+              <PageHeader eyebrow={t('shared.serviceName.showcase')} title={t('showcase.yourSite')} description={t('showcase.onboard.siteBlurb')} />
+              <div className="space-y-4">
+                <ThemesEntry>
+                  <ShowcaseThemes
+                    name={d.form.business.name.trim() || t('showcase.yourBusiness')}
+                    view={studio}
+                    onApplied={v => {
+                      setStudio(v)
+                      setStudioKey(k => k + 1)
+                    }}
+                  />
+                </ThemesEntry>
+                <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasAnyContent(d.form.content)} onView={setStudio} />
+                <PublishPanel site={site} ready={ready} blocker={problem} siteUrl={siteUrl} onPublished={p => setPublished(p)} />
+                {problem && <p className={`${noteCls} org-peach break-words text-foreground motion-safe:animate-fade-in`}>{problem} {t('showcase.onboard.backToDetails')}</p>}
+              </div>
+              <div className="mt-6">
+                <button type="button" onClick={() => setStep(0)} className={ghostBtn}>
+                  <ArrowLeft className="h-4 w-4" /> {t('showcase.details')}
+                </button>
+              </div>
+            </>
+          )}
+        </StepSlide>
       </div>
     </OnboardShell>
   )

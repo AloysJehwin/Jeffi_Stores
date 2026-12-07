@@ -72,10 +72,10 @@ export default function VersionsPanel({ workflowId, versions, currentVersionId, 
   }
 
   return (
-    <div className="space-y-4" data-testid="versions-panel">
+    <div className="space-y-4 break-words" data-testid="versions-panel">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">{tw('versions.title')}</p>
-        <IconButton icon={X} label={tw('versions.close')} onClick={onClose} />
+        <IconButton icon={X} label={tw('versions.close')} tooltipPosition="left" onClick={onClose} />
       </div>
       {sorted.length === 0 ? (
         <p className="text-sm text-foreground-muted">{tw('versions.none')}</p>

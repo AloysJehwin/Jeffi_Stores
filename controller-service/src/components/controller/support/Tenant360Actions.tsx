@@ -63,7 +63,7 @@ function useTenantAction(tenantId: string) {
 function ResultLine({ result }: { result: Result }) {
   if (!result) return null
   return (
-    <p role={result.ok ? 'status' : 'alert'} className={`text-xs ${result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+    <p role={result.ok ? 'status' : 'alert'} className={`break-words text-xs ${result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
       {result.text}
     </p>
   )
@@ -74,7 +74,7 @@ function ConfirmRow({ text, pending, onConfirm, onCancel }: { text: string; pend
   const tc = useTranslations('common')
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2">
-      <p className="min-w-40 flex-1 text-sm text-foreground">{text}</p>
+      <p className="min-w-40 flex-1 break-words text-sm text-foreground">{text}</p>
       <FormButton type="button" onClick={onConfirm} pending={pending} pendingLabel={t('support.actions.working')}>
         {tc('actions.confirm')}
       </FormButton>
@@ -101,14 +101,14 @@ export function RetryProvisioning({ tenantId, steps }: { tenantId: string; steps
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
-        <div>
+        <div className="min-w-0 max-w-full">
           <label htmlFor={selectId} className="mb-1.5 block text-xs font-medium text-foreground-secondary">
             {t('support.actions.retryFrom')}
           </label>
           <AdminSelect
             id={selectId}
             sm
-            className="min-w-48"
+            className="min-w-48 max-w-full"
             value={from}
             onChange={setFrom}
             disabled={confirming || pending}
@@ -178,7 +178,7 @@ export function ExtendTrial({ tenantId, line }: { tenantId: string; line: Tenant
       )}
       {open && (
         <div className="space-y-3 rounded-lg border border-border-default p-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
             <FormField label={t('support.actions.days')} htmlFor={`${id}-days`} hint={t('support.actions.daysHint', { max: MAX_TRIAL_EXTENSION_DAYS })} error={days && !daysOk ? t('support.actions.daysError', { max: MAX_TRIAL_EXTENSION_DAYS }) : undefined}>
               <NumberInput id={`${id}-days`} min={1} max={MAX_TRIAL_EXTENSION_DAYS} step={1} value={days} onChange={e => setDays(e.target.value)} disabled={confirming || pending} />
             </FormField>
@@ -221,7 +221,7 @@ export function ResendEmail({ tenantId, email, available, reason }: { tenantId: 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm text-foreground">{emailName}</p>
-          {!available && reason && <p className="text-xs text-foreground-muted">{serverText(t, reason)}</p>}
+          {!available && reason && <p className="break-words text-xs text-foreground-muted">{serverText(t, reason)}</p>}
         </div>
         {!confirming && (
           <IconButton icon={Send} label={t('support.actions.resend', { email: emailName })} size="sm" variant="accent" onClick={() => setConfirming(true)} disabled={!available || pending} />

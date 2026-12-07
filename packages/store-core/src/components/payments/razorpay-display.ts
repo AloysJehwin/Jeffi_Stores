@@ -10,10 +10,13 @@ export interface RazorpayDisplayConfig {
   }
 }
 
-/** Hides UPI in Checkout when `hideUpi`; otherwise no override (undefined, so the option is omitted). */
-export function razorpayDisplayConfig({ hideUpi }: { hideUpi: boolean }): RazorpayDisplayConfig | undefined {
-  if (!hideUpi) return undefined
-  return { display: { hide: [{ method: 'upi' }], preferences: { show_default_blocks: true } } }
+/**
+ * Hides methods inside Checkout; undefined when nothing is hidden. Once Razorpay activates bank transfer on an
+ * account it shows in every Checkout, so a screen that does not offer it hides it.
+ */
+export function razorpayDisplayConfig({ hideUpi, hideBankTransfer }: { hideUpi: boolean; hideBankTransfer?: boolean }): RazorpayDisplayConfig | undefined {
+  const hide = [...(hideUpi ? [{ method: 'upi' }] : []), ...(hideBankTransfer ? [{ method: 'bank_transfer' }] : [])]
+  return hide.length ? { display: { hide, preferences: { show_default_blocks: true } } } : undefined
 }
 
 /** Only a "UPI Autopay" block (recurring UPI mandate) for subscription checkouts. */

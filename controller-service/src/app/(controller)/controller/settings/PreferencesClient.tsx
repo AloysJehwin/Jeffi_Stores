@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
+import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { useTheme } from '@/contexts/ThemeContext'
 
 const COOKIE = 'controller_sidebar_collapsed'
@@ -16,7 +17,7 @@ function readCollapsed(): boolean {
   return m?.[1] === 'true'
 }
 
-/** Per-browser preferences: the theme and whether the sidebar starts collapsed (the cookie the shell reads on load). */
+/** The member's language (saved to their account), plus per-browser theme and sidebar default (the cookie the shell reads). */
 export default function PreferencesClient() {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
@@ -31,6 +32,9 @@ export default function PreferencesClient() {
 
   return (
     <div className="space-y-5">
+      <Card title={tc('language')}>
+        <PreferredLanguageField className="max-w-sm" />
+      </Card>
       <Card title={tc('theme.label')} hint={t('account.preferences.themeHint')}>
         <SegmentedControl<Theme>
           ariaLabel={tc('theme.label')}

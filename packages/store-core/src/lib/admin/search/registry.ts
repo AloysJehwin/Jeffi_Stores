@@ -76,7 +76,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/labels': ['barcode', 'print', 'sticker'],
   '/admin/scan': ['barcode', 'scanner'],
   '/admin/financial': ['accounts', 'finance', 'money'],
-  '/admin/financial/upi': ['payments'],
+  '/admin/financial/upi': ['payments', 'upi', 'utr', 'bank transfer'],
   '/admin/inventory': ['stock', 'warehouse'],
   '/admin/suppliers': ['vendors'],
   '/admin/purchase-orders': ['po', 'procurement'],

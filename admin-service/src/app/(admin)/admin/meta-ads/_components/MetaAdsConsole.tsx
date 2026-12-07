@@ -173,7 +173,7 @@ export default function MetaAdsConsole() {
             {status ? (
               <ConnectPanel status={status} canWrite={canWrite} onChanged={onConnChanged} />
             ) : error ? (
-              <p className="text-sm text-foreground-muted">{error}</p>
+              <p className="[overflow-wrap:anywhere] text-sm text-foreground-muted">{error}</p>
             ) : (
               <LoadingLines lines={3} />
             )}
@@ -304,7 +304,7 @@ function ConnectPanel({
       {status.pending && (
         <div className="space-y-2">
           <p className="text-sm">{t('metaAds.connect.chooseAccount')}</p>
-          {status.accountError && <p className="text-sm text-red-500">{status.accountError}</p>}
+          {status.accountError && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{status.accountError}</p>}
           {!status.accounts.length && !status.accountError && (
             <p className="text-sm text-foreground-muted">{t('metaAds.connect.noAccounts')}</p>
           )}
@@ -383,7 +383,7 @@ function ConnectPanel({
       {!canWrite && !status.connected && (
         <p className="text-sm text-foreground-muted">{t('metaAds.connect.readOnly')}</p>
       )}
-      {msg && <p className="text-sm text-red-500">{msg}</p>}
+      {msg && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{msg}</p>}
       {canWrite && !status.oauth?.platformOwner && <MetaAppCard own={!!status.oauth?.ownApp} canWrite={canWrite} onChanged={() => onChanged()} />}
     </div>
   )
@@ -503,6 +503,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
             cols={[
               {
                 key: 'name',
+                wrap: true,
                 label: t('metaAds.cols.name'),
                 render: (r: any) => (
                   <span className="flex items-center gap-2">

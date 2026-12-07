@@ -8,6 +8,7 @@ import { homeFolder } from '@/lib/drive/folders'
 import { insertGalleryImage } from '@/lib/drive/gallery'
 import { driveActor, driveFailure, reqMeta } from '@/lib/drive/http'
 import { GALLERY_MAX_BYTES } from '@/lib/shared/s3'
+import { UPLOAD_MAX_BYTES } from '@/lib/shared/upload-limits'
 import { GALLERY_FOLDER_ID } from '@/lib/drive/types'
 
 export const dynamic = 'force-dynamic'
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.drive.cannotUploadHere') }, { status: 403 })
     }
-    const f = await storeFile({ bytes: Buffer.from(await file.arrayBuffer()), name: file.name, mime: file.type, folderId, source: 'upload', adminId: actor.adminId })
+    const f = await storeFile({ bytes: Buffer.from(await file.arrayBuffer()), name: file.name, mime: file.type, folderId, source: 'upload', adminId: actor.adminId, maxBytes: UPLOAD_MAX_BYTES })
     logDriveAccess({ fileId: f.id, adminId: actor.adminId, action: 'upload', ...reqMeta(request) }).catch(() => {})
     return NextResponse.json({ file: { ...toDriveFile(f), access: 'manage' } })
   } catch (err) {

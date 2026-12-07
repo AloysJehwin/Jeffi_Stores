@@ -7,7 +7,7 @@ import { ChoiceCards } from '../../_ui'
 import { Card } from '../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import { noteCls, primaryBtn, secondaryBtn } from '../ui'
+import { errorCls, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { isAiDown, studioErrorText, studioGet, studioPost, type StudioView } from './api'
 import BriefStep from './BriefStep'
 import PlanStep from './PlanStep'
@@ -275,7 +275,7 @@ export default function SiteStudio({
             </p>
           )}
           {loadErr ? (
-            <p className="text-sm text-red-600">{studioErrorText(t, loadErr)}</p>
+            <p role="alert" className={`break-words text-sm ${errorCls}`}>{studioErrorText(t, loadErr)}</p>
           ) : !view || (showGallery && themes === undefined) ? (
             <div className="flex items-center gap-2 py-8 text-sm text-foreground-secondary">
               <Loader2 className="h-4 w-4 animate-spin" /> {t('studio.site.opening')}
@@ -296,7 +296,7 @@ export default function SiteStudio({
               onCancel={built ? () => setGallery(false) : undefined}
             />
           ) : phase === 'intro' || !s ? (
-            <div className="flex flex-col items-start gap-4 py-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-start gap-4 py-2 motion-safe:animate-fade-in-up sm:flex-row sm:items-center">
               <span className="org-peach inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
                 <Sparkles className="h-7 w-7 org-brown" />
               </span>
@@ -314,7 +314,7 @@ export default function SiteStudio({
             <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 {fromTheme ? (
-                  <p className="text-sm text-foreground-secondary">
+                  <p className="min-w-0 break-words text-sm text-foreground-secondary">
                     {t.rich('studio.site.wears', {
                       theme: s.direction?.name ?? '',
                       b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
@@ -337,7 +337,7 @@ export default function SiteStudio({
                           {done && <Check className="h-3 w-3" strokeWidth={3} />}
                           {t(`studio.phase.${id}`)}
                         </button>
-                        {i < PHASES.length - 1 && <span className="h-px w-3 bg-border-default" aria-hidden />}
+                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
                       </li>
                     )
                   })}
@@ -367,88 +367,91 @@ export default function SiteStudio({
                 )}
               </div>
 
-              {phase === 'brief' && (
-                <BriefStep
-                  answers={s.answers}
-                  logoUrl={logoUrl}
-                  storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
-                  finishing={busy === 'finish'}
-                  onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
-                  onHelp={async (key, a) => {
-                    try {
-                      const r = await studioPost<{ suggestion: string; allowance: StudioView['allowance'] }>('answer', { answers: a, help: key })
-                      setView(v => (v ? { ...v, allowance: r.allowance } : v))
-                      return r.suggestion
-                    } catch (e) {
-                      failed(e)
-                      return null
+              {/* A CSS fade, not a held-back slide: the build step must mount at once. */}
+              <div key={phase} className="motion-safe:animate-fade-in-up" style={{ animationDuration: '400ms' }}>
+                {phase === 'brief' && (
+                  <BriefStep
+                    answers={s.answers}
+                    logoUrl={logoUrl}
+                    storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
+                    finishing={busy === 'finish'}
+                    onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
+                    onHelp={async (key, a) => {
+                      try {
+                        const r = await studioPost<{ suggestion: string; allowance: StudioView['allowance'] }>('answer', { answers: a, help: key })
+                        setView(v => (v ? { ...v, allowance: r.allowance } : v))
+                        return r.suggestion
+                      } catch (e) {
+                        failed(e)
+                        return null
+                      }
+                    }}
+                    onFinish={a => {
+                      if (locked) {
+                        go(s.plan ? 'plan' : 'brief')
+                        return
+                      }
+                      void call('finish', 'answer', { answers: a, finish: true }, () => go('plan'))
+                    }}
+                  />
+                )}
+
+                {phase === 'plan' && s.plan && (
+                  <PlanStep
+                    plan={s.plan}
+                    references={s.brief?.references ?? []}
+                    locked={locked}
+                    busy={busy === 'directions'}
+                    onToggle={(key, on) => void call('toggle', 'plan', { enabled: { [key]: on } })}
+                    onBack={() => go('brief')}
+                    nextLabel={s.directions.length ? t('studio.site.seeLooks') : t('studio.site.chooseLook')}
+                    onNext={() => {
+                      if (s.directions.length || locked) go(locked && !s.directions.length ? 'build' : 'direction')
+                      else void call('directions', 'directions', { action: 'generate' }, () => go('direction'))
+                    }}
+                  />
+                )}
+
+                {phase === 'direction' && (
+                  <DirectionsStep
+                    directions={s.directions}
+                    chosenId={s.direction?.id ?? null}
+                    storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
+                    locked={locked}
+                    onChoose={async i => void (await call('choose', 'choose', { index: i }))}
+                    onShuffle={async i => void (await call('shuffle', 'directions', { action: 'shuffle', index: i }))}
+                    onNew={async (i, ask) => void (await call('new', 'directions', { action: 'new', index: i, ask }))}
+                    onAsk={async ask => void (await call('ask', 'directions', { action: 'generate', ask }))}
+                    onBack={() => go('plan')}
+                    footer={
+                      <BuildButton
+                        free={view.allowance.free}
+                        chosen={!!s.direction}
+                        built={locked}
+                        onBuild={() => go('build')}
+                      />
                     }
-                  }}
-                  onFinish={a => {
-                    if (locked) {
-                      go(s.plan ? 'plan' : 'brief')
-                      return
-                    }
-                    void call('finish', 'answer', { answers: a, finish: true }, () => go('plan'))
-                  }}
-                />
-              )}
+                  />
+                )}
 
-              {phase === 'plan' && s.plan && (
-                <PlanStep
-                  plan={s.plan}
-                  references={s.brief?.references ?? []}
-                  locked={locked}
-                  busy={busy === 'directions'}
-                  onToggle={(key, on) => void call('toggle', 'plan', { enabled: { [key]: on } })}
-                  onBack={() => go('brief')}
-                  nextLabel={s.directions.length ? t('studio.site.seeLooks') : t('studio.site.chooseLook')}
-                  onNext={() => {
-                    if (s.directions.length || locked) go(locked && !s.directions.length ? 'build' : 'direction')
-                    else void call('directions', 'directions', { action: 'generate' }, () => go('direction'))
-                  }}
-                />
-              )}
-
-              {phase === 'direction' && (
-                <DirectionsStep
-                  directions={s.directions}
-                  chosenId={s.direction?.id ?? null}
-                  storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
-                  locked={locked}
-                  onChoose={async i => void (await call('choose', 'choose', { index: i }))}
-                  onShuffle={async i => void (await call('shuffle', 'directions', { action: 'shuffle', index: i }))}
-                  onNew={async (i, ask) => void (await call('new', 'directions', { action: 'new', index: i, ask }))}
-                  onAsk={async ask => void (await call('ask', 'directions', { action: 'generate', ask }))}
-                  onBack={() => go('plan')}
-                  footer={
-                    <BuildButton
-                      free={view.allowance.free}
-                      chosen={!!s.direction}
-                      built={locked}
-                      onBuild={() => go('build')}
-                    />
-                  }
-                />
-              )}
-
-              {phase === 'build' && (
-                <BuildStep
-                  view={view}
-                  onView={v => apply(v, false)}
-                  aiDown={aiDown}
-                  autoStart={!aiDown && s.status !== 'building' && s.status !== 'ready' && !Object.keys(s.pages ?? {}).length && view.allowance.free !== 'used'}
-                  onBack={() => go('direction')}
-                  onContinue={onContinue}
-                  onAiDown={() => setAiOff(true)}
-                />
-              )}
+                {phase === 'build' && (
+                  <BuildStep
+                    view={view}
+                    onView={v => apply(v, false)}
+                    aiDown={aiDown}
+                    autoStart={!aiDown && s.status !== 'building' && s.status !== 'ready' && !Object.keys(s.pages ?? {}).length && view.allowance.free !== 'used'}
+                    onBack={() => go('direction')}
+                    onContinue={onContinue}
+                    onAiDown={() => setAiOff(true)}
+                  />
+                )}
+              </div>
             </>
           )}
         </Card>
       )}
       {shown === 'ai' && !aiDown && s && phase !== 'build' && phase !== 'intro' && (
-        <p className={`${noteCls} bg-surface-secondary/60 text-foreground-secondary`}>
+        <p className={`${noteCls} org-chrome text-foreground-secondary`}>
           {t('studio.site.continueLater')}
         </p>
       )}

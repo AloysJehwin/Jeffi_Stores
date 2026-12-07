@@ -61,7 +61,7 @@ export default function ChurnRisksCard({ items }: { items: ChurnRisk[] }) {
   return (
     <>
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.churn.title')}</h2>
           {hasMore && (
             <button onClick={() => setOpen(true)} className="text-xs text-accent-500 hover:text-accent-600 font-medium">
@@ -105,7 +105,7 @@ export default function ChurnRisksCard({ items }: { items: ChurnRisk[] }) {
                 {/* Right: mailer panel */}
                 {canMail && (
                   <div className="flex flex-col flex-1 min-w-0">
-                    <div className="flex items-center justify-between px-6 pt-4 pb-2 shrink-0">
+                    <div className="flex items-center justify-between gap-3 px-6 pt-4 pb-2 shrink-0">
                       <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.common.sendMessage')}</h3>
                       <Link
                         href={ap('/admin/customers?segment=dormant')}

@@ -59,7 +59,7 @@ export default function InvoicesOverview() {
           {t('invoices.overview.clamped', { days: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {!data ? loading && <InvoicesOverviewSkeleton /> : <Body d={data} />}
     </div>
   )

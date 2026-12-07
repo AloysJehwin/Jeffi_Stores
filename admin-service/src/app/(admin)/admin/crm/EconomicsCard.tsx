@@ -81,7 +81,7 @@ export default function EconomicsCard({
                   <span className="text-xs text-foreground-secondary tabular-nums">
                     {s.aov == null ? t('crm.common.na') : rs(s.aov)}
                   </span>
-                  <span className="w-16 shrink-0 text-right">
+                  <span className="min-w-16 shrink-0 text-right">
                     {ret && ret.returnRate != null && (
                       <Chip tone={ret.returnRate >= 15 ? 'bad' : ret.returnRate >= 5 ? 'warn' : 'good'}>
                         {t('crm.economics.returnChip', { pct: pctStr(ret.returnRate, 0) })}

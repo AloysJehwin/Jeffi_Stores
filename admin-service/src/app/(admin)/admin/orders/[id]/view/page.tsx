@@ -25,7 +25,7 @@ import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_componen
 import { RecordRefundLink } from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
 import { externalRefundLabel } from '@/lib/payments/external-refund'
 import RetryPaymentEmailButton from '@admin/app/(admin)/admin/orders/[id]/_components/RetryPaymentEmailButton'
-import UpiConfirmationCard from '@admin/app/(admin)/admin/orders/[id]/_components/UpiConfirmationCard'
+import PaymentConfirmationCard from '@admin/app/(admin)/admin/orders/[id]/_components/PaymentConfirmationCard'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
 import RetryRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/RetryRefundButton'
 import { orderDisputes, orderRefunds, paidWith } from '@/lib/payments/order-payment-info'
@@ -40,6 +40,7 @@ import AddressChangeReview from '@admin/app/(admin)/admin/orders/[id]/_component
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import AskItemUnavailableButton from '@admin/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableButton'
 import ItemUnavailableCard from '@admin/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard'
+import FirstItems, { FoldedCard } from '@admin/app/(admin)/admin/orders/[id]/_components/Folding'
 import { listAddressChangeRequests, addressChangeBlockReason } from '@/lib/orders/address-change'
 import CustomerMailPanel from '@admin/app/(admin)/admin/orders/[id]/_components/CustomerMailPanel'
 import MailLogsPanel from '@admin/app/(admin)/admin/orders/[id]/_components/MailLogsPanel'
@@ -378,11 +379,11 @@ export default async function OrderDetailsPage({
 
   const main = (
     <>
-          {upiPending && <UpiConfirmationCard {...upiPending} />}
+          <PaymentConfirmationCard upi={upiPending} bankOrderId={order.payment_mode === 'bank_transfer' ? order.id : null} paymentStatus={order.payment_status} />
           <Card title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {order.order_items && order.order_items.length > 0 ? (
-                  order.order_items.map((item: any) => (
+                  <FirstItems>{order.order_items.map((item: any) => (
                     <div
                       key={item.id}
                       className="flex gap-3 items-start pb-4 border-b border-border-default last:border-0"
@@ -418,12 +419,12 @@ export default async function OrderDetailsPage({
                           )}
                         </p>
                         {item.variant_name && (
-                          <span className="mt-1 inline-block rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600">
+                          <span className="mt-1 inline-block max-w-full rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600 [overflow-wrap:anywhere]">
                             {item.variant_name}
                           </span>
                         )}
                         {item.sub_variant?.sub_variant_name && (
-                          <span className="ml-1 mt-1 inline-block rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary">
+                          <span className="ml-1 mt-1 inline-block max-w-full rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                             {item.sub_variant.sub_variant_name}
                           </span>
                         )}
@@ -475,7 +476,7 @@ export default async function OrderDetailsPage({
                             item.sell_unit_factor
                           )
                           return conv ? (
-                            <p className="mt-1 inline-flex items-center gap-1.5 rounded bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground-secondary">
+                            <p className="mt-1 inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground-secondary">
                               {conv.perUnit}
                               <span className="text-foreground-muted">·</span>
                               {t('orders.view.totalUnits', { total: String(conv.total) })}
@@ -493,7 +494,7 @@ export default async function OrderDetailsPage({
                         </p>
                       </div>
                     </div>
-                  ))
+                  ))}</FirstItems>
                 ) : (
                   <p className="text-foreground-muted">{t('orders.view.noItemsInOrder')}</p>
                 )}
@@ -592,7 +593,7 @@ export default async function OrderDetailsPage({
               'returned',
               'return_rejected',
             ].includes(order.status) && (
-              <Card title={t('orders.view.inventoryStatus')} flush><div className="divide-y divide-border-default border-t border-border-default">
+              <FoldedCard title={t('orders.view.inventoryStatus')}><div className="divide-y divide-border-default border-t border-border-default">
                   {order.order_items && order.order_items.length > 0 ? (
                     order.order_items.map((item: any) => {
                       const inv =
@@ -645,12 +646,12 @@ export default async function OrderDetailsPage({
                               })}
                             </p>
                             {item.variant_name && (
-                              <span className="mt-1 inline-block rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600">
+                              <span className="mt-1 inline-block max-w-full rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600 [overflow-wrap:anywhere]">
                                 {item.variant_name}
                               </span>
                             )}
                             {item.sub_variant?.sub_variant_name && (
-                              <span className="ml-1 mt-1 inline-block rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary">
+                              <span className="ml-1 mt-1 inline-block max-w-full rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                                 {item.sub_variant.sub_variant_name}
                               </span>
                             )}
@@ -688,7 +689,7 @@ export default async function OrderDetailsPage({
                   ) : (
                     <p className="px-4 py-4 text-sm text-foreground-muted sm:px-5">{t('orders.view.noItems')}</p>
                   )}
-                </div></Card>
+                </div></FoldedCard>
             )}
 
           {!marketplace && order.status === 'cancel_requested' && (
@@ -704,7 +705,7 @@ export default async function OrderDetailsPage({
           {order.status === 'cancel_rejected' && order.cancellation_note && (
             <Card title={t('orders.view.cancellationRejected')}>
                 <p className="text-sm text-foreground-secondary mb-1">{t('orders.view.reasonGiven')}</p>
-                <p className="rounded-lg border border-border-default bg-surface px-4 py-3 text-sm text-foreground">
+                <p className="rounded-lg border border-border-default bg-surface px-4 py-3 text-sm text-foreground [overflow-wrap:anywhere]">
                   {order.cancellation_note}
                 </p>
               </Card>
@@ -898,7 +899,7 @@ export default async function OrderDetailsPage({
 
           <Card title={t('orders.view.billingAddress')}>
               {order.billing_address ? (
-                <div className="text-sm text-foreground">
+                <div className="text-sm text-foreground [overflow-wrap:anywhere]">
                   <p className="font-medium">{order.billing_address.full_name}</p>
                   <p className="mt-2">{order.billing_address.address_line1}</p>
                   {order.billing_address.address_line2 && <p>{order.billing_address.address_line2}</p>}
@@ -920,7 +921,7 @@ export default async function OrderDetailsPage({
 
           <Card title={t('orders.view.shippingAddress')}>
               {order.shipping_address ? (
-                <div className="text-sm text-foreground">
+                <div className="text-sm text-foreground [overflow-wrap:anywhere]">
                   <p className="font-medium">{order.shipping_address.full_name}</p>
                   <p className="mt-2">{order.shipping_address.address_line1}</p>
                   {order.shipping_address.address_line2 && <p>{order.shipping_address.address_line2}</p>}
@@ -1088,7 +1089,7 @@ export default async function OrderDetailsPage({
                         </div>
                         {partial.map(r => (
                           <div key={r.id} className="flex justify-between gap-3 text-sm">
-                            <span className="text-foreground-secondary">
+                            <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
                               {r.purpose === 'order_adjustment'
                                 ? t('orders.view.partialRefundChanges')
                                 : r.purpose === 'variant_change'
@@ -1117,7 +1118,7 @@ export default async function OrderDetailsPage({
                         )}
                         {external && (
                           <div className="flex justify-between gap-3 text-sm">
-                            <span className="text-foreground-secondary">
+                            <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
                               {t('orders.view.refundedVia', { method: externalRefundLabel(external.method) })}
                               {external.note ? <span className="block text-[11px] text-foreground-muted">{external.note}</span> : null}
                               {external.at ? <span className="block text-[11px] text-foreground-muted">{f.date(external.at, fullDate)}</span> : null}
@@ -1168,7 +1169,7 @@ export default async function OrderDetailsPage({
                         {` · ${f.date(r.processed_at || r.failed_at || r.created_at, fullDate)}`}
                       </div>
                       {r.arn && <div className="text-[11px] text-foreground-muted">{t('orders.view.bankReference')} <span className="font-mono">{r.arn}</span></div>}
-                      {r.status === 'failed' && r.failure_reason && <div className="text-[11px] text-red-600 dark:text-red-400">{r.failure_reason}</div>}
+                      {r.status === 'failed' && r.failure_reason && <div className="[overflow-wrap:anywhere] text-[11px] text-red-600 dark:text-red-400">{r.failure_reason}</div>}
                       {!marketplace && r.status === 'failed' && !r.retried && canWrite && <RetryRefundButton orderId={order.id} refundId={r.id} amount={Number(r.amount)} />}
                     </div>
                   ))}

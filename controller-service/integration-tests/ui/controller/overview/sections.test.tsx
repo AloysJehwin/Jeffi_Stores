@@ -139,11 +139,11 @@ describe('period-free sections', () => {
   })
 
   it('ActivitySection renders the card, or the error card', async () => {
-    const { unmount } = render(await ActivitySection())
+    const { unmount } = render(await ActivitySection({ period }))
     expect(screen.getByRole('link', { name: /Acme signed up/ })).toBeInTheDocument()
     unmount()
     d.getActivity.mockImplementation(boom)
-    render(await ActivitySection())
+    render(await ActivitySection({ period }))
     expect(screen.getByText('Recent activity')).toBeInTheDocument()
     expect(screen.getByText(COULD_NOT)).toBeInTheDocument()
   })

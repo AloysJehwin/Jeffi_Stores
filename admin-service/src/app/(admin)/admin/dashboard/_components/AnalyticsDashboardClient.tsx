@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
-import type { DashboardAnalytics, AnalyticsRange } from '@/lib/queries'
+import type { DashboardAnalytics, DashboardPeriodCards, AnalyticsRange } from '@/lib/queries'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, rs, rsCompact, pctStr, numStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
 import { DashCard, SegmentedPills, DeltaChip, Sparkline, CompareArea, FlowStream, WeekdayBars, DotCalendar, ActivityLegend, MetricList, ActivityDrawer } from '@/components/admin/dashboard'
@@ -18,17 +18,17 @@ import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 
 
+// Live counts (all-time open orders); the period-bound lists come from `DashboardPeriodCards`.
 interface DashboardMetrics {
-  funnel: {
-    pending: number
-    processing: number
-    shipped: number
-    outForDelivery: number
-    delivered: number
-    cancelled: number
-  }
-  topProducts: { id: string; name: string; qty: number; revenue: number }[]
-  recentOrders: any[]
+  funnel: { pending: number; processing: number }
+}
+
+/** Everything a range change refetches in one response. */
+interface RangeBundle {
+  analytics: DashboardAnalytics
+  period: DashboardPeriodCards
+  activity: DashboardActivity | null
+  weekActivity: DashboardActivity | null
 }
 
 const WEEK_CHANNELS = ['all', 'online', 'cod', 'business']
@@ -40,15 +40,21 @@ const localDay = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-async function fetchActivity(weeks: number, channel: ActivityChannel): Promise<DashboardActivity | null> {
+async function fetchActivity(query: string): Promise<DashboardActivity | null> {
   try {
-    const res = await fetch(`/api/admin/dashboard/activity?weeks=${weeks}&channel=${channel}`, { credentials: 'include' })
+    const res = await fetch(`/api/admin/dashboard/activity?${query}`, { credentials: 'include' })
     if (!res.ok) return null
     const j = await res.json()
     return j.activity ?? null
   } catch {
     return null
   }
+}
+
+// Snapshot cards show the state right now, whatever period is picked.
+function NowTag() {
+  const t = useTranslations('admin.core')
+  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
 }
 
 function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
@@ -98,15 +104,21 @@ function QuietStat({ label, value, sub, href }: { label: string; value: string; 
  */
 export default function AnalyticsDashboardClient({
   initial,
+  initialPeriod,
   metrics,
   host,
   username,
   ops,
   footer,
   activity: initialActivity = null,
+  periodActivity: initialPeriodActivity = null,
   storeName,
 }: {
+  /** Long history (26 weeks) for the shipped drawer. */
   activity?: DashboardActivity | null
+  /** Shipped/weekday activity windowed to the initial range. */
+  periodActivity?: DashboardActivity | null
+  initialPeriod: DashboardPeriodCards
   storeName?: string
   initial: DashboardAnalytics
   metrics: DashboardMetrics
@@ -126,41 +138,55 @@ export default function AnalyticsDashboardClient({
   const [loading, setLoading] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [weekChannel, setWeekChannel] = useState<ActivityChannel>('all')
-  const [weekData, setWeekData] = useState<DashboardActivity | null>(initialActivity)
+  const [period, setPeriod] = useState<DashboardPeriodCards>(initialPeriod)
+  const [calData, setCalData] = useState<DashboardActivity | null>(initialPeriodActivity)
+  const [weekData, setWeekData] = useState<DashboardActivity | null>(initialPeriodActivity)
+  const rangeSeq = useRef(0)
+  const weekSeq = useRef(0)
   const shippedCard = useRef<HTMLDivElement>(null)
   const today = useMemo(localDay, [])
 
-  const loadDrawer = useCallback(({ weeks, channel }: { weeks: number; channel: ActivityChannel }) => fetchActivity(weeks, channel), [])
+  const loadDrawer = useCallback(({ weeks, channel }: { weeks: number; channel: ActivityChannel }) => fetchActivity(`weeks=${weeks}&channel=${channel}`), [])
 
-  const changeWeekChannel = useCallback(async (c: ActivityChannel) => {
-    setWeekChannel(c)
-    const next = await fetchActivity(26, c)
-    if (next) setWeekData(next)
-  }, [])
+  const changeWeekChannel = useCallback(
+    async (c: ActivityChannel) => {
+      setWeekChannel(c)
+      const seq = ++weekSeq.current
+      const next = await fetchActivity(`range=${range}&channel=${c}`)
+      if (next && seq === weekSeq.current) setWeekData(next)
+    },
+    [range]
+  )
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false)
     requestAnimationFrame(() => shippedCard.current?.querySelector<HTMLElement>('[role="button"]')?.focus())
   }, [])
 
+  // Every card for a range arrives in one response; a reply for an older pick is dropped.
   const changeRange = useCallback(
     async (r: AnalyticsRange) => {
-      if (r === range || loading) return
+      if (r === range) return
+      const seq = ++rangeSeq.current
+      weekSeq.current++
       setRange(r)
       setLoading(true)
       try {
-        const res = await fetch(`/api/admin/dashboard/analytics?range=${r}`, { credentials: 'include' })
-        if (res.ok) {
-          const j = await res.json()
+        const res = await fetch(`/api/admin/dashboard/analytics?range=${r}&channel=${weekChannel}`, { credentials: 'include' })
+        if (res.ok && seq === rangeSeq.current) {
+          const j = (await res.json()) as Partial<RangeBundle>
           if (j.analytics) setData(j.analytics)
+          if (j.period) setPeriod(j.period)
+          setCalData(j.activity ?? null)
+          setWeekData(j.weekActivity ?? j.activity ?? null)
         }
       } catch {
         /* keep previous data */
       } finally {
-        setLoading(false)
+        if (seq === rangeSeq.current) setLoading(false)
       }
     },
-    [range, loading]
+    [range, weekChannel]
   )
 
   const k = data.kpis
@@ -193,7 +219,7 @@ export default function AnalyticsDashboardClient({
   )
   const f = data.insights.fulfilment
   const wd = weekData
-  const cal = initialActivity
+  const cal = calData
 
   return (
     <div className="space-y-6">
@@ -262,6 +288,7 @@ export default function AnalyticsDashboardClient({
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">
             {t('dashboard.fulfilment.title')} <span className="text-[11px] font-normal text-foreground-muted">{t('dashboard.fulfilment.openOrders', { count: numStr(metrics.funnel.pending + metrics.funnel.processing) })}</span>
+            <NowTag />
           </h2>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <DashCard title={t('dashboard.fulfilment.week')} hint={t('dashboard.fulfilment.weekHint')}>
@@ -323,12 +350,12 @@ export default function AnalyticsDashboardClient({
           <DashCard title={t('dashboard.funnel')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
           <FunnelBar
             counts={{
-              pending: metrics.funnel.pending,
-              processing: metrics.funnel.processing,
-              shipped: metrics.funnel.shipped,
-              out_for_delivery: metrics.funnel.outForDelivery,
-              delivered: metrics.funnel.delivered,
-              cancelled: metrics.funnel.cancelled,
+              pending: period.funnel.pending,
+              processing: period.funnel.processing,
+              shipped: period.funnel.shipped,
+              out_for_delivery: period.funnel.outForDelivery,
+              delivered: period.funnel.delivered,
+              cancelled: period.funnel.cancelled,
             }}
             hrefFor={key => ap(`/admin/orders?status=${key}`, host)}
           />
@@ -393,7 +420,7 @@ export default function AnalyticsDashboardClient({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <DashCard title={t('dashboard.top.products')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.allProducts')} />}>
             <ListRows
-              rows={metrics.topProducts.map((p, i) => ({
+              rows={period.topProducts.map((p, i) => ({
                 key: p.id,
                 primary: `${i + 1}. ${p.name}`,
                 value: t('dashboard.top.sold', { qty: p.qty, amount: rs(p.revenue) }),
@@ -403,7 +430,7 @@ export default function AnalyticsDashboardClient({
           </DashCard>
           <DashCard title={t('dashboard.top.recentOrders')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
             <ListRows
-              rows={metrics.recentOrders.map((o: any) => ({
+              rows={period.recentOrders.map((o: any) => ({
                 key: o.id,
                 primary: `#${o.order_number || o.id.slice(0, 8)}`,
                 secondary: o.users?.first_name ? `${o.users.first_name} ${o.users.last_name || ''}`.trim() : o.customer_name || t('dashboard.top.guest'),
@@ -420,7 +447,7 @@ export default function AnalyticsDashboardClient({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {canInventory && (
-            <DashCard title={t('dashboard.stock.title')} action={<SectionLink href={ap('/admin/inventory', host)} label={t('dashboard.links.inventory')} />}>
+            <DashCard title={<>{t('dashboard.stock.title')}<NowTag /></>} action={<SectionLink href={ap('/admin/inventory', host)} label={t('dashboard.links.inventory')} />}>
               <div className="space-y-0.5">
                 <MiniStat label={t('dashboard.stock.inStock')} value={String(data.inventory.inStock)} tone="text-green-600 dark:text-green-400" href={ap('/admin/inventory', host)} />
                 <MiniStat label={t('dashboard.stock.lowStock')} value={String(data.inventory.lowStock)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/inventory', host)} />

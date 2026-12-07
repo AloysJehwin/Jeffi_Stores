@@ -1,0 +1,4 @@
+# Optional: AI4Bharat IndicXlit, romanised -> native script (POST /transliterate). Installed only when the image is built
+# with WITH_XLIT=1. Not part of the compiled lock above: pin it (and the fairseq it pulls in) after a trial build on the
+# image's Python, since fairseq lags new Python releases; the build's `pip freeze` is the record.
+ai4bharat-transliteration

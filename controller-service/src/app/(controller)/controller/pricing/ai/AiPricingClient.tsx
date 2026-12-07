@@ -121,7 +121,7 @@ export default function AiPricingClient() {
           <Field label={t('pricing.ai.costInr')}>
             <input className={ctl} type="number" min="0" step="0.0001" value={draft.cost_inr} onChange={e => setDraft({ ...draft, cost_inr: e.target.value })} />
           </Field>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className={`${btnPrimary} h-control py-0`} onClick={add} disabled={!draft.provider.trim()}>
               {t('pricing.ai.add')}
             </button>

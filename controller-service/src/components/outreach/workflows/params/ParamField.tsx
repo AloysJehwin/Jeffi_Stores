@@ -71,7 +71,7 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
     case 'boolean':
       return (
         <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList}>
-          <div className="flex h-control items-center">
+          <div className="flex min-h-8 items-center">
             <Toggle checked={!!value} onChange={onChange} disabled={disabled} label={label} />
           </div>
         </ExpressionInput>

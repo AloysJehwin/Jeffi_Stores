@@ -1,15 +1,15 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
-import { Banknote, CreditCard, PhoneCall } from 'lucide-react'
+import { Banknote, CreditCard, Landmark, PhoneCall } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 
 // Payment picker shared by checkout, pay-now, wallet top-ups and subscriptions: a "UPI" section and an
-// "Other payment methods" section (Razorpay's cards / net banking / wallets / EMI, plus COD and the B2B
-// manual option when the host has them). Radio semantics; the host keeps its own pay button.
+// "Other payment methods" section (Razorpay's cards / net banking / wallets / EMI, plus bank transfer, COD and
+// the B2B manual option when the host has them). Radio semantics; the host keeps its own pay button.
 
-export type PaymentChoice = 'upi' | 'razorpay' | 'cod' | 'manual'
+export type PaymentChoice = 'upi' | 'razorpay' | 'bank_transfer' | 'cod' | 'manual'
 
 export interface PaymentRow {
   title?: string
@@ -25,6 +25,8 @@ export interface PaymentSectionsProps {
   upi?: boolean | PaymentRow
   /** Cards, net banking, wallets and EMI through Razorpay Checkout. */
   razorpay?: boolean | PaymentRow
+  /** A transfer to the store's own account, checked by the store. */
+  bankTransfer?: boolean | PaymentRow
   cod?: boolean | PaymentRow
   manual?: boolean | PaymentRow
   value: PaymentChoice | null
@@ -57,12 +59,13 @@ function rowOf(v: boolean | PaymentRow | undefined): PaymentRow | null {
   return v === true ? {} : v
 }
 
-export default function PaymentSections({ amountInr, upi, razorpay, cod, manual, value, onChange, compact, name, mode = 'oneoff', hideUpi }: PaymentSectionsProps) {
+export default function PaymentSections({ amountInr, upi, razorpay, bankTransfer, cod, manual, value, onChange, compact, name, mode = 'oneoff', hideUpi }: PaymentSectionsProps) {
   const t = useTranslations('checkout')
   const autoName = useId()
   const group = name ?? `pay-${autoName}`
   const upiRow = hideUpi ? null : rowOf(upi)
   const rzpRow = rowOf(razorpay)
+  const bankRow = rowOf(bankTransfer)
   const codRow = rowOf(cod)
   const manualRow = rowOf(manual)
   const autopay = mode === 'autopay'
@@ -75,6 +78,14 @@ export default function PaymentSections({ amountInr, upi, razorpay, cod, manual,
       title: rzpRow.title ?? (autopay ? t('pay.card') : t('pay.cardsAndMore')),
       description: rzpRow.description ?? (autopay ? t('pay.cardRecurringHint') : t('pay.cardHint')),
       icon: <CreditCard className="h-6 w-6 shrink-0 text-accent-500" aria-hidden />,
+    })
+  if (bankRow)
+    others.push({
+      key: 'bank_transfer',
+      row: bankRow,
+      title: bankRow.title ?? t('pay.bankTransfer'),
+      description: bankRow.description ?? t('pay.bankTransferHint'),
+      icon: <Landmark className="h-6 w-6 shrink-0 text-foreground-muted" aria-hidden />,
     })
   if (codRow)
     others.push({

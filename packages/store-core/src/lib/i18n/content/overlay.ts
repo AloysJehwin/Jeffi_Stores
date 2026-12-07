@@ -37,8 +37,9 @@ export const CATEGORY_LINK: LocalizeSpec[] = [{ entity: 'category', slug: true }
 /** A category page row: c.* plus parent_name. */
 export const CATEGORY_PAGE: LocalizeSpec[] = [...CATEGORY_LINK, { entity: 'category', id: 'parent_category_id', columns: { name: 'parent_name' }, fields: ['name'] }]
 
-/** Rows served for a language: ready, and human rows whose source changed since (still the owner's words). */
-const SERVED = ['ready', 'stale']
+/** Rows served for a language: ready, and human rows whose source changed since (still the owner's words). An out of
+ * date machine row shows the source until someone has it translated again. */
+const SERVED = `(ct.status = 'ready' OR (ct.status = 'stale' AND ct.origin = 'human'))`
 
 const SEP = '\u0000'
 const lookupKey = (entity: string, id: string, field: string) => `${entity}${SEP}${id}${SEP}${field}`
@@ -123,8 +124,8 @@ async function fetchTranslationsUncached(locale: Locale, request: string): Promi
     `SELECT ct.entity, ct.entity_id, ct.field, ct.text
        FROM content_translations ct
        JOIN UNNEST($2::text[], $3::text[]) AS w(entity, entity_id) ON w.entity = ct.entity AND w.entity_id = ct.entity_id
-      WHERE ct.locale = $1 AND ct.status = ANY($4::text[]) AND ct.text IS NOT NULL AND ct.text <> ''`,
-    [locale, entities, ids, SERVED]
+      WHERE ct.locale = $1 AND ${SERVED} AND ct.text IS NOT NULL AND ct.text <> ''`,
+    [locale, entities, ids]
   )
   return new Map(rows.map(r => [lookupKey(r.entity, r.entity_id, r.field), r.text]))
 }

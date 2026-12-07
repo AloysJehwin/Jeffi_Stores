@@ -108,7 +108,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('customers.loyalty.title')}</h2>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-2xl font-bold text-foreground">{formatNumber(view.account.points)}</p>
-        <span className="text-sm font-medium text-foreground-secondary">{view.account.tierName}</span>
+        <span className="min-w-0 text-right text-sm font-medium text-foreground-secondary [overflow-wrap:anywhere]">{view.account.tierName}</span>
       </div>
       <p className="text-xs text-foreground-muted">
         {t('customers.loyalty.everEarned', { n: formatNumber(view.account.lifetimePoints) })}
@@ -118,7 +118,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
         <ul className="mt-4 space-y-2">
           {view.ledger.slice(0, 6).map(entry => (
             <li key={entry.id} className="flex items-start justify-between gap-3 text-xs">
-              <span className="text-foreground-secondary">
+              <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
                 {entryLabel(entry, t)}
                 <span className="block text-foreground-muted">
                   {formatDate(entry.createdAt, locale, { day: 'numeric', month: 'short' })}

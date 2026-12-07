@@ -8,6 +8,7 @@ import AdminShell from '@/components/admin/AdminShell'
 import AdminShortcutHandler from '@/components/admin/AdminShortcutHandler'
 import DesktopRequiredBanner from '@/components/admin/DesktopRequiredBanner'
 import PaymentDowntimeBanner from '@/components/admin/PaymentDowntimeBanner'
+import TranslatePrompt from '@/components/admin/translations/TranslatePrompt'
 import { TrustedMediaProvider } from '@/contexts/TrustedMediaContext'
 import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -112,7 +113,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Lives in the Finance group visually, but gated on delhivery:read (every plan) — not
     // financial:* (Pro+) — because the shipping wallet applies to all platform-Delhivery tenants.
     const walletLink = { href: '/admin/wallet', label: 'Wallet', scope: 'delhivery:read', group: 'Finance' }
-    // Just after UPI confirmations (or Financial); at the group's head when neither is present.
+    // Just after Payment confirmations (or Financial); at the group's head when neither is present.
     const after = Math.max(filteredNavLinks.findIndex(l => l.href === '/admin/financial/upi'), filteredNavLinks.findIndex(l => l.href === '/admin/financial'))
     const head = filteredNavLinks.findIndex(l => l.group === 'Finance')
     filteredNavLinks.splice(after >= 0 ? after + 1 : head >= 0 ? head : filteredNavLinks.length, 0, walletLink)
@@ -147,6 +148,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <DesktopRequiredBanner />
         {(hasScope(role, scopes, 'orders:read') || hasScope(role, scopes, 'financial:read')) && <PaymentDowntimeBanner />}
         {children}
+        <TranslatePrompt />
       </AdminShell>
     </TrustedMediaProvider>
   )

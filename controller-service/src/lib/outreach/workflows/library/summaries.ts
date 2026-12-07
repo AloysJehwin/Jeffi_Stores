@@ -18,8 +18,15 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'whatsapp.text': return short(f('text')) || 'Write a message'
     case 'link.send': return `${f('link') || 'preview'} link`
     case 'call.place': {
+      // An older call names its agent itself; a new one has an AI Agent attached.
       const agent = f('skillId') ? (names.agents?.[f('skillId')] ?? 'agent') : ''
-      return agent ? `Call ${f('to') ? short(f('to'), 20) : "the run's phone"} with ${agent}` : 'Pick an agent'
+      const to = f('to') ? short(f('to'), 20) : "the run's phone"
+      return agent ? `Call ${to} with ${agent}` : f('to') ? `Call ${to}` : "Call the run's phone"
+    }
+    case 'agent.voice': return f('skillId') ? (names.agents?.[f('skillId')] ?? 'Agent selected') : 'Pick an agent'
+    case 'voice.stt': case 'voice.tts': {
+      const parts = [f('provider') !== 'auto' ? f('provider') : '', f('voice'), f('model'), f('language')].filter(Boolean)
+      return parts.length ? short(parts.join(' · ')) : 'Providers setting'
     }
     case 'ai.agent': return f('skillId') ? (names.agents?.[f('skillId')] ?? 'Agent selected') : 'Pick an agent'
     case 'trigger.manual': case 'trigger.webhook': case 'trigger.workflow': return Array.isArray(c.inputs) && c.inputs.length ? `${c.inputs.length} inputs` : ''
@@ -36,6 +43,16 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'http.request': return short(f('url'))
     case 'slack.message': case 'discord.message': case 'teams.message': case 'telegram.message': return short(f('text')) || 'Write a message'
     case 'sheets.append': return c.values && typeof c.values === 'object' && !Array.isArray(c.values) ? short(Object.keys(c.values as object).join(', ')) || 'Add columns' : 'Add columns'
+    case 'gmail.send': return short(f('subject')) || 'Write an email'
+    case 'gmail.reply': return short(f('body')) || 'Write a reply'
+    case 'gmail.search': return short(f('query')) || 'Write a search'
+    case 'gmail.get': case 'gmail.label': case 'gmail.mark_read': return short(f('messageId')) || 'Pick a message'
+    case 'trigger.gmail': return short(f('query')) || 'in:inbox is:unread'
+    case 'calendar.create': return short(`${f('title')} ${f('start')}`.trim()) || 'Add an event'
+    case 'calendar.update': case 'calendar.cancel': case 'calendar.get': return short(f('eventId')) || 'Pick an event'
+    case 'calendar.list': return short(f('query')) || 'Upcoming events'
+    case 'calendar.find_slots': return `${f('slotMinutes') || 30} min slots`
+    case 'trigger.calendar': return f('mode') === 'new_event' ? 'New event' : `${f('minutesBefore') || 15} min before`
     case 'agent.router': case 'agent.team': return Array.isArray(c.agents) && c.agents.length ? short((c.agents as unknown[]).join(', ')) : 'Pick agents'
     case 'flow.subworkflow': return f('workflowId') ? (names.workflows?.[f('workflowId')] ?? 'Workflow selected') : 'Pick a workflow'
     case 'flow.split': return `${c.percent ?? 50}% to a`

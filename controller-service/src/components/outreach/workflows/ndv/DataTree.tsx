@@ -12,7 +12,7 @@ type Pick = (root: string, segments: (string | number)[]) => void
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-1">
-      <h4 className="font-mono text-[11px] font-semibold text-foreground">{title}</h4>
+      <h4 className="break-all font-mono text-[11px] font-semibold text-foreground">{title}</h4>
       {children}
     </section>
   )

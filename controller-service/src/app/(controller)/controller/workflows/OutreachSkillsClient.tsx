@@ -118,7 +118,7 @@ export default function OutreachSkillsClient() {
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  if (error) return <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
   if (!data) return <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const slugs = data.skills.map(s => s.slug)
 

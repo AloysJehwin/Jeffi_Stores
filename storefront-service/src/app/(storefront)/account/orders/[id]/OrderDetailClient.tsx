@@ -18,7 +18,8 @@ import ReviewModal from './ReviewModal'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
 import { fmtQty } from '@/lib/shared/number-display'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
-import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice, type UpiStartBody } from '@/components/payments'
+import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice, type UpiStartBody } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
 
@@ -242,6 +243,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     identity: storeIdentity,
   } = useStoreConfig()
   const upiEnabled = upiFlag(storeFlags)
+  const offerBank = !!storeFlags.razorpayBankTransferEnabled
   const canPayOnline = isRazorpayEnabled || upiEnabled
   // null = default (UPI when the store offers it).
   const [payPick, setPayPick] = useState<PaymentChoice | null>(null)
@@ -371,8 +373,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         }),
       })
       if (response.ok) {
+        const data = await response.json().catch(() => null)
         await fetchOrder()
         await refreshCart()
+        if (data?.notice) showToast(data.notice, 'info')
       }
     } catch {
     } finally {
@@ -422,6 +426,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       await fetchOrder()
       await refreshCart()
       setShowCancelConfirm(false)
+      if (data.notice) showToast(data.notice, 'info')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
@@ -563,6 +568,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       const rzpData = await rzpResponse.json()
       if (!rzpResponse.ok) throw new Error(rzpData.error || t('orderDetail.errors.initiatePayment'))
 
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -599,15 +605,20 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
           contact: order.shippingAddress?.phone || '',
         },
         theme: { color: '#f97316' },
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
         modal: {
           ondismiss: function () {
             setIsPayingNow(false)
+            if (!bank?.submitted()) return
+            void bank.orderId().then(id => {
+              if (id) window.location.href = localize(`/pay/bank/${id}`)
+            })
           },
         },
       }
 
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, orderId: order.id })
       rzp.on('payment.failed', function (response: any) {
         showToast(t('orderDetail.errors.paymentFailedRetry', { reason: response.error.description }), 'error')
         setIsPayingNow(false)
@@ -699,7 +710,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             contact: order.shippingAddress?.phone || '',
           },
           theme: { color: '#f97316' },
-          ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+          config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: true }),
           modal: {
             ondismiss: function () {
               setVcrBusy(false)
@@ -1918,6 +1929,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 </div>
               </div>
             )}
+
+            {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && <BankTransferCard orderId={order.id} href={`/pay/bank/${order.id}`} />}
 
             {order.upiConfirmation && order.status !== 'cancelled' && order.status !== 'cancel_requested' && (
               <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">

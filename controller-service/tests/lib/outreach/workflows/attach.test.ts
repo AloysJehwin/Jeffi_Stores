@@ -77,7 +77,7 @@ describe('attached nodes in a graph', () => {
   })
 
   it('a call needs an agent of its own or an attached one', () => {
-    expect(texts(graph([], []))).toContain('Pick an agent, or attach one under this call')
+    expect(texts(graph([], []))).toContain('Attach an AI Agent to this call')
     expect(errs(graph([], [], { skillId: 'showcase-offer' }))).toEqual([])
     expect(errs(attached([]))).toEqual([])
   })

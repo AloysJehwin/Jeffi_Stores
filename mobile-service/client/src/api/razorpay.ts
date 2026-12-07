@@ -9,9 +9,12 @@ export interface RazorpayOrder {
   orderId?: string
 }
 
-/** Checkout options hiding UPI inside Razorpay whenever the app offers its own UPI section, so it isn't shown twice. */
-export function razorpayDisplayConfig(hideUpi: boolean): { config?: { display: { hide: { method: string }[] } } } {
-  return hideUpi ? { config: { display: { hide: [{ method: 'upi' }] } } } : {}
+/**
+ * Methods Checkout must not offer: UPI when the store collects it itself, and Razorpay's bank transfer
+ * always (the native Checkout gives no payment.submit to follow it by).
+ */
+export function razorpayDisplayConfig(hideUpi: boolean): { config: { display: { hide: { method: string }[] } } } {
+  return { config: { display: { hide: [...(hideUpi ? [{ method: 'upi' }] : []), { method: 'bank_transfer' }] } } }
 }
 
 /** Pass the checkout draftToken (new order) or an existing unpaid orderId (retry). */

@@ -7,8 +7,8 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { useLocaleRouting } from './LocaleRouting'
 import { switchLanguage } from './LanguageSwitcher'
 
-/** The signed-in person's language, for account and settings screens. Lists what this app offers. */
-export default function PreferredLanguageField({ hint, className = '' }: { hint?: string; className?: string }) {
+/** The signed-in person's language, for account and settings screens. Lists what this app offers. `compact` fits a side rail. */
+export default function PreferredLanguageField({ hint, className = '', compact = false }: { hint?: string; className?: string; compact?: boolean }) {
   const t = useTranslations('common')
   const { locale, defaultLocale, enabled, prefixed } = useLocaleRouting()
   const [busy, setBusy] = useState(false)
@@ -28,6 +28,7 @@ export default function PreferredLanguageField({ hint, className = '' }: { hint?
         label={t('preferredLanguage.label')}
         value={locale}
         disabled={busy || single}
+        sm={compact}
         onChange={value => void choose(value)}
         options={enabled.map(code => ({
           value: code,
@@ -35,9 +36,11 @@ export default function PreferredLanguageField({ hint, className = '' }: { hint?
           hint: LOCALE_INFO[code].english !== LOCALE_INFO[code].label ? LOCALE_INFO[code].english : undefined,
         }))}
       />
-      <p className="mt-1.5 text-xs text-foreground-muted">
-        {single ? t('preferredLanguage.single', { language: LOCALE_INFO[locale].label }) : (hint ?? t('preferredLanguage.hint'))}
-      </p>
+      {!compact && (
+        <p className="mt-1.5 text-xs text-foreground-muted">
+          {single ? t('preferredLanguage.single', { language: LOCALE_INFO[locale].label }) : (hint ?? t('preferredLanguage.hint'))}
+        </p>
+      )}
     </div>
   )
 }

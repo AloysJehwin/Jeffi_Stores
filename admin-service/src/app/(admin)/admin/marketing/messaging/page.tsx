@@ -6,7 +6,7 @@ import { normalizeQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
-import { ListFilters, PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
+import { ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { TONE_CLS } from '@/components/admin/kit/tones'
 import MessagingTable, { type Campaign } from './_components/MessagingTable'
@@ -57,6 +57,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
     <PageBody>
       <PageHeader title={t('messaging.title')} description={t('messaging.description', { channels: formatList(sends, locale) })} />
 
+      <TabActionsHost>
       <TabLinks
         tabs={[
           { id: 'overview', label: t('messaging.tabs.overview'), href: href('overview') },
@@ -97,6 +98,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
           </Suspense>
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

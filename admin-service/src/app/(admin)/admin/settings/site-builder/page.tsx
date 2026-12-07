@@ -12,6 +12,7 @@ import SiteBuilderSwitch from '@/components/admin/site-builder/SiteBuilderSwitch
 import { storeHasApp } from '@/lib/site/app-surface'
 import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
 import AdminThemeToggle from '@/components/admin/site-builder/AdminThemeToggle'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 
 export const dynamic = 'force-dynamic'
@@ -41,49 +42,50 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
         description={t('siteBuilder.description')}
       />
       <SiteBuilderTabs active="site" live={live ? 'site' : 'homepage'} siteHref={ap('/admin/settings/site-builder', host)} homepageHref={ap('/admin/settings/homepage', host)} siteStarted={started} />
-      {started && (
-        <div className="rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
-          <AdminThemeToggle
-            label={t('siteBuilder.adminTheme.pageLabel')}
-            hint={live ? t('siteBuilder.adminTheme.hintLive') : t('siteBuilder.adminTheme.hintNotLive')}
+      <RecordTabs translations={started && <SiteTranslationsCard scope="pages" />}>
+        {started && (
+          <div className="rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
+            <AdminThemeToggle
+              label={t('siteBuilder.adminTheme.pageLabel')}
+              hint={live ? t('siteBuilder.adminTheme.hintLive') : t('siteBuilder.adminTheme.hintNotLive')}
+            />
+          </div>
+        )}
+        {aiBuild && (
+          <div className="rounded-xl border border-accent-500/40 bg-surface-elevated px-4 py-3 text-sm">
+            {aiBuild.status === 'done' && (
+              <>
+                <p className="font-semibold text-foreground">{t('siteBuilder.aiBuild.doneTitle')}</p>
+                <p className="text-foreground-secondary mt-0.5">
+                  {aiBuild.pictures
+                    ? t('siteBuilder.aiBuild.doneWithPictures', { style: aiBuild.style ?? '', pages: aiBuild.pages ?? '', pictures: aiBuild.pictures })
+                    : t('siteBuilder.aiBuild.done', { style: aiBuild.style ?? '', pages: aiBuild.pages ?? '' })}
+                </p>
+              </>
+            )}
+            {aiBuild.status === 'running' && <p className="text-foreground-secondary">{t('siteBuilder.aiBuild.running', { step: aiBuild.step ?? t('siteBuilder.aiBuild.working') })}</p>}
+            {aiBuild.status === 'failed' && <p className="text-foreground-secondary">{t('siteBuilder.aiBuild.failed')}</p>}
+          </div>
+        )}
+        {started && !live && (
+          <p className="text-sm text-foreground-muted">{t('siteBuilder.customersSeeBlocks')}</p>
+        )}
+        {started && options ? (
+          <SiteBuilderEditor
+            options={options}
+            planTypes={plan.types}
+            business={plan.business}
+            initialDraftId={params.draft && /^[0-9a-f-]{36}$/.test(params.draft) ? params.draft : null}
+            live={live}
+            customPages={customPages}
+            drafts={drafts}
+            visual={visual}
+            hasApp={hasApp}
           />
-        </div>
-      )}
-      {aiBuild && (
-        <div className="rounded-xl border border-accent-500/40 bg-surface-elevated px-4 py-3 text-sm">
-          {aiBuild.status === 'done' && (
-            <>
-              <p className="font-semibold text-foreground">{t('siteBuilder.aiBuild.doneTitle')}</p>
-              <p className="text-foreground-secondary mt-0.5">
-                {aiBuild.pictures
-                  ? t('siteBuilder.aiBuild.doneWithPictures', { style: aiBuild.style ?? '', pages: aiBuild.pages ?? '', pictures: aiBuild.pictures })
-                  : t('siteBuilder.aiBuild.done', { style: aiBuild.style ?? '', pages: aiBuild.pages ?? '' })}
-              </p>
-            </>
-          )}
-          {aiBuild.status === 'running' && <p className="text-foreground-secondary">{t('siteBuilder.aiBuild.running', { step: aiBuild.step ?? t('siteBuilder.aiBuild.working') })}</p>}
-          {aiBuild.status === 'failed' && <p className="text-foreground-secondary">{t('siteBuilder.aiBuild.failed')}</p>}
-        </div>
-      )}
-      {started && !live && (
-        <p className="text-sm text-foreground-muted">{t('siteBuilder.customersSeeBlocks')}</p>
-      )}
-      {started && options ? (
-        <SiteBuilderEditor
-          options={options}
-          planTypes={plan.types}
-          business={plan.business}
-          initialDraftId={params.draft && /^[0-9a-f-]{36}$/.test(params.draft) ? params.draft : null}
-          live={live}
-          customPages={customPages}
-          drafts={drafts}
-          visual={visual}
-          hasApp={hasApp}
-        />
-      ) : (
-        <SiteBuilderSwitch target="site" live={false} setup />
-      )}
-      {started && <SiteTranslationsCard scope="pages" />}
+        ) : (
+          <SiteBuilderSwitch target="site" live={false} setup />
+        )}
+      </RecordTabs>
     </div>
   )
 }

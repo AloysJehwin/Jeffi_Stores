@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, RefreshCw, Shuffle, Sparkles } from 'lucide-react'
 import { paletteFrom } from '@jeffi/site-blocks'
-import { choiceCardCls, SelectedMark } from '../../_ui'
 import { fieldInput, fieldRow, ghostBtn, secondaryBtn } from '../ui'
+import { PopCheck } from '../fx'
 import type { DesignDirection } from '@/lib/site/studio/types'
 import { MiniUi } from './StylePreview'
 
@@ -21,6 +21,7 @@ function DirectionCard({
   onShuffle,
   onNew,
   disabled,
+  order,
 }: {
   d: DesignDirection
   storeName: string
@@ -30,6 +31,7 @@ function DirectionCard({
   onShuffle: () => void
   onNew: () => void
   disabled: boolean
+  order: number
 }) {
   const t = useTranslations('controller.ecom')
   const th = d.theme
@@ -38,8 +40,11 @@ function DirectionCard({
   const n = paletteFrom(th.neutral)
   const swatches = [p[600], p[500], p[100], a[500], n[700], n[50]]
   return (
-    <div className={`${choiceCardCls(selected)} flex flex-col overflow-hidden bg-surface-elevated`}>
-      <button type="button" onClick={onSelect} disabled={disabled} aria-pressed={selected} className="ecom-focus flex flex-1 flex-col text-left disabled:cursor-not-allowed">
+    <div
+      className={`org-square ecom-lift relative flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-surface-elevated transition-colors motion-safe:animate-fade-in-up ${selected ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+      style={{ animationDelay: `${order * 90}ms`, animationDuration: '500ms', animationFillMode: 'backwards' }}
+    >
+      <button type="button" onClick={onSelect} disabled={disabled} aria-pressed={selected} className="org-square ecom-focus flex flex-1 flex-col text-left disabled:cursor-not-allowed">
         <div className="relative">
           <MiniUi
             title={storeName}
@@ -53,8 +58,8 @@ function DirectionCard({
           ))}
         </div>
         <div className="flex-1 p-4 pr-10">
-          {d.reference && <span className="mb-1.5 inline-block rounded-full org-sand px-2 py-0.5 text-[11px] font-semibold text-foreground-secondary">{t('studio.directions.from', { reference: d.reference })}</span>}
-          <div className="text-sm font-semibold text-foreground">{d.name}</div>
+          {d.reference && <span className="org-sand mb-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold text-foreground-secondary" title={d.reference}>{t('studio.directions.from', { reference: d.reference })}</span>}
+          <div className="break-words text-sm font-semibold text-foreground">{d.name}</div>
           <p className="mt-1 line-clamp-5 text-xs text-foreground-secondary" title={d.layoutFeel}>
             {d.layoutFeel}
           </p>
@@ -63,12 +68,12 @@ function DirectionCard({
           </p>
         </div>
       </button>
-      {selected && <SelectedMark className="absolute right-3 top-3" />}
+      {selected && <PopCheck className="pointer-events-none absolute right-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-burgundy-deep)]" iconClassName="h-3.5 w-3.5" />}
       <div className="flex border-t border-border-default">
-        <button type="button" onClick={onShuffle} disabled={disabled || !!busy} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onShuffle} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           {busy === 'shuffle' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shuffle className="h-3.5 w-3.5" />} {t('studio.directions.shuffle')}
         </button>
-        <button type="button" onClick={onNew} disabled={disabled || !!busy} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onNew} disabled={disabled || !!busy} className="org-square ecom-focus ecom-hover flex min-w-0 flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           {busy === 'new' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} {t('studio.directions.newDirection')}
         </button>
       </div>
@@ -121,6 +126,7 @@ export default function DirectionsStep({
         {directions.map((d, i) => (
           <DirectionCard
             key={d.id}
+            order={i}
             d={d}
             storeName={storeName}
             selected={d.id === chosenId}
@@ -153,7 +159,7 @@ export default function DirectionsStep({
           </label>
           <input
             id="studio-ask"
-            className={`${fieldInput} flex-1`}
+            className={`${fieldInput} min-w-0 flex-1`}
             maxLength={300}
             value={ask}
             onChange={e => setAsk(e.target.value)}

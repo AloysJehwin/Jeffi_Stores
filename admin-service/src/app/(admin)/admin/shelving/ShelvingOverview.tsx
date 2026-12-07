@@ -27,7 +27,7 @@ export default function ShelvingOverview() {
   return (
     <div className="space-y-3">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {loading && !data && <ShelvingOverviewSkeleton />}
       {data && (
         <>

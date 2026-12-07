@@ -2,7 +2,6 @@ import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
 import { GroupLabel } from '@/components/admin/kit/stats'
 import type { Period } from '@/lib/overview/period'
-import { PeriodBarLoading } from '../../../_components/skeletons'
 import { CardLoading } from '../../../_components/overview/skeletons'
 import OverviewPeriodBar from '../../../_components/overview/OverviewPeriodBar'
 import { groupLabel } from './groups'
@@ -45,7 +44,7 @@ export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: 
           <StoreScopeSection {...p} />
         </Suspense>
       )}
-      <Suspense fallback={<PeriodBarLoading />}>
+      <Suspense fallback={null}>
         <OverviewPeriodBar />
       </Suspense>
       <Suspense key={`kpis:${k}`} fallback={<KpisLoading />}>

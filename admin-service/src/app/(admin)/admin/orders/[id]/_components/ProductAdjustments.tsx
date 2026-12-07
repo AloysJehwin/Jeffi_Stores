@@ -207,7 +207,7 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
           })}
 
           <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" checked={settle} onChange={e => setSettle(e.target.checked)} className="h-4 w-4 accent-accent-500" />
+            <input type="checkbox" checked={settle} onChange={e => setSettle(e.target.checked)} className="h-4 w-4 shrink-0 accent-accent-500" />
             {t('orders.adjust.settle')}
           </label>
           <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder={t('orders.adjust.notePlaceholder')} className={`${inputCls} h-auto py-2 resize-none`} />
@@ -215,12 +215,12 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
           {previewError && <p className="text-xs text-red-600">{previewError}</p>}
           {preview && (
             <div className="rounded-lg bg-surface-secondary p-3 text-sm space-y-1 tabular-nums">
-              <div className="flex justify-between"><span className="text-foreground-muted">{t('orders.adjust.items')}</span><span>{inr(preview.oldSubtotal)} → {inr(preview.newSubtotal)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.items')}</span><span>{inr(preview.oldSubtotal)} → {inr(preview.newSubtotal)}</span></div>
               {(preview.oldDiscount > 0 || preview.newDiscount > 0) && (
-                <div className="flex justify-between"><span className="text-foreground-muted">{t('orders.adjust.discount')}</span><span>{inr(preview.oldDiscount)} → {inr(preview.newDiscount)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.discount')}</span><span>{inr(preview.oldDiscount)} → {inr(preview.newDiscount)}</span></div>
               )}
-              <div className="flex justify-between"><span className="text-foreground-muted">{t('orders.adjust.orderTotal')}</span><span>{inr(preview.oldTotal)} → {inr(preview.newTotal)}</span></div>
-              <div className="flex justify-between font-semibold pt-1 border-t border-border-default">
+              <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.orderTotal')}</span><span>{inr(preview.oldTotal)} → {inr(preview.newTotal)}</span></div>
+              <div className="flex justify-between gap-3 font-semibold pt-1 border-t border-border-default">
                 <span>
                   {preview.settlementType === 'refund' ? t('orders.adjust.refundToCustomer') : preview.settlementType === 'collect' ? t('orders.adjust.paysExtra')
                     : preview.settlementType === 'cod_adjust' ? t('orders.adjust.onDelivery') : net !== 0 ? t('orders.adjust.waived') : t('orders.adjust.noDifference')}

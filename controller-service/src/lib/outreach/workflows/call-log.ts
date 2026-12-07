@@ -145,6 +145,10 @@ function activityMessage(kind: string, i: Record<string, unknown>): string {
       return `Audio pipeline error${why}`
     case 'tool_failed':
       return `Tool ${text(i.tool, 80) ?? '?'} did not answer${why}`
+    case 'tool_started':
+      return i.step === 'background' ? `Tool ${text(i.tool, 80) ?? '?'} started in the background` : `Tool ${text(i.tool, 80) ?? '?'} running: the caller is on hold`
+    case 'tool_finished':
+      return `Tool ${text(i.tool, 80) ?? '?'} ${i.detail === 'timeout' ? 'timed out' : i.detail === 'failed' ? 'failed' : 'finished'}${i.step === 'background' ? ' in the background' : ''}`
     case 'failure':
       return `The call is failing${why}`
     case 'voicemail':

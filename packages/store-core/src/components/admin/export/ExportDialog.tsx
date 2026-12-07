@@ -261,7 +261,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       description={schema ? t('shared.export.description') : undefined}
       footer={
         <>
-          {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="mr-auto min-w-0 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
           <button type="button" onClick={close} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
             {tc('actions.cancel')}
           </button>
@@ -273,7 +273,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       }
     >
       {loadError ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
+        <p className="text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{loadError}</p>
       ) : !schema || !opts ? (
         <p className="flex items-center gap-2 text-sm text-foreground-muted">
           <Loader2 className="h-4 w-4 animate-spin" /> {t('shared.export.loading')}
@@ -420,7 +420,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                           const vals = (opts.filters[f.key] as string[]) ?? []
                           const on = vals.includes(o.value)
                           return (
-                            <label key={o.value} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted line-through'}`}>
+                            <label key={o.value} className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs [overflow-wrap:anywhere] ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted line-through'}`}>
                               <input
                                 type="checkbox"
                                 className="sr-only"

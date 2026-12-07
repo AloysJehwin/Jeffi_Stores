@@ -166,7 +166,7 @@ function ResultLine({ r, onOpenJob }: { r: RowResult; onOpenJob: (id: string) =>
         )}
       </div>
       {r.errors.map((e, i) => (
-        <p key={i} className="text-xs text-red-600 dark:text-red-400">{e}</p>
+        <p key={i} className="break-words text-xs text-red-600 dark:text-red-400">{e}</p>
       ))}
       {!r.errors.length && !r.created && <p className="text-xs text-foreground-muted">{tx('outreach.addJobs.duplicateNote')}</p>}
     </div>
@@ -275,7 +275,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
                   {out.failed.map(f => (
                     <tr key={f.row} className="border-t border-border-default/60 align-top">
                       <td className="px-3 py-1.5 tabular-nums">{f.row}</td>
-                      <td className="px-3 py-1.5 text-red-600 dark:text-red-400">{f.errors.join('; ')}</td>
+                      <td className="px-3 py-1.5 text-red-600 [overflow-wrap:anywhere] dark:text-red-400">{f.errors.join('; ')}</td>
                     </tr>
                   ))}
                 </tbody>

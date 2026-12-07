@@ -937,8 +937,8 @@ export default function NewPOPage() {
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-foreground truncate" title={it.product_name}>{it.product_name}</p>
                               {it.sku && (
-                                <p className="text-xs text-foreground-muted mt-0.5 font-mono inline-flex items-center gap-1">
-                                  {it.sku}
+                                <p className="text-xs text-foreground-muted mt-0.5 font-mono inline-flex max-w-full items-center gap-1">
+                                  <span className="min-w-0 break-all">{it.sku}</span>
                                   <CopySku sku={it.sku} />
                                 </p>
                               )}
@@ -953,7 +953,7 @@ export default function NewPOPage() {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <div className="flex gap-1 p-1 bg-surface-secondary rounded-lg w-fit">
+                            <div className="flex w-fit max-w-full flex-wrap gap-1 p-1 bg-surface-secondary rounded-lg">
                               {(['name', 'sku', 'category', 'scanner'] as POSearchMode[]).map(m => (
                                 <button
                                   key={m}
@@ -1045,7 +1045,7 @@ export default function NewPOPage() {
                             )}
                             {mode === 'category' && (
                               <div className="flex gap-2">
-                                <div className="flex-1">
+                                <div className="min-w-0 flex-1">
                                   <AdminSelect
                                     sm
                                     value={categoryIds[it.id] ?? ''}

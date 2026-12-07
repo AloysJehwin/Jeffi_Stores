@@ -88,7 +88,7 @@ function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id:
     <>
       <div className="flex items-baseline justify-between mb-3 flex-shrink-0">
         <div>
-          <h2 className="org-brown text-sm font-bold uppercase tracking-[0.18em]">{t('demo.store.featured')}</h2>
+          <h2 className="org-burgundy-text text-sm font-bold uppercase tracking-[0.18em]">{t('demo.store.featured')}</h2>
         </div>
         <span className="text-xs text-foreground-muted">{t('demo.store.itemCount', { count: products.length })}</span>
       </div>

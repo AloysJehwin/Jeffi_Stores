@@ -7,7 +7,6 @@ import AdminSidebarNav from '@/components/admin/AdminSidebarNav'
 import AdminMobileNav from '@/components/admin/AdminMobileNav'
 import { PageIconLinks } from '@/components/admin/kit/page-icon'
 import ThemeToggle from '@/components/ThemeToggle'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
@@ -67,12 +66,7 @@ export default function ControllerShell({
         <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
           <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
             <div className="lg:hidden flex min-w-0 items-center gap-2">
-              <AdminMobileNav
-                navLinks={links}
-                username={displayName}
-                role={role}
-                footer={<LanguageSwitcher tone="bar" showLabel className="flex min-h-[44px] justify-between px-4" />}
-              />
+              <AdminMobileNav navLinks={links} username={displayName} role={role} />
               <span className="font-bold text-white text-sm truncate max-w-[9rem]">Jeffi Controller</span>
             </div>
             <div className="hidden lg:flex items-center gap-2">
@@ -94,12 +88,11 @@ export default function ControllerShell({
             <div className={`${searchEntries ? '' : 'ml-auto '}flex shrink-0 items-center gap-2 sm:gap-3`}>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">{usernameInitial}</div>
-                <Link href="/settings" title={t('nav.settings')} className="hidden sm:block leading-tight hover:opacity-90">
-                  <p className="text-xs font-semibold text-white leading-none">{displayName}</p>
-                  <p className="text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
+                <Link href="/settings" title={t('nav.settings')} className="hidden sm:block max-w-[12rem] leading-tight hover:opacity-90">
+                  <p className="truncate text-xs font-semibold text-white leading-none" title={displayName}>{displayName}</p>
+                  <p className="truncate text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
                 </Link>
               </div>
-              <LanguageSwitcher tone="bar" className="hidden sm:inline-flex" />
               <ThemeToggle variant="admin" />
               {logoutForm}
             </div>

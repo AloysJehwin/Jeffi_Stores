@@ -13,6 +13,7 @@ import { getAdminSession } from '@/lib/auth/admin-auth'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
 import { requireActionScope } from '@/lib/auth/action-scope'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -78,6 +79,7 @@ export async function updateBrand(brandId: string, draftId: string | null, formD
   const createDraftRow = await queryOne<{ is_draft: boolean }>(`SELECT is_draft FROM brands WHERE id = $1`, [brandId])
   if (!hasDraft && createDraftRow?.is_draft) {
     const publish = intent === 'publish'
+    const translations = publish ? await trackTranslations('brand', []) : null
     await query(
       `UPDATE brands SET name=$1, slug=$2, description=$3, website=$4, logo_url=$5,
        is_active=$6, is_draft=$7, return_allowed=$8, return_window_days=$9,
@@ -100,9 +102,9 @@ export async function updateBrand(brandId: string, draftId: string | null, formD
     await applyBrandProfile(poolDb, brandId, profile)
     revalidatePath('/admin/brands')
     if (publish) await closeAfter(actor, 'brand', brandId, 'published')
-    if (publish) await (await import('@/lib/i18n/content/job')).translateAfterSave('brand', [brandId])
+    await translations?.([brandId])
     // Save-as-Draft on a create-draft: resnapshot so Cancel reverts here.
-    else await resnapshotBrandSession(brandId)
+    if (!publish) await resnapshotBrandSession(brandId)
     // Publish → /view (new standardized destination); save-as-draft stays on list.
     redirect(ap(publish ? `/admin/brands/${brandId}/view` : '/admin/brands', host))
   }
@@ -120,6 +122,7 @@ export async function updateBrand(brandId: string, draftId: string | null, formD
     await saveDraftContent(brandDrafts, poolDb, lockId, draftFields)
 
     if (intent === 'publish') {
+      const translations = await trackTranslations('brand', [brandId])
       try {
         await publishBrandDraft(lockId, { actor })
       } catch (err) {
@@ -127,7 +130,7 @@ export async function updateBrand(brandId: string, draftId: string | null, formD
         if (err instanceof DraftConflictError) redirect(ap(`${editPath}&merge=1`, host))
         throw err
       }
-      await (await import('@/lib/i18n/content/job')).translateAfterSave('brand', [brandId])
+      await translations()
       revalidatePath('/admin/brands')
       redirect(ap('/admin/brands', host))
     }

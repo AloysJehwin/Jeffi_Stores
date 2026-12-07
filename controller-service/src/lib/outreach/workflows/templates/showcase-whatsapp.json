@@ -162,14 +162,54 @@
           }
         },
         {
-          "id": "build",
-          "type": "showcase.build",
-          "label": "Build the site",
+          "id": "site_facts",
+          "type": "showcase.facts",
+          "label": "Business facts",
+          "config": {},
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_copy",
+          "type": "showcase.copy",
+          "label": "Write copy",
+          "config": {},
+          "position": {
+            "x": 1720,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_pictures",
+          "type": "showcase.pictures",
+          "label": "Find pictures",
+          "config": {},
+          "position": {
+            "x": 2040,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_compose",
+          "type": "showcase.compose",
+          "label": "Compose site",
           "config": {
             "timeoutMinutes": 30
           },
           "position": {
-            "x": 1400,
+            "x": 2360,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_qa",
+          "type": "showcase.qa",
+          "label": "Design QA",
+          "config": {},
+          "position": {
+            "x": 2680,
             "y": 0
           }
         },
@@ -182,7 +222,7 @@
             "link": "preview"
           },
           "position": {
-            "x": 1680,
+            "x": 3024,
             "y": 0
           }
         },
@@ -194,7 +234,7 @@
             "timeoutMinutes": 2880
           },
           "position": {
-            "x": 1960,
+            "x": 3304,
             "y": 0
           }
         },
@@ -212,7 +252,7 @@
             "instruction": "Do they want the site to go live?"
           },
           "position": {
-            "x": 2240,
+            "x": 3584,
             "y": 0
           }
         },
@@ -222,7 +262,7 @@
           "label": "Publish",
           "config": {},
           "position": {
-            "x": 2520,
+            "x": 3864,
             "y": 0
           }
         },
@@ -234,7 +274,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 2800,
+            "x": 4144,
             "y": 0
           }
         },
@@ -259,7 +299,7 @@
             "reason": "Showcase workflow: needs a person"
           },
           "position": {
-            "x": 2240,
+            "x": 3584,
             "y": 300
           }
         },
@@ -271,7 +311,7 @@
             "outcome": "handed_off"
           },
           "position": {
-            "x": 2520,
+            "x": 3864,
             "y": 300
           }
         },
@@ -374,10 +414,10 @@
           "to": "intro"
         },
         {
-          "id": "agent.done>build",
+          "id": "agent.done>site_facts",
           "from": "agent",
           "fromPort": "done",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "agent.handed_off>handed",
@@ -392,14 +432,38 @@
           "to": "person"
         },
         {
-          "id": "build.ready>preview",
-          "from": "build",
-          "fromPort": "ready",
+          "id": "site_qa.ok>preview",
+          "from": "site_qa",
+          "fromPort": "ok",
           "to": "preview"
         },
         {
-          "id": "build.failed>person",
-          "from": "build",
+          "id": "site_facts.failed>person",
+          "from": "site_facts",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "site_copy.failed>person",
+          "from": "site_copy",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "site_pictures.failed>person",
+          "from": "site_pictures",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "site_compose.failed>person",
+          "from": "site_compose",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "site_qa.failed>person",
+          "from": "site_qa",
           "fromPort": "failed",
           "to": "person"
         },
@@ -468,6 +532,43 @@
           "from": "person",
           "fromPort": "out",
           "to": "handed"
+        },
+        {
+          "id": "site_facts.ok>site_copy",
+          "from": "site_facts",
+          "fromPort": "ok",
+          "to": "site_copy"
+        },
+        {
+          "id": "site_copy.ok>site_pictures",
+          "from": "site_copy",
+          "fromPort": "ok",
+          "to": "site_pictures"
+        },
+        {
+          "id": "site_pictures.ok>site_compose",
+          "from": "site_pictures",
+          "fromPort": "ok",
+          "to": "site_compose"
+        },
+        {
+          "id": "site_compose.ok>site_qa",
+          "from": "site_compose",
+          "fromPort": "ok",
+          "to": "site_qa"
+        }
+      ],
+      "groups": [
+        {
+          "id": "builder_site",
+          "label": "Showcase site",
+          "nodes": [
+            "site_facts",
+            "site_copy",
+            "site_pictures",
+            "site_compose",
+            "site_qa"
+          ]
         }
       ]
     }

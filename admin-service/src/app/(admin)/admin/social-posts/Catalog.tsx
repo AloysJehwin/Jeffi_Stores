@@ -87,7 +87,7 @@ export default function Catalog() {
       return n
     })
 
-  if (error) return <p className="text-sm text-red-500">{error}</p>
+  if (error) return <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
   if (!d) return <p className="text-sm text-foreground-muted">{t('socialPosts.catalog.loading')}</p>
   if (d.state !== 'ready') {
     return (
@@ -157,7 +157,7 @@ export default function Catalog() {
                       <label className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer">
                         <input type="checkbox" className="shrink-0" checked={picked.has(p.id)} onChange={() => toggle(p.id)} />
                         <span className="min-w-0 flex-1 truncate" title={p.name}>{p.name}</span>
-                        <span className="shrink-0 text-xs text-foreground-muted">{p.sku}</span>
+                        <span className="max-w-[45%] shrink-0 truncate text-xs text-foreground-muted" title={p.sku ?? undefined}>{p.sku}</span>
                       </label>
                     </li>
                   ))}
@@ -179,8 +179,8 @@ export default function Catalog() {
                     label: '',
                     render: r => (r.imageUrl ? <img src={r.imageUrl} alt="" className="h-10 w-10 rounded object-cover" /> : null),
                   },
-                  { key: 'id', label: t('socialPosts.catalog.retailerId'), render: r => r.retailerId, sort: r => r.retailerId },
-                  { key: 'name', label: t('socialPosts.catalog.name'), render: r => r.name ?? '-', sort: r => r.name ?? '' },
+                  { key: 'id', label: t('socialPosts.catalog.retailerId'), render: r => <span title={r.retailerId} className="block max-w-[200px] truncate">{r.retailerId}</span>, sort: r => r.retailerId },
+                  { key: 'name', wrap: true, label: t('socialPosts.catalog.name'), render: r => r.name ?? '-', sort: r => r.name ?? '' },
                   { key: 'price', label: t('socialPosts.catalog.price'), num: true, render: r => r.price ?? '-' },
                   { key: 'av', label: t('socialPosts.catalog.availability'), render: r => r.availability ?? '-', sort: r => r.availability ?? '' },
                   {

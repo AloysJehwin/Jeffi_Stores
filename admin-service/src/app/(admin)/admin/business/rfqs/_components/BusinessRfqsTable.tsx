@@ -35,18 +35,18 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
         </Link>
       ),
     },
-    { key: 'company', label: t('business.col.company'), sortParam: 'company', render: r => <span className="font-medium text-foreground">{r.company_name || '-'}</span> },
+    { key: 'company', label: t('business.col.company'), sortParam: 'company', render: r => <span className="block max-w-[220px] truncate font-medium text-foreground" title={r.company_name || undefined}>{r.company_name || '-'}</span> },
     {
       key: 'contact',
       label: t('business.col.contact'),
       sortParam: 'contact',
       hideBelow: 'lg',
       render: r => (
-        <div className="min-w-0">
-          <p className="text-foreground">
+        <div className="min-w-0 max-w-[220px]">
+          <p className="truncate text-foreground" title={`${r.first_name} ${r.last_name || ''}`}>
             {r.first_name} {r.last_name || ''}
           </p>
-          <p className="text-xs text-foreground-muted">{r.email}</p>
+          <p className="truncate text-xs text-foreground-muted" title={r.email}>{r.email}</p>
         </div>
       ),
     },

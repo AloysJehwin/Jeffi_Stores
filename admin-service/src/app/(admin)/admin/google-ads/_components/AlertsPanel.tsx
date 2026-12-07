@@ -99,7 +99,7 @@ export default function AlertsPanel() {
         )}
       </div>
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>
       ) : !d ? (
         <LoadingLines lines={2} />
       ) : open.length === 0 ? (
@@ -112,7 +112,7 @@ export default function AlertsPanel() {
             <li key={a.id} className={`rounded-lg border px-3 py-2 text-sm flex items-start gap-2 ${SEV[a.severity] ?? SEV.info}`}>
               <div className="flex-1 min-w-0 break-words">
                 <p className="font-medium">{a.title}</p>
-                {a.message && <p className="text-xs text-foreground-muted">{a.message}</p>}
+                {a.message && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{a.message}</p>}
                 <p className="text-[11px] text-foreground-muted mt-0.5">{t('googleAds.alerts.since', { date: formatDate(a.first_seen_at, locale, DATE_TIME) })}</p>
               </div>
               {canWrite && (

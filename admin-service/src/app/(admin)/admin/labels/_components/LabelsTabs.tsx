@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
 import { LABELS_KPIS } from './overview-kpis'
 
@@ -21,9 +21,11 @@ export default function LabelsTabs({ generator }: { generator: React.ReactNode }
   // i18n-keys: admin.commerce.labels.kpi.*
   const kpis = LABELS_KPIS.map(k => t(`labels.kpi.${k}`))
   return (
-    <div className="space-y-5">
-      <Tabs tabs={tabs} value={view} onChange={setView} />
-      {view === 'overview' ? <OverviewPanel endpoint="/api/admin/labels/overview" kpis={kpis} /> : generator}
-    </div>
+    <TabActionsHost>
+      <div className="space-y-5">
+        <Tabs tabs={tabs} value={view} onChange={setView} />
+        {view === 'overview' ? <OverviewPanel endpoint="/api/admin/labels/overview" kpis={kpis} /> : generator}
+      </div>
+    </TabActionsHost>
   )
 }

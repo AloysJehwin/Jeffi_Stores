@@ -77,6 +77,9 @@ const VAULT_CSP = [
   "form-action 'self'",
 ].join('; ')
 
+// What Next holds of a request body while middleware runs: just over the largest upload (lib/shared/upload-limits.ts).
+const UPLOAD_BUFFER_BYTES = (require('./src/lib/shared/upload-limits.json').uploadMb + 1) * 1024 * 1024
+
 // Storefront photo resizing (/_next/image). The client helper (lib/shared/image-url.ts) reads the
 // same JSON, so it only rewrites URLs this list allows; the env adds this deployment's CDN and bucket.
 const IMAGE_OPT = require('./src/lib/shared/image-optimizer.json')
@@ -113,6 +116,7 @@ function baseConfig({ app, headers = [] }) {
     experimental: {
       // Shared code is TS in packages/store-core, outside the app directory.
       externalDir: true,
+      middlewareClientMaxBodySize: UPLOAD_BUFFER_BYTES,
     },
     env: { JEFFI_APP: app },
     // /_next/ is the storefront's on every host; the other apps load their build output under /_<app>, which

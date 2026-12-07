@@ -69,7 +69,7 @@ export const SETTINGS_TABS: { id: string; label: string; keywords?: string[] }[]
   { id: 'profile', label: 'Profile', keywords: ['name', 'email', 'role', 'permissions'] },
   { id: 'security', label: 'Security', keywords: ['passkey', 'authenticator', 'totp', '2fa', 'recovery codes', 'step-up', 'sign-in'] },
   { id: 'sessions', label: 'Sessions', keywords: ['devices', 'sign out', 'logout'] },
-  { id: 'preferences', label: 'Preferences', keywords: ['theme', 'dark mode', 'sidebar', 'appearance'] },
+  { id: 'preferences', label: 'Preferences', keywords: ['theme', 'dark mode', 'sidebar', 'appearance', 'language'] },
 ]
 
 /** The page each record type opens on: gates recents and names the type in them. */

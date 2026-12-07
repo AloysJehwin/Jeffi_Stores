@@ -58,7 +58,7 @@ export default function UpiConfirmationCard({ intentId, utr, submittedAt, amount
       action={<Badge tone="amber">{t('orders.upi.awaiting')}</Badge>}
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="text-sm">
+        <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
           <p className="text-foreground">
             {t.rich(utr ? 'orders.upi.paidUtr' : 'orders.upi.paid', {
               amount: inr(amountPaise),

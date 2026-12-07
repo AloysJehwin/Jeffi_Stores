@@ -29,7 +29,7 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
       label: t('business.col.company'),
       sortParam: 'company',
       render: c => (
-        <Link href={c.href} className="font-medium text-foreground hover:text-accent-500 transition-colors">
+        <Link href={c.href} className="block max-w-[240px] truncate font-medium text-foreground hover:text-accent-500 transition-colors" title={c.company_name}>
           {c.company_name}
         </Link>
       ),
@@ -39,11 +39,11 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
       label: t('business.col.contact'),
       sortParam: 'contact',
       render: c => (
-        <div className="min-w-0">
-          <p className="text-foreground">
+        <div className="min-w-0 max-w-[220px]">
+          <p className="truncate text-foreground" title={`${c.first_name} ${c.last_name || ''}`}>
             {c.first_name} {c.last_name || ''}
           </p>
-          <p className="text-xs text-foreground-muted">{c.email}</p>
+          <p className="truncate text-xs text-foreground-muted" title={c.email}>{c.email}</p>
         </div>
       ),
     },

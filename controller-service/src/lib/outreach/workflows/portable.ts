@@ -3,7 +3,7 @@ import { outreachPool } from '../db'
 import { nodeSpec } from './node-manifest'
 import { cleanGraph, cleanSettings, getWorkflowRow, insertDraft, WorkflowError, type DraftRev } from './store'
 import { validateGraph } from './validate'
-import type { GraphValidation, WorkflowActor, WorkflowEdge, WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowSettings } from './types'
+import type { GraphValidation, NodeGroup, WorkflowActor, WorkflowEdge, WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowSettings } from './types'
 
 // Export, import and duplicate (WP1.5). The file carries names and slugs, never this install's ids or secret values.
 
@@ -23,6 +23,8 @@ export interface GraphFragment {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
   notes?: StickyNote[]
+  /** Builders whose nodes are all in the fragment. */
+  groups?: NodeGroup[]
 }
 
 export const EXPORT_FORMAT = 'jeffi-workflow'
@@ -151,7 +153,9 @@ export function toPortable(graph: WorkflowGraph, maps: RefMaps, opts: { includeP
   const text = JSON.stringify(nodes)
   for (const m of text.matchAll(SECRET_RE)) req.secrets.add(m[1])
   const sort = (s: Set<string>) => [...s].sort()
-  return { graph: { nodes, edges: graph.edges.map(e => ({ ...e })) }, requires: { agents: sort(req.agents), lists: sort(req.lists), templates: sort(req.templates), workflows: sort(req.workflows), secrets: sort(req.secrets) } }
+  // Builders are layout, but a copy keeps them.
+  const groups = graph.groups?.length ? { groups: graph.groups.map(g => ({ ...g, nodes: [...g.nodes] })) } : {}
+  return { graph: { nodes, edges: graph.edges.map(e => ({ ...e })), ...groups }, requires: { agents: sort(req.agents), lists: sort(req.lists), templates: sort(req.templates), workflows: sort(req.workflows), secrets: sort(req.secrets) } }
 }
 
 /** The reverse: names to this install's ids. What has no match is emptied and reported. */
@@ -205,7 +209,7 @@ export function fromPortable(graph: WorkflowGraph, maps: RefMaps): { graph: Work
     }
     return { ...n, config }
   })
-  return { graph: { nodes, edges: graph.edges }, unresolved }
+  return { graph: { nodes, edges: graph.edges, ...(graph.groups?.length ? { groups: graph.groups } : {}) }, unresolved }
 }
 
 // ---- export ----

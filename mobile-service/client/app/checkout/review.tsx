@@ -126,7 +126,7 @@ export default function CheckoutReviewScreen() {
   const couponFromParams = params.couponCode || null
   const user = useAuthStore(s => s.user)
   const authLoading = useAuthStore(s => s.isLoading)
-  const { razorpayEnabled, codEnabled, gstEnabled, upiEnabled = false } = useStoreConfig().flags
+  const { razorpayEnabled, codEnabled, gstEnabled, upiEnabled = false, bankTransferEnabled = false } = useStoreConfig().flags
   const submitError = useCheckoutStore(s => s.submitError)
   const existingOrder = useCheckoutStore(s => s.existingOrder)
 
@@ -331,19 +331,22 @@ export default function CheckoutReviewScreen() {
     codEnabled &&
     (isBuyNow ? true : cartItems.length > 0 && cartItems.every(i => i.products?.is_cod_allowed !== false))
   const manualAvailable = business.isBusiness && !hasDigital
-  const noPaymentMethod = !upiEnabled && !razorpayEnabled && !codAvailable && !manualAvailable
+  // A transfer is checked by hand, so it can't deliver digital lines either.
+  const bankAvailable = bankTransferEnabled && !hasDigital
+  const noPaymentMethod = !upiEnabled && !razorpayEnabled && !bankAvailable && !codAvailable && !manualAvailable
   const methodUnavailable =
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && !razorpayEnabled) ||
+    (paymentMethod === 'bank_transfer' && !bankAvailable) ||
     (paymentMethod === 'cod' && !codAvailable) ||
     (paymentMethod === 'manual' && !manualAvailable)
 
   // Keep the chosen method valid as flags / the cart change.
   useEffect(() => {
     if (!methodUnavailable) return
-    const next: PayMethod | null = upiEnabled ? 'upi' : razorpayEnabled ? 'razorpay' : manualAvailable ? 'manual' : codAvailable ? 'cod' : null
+    const next: PayMethod | null = upiEnabled ? 'upi' : razorpayEnabled ? 'razorpay' : manualAvailable ? 'manual' : codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : null
     if (next && next !== paymentMethod) setPaymentMethod(next)
-  }, [paymentMethod, methodUnavailable, upiEnabled, razorpayEnabled, codAvailable, manualAvailable])
+  }, [paymentMethod, methodUnavailable, upiEnabled, razorpayEnabled, codAvailable, manualAvailable, bankAvailable])
 
   // ── coupon ──
   const runApply = async (code: string) => {
@@ -729,19 +732,21 @@ export default function CheckoutReviewScreen() {
             containerClassName="mb-4"
           />
 
-          {/* Payment Method: the app's UPI flow above Razorpay (without UPI), COD and the business manual payment. */}
+          {/* Payment Method: the app's UPI flow above Razorpay (without UPI), bank transfer, COD and the business manual payment. */}
           <View className="mb-4 gap-2">
             <PaymentSections
               value={paymentMethod}
               onChange={chooseMethod}
               upi={upiEnabled}
               razorpay={razorpayEnabled}
+              bank={bankAvailable}
               cod={codAvailable}
               manual={manualAvailable}
             />
             {paymentMethod === 'manual' && manualAvailable && (
               <Notice tone="info">{tr('manualNotice')}</Notice>
             )}
+            {paymentMethod === 'bank_transfer' && bankAvailable && <Notice tone="info">{tr('bankNotice')}</Notice>}
             {noPaymentMethod && <Text className="text-xs text-red-600 dark:text-red-400">{tr('noMethod')}</Text>}
             {!serviceable && (
               <Text className="text-xs text-red-600 dark:text-red-400">{tr('delivery.notServiceable')}</Text>

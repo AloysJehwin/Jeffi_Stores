@@ -1,47 +1,16 @@
-import { createSign } from 'node:crypto'
-import { googleHostAllowed } from './connector-hosts'
 import { ConnectorRefused, excerpt, failed, logSend, post, resolveField, textOf } from './connector-send'
+import { GoogleTokenError, mintGoogleToken, parseServiceAccountKey, SCOPES } from './google-token'
 import type { NodeExecutor } from './types'
 
-// sheets.append: a service-account key (a {{secrets.NAME}} holding its JSON) signs a short-lived RS256 JWT, Google's token
-// endpoint swaps it for an access token, and values:append adds one row. Nothing is cached or stored; the key, the JWT and
-// the token only go to the redaction list.
+export { signJwt } from './google-token'
 
-const SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
-const DEFAULT_TOKEN_URI = 'https://oauth2.googleapis.com/token'
+// sheets.append: a service-account key (a {{secrets.NAME}} holding its JSON) signs a short-lived RS256 JWT (google-token.ts),
+// Google's token endpoint swaps it for an access token, and values:append adds one row. Nothing is cached or stored; the key,
+// the JWT and the token only go to the redaction list.
+
 const SHEET_ID = /^[A-Za-z0-9_-]{8,100}$/
 const MAX_CELLS = 100
 const MAX_CELL = 5000
-const b64url = (b: Buffer | string): string => Buffer.from(b).toString('base64url')
-
-interface ServiceAccount {
-  client_email: string
-  private_key: string
-  token_uri: string
-}
-
-function parseKey(json: string): ServiceAccount {
-  let k: Record<string, unknown>
-  try {
-    k = JSON.parse(json)
-  } catch {
-    throw new ConnectorRefused('bad_credentials', 'The credentials are not a service-account key (JSON)')
-  }
-  const email = typeof k?.client_email === 'string' ? k.client_email : ''
-  const key = typeof k?.private_key === 'string' ? k.private_key : ''
-  if (!email || !key.includes('PRIVATE KEY')) throw new ConnectorRefused('bad_credentials', 'The key needs client_email and private_key')
-  const uri = typeof k.token_uri === 'string' && k.token_uri ? k.token_uri : DEFAULT_TOKEN_URI
-  if (!googleHostAllowed(uri)) throw new ConnectorRefused('host_not_allowed', 'The key’s token_uri must be on googleapis.com')
-  return { client_email: email, private_key: key, token_uri: uri }
-}
-
-/** The signed assertion Google exchanges for an access token (RS256, valid for an hour). */
-export function signJwt(acct: ServiceAccount, nowSec: number): string {
-  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
-  const claims = b64url(JSON.stringify({ iss: acct.client_email, scope: SCOPE, aud: acct.token_uri, iat: nowSec, exp: nowSec + 3600 }))
-  const sig = createSign('RSA-SHA256').update(`${head}.${claims}`).sign(acct.private_key)
-  return `${head}.${claims}.${b64url(sig)}`
-}
 
 /** One cell: text as given, numbers and booleans as they are, anything else as JSON. A leading = is kept as text, not run as a formula. */
 export function cellOf(v: unknown): string | number | boolean {
@@ -72,25 +41,27 @@ export const sheetsAppend: NodeExecutor = {
 
       const json = resolveField(ctx.config.credentials, secrets)
       secrets.push(json)
-      const acct = parseKey(json)
+      const acct = parseServiceAccountKey(json)
       secrets.push(acct.private_key)
-      const jwt = signJwt(acct, Math.floor(ctx.now.getTime() / 1000))
-      secrets.push(jwt)
 
       host = new URL(acct.token_uri).host
-      const form = new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }).toString()
-      const tok = await post(acct.token_uri, form, { 'content-type': 'application/x-www-form-urlencoded' }, ctx.signal)
       let access = ''
       try {
-        access = String(JSON.parse(tok.body)?.access_token ?? '')
-      } catch {
-        /* not JSON */
-      }
-      if (access) secrets.push(access)
-      if (tok.status < 200 || tok.status >= 300 || !access) {
-        const detail = `token_http_${tok.status}${tok.body ? `: ${excerpt(tok.body, secrets)}` : ''}`
-        logSend('Google Sheets', host, tok.status, detail, started, secrets)
-        return { kind: 'next', port: 'error', output: { ok: false, status: tok.status, error: detail } }
+        access = (await mintGoogleToken({ kind: 'service_account', key: acct }, [SCOPES.sheets], ctx.now, async (u, form) => {
+          const tok = await post(u, form, { 'content-type': 'application/x-www-form-urlencoded' }, ctx.signal)
+          try {
+            const t = String(JSON.parse(tok.body)?.access_token ?? '')
+            if (t) secrets.push(t)
+          } catch {
+            /* not JSON */
+          }
+          return tok
+        })).token
+      } catch (e) {
+        if (!(e instanceof GoogleTokenError)) throw e
+        const detail = `token_http_${e.status}${e.body ? `: ${excerpt(e.body, secrets)}` : ''}`
+        logSend('Google Sheets', host, e.status, detail, started, secrets)
+        return { kind: 'next', port: 'error', output: { ok: false, status: e.status, error: detail } }
       }
 
       host = 'sheets.googleapis.com'

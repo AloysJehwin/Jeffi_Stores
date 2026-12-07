@@ -39,7 +39,7 @@ export const NOTE_PANEL_ATTR = 'data-note-panel'
  */
 export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit, disabled, size = 'md', tone = 'ghost', align = 'right' }: NoteDropdownProps) {
   const t = useTranslations('admin.kit')
-  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null)
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number } | null>(null)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
@@ -78,7 +78,11 @@ export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit,
   const toggle = () => {
     if (open || !btn.current) return setPos(null)
     const r = btn.current.getBoundingClientRect()
-    setPos(align === 'right' ? { top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) } : { top: r.bottom + 4, left: Math.max(8, r.left) })
+    // Kept on screen: the panel is w-72 (288px) and about 200px tall.
+    const room = Math.max(8, window.innerWidth - Math.min(288, window.innerWidth - 16) - 8)
+    const clamp = (v: number) => Math.max(8, Math.min(v, room))
+    const y = window.innerHeight - r.bottom < 220 && r.top > 220 ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }
+    setPos(align === 'right' ? { ...y, right: clamp(window.innerWidth - r.right) } : { ...y, left: clamp(r.left) })
   }
 
   const send = async () => {
@@ -115,7 +119,7 @@ export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit,
             {...{ [NOTE_PANEL_ATTR]: '' }}
             role="dialog"
             aria-label={title ?? label}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, right: pos.right, zIndex: 10001 }}
+            style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, left: pos.left, right: pos.right, zIndex: 10001 }}
             className="w-72 max-w-[calc(100vw-1rem)] space-y-2 rounded-lg border border-border-default bg-surface-elevated p-3 text-left text-sm shadow-xl"
           >
             {title && <p className="text-xs font-semibold text-foreground">{title}</p>}
@@ -178,7 +182,7 @@ export function IncomingRequests({ requests, busy, onApprove, onDecline, size = 
     <ul className="space-y-2">
       {requests.map(r => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 text-foreground-secondary">
+          <div className="min-w-0 break-words text-foreground-secondary">
             {t.rich('draftRequest.asked', {
               name: r.requesterName ?? t('draftRequest.anAdmin'),
               ago: timeAgo(r.createdAt),

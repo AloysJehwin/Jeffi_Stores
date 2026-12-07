@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, Bell, CheckCheck, MailOpen, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, Tag, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Bell, CheckCheck, MailOpen, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, Smartphone, Tag, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -12,6 +12,7 @@ import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/suppor
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
 import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
+import { isPhoneOnlyText } from '@/lib/support/phone-only'
 import { withLiveWindow, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import { useUnreadTitle, useWaAlerts } from './alerts/useWaAlerts'
 import MuteToggle from './alerts/MuteToggle'
@@ -53,7 +54,12 @@ function Preview({ c, q }: { c: SupportSession; q: string }) {
   return (
     <>
       {m.sender === 'admin' ? t('waApp.list.youPrefix') : ai ? t('waApp.list.aiPrefix') : ''}
-      {m.text || (
+      {isPhoneOnlyText(m.text) ? (
+        <>
+          <Smartphone className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+          {t('waApp.list.phoneOnly')}
+        </>
+      ) : m.text || (
         <>
           <Paperclip className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" />
           {t('waApp.attachment')}
@@ -468,7 +474,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
           </div>
         ) : error && !rows.length ? (
           <div className="p-6 text-center text-sm text-foreground-muted">
-            <p>{error}</p>
+            <p className="[overflow-wrap:anywhere]">{error}</p>
             <button type="button" onClick={() => void load()} className="mt-2 font-medium text-primary-600 hover:underline dark:text-primary-400">{t('waApp.tryAgain')}</button>
           </div>
         ) : !rows.length ? (

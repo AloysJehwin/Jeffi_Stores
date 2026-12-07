@@ -148,7 +148,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
           const b = actionBadge(i, t)
           const waiting = i.status === 'pending' && i.awaiting === 'admin'
           return (
-            <li key={i.id} className={`rounded-lg border p-3 ${waiting ? 'border-amber-500/40 bg-amber-500/5' : 'border-border-default'}`}>
+            <li key={i.id} className={`rounded-lg border p-3 [overflow-wrap:anywhere] ${waiting ? 'border-amber-500/40 bg-amber-500/5' : 'border-border-default'}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-foreground">{i.title}</span>
                 <span className={badgeCls(b.tone)}>{b.label}</span>

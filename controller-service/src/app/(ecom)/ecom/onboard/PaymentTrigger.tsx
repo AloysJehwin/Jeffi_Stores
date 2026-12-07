@@ -7,6 +7,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { trackSubscriptionCheckout, type PlanInfo } from '@controller/lib/client/ecom-analytics'
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card } from '../dashboard/_components/Card'
+import { Zari } from '../_ui/motion'
 import { Badge, primaryBtn } from './ui'
 import { PaymentSections, otherDisplayConfig, upiAutopayDisplayConfig, type PaymentChoice } from '@/components/payments'
 
@@ -76,7 +77,8 @@ export default function PaymentTrigger({
         email: ownerEmail,
         name: ownerName ?? ownerEmail,
       },
-      theme: { color: '#c46a46' },
+      // Razorpay takes a literal: this is --org-burgundy.
+      theme: { color: '#7b1e3a' },
       // UPI section = Razorpay UPI Autopay only; Other = everything but UPI.
       ...(upiAutopay && { config: method === 'upi' ? upiAutopayDisplayConfig() : otherDisplayConfig() }),
       callback_url: `${window.location.origin}/onboard/success?tenant=${slug}`,
@@ -99,7 +101,8 @@ export default function PaymentTrigger({
   return (
     <>
       <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.payment.title')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
-      <Card>
+      <Card className="relative">
+        <Zari className="absolute inset-x-6 top-0" />
         <p className="text-sm text-foreground-secondary break-words">
           {t.rich('onboard.payment.body', {
             name: displayName,
@@ -113,7 +116,7 @@ export default function PaymentTrigger({
           </div>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button onClick={openCheckout} disabled={busy || !scriptLoaded} className={`${primaryBtn} w-full sm:w-auto px-6`}>
+          <button onClick={openCheckout} disabled={busy || !scriptLoaded} className={`${primaryBtn} min-h-11 w-full sm:w-auto px-6`}>
             {busy ? t('onboard.payment.opening') : !scriptLoaded ? t('onboard.payment.loading') : t('onboard.payment.complete')}
           </button>
           <p className="text-xs text-foreground-muted">{t('onboard.payment.secured')}</p>

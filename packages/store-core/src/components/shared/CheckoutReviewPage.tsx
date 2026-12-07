@@ -22,6 +22,7 @@ import { bp } from '@/lib/shared/business-path'
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
@@ -41,6 +42,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const { showToast } = useToast()
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
+  const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
+  const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
@@ -614,25 +617,29 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // Business buyers can always fall back to manual (contact-for-payment), so B2B never
   // hits the no-payment state. Consumer storefront has no manual option.
   const manualAvailable = isBusiness && !hasDigital
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !manualAvailable && !upiEnabled
+  const bankAvailable = isBankSiteEnabled && !hasDigital
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled
   const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
 
   // Reset payment method if the selected option becomes unavailable; UPI is the default while untouched.
   useEffect(() => {
-    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : codAvailable ? 'cod' : manualAvailable ? 'manual' : null
+    const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : null
+    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : offline
     if (paymentMethod === 'upi' && !upiEnabled) {
-      setPaymentMethod(isRazorpayEnabled ? 'razorpay' : codAvailable ? 'cod' : manualAvailable ? 'manual' : 'upi')
+      setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     } else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) {
       setPaymentMethod(fallback ?? 'razorpay')
     } else if (paymentMethod === 'cod' && !codAvailable) {
       setPaymentMethod(fallback ?? 'cod')
+    } else if (paymentMethod === 'bank_transfer' && !bankAvailable) {
+      setPaymentMethod(fallback ?? 'bank_transfer')
     } else if (paymentMethod === 'manual' && !manualAvailable) {
       setPaymentMethod(fallback ?? 'manual')
     } else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) {
       setPaymentMethod('upi')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codAvailable, isRazorpayEnabled, manualAvailable, upiEnabled])
+  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -701,6 +708,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       const rzpData = await rzpResponse.json()
       if (!rzpResponse.ok) throw new Error(rzpData.error || 'Failed to initiate payment')
 
+      // Bank transfer inside Razorpay: closing its window leads to the pending screen.
+      const offerBank = isRzpBankEnabled && !hasDigital
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
+      const awaitTransfer = (orderId: string) => {
+        clearCart()
+        window.location.href = isBusiness ? bp(`/business/pay/bank/${orderId}`) : localize(`/pay/bank/${orderId}`)
+      }
+
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -725,11 +740,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           }
           razorpayCleanup.current?.()
           razorpayCleanup.current = null
+          // Bank transfer chosen first, then another method: the order already exists.
+          const held = bank?.submitted() ? await bank.orderId() : null
           await verifyPayment(
             response.razorpay_order_id,
             response.razorpay_payment_id,
             response.razorpay_signature,
-            payload
+            held ? { orderId: held } : payload
           )
         },
         prefill: {
@@ -739,7 +756,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         },
         theme: { color: '#f97316' },
         // UPI has its own section on this page; keep it out of Checkout.
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
         redirect: false,
         callback_url: `${window.location.origin}${callbackPath}`,
         modal: {
@@ -750,6 +767,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             try {
               sessionStorage.removeItem(storageKey)
             } catch {}
+            if (bank?.submitted()) {
+              void bank.orderId().then(id => (id ? awaitTransfer(id) : setIsSubmitting(false)))
+              return
+            }
             if (payload.orderId) {
               fetch(`/api/orders/${payload.orderId}`, {
                 method: 'DELETE',
@@ -764,6 +785,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       }
 
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, ...payload }, portalHeader)
       rzp.on('payment.failed', function (response: any) {
         razorpayOpen.current = false
         razorpayCleanup.current?.()
@@ -870,6 +892,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       (paymentMethod === 'upi' && !upiEnabled) ||
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable) ||
+      (paymentMethod === 'bank_transfer' && !bankAvailable) ||
       (paymentMethod === 'manual' && !manualAvailable)
     ) {
       showToast(t('noPaymentMethod'), 'warning')
@@ -922,7 +945,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         return
       }
 
-      // COD path (server confirms unpaid at placement; razorpay is handled above)
+      // COD, bank transfer and manual are placed unpaid; online methods are handled above.
       const endpoint = isBuyNow ? '/api/orders/create-direct' : '/api/orders/create'
       const body: any = {
         shippingAddress: {
@@ -969,7 +992,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       if (!response.ok) throw new Error(data.error || t('errors.createFailed'))
 
       if (!isBuyNow) clearCart()
-      router.push(localize(`${ordersPath}/${data.order.id}`))
+      if (paymentMethod === 'bank_transfer') router.push(isBusiness ? bp(`/business/pay/bank/${data.order.id}`) : localize(`/pay/bank/${data.order.id}`))
+      else router.push(localize(`${ordersPath}/${data.order.id}`))
     } catch (err: any) {
       setSubmitError(err.message)
       setIsSubmitting(false)
@@ -1729,6 +1753,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   amountInr={finalTotal}
                   upi={upiEnabled}
                   razorpay={isRazorpayEnabled}
+                  bankTransfer={bankAvailable}
                   cod={codAvailable}
                   manual={manualAvailable}
                   value={paymentMethod}
@@ -1793,6 +1818,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       isLoadingShipping ||
                       !serviceable ||
                       (paymentMethod === 'cod' && !codAvailable) ||
+                      (paymentMethod === 'bank_transfer' && !bankAvailable) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
                       (shippingCharge === null && !shippingError) ||
                       isSubmitting ||

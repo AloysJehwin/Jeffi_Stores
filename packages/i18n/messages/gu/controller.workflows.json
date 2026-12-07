@@ -297,22 +297,11 @@
       }
     },
     "callPlace": {
-      "label": "ફોન કૉલ",
-      "description": "AI એજન્ટ સાથે ફોન નંબર પર કૉલ કરે છે અને તમે જે જાણો છો તે તેને આપે છે (કૉલિંગ વિન્ડોની અંદર; DND અને પ્રયાસ મર્યાદા લાગુ), પછી કૉલ પૂરો થવાની રાહ જુએ છે.",
+      "label": "કૉલ",
+      "description": "ફક્ત ટેલિફોની: ફોન નંબર પર કૉલ કરે છે અને કૉલ પૂરો થાય ત્યાં સુધી રાહ જુએ છે (કૉલિંગના સમયમાં; DND અને પ્રયાસોની મર્યાદા લાગુ). તેની નીચે જોડાયેલ AI એજન્ટ વાત કરે છે; તેની નીચે જોડાયેલા સ્પીચ-ટુ-ટેક્સ્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ સ્પીચ એન્જિન પસંદ કરે છે.",
       "fields": {
-        "inputs": {
-          "label": "એજન્ટ ઇનપુટ",
-          "help": "એજન્ટના જાહેર કરેલા ઇનપુટ માટેની વેલ્યૂ."
-        },
         "timeoutMinutes": {
           "label": "આટલા પછી પ્રયાસ છોડો (મિનિટ)"
-        },
-        "language": {
-          "help": "દા.ત. '{{input.language}}'; ખાલી હોય તો: એજન્ટ નક્કી કરે છે."
-        },
-        "instruction": {
-          "label": "સૂચના",
-          "help": "આ કૉલ માટે એજન્ટના પ્રૉમ્પ્ટમાં ઉમેરાય છે."
         },
         "callbackWorkflowId": {
           "label": "જ્યારે તેઓ પાછો કૉલ કરે",
@@ -337,7 +326,7 @@
     },
     "callAnswer": {
       "label": "કૉલ ઉપાડો",
-      "description": "જોડાયેલા એજન્ટ સાથે આવતા કૉલનો જવાબ આપે છે અને કૉલ પૂરો થવાની રાહ જુએ છે. કૉલ “આવતો કૉલ” ટ્રિગરથી આવે છે, અથવા તેને સોંપનાર વર્કફ્લોથી.",
+      "description": "ફક્ત ટેલિફોની: આવતો કૉલ ઉપાડે છે અને તે પૂરો થાય ત્યાં સુધી રાહ જુએ છે. જોડાયેલ AI એજન્ટ વાત કરે છે; તેની નીચે જોડાયેલા સ્પીચ-ટુ-ટેક્સ્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ સ્પીચ એન્જિન પસંદ કરે છે. કૉલ “આવતો કૉલ” ટ્રિગરમાંથી આવે છે, અથવા તેને સોંપનાર વર્કફ્લોમાંથી.",
       "fields": {
         "callId": {
           "label": "કૉલ",
@@ -1972,6 +1961,614 @@
           "help": "નામ → ત્યાં એજન્ટે શું મૂકવું. રાહ જોતા નોડને આ data તરીકે મળે છે."
         }
       }
+    },
+    "agentVoice": {
+      "fields": {
+        "inputs": {
+          "label": "એજન્ટ ઇનપુટ",
+          "help": "એજન્ટના જાહેર કરેલા ઇનપુટ માટેની વેલ્યૂ."
+        },
+        "language": {
+          "help": "દા.ત. '{{input.language}}'; ખાલી હોય તો: એજન્ટ નક્કી કરે છે."
+        },
+        "instruction": {
+          "label": "સૂચના",
+          "help": "આ કૉલ માટે એજન્ટના પ્રૉમ્પ્ટમાં ઉમેરાય છે."
+        }
+      },
+      "label": "AI એજન્ટ",
+      "description": "જે કૉલ સાથે તે જોડાયેલ છે તેનું સાંભળવું, વિચારવું અને કામ કરવું: તે કયો એજન્ટ છે, તેનો પ્રોમ્પ્ટ, મોડેલ અને મેમરી, તે સૌથી પહેલાં શું કહે છે અને તેની પાસે કયા ટૂલ છે."
+    },
+    "voiceStt": {
+      "label": "સ્પીચ-ટુ-ટેક્સ્ટ",
+      "description": "કૉલ કૉલરને કેવી રીતે સાંભળે છે: સ્પીચ રેકગ્નિશન પ્રોવાઇડર, ભાષા અને મોડેલ. ખાલી ફીલ્ડ સેટિંગ્સ › પ્રોવાઇડર્સનું જ રાખે છે."
+    },
+    "voiceTts": {
+      "label": "ટેક્સ્ટ-ટુ-સ્પીચ",
+      "description": "કૉલ કેવો સંભળાય છે: સ્પીચ પ્રોવાઇડર, અવાજ, ભાષા, મોડેલ અને ઝડપ. ખાલી ફીલ્ડ સેટિંગ્સ › પ્રોવાઇડર્સનું જ રાખે છે."
+    },
+    "showcaseFacts": {
+      "label": "વ્યવસાયની માહિતી",
+      "description": "Showcase ડ્રાફ્ટ શરૂ કરે છે અને વ્યવસાય વિશે જે જાણીતું છે તે (તમે આપેલી વિગતો, નહિતર સંપર્કની) સાચવે છે: બ્રીફ અને લિસ્ટિંગના આંકડા. ડિઝાઇન શરૂ કરતું નથી.",
+      "fields": {
+        "businessName": {
+          "label": "વ્યવસાયનું નામ"
+        },
+        "whatTheyDo": {
+          "label": "તેઓ શું કરે છે"
+        },
+        "city": {
+          "label": "શહેર"
+        },
+        "address": {
+          "label": "સરનામું"
+        },
+        "hours": {
+          "label": "કામકાજનો સમય"
+        },
+        "highlights": {
+          "label": "ખાસ મુદ્દા",
+          "help": "દરેક લાઇનમાં એક."
+        },
+        "language": {
+          "help": "દા.ત. '{{input.language}}'; ખાલી હોય તો: અંગ્રેજી."
+        }
+      },
+      "outputs": {
+        "siteId": "Showcase સાઇટ.",
+        "kind": "વ્યવસાયનો ટૂંકો પ્રકાર.",
+        "ready": "વ્યવસાય શું કરે છે તે બ્રીફમાં હોય તો સાચું; ડિઝાઇન માટે આ જરૂરી છે.",
+        "missing": "બ્રીફમાં હજુ શું ખૂટે છે."
+      }
+    },
+    "showcaseCopy": {
+      "label": "લખાણ લખો",
+      "description": "સાચવેલી બ્રીફમાંથી સાઇટની ટેગલાઇન, વાર્તા, સેવાઓ અને આંકડા લખે છે. ડ્રાફ્ટ જોઈએ (વ્યવસાયની માહિતી).",
+      "fields": {
+        "whatTheyDo": {
+          "help": "ખાલી: સંપર્કની શ્રેણી."
+        },
+        "language": {
+          "help": "ખાલી: બ્રીફમાં સાચવ્યા મુજબ."
+        }
+      },
+      "outputs": {
+        "siteId": "Showcase સાઇટ.",
+        "tagline": "સાઇટની ટેગલાઇન.",
+        "services": "કેટલી સેવાઓ યાદીમાં છે."
+      }
+    },
+    "showcasePictures": {
+      "label": "ચિત્રો શોધો",
+      "description": "સાઇટ માટે ફોટા શોધે છે (પહેલાં સ્ટૉક, પછી ખાલી જગ્યાઓ માટે બનાવેલા). ચિત્રો ન હોવું લિંક અટકાવતું નથી: ચેતવણી સાથે આગળ વધે છે.",
+      "outputs": {
+        "siteId": "Showcase સાઇટ.",
+        "pictures": "સાઇટમાં કેટલાં ચિત્રો છે.",
+        "warning": "સાઇટમાં કોઈ ચિત્ર ન હોય ત્યારે 'no_pictures'."
+      }
+    },
+    "showcaseCompose": {
+      "label": "સાઇટ બનાવો",
+      "description": "વિભાગો નક્કી કરે છે, પાનું ડિઝાઇન કરે છે અને તૈયાર થાય ત્યાં સુધી રાહ જુએ છે. ડિઝાઇન પૂરી ન થાય તો તૈયાર સ્કેચ જ સાઇટ તરીકે આગળ વધે છે.",
+      "fields": {
+        "style": {
+          "label": "લુક",
+          "help": "જે લુક તરફ જવું છે તે, જેમ કે luxury, bold, warm. ખાલી: વ્યવસાયના પ્રકારમાંથી પસંદ થાય છે."
+        }
+      },
+      "outputs": {
+        "siteId": "Showcase સાઇટ.",
+        "design": "પૂર્ણ ડિઝાઇન માટે 'design', તૈયાર સ્કેચ માટે 'sketch'.",
+        "warning": "સ્કેચ કેમ મોકલાયો, અથવા no_pictures."
+      }
+    },
+    "showcaseQa": {
+      "label": "ડિઝાઇન QA",
+      "description": "બનેલા પાનાને AI વિના તપાસે છે (ખાલી બ્લૉક, ઝાંખું લખાણ, હેડિંગ) અને સલામત હોય તે સુધારે છે. મળેલી બાબતો લિંક અટકાવતી નથી.",
+      "outputs": {
+        "checked": "તપાસવા માટે બનેલું પેજ ન હોય ત્યારે ખોટું.",
+        "found": "કેટલી સમસ્યાઓ મળી.",
+        "fixed": "કેટલી સુધારાઈ."
+      }
+    },
+    "gmailSend": {
+      "label": "Gmail: ઇમેઇલ મોકલો",
+      "description": "જોડાયેલા Gmail ખાતામાંથી ઇમેઇલ મોકલે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "to": {
+          "label": "પ્રતિ"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "વિષય"
+        },
+        "bodyType": {
+          "label": "સંદેશનો પ્રકાર",
+          "options": {
+            "text": "સાદું લખાણ",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "મુખ્ય ભાગ"
+        },
+        "replyTo": {
+          "label": "જવાબ સરનામું"
+        },
+        "attachments": {
+          "label": "જોડાણો"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: થ્રેડમાં જવાબ આપો",
+      "description": "કોઈ સંદેશને એ જ થ્રેડમાં જવાબ આપે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "messageId": {
+          "label": "સંદેશ આઈડી"
+        },
+        "bodyType": {
+          "label": "સંદેશનો પ્રકાર",
+          "options": {
+            "text": "સાદું લખાણ",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "જવાબ"
+        },
+        "replyAll": {
+          "label": "બધાને જવાબ આપો"
+        },
+        "attachments": {
+          "label": "જોડાણો"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: સંદેશા શોધો",
+      "description": "Gmail શોધથી સંદેશા શોધે છે, નવા પહેલાં.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "query": {
+          "label": "શોધ"
+        },
+        "maxResults": {
+          "label": "મહત્તમ પરિણામો"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: સંદેશ વાંચો",
+      "description": "એક સંદેશ વાંચે છે: મોકલનાર, વિષય, લખાણ અને જોડાણોના નામ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "messageId": {
+          "label": "સંદેશ આઈડી"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: લેબલ ઉમેરો અથવા દૂર કરો",
+      "description": "સંદેશ પર લેબલ ઉમેરે છે અથવા દૂર કરે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "messageId": {
+          "label": "સંદેશ આઈડી"
+        },
+        "add": {
+          "label": "લેબલ ઉમેરો"
+        },
+        "remove": {
+          "label": "લેબલ દૂર કરો"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: વાંચેલ અથવા ન વાંચેલ તરીકે ચિહ્નિત કરો",
+      "description": "સંદેશને વાંચેલ અથવા ન વાંચેલ તરીકે ચિહ્નિત કરે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "messageId": {
+          "label": "સંદેશ આઈડી"
+        },
+        "state": {
+          "label": "આ રીતે ચિહ્નિત કરો",
+          "options": {
+            "read": "વાંચેલ",
+            "unread": "ન વાંચેલ"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "શોધ સાથે મેળ ખાતો નવો ઇમેઇલ",
+      "description": "Gmail શોધ સાથે મેળ ખાતા દરેક નવા સંદેશ માટે ચાલે છે; દર 5 મિનિટે તપાસ થાય છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "query": {
+          "label": "શોધ"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "કેલેન્ડર: ઇવેન્ટ બનાવો",
+      "description": "મહેમાનો અને વૈકલ્પિક Google Meet લિંક સાથે ઇવેન્ટ બનાવે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "title": {
+          "label": "શીર્ષક"
+        },
+        "description": {
+          "label": "વર્ણન"
+        },
+        "location": {
+          "label": "સ્થાન"
+        },
+        "start": {
+          "label": "શરૂ"
+        },
+        "end": {
+          "label": "સમાપ્ત"
+        },
+        "durationMinutes": {
+          "label": "સમયગાળો (મિનિટ)"
+        },
+        "timezone": {
+          "label": "સમય ક્ષેત્ર"
+        },
+        "attendees": {
+          "label": "મહેમાનો"
+        },
+        "meet": {
+          "label": "Google Meet લિંક ઉમેરો"
+        },
+        "reminders": {
+          "label": "રિમાઇન્ડર",
+          "options": {
+            "default": "કેલેન્ડરનું ડિફોલ્ટ",
+            "none": "કોઈ નહીં",
+            "custom": "શરૂઆત પહેલાં પોપ-અપ"
+          }
+        },
+        "reminderMinutes": {
+          "label": "યાદ અપાવો (મિનિટ પહેલાં)"
+        },
+        "sendUpdates": {
+          "label": "મહેમાનોને જણાવો",
+          "options": {
+            "all": "બધા મહેમાનોને ઇમેઇલ કરો",
+            "externalOnly": "કેલેન્ડરના ડોમેનની બહારના મહેમાનોને ઇમેઇલ કરો",
+            "none": "ઇમેઇલ ન કરો"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "કેલેન્ડર: ઇવેન્ટ અપડેટ કરો",
+      "description": "ઇવેન્ટ બદલે છે; ફક્ત તમે ભરેલા ફીલ્ડ જ બદલાય છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "eventId": {
+          "label": "ઇવેન્ટ આઈડી"
+        },
+        "title": {
+          "label": "શીર્ષક"
+        },
+        "description": {
+          "label": "વર્ણન"
+        },
+        "location": {
+          "label": "સ્થાન"
+        },
+        "start": {
+          "label": "શરૂ"
+        },
+        "end": {
+          "label": "સમાપ્ત"
+        },
+        "timezone": {
+          "label": "સમય ક્ષેત્ર"
+        },
+        "attendees": {
+          "label": "મહેમાનો"
+        },
+        "sendUpdates": {
+          "label": "મહેમાનોને જણાવો",
+          "options": {
+            "all": "બધા મહેમાનોને ઇમેઇલ કરો",
+            "externalOnly": "કેલેન્ડરના ડોમેનની બહારના મહેમાનોને ઇમેઇલ કરો",
+            "none": "ઇમેઇલ ન કરો"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "કેલેન્ડર: ઇવેન્ટ રદ કરો",
+      "description": "ઇવેન્ટ રદ કરે છે અને મહેમાનોને જણાવે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "eventId": {
+          "label": "ઇવેન્ટ આઈડી"
+        },
+        "sendUpdates": {
+          "label": "મહેમાનોને જણાવો",
+          "options": {
+            "all": "બધા મહેમાનોને ઇમેઇલ કરો",
+            "externalOnly": "કેલેન્ડરના ડોમેનની બહારના મહેમાનોને ઇમેઇલ કરો",
+            "none": "ઇમેઇલ ન કરો"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "કેલેન્ડર: ઇવેન્ટ મેળવો",
+      "description": "એક ઇવેન્ટ વાંચે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "eventId": {
+          "label": "ઇવેન્ટ આઈડી"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "કેલેન્ડર: ઇવેન્ટની યાદી",
+      "description": "ચોક્કસ સમયગાળાની ઇવેન્ટ સમયના ક્રમમાં યાદી કરે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "from": {
+          "label": "થી"
+        },
+        "to": {
+          "label": "સુધી"
+        },
+        "query": {
+          "label": "શોધવાનું લખાણ"
+        },
+        "maxResults": {
+          "label": "મહત્તમ ઇવેન્ટ"
+        },
+        "timezone": {
+          "label": "સમય ક્ષેત્ર"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "કેલેન્ડર: ખાલી સ્લોટ શોધો",
+      "description": "કેલેન્ડરની ખાલી/વ્યસ્ત માહિતી પરથી કામના સમયમાં પહેલા ખાલી સ્લોટ આપે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "from": {
+          "label": "અહીંથી જુઓ"
+        },
+        "calendars": {
+          "label": "તપાસવાના કેલેન્ડર"
+        },
+        "workStart": {
+          "label": "કામ શરૂ"
+        },
+        "workEnd": {
+          "label": "કામ સમાપ્ત"
+        },
+        "workDays": {
+          "label": "કામના દિવસો",
+          "options": {
+            "mon": "સોમવાર",
+            "tue": "મંગળવાર",
+            "wed": "બુધવાર",
+            "thu": "ગુરુવાર",
+            "fri": "શુક્રવાર",
+            "sat": "શનિવાર",
+            "sun": "રવિવાર"
+          }
+        },
+        "slotMinutes": {
+          "label": "સ્લોટનો સમયગાળો (મિનિટ)"
+        },
+        "days": {
+          "label": "આગળ જુઓ (દિવસ)"
+        },
+        "noticeMinutes": {
+          "label": "ઓછામાં ઓછી પૂર્વ સૂચના (મિનિટ)"
+        },
+        "timezone": {
+          "label": "સમય ક્ષેત્ર"
+        },
+        "count": {
+          "label": "કેટલા સ્લોટ"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "ઇવેન્ટ જલ્દી શરૂ થાય છે અથવા નવી ઇવેન્ટ",
+      "description": "શરૂ થવા જઈ રહેલી ઇવેન્ટ અથવા દરેક નવી ઇવેન્ટ માટે ચાલે છે; દર 5 મિનિટે તપાસ થાય છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "mode": {
+          "label": "ક્યારે ચલાવવું",
+          "options": {
+            "startingSoon": "કોઈ ઇવેન્ટ શરૂ થવાની છે",
+            "newEvent": "નવી ઇવેન્ટ ઉમેરાઈ"
+          }
+        },
+        "minutesBefore": {
+          "label": "શરૂઆતના કેટલા મિનિટ પહેલાં"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "ખાલી સ્લોટ શોધો",
+      "description": "એજન્ટને તમારા કેલેન્ડરમાં ખાલી સમય જોઈને સૂચવવા દે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendars": {
+          "label": "તપાસવાના કેલેન્ડર"
+        },
+        "workStart": {
+          "label": "કામ શરૂ"
+        },
+        "workEnd": {
+          "label": "કામ સમાપ્ત"
+        },
+        "workDays": {
+          "label": "કામના દિવસો",
+          "options": {
+            "mon": "સોમવાર",
+            "tue": "મંગળવાર",
+            "wed": "બુધવાર",
+            "thu": "ગુરુવાર",
+            "fri": "શુક્રવાર",
+            "sat": "શનિવાર",
+            "sun": "રવિવાર"
+          }
+        },
+        "slotMinutes": {
+          "label": "સ્લોટનો સમયગાળો (મિનિટ)"
+        },
+        "days": {
+          "label": "આગળ જુઓ (દિવસ)"
+        },
+        "noticeMinutes": {
+          "label": "ઓછામાં ઓછી પૂર્વ સૂચના (મિનિટ)"
+        },
+        "timezone": {
+          "label": "સમય ક્ષેત્ર"
+        },
+        "count": {
+          "label": "સૂચવવાના સ્લોટ"
+        },
+        "filler": {
+          "label": "ભરણ લીટી"
+        },
+        "timeoutSeconds": {
+          "label": "સમય મર્યાદા (સેકન્ડ)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "સ્લોટ બુક કરો",
+      "description": "એજન્ટને ખાલી સ્લોટ બુક કરીને વ્યક્તિને આમંત્રણ આપવા દે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "calendarId": {
+          "label": "કેલેન્ડર"
+        },
+        "title": {
+          "label": "ઇવેન્ટનું શીર્ષક"
+        },
+        "description": {
+          "label": "ઇવેન્ટનું વર્ણન"
+        },
+        "durationMinutes": {
+          "label": "સમયગાળો (મિનિટ)"
+        },
+        "timezone": {
+          "label": "સમય ક્ષેત્ર"
+        },
+        "calendars": {
+          "label": "ખાલી હોવા જોઈએ તેવા કેલેન્ડર"
+        },
+        "meet": {
+          "label": "Google Meet લિંક ઉમેરો"
+        },
+        "notify": {
+          "label": "આમંત્રણ ઇમેઇલ કરો",
+          "options": {
+            "all": "હા",
+            "none": "ના"
+          }
+        },
+        "filler": {
+          "label": "ભરણ લીટી"
+        },
+        "timeoutSeconds": {
+          "label": "સમય મર્યાદા (સેકન્ડ)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "ઇમેઇલ મોકલો",
+      "description": "એજન્ટને તમારા Gmail ખાતામાંથી કોઈને, દા.ત. કોલનો સારાંશ, ઇમેઇલ મોકલવા દે છે.",
+      "fields": {
+        "connectionId": {
+          "label": "Google કનેક્શન"
+        },
+        "to": {
+          "label": "પ્રતિ"
+        },
+        "subject": {
+          "label": "વિષય"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "જવાબ સરનામું"
+        },
+        "filler": {
+          "label": "ભરણ લીટી"
+        },
+        "timeoutSeconds": {
+          "label": "સમય મર્યાદા (સેકન્ડ)"
+        }
+      }
     }
   },
   "nodeFields": {
@@ -2141,7 +2738,8 @@
     "showcase": "Showcase",
     "contact": "સંપર્ક",
     "integration": "ઇન્ટિગ્રેશન",
-    "tool": "ટૂલ"
+    "tool": "ટૂલ",
+    "google": "Google"
   },
   "ports": {
     "found": "મળ્યું",
@@ -2185,7 +2783,8 @@
     "safe": "સુરક્ષિત",
     "abusive": "અપમાનજનક",
     "spam": "સ્પૅમ",
-    "ended": "પૂરો થયો"
+    "ended": "પૂરો થયો",
+    "noSlots": "સ્લોટ નથી"
   },
   "palette": {
     "searchAria": "નોડ શોધો",
@@ -2202,7 +2801,9 @@
       "redo": "ફરી લાગુ કરો",
       "copyPaste": "નોડ કૉપિ અને પેસ્ટ કરો",
       "search": "શોધીને નોડ ઉમેરો",
-      "tidy": "વ્યવસ્થિત કરો"
+      "tidy": "વ્યવસ્થિત કરો",
+      "group": "પસંદ કરેલું બિલ્ડરમાં મૂકો",
+      "ungroup": "બિલ્ડરનું જૂથ છોડો"
     },
     "agentsAndTools": "એજન્ટ અને ટૂલ",
     "customTools": "કસ્ટમ ટૂલ",
@@ -2217,6 +2818,28 @@
       "showcase": "Showcase",
       "voice": "વૉઇસ",
       "owner": "માલિક"
+    },
+    "speech": "સ્પીચ",
+    "buildersTitle": "બિલ્ડર",
+    "builders": {
+      "call": {
+        "label": "AI કૉલ",
+        "description": "સ્પીચ-ટુ-ટેક્સ્ટ, AI એજન્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ જોડાયેલ કૉલ, એક જ બિલ્ડરમાં."
+      },
+      "answer": {
+        "label": "AI જવાબ",
+        "description": "સ્પીચ-ટુ-ટેક્સ્ટ, AI એજન્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ જોડાયેલ “કૉલ ઉપાડો”, એક જ બિલ્ડરમાં."
+      },
+      "showcase": {
+        "label": "Showcase સાઇટ",
+        "description": "વ્યવસાયની માહિતી, લખાણ લખો, ચિત્રો શોધો, સાઇટ બનાવો અને ડિઝાઇન QA, એક હરોળમાં જોડેલા, એક જ બિલ્ડરમાં."
+      }
+    },
+    "section": {
+      "triggers": "ટ્રિગર",
+      "calls": "કૉલ",
+      "agent": "એજન્ટ",
+      "voice": "અવાજ"
     }
   },
   "inspector": {
@@ -2266,6 +2889,25 @@
       "parent": "જેની સાથે જોડાયેલ",
       "none": "કંઈ જોડાયેલ નથી",
       "detached": "કશા સાથે જોડાયેલ નથી"
+    },
+    "builder": {
+      "in": "બિલ્ડરમાં: {name}",
+      "leave": "બહાર કાઢો"
+    },
+    "group": {
+      "number": "કોને કૉલ કરવો",
+      "incoming": "આવતો કૉલ",
+      "exits": "બહાર નીકળવાના માર્ગ",
+      "timing": "સમય",
+      "agent": "એજન્ટ",
+      "knows": "તેને શું ખબર છે",
+      "model": "મોડેલ",
+      "memory": "મેમરી",
+      "engine": "એન્જિન",
+      "language": "ભાષા",
+      "voice": "અવાજ",
+      "tuning": "ટ્યુનિંગ",
+      "more": "વધુ"
     }
   },
   "canvas": {
@@ -2324,7 +2966,9 @@
       "runOrder": "આ રનનો ઑર્ડર",
       "refused": "ના પાડી",
       "confirmed": "પુષ્ટિ થઈ",
-      "nameTask": "ટાસ્કને નામ આપો"
+      "nameTask": "ટાસ્કને નામ આપો",
+      "callRunPhone": "રનના ફોન પર કૉલ કરો",
+      "fromSettings": "પ્રોવાઇડર્સ સેટિંગ"
     },
     "runOverlay": {
       "loadError": "રન લોડ કરી શકાયો નહીં",
@@ -2365,7 +3009,9 @@
     },
     "slot": {
       "agent": "એજન્ટ",
-      "tool": "ટૂલ"
+      "tool": "ટૂલ",
+      "stt": "STT",
+      "tts": "TTS"
     },
     "connect": {
       "self": "કોઈ નોડ પોતાની સાથે જોડાઈ શકતો નથી.",
@@ -2373,6 +3019,35 @@
       "main": "એજન્ટ અને ટૂલ તેમના ઉપરના ટપકાથી સ્લૉટ સાથે જોડાય છે; તે ફ્લોમાં જોડાતા નથી.",
       "full": "તે સ્લૉટ પહેલેથી ભરાયેલો છે.",
       "attached": "આ નોડ પહેલેથી બીજે ક્યાંક જોડાયેલો છે."
+    },
+    "builder": {
+      "untitled": "બિલ્ડર",
+      "name": "બિલ્ડરનું નામ",
+      "rename": "નામ બદલવા ડબલ-ક્લિક કરો",
+      "count": "{count, plural, one {{count} નોડ} other {{count} નોડ}}",
+      "ungroup": "જૂથ છોડો",
+      "status": {
+        "failed": "નિષ્ફળ",
+        "waiting": "રાહ જુએ છે",
+        "running": "ચાલી રહ્યું છે",
+        "done": "પૂર્ણ",
+        "partial": "આંશિક ચાલ્યું",
+        "idle": "પહોંચ્યું નથી"
+      },
+      "errors": "{count, plural, one {{count} નોડમાં ભૂલ છે} other {{count} નોડમાં ભૂલો છે}}",
+      "expand": "વિસ્તૃત કરો",
+      "collapse": "સંકુચિત કરો",
+      "delete": "બિલ્ડર કાઢી નાખો",
+      "deleteAsk": {
+        "title": "{count, plural, one {આ બિલ્ડર કાઢી નાખવો?} other {આ બિલ્ડરો કાઢી નાખવા?}}",
+        "message": "{count, plural, one {તેમાં {count} નોડ છે.} other {તેમાં {count} નોડ છે.}} તેમને કેનવાસ પર રાખો, અથવા બિલ્ડર સાથે કાઢી નાખો.",
+        "cancel": "રદ કરો",
+        "keep": "નોડ રાખો",
+        "delete": "નોડ પણ કાઢી નાખો"
+      }
+    },
+    "menu": {
+      "label": "કેનવાસ ક્રિયાઓ"
     }
   },
   "workflowSettings": {
@@ -2602,7 +3277,9 @@
     "inspector": "ઇન્સ્પેક્ટર",
     "emptyInspector": "ફેરફાર કરવા માટે નોડ પસંદ કરો. નોડ ઉમેરવા ડાબી બાજુથી તેને ક્લિક કરો કે ખેંચો, શોધવા / દબાવો, જોડવા માટે પોર્ટમાંથી ખેંચો, Delete પસંદ કરેલું દૂર કરે છે.",
     "issues": "સમસ્યાઓ ({errors} ભૂલો, {warnings} ચેતવણીઓ)",
-    "issuesHint": "કોઈ સમસ્યાના નોડ પર જવા માટે તેના પર ક્લિક કરો."
+    "issuesHint": "કોઈ સમસ્યાના નોડ પર જવા માટે તેના પર ક્લિક કરો.",
+    "group": "બિલ્ડરમાં જૂથ બનાવો",
+    "ungroup": "જૂથ છોડો"
   },
   "ndv": {
     "noRunToRead": "હજી વાંચવા માટે કોઈ રન નથી.",
@@ -3619,7 +4296,9 @@
       "basic": "Basic ઑથ",
       "query": "URL માં API કી",
       "hmac": "HMAC-સાઇન કરેલ બૉડી",
-      "oauth2ClientCredentials": "OAuth2 ક્લાયન્ટ ક્રેડેન્શિયલ"
+      "oauth2ClientCredentials": "OAuth2 ક્લાયન્ટ ક્રેડેન્શિયલ",
+      "googleServiceAccount": "Google સર્વિસ ખાતું",
+      "googleOauthRefresh": "Google ખાતું (રિફ્રેશ ટોકન)"
     },
     "slots": {
       "token": "ટોકન",
@@ -3628,7 +4307,9 @@
       "password": "પાસવર્ડ",
       "signingSecret": "સાઇનિંગ સિક્રેટ",
       "clientId": "ક્લાયન્ટ ID",
-      "clientSecret": "ક્લાયન્ટ સિક્રેટ"
+      "clientSecret": "ક્લાયન્ટ સિક્રેટ",
+      "serviceAccountKey": "સર્વિસ-ખાતા કી (JSON)",
+      "refreshToken": "રિફ્રેશ ટોકન"
     },
     "loadFailed": "કનેક્શન લોડ કરી શકાયાં નહીં",
     "saveFailed": "કનેક્શન સાચવી શકાયું નહીં",
@@ -3671,7 +4352,11 @@
     "failed": "નિષ્ફળ",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: {ms} ms માં HTTP {status}",
-    "resultTime": "{ms} ms માં {result}"
+    "resultTime": "{ms} ms માં {result}",
+    "actAs": "આ વપરાશકર્તા તરીકે કામ કરો (Workspace)",
+    "actAsHint": "ફક્ત ડોમેન-વાઇડ ડેલિગેશન સાથે: જેનું મેઇલબોક્સ અને કેલેન્ડર વપરાશે તે વપરાશકર્તા.",
+    "googleScope": "સ્કોપ (ફક્ત HTTP વિનંતીઓ માટે)",
+    "googleScopeHint": "Gmail, Calendar અને Sheets નોડ પોતાના સ્કોપ જાતે પસંદ કરે છે; HTTP વિનંતીમાં કનેક્શન વાપરવા માટે જ આ ભરો."
   },
   "assistant": {
     "title": "AI ને પૂછો",

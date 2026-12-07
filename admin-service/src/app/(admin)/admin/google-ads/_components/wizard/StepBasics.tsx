@@ -223,7 +223,7 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
             </ul>
           )}
         </div>
-        {geoError && <p className="text-xs text-red-500">{geoError}</p>}
+        {geoError && <p className="[overflow-wrap:anywhere] text-xs text-red-500">{geoError}</p>}
       </div>
 
       {d.type === 'SEARCH' && (

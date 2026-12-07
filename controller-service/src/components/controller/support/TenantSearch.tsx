@@ -100,7 +100,7 @@ export default function TenantSearch({ onPick, placeholder, autoFocus }: { onPic
               >
                 <span className="flex items-center gap-2">
                   <span title={store.name} className="truncate text-sm font-medium text-foreground">{store.name}</span>
-                  <span className="shrink-0 text-[11px] text-foreground-muted">{store.slug}</span>
+                  <span title={store.slug} className="min-w-0 truncate text-[11px] text-foreground-muted">{store.slug}</span>
                   <span className="ml-auto shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] text-foreground-muted">{t.has(statusKey(store.status)) ? t(statusKey(store.status)) : store.status}</span>
                 </span>
                 {store.ownerEmail && <span title={store.ownerEmail} className="block truncate text-xs text-foreground-muted">{store.ownerEmail}</span>}

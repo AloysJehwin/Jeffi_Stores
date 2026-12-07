@@ -146,7 +146,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-foreground-muted">{t('team.members.count', { count: rows.length })}</p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {hasRemoved && (
             <label className="flex items-center gap-2 text-sm text-foreground-muted">
               <input type="checkbox" checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} />
@@ -471,7 +471,7 @@ function RevokeCertDialog({ m, busy, onClose, onConfirm }: { m: Member; busy: bo
         </>
       }
     >
-      <p className="text-sm text-foreground-secondary">{t('team.revokeCertificate.body', { email: m.email })}</p>
+      <p className="break-words text-sm text-foreground-secondary">{t('team.revokeCertificate.body', { email: m.email })}</p>
     </Dialog>
   )
 }
@@ -496,7 +496,7 @@ function OffboardDialog({ m, busy, onClose, onConfirm }: { m: Member; busy: bool
         </>
       }
     >
-      <p className="text-sm text-foreground-secondary">
+      <p className="break-words text-sm text-foreground-secondary">
         {pending ? t('team.members.withdrawBody', { email: m.email }) : t('team.members.offboardBody', { email: m.email })}
       </p>
     </Dialog>

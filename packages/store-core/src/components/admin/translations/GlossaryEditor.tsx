@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { LOCALE_INFO, type Locale } from '@jeffi/i18n'
 import type { GlossaryFilter, GlossaryPage, GlossaryTerm } from '@/lib/i18n/content/glossary'
+import type { TranslationEngine } from '@/lib/i18n/content/queue'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, api } from '@/components/admin/kit/core'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
 import { FormButton, TextInput } from '@/components/admin/kit/form'
 import { Pager } from '@/components/admin/kit/pager'
@@ -12,8 +15,9 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { statusOf } from './TranslationsPanel'
+import { inr, useRunTranslation } from './run'
 
-// Catalog terms (attribute, spec and option names and values) in one language at a time: edit, approve or re-translate.
+// Catalog terms (attribute, spec and option names and values) in one language at a time: edit, approve or translate.
 
 const FILTERS: GlossaryFilter[] = ['all', 'review', 'missing', 'human']
 
@@ -21,6 +25,7 @@ export default function GlossaryEditor() {
   const t = useTranslations('admin.content.glossary')
   const tt = useTranslations('admin.content.translations')
   const toast = useActionToast()
+  const run = useRunTranslation()
   const canWrite = useCanWrite('products')
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -32,6 +37,7 @@ export default function GlossaryEditor() {
   const [loading, setLoading] = useState(true)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
+  const [replace, setReplace] = useState<{ engine: TranslationEngine; term: GlossaryTerm } | null>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -74,36 +80,45 @@ export default function GlossaryEditor() {
   const active = locale && targets.includes(locale) ? locale : targets[0]
   const language = LOCALE_INFO[active]?.english ?? active
 
-  async function send(method: 'PUT' | 'POST', key: string, term: GlossaryTerm, body: Record<string, unknown>, done: (res: any) => string) {
+  const dropDraft = (term: GlossaryTerm) => setDrafts(d => Object.fromEntries(Object.entries(d).filter(([k]) => k !== `${term.id}|${active}`)))
+
+  async function save(key: string, term: GlossaryTerm, text: string, done: string) {
     setBusy(key)
-    const res = await api('/api/admin/translations', { method, json: { entity: 'catalog_term', id: term.id, field: 'text', locale: active, ...body } }).catch(() => null)
+    const res = await api<{ code?: string }>('/api/admin/translations', { method: 'PUT', json: { entity: 'catalog_term', id: term.id, field: 'text', locale: active, text } }).catch(() => null)
     setBusy(null)
-    if (!res?.ok) return toast.error(res?.data?.error ?? tt('failed'))
-    setDrafts(d => Object.fromEntries(Object.entries(d).filter(([k]) => k !== `${term.id}|${active}`)))
-    toast.success(done(res.data))
+    if (!res?.ok) return toast.error(res?.data?.code === 'wrong_script' ? tt('wrongScript', { language }) : (res?.data?.error ?? tt('failed')))
+    dropDraft(term)
+    toast.success(done)
     await load()
   }
+
+  async function translate(engine: TranslationEngine, term: GlossaryTerm) {
+    setBusy(`${engine}:${term.id}|${active}`)
+    const force = term.translations[active]?.status === 'ready'
+    await run([{ entity: 'catalog_term', id: term.id, engine, fields: ['text'], locale: active, ...(force ? { force } : {}) }])
+    setBusy(null)
+    dropDraft(term)
+    await load()
+  }
+
+  // The owner's own words are replaced only after they say so.
+  const ask = (engine: TranslationEngine, term: GlossaryTerm) => (term.translations[active]?.origin === 'human' ? setReplace({ engine, term }) : void translate(engine, term))
 
   return (
     <Card>
       <div className="space-y-4">
-        <div role="group" aria-label={tt('languages')} className="flex flex-wrap gap-2">
-          {targets.map(l => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={l === active}
-              onClick={() => {
-                setLocale(l)
-                setPage(1)
-              }}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${l === active ? 'border-accent-500 bg-accent-500/10 text-foreground font-medium' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
-            >
-              {LOCALE_INFO[l]?.english ?? l}
-            </button>
-          ))}
-        </div>
         <div className="flex flex-wrap items-center gap-3">
+          <AdminSelect
+            ariaLabel={tt('language')}
+            className="w-44"
+            sm
+            value={active}
+            onChange={value => {
+              setLocale(value as Locale)
+              setPage(1)
+            }}
+            options={targets.map(l => ({ value: l, label: LOCALE_INFO[l]?.english ?? l }))}
+          />
           <TextInput type="search" aria-label={t('search')} placeholder={t('search')} value={search} onChange={e => setSearch(e.target.value)} className="max-w-xs" />
           <SegmentedControl
             ariaLabel={t('filterLabel')}
@@ -143,17 +158,22 @@ export default function GlossaryEditor() {
                 {canWrite && (
                   <div className="flex flex-wrap gap-2">
                     {approvable ? (
-                      <FormButton type="button" disabled={busy !== null} pending={busy === `approve:${key}`} onClick={() => send('PUT', `approve:${key}`, term, { text: cell!.text }, () => t('approved'))}>
+                      <FormButton type="button" disabled={busy !== null} pending={busy === `approve:${key}`} onClick={() => save(`approve:${key}`, term, cell!.text!, t('approved'))}>
                         {t('approve')}
                       </FormButton>
                     ) : (
-                      <FormButton type="button" disabled={!dirty || busy !== null} pending={busy === `save:${key}`} pendingLabel={tt('saving')} onClick={() => send('PUT', `save:${key}`, term, { text: value }, () => tt('saved'))}>
+                      <FormButton type="button" disabled={!dirty || busy !== null} pending={busy === `save:${key}`} pendingLabel={tt('saving')} onClick={() => save(`save:${key}`, term, value, tt('saved'))}>
                         {tt('save')}
                       </FormButton>
                     )}
-                    <FormButton type="button" variant="secondary" disabled={busy !== null} pending={busy === `redo:${key}`} onClick={() => send('POST', `redo:${key}`, term, {}, d => tt('queued', { count: d?.queued ?? 0 }))}>
-                      {tt('retranslate')}
+                    <FormButton type="button" variant="secondary" disabled={busy !== null} pending={busy === `free:${key}`} pendingLabel={tt('translating')} onClick={() => ask('free', term)}>
+                      {tt('translate')}
                     </FormButton>
+                    {data.ai && (
+                      <FormButton type="button" variant="secondary" disabled={busy !== null} pending={busy === `ai:${key}`} pendingLabel={tt('translating')} onClick={() => ask('ai', term)}>
+                        {term.priceInr ? tt('aiTranslateCost', { amount: inr(term.priceInr) }) : tt('aiTranslate')}
+                      </FormButton>
+                    )}
                   </div>
                 )}
               </li>
@@ -165,6 +185,17 @@ export default function GlossaryEditor() {
           control={{ page: data.page, pageSize: data.pageSize, total: data.total, hasNext: data.page * data.pageSize < data.total, loading, setPage }}
         />
       </div>
+      <ConfirmDialog
+        open={!!replace}
+        title={tt('replaceTitle')}
+        message={tt('replaceMessage')}
+        confirmLabel={tt('replaceConfirm')}
+        onClose={yes => {
+          const asked = replace
+          setReplace(null)
+          if (yes && asked) void translate(asked.engine, asked.term)
+        }}
+      />
     </Card>
   )
 }

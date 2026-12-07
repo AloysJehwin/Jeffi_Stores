@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ImagePlus, Loader2, X } from 'lucide-react'
+import { PopCheck } from '../../fx'
+import { errorCls } from '../../ui'
 import { uploadShowcaseImage } from './useShowcaseDetails'
 
 // One picture: a drop-in square that uploads on pick and shows what is there, with a way to take it off.
@@ -49,11 +51,14 @@ export default function ImageField({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="" className={`h-full w-full ${fit === 'contain' ? 'object-contain p-2' : 'object-cover'}`} />
           ) : busy ? (
-            <Loader2 className="h-5 w-5 animate-spin text-foreground-muted" />
+            <span className="relative grid h-full w-full place-items-center">
+              <span aria-hidden className="ecom-shimmer absolute inset-0" />
+              <Loader2 className="relative h-5 w-5 animate-spin text-foreground-muted" />
+            </span>
           ) : (
             <>
               <ImagePlus className="h-5 w-5 text-foreground-muted" />
-              <span className="px-1 text-[11px] leading-tight text-foreground-muted">{label}</span>
+              <span className="max-w-full break-words px-1 text-[11px] leading-tight text-foreground-muted">{label}</span>
             </>
           )}
           <input
@@ -79,13 +84,14 @@ export default function ImageField({
             <X className="h-3.5 w-3.5" />
           </button>
         )}
+        {value && !busy && <PopCheck className="org-burgundy-bg pointer-events-none absolute -bottom-1.5 -right-1.5 h-5 w-5" />}
         {value && busy && (
           <span className="absolute inset-0 grid place-items-center rounded-xl bg-white/70">
             <Loader2 className="h-5 w-5 animate-spin text-foreground-muted" />
           </span>
         )}
       </div>
-      {error && <p className="mt-1 max-w-[12rem] text-[11px] text-[#8a2e1f]">{error}</p>}
+      {error && <p role="alert" className={`mt-1 max-w-[12rem] break-words text-[11px] ${errorCls}`}>{error}</p>}
     </div>
   )
 }

@@ -112,7 +112,7 @@ function StatusPills({ value, onChange }: { value: StatusFilter; onChange: (v: S
           key={f.value}
           type="button"
           onClick={() => onChange(f.value)}
-          className={`h-full px-4 transition-colors font-medium ${value === f.value ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'}`}
+          className={`h-full shrink-0 whitespace-nowrap px-4 transition-colors font-medium ${value === f.value ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'}`}
         >
           {f.label}
         </button>
@@ -187,7 +187,7 @@ function Body({
         </Link>
       ),
     },
-    { key: 'customer', label: t('financial.col.customer'), render: r => r.customer_name ?? '-' },
+    { key: 'customer', wrap: true, label: t('financial.col.customer'), render: r => r.customer_name ?? '-' },
     { key: 'amount', label: t('financial.col.amount'), num: true, render: r => money(r.total_amount) },
     {
       key: 'status',

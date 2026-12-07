@@ -47,7 +47,7 @@ describe('validateGraph', () => {
 
   it('flags nodes the trigger cannot reach', () => {
     const v = validateGraph(g([n('t', 'trigger.manual'), n('x', 'end', {}), n('lost', 'end', {})], [e('t', 'out', 'x')]))
-    expect(v.errors).toContainEqual({ nodeId: 'lost', message: 'This node is not connected to the trigger' })
+    expect(v.errors).toContainEqual({ nodeId: 'lost', message: 'This node is not connected to anything' })
   })
 
   it('only warns about an unconnected error or timeout exit', () => {

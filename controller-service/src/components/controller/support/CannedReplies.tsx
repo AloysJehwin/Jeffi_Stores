@@ -96,12 +96,12 @@ export default function CannedReplies() {
       {replies && replies.length > 0 && (
         <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated">
           {replies.map(r => (
-            <li key={r.id} className="px-4 py-3 flex gap-3 items-start">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground">{r.title}</p>
-                <p title={r.body} className="mt-0.5 text-xs text-foreground-muted line-clamp-2 whitespace-pre-wrap">{r.body}</p>
+            <li key={r.id} className="px-4 py-3 flex flex-wrap gap-3 items-start">
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="break-words text-sm font-medium text-foreground">{r.title}</p>
+                <p title={r.body} className="mt-0.5 text-xs text-foreground-muted line-clamp-2 whitespace-pre-wrap break-words">{r.body}</p>
               </div>
-              <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 text-xs">
+              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 text-xs">
                 {confirmId === r.id ? (
                   <>
                     <span className="text-foreground-muted">{t('support.canned.deleteConfirm')}</span>

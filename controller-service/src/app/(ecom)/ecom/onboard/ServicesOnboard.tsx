@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card } from '../dashboard/_components/Card'
-import { fieldInput, noteCls, primaryBtn } from './ui'
+import { Rise, alertCls, errorCls, fieldInput, noteCls, primaryBtn } from './ui'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { getStateCode } from '@/lib/catalog/gst'
@@ -48,7 +48,7 @@ const slugify = (s: string) =>
 // The input sits at the bottom of the (stretched) grid cell, so two fields in a row line up even when one has a hint.
 function Field({ label, children, hint, htmlFor }: { label: string; children: React.ReactNode; hint?: string; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="flex h-full flex-col">
+    <label htmlFor={htmlFor} className="flex h-full min-w-0 flex-col">
       <span className="text-sm font-medium text-foreground-secondary">{label}</span>
       {hint && <span className="block text-xs text-foreground-muted mt-0.5">{hint}</span>}
       <div className="mt-auto pt-1.5">{children}</div>
@@ -56,7 +56,7 @@ function Field({ label, children, hint, htmlFor }: { label: string; children: Re
   )
 }
 const input = fieldInput
-const errCls = 'mt-1 block text-xs text-[#8a2e1f]'
+const errCls = `mt-1 block text-xs break-words ${errorCls}`
 
 export default function ServicesOnboard({ services, ownerName, onBack }: { services: ('messaging' | 'documents')[]; ownerName: string | null; onBack: () => void }) {
   const router = useRouter()
@@ -130,72 +130,74 @@ export default function ServicesOnboard({ services, ownerName, onBack }: { servi
         description={t('onboard.services.description')}
       />
 
-      <Card>
-      <div className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t('onboard.services.workspaceName')}><input className={input} value={f.displayName} onChange={e => { set('displayName', e.target.value); if (!f.slug || f.slug === slugify(f.displayName)) set('slug', slugify(e.target.value)) }} /></Field>
-          <Field label={t('onboard.services.handle')} hint={t('onboard.services.handleHint')}><div className="flex items-center gap-2"><input className={`${input} min-w-0`} value={f.slug} onChange={e => set('slug', slugify(e.target.value))} /><span className="shrink-0 text-xs text-foreground-muted whitespace-nowrap">.jeffistores.in</span></div></Field>
+      <Rise>
+        <Card>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={t('onboard.services.workspaceName')}><input className={input} value={f.displayName} onChange={e => { set('displayName', e.target.value); if (!f.slug || f.slug === slugify(f.displayName)) set('slug', slugify(e.target.value)) }} /></Field>
+            <Field label={t('onboard.services.handle')} hint={t('onboard.services.handleHint')}><div className="flex items-center gap-2"><input className={`${input} min-w-0`} value={f.slug} onChange={e => set('slug', slugify(e.target.value))} /><span className="shrink-0 text-xs text-foreground-muted whitespace-nowrap">.jeffistores.in</span></div></Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={t('onboard.field.legalBusinessName')} hint={t('onboard.services.legalNameHint')}><input className={input} maxLength={200} value={f.businessName} onChange={e => set('businessName', e.target.value)} /></Field>
+            <Field label={t('onboard.field.businessType')} htmlFor="svc-entity">
+              <AdminSelect
+                id="svc-entity"
+                value={f.entityType}
+                placeholder={t('onboard.field.pickType')}
+                onChange={v => {
+                  const e = v as EntityType
+                  // The usual title follows the type until the owner types their own.
+                  setF(p => ({ ...p, entityType: e, authorizedDesignation: !p.authorizedDesignation.trim() || (p.entityType && p.authorizedDesignation === SIGNATORY_TITLE[p.entityType]) ? SIGNATORY_TITLE[e] : p.authorizedDesignation }))
+                }}
+                options={ENTITY_TYPES.map(e => ({ value: e.id, label: t(`onboard.entityType.${camel(e.id)}`) }))}
+              />
+            </Field>
+            <Field label={t('onboard.field.pan')} hint={f.entityType === 'proprietor' ? t('onboard.services.panHint') : undefined}>
+              <input className={input} value={f.pan} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={!!panError} onChange={e => set('pan', idChars(e.target.value, 10))} onBlur={() => setLeft(l => ({ ...l, pan: true }))} />
+              {panError && <span className={errCls}>{panError}</span>}
+            </Field>
+            <Field label={t('onboard.field.gstin')} hint={t('onboard.services.gstinHint')}>
+              <input className={input} value={f.gstNumber} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={!!gstError} onChange={e => set('gstNumber', idChars(e.target.value, 15))} onBlur={() => setLeft(l => ({ ...l, gst: true }))} />
+              {gstError && <span className={errCls}>{gstError}</span>}
+            </Field>
+          </div>
+          <Field label={t('onboard.field.registeredAddress')}><input className={input} maxLength={300} autoComplete="street-address" placeholder={t('onboard.field.addressPlaceholder')} value={f.addressLine} onChange={e => set('addressLine', e.target.value)} /></Field>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field label={t('onboard.field.city')}><input className={input} maxLength={100} autoComplete="address-level2" value={f.city} onChange={e => set('city', e.target.value)} /></Field>
+            <Field label={t('onboard.field.state')} htmlFor="svc-state"><StateSelect id="svc-state" value={f.state} onChange={v => set('state', v)} /></Field>
+            <Field label={t('onboard.field.pinCode')}>
+              <input
+                className={input}
+                inputMode="numeric"
+                maxLength={6}
+                autoComplete="postal-code"
+                value={f.pincode}
+                onChange={e => {
+                  const pincode = e.target.value.replace(/\D/g, '').slice(0, 6)
+                  // The state follows from most PIN codes; one already picked stays.
+                  const state = !f.state && pincode.length === 6 ? stateFromPincode(pincode) : null
+                  setF(p => ({ ...p, pincode, ...(state ? { state } : {}) }))
+                }}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={t('onboard.field.signatory')} hint={t('onboard.services.signatoryHint')}><input className={input} maxLength={120} value={f.authorizedName} onChange={e => set('authorizedName', e.target.value)} /></Field>
+            <Field label={t('onboard.field.designation')}><input className={input} maxLength={80} placeholder={t('onboard.field.designationPlaceholder')} value={f.authorizedDesignation} onChange={e => set('authorizedDesignation', e.target.value)} /></Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={t('onboard.field.yourName')}><input className={input} value={f.ownerName} onChange={e => set('ownerName', e.target.value)} /></Field>
+            <Field label={t('onboard.field.mobile')} htmlFor="svc-mobile"><PhoneInput id="svc-mobile" value={f.mobile} onChange={v => set('mobile', v)} inputClassName={`${input} min-w-0 flex-1`} /></Field>
+          </div>
+          <label className="flex items-start gap-3 text-sm text-foreground-secondary">
+            <input type="checkbox" className="mt-1 shrink-0" checked={f.legalsAccepted} onChange={e => set('legalsAccepted', e.target.checked)} />
+            <span className="min-w-0">{t('onboard.services.consent')}</span>
+          </label>
+          <p className="text-xs text-foreground-muted">{t('onboard.services.next')}</p>
+          {error && <p className={`${noteCls} ${alertCls} break-words`}>{error}</p>}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t('onboard.field.legalBusinessName')} hint={t('onboard.services.legalNameHint')}><input className={input} maxLength={200} value={f.businessName} onChange={e => set('businessName', e.target.value)} /></Field>
-          <Field label={t('onboard.field.businessType')} htmlFor="svc-entity">
-            <AdminSelect
-              id="svc-entity"
-              value={f.entityType}
-              placeholder={t('onboard.field.pickType')}
-              onChange={v => {
-                const e = v as EntityType
-                // The usual title follows the type until the owner types their own.
-                setF(p => ({ ...p, entityType: e, authorizedDesignation: !p.authorizedDesignation.trim() || (p.entityType && p.authorizedDesignation === SIGNATORY_TITLE[p.entityType]) ? SIGNATORY_TITLE[e] : p.authorizedDesignation }))
-              }}
-              options={ENTITY_TYPES.map(e => ({ value: e.id, label: t(`onboard.entityType.${camel(e.id)}`) }))}
-            />
-          </Field>
-          <Field label={t('onboard.field.pan')} hint={f.entityType === 'proprietor' ? t('onboard.services.panHint') : undefined}>
-            <input className={input} value={f.pan} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={!!panError} onChange={e => set('pan', idChars(e.target.value, 10))} onBlur={() => setLeft(l => ({ ...l, pan: true }))} />
-            {panError && <span className={errCls}>{panError}</span>}
-          </Field>
-          <Field label={t('onboard.field.gstin')} hint={t('onboard.services.gstinHint')}>
-            <input className={input} value={f.gstNumber} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={!!gstError} onChange={e => set('gstNumber', idChars(e.target.value, 15))} onBlur={() => setLeft(l => ({ ...l, gst: true }))} />
-            {gstError && <span className={errCls}>{gstError}</span>}
-          </Field>
-        </div>
-        <Field label={t('onboard.field.registeredAddress')}><input className={input} maxLength={300} autoComplete="street-address" placeholder={t('onboard.field.addressPlaceholder')} value={f.addressLine} onChange={e => set('addressLine', e.target.value)} /></Field>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label={t('onboard.field.city')}><input className={input} maxLength={100} autoComplete="address-level2" value={f.city} onChange={e => set('city', e.target.value)} /></Field>
-          <Field label={t('onboard.field.state')} htmlFor="svc-state"><StateSelect id="svc-state" value={f.state} onChange={v => set('state', v)} /></Field>
-          <Field label={t('onboard.field.pinCode')}>
-            <input
-              className={input}
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="postal-code"
-              value={f.pincode}
-              onChange={e => {
-                const pincode = e.target.value.replace(/\D/g, '').slice(0, 6)
-                // The state follows from most PIN codes; one already picked stays.
-                const state = !f.state && pincode.length === 6 ? stateFromPincode(pincode) : null
-                setF(p => ({ ...p, pincode, ...(state ? { state } : {}) }))
-              }}
-            />
-          </Field>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t('onboard.field.signatory')} hint={t('onboard.services.signatoryHint')}><input className={input} maxLength={120} value={f.authorizedName} onChange={e => set('authorizedName', e.target.value)} /></Field>
-          <Field label={t('onboard.field.designation')}><input className={input} maxLength={80} placeholder={t('onboard.field.designationPlaceholder')} value={f.authorizedDesignation} onChange={e => set('authorizedDesignation', e.target.value)} /></Field>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t('onboard.field.yourName')}><input className={input} value={f.ownerName} onChange={e => set('ownerName', e.target.value)} /></Field>
-          <Field label={t('onboard.field.mobile')} htmlFor="svc-mobile"><PhoneInput id="svc-mobile" value={f.mobile} onChange={v => set('mobile', v)} inputClassName={`${input} min-w-0 flex-1`} /></Field>
-        </div>
-        <label className="flex items-start gap-3 text-sm text-foreground-secondary">
-          <input type="checkbox" className="mt-1" checked={f.legalsAccepted} onChange={e => set('legalsAccepted', e.target.checked)} />
-          <span>{t('onboard.services.consent')}</span>
-        </label>
-        <p className="text-xs text-foreground-muted">{t('onboard.services.next')}</p>
-        {error && <p className={`${noteCls} org-peach text-[#8a2e1f]`}>{error}</p>}
-      </div>
-      </Card>
+        </Card>
+      </Rise>
       <div className="mt-6">
         <button type="button" onClick={submit} disabled={!valid || busy} className={`${primaryBtn} w-full sm:w-auto px-6`}>{busy ? t('onboard.services.creating') : t('onboard.services.create')}</button>
       </div>

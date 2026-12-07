@@ -58,7 +58,7 @@ export function PageLoading({
             </div>
           </div>
           {actions > 0 && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
               {Array.from({ length: actions }).map((_, i) => (
                 <Sk key={i} className={`h-control rounded-lg ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
               ))}

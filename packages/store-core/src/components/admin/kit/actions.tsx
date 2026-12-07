@@ -8,6 +8,7 @@ import { Check, ChevronLeft, Copy, Loader2 } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
+import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
@@ -50,18 +51,19 @@ export function ActionButton({
   const allowed = useCanWrite(action.scope ?? 'none')
   const [running, setRunning] = useState(false)
   const disabled = action.disabled || action.busy || running || (!!action.scope && !allowed)
-  const cls = `${size === 'lg' ? 'control-lg' : 'control-md'} whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${action.danger ? VARIANT.danger : VARIANT[variant]}${action.compact && action.icon ? ` ${phoneIcon}` : ''}`
+  const { label, full } = fitLabel(action.label)
+  const cls = `${size === 'lg' ? 'control-lg' : 'control-md'} whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${action.danger ? VARIANT.danger : VARIANT[variant]}${action.compact && action.icon ? ` ${phoneIcon}` : ''}${full ? ' min-w-0 max-w-full' : ''}`
   const name = action.compact && action.icon ? action.label : undefined
   const Icon = action.busy || running ? Loader2 : action.icon
   const inner = (
     <>
       {Icon && <Icon className={`w-4 h-4 ${name ? 'max-md:h-5 max-md:w-5' : ''} ${action.busy || running ? 'animate-spin' : ''}`} />}
-      {action.label}
+      {label}
     </>
   )
   if (action.href !== undefined && !disabled) {
     return (
-      <Link href={action.href} aria-label={name} title={name} className={cls}>
+      <Link href={action.href} aria-label={name} title={name ?? full} className={cls}>
         {inner}
       </Link>
     )
@@ -71,7 +73,7 @@ export function ActionButton({
       type="button"
       disabled={disabled}
       aria-label={name}
-      title={action.scope && !allowed ? t('actions.noWriteAccess') : name}
+      title={action.scope && !allowed ? t('actions.noWriteAccess') : (name ?? full)}
       className={cls}
       onClick={async () => {
         if (action.confirm && !(await confirm(action.confirm))) return
@@ -120,7 +122,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
               <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>
               {status}
             </div>
-            {subtitle && <p className="mt-0.5 text-sm text-foreground-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
             {identifiers && identifiers.length > 0 && (
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
                 {identifiers.map(id => (

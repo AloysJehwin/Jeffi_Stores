@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dynamicFieldList, mergeRunState, planQueue, type ExistingRow, type JobState } from '@/lib/i18n/content/queue'
+import { mergeRunState, planRequest, planStale, type ExistingRow, type JobState } from '@/lib/i18n/content/queue'
 import { sourceHash } from '@/lib/i18n/content/source'
 
 const HAMMER = sourceHash('Hammer')
@@ -13,85 +13,74 @@ const row = (over: Partial<ExistingRow>): ExistingRow => ({
   source_hash: HAMMER,
   ...over,
 })
-const plan = (values: Record<string, string>, existing: ExistingRow[], targets = ['hi'] as any) =>
-  planQueue({ sources: [{ id: 'p1', values }], existing, fields: ['name'], targets })
+const stale = (values: Record<string, string>, existing: ExistingRow[]) => planStale({ sources: [{ id: 'p1', values }], existing })
 
-describe('planQueue', () => {
-  it('inserts a pending row per missing language', () => {
-    expect(plan({ name: 'Hammer' }, [], ['hi', 'ta']).insert).toEqual([
+describe('planStale', () => {
+  it('leaves an up-to-date row alone', () => {
+    expect(stale({ name: 'Hammer' }, [row({})])).toEqual({ stale: [], restore: [], remove: [] })
+  })
+
+  it('marks machine and human rows out of date when the source changed, and queues nothing', () => {
+    expect(stale({ name: 'Claw hammer' }, [row({}), row({ id: 'h', locale: 'ta', origin: 'human' })]).stale).toEqual(['r1', 'h'])
+  })
+
+  it('leaves a waiting row alone and drops a failed one whose source changed', () => {
+    expect(stale({ name: 'Claw hammer' }, [row({ status: 'pending' })])).toEqual({ stale: [], restore: [], remove: [] })
+    expect(stale({ name: 'Hammer' }, [row({ status: 'failed' })])).toEqual({ stale: [], restore: [], remove: [] })
+    expect(stale({ name: 'Claw hammer' }, [row({ status: 'failed' })]).remove).toEqual(['r1'])
+  })
+
+  it('restores a row when the source goes back', () => {
+    expect(stale({ name: 'Hammer' }, [row({ status: 'stale' })]).restore).toEqual(['r1'])
+  })
+
+  it('removes machine rows and flags human rows when the source is emptied', () => {
+    expect(stale({ name: '' }, [row({})]).remove).toEqual(['r1'])
+    expect(stale({ name: '' }, [row({ origin: 'human' })]).stale).toEqual(['r1'])
+  })
+
+  it('drops a machine row in the language the record is now written in, keeping a human one', () => {
+    const plan = (r: ExistingRow) => planStale({ sources: [{ id: 'p1', values: { name: 'Hammer' } }], existing: [r], sourceLocale: () => 'ta' })
+    expect(plan(row({ id: 'm', locale: 'ta' })).remove).toEqual(['m'])
+    expect(plan(row({ id: 'h', locale: 'ta', origin: 'human' })).remove).toEqual([])
+  })
+})
+
+describe('planRequest', () => {
+  const ask = (existing: ExistingRow[], over: Partial<Parameters<typeof planRequest>[0]> = {}) =>
+    planRequest({ sources: [{ id: 'p1', values: { name: 'Hammer' } }], existing, fields: () => ['name'], targets: ['hi'], engine: 'free', ...over })
+
+  it('takes every missing language', () => {
+    expect(ask([], { targets: ['hi', 'ta'] })).toEqual([
       { entityId: 'p1', field: 'name', locale: 'hi' },
       { entityId: 'p1', field: 'name', locale: 'ta' },
     ])
   })
 
-  it('leaves an up-to-date machine row alone', () => {
-    expect(plan({ name: 'Hammer' }, [row({})])).toEqual({ insert: [], requeue: [], stale: [], restore: [], remove: [] })
+  it('takes out-of-date and failed rows, not done ones', () => {
+    expect(ask([row({ text: 'हथौड़ा' })])).toEqual([])
+    expect(ask([row({ status: 'stale', text: 'हथौड़ा' })])).toHaveLength(1)
+    expect(ask([row({ status: 'failed' })])).toHaveLength(1)
   })
 
-  it('re-queues a machine row whose source changed', () => {
-    expect(plan({ name: 'Claw hammer' }, [row({})]).requeue).toEqual(['r1'])
+  it('lets AI redo what the free engine wrote, not the other way round', () => {
+    expect(ask([row({ engine: 'free', text: 'हथौड़ा' })], { engine: 'ai' })).toHaveLength(1)
+    expect(ask([row({ engine: 'ai', text: 'हथौड़ा' })])).toEqual([])
   })
 
-  it('does not re-queue a row already pending', () => {
-    expect(plan({ name: 'Claw hammer' }, [row({ status: 'pending' })]).requeue).toEqual([])
+  it('redoes a machine text written in another script', () => {
+    expect(ask([row({ locale: 'ta', text: 'हथौड़ा' })], { targets: ['ta'] })).toHaveLength(1)
   })
 
-  it('does not retry a failed row until its source changes', () => {
-    expect(plan({ name: 'Hammer' }, [row({ status: 'failed' })]).requeue).toEqual([])
-    expect(plan({ name: 'Claw hammer' }, [row({ status: 'failed' })]).requeue).toEqual(['r1'])
+  it("leaves the owner's words unless forced", () => {
+    const human = row({ origin: 'human', status: 'stale', text: 'हथौड़ा' })
+    expect(ask([human])).toEqual([])
+    expect(ask([human], { force: true })).toHaveLength(1)
   })
 
-  it('never overwrites a human row: flags it stale instead', () => {
-    const p = plan({ name: 'Claw hammer' }, [row({ origin: 'human' })])
-    expect(p.stale).toEqual(['r1'])
-    expect(p.requeue).toEqual([])
-  })
-
-  it('restores a stale human row when the source goes back', () => {
-    expect(plan({ name: 'Hammer' }, [row({ origin: 'human', status: 'stale' })]).restore).toEqual(['r1'])
-  })
-
-  it('removes machine rows and flags human rows when the source is emptied', () => {
-    expect(plan({ name: '' }, [row({})]).remove).toEqual(['r1'])
-    expect(plan({ name: '' }, [row({ origin: 'human' })]).stale).toEqual(['r1'])
-    expect(plan({ name: '' }, []).insert).toEqual([])
-  })
-})
-
-describe('planQueue with per-row languages', () => {
-  const tamil = (values: Record<string, string>, existing: ExistingRow[]) =>
-    planQueue({ sources: [{ id: 'p1', values }], existing, fields: ['name'], targets: ['en', 'hi', 'ta'], sourceLocale: () => 'ta' })
-
-  it('never translates a row into its own language', () => {
-    expect(tamil({ name: 'Hammer' }, []).insert.map(r => r.locale)).toEqual(['en', 'hi'])
-  })
-
-  it('drops a machine row in the language the row is now written in, keeping a human one', () => {
-    expect(tamil({ name: 'Hammer' }, [row({ id: 'm', locale: 'ta' })]).remove).toEqual(['m'])
-    expect(tamil({ name: 'Hammer' }, [row({ id: 'h', locale: 'ta', origin: 'human' })]).remove).toEqual([])
-  })
-})
-
-describe('dynamicFieldList', () => {
-  it('joins the fields a record has now with those it had', () => {
-    expect(dynamicFieldList([{ id: '1', values: { 'b.a.title': 'Hi', title: 'Home' } }, { id: '2', values: { 'b.c.body': 'Text' } }], [{ field: 'b.a.title' }, { field: 'b.gone.heading' }])).toEqual([
-      'b.a.title',
-      'title',
-      'b.c.body',
-      'b.gone.heading',
-    ])
-    expect(dynamicFieldList([], [])).toEqual([])
-  })
-
-  it('removes the machine rows of a field that is gone', () => {
-    const out = planQueue({
-      sources: [{ id: 'p1', values: { 'b.a.title': 'Hammer' } }],
-      existing: [row({ field: 'b.a.title' }), row({ id: 'r2', field: 'b.gone.heading' })],
-      fields: ['b.a.title', 'b.gone.heading'],
-      targets: ['hi'] as any,
-    })
-    expect(out.remove).toEqual(['r2'])
-    expect(out.insert).toEqual([])
+  it('never translates a record into its own language, nor empty text', () => {
+    expect(ask([], { targets: ['en', 'ta'], sourceLocale: () => 'ta' }).map(r => r.locale)).toEqual(['en'])
+    expect(ask([], { sources: [{ id: 'p1', values: { name: '' } }] })).toEqual([])
   })
 })
 

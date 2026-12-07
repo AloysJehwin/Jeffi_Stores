@@ -22,7 +22,7 @@ vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: h.getAg
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({ createJob: h.createJob, setJobStatus: h.setJobStatus, cancelJob: h.cancelJob }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: h.createRun }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.recordEvent }))
-vi.mock('@controller/lib/outreach/workflows/attach', () => ({ compileCallAgent: h.compileCallAgent }))
+vi.mock('@controller/lib/outreach/workflows/attach', () => ({ compileCallAgent: h.compileCallAgent, compileCallSpeech: async () => null, attachedAgent: () => null }))
 vi.mock('@controller/lib/outreach/workflows/template', () => ({ renderTemplateAsync: async (v: unknown) => v }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: h.startRun }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
@@ -35,6 +35,10 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
 vi.mock('@controller/lib/outreach/workflows/nodes/voice', () => ({
   actor: () => ({ type: 'workflow', id: 'wf-1' }),
   attachedContext: () => ({}),
+  bindCall: async (ctx: { config: Record<string, unknown> }) => {
+    const attach = (await h.compileCallAgent()) as { skillId?: string } | null
+    return { skillId: attach?.skillId ?? String(ctx.config.skillId ?? ''), attach, speech: null, memory: '', call: ctx }
+  },
   jobRef: () => 'run-1:answer',
   jobSource: () => 'workflow',
   callPlace: { resume: (...a: unknown[]) => h.resume(...a) },

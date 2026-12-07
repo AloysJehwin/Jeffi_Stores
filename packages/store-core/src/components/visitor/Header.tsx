@@ -4,7 +4,6 @@ import { DEFAULT_NAV } from '@/lib/site/chrome-types'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useChromeLabels } from './chrome-labels'
 import SearchBar from './SearchBar'
 import UserMenu from './UserMenu'
@@ -95,9 +94,6 @@ export default function Header() {
               <div className="hidden sm:block">
                 <UserMenu />
               </div>
-
-              {/* Language (desktop only; hidden while the store has one) */}
-              <LanguageSwitcher className="hidden lg:inline-flex" />
 
               {/* Theme Toggle (desktop only) */}
               <div className="hidden lg:block">

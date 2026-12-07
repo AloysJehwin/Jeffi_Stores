@@ -11,7 +11,7 @@ import { queryMany, queryCount } from '@/lib/shared/db'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import ReviewFormsTable, { type FormRow } from './_components/ReviewFormsTable'
-import { ListFilters, PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
+import { ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { formsHostForHost } from '@/lib/tenant-registry'
@@ -67,6 +67,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
     <PageBody>
       <PageHeader title={t('reviewForms.title')} description={t('reviewForms.description')} />
 
+      <TabActionsHost>
       <div className="mb-5">
         <TabLinks
           tabs={[
@@ -113,6 +114,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
           <ReviewFormsListSection resolvedSearchParams={sp} host={host} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

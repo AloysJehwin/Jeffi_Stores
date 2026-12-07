@@ -1,6 +1,8 @@
-// One gateway call translates a batch of strings into one language. Everything here but translateBatch is pure.
+// The AI engine: one gateway call translates a batch of strings into one language, billed to the store. Everything
+// here but translateBatch is pure.
 import { LOCALE_INFO, asLocale, type Locale } from '@jeffi/i18n'
 import type { FieldKind, FieldPolicy } from './registry'
+import { LOCALE_SCRIPT, scriptProblem } from './script'
 
 export const TRANSLATION_FEATURE = 'content_translation'
 
@@ -35,13 +37,15 @@ export function systemPrompt(input: {
   html: boolean
   lines?: boolean
 }): string {
-  const language = LOCALE_INFO[asLocale(input.locale)].english
+  const locale = asLocale(input.locale)
+  const language = LOCALE_INFO[locale].english
   const lines =
     input.policy === 'transliterate'
       ? [`Write each value of the JSON object in the ${language} script so it sounds the same. Do not translate its meaning.`]
       : [
           `Translate the values of the JSON object into ${language}. ${input.context}`,
-          'Write what a shopper in India would naturally read: clear and short, using the common word where one exists.',
+          `Write ${language} in the ${LOCALE_SCRIPT[locale]} script, never in another language or script.`,
+          `Write what a ${language} reader would naturally read: clear and short, using the common word where one exists.`,
         ]
   lines.push(
     'Keep exactly as written: brand names, model and part numbers, SKUs, codes, sizes and units of measure (mm, cm, kg, g, ml, L, V, W, inch, ") and anything inside {}.',
@@ -61,8 +65,16 @@ const tagList = (s: string) => [...s.matchAll(TAGS)].map(m => m[1].toLowerCase()
 const numberList = (s: string): string[] => [...(s.match(NUMBERS) ?? [])].sort()
 const lineCount = (s: string) => s.split('\n').filter(l => l.trim()).length
 
-/** A reply value is kept only when it is real text that carries the source's numbers (and tags for html). */
-export function acceptTranslation(source: string, kind: FieldKind, value: unknown): value is string {
+/**
+ * A reply value is kept only when it is real text that carries the source's numbers (and tags for html) and, when the
+ * target is given, is written in its script.
+ */
+export function acceptTranslation(
+  source: string,
+  kind: FieldKind,
+  value: unknown,
+  target?: { locale: Locale; keep?: readonly string[] }
+): value is string {
   if (typeof value !== 'string') return false
   const out = value.trim()
   if (!out) return false
@@ -75,7 +87,7 @@ export function acceptTranslation(source: string, kind: FieldKind, value: unknow
   }
   if (kind === 'html' && tagList(out) !== tagList(source)) return false
   if (kind === 'lines' && lineCount(out) !== lineCount(source)) return false
-  return true
+  return !target || !scriptProblem(source, out, target.locale, target.keep)
 }
 
 export function parseReply(content: string): Record<string, unknown> {
@@ -87,7 +99,13 @@ export function parseReply(content: string): Record<string, unknown> {
   return parsed as Record<string, unknown>
 }
 
-export type BatchResult = { values: Record<string, string>; rejected: string[]; model: string }
+export type BatchResult = {
+  values: Record<string, string>
+  rejected: string[]
+  model: string
+  /** What this call debits the store, in INR. */
+  chargedInr: number
+}
 
 export async function translateBatch(input: {
   locale: Locale
@@ -97,32 +115,42 @@ export async function translateBatch(input: {
   items: readonly TranslateItem[]
   /** The store the call is billed to: its tenant id, or 'platform'. */
   cacheNamespace: string
+  /** A retry: a cached reply would be the one just rejected. */
+  noCache?: boolean
 }): Promise<BatchResult> {
-  const { aiChat } = await import('@/lib/shared/ai-client')
+  const ai = await import('@/lib/shared/ai-client')
   const chars = input.items.reduce((n, i) => n + i.text.length, 0)
-  const res = await aiChat({
+  const request = {
     feature: TRANSLATION_FEATURE,
-    modelHint: 'copy',
+    modelHint: 'copy' as const,
     jsonMode: true,
     temperature: 0.2,
     // Indian scripts take about a token a character.
     maxTokens: Math.min(8000, Math.ceil(chars * 1.6) + 200),
     cacheNamespace: input.cacheNamespace,
+    ...(input.noCache ? { noCache: true } : {}),
     messages: [
       {
-        role: 'system',
+        role: 'system' as const,
         content: systemPrompt({ ...input, html: input.items.some(i => i.kind === 'html'), lines: input.items.some(i => i.kind === 'lines') }),
       },
-      { role: 'user', content: JSON.stringify(Object.fromEntries(input.items.map(i => [i.key, i.text]))) },
+      { role: 'user' as const, content: JSON.stringify(Object.fromEntries(input.items.map(i => [i.key, i.text]))) },
     ],
-  })
+  }
+  const res = await ai.aiChat(request)
+  let chargedInr = 0
+  try {
+    chargedInr = await ai.chatPriceInr(request, res)
+  } catch {
+    // The debit itself is recorded by the client; only the figure shown is missing.
+  }
   const reply = parseReply(res.content || '')
   const values: Record<string, string> = {}
   const rejected: string[] = []
   for (const item of input.items) {
     const value = reply[item.key]
-    if (acceptTranslation(item.text, item.kind, value)) values[item.key] = value.trim()
+    if (acceptTranslation(item.text, item.kind, value, { locale: input.locale, keep: input.glossary })) values[item.key] = value.trim()
     else rejected.push(item.key)
   }
-  return { values, rejected, model: `${res.provider}/${res.model}`.slice(0, 120) }
+  return { values, rejected, model: `${res.provider}/${res.model}`.slice(0, 120), chargedInr }
 }

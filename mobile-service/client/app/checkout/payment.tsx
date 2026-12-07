@@ -18,7 +18,8 @@ import { getTranslations } from '../../src/i18n'
 import { accent } from '../../src/theme'
 
 // The payment step behind the storefront's Order Review: the web's in-page Razorpay modal + verify, its
-// "Confirming your payment…" recovery card and /checkout/payment-callback spinner, and COD placement.
+// "Confirming your payment…" recovery card and /checkout/payment-callback spinner, and COD or bank transfer
+// placement.
 // Online payment uses the web's draft flow (orders/draft → razorpay/create-order → verify with draftToken),
 // so nothing is committed until the payment verifies.
 
@@ -78,7 +79,7 @@ export default function CheckoutPaymentScreen() {
     }
   }, [])
 
-  const finish = (orderId: string, toast?: string) => {
+  const finish = (orderId: string, toast?: string, next: '/checkout/confirmation' | '/checkout/bank-transfer' = '/checkout/confirmation') => {
     if (done.current) return
     done.current = true
     if (pollTimer.current) clearTimeout(pollTimer.current)
@@ -88,7 +89,7 @@ export default function CheckoutPaymentScreen() {
     qc.invalidateQueries({ queryKey: ['cart'] })
     qc.invalidateQueries({ queryKey: ['orders'] })
     if (router.canDismiss()) router.dismissAll()
-    router.push({ pathname: '/checkout/confirmation', params: { orderId } })
+    router.push({ pathname: next, params: { orderId } })
   }
 
   // Back to the review screen, which shows the error (and the unpaid-order actions on a 409).
@@ -199,7 +200,7 @@ export default function CheckoutPaymentScreen() {
         phone: a.phone,
       },
       notes: r.notes,
-      paymentMethod: r.method === 'manual' ? 'manual' : 'cod',
+      paymentMethod: r.method === 'manual' || r.method === 'bank_transfer' ? r.method : 'cod',
       couponId: r.couponId,
       discountAmount: r.discountAmount,
       shippingAmount: r.shippingAmount,
@@ -213,7 +214,8 @@ export default function CheckoutPaymentScreen() {
       })
     }
     if (!res.ok || !res.data.order?.id) return abort(res.data.error || tr('orderFailed'))
-    finish(res.data.order.id)
+    // A bank transfer order goes straight to the account details and the proof.
+    finish(res.data.order.id, undefined, r.method === 'bank_transfer' ? '/checkout/bank-transfer' : undefined)
   }
 
   useEffect(() => {

@@ -895,6 +895,7 @@
       "days90": "90 days",
       "fy": "This FY"
     },
+    "now": "Now",
     "needsAttention": "Needs attention",
     "nothingNeedsAttention": "Nothing needs attention right now.",
     "fleetUnknown": "Live servers and pods are read from the cluster; unavailable here.",

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
-import { Tabs } from '@/components/admin/kit'
+import { TabActionsHost, Tabs } from '@/components/admin/kit'
 import type { Tab } from './_components/shared'
 import { OverviewTab } from './_components/OverviewTab'
 import { ReceivablesTab } from './_components/ReceivablesTab'
@@ -85,10 +85,14 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
 
   function handleTabChange(key: Tab) {
     setTab(key)
-    router.push(ap(`/admin/financial?tab=${key}`), { scroll: false })
+    // The chosen period rides along to every tab.
+    const q = new URLSearchParams({ tab: key })
+    for (const k of ['from', 'to']) if (searchParams.get(k)) q.set(k, searchParams.get(k)!)
+    router.push(ap(`/admin/financial?${q}`), { scroll: false })
   }
 
   return (
+    <TabActionsHost>
     <div className="space-y-5">
       <Tabs
         // i18n-keys: admin.commerce.financial.tabs.*
@@ -112,5 +116,6 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
         {tab === 'ai_costs' && <AiCostsTab />}
       </div>
     </div>
+    </TabActionsHost>
   )
 }

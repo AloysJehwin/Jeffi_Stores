@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
 import ScanClient from '../ScanClient'
@@ -20,6 +20,7 @@ export default function ScanTabs() {
   // i18n-keys: admin.commerce.scan.kpi.*
   const kpis = SCAN_KPIS.map(k => t(`scan.kpi.${k}`))
   return (
+    <TabActionsHost>
     <div className="flex flex-1 flex-col">
       <div className="px-4 pt-4 sm:px-6 sm:pt-6 bg-surface space-y-5">
         <PageHeader title={t('scan.title')} description={t('scan.description')} />
@@ -33,5 +34,6 @@ export default function ScanTabs() {
         </div>
       )}
     </div>
+    </TabActionsHost>
   )
 }

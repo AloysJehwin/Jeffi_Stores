@@ -123,7 +123,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                 ? t('offers.bank.noKeys')
                 : t('offers.bank.unreachable')}
           </p>
-          <p className="text-xs text-foreground-secondary mt-1">{problem.detail}</p>
+          <p className="[overflow-wrap:anywhere] text-xs text-foreground-secondary mt-1">{problem.detail}</p>
         </div>
       )}
 
@@ -160,7 +160,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                   )}
 
                   <div className="flex items-center gap-3 mt-2 text-xs text-foreground-muted flex-wrap">
-                    <span className="font-mono">{o.id}</span>
+                    <span className="break-all font-mono">{o.id}</span>
                     {o.issuers.length > 0 && <span>{o.issuers.join(', ')}</span>}
                     {/* i18n-keys: admin.commerce.offers.bank.method.* */}
                     {o.methods.length > 0 && <span>{o.methods.map(m => (NAMED_METHODS.includes(m) ? t(`offers.bank.method.${m}`) : m)).join(' · ')}</span>}

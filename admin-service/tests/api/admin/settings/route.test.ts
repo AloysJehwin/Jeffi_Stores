@@ -7,7 +7,7 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn() }))
 vi.mock('@/lib/shipping/delivery-settings', () => ({ invalidateDeliverySettingsCache: vi.fn() }))
 vi.mock('@/lib/loyalty/settings', () => ({ getLoyaltySettings: vi.fn() }))
 vi.mock('@/lib/loyalty/reconcile', () => ({ reconcileLoyaltyUntilDone: vi.fn() }))
-vi.mock('@/lib/i18n/content/site-content', () => ({ queueSettingTranslations: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/site-content', () => ({ trackSettingTranslations: vi.fn(async () => async () => {}) }))
 
 import { PATCH } from '@admin/app/api/(admin)/admin/settings/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -16,7 +16,7 @@ import { query } from '@/lib/shared/db'
 import { invalidateDeliverySettingsCache } from '@/lib/shipping/delivery-settings'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { reconcileLoyaltyUntilDone } from '@/lib/loyalty/reconcile'
-import { queueSettingTranslations } from '@/lib/i18n/content/site-content'
+import { trackSettingTranslations } from '@/lib/i18n/content/site-content'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -73,17 +73,17 @@ describe('PATCH /api/admin/settings', () => {
     expect(mockQuery).not.toHaveBeenCalled()
   })
 
-  it('queues the storefront texts and policies for translation after a save, and a failure never fails it', async () => {
+  it('looks at the storefront texts and policies around a save, and a failure never fails it', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)
     mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
-    vi.mocked(queueSettingTranslations).mockRejectedValueOnce(new Error('queue down'))
+    vi.mocked(trackSettingTranslations).mockRejectedValueOnce(new Error('queue down'))
     expect((await PATCH(makeRequest({ key: 'meta_tagline', value: 'Fresh daily' }))).status).toBe(200)
-    expect(queueSettingTranslations).toHaveBeenCalledWith(['meta_tagline'])
+    expect(trackSettingTranslations).toHaveBeenCalledWith(['meta_tagline'])
     await PATCH(makeRequest({ updates: [{ key: 'min_order_amount', value: 100 }, { key: 'business_hours', value: '9 to 6' }] }))
-    expect(queueSettingTranslations).toHaveBeenLastCalledWith(['min_order_amount', 'business_hours'])
+    expect(trackSettingTranslations).toHaveBeenLastCalledWith(['min_order_amount', 'business_hours'])
     await PATCH(makeRequest({ key: 'business_name', value: 'Jeffi Mart' }))
-    expect(queueSettingTranslations).toHaveBeenLastCalledWith(['business_name'])
+    expect(trackSettingTranslations).toHaveBeenLastCalledWith(['business_name'])
   })
 
   it('updates editable key and returns success', async () => {

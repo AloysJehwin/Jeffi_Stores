@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatMoney } from '@jeffi/i18n'
 import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
-import { ChoiceCards, Segmented } from '../_ui'
+import { Segmented } from '../_ui'
+import { CountUp, Reveal, Zari } from '../_ui/motion'
 import { useToast } from '@/contexts/ToastContext'
 import { PhoneInput } from '../_ui/phone'
 import { trackStoreApplication } from '@controller/lib/client/ecom-analytics'
@@ -14,7 +15,8 @@ import PageHeader from '../dashboard/_components/PageHeader'
 import { Card, Row } from '../dashboard/_components/Card'
 import OnboardShell from './OnboardShell'
 import { WIZARD_STEPS, localizeSteps, resumeStep, stepIndex, type WizardStepKey } from './steps'
-import { fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn } from './ui'
+import { PopCheck, StepSlide } from './fx'
+import { errorCls, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn } from './ui'
 import { ADDON_INFO, cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/billing/addons'
 import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
@@ -57,6 +59,7 @@ interface Plan {
 type Interval = 'monthly' | 'yearly'
 
 const STEPS = WIZARD_STEPS
+const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.8)' }
 
 /** A draft's site choice. Drafts from before it was saved: skipped → self, an AI site or brief → ai, else the theme. */
 function initSiteMode(s: { mode?: string; skip?: boolean; description?: string; studio?: unknown }): SiteMode {
@@ -712,7 +715,7 @@ export default function OnboardWizard({
   const exemptLabel = GST_EXEMPT_REASONS.some(r => r.id === kyb.gstExemptReason) ? t(`onboard.gstExempt.${camel(kyb.gstExemptReason)}`) : undefined
   const legalLink = (href: string) => function LegalLink(chunks: ReactNode) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent-600 hover:underline">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="org-burgundy-text font-medium hover:underline">
         {chunks}
       </a>
     )
@@ -729,7 +732,9 @@ export default function OnboardWizard({
       onSelect={i => goTo(i)}
       saving={saving}
     >
-      <div className="w-full">
+      <div className="w-full min-w-0">
+        <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
+        <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
           // i18n-keys: controller.ecom.onboard.wizard.head.*
@@ -737,7 +742,6 @@ export default function OnboardWizard({
           description={t(`onboard.wizard.head.${key}.description`, { amount: formatMoney(1, { fractionDigits: 0 }) })}
           actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} /> : undefined}
         />
-        <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
 
           {/* ── Restore banner (returning owner with a prior backup) ── */}
           {restoreBackup?.archive && step <= S.store && (
@@ -814,35 +818,55 @@ export default function OnboardWizard({
                 value={compute?.spec ?? init.computeSpec ?? null}
                 onChange={setCompute}
               />
-              {interval === 'yearly' && totalMonth != null && (
-                <p className="text-sm text-foreground-secondary">
-                  {t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
-                </p>
-              )}
-              {addonIds.length > 0 && (
-                <p className="text-sm text-foreground-secondary">
-                  {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
-                </p>
-              )}
               </div>
               </Card>
+              {(totalMonth != null || addonIds.length > 0) && (
+                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 sm:p-7">
+                  <Zari className="absolute inset-x-0 top-0" />
+                  <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
+                  {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
+                  {totalMonth != null && (
+                    <div className="mt-2">
+                      <CountUp value={interval === 'yearly' ? totalMonth * 10 : totalMonth} format="inr" duration={0.6} className="font-display text-4xl font-black" />
+                      <p className="mt-1 text-sm" style={SOFT_WHITE}>{priceLabel}</p>
+                    </div>
+                  )}
+                  {interval === 'yearly' && totalMonth != null && (
+                    <p className="mt-3 text-sm" style={SOFT_WHITE}>
+                      {t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                    </p>
+                  )}
+                  {addonIds.length > 0 && (
+                    <p className="mt-2 text-sm" style={SOFT_WHITE}>
+                      {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                    </p>
+                  )}
+                </Reveal>
+              )}
               {addons.length > 0 && (
                 <Card title={t('onboard.wizard.plan.addons')} className="mt-4">
-                  <ChoiceCards<AddonId> multiple ariaLabel={t('onboard.wizard.plan.addons')} columns="grid-cols-1 sm:grid-cols-2" value={addonIds} onChange={setAddonIds}
-                    options={addons.map(a => ({
-                      value: a.id,
-                      label: ADDON_INFO[a.id].name,
-                      content: (
-                        <>
-                          <div className="pr-6 text-sm font-semibold text-foreground">{ADDON_INFO[a.id].name}</div>
+                  <div role="group" aria-label={t('onboard.wizard.plan.addons')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {addons.map(a => {
+                      const on = addonIds.includes(a.id)
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-[1.5rem] p-5 text-left ${on ? 'org-burgundy-bg' : 'org-sand'}`}
+                        >
+                          <span className={`block pr-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
-                          <div className="mt-1 text-xs text-foreground-secondary">{t(`onboard.wizard.addon.${camel(a.id)}.benefit`)}</div>
-                          <div className="mt-3 text-sm font-semibold text-foreground">
-                            {inr(a.priceInr)}<span className="font-normal text-foreground-muted">{t('onboard.wizard.plan.perMonth')}</span>
-                          </div>
-                        </>
-                      ),
-                    }))} />
+                          <span className={`mt-1 block text-xs ${on ? '' : 'text-foreground-secondary'}`} style={on ? SOFT_WHITE : undefined}>{t(`onboard.wizard.addon.${camel(a.id)}.benefit`)}</span>
+                          <span className={`mt-3 block text-sm font-semibold ${on ? 'text-white' : 'text-foreground'}`}>
+                            {inr(a.priceInr)}<span className={`font-normal ${on ? '' : 'text-foreground-muted'}`} style={on ? SOFT_WHITE : undefined}>{t('onboard.wizard.plan.perMonth')}</span>
+                          </span>
+                          {on && <PopCheck className="absolute right-4 top-4 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                        </button>
+                      )
+                    })}
+                  </div>
                   <p className="mt-4 text-xs text-foreground-muted">
                     {t('onboard.wizard.plan.addonsNote')}
                     {addonIds.includes('messaging') && ` ${t('onboard.wizard.plan.messagingNote')}`}
@@ -898,11 +922,12 @@ export default function OnboardWizard({
                     />
                     {pinCheck.state !== 'idle' && (
                       <p
-                        className={`text-xs mt-1 ${
+                        key={pinCheck.state}
+                        className={`text-xs mt-1 break-words motion-safe:animate-fade-in ${
                           pinCheck.state === 'ok'
                             ? 'org-sage-text'
                             : pinCheck.state === 'bad'
-                              ? 'text-[#8a2e1f]'
+                              ? 'text-red-700'
                               : 'text-foreground-muted'
                         }`}
                       >
@@ -947,9 +972,9 @@ export default function OnboardWizard({
                     type="checkbox"
                     checked={dailyPayout}
                     onChange={e => setDailyPayout(e.target.checked)}
-                    className="w-4 h-4 rounded accent-accent-600"
+                    className="w-4 h-4 shrink-0 rounded accent-accent-600"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm font-medium text-foreground">{t('onboard.wizard.warehouse.daily')}</div>
                     <div className="text-xs text-foreground-muted">{t('onboard.wizard.warehouse.dailyHint')}</div>
                   </div>
@@ -959,9 +984,9 @@ export default function OnboardWizard({
                     type="checkbox"
                     checked={ownDelhivery}
                     onChange={e => setOwnDelhivery(e.target.checked)}
-                    className="w-4 h-4 rounded accent-accent-600"
+                    className="w-4 h-4 shrink-0 rounded accent-accent-600"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm font-medium text-foreground">{t('onboard.wizard.warehouse.ownDelhivery')}</div>
                     <div className="text-xs text-foreground-muted">{t('onboard.wizard.warehouse.ownDelhiveryHint')}</div>
                   </div>
@@ -993,11 +1018,11 @@ export default function OnboardWizard({
             <Card>
               <div className="space-y-4">
                 {bankOnFile ? (
-                  <div className="rounded-xl border border-[var(--org-sage-deep)]/40 org-sage p-4">
+                  <div className="rounded-xl border border-[var(--org-sage-deep)] org-sage p-4 motion-safe:animate-fade-in">
                     <div className="flex items-center gap-2 text-sm font-semibold org-sage-text">
-                      <CheckMark className="w-4 h-4" /> {t('onboard.wizard.bank.onFile')}
+                      <CheckMark className="w-4 h-4 shrink-0" /> {t('onboard.wizard.bank.onFile')}
                     </div>
-                    <div className="mt-2 text-sm text-foreground space-y-0.5">
+                    <div className="mt-2 text-sm text-foreground space-y-0.5 break-all">
                       <div>{bank.holderName}</div>
                       <div className="font-mono text-xs">
                         •••• {String(bank.accountNumber).slice(-4)} · {bank.ifsc}
@@ -1080,7 +1105,7 @@ export default function OnboardWizard({
                         setBankNameConfirmed(false)
                       }}
                     />
-                    <p className={`mt-1 text-xs ${upiIdOk ? 'text-foreground-muted' : 'text-[#8a2e1f]'}`}>
+                    <p key={String(upiIdOk)} className={`mt-1 text-xs ${upiIdOk ? 'text-foreground-muted' : 'text-red-700 motion-safe:animate-fade-in'}`}>
                       {upiIdOk ? t('onboard.wizard.bank.upiHint') : t('onboard.wizard.bank.upiBad')}
                     </p>
                   </div>
@@ -1096,8 +1121,8 @@ export default function OnboardWizard({
                     {busy ? t('onboard.wizard.bank.saving') : t('onboard.wizard.bank.save')}
                   </button>
                 ) : (
-                  <div className="flex items-center gap-2 org-sage-text text-sm font-semibold">
-                    <CheckMark className="w-4 h-4" /> {bankNameConfirmed ? t('onboard.wizard.bank.verifiedState') : t('onboard.wizard.bank.savedState')}
+                  <div className="flex flex-wrap items-center gap-2 org-sage-text text-sm font-semibold motion-safe:animate-fade-in">
+                    <CheckMark className="w-4 h-4 shrink-0" /> {bankNameConfirmed ? t('onboard.wizard.bank.verifiedState') : t('onboard.wizard.bank.savedState')}
                     <button
                       type="button"
                       onClick={() => {
@@ -1113,7 +1138,7 @@ export default function OnboardWizard({
                 )}
                 {bankMsg && (
                   <p
-                    className={`text-sm ${bankMsg.ok ? 'org-sage-text' : 'text-[#8a2e1f]'}`}
+                    className={`text-sm break-words motion-safe:animate-fade-in ${bankMsg.ok ? 'org-sage-text' : 'text-red-700'}`}
                   >
                     {bankMsg.text}
                   </p>
@@ -1126,9 +1151,9 @@ export default function OnboardWizard({
                     type="checkbox"
                     checked={ownRazorpay}
                     onChange={e => setOwnRazorpay(e.target.checked)}
-                    className="w-4 h-4 rounded accent-accent-600"
+                    className="w-4 h-4 shrink-0 rounded accent-accent-600"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm font-medium text-foreground">{t('onboard.wizard.bank.ownRazorpay')}</div>
                     <div className="text-xs text-foreground-muted">{t('onboard.wizard.bank.ownRazorpayHint')}</div>
                   </div>
@@ -1208,10 +1233,10 @@ export default function OnboardWizard({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <div>
                   <span className={lbl}>{t('onboard.wizard.branding.seal')}</span>
-                  <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-default bg-surface p-4 cursor-pointer hover:border-accent-500 focus-within:border-accent-500 transition-colors min-h-[112px]">
+                  <label className={`flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-default bg-surface p-4 cursor-pointer hover:border-accent-500 focus-within:border-accent-500 transition-colors min-h-[112px] ${uploadingSeal ? 'ecom-shimmer' : ''}`}>
                     {sealUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={sealUrl} alt={t('onboard.wizard.branding.sealAlt')} className="max-h-16 object-contain" />
+                      <img src={sealUrl} alt={t('onboard.wizard.branding.sealAlt')} className="max-h-16 max-w-full object-contain motion-safe:animate-fade-in" />
                     ) : (
                       <span className="text-xs text-foreground-muted text-center">{uploadingSeal ? t('onboard.upload.uploading') : t('onboard.wizard.branding.uploadSeal')}</span>
                     )}
@@ -1226,22 +1251,27 @@ export default function OnboardWizard({
                       }}
                     />
                   </label>
-                  {sealS3Key && <p className="text-[10px] org-sage-text mt-1">{t('onboard.wizard.branding.sealUploaded')}</p>}
+                  {sealS3Key && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs org-sage-text">
+                      <PopCheck className="h-4 w-4 bg-[var(--org-sage-deep)] text-white" iconClassName="h-2.5 w-2.5" />
+                      {t('onboard.wizard.branding.sealUploaded')}
+                    </p>
+                  )}
                 </div>
                 <p className="self-center text-xs text-foreground-muted">
                   {t('onboard.wizard.branding.sealHint')}
                 </p>
               </div>
-              {brandErr && <p className="text-sm text-[#8a2e1f] mb-4">{brandErr}</p>}
+              {brandErr && <p className={`${errorCls} mb-4 break-words`}>{brandErr}</p>}
 
               <label className="flex items-start gap-3 rounded-xl border border-border-default bg-surface p-4 cursor-pointer">
                 <input
                   type="checkbox"
-                  className="mt-0.5"
+                  className="mt-0.5 shrink-0"
                   checked={legalsAccepted}
                   onChange={e => setLegalsAccepted(e.target.checked)}
                 />
-                <span className="text-sm text-foreground-secondary">
+                <span className="min-w-0 text-sm text-foreground-secondary">
                   {t.rich('onboard.wizard.branding.agree', {
                     agreement: legalLink('/legal/merchant-agreement'),
                     terms: legalLink('/legal/terms-and-conditions'),
@@ -1271,8 +1301,8 @@ export default function OnboardWizard({
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {unfinished.map(s => (
-                      <button key={s.key} type="button" onClick={() => goTo(s.id)} className="rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground">
-                        {steps[s.id].label}
+                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-11 max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground sm:min-h-0">
+                        <span className="truncate">{steps[s.id].label}</span>
                       </button>
                     ))}
                   </div>
@@ -1287,7 +1317,7 @@ export default function OnboardWizard({
                 </div>
               )}
               {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} />}
-              <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4 [&>*]:min-w-0">
               <Card title={t('onboard.wizard.review.application')}>
               <div className="space-y-2.5">
                 {[
@@ -1408,13 +1438,13 @@ export default function OnboardWizard({
                   ].map(s => (
                     <div
                       key={s.id}
-                      className={`flex items-center gap-2 ${s.ok ? 'text-foreground' : 'text-foreground-muted/50 line-through'}`}
+                      className={`flex items-center gap-2 ${s.ok ? 'text-foreground' : 'text-foreground-muted opacity-60 line-through'}`}
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.ok ? 'ecom-accent-bg' : 'bg-foreground-muted/20'}`}
+                        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.ok ? 'ecom-accent-bg' : 'bg-[var(--org-sand-deep)]'}`}
                       />
                       {/* i18n-keys: controller.ecom.onboard.wizard.subdomain.* */}
-                      <span className="w-20 flex-shrink-0 not-italic text-[10px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
+                      <span className="w-20 flex-shrink-0 break-words not-italic text-[10px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
                       <span className="min-w-0 break-all">{s.url}</span>
                     </div>
                   ))}
@@ -1440,13 +1470,15 @@ export default function OnboardWizard({
             </div>
           )}
 
+        </StepSlide>
+
           {/* ── Navigation ── */}
           {stepIssue && (
             <p className="mt-6 text-right text-xs text-foreground-muted" aria-live="polite">
               {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
             </p>
           )}
-          <div className={`${stepIssue ? 'mt-2' : 'mt-6'} flex items-center justify-between gap-3`}>
+          <div className={`${stepIssue ? 'mt-2' : 'mt-6'} flex items-stretch justify-between gap-3`}>
             <button
               type="button"
               onClick={() => goTo(step - 1)}

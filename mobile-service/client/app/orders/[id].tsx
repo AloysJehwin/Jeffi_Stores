@@ -114,8 +114,8 @@ export default function OrderDetailScreen() {
     if (!order) return
     if (order.status === 'cancelled' || order.status === 'cancel_requested') return
     if (order.paymentStatus !== 'failed' && order.paymentStatus !== 'unpaid') return
-    // Only an online-payment checkout has a pay-by deadline; COD, manual and UPI QR orders wait.
-    if (order.paymentMode === 'cod' || order.paymentMode === 'manual' || order.paymentMode === 'upi_qr') return
+    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer and UPI QR orders wait.
+    if (order.paymentMode === 'cod' || order.paymentMode === 'manual' || order.paymentMode === 'bank_transfer' || order.paymentMode === 'upi_qr') return
     if (order.status !== 'pending') return
     if (!isRazorpayEnabled && !isUpiEnabled) return
     const deadline = new Date(order.createdAt).getTime() + orderAutoCancelMinutes * 60 * 1000
@@ -246,6 +246,7 @@ export default function OrderDetailScreen() {
             name: storeIdentity.name || 'Jeffi Stores',
             prefill: prefill(),
             theme: { color: accent[500] },
+            ...razorpayDisplayConfig(false),
           })
           await verifyPayment({ razorpay_order_id: r.razorpay_order_id ?? data.razorpayOrderId, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature ?? '' })
         } catch (err: any) {

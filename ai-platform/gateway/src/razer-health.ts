@@ -1,5 +1,5 @@
 // Circuit breaker for the LLM service (the Razer box): Ollama serves text, vision and embed, SD serves image,
-// PaddleOCR serves ocr. Each backend is probed on an interval and again right after a call fails at the transport
+// PaddleOCR serves ocr, the translation sidecar translate. Each backend is probed on an interval and again right after a call fails at the transport
 // level; after `failures` bad probes in a row its breaker opens and routing skips razer for that backend's
 // capabilities (no long timeout per call), and the first good probe closes it. Side-effect free until start().
 
@@ -171,9 +171,9 @@ export function poolSource(pool: { status(): PoolStatus; knownDown(): boolean })
   }
 }
 
-export type RazerCapability = 'text' | 'vision' | 'embed' | 'image' | 'ocr'
+export type RazerCapability = 'text' | 'vision' | 'embed' | 'image' | 'ocr' | 'translate'
 export const RAZER_BACKEND: Record<RazerCapability, RazerBackendName> = {
-  text: 'ollama', vision: 'ollama', embed: 'ollama', image: 'sd', ocr: 'paddleocr',
+  text: 'ollama', vision: 'ollama', embed: 'ollama', image: 'sd', ocr: 'paddleocr', translate: 'translate',
 }
 
 export class RazerHealthMonitor {
@@ -185,7 +185,8 @@ export class RazerHealthMonitor {
   }
 
   report(): RazerHealth {
-    return { ollama: this.sources.ollama.status(), sd: this.sources.sd.status(), paddleocr: this.sources.paddleocr.status() }
+    const { ollama, sd, paddleocr, translate } = this.sources
+    return { ollama: ollama.status(), sd: sd.status(), paddleocr: paddleocr.status(), translate: translate.status() }
   }
 }
 

@@ -112,7 +112,8 @@
     "nextDigital": "Your payment has been received and your digital items are ready. Open your vault to view them any time.",
     "nextMixed": "Your payment has been received. Your digital items are ready in your vault now; we're preparing the rest of your order for dispatch and will email you once it's on its way.",
     "viewOrder": "View Your Order",
-    "questions": "If you have any questions, feel free to contact us:"
+    "questions": "If you have any questions, feel free to contact us:",
+    "nextBankTransfer": "Transfer the total to our bank account and send us the proof from your order page. We will ship once the payment is checked."
   },
   "newOrder": {
     "subject": "New Order - {number}",
@@ -137,7 +138,8 @@
       "cod": "Cash on delivery",
       "upiQr": "UPI QR",
       "credit": "On credit",
-      "online": "Online"
+      "online": "Online",
+      "bankTransfer": "Bank transfer"
     },
     "state": {
       "collected": "collected",
@@ -247,13 +249,23 @@
       "refunded": {
         "title": "Payment Refunded",
         "message": "Your payment has been refunded. It may take 5-7 business days to reflect in your account."
+      },
+      "proof_received": {
+        "title": "Payment Proof Received",
+        "message": "We have your bank transfer proof and will check it against our account. You will hear from us once it is confirmed."
+      },
+      "proof_rejected": {
+        "title": "Payment Proof Not Accepted",
+        "message": "We could not confirm your bank transfer from the proof you sent. Please check the reason below and send the proof again from your order page."
       }
     },
     "badge": {
       "paid": "paid",
       "pending": "pending",
       "failed": "failed",
-      "refunded": "refunded"
+      "refunded": "refunded",
+      "proof_received": "under review",
+      "proof_rejected": "not accepted"
     },
     "orderAmount": "Order Amount",
     "statusLabel": "Payment Status:",

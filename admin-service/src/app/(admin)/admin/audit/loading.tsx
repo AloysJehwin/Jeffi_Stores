@@ -1,6 +1,5 @@
 import { useTranslations } from 'next-intl'
 import { LoadingTabs, LoadingToolbar, PageLoading } from '@/components/admin/kit/skeleton'
-import { LoadingPeriodBar } from '../products/_components/loading-parts'
 import { AuditOverviewSkeleton } from './AuditLoadingParts'
 
 // The Settings hub on its Audit log tab, Overview open.
@@ -23,7 +22,6 @@ export default function Loading() {
       <LoadingTabs tabs={hubTabs} active={9} />
       <LoadingTabs tabs={[t('audit.tabs.overview'), t('audit.tabs.list')]} />
       <div className="space-y-3">
-        <LoadingPeriodBar />
         <LoadingToolbar filters={2} />
         <AuditOverviewSkeleton />
       </div>

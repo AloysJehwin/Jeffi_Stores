@@ -157,7 +157,7 @@ export default function Accounts({
                 </div>
               )}
               {notice[n.network] && (
-                <p className="text-xs text-amber-600 rounded-lg bg-surface-secondary p-2">{notice[n.network]}</p>
+                <p className="text-xs text-amber-600 rounded-lg bg-surface-secondary p-2 [overflow-wrap:anywhere]">{notice[n.network]}</p>
               )}
               {canWrite && manual === n.network && !meta && (
                 <ManualCredentials
@@ -372,8 +372,8 @@ function TargetPicker({
       <p className="text-sm">{t('socialPosts.accounts.whereToPost', { name: label })}</p>
       {error ? (
         <div className="space-y-1">
-          <p className="text-sm text-red-500">{error.message}</p>
-          {error.hint && <p className="text-sm text-amber-600">{error.hint}</p>}
+          <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error.message}</p>
+          {error.hint && <p className="text-sm text-amber-600 [overflow-wrap:anywhere]">{error.hint}</p>}
         </div>
       ) : !targets ? (
         <LoadingLines lines={2} />

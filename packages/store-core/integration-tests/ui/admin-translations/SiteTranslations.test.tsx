@@ -15,6 +15,8 @@ vi.mock('@/lib/i18n/content/site-content', () => ({ siteTranslationTargets: (sco
 import SiteTranslations from '@/components/admin/translations/SiteTranslations'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 
+const openPicker = () => fireEvent.click(screen.getByRole('combobox', { name: 'Text to translate' }))
+
 const items = [
   { entity: 'site_page' as const, id: '1', label: 'Home' },
   { entity: 'site_page' as const, id: '2', label: 'About' },
@@ -35,7 +37,8 @@ describe('SiteTranslations', () => {
   it('switches the panel to the picked item', () => {
     render(<SiteTranslations title="Page translations" items={items} />)
     expect(screen.getByRole('heading', { name: 'Page translations' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Text to translate'), { target: { value: '1' } })
+    openPicker()
+    fireEvent.click(screen.getByRole('option', { name: 'About' }))
     expect(screen.getByTestId('panel')).toHaveAttribute('data-id', '2')
   })
 })
@@ -56,6 +59,7 @@ describe('SiteTranslationsCard', () => {
     render((await SiteTranslationsCard({ scope: 'pages' }))!)
     expect(targets).toHaveBeenCalledWith('pages')
     expect(screen.getByRole('heading', { name: 'Page translations' })).toBeInTheDocument()
+    openPicker()
     expect(screen.getByRole('option', { name: 'About · Desktop web' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Size guide · Phone web · Business' })).toBeInTheDocument()
   })
@@ -66,6 +70,7 @@ describe('SiteTranslationsCard', () => {
       { entity: 'hero_slide', id: '5', kind: 'slide', title: 'Monsoon', surface: 'app', audience: 'store' },
     ])
     render((await SiteTranslationsCard({ scope: 'homepage' }))!)
+    openPicker()
     expect(screen.getByRole('option', { name: 'Product row · “Best sellers” · All products · Desktop web' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Hero slide · “Monsoon” · App' })).toBeInTheDocument()
   })
@@ -77,6 +82,7 @@ describe('SiteTranslationsCard', () => {
     ])
     render((await SiteTranslationsCard({ scope: 'store' }))!)
     expect(screen.getByRole('heading', { name: 'Store text and policy translations' })).toBeInTheDocument()
+    openPicker()
     expect(screen.getByRole('option', { name: 'Store texts (tagline, about, hours)' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Returns and refunds' })).toBeInTheDocument()
   })

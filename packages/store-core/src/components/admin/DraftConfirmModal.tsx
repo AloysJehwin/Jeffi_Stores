@@ -186,9 +186,9 @@ export default function DraftConfirmModal({
 
         {/* Product info */}
         <div className="bg-surface-secondary rounded-xl border border-border-default px-4 py-3 mb-5">
-          <p className="text-sm font-semibold text-foreground leading-tight">{productName || t('drafts.confirm.product')}</p>
+          <p className="text-sm font-semibold text-foreground leading-tight break-words">{productName || t('drafts.confirm.product')}</p>
           {productSku && (
-            <p className="text-xs text-foreground-muted mt-1">
+            <p className="text-xs text-foreground-muted mt-1 [overflow-wrap:anywhere]">
               {t('drafts.confirm.sku', { sku: productSku })}
               {productSku && <CopySku sku={productSku} className="ml-1" />}
             </p>
@@ -208,7 +208,7 @@ export default function DraftConfirmModal({
         )}
 
         {held && (
-          <div className="mb-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="mb-4 break-words rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
             <p className="font-semibold">
               {t('drafts.confirm.draftBy', { name: held.ownerName ?? t('drafts.anotherAdmin') })}
               {held.startedAt ? ` · ${t('drafts.confirm.started', { ago: timeAgo(held.startedAt) })}` : ''}
@@ -228,7 +228,7 @@ export default function DraftConfirmModal({
         )}
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-xs text-red-700 dark:text-red-400">
+          <div className="mb-4 break-words rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-xs text-red-700 dark:text-red-400">
             {error}
           </div>
         )}
@@ -292,7 +292,7 @@ export default function DraftConfirmModal({
             </RequireWrite>
           </div>
         ) : (
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             onClick={goBack}
             disabled={loading}

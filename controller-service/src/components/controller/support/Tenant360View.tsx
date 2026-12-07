@@ -94,7 +94,7 @@ function Steps({ steps }: { steps: Tenant360Step[] }) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-sm font-medium text-foreground">{s.label}</span>
+              <span className="min-w-0 break-words text-sm font-medium text-foreground">{s.label}</span>
               <span className="text-xs text-foreground-muted">{valueText(t, s.status)}</span>
               {duration(t, s.durationMs) && <span className="text-xs text-foreground-muted">{duration(t, s.durationMs)}</span>}
               {s.attempts > 1 && <span className="text-xs text-foreground-muted">{t('support.tenant360.stepAttempts', { count: s.attempts })}</span>}
@@ -222,7 +222,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
                   <li key={trial.id} className="space-y-2 rounded-lg border border-border-default p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{trial.label}</p>
+                        <p className="break-words text-sm font-medium text-foreground">{trial.label}</p>
                         <p className="text-xs text-foreground-muted">{trial.trialEndsAt ? t('support.tenant360.endsOn', { date: day(trial.trialEndsAt)! }) : t('support.tenant360.endsUnknown')}</p>
                       </div>
                     </div>
@@ -342,7 +342,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
           <ul className="divide-y divide-border-default">
             {owners.map(o => (
               <li key={o.id} className="py-2 first:pt-0 last:pb-0">
-                <p className="text-sm font-medium text-foreground">{o.name ?? o.email}</p>
+                <p className="break-words text-sm font-medium text-foreground">{o.name ?? o.email}</p>
                 <p className="break-all text-xs text-foreground-muted">
                   {o.name ? `${o.email} · ` : ''}
                   {o.phone ?? t('support.tenant360.noPhone')}

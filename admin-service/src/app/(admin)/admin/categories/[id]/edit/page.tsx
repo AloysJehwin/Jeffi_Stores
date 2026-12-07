@@ -14,6 +14,7 @@ import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { categoryDrafts } from '@/lib/catalog/category-draft'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 async function getCategory(id: string) {
@@ -75,25 +76,26 @@ export default async function EditCategoryPage({
         />
       }
     >
-      {isDraft && merge === '1' && (
-        <MergeOnLoad
-          publishPath={`/api/admin/categories/${id}/publish?draft=${lockId}`}
-          doneHref={ap('/admin/categories', host)}
-          closeHref={ap(editHref, host)}
+      <RecordTabs translations={!isCreateDraft && <TranslationsPanel entity="category" id={id} />}>
+        {isDraft && merge === '1' && (
+          <MergeOnLoad
+            publishPath={`/api/admin/categories/${id}/publish?draft=${lockId}`}
+            doneHref={ap('/admin/categories', host)}
+            closeHref={ap(editHref, host)}
+          />
+        )}
+        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('categories.drafts.entity')} />}
+        <CategoryForm
+          initialLock={initialLock}
+          lockId={lockId}
+          categories={categories || []}
+          category={categoryForForm}
+          action={updateCategory.bind(null, id, isDraft ? lockId : null)}
+          backUrl={backUrl}
+          isDraft={isDraft || isCreateDraft}
+          discardAction={isDraft ? updateCategory.bind(null, id, lockId) : undefined}
         />
-      )}
-      {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('categories.drafts.entity')} />}
-      <CategoryForm
-        initialLock={initialLock}
-        lockId={lockId}
-        categories={categories || []}
-        category={categoryForForm}
-        action={updateCategory.bind(null, id, isDraft ? lockId : null)}
-        backUrl={backUrl}
-        isDraft={isDraft || isCreateDraft}
-        discardAction={isDraft ? updateCategory.bind(null, id, lockId) : undefined}
-      />
-      <TranslationsPanel entity="category" id={id} />
+      </RecordTabs>
     </FormPage>
     </MobileEditBlock>
   )

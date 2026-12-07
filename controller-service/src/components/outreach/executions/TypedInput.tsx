@@ -25,7 +25,7 @@ export default function TypedInput({ input, value, onChange, error, disabled, co
     control = <AdminSelect id={id} ariaLabel={label} className="w-full" disabled={disabled} value={str(value)} placeholder={ti('choose')} onChange={onChange} options={input.required ? opts : [{ value: '', label: ti('none') }, ...opts]} />
   } else if (t === 'boolean')
     control = (
-      <div className="flex h-control items-center">
+      <div className="flex min-h-8 items-center">
         <Toggle id={id} label={label} checked={value === true || value === 'true'} onChange={onChange} disabled={disabled} />
       </div>
     )
@@ -45,7 +45,7 @@ export default function TypedInput({ input, value, onChange, error, disabled, co
     )
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 break-words">
       {t !== 'boolean' && (
         <label htmlFor={id} className={compact ? 'sr-only' : 'mb-1.5 block text-xs font-medium text-foreground-secondary'}>
           {label}

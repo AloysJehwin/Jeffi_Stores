@@ -1,6 +1,8 @@
 #!/bin/bash
 # Release the Razer box's LLM service at a commit: fetch that commit's ai-platform/ from GitHub, build the PaddleOCR
-# image into k3s containerd, apply the razer overlay, roll PaddleOCR out and check it answers. The AI gateway no
+# and translation images into k3s containerd, apply the razer overlay, roll them out and check they answer. The
+# translation checkpoints are gated on Hugging Face: its build needs a read token in /etc/jeffi/hf_token (root only);
+# without one, translation is left out and the rest is released. The AI gateway no
 # longer runs here (it is a platform service in the main cluster); the file keeps its name because the installed copy
 # and the forced-command key point at /usr/local/sbin/ai-gateway-release. The pipeline reaches it over SSM -> the EC2
 # core -> Tailscale SSH with a key whose authorized_keys entry forces this script (--ssh), so that key can do nothing
@@ -12,6 +14,8 @@ set -euo pipefail
 REPO_TARBALL=https://codeload.github.com/AloysJehwin/Jeffi_Stores/tar.gz
 LIVE=$HOME/jeffi-ai-platform
 OCR=http://localhost:8866
+MT=http://localhost:8870
+HF_TOKEN_FILE=/etc/jeffi/hf_token
 KUBECTL="sudo -n kubectl"
 
 if [ "${1:-}" = --ssh ]; then
@@ -24,6 +28,7 @@ status() {
   echo "ocr image: $(sudo -n ctr -n k8s.io images ls -q 2>/dev/null | grep -m1 'jeffi/paddleocr:latest' || echo none)"
   $KUBECTL -n ai-platform get deploy paddleocr -o wide || true
   echo "ocr health: $(curl -fsS --max-time 10 "$OCR/health?ready=1" || echo unreachable)"
+  echo "translation: $(curl -fsS --max-time 10 "$MT/health?ready=1" || echo unreachable)"
   echo "ollama: $(curl -fsS --max-time 10 http://localhost:11434/api/version || echo unreachable)"
   echo "image server: $(curl -fsS --max-time 10 -o /dev/null http://localhost:7860/sdapi/v1/options && echo up || echo unreachable)"
   echo "old gateway: $($KUBECTL -n ai-platform get deploy ai-gateway --no-headers 2>/dev/null | cut -c1-40 || true)"
@@ -71,11 +76,27 @@ pgrep buildkitd >/dev/null || {
 (cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=paddleocr \
   --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true)
 
+if sudo -n test -s "$HF_TOKEN_FILE"; then
+  echo "== Building jeffi/translate:latest"
+  (cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=translate \
+    --secret id=hf_token,src="$HF_TOKEN_FILE" --output type=image,name=docker.io/jeffi/translate:latest,unpack=true)
+else
+  echo "(no $HF_TOKEN_FILE: translation is not rebuilt)"
+fi
+translate=false; sudo -n ctr -n k8s.io images ls -q 2>/dev/null | grep -q 'jeffi/translate:latest' && translate=true
+
 echo "== Applying the razer overlay and rolling out"
 $KUBECTL apply -k "$src/deploy/overlays/razer"
 $KUBECTL -n ai-platform rollout restart deploy/paddleocr
 # Ready means the model is loaded; the old pod serves until then.
 $KUBECTL -n ai-platform rollout status deploy/paddleocr --timeout=300s
+if $translate; then
+  $KUBECTL -n ai-platform rollout restart deploy/translate
+  $KUBECTL -n ai-platform rollout status deploy/translate --timeout=300s
+else
+  # No image yet: nothing to run.
+  $KUBECTL -n ai-platform scale deploy/translate --replicas=0
+fi
 
 echo "== Smoke test"
 ok=false
@@ -84,6 +105,10 @@ $ok || { echo "PaddleOCR not ready after rollout" >&2; exit 1; }
 # A sample the way KYB reads a document, straight at the sidecar (the gateway in the main cluster forwards to it).
 printf '{"data":"%s","mime_type":"image/png"}' "$(base64 -w0 "$src/paddleocr/sample.png")" \
   | curl -sS --fail-with-body --max-time 60 -H 'Content-Type: application/json' --data-binary @- $OCR/ocr; echo
+if $translate; then
+  curl -sS --fail-with-body --max-time 60 -H 'Content-Type: application/json' \
+    --data '{"source":"en","target":"ta","segments":["Free delivery today."]}' $MT/translate; echo
+fi
 
 echo "== Keeping the source as $LIVE (previous in $LIVE.prev)"
 rm -rf "$LIVE.prev"; [ -d "$LIVE" ] && mv "$LIVE" "$LIVE.prev"

@@ -7,15 +7,17 @@ import { AlertTriangle, CheckCircle2, Circle, Clock, Loader2, MinusCircle, XCirc
 import type { OwnerPipelineView, StepStatus } from '@controller/lib/provisioning/pipeline-view'
 import type { SetupOutcome } from '@/lib/tenant-registry/provisioning'
 import StoreClosed from './StoreClosed'
+import ProgressRing from './ProgressRing'
+import { RISE, rise } from './rise'
 
 const ICON: Record<StepStatus, { icon: typeof Circle; cls: string }> = {
   queued: { icon: Circle, cls: 'text-foreground-muted' },
-  running: { icon: Loader2, cls: 'text-[var(--console-terracotta)] animate-spin' },
-  waiting: { icon: Clock, cls: 'text-[var(--console-terracotta)]' },
+  running: { icon: Loader2, cls: 'org-burgundy-text animate-spin motion-reduce:animate-none' },
+  waiting: { icon: Clock, cls: 'org-gold-text' },
   success: { icon: CheckCircle2, cls: 'org-sage-text' },
-  failed: { icon: XCircle, cls: 'text-[#8a2e1f]' },
+  failed: { icon: XCircle, cls: 'text-[var(--org-burgundy-deep)]' },
   skipped: { icon: MinusCircle, cls: 'text-foreground-muted' },
-  warning: { icon: AlertTriangle, cls: 'text-[var(--console-terracotta)]' },
+  warning: { icon: AlertTriangle, cls: 'org-gold-text' },
 }
 
 const minutes = (t: ReturnType<typeof useTranslations>, ms: number | null) =>
@@ -67,35 +69,36 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
   if (!p) {
     return (
       <div className="flex items-center gap-2 text-sm text-foreground-secondary">
-        <span className="w-4 h-4 shrink-0 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full animate-spin" />
-        {loaded ? t('console.setup.provisioning') : t('console.setup.checking')}
+        <span className="w-4 h-4 shrink-0 border-2 border-[var(--org-burgundy)] border-t-transparent rounded-full animate-spin" />
+        <span className="min-w-0 break-words">{loaded ? t('console.setup.provisioning') : t('console.setup.checking')}</span>
       </div>
     )
   }
 
-  const pct = p.progress.total ? Math.round((p.progress.done / p.progress.total) * 100) : 0
+  const running = !p.failed && p.status !== 'success'
   return (
-    <div className="min-w-0 space-y-3">
-      <div>
-        <div className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="min-w-0 truncate font-medium text-foreground">
-            {p.failed ? t('console.setup.paused') : p.status === 'success' ? t('console.setup.ready') : (p.current ?? t('console.setup.starting'))}
-          </span>
-          <span className="shrink-0 text-xs tabular-nums text-foreground-muted">
+    <div className="min-w-0 space-y-4">
+      <div className="flex items-center gap-4">
+        <ProgressRing done={p.progress.done} total={p.progress.total} label={t('console.setup.progressLabel')} color={p.failed ? 'var(--org-burgundy-deep)' : undefined} />
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="flex min-w-0 items-center gap-2.5 font-medium text-foreground">
+            {running && <span aria-hidden className="ecom-live-dot shrink-0" />}
+            <span className="min-w-0 break-words">
+              {p.failed ? t('console.setup.paused') : p.status === 'success' ? t('console.setup.ready') : (p.current ?? t('console.setup.starting'))}
+            </span>
+          </div>
+          <div className="mt-0.5 text-xs tabular-nums text-foreground-muted">
             {p.progress.done}/{p.progress.total}
-          </span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className={`h-full transition-all duration-500 ${p.failed ? 'bg-[#8a2e1f]' : 'bg-[var(--console-terracotta)]'}`} style={{ width: `${pct}%` }} />
+          </div>
         </div>
       </div>
       <ol className="space-y-1.5">
-        {p.jobs.map(j => {
+        {p.jobs.map((j, i) => {
           const { icon: Icon, cls } = ICON[j.status]
           return (
-            <li key={j.id} className="flex items-center gap-2 text-sm min-w-0">
+            <li key={j.id} className={`flex items-center gap-2 text-sm min-w-0 ${RISE}`} style={rise(i * 50)}>
               <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
-              <span className={`min-w-0 flex-1 truncate ${j.status === 'queued' ? 'text-foreground-muted' : 'text-foreground'}`}>{j.label}</span>
+              <span className={`min-w-0 flex-1 break-words ${j.status === 'queued' ? 'text-foreground-muted' : 'text-foreground'}`}>{j.label}</span>
               {j.durationMs != null && j.status !== 'queued' && <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{minutes(t, j.durationMs)}</span>}
             </li>
           )

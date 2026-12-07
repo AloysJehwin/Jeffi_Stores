@@ -164,7 +164,7 @@ export default function AmazonAdsConsole() {
             {status ? (
               <ConnectPanel status={status} canWrite={canWrite} onChanged={onChanged} />
             ) : error ? (
-              <p className="text-sm text-foreground-muted">{error}</p>
+              <p className="[overflow-wrap:anywhere] text-sm text-foreground-muted">{error}</p>
             ) : (
               <LoadingLines lines={3} />
             )}
@@ -270,7 +270,7 @@ function ConnectPanel({
       {status.pending && (
         <div className="space-y-2">
           <p className="text-sm">{t('amazonAds.connect.chooseProfile')}</p>
-          {status.profileError && <p className="text-sm text-red-500">{status.profileError}</p>}
+          {status.profileError && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{status.profileError}</p>}
           {!status.profiles.length && !status.profileError && (
             <p className="text-sm text-foreground-muted">{t('amazonAds.connect.noProfiles')}</p>
           )}
@@ -380,7 +380,7 @@ function ConnectPanel({
       {!canWrite && !status.connected && (
         <p className="text-sm text-foreground-muted">{t('amazonAds.connect.readOnly')}</p>
       )}
-      {msg && <p className="text-sm text-red-500">{msg}</p>}
+      {msg && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{msg}</p>}
       <OwnAppPanel family="amazon_ads" onChange={() => onChanged()} />
     </div>
   )
@@ -455,7 +455,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             rowKey={(r: any) => r.campaignId}
             empty={t('amazonAds.campaigns.empty')}
             cols={[
-              { key: 'name', label: t('amazonAds.cols.campaign'), render: (r: any) => r.name },
+              { key: 'name', wrap: true, label: t('amazonAds.cols.campaign'), render: (r: any) => r.name },
               { key: 'state', label: t('amazonAds.cols.state'), render: (r: any) => <Badge tone={stateTone(r.state)}>{codeLabel(t, 'amazonAds.state', r.state)}</Badge> },
               { key: 'type', label: t('amazonAds.cols.targeting'), render: (r: any) => r.targeting ?? '-' },
               {
@@ -511,6 +511,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             cols={[
               {
                 key: 'text',
+                wrap: true,
                 label: t('amazonAds.cols.keyword'),
                 render: (r: any) => (
                   <span>
@@ -521,6 +522,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
               { key: 'match', label: t('amazonAds.cols.match'), render: (r: any) => r.matchType.toLowerCase().replace('negative_', '') },
               {
                 key: 'where',
+                wrap: true,
                 label: t('amazonAds.cols.campaignAdGroup'),
                 render: (r: any) => (
                   <span className="text-xs">
@@ -582,9 +584,10 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             rowKey={(r: any) => `${r.adGroupId}:${r.term}`}
             empty={t('amazonAds.searchTerms.empty')}
             cols={[
-              { key: 'term', label: t('amazonAds.cols.searchTerm'), render: (r: any) => r.term },
+              { key: 'term', wrap: true, label: t('amazonAds.cols.searchTerm'), render: (r: any) => r.term },
               {
                 key: 'where',
+                wrap: true,
                 label: t('amazonAds.cols.campaignAdGroup'),
                 render: (r: any) => (
                   <span className="text-xs">
@@ -651,7 +654,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             rowKey={(r: any) => r.sku}
             empty={t('amazonAds.products.empty')}
             cols={[
-              { key: 'name', label: t('amazonAds.cols.product'), render: (r: any) => r.name ?? r.sku },
+              { key: 'name', wrap: true, label: t('amazonAds.cols.product'), render: (r: any) => r.name ?? r.sku },
               {
                 key: 'stock',
                 label: t('amazonAds.cols.stock'),

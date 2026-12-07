@@ -1034,3 +1034,4 @@ ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_s
 ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.support_messages(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.support_messages ADD CONSTRAINT support_messages_reply_to_id_fkey FOREIGN KEY (reply_to_id) REFERENCES public.support_messages(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.support_message_parts ADD CONSTRAINT support_message_parts_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.support_messages(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.bank_transfer_proofs ADD CONSTRAINT bank_transfer_proofs_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;

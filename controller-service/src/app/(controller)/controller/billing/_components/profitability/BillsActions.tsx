@@ -188,7 +188,7 @@ export function BillForm({ period, stores, tenant, onCancel, onSaved }: { period
         <span className={label}>{t('profitability.billForm.note')}</span>
         <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('profitability.billForm.notePlaceholder')} className={inputCls} />
       </label>
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <button type="submit" disabled={saving} className={btnPrimary}>
           {saving ? t('profitability.billForm.saving') : t('profitability.billForm.save')}
         </button>

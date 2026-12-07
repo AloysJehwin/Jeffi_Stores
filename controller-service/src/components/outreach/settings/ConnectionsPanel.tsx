@@ -13,7 +13,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { textKey } from '../workflows/node-text'
 import { WF_API } from '../workflows/types'
 
-type Kind = 'header' | 'bearer' | 'basic' | 'query' | 'hmac' | 'oauth2_client_credentials'
+type Kind = 'header' | 'bearer' | 'basic' | 'query' | 'hmac' | 'oauth2_client_credentials' | 'google_service_account' | 'google_oauth_refresh'
 interface View {
   id: string
   name: string
@@ -47,6 +47,8 @@ const KINDS: { value: Kind; slots: string[] }[] = [
   { value: 'query', slots: ['key'] },
   { value: 'hmac', slots: ['signingSecret'] },
   { value: 'oauth2_client_credentials', slots: ['clientId', 'clientSecret'] },
+  { value: 'google_service_account', slots: ['serviceAccountKey'] },
+  { value: 'google_oauth_refresh', slots: ['clientId', 'clientSecret', 'refreshToken'] },
 ]
 const slotsOf = (k: Kind) => KINDS.find(x => x.value === k)!.slots
 
@@ -126,6 +128,7 @@ export default function ConnectionsPanel() {
     return r.error ? `${line}: ${r.error}` : line
   }
   const slots = draft ? slotsOf(draft.kind) : []
+  const isGoogle = draft?.kind === 'google_service_account' || draft?.kind === 'google_oauth_refresh'
   const complete = !!draft && draft.name.trim() !== '' && draft.secretNames.length === slots.length && draft.secretNames.every(n => /^[A-Z][A-Z0-9_]{0,63}$/.test(n)) && (draft.kind !== 'oauth2_client_credentials' || !!draft.settings.tokenUrl)
 
   return (
@@ -157,9 +160,21 @@ export default function ConnectionsPanel() {
               <option key={n} value={n} />
             ))}
           </datalist>
-          <FormField label={tc('baseUrl')} htmlFor="conn-base" hint={tc('baseUrlHint')}>
-            <TextInput id="conn-base" value={draft.settings.baseUrl ?? ''} placeholder="https://api.example.com" onChange={e => setSetting('baseUrl', e.target.value)} />
-          </FormField>
+          {!isGoogle && (
+            <FormField label={tc('baseUrl')} htmlFor="conn-base" hint={tc('baseUrlHint')}>
+              <TextInput id="conn-base" value={draft.settings.baseUrl ?? ''} placeholder="https://api.example.com" onChange={e => setSetting('baseUrl', e.target.value)} />
+            </FormField>
+          )}
+          {draft.kind === 'google_service_account' && (
+            <FormField label={tc('actAs')} htmlFor="conn-act-as" hint={tc('actAsHint')}>
+              <TextInput id="conn-act-as" value={draft.settings.actAs ?? ''} placeholder="you@yourdomain.com" onChange={e => setSetting('actAs', e.target.value)} />
+            </FormField>
+          )}
+          {isGoogle && (
+            <FormField label={tc('googleScope')} htmlFor="conn-google-scope" hint={tc('googleScopeHint')}>
+              <TextInput id="conn-google-scope" value={draft.settings.scope ?? ''} placeholder="https://www.googleapis.com/auth/calendar.readonly" onChange={e => setSetting('scope', e.target.value)} />
+            </FormField>
+          )}
           {draft.kind === 'header' && (
             <FormField label={tc('headerName')} htmlFor="conn-header">
               <TextInput id="conn-header" value={draft.settings.headerName ?? ''} placeholder="X-API-Key" onChange={e => setSetting('headerName', e.target.value)} />
@@ -206,7 +221,7 @@ export default function ConnectionsPanel() {
           {items.map(c => (
             <li key={c.id} className="space-y-2 px-2 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{c.name}</span>
+                <span className="min-w-0 break-words font-medium">{c.name}</span>
                 <Badge>{kindName(c.kind)}</Badge>
                 <span className="ml-auto flex items-center gap-1">
                   <IconButton icon={Zap} label={tc('test', { name: c.name })} onClick={() => setTesting({ id: c.id, url: c.settings.baseUrl ?? '', busy: false })} disabled={!canWrite} />
@@ -216,15 +231,15 @@ export default function ConnectionsPanel() {
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
                 {c.secrets.map(s => (
-                  <span key={`${s.slot}-${s.name}`} className="flex items-center gap-1 font-mono">
-                    {s.name}
+                  <span key={`${s.slot}-${s.name}`} className="flex min-w-0 max-w-full items-center gap-1 font-mono">
+                    <span className="min-w-0 break-all">{s.name}</span>
                     <Badge tone={s.set ? 'green' : 'red'}>{s.set ? tc('set') : tc('missing')}</Badge>
                   </span>
                 ))}
               </div>
               <p className="break-all font-mono text-[11px] text-foreground-muted">{tc('id', { id: c.id })}</p>
               {uses[c.id] ? (
-                <p className="text-xs text-foreground-muted">
+                <p className="break-words text-xs text-foreground-muted">
                   {uses[c.id].length ? tc('usedBy', { names: uses[c.id].map(u => (u.published ? u.name : tc('draftUse', { name: u.name }))).join(', ') }) : tc('unused')}
                 </p>
               ) : (
@@ -233,13 +248,13 @@ export default function ConnectionsPanel() {
               {testing?.id === c.id && (
                 <div className="space-y-2 rounded-lg bg-surface-secondary p-2" data-testid="connection-test">
                   <div className="flex items-center gap-2">
-                    <TextInput aria-label={tc('testUrlAria')} value={testing.url} placeholder="https://api.example.com/me" onChange={e => setTesting({ ...testing, url: e.target.value })} />
+                    <TextInput aria-label={tc('testUrlAria')} className="min-w-0 flex-1" value={testing.url} placeholder="https://api.example.com/me" onChange={e => setTesting({ ...testing, url: e.target.value })} />
                     <FormButton type="button" pending={testing.busy} pendingLabel={tc('testing')} onClick={runTest}>{tc('runTest')}</FormButton>
                     <IconButton icon={X} label={tc('closeTest')} onClick={() => setTesting(null)} />
                   </div>
                   {testing.result && (
                     <div role="status" className="text-xs">
-                      <p className={testing.result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                      <p className={`break-words ${testing.result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                         {resultText(testing.result)}
                       </p>
                       {testing.result.bodyExcerpt && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{testing.result.bodyExcerpt}</pre>}

@@ -174,7 +174,7 @@ const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): 
 ]
 type SupRow = ITCData['supplierSummary'][number] & K
 const supplierCols = (t: T): DataCol<SupRow>[] => [
-  { key: 'supplier', label: t('gst.col.supplier'), sort: r => r.supplierName.toLowerCase(), render: r => <span className="font-medium text-foreground">{r.supplierName}</span> },
+  { key: 'supplier', label: t('gst.col.supplier'), sort: r => r.supplierName.toLowerCase(), render: r => <span className="block max-w-[220px] truncate font-medium text-foreground" title={r.supplierName}>{r.supplierName}</span> },
   { key: 'gstin', label: 'GSTIN', sort: r => r.gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary">{r.gstin || <span className="italic text-foreground-muted">{t('gst.col.noGstin')}</span>}</span> },
   { key: 'pos', label: t('gst.col.pos'), num: true, sort: r => r.poCount, render: r => r.poCount },
   { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => r.taxable, render: r => INR(r.taxable) },

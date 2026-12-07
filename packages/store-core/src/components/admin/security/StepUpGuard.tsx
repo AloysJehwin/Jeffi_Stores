@@ -149,7 +149,7 @@ export default function StepUpGuard({ endpoint, setupHint }: { endpoint: string;
       }
     >
       <div className="space-y-4">
-        {error && <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 rounded-lg p-3 text-sm">{error}</div>}
+        {error && <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 rounded-lg p-3 text-sm [overflow-wrap:anywhere]">{error}</div>}
         {!offer && !error && <p className="text-sm text-foreground-muted">{t('stepUp.loading')}</p>}
         {hasPasskey && (
           <button type="button" autoFocus disabled={busy} onClick={usePasskey} className="w-full text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg px-3 h-control disabled:opacity-50">

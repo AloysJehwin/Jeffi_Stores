@@ -125,9 +125,9 @@ export default function SkillEditor({
           {/* i18n-ignore: front matter is code */}
           <textarea aria-label={tx('outreach.editor.agentContent')} rows={24} spellCheck={false} placeholder="---&#10;name: my-agent&#10;title: My agent&#10;---" className={`${fieldInputCls} font-mono text-xs leading-relaxed`} value={content} disabled={!canWrite} onChange={e => setContent(e.target.value)} />
           {tooBig && <p className="text-xs text-red-600 dark:text-red-400">{tx('outreach.editor.tooBig')}</p>}
-          {taken && <p className="text-xs text-amber-700 dark:text-amber-400">{tx('outreach.editor.nameTaken', { name: String(name) })}</p>}
+          {taken && <p className="break-words text-xs text-amber-700 dark:text-amber-400">{tx('outreach.editor.nameTaken', { name: String(name) })}</p>}
           {saveError && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">
               {saveError.error}
             </p>
           )}

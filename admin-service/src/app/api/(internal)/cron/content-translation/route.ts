@@ -4,8 +4,8 @@ import { verifyCronRequest } from '@/lib/shared/cron-auth'
 
 export const dynamic = 'force-dynamic'
 
-// Per store via the cron fan-out (tenantScope ai:storefront): queues changed and backfilled content, then
-// translates a bounded batch through the AI gateway on the store's wallet.
+// Per store via the cron fan-out: marks changed content out of date, queues a running backfill, then finishes a
+// bounded batch of what was asked for through the AI gateway. Every store: the free engine needs no AI plan.
 export async function GET(request: NextRequest) {
   if (!verifyCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

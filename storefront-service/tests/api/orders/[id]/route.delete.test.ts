@@ -6,6 +6,10 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
   withTransaction: vi.fn(),
 }))
+vi.mock('@/lib/orders/cart-limit', () => ({
+  fitToCart: vi.fn(async (_u: string, l: { product_id: string }[]) => ({ max: null, total: l.length, fit: l.length, skip: new Set<string>(), names: [] as string[] })),
+}))
+vi.mock('@storefront/lib/cart-fit-notice', () => ({ cartFitNotice: vi.fn(async (f: any) => (f?.skip?.size ? `left out: ${f.names.join(', ')}` : null)) }))
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateAnyUser: vi.fn(),
   authenticateAdmin: vi.fn(),
@@ -52,6 +56,7 @@ vi.mock('@/lib/shared/validate', async importOriginal => {
 import { GET, PATCH, DELETE } from '@storefront/app/api/(public)/orders/[id]/route'
 import * as db from '@/lib/shared/db'
 import * as jwt from '@/lib/auth/jwt'
+import * as cartLimit from '@/lib/orders/cart-limit'
 import * as inventoryDeduct from '@/lib/orders/inventory-deduct'
 
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
@@ -330,5 +335,24 @@ describe('DELETE /api/orders/[id] cart restore', () => {
     expect(res.status).toBe(200)
     expect(body.success).toBe(true)
     expect(body.deleted).toBe(true)
+  })
+
+  it('restores what fits under the cart limit and names the rest', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ id: 'order-123', status: 'pending', payment_status: 'unpaid', committed_payment_count: 0 })
+      .mockResolvedValueOnce(null)
+    const line = (product_id: string) => ({ product_id, variant_id: null, sub_variant_id: null, quantity: '1', unit_price: '10', buy_mode: 'unit', buy_unit: null })
+    vi.mocked(db.queryMany).mockResolvedValueOnce([line('p1'), line('p2')] as any)
+    vi.mocked(cartLimit.fitToCart).mockResolvedValueOnce({ max: 1, total: 2, fit: 1, skip: new Set(['p2']), names: ['Two'] })
+    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 1 } as any)
+
+    const res = await DELETE(makeDeleteRequest() as any, PARAMS)
+    const body = await res.json()
+
+    expect(body).toMatchObject({ success: true, deleted: true, notice: 'left out: Two', leftOut: ['Two'] })
+    const inserts = vi.mocked(db.query).mock.calls.filter(c => /INSERT INTO cart_items/i.test(c[0] as string))
+    expect(inserts).toHaveLength(1)
+    expect(inserts[0][1]).toContain('p1')
   })
 })

@@ -76,7 +76,7 @@ export const HOW_TO: Record<string, HowTo> = {
       'Open Settings → Site Controls → Store tab → Legal & Banking.',
       'Set the Invoice number prefix before your first invoice. Keep it short: a GST invoice number can be at most 16 characters including the prefix.',
       'Upload your seal or signature under Seal / signature URL. It prints at the foot of every invoice.',
-      'Fill in Account holder name, Bank name, Account number, IFSC code and Branch. They print on invoices and quotations for bank transfers.',
+      'On the Payments tab, under Bank transfer, fill in Account holder name, Bank name, Account number, IFSC code and Branch. They print on invoices and quotations for bank transfers.',
       'Open any order and preview its invoice to check the layout.',
     ],
     notes: ['GST wants one continuous, unique series per financial year, so avoid changing the prefix mid-year.'],

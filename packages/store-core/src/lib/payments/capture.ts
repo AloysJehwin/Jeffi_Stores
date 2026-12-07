@@ -111,13 +111,16 @@ function sendPaidNotifications(user: any, order: any, items: any[]) {
   sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
 }
 
-async function notifyOrderPaid(userId: string | null, orderId: string) {
+async function notifyOrderPaid(userId: string | null, orderId: string, announced?: boolean) {
   if (!userId) return
   const user = await queryOne('SELECT * FROM users WHERE id = $1', [userId])
   const order = await queryOne('SELECT * FROM orders WHERE id = $1', [orderId])
   const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [orderId])
   if (!user || !order) return
-  sendPaidNotifications(user, order, items || [])
+  if (announced) {
+    const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
+    sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
+  } else sendPaidNotifications(user, order, items || [])
   attributeConversion(userId, orderId).catch(() => {})
 }
 
@@ -170,6 +173,8 @@ export async function markOrderPaid(opts: {
   gw?: CaptureGateway
   /** Insert a completed row when no pending one exists (the Razorpay webhook never needs this). */
   insertIfMissing?: boolean
+  /** Confirmed to the customer when it was placed (bank transfer): only the payment mail, and their cart stays. */
+  announced?: boolean
 }): Promise<'paid'> {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
@@ -202,12 +207,12 @@ export async function markOrderPaid(opts: {
         [orderId, opts.gw?.method ?? gateway, gateway, paymentId, record.total_amount, JSON.stringify(opts.gatewayResponse), opts.gw?.vpa ?? null]
       )
     }
-    if (record.user_id) await client.query(CLEAR_CART, [record.user_id])
+    if (record.user_id && !opts.announced) await client.query(CLEAR_CART, [record.user_id])
     // With EVENT_OUTBOX on, what follows is committed with the order, so a crash after this loses nothing.
     // A gateway's own booking is a function, which a row can't hold: it stays inline.
     if (flipped && outboxEnabled()) {
       queued = await enqueueOutbox(client, orderEffectEvents({
-        orderId, ref: paymentId, userId: record.user_id, mails: 'paid', attribution: true, advance: true, chat: true,
+        orderId, ref: paymentId, userId: record.user_id, mails: opts.announced ? 'payment' : 'paid', attribution: true, advance: true, chat: true,
         settle: opts.gw?.book ? null : booking,
       }))
     }
@@ -221,7 +226,7 @@ export async function markOrderPaid(opts: {
     }
     return 'paid'
   }
-  await notifyOrderPaid(record.user_id, orderId)
+  await notifyOrderPaid(record.user_id, orderId, opts.announced)
 
   if (flipped) void afterOrderPlaced(orderId)
   if (flipped) notifyChatPaid(orderId)
@@ -236,8 +241,8 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
   const amountPaise = Number(payment.amount) || 0
 
   const record = await queryOne(
-    `SELECT p.id as payment_id, p.order_id, p.status as payment_record_status,
-            o.id as db_order_id, o.payment_status, o.order_number, o.total_amount, o.shipping_amount,
+    `SELECT p.id as payment_id, p.order_id, p.status as payment_record_status, p.payment_method,
+            o.id as db_order_id, o.status as order_status, o.payment_status, o.order_number, o.total_amount, o.shipping_amount,
             o.customer_email, o.customer_name, o.user_id, o.gclid, o.gbraid, o.wbraid
      FROM payments p
      JOIN orders o ON p.order_id = o.id
@@ -270,11 +275,30 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
   }
   if (record.payment_status === 'paid') return 'already_paid'
 
+  // A bank transfer arrives when the customer sends it: possibly after a cancellation, or for the wrong amount.
+  const transfer = payment.method === 'bank_transfer'
+  const short = transfer && amountPaise + 1 < Math.round(parseFloat(record.total_amount) * 100)
+  if (transfer && (short || record.order_status === 'cancelled')) {
+    const why = short ? `₹${(amountPaise / 100).toFixed(2)} of ₹${record.total_amount} arrived` : 'the order was already cancelled'
+    if (record.user_id) createAutoTask({
+      userId: record.user_id,
+      sourceKind: 'contact_failed_payment',
+      sourceRefId: record.order_id,
+      title: `Bank transfer for order ${record.order_number} needs action (${paymentId})`,
+      description: `Razorpay received a bank transfer but ${why}. Collect the balance or refund it. Payment ID: ${paymentId}`,
+      priority: 'high',
+      dueInDays: 0,
+    }).catch(() => {})
+    return 'needs_action'
+  }
+
   return markOrderPaid({
     record,
     paymentId,
     gatewayResponse: { razorpay_order_id: rzpOrderId, razorpay_payment_id: paymentId, ...payment },
     store,
+    // Its order was confirmed to the customer when they chose bank transfer.
+    announced: transfer || record.payment_method === 'bank_transfer',
   })
 }
 
@@ -397,7 +421,7 @@ export async function commitDraftFromCapture(
   rzpOrderId: string,
   payment: any,
   store: Store,
-  opts: { via?: string; gw?: CaptureGateway; paid?: boolean } = {}
+  opts: { via?: string; gw?: CaptureGateway; paid?: boolean; inTransaction?: CommitHooks['inTransaction'] } = {}
 ): Promise<DraftCommit> {
   const paymentId = payment.id
   const paid = opts.paid !== false
@@ -425,7 +449,8 @@ export async function commitDraftFromCapture(
     return { status: 'needs_action', reason: title }
   }
 
-  const draft = await verifyDraftToken(intent.draft_token)
+  // A bank transfer can arrive long after the checkout's 30 minutes.
+  const draft = payment.method === 'bank_transfer' ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
   if (!draft) return manual('Payment captured but draft expired', `${label} captured ₹${(intent.amount_paise / 100).toFixed(2)} but the checkout session expired.`)
 
   const capturedPaise = payment.amount
@@ -504,9 +529,11 @@ export async function commitDraftFromCapture(
   }
   let queued = false
   // Moving on to processing is commitOrder's own step, so it isn't one of these.
-  const outbox: [CommitHooks?] = outboxEnabled()
+  const outbox: [CommitHooks?] = outboxEnabled() || opts.inTransaction
     ? [{
         inTransaction: async (client: PoolClient, o) => {
+          await opts.inTransaction?.(client, o)
+          if (!outboxEnabled()) return
           queued = await enqueueOutbox(client, orderEffectEvents({
             orderId: o.id, ref: paymentId, userId: intent.user_id, mails: paid ? 'paid' : 'placed', attribution: true,
             accessGranted: o.status === 'granted' ? o.order_number : null,

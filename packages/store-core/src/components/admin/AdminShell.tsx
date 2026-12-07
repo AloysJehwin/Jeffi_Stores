@@ -157,9 +157,9 @@ export default function AdminShell({
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {usernameInitial}
               </div>
-              <div className="leading-tight">
-                <p className="text-xs font-semibold text-white leading-none">{displayName}</p>
-                <p className="text-[10px] text-white/60 capitalize">{role}</p>
+              <div className="min-w-0 max-w-[10rem] leading-tight">
+                <p title={displayName} className="-my-px truncate py-px text-xs font-semibold text-white leading-none">{displayName}</p>
+                <p className="truncate text-[10px] text-white/60 capitalize">{role}</p>
               </div>
             </div>
             <NotificationBell />

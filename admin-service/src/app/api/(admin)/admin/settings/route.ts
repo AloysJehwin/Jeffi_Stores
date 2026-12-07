@@ -15,6 +15,7 @@ import { storeHasApp } from '@/lib/site/app-surface'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { OPS_EMAIL_KEY, parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
+import { bankSettingsRefusal, type BankSettingsRefusal } from '@/lib/payments/bank-transfer/settings'
 
 // All keys editable via this endpoint. Grouped for readability.
 const EDITABLE_KEYS = [
@@ -57,11 +58,14 @@ const EDITABLE_KEYS = [
   'bank_ifsc',
   'bank_branch',
   'bank_holder_name',
+  'bank_transfer_instructions',
   'invoice_prefix',
   // Feature flags
   'feature_razorpay_enabled',
   'feature_upi_enabled',
   'feature_cod_enabled',
+  'feature_bank_transfer_enabled',
+  'feature_razorpay_bank_transfer_enabled',
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
   'feature_auto_awb_enabled',
@@ -90,6 +94,7 @@ const EDITABLE_KEYS = [
   'shipping_min_charge',
   'shipping_max_charge',
   'order_auto_cancel_minutes',
+  'max_cart_products',
   'order_default_status',
   'return_standard_charge',
   'delhivery_origin_pincode',
@@ -145,6 +150,16 @@ const EDITABLE_KEYS = [
 const EDITABLE_SET = new Set(EDITABLE_KEYS)
 /** Keys whose change can start "orders go straight to processing with stock checks" (lib/orders/placement.ts). */
 const STOCK_SYNC_KEYS = new Set(['order_default_status', 'feature_inventory_validation_enabled'])
+
+// Different products per cart: a whole number of 1 or more, or blank for no limit.
+function badCartLimit(updates: Array<{ key: string; value: unknown }>): boolean {
+  return updates.some(u => u.key === 'max_cart_products' && !/^([1-9]\d{0,3})?$/.test(String(u.value ?? '')))
+}
+
+async function cartLimitRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.cartLimit') }, { status: 400 })
+}
 
 // Upsert a single key/value pair. site_settings has a UNIQUE(key) constraint.
 // NOTE: updated_by is intentionally NOT written — its FK references users(id),
@@ -298,6 +313,12 @@ async function linkRefusal({ network }: { network?: string }) {
   return NextResponse.json({ error }, { status: 400 })
 }
 
+async function bankRefusal(reason: BankSettingsRefusal) {
+  const t = await getTranslations('admin.core')
+  // i18n-keys: admin.core.api.settings.bank.*
+  return NextResponse.json({ error: t(`api.settings.bank.${reason}`) }, { status: reason === 'owner' ? 403 : 400 })
+}
+
 async function orderStatusRefusal() {
   const t = await getTranslations('admin.core')
   return NextResponse.json({ error: t('api.settings.newOrderStatus') }, { status: 400 })
@@ -320,9 +341,12 @@ function invalidateFor(keys: string[]) {
   invalidateSiteControlsCache()
 }
 
-/** Queues the storefront texts' and policies' translations; a failure never fails the save. */
-async function translateStoreTexts(keys: string[]) {
-  await import('@/lib/i18n/content/site-content').then(m => m.queueSettingTranslations(keys)).catch(() => {})
+/** Looks at the storefront texts and policies before a write; call the result after. Never fails the save. */
+async function trackStoreTexts(keys: string[]): Promise<() => Promise<void>> {
+  const done = await import('@/lib/i18n/content/site-content').then(m => m.trackSettingTranslations(keys)).catch(() => null)
+  return async () => {
+    await done?.().catch(() => {})
+  }
 }
 
 export async function PATCH(request: NextRequest) {
@@ -348,6 +372,7 @@ export async function PATCH(request: NextRequest) {
         const t = await getTranslations('admin.core')
         return NextResponse.json({ error: t('api.settings.notEditable', { key: bad.key }) }, { status: 400 })
       }
+      if (badCartLimit(updates)) return cartLimitRefusal()
       if (enablesLockedProgram(updates, hasCampaigns)) return programRefusal()
       if (await referralNeedsLoyalty(updates)) return referralRefusal()
       const denied = await noAppDenial(updates)
@@ -361,11 +386,14 @@ export async function PATCH(request: NextRequest) {
       if (badLink) return linkRefusal(badLink)
       const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
       if (badStatus) return orderStatusRefusal()
+      const badBank = await bankSettingsRefusal(updates, admin.role)
+      if (badBank) return bankRefusal(badBank)
+      const translations = await trackStoreTexts(updates.map(u => u.key))
       for (const u of updates) await upsert(u.key, String(u.value))
       invalidateFor(updates.map(u => u.key))
-      await translateStoreTexts(updates.map(u => u.key))
+      await translations()
       const firstPass = await loyaltyFirstPass(updates)
-      const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
+      const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts(admin) : undefined
       return NextResponse.json({ success: true, count: updates.length, firstPass, ...(stockSync ? { stockSync } : {}) })
     }
 
@@ -376,6 +404,7 @@ export async function PATCH(request: NextRequest) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.settings.notEditableHere') }, { status: 400 })
     }
+    if (badCartLimit([{ key, value }])) return cartLimitRefusal()
     if (enablesLockedProgram([{ key, value }], hasCampaigns)) return programRefusal()
     if (await referralNeedsLoyalty([{ key, value }])) return referralRefusal()
     const deniedOne = await noAppDenial([{ key, value }])
@@ -405,12 +434,17 @@ export async function PATCH(request: NextRequest) {
       value = single[0].value
     }
     if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) return orderStatusRefusal()
+    const bankUpdate = [{ key, value }]
+    const badBankOne = await bankSettingsRefusal(bankUpdate, admin.role)
+    if (badBankOne) return bankRefusal(badBankOne)
+    value = bankUpdate[0].value
+    const translations = await trackStoreTexts([key])
     await upsert(key, String(value))
     invalidateFor([key])
-    await translateStoreTexts([key])
+    await translations()
     const firstPass = await loyaltyFirstPass([{ key, value }])
     // Orders now go straight to processing with stock checks: every product's storefront stock must follow its units.
-    const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
+    const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts(admin) : undefined
     return NextResponse.json({ success: true, firstPass, ...(stockSync ? { stockSync } : {}) })
   } catch {
     const t = await getTranslations('admin.core')

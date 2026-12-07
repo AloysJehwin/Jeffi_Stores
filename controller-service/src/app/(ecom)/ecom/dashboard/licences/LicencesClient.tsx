@@ -5,8 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { BadgeCheck, ExternalLink } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
 import { ChoiceChips } from '../../_ui'
+import { CountUp, Reveal, Stagger, StaggerItem } from '../../_ui/motion'
+import { DANGER, ERROR_TEXT } from '../domains/tones'
+import ExpiryMeter from './ExpiryMeter'
 import { Badge, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../../onboard/ui'
 import { ExpiryField, FileField, uploadErrorText, uploadKyc } from '../../onboard/CompliancePanel'
 import { Card } from '../_components/Card'
@@ -46,7 +50,7 @@ type Tone = 'sage' | 'peach' | 'red' | 'muted'
 // i18n-keys: controller.ecom.licences.status.*
 const STATUS_TONE: Record<DocStatus, Tone> = { pending: 'peach', approved: 'sage', rejected: 'red', expired: 'red' }
 const SOON = EXPIRY_REMINDER_DAYS[0]
-const errCls = 'text-xs text-[#8a2e1f]'
+const errCls = `text-xs break-words ${ERROR_TEXT}`
 const dateOf = (ymd: string, locale: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const dayOf = (ts: string, locale: string) => new Date(ts).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const nameOf = (type: string) => DOCS[type]?.name ?? type
@@ -130,7 +134,7 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
   )
 }
 
-function OnFileRow({ d, today, open, onOpen, onClose, onSave }: { d: LicenceDoc; today: string; open: boolean; onOpen: () => void; onClose: () => void; onSave: Save }) {
+function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: LicenceDoc; today: string; index: number; open: boolean; onOpen: () => void; onClose: () => void; onSave: Save }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const doc = DOCS[d.docType]
@@ -141,65 +145,101 @@ function OnFileRow({ d, today, open, onOpen, onClose, onSave }: { d: LicenceDoc;
     d.reviewedAt && (status === 'approved' || status === 'rejected')
       ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale) })}`
       : ''
+  const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-burgundy)]' : soon ? 'border-[color:var(--org-gold)]' : 'border-border-default'
   return (
-    <li className="py-4 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-foreground break-words">{nameOf(d.docType)}</span>
-            <Badge tone={STATUS_TONE[status]}>{t(`licences.status.${status}`)}</Badge>
-            {soon && <Badge tone="peach">{left === 0 ? t('licences.expiresToday') : t('licences.expiresIn', { count: left ?? 0 })}</Badge>}
+    <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
+      <div className={`ecom-lift rounded-2xl border bg-surface p-4 ${edge}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 grow basis-60 items-start gap-3">
+            <span className="org-gold-soft org-gold-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
+              <BadgeCheck className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-foreground break-words">{nameOf(d.docType)}</span>
+                <Badge tone={STATUS_TONE[status]}>{t(`licences.status.${status}`)}</Badge>
+                {soon && <Badge tone="peach">{left === 0 ? t('licences.expiresToday') : t('licences.expiresIn', { count: left ?? 0 })}</Badge>}
+              </div>
+              <p className="mt-1 text-xs text-foreground-muted break-words">
+                {d.category}
+                {d.number && (
+                  <>
+                    {' · '}
+                    {doc?.numberLabel ?? t('licences.number')} <span className="break-all font-mono text-foreground-secondary">{d.number}</span>
+                  </>
+                )}
+                {d.expiresOn && (
+                  <>
+                    {' · '}
+                    {t(status === 'expired' ? 'licences.expiredOn' : 'licences.validUntil', { date: dateOf(d.expiresOn, locale) })}
+                  </>
+                )}
+              </p>
+              {d.sentAt && (
+                <p className="mt-0.5 text-xs text-foreground-muted">
+                  {t('licences.sentOn', { date: dayOf(d.sentAt, locale) })}
+                  {decided}
+                </p>
+              )}
+              {left !== null && status !== 'rejected' && <ExpiryMeter left={left} soon={SOON} lapsed={status === 'expired'} />}
+            </div>
           </div>
-          <p className="mt-1 text-xs text-foreground-muted break-words">
-            {d.category}
-            {d.number && (
-              <>
-                {' · '}
-                {doc?.numberLabel ?? t('licences.number')} <span className="font-mono text-foreground-secondary">{d.number}</span>
-              </>
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <a href={`/api/ecom/compliance/${d.id}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>
+              {t('licences.view')} <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            {!open && (
+              <button type="button" onClick={onOpen} className={`${urgent ? primaryBtn : secondaryBtn} max-w-full`}>
+                {action}
+              </button>
             )}
-            {d.expiresOn && (
-              <>
-                {' · '}
-                {t(status === 'expired' ? 'licences.expiredOn' : 'licences.validUntil', { date: dateOf(d.expiresOn, locale) })}
-              </>
-            )}
-          </p>
-          {d.sentAt && (
-            <p className="mt-0.5 text-xs text-foreground-muted">
-              {t('licences.sentOn', { date: dayOf(d.sentAt, locale) })}
-              {decided}
-            </p>
-          )}
+          </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <a href={`/api/ecom/compliance/${d.id}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>
-            {t('licences.view')} <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-          {!open && (
-            <button type="button" onClick={onOpen} className={urgent ? primaryBtn : secondaryBtn}>
-              {action}
-            </button>
-          )}
-        </div>
+        {status === 'rejected' && (
+          <div className={`${noteCls} mt-3 break-words ${DANGER}`}>
+            <span className="font-semibold">{t('licences.whyRejected')} </span>
+            {d.note || t('licences.uploadClear')}
+          </div>
+        )}
+        {status !== 'rejected' && d.note && (
+          <div className={`${noteCls} mt-3 break-words bg-surface-secondary text-foreground-secondary`}>
+            <span className="font-semibold">{t('licences.reviewNote')} </span>
+            {d.note}
+          </div>
+        )}
+        {status === 'expired' && !open && (
+          <p className={`mt-2 text-xs ${ERROR_TEXT}`}>{t('licences.showsExpired')}</p>
+        )}
+        {open && <DocForm docType={d.docType} today={today} number={d.number} onSave={u => onSave(d.docType, d.category, u)} onCancel={onClose} />}
       </div>
-      {status === 'rejected' && (
-        <div className={`${noteCls} mt-3 bg-[#f2d4cd] text-[#8a2e1f]`}>
-          <span className="font-semibold">{t('licences.whyRejected')} </span>
-          {d.note || t('licences.uploadClear')}
-        </div>
-      )}
-      {status !== 'rejected' && d.note && (
-        <div className={`${noteCls} mt-3 bg-surface-secondary text-foreground-secondary`}>
-          <span className="font-semibold">{t('licences.reviewNote')} </span>
-          {d.note}
-        </div>
-      )}
-      {status === 'expired' && !open && (
-        <p className="mt-2 text-xs text-[#8a2e1f]">{t('licences.showsExpired')}</p>
-      )}
-      {open && <DocForm docType={d.docType} today={today} number={d.number} onSave={u => onSave(d.docType, d.category, u)} onCancel={onClose} />}
-    </li>
+    </Reveal>
+  )
+}
+
+/** Where the documents on file stand, counted. */
+// i18n-keys: controller.ecom.licences.summary.*
+function Summary({ documents, today }: { documents: LicenceDoc[]; today: string }) {
+  const t = useTranslations('controller.ecom')
+  const ranks = documents.map(d => standing(d, today).rank)
+  const tiles = [
+    { id: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-sage' },
+    { id: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-gold-soft' },
+    { id: 'needsYou', n: ranks.filter(r => r < 3).length, fill: 'org-rose' },
+  ]
+  return (
+    <div>
+      <Stagger as="ul" className="grid grid-cols-3 gap-2 sm:gap-3">
+        {tiles.map(tile => (
+          <StaggerItem as="li" key={tile.id} className="flex min-w-0">
+            <div className={`ecom-lift w-full min-w-0 rounded-2xl p-3 sm:p-4 ${tile.fill}`}>
+              <CountUp value={tile.n} className="block font-display text-2xl font-black text-foreground sm:text-3xl" />
+              <div className="mt-0.5 break-words text-xs text-foreground-secondary">{t(`licences.summary.${tile.id}`)}</div>
+            </div>
+          </StaggerItem>
+        ))}
+      </Stagger>
+      <p className="mt-2 text-xs text-foreground-muted">{t('licences.reminders', { far: String(EXPIRY_REMINDER_DAYS[0]), near: String(EXPIRY_REMINDER_DAYS[1]) })}</p>
+    </div>
   )
 }
 
@@ -207,6 +247,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
   const t = useTranslations('controller.ecom')
   const [category, setCategory] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const reduce = useReducedMotion()
   const options = [...SELLING_CATEGORIES.filter(c => categoryDocs(c).length > 0), GENERAL]
   const items = category ? categoryDocs(category) : []
   return (
@@ -217,7 +258,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
       </p>
       <ChoiceChips
         ariaLabel={t('licences.categoryAria')}
-        className="mt-4"
+        className="mt-4 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-left"
         value={category}
         onChange={c => {
           setCategory(c)
@@ -226,7 +267,13 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
         options={options.map(c => ({ value: c, label: c === GENERAL ? t('licences.everyStore') : c }))}
       />
       {category && (
-        <ul className="mt-5 divide-y divide-border-default/60">
+        <motion.ul
+          key={category}
+          initial={reduce ? false : { opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
+          className="mt-5 divide-y divide-border-default/60"
+        >
           {items.map(item => {
             const doc = DOCS[item.doc]
             const have = onFile.get(item.doc)
@@ -240,7 +287,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
                       <span className="text-sm font-semibold text-foreground">{doc.name}</span>
                       {item.required && <span className="text-xs font-medium org-brown">{t('licences.required')}</span>}
                     </div>
-                    <p className="mt-0.5 text-xs text-foreground-muted">
+                    <p className="mt-0.5 break-words text-xs text-foreground-muted">
                       {doc.authority} · {doc.who}
                       {doc.link && (
                         <>
@@ -278,7 +325,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
             )
           })}
           {items.length === 0 && <li className="py-3 text-sm text-foreground-secondary">{t('licences.nothingMore', { category })}</li>}
-        </ul>
+        </motion.ul>
       )}
       {category &&
         categoryNotes(category).map(n => (
@@ -316,15 +363,16 @@ export default function LicencesClient({ tenantId, today, selling, documents }: 
   const sorted = [...documents].sort((a, b) => standing(a, today).rank - standing(b, today).rank || nameOf(a.docType).localeCompare(nameOf(b.docType)))
   return (
     <div className="space-y-6">
+      {sorted.length > 0 && <Summary documents={documents} today={today} />}
       <Card title={t('licences.onFile')}>
         {sorted.length === 0 ? (
           <EmptyState bare icon={BadgeCheck} title={t('licences.emptyTitle')} action={{ href: '#add-licence', label: t('licences.addLicence') }}>
             {t('licences.emptyBody')}
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-border-default/60">
-            {sorted.map(d => (
-              <OnFileRow key={d.id} d={d} today={today} open={open === d.id} onOpen={() => setOpen(d.id)} onClose={() => setOpen(null)} onSave={save} />
+          <ul className="space-y-3">
+            {sorted.map((d, i) => (
+              <OnFileRow key={d.id} d={d} today={today} index={i} open={open === d.id} onOpen={() => setOpen(d.id)} onClose={() => setOpen(null)} onSave={save} />
             ))}
           </ul>
         )}

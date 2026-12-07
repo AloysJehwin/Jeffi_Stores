@@ -238,7 +238,7 @@ export default function CustomerNotes({
             <li key={n.id} className="border border-border-default rounded-lg p-3 bg-surface">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  {n.title && <p className="text-sm font-semibold text-foreground">{n.title}</p>}
+                  {n.title && <p className="text-sm font-semibold text-foreground break-words">{n.title}</p>}
                   {n.body && <p className="text-sm text-foreground-secondary whitespace-pre-wrap break-words">{n.body}</p>}
                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     {n.tags.map(tag => (

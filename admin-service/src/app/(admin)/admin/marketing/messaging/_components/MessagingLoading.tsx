@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingToolbar } from '@/components/admin/kit/skeleton'
-import { LoadingAttention, LoadingPeriodBar, LoadingTableCard } from '../../../products/_components/loading-parts'
+import { LoadingAttention, LoadingTableCard } from '../../../products/_components/loading-parts'
 import { SplitRow } from '@/components/admin/kit'
 
 /** MessagingOverview's body while its data loads. */
@@ -42,7 +42,6 @@ export function MessagingOverviewLoading() {
 export function MessagingOverviewTabLoading() {
   return (
     <div className="space-y-4">
-      <LoadingPeriodBar />
       <LoadingToolbar filters={1} />
       <MessagingOverviewLoading />
     </div>

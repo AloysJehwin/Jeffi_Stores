@@ -39,7 +39,7 @@ const jobCols = (t: Translate, f: Formatters): Col<Job>[] => [
   {
     key: 'error',
     label: t('instances.columns.lastError'),
-    render: r => <span className="text-xs text-foreground-muted line-clamp-2" title={r.last_error || undefined}>{r.last_error || '-'}</span>,
+    render: r => <span className="min-w-[12rem] text-xs text-foreground-muted line-clamp-2 [overflow-wrap:anywhere]" title={r.last_error || undefined}>{r.last_error || '-'}</span>,
   },
   { key: 'updated', label: t('instances.columns.updated'), render: r => whenIn(f, r.updated_at), sort: r => r.updated_at },
 ]

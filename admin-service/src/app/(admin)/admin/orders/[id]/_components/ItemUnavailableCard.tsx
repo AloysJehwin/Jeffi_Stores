@@ -5,6 +5,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { Badge } from '@/components/admin/kit'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AskItemUnavailableButton from './AskItemUnavailableButton'
+import { FoldedCard } from './Folding'
 
 // A confirmed order's physical lines, each with "Unavailable: ask the customer". The last time we asked and the
 // customer's reply come from the order's out_of_stock reply contexts, so they survive a reload.
@@ -27,11 +28,8 @@ export default function ItemUnavailableCard({ orderId, items }: { orderId: strin
   const when = (v: string) => f.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   if (!items.length) return null
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
-      <div>
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.unavailable.cardTitle')}</h3>
-        <p className="text-xs text-foreground-muted">{t('orders.unavailable.cardHint')}</p>
-      </div>
+    <FoldedCard title={t('orders.unavailable.cardTitle')} hint={t('orders.unavailable.cardHint')}>
+      <div className="space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
       {items.map(it => (
         <div key={it.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default p-3">
           <div className="min-w-0">
@@ -60,6 +58,7 @@ export default function ItemUnavailableCard({ orderId, items }: { orderId: strin
           <AskItemUnavailableButton orderId={orderId} itemId={it.id} itemName={it.name} askedAt={it.askedAt} />
         </div>
       ))}
-    </div>
+      </div>
+    </FoldedCard>
   )
 }

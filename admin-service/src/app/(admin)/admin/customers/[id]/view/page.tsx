@@ -455,7 +455,7 @@ export default async function CustomerDetailPage({
                       key={c.id}
                       className="flex flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 text-xs"
                     >
-                      <span className="font-mono font-bold text-foreground">{c.code}</span>
+                      <span className="min-w-0 break-all font-mono font-bold text-foreground">{c.code}</span>
                       <span className="text-foreground-muted">
                         {c.discount_type === 'percentage'
                           ? t('customers.detail.percentOff', { value: String(c.discount_value) })

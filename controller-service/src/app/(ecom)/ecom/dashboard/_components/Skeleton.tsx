@@ -1,11 +1,13 @@
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Sk } from '@/components/admin/kit/skeleton'
 
 // Page-shaped loading pieces in the console's own frame (PageHeader, Card, sand tables): real headings,
 // labels and column names at once, shimmer only where data goes. Server-safe.
 
-export { Sk }
+/** A shimmering placeholder block; size it with className (h-*, w-*). */
+export function Sk({ className = '' }: { className?: string }) {
+  return <span aria-hidden className={`ecom-shimmer block rounded ${className}`} />
+}
 
 const widths = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-2/5', 'w-3/5']
 
@@ -22,13 +24,16 @@ export function ConsoleLoading({ eyebrow, title, description, actions, children 
 
 export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: { eyebrow?: string; title?: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-      <div className="min-w-0">
-        {eyebrow && <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted mb-1">{eyebrow}</div>}
-        {title ? <h1 className="font-display text-3xl sm:text-4xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-9 w-64 max-w-full" />}
-        {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl">{description}</p>}
+    <div className="mb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          {eyebrow && <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted mb-1">{eyebrow}</div>}
+          {title ? <h1 className="font-display text-3xl sm:text-4xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-9 w-64 max-w-full" />}
+          {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl">{description}</p>}
+        </div>
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
+      <span aria-hidden className="ecom-zari mt-4 block w-28" />
     </div>
   )
 }
@@ -59,8 +64,8 @@ export function RowsLoading({ labels }: { labels: string[] }) {
     <div className="space-y-2.5">
       {labels.map((l, i) => (
         <div key={l} className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-foreground-secondary flex-shrink-0">{l}</span>
-          <Sk className={`h-3.5 ${i % 2 ? 'w-20' : 'w-28'}`} />
+          <span className="min-w-0 break-words text-foreground-secondary">{l}</span>
+          <Sk className={`h-3.5 shrink-0 ${i % 2 ? 'w-20' : 'w-28'}`} />
         </div>
       ))}
     </div>
@@ -128,13 +133,13 @@ export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700p
 }
 
 /** KPI tiles (StatTile: MoneyTiles, the wallet's) with their real labels. */
-export function TilesLoading({ labels, cols = 'grid-cols-2 lg:grid-cols-4' }: { labels: string[]; cols?: string }) {
+export function TilesLoading({ labels, cols = 'grid-cols-2 xl:grid-cols-4' }: { labels: string[]; cols?: string }) {
   return (
     <div className={`grid gap-4 ${cols}`}>
       {labels.map(l => (
         <div key={l} className="rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5">
           <div className="text-xs text-foreground-muted uppercase tracking-widest mb-2">{l}</div>
-          <Sk className="h-7 w-28 sm:h-8" />
+          <Sk className="h-7 w-28 max-w-full sm:h-8" />
         </div>
       ))}
     </div>

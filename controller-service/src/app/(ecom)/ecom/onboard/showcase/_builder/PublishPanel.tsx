@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, Rocket } from 'lucide-react'
-import { noteCls, primaryBtn } from '../../ui'
+import { Zari } from '../../../_ui/motion'
+import { alertCls, noteCls, primaryBtn } from '../../ui'
 import { SHOWCASE_HOST_PREFIX, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
@@ -59,15 +60,16 @@ export default function PublishPanel({
   }
 
   const host = site ? `${SHOWCASE_HOST_PREFIX}${site.slug}.jeffistores.in` : null
-  const offer = { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice(), mono: (chunks: ReactNode) => <span className="font-mono text-foreground">{chunks}</span> }
+  const offer = { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice(), mono: (chunks: ReactNode) => <span className="break-all font-mono text-foreground">{chunks}</span> }
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <div className="relative overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+      <Zari className="absolute inset-x-0 top-0" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <span className="org-sage inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
           <Rocket className="h-6 w-6 org-sage-text" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-lg font-black text-foreground">{live ? t('showcase.publish.changesTitle') : paused ? t('showcase.site.nowPaused') : t('showcase.publish.liveTitle')}</h3>
+          <h3 className="break-words font-display text-lg font-black text-foreground">{live ? t('showcase.publish.changesTitle') : paused ? t('showcase.site.nowPaused') : t('showcase.publish.liveTitle')}</h3>
           <p className="mt-0.5 text-sm text-foreground-secondary">
             {live
               ? t('showcase.publish.changesBody')
@@ -78,21 +80,21 @@ export default function PublishPanel({
                   : t.rich('showcase.publish.draftBodyNoAddress', offer)}
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:items-end">
+        <div className="flex min-w-0 flex-col gap-2 sm:max-w-[16rem] sm:items-end">
           <button type="button" onClick={publish} disabled={busy || !site || !ready || !!blocker} className={`${primaryBtn} max-sm:w-full`} title={blocker ?? (ready ? undefined : t('showcase.publish.designFirst'))}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
             {live ? t('showcase.publish.changes') : paused ? t('showcase.publish.again') : t('showcase.publish.mySite')}
           </button>
           {(live || paused) && host && (
-            <a href={siteUrl ?? `https://${host}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-foreground-secondary hover:text-foreground">
-              {host} <ExternalLink className="h-3 w-3" />
+            <a href={siteUrl ?? `https://${host}`} target="_blank" rel="noopener noreferrer" className="ecom-focus inline-flex max-w-full items-center gap-1 text-xs font-medium text-foreground-secondary hover:text-foreground">
+              <span className="min-w-0 break-all">{host}</span> <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
           )}
         </div>
       </div>
       {(blocker || !ready) && !error && <p className="mt-3 text-xs text-foreground-muted">{blocker ?? t('showcase.publish.designFirstAbove')}</p>}
       {error && (
-        <p role="alert" className={`${noteCls} mt-4 bg-[#f2d4cd] text-[#8a2e1f]`}>
+        <p role="alert" className={`${noteCls} ${alertCls} mt-4 break-words`}>
           {error.message}
           {(error.code === 'payment_due' || error.code === 'checkout') && (
             <>

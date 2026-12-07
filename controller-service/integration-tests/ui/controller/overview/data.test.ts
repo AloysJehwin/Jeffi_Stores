@@ -27,14 +27,14 @@ describe('overview data loaders', () => {
     expect(m.loadRevenue).toHaveBeenCalledWith(m.pool, { from: 'a', to: 'b' })
     expect(m.loadUsage).toHaveBeenCalledWith(m.pool, { from: 'a', to: 'b' })
     expect(m.loadTopStores).toHaveBeenCalledWith(m.pool, { from: 'a', to: 'b' })
+    expect(await getActivity('a', 'b')).toBe('activity')
+    expect(m.loadActivity).toHaveBeenCalledWith(m.pool, 12, { from: 'a', to: 'b' })
   })
 
   it('period-free loaders take only the pool', async () => {
     expect(await getAttention()).toBe('attention')
     expect(await getInfra()).toBe('infra')
-    expect(await getActivity()).toBe('activity')
     expect(m.loadAttention).toHaveBeenCalledWith(m.pool)
     expect(m.loadInfra).toHaveBeenCalledWith(m.pool)
-    expect(m.loadActivity).toHaveBeenCalledWith(m.pool)
   })
 })

@@ -1641,7 +1641,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       )}
 
       {saveError && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        <div className="[overflow-wrap:anywhere] rounded-xl border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {saveError}
         </div>
       )}

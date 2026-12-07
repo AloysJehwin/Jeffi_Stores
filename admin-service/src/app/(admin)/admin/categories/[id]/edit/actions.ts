@@ -16,6 +16,7 @@ import { canUseAi } from '@/lib/auth/ai-scope'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
 import { requireActionScope } from '@/lib/auth/action-scope'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -109,6 +110,7 @@ export async function updateCategory(categoryId: string, draftId: string | null,
   ])
   if (!hasDraft && createDraftRow?.is_draft) {
     const publish = intent === 'publish'
+    const translations = publish ? await trackTranslations('category', []) : null
     await query(
       `UPDATE categories SET name=$1, slug=$2, description=$3, parent_category_id=$4,
        display_order=$5, sku_prefix=$6, is_active=$7, is_draft=$8, google_product_category=$9,
@@ -139,7 +141,7 @@ export async function updateCategory(categoryId: string, draftId: string | null,
     )
     await applyCategoryProfile(poolDb, categoryId, profile)
     if (publish) await closeAfter(actor, 'category', categoryId, 'published')
-    if (publish) await (await import('@/lib/i18n/content/job')).translateAfterSave('category', [categoryId])
+    await translations?.([categoryId])
     revalidatePath('/admin/categories')
     redirect(ap('/admin/categories', host))
   }
@@ -156,6 +158,7 @@ export async function updateCategory(categoryId: string, draftId: string | null,
   await saveDraftContent(categoryDrafts, poolDb, lockId, draftFields)
 
   if (intent === 'publish') {
+    const translations = await trackTranslations('category', [categoryId])
     try {
       await publishCategoryDraft(lockId, { actor })
     } catch (err) {
@@ -163,7 +166,7 @@ export async function updateCategory(categoryId: string, draftId: string | null,
       if (err instanceof DraftConflictError) redirect(ap(`${editPath}&merge=1`, host))
       throw err
     }
-    await (await import('@/lib/i18n/content/job')).translateAfterSave('category', [categoryId])
+    await translations()
     revalidatePath('/admin/categories')
     redirect(ap(`/admin/categories`, host))
   }

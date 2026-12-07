@@ -90,10 +90,10 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
   }
 
   const resetRow = (phone: string, key: string) => (
-    <div key={key} className="flex items-center justify-between gap-2">
-      <span className="min-w-0 truncate font-mono text-foreground">{phone}</span>
+    <div key={key} className="flex flex-wrap items-center justify-between gap-2">
+      <span className="min-w-0 truncate font-mono text-foreground" title={phone}>{phone}</span>
       {confirmReset === phone ? (
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <FormButton type="button" variant="secondary" disabled={resetting} onClick={() => void resetHistory(phone)}>{tw('workflowSettings.resetConfirmYes')}</FormButton>
           <IconButton icon={X} label={tw('workflowSettings.resetKeep')} onClick={() => setConfirmReset(null)} />
         </div>
@@ -112,12 +112,12 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
   )
 
   return (
-    <div className="space-y-4" data-testid="workflow-settings">
+    <div className="space-y-4 break-words" data-testid="workflow-settings">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">{tw('workflowSettings.title')}</p>
         <div className="flex items-center gap-1">
-          {!disabled && <IconButton icon={Save} label={tw('workflowSettings.save')} busy={busy} onClick={() => void save()} />}
-          <IconButton icon={X} label={tw('workflowSettings.close')} onClick={onClose} />
+          {!disabled && <IconButton icon={Save} label={tw('workflowSettings.save')} tooltipPosition="left" busy={busy} onClick={() => void save()} />}
+          <IconButton icon={X} label={tw('workflowSettings.close')} tooltipPosition="left" onClick={onClose} />
         </div>
       </div>
       {numField(tw('workflowSettings.retention'), retention, setRetention, 1, 3650, tw('workflowSettings.retentionHelp'))}
@@ -135,8 +135,8 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
       {numField(tw('workflowSettings.perHour'), perHour, setPerHour, 1, 100000)}
       {numField(tw('workflowSettings.timeLimit'), timeout, setTimeoutMin, 1, 43200)}
       <div className="space-y-2 text-xs text-foreground-muted">
-        <div className="flex items-center justify-between">
-          <span>{tw('workflowSettings.variables')}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0">{tw('workflowSettings.variables')}</span>
           {!disabled && <IconButton icon={Plus} label={tw('workflowSettings.addVariable')} onClick={() => setVars(v => [...v, { k: '', v: '' }])} />}
         </div>
         {vars.map((r, i) => (
@@ -164,8 +164,8 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
           <IconButton icon={RotateCcw} label={tw('workflowSettings.resetOtherAction')} variant="danger" disabled={disabled || resetting || !isE164(resetNumber.trim())} onClick={() => setConfirmReset(resetNumber.trim())} />
         </div>
         {confirmReset !== null && !(s.testNumbers ?? []).includes(confirmReset) && (
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 truncate font-mono text-foreground">{confirmReset}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 truncate font-mono text-foreground" title={confirmReset}>{confirmReset}</span>
             <FormButton type="button" variant="secondary" disabled={resetting} onClick={() => void resetHistory(confirmReset)}>{tw('workflowSettings.resetConfirmYes')}</FormButton>
             <IconButton icon={X} label={tw('workflowSettings.resetKeep')} onClick={() => setConfirmReset(null)} />
           </div>

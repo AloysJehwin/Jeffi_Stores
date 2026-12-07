@@ -279,7 +279,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           {itemsWithNoBatches.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">{t('batchPicker.noBatchesFor')}</p>
-              <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5">
+              <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5 break-words">
                 {itemsWithNoBatches.map(i => (
                   <li key={i.order_item_id}>
                     {t('batchPicker.requires', {

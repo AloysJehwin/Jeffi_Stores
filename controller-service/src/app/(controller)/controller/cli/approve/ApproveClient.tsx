@@ -56,7 +56,7 @@ export default function ApproveClient() {
 
   if (done) {
     return (
-      <div role="status" className="max-w-xl space-y-3 rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground">
+      <div role="status" className="max-w-xl space-y-3 break-words rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground">
         <p>{done.approved ? t('cli.approved', { machine: done.machine }) : t('cli.refused', { machine: done.machine })}</p>
         <Link href="/team/dev-credentials" className="font-medium underline underline-offset-2">{t('cli.seeTerminals')}</Link>
       </div>
@@ -105,7 +105,7 @@ export default function ApproveClient() {
           </div>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>
   )
 }

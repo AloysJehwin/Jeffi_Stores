@@ -121,6 +121,7 @@ function Body({ d }: { d: TxnOverview }) {
   const partyCols: Col<PartyRow>[] = [
     {
       key: 'party',
+      wrap: true,
       label: t('financial.col.counterparty'),
       sort: r => r.party,
       render: r => {

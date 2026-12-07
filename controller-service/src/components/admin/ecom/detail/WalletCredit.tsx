@@ -75,7 +75,7 @@ export default function WalletCredit({ tenantId }: { tenantId: string }) {
             <span className="text-xs text-foreground-muted">{t('walletAdmin.credit.reason')}</span>
             <input className={field} maxLength={300} placeholder={t('walletAdmin.credit.reasonPlaceholder')} value={note} onChange={e => setNote(e.target.value)} />
           </label>
-          {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
+          {err && <p className="break-words text-xs text-red-600 dark:text-red-400">{err}</p>}
         </form>
       </Sheet>
     </>

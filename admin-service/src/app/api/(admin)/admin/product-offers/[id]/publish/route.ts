@@ -7,6 +7,7 @@ import { findOpenSession, saveSession } from '@/lib/admin/editor-sessions'
 import { actorOf, draftLockResponse, epochFrom } from '@/lib/admin/draft-locks'
 import { draftConflictResponse, getDraftRow } from '@/lib/admin/draft-branches'
 import { offerDrafts, publishOfferDraft } from '@/lib/admin/offer-drafts'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: t('api.productOffers.noDraftToPublish') }, { status: 404 })
   }
 
+  const translations = await trackTranslations('offer', [id])
   let revision: number | null = null
   try {
     revision = (await publishOfferDraft(draftId, { actor: actorOf(admin), resolutions: body?.resolutions, epoch: epochFrom(request) })).revision
@@ -49,6 +51,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (session) await saveSession(session.id, admin.adminId)
 
   const row = await queryOne(`SELECT * FROM product_offers WHERE id = $1`, [id])
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('offer', [id])
+  await translations()
   return NextResponse.json({ offer: row, revision })
 }

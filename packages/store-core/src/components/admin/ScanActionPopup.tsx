@@ -165,13 +165,13 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
             <p className="text-sm text-foreground-muted text-center py-6">{t('shared.scanPopup.notFound')}</p>
           ) : (
             <>
-              <h2 className="text-base font-bold text-foreground leading-tight">{product.name}</h2>
-              {product.variant_name && <p className="text-sm text-foreground-secondary">{product.variant_name}</p>}
-              <p className="text-xs text-foreground-muted font-mono mt-1">
+              <h2 className="text-base font-bold text-foreground leading-tight break-words">{product.name}</h2>
+              {product.variant_name && <p className="text-sm text-foreground-secondary break-words">{product.variant_name}</p>}
+              <p className="text-xs text-foreground-muted font-mono mt-1 [overflow-wrap:anywhere]">
                 {product.sku}
                 {product.brand_name ? ` · ${product.brand_name}` : ''}
               </p>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center [overflow-wrap:anywhere]">
                 <div>
                   <p className="text-[11px] text-foreground-muted">{t('shared.scanPopup.price')}</p>
                   <p className="text-sm font-semibold text-foreground">{money(product.base_price)}</p>
@@ -209,7 +209,7 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
                         >
                           <path strokeLinecap="round" strokeLinejoin="round" d={a.d} />
                         </svg>
-                        <span className="text-[11px] font-medium text-foreground leading-tight">{a.label}</span>
+                        <span className="max-w-full text-[11px] font-medium text-foreground leading-tight [overflow-wrap:anywhere]">{a.label}</span>
                       </a>
                     ))}
                   </div>

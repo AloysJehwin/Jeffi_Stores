@@ -4,9 +4,9 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
-import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
 import { ChoiceChips } from '../_ui'
-import { fieldInput, fieldLabel, fieldRow, noteCls } from './ui'
+import { PopCheck } from './fx'
+import { alertCls, errorCls, fieldInput, fieldLabel, fieldRow, noteCls } from './ui'
 import { camel, numberLabelText, type Say } from './kyb'
 import {
   CATEGORY_RULES,
@@ -29,7 +29,7 @@ import {
 const MAX_BYTES = 5 * 1024 * 1024
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
-const errCls = 'text-xs text-[#8a2e1f]'
+const errCls = `text-xs break-words ${errorCls}`
 
 // The catalogue (lib/catalog/compliance) and uploadKyc write English; these put what the owner reads in their language.
 // Document names, authorities and number formats stay as the catalogue has them, as on the Licences page.
@@ -127,11 +127,11 @@ export function FileField({ id, label, fileName, onFile, onRemove }: { id: strin
   const [busy, setBusy] = useState(false)
   if (fileName)
     return (
-      <div>
+      <div className="min-w-0">
         <span className={fieldLabel}>{label}</span>
-        <div className={`flex items-center gap-2 rounded-xl border border-[var(--org-sage-deep)]/40 org-sage px-3 ${fieldRow}`}>
-          <CheckMark className="h-4 w-4 shrink-0 org-sage-text" />
-          <span className="min-w-0 flex-1 truncate text-sm org-sage-text">{fileName}</span>
+        <div className={`flex items-center gap-2 rounded-xl border border-[var(--org-sage-deep)] org-sage px-3 motion-safe:animate-fade-in ${fieldRow}`}>
+          <PopCheck className="h-4 w-4 bg-[var(--org-sage-deep)] text-white" iconClassName="h-2.5 w-2.5" />
+          <span className="min-w-0 flex-1 truncate text-sm org-sage-text" title={fileName}>{fileName}</span>
           <button type="button" onClick={onRemove} className="shrink-0 text-xs text-foreground-muted hover:text-foreground">
             {tc('actions.remove')}
           </button>
@@ -139,11 +139,11 @@ export function FileField({ id, label, fileName, onFile, onRemove }: { id: strin
       </div>
     )
   return (
-    <div>
+    <div className="min-w-0">
       <label htmlFor={id} className={fieldLabel}>
         {label}
       </label>
-      <label className={`ecom-focus flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-default bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:border-accent-400 ${fieldRow}`}>
+      <label className={`ecom-focus flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-default bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:border-accent-400 ${busy ? 'ecom-shimmer' : ''} ${fieldRow}`}>
         {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Upload className="h-4 w-4 shrink-0" />}
         <span className="min-w-0 truncate">{busy ? t('onboard.upload.uploading') : t('onboard.upload.pdfOrImage')}</span>
         <input
@@ -206,8 +206,8 @@ function DocCard({ docId, value, onPatch }: { docId: string; value: ComplianceUp
   const found = started ? docProblem(doc, value, today) : null
   const problem = found && complianceText(found, t)
   return (
-    <div className="space-y-3 rounded-xl border border-border-default bg-surface p-4">
-      <div>
+    <div className="space-y-3 rounded-xl border border-border-default bg-surface p-4 motion-safe:animate-fade-in-up">
+      <div className="break-words">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-sm font-semibold text-foreground">{doc.name}</span>
           <span className="text-xs font-medium org-brown">{t('onboard.compliance.required')}</span>
@@ -306,7 +306,7 @@ export default function CompliancePanel({
         </p>
       </div>
 
-      <section className="space-y-3 rounded-xl bg-surface-secondary/50 p-4">
+      <section className="space-y-3 rounded-xl org-chrome p-4">
         <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('onboard.compliance.everyStore')}</h4>
         {plan.general.map(q => (
           <div key={q.id} className="space-y-3">
@@ -316,7 +316,7 @@ export default function CompliancePanel({
         ))}
         <YesNo ask={askText(RESTRICTED_ASK, t)} value={answers[RESTRICTED_QUESTION]} onChange={yes => answer(RESTRICTED_QUESTION, yes)} />
         {answers[RESTRICTED_QUESTION] === true && (
-          <div role="alert" className={`${noteCls} bg-[#f2d4cd] text-[#8a2e1f]`}>
+          <div role="alert" className={`${noteCls} ${alertCls}`}>
             {t('onboard.compliance.restrictedMessage')}
           </div>
         )}

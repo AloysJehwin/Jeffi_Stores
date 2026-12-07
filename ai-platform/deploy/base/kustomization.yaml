@@ -7,5 +7,6 @@ resources:
   - redis.yaml
   - ollama.yaml
   - paddleocr.yaml
+  - translate.yaml
   - gateway.yaml
   - gpu-device-plugin.yaml

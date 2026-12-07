@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { splitLocalePrefix } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
@@ -931,6 +932,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             })}
           </div>
         </div>
+        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneVerify && (

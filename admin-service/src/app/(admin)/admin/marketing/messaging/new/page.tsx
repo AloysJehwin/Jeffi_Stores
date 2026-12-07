@@ -959,7 +959,7 @@ export default function NewMessagePage() {
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className={labelClass + ' !mb-0'}>{t('messaging.channels.email')}</label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <div className="inline-flex h-control items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
                         {(['blocks', 'richtext'] as const).map(f => (
                           <button
@@ -1262,7 +1262,7 @@ export default function NewMessagePage() {
             </LockedFieldset>
 
             <div className="min-w-0 sticky top-6 admin-sticky-pane max-xl:!max-h-none max-xl:!overflow-visible" style={stickyAboveFooter}>
-              <div className="flex gap-1 mb-2">
+              <div className="flex flex-wrap gap-1 mb-2">
                 {active.map(k => (
                   <button
                     key={k}
@@ -1368,7 +1368,8 @@ export default function NewMessagePage() {
                             key={tag}
                             type="button"
                             onClick={() => setSelectedTags(p => (on ? p.filter(x => x !== tag) : [...p, tag]))}
-                            className={`px-2.5 h-control-sm rounded-full text-xs font-semibold border transition-colors ${on ? 'bg-accent-500 border-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
+                            title={tag}
+                            className={`max-w-full truncate px-2.5 h-control-sm rounded-full text-xs font-semibold border transition-colors ${on ? 'bg-accent-500 border-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
                           >
                             {tag}
                           </button>
@@ -1420,8 +1421,8 @@ export default function NewMessagePage() {
                               }}
                               className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-secondary"
                             >
-                              <span className="text-sm text-foreground">{c.full_name || c.email}</span>
-                              <span className="text-xs text-foreground-muted">{c.email}</span>
+                              <span className="max-w-full truncate text-sm text-foreground">{c.full_name || c.email}</span>
+                              <span className="max-w-full truncate text-xs text-foreground-muted">{c.email}</span>
                             </button>
                           ))}
                         </div>
@@ -1544,9 +1545,9 @@ export default function NewMessagePage() {
                   </div>
                 )}
                 {!audienceLoading && !audienceRecipients.length && audience.error && (
-                  <p role="alert" className="flex items-center gap-2 p-4 text-sm text-red-600 dark:text-red-400">
+                  <p role="alert" className="flex items-center gap-2 p-4 text-sm text-red-600 [overflow-wrap:anywhere] dark:text-red-400">
                     {audience.error}
-                    <button type="button" onClick={audience.reload} className="control-xs border border-red-500/40 hover:bg-red-500/10">
+                    <button type="button" onClick={audience.reload} className="control-xs shrink-0 border border-red-500/40 hover:bg-red-500/10">
                       {t('messaging.new.retry')}
                     </button>
                   </p>

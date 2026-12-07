@@ -4,6 +4,7 @@ import { REVIEWS_ENTITY } from '@/lib/filters/entities/reviews'
 import { queryMany, query, queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { trackTranslations } from '@/lib/i18n/content/save'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeForStaff, STAFF_PRODUCT_NESTED } from '@/lib/i18n/content/staff'
 
@@ -70,7 +71,10 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (action === 'approve') {
+      // Shoppers see it from now on, so its text is offered for translation.
+      const translations = await trackTranslations('review', [])
       await query('UPDATE product_reviews SET is_approved = true, updated_at = NOW() WHERE id = $1', [reviewId])
+      await translations([reviewId])
       return NextResponse.json({ message: 'Review approved successfully' })
     } else if (action === 'reject') {
       await query('DELETE FROM product_reviews WHERE id = $1', [reviewId])

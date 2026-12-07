@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b8f5367ded6986b777fed6c9d217bdc3ede4ba8807319e7bc4de86aef4add685",
+ "manifestHash": "cc8ec99180653fae1d74e426f55835ffbe3371a4270de63ab650bd8cd62f34ec",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -7854,56 +7854,10 @@
     "properties": {
      "operation": {
       "type": "string",
-      "enum": [
-       "inflate_price",
-       "set_discount",
-       "set_mrp_ex_gst"
-      ]
+      "description": "A Controls operation, e.g. inflate_price, set_discount, set_stock_sync, set_category"
      },
      "value": {
-      "type": [
-       "number",
-       "object",
-       "string"
-      ],
-      "properties": {
-       "unit": {
-        "type": "string",
-        "description": "type assumed from the field name"
-       },
-       "factor": {
-        "type": "number"
-       },
-       "dimension": {
-        "type": "string",
-        "default": "count"
-       },
-       "display_label": {
-        "type": "string",
-        "description": "type assumed from the field name"
-       },
-       "min_qty": {
-        "type": "number"
-       },
-       "max_qty": {
-        "type": [
-         "number",
-         "string"
-        ],
-        "examples": [
-         ""
-        ]
-       },
-       "qty_step": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "unit"
-      ],
-      "examples": [
-       "true"
-      ]
+      "description": "Depends on the operation: a number or text for one field; an object for set_selling_unit, set_images, set_package, set_declarations, set_stock_status ({products, variants, subs}) and set_stock_sync (the same plus enabled)"
      },
      "product_ids": {
       "type": "array",
@@ -7924,39 +7878,8 @@
      "product_ids"
     ]
    },
-   "bodySource": "inferred",
+   "bodySource": "override",
    "bodyContentType": "application/json",
-   "bodyAlternatives": [
-    {
-     "contentType": "multipart/form-data",
-     "schema": {
-      "type": "object",
-      "properties": {
-       "operation": {
-        "type": "string"
-       },
-       "product_ids": {
-        "type": "string",
-        "default": "[]"
-       },
-       "alt_text": {
-        "type": "string"
-       },
-       "slot": {
-        "type": "string",
-        "default": "1"
-       },
-       "image_0": {
-        "type": "string",
-        "format": "binary"
-       },
-       "gallery_image_id": {
-        "type": "string"
-       }
-      }
-     }
-    }
-   ],
    "summary": "── POST — apply bulk operation ───────────────────────────────────────────────",
    "command": "controls create"
   },
@@ -10200,6 +10123,56 @@
    "command": "customers whatsapp-create"
   },
   {
+   "id": "admin POST /api/admin/customers/bulk",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/customers/bulk",
+   "gatewayPath": "/v1/admin/customers/bulk",
+   "file": "admin-service/src/app/api/(admin)/admin/customers/bulk/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "activate",
+       "deactivate",
+       "flag",
+       "add_tag",
+       "remove_tag"
+      ]
+     },
+     "tag": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ids",
+     "action"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Bulk (customers)",
+   "command": "customers bulk"
+  },
+  {
    "id": "admin GET /api/admin/customers/insights",
    "host": "admin",
    "method": "GET",
@@ -10334,6 +10307,7 @@
    "pathParams": [],
    "query": [
     "channel",
+    "range",
     "weeks"
    ],
    "queryParams": [
@@ -10346,6 +10320,20 @@
        "online",
        "cod",
        "business"
+      ]
+     }
+    },
+    {
+     "name": "range",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "today",
+       "7d",
+       "30d",
+       "90d",
+       "month",
+       "year"
       ]
      }
     },
@@ -10364,7 +10352,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Fulfilment activity (shipped calendar, rhythm, time to ship) behind the dashboard's \"Orders shipped\" drawer.",
+   "summary": "Fulfilment activity (shipped calendar, rhythm, time to ship) behind the dashboard's \"Orders shipped\" drawer; `range=` windows it to the dashboard period.",
    "command": "dashboard activity"
   },
   {
@@ -10376,9 +10364,22 @@
    "file": "admin-service/src/app/api/(admin)/admin/dashboard/analytics/route.ts",
    "pathParams": [],
    "query": [
+    "channel",
     "range"
    ],
    "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "all",
+       "online",
+       "cod",
+       "business"
+      ]
+     }
+    },
     {
      "name": "range",
      "schema": {
@@ -34138,6 +34139,118 @@
    "command": "packing-slips overview"
   },
   {
+   "id": "admin GET /api/admin/payments/bank-transfer",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/payments/bank-transfer",
+   "gatewayPath": "/v1/admin/payments/bank-transfer",
+   "file": "admin-service/src/app/api/(admin)/admin/payments/bank-transfer/route.ts",
+   "pathParams": [],
+   "query": [
+    "limit",
+    "offset",
+    "orderId",
+    "status"
+   ],
+   "queryParams": [
+    {
+     "name": "limit",
+     "schema": {
+      "type": "integer",
+      "default": 20
+     }
+    },
+    {
+     "name": "offset",
+     "schema": {
+      "type": "integer",
+      "default": 0
+     }
+    },
+    {
+     "name": "orderId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected"
+      ]
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Bank transfer proofs for Payment confirmations and the order page: ?status=pending&orderId=&limit=&offset=",
+   "command": "payments-bank-transfer list"
+  },
+  {
+   "id": "admin POST /api/admin/payments/bank-transfer/{proofId}/decide",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/payments/bank-transfer/{proofId}/decide",
+   "gatewayPath": "/v1/admin/payments/bank-transfer/{proofId}/decide",
+   "file": "admin-service/src/app/api/(admin)/admin/payments/bank-transfer/[proofId]/decide/route.ts",
+   "pathParams": [
+    {
+     "name": "proofId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ]
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Approve (marks the order paid) or reject (with a reason; the customer can send a new proof).",
+   "command": "payments-bank-transfer decide"
+  },
+  {
    "id": "admin POST /api/admin/payments/qr-intents",
    "host": "admin",
    "method": "POST",
@@ -43053,7 +43166,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Stock sync for every product (Site Controls › Orders): GET = how many physical products still have it off; POST = switch it on for all of them, so each one's storefront stock status follows its units.",
+   "summary": "Stock sync for every product (Site Controls › Orders): GET = how many physical products still have it off and how many a forced sync can be undone for; POST = switch it on for all of them; DELETE = restore what that changed.",
    "command": "settings stock-sync"
   },
   {
@@ -43077,6 +43190,28 @@
    "noBody": true,
    "summary": "Submit stock sync (settings)",
    "command": "settings stock-sync-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/settings/stock-sync",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/settings/stock-sync",
+   "gatewayPath": "/v1/admin/settings/stock-sync",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/stock-sync/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete stock sync (settings)",
+   "command": "settings stock-sync-delete"
   },
   {
    "id": "admin GET /api/admin/setup-guide",
@@ -49089,6 +49224,9 @@
     "properties": {
      "lang": {
       "type": "string"
+     },
+     "autoTranslate": {
+      "type": "boolean"
      }
     }
    },
@@ -50903,17 +51041,42 @@
      "id": {
       "type": "string"
      },
-     "field": {
-      "type": "string"
+     "engine": {
+      "type": "string",
+      "enum": [
+       "free",
+       "ai"
+      ]
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      },
      "locale": {
       "type": "string"
+     },
+     "force": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "resume": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
      }
-    }
+    },
+    "required": [
+     "engine"
+    ]
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Create a translation",
+   "summary": "{ entity, id, engine, fields?, locale?, force?, resume? }: translates a bounded step of what was asked for and says what is left and what it cost.",
    "command": "translations create"
   },
   {
@@ -51002,14 +51165,25 @@
       "type": "string",
       "enum": [
        "start",
+       "repair",
        "pause",
        "resume"
+      ]
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "free",
+       "ai"
       ]
      },
      "estimateInr": {
       "type": "number"
      }
-    }
+    },
+    "required": [
+     "engine"
+    ]
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
@@ -53870,6 +54044,96 @@
    "bodyContentType": "application/json",
    "summary": "Send an approved WhatsApp template into the chat (works outside the 24 h window).",
    "command": "whatsapp-chats template"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/translate",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/translate",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/translate",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/translate/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "lang": {
+      "type": "string"
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 40
+     }
+    },
+    "required": [
+     "lang",
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Translate several messages of the chat into the reader's language at once (reading, so read access is enough).",
+   "command": "whatsapp-chats translate"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/translate-reply",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/translate-reply",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/translate-reply",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/translate-reply/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A draft reply in the customer's language, for the composer's preview. Sends nothing, so read access is enough.",
+   "command": "whatsapp-chats translate-reply"
   },
   {
    "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/typing",
@@ -60153,7 +60417,9 @@
            "enum": [
             "main",
             "agent",
-            "tool"
+            "tool",
+            "stt",
+            "tts"
            ]
           }
          },
@@ -60173,6 +60439,14 @@
          "additionalProperties": {}
         },
         "maxItems": 100
+       },
+       "groups": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 50
        }
       },
       "required": [
@@ -60431,7 +60705,9 @@
            "enum": [
             "main",
             "agent",
-            "tool"
+            "tool",
+            "stt",
+            "tts"
            ]
           }
          },
@@ -60451,6 +60727,14 @@
          "additionalProperties": {}
         },
         "maxItems": 100
+       },
+       "groups": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 50
        }
       },
       "required": [
@@ -61061,7 +61345,9 @@
        "basic",
        "query",
        "hmac",
-       "oauth2_client_credentials"
+       "oauth2_client_credentials",
+       "google_service_account",
+       "google_oauth_refresh"
       ]
      },
      "name": {
@@ -61098,6 +61384,9 @@
         ]
        },
        "scope": {
+        "type": "string"
+       },
+       "actAs": {
         "type": "string"
        },
        "hmacAlgorithm": {
@@ -61202,7 +61491,9 @@
        "basic",
        "query",
        "hmac",
-       "oauth2_client_credentials"
+       "oauth2_client_credentials",
+       "google_service_account",
+       "google_oauth_refresh"
       ]
      },
      "name": {
@@ -61239,6 +61530,9 @@
         ]
        },
        "scope": {
+        "type": "string"
+       },
+       "actAs": {
         "type": "string"
        },
        "hmacAlgorithm": {
@@ -61578,7 +61872,9 @@
              "enum": [
               "main",
               "agent",
-              "tool"
+              "tool",
+              "stt",
+              "tts"
              ]
             }
            },
@@ -61598,6 +61894,14 @@
            "additionalProperties": {}
           },
           "maxItems": 100
+         },
+         "groups": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": {}
+          },
+          "maxItems": 50
          }
         },
         "required": [

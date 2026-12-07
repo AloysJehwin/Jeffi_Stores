@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, RotateCcw, Trash2, Upload, X, type LucideIcon } from 'lucide-react'
 import { btnGhost } from './core'
 import { phoneIcon } from './phone-icon'
+import { fitLabel } from './fit-label'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
@@ -74,8 +75,8 @@ export function FormSection({ title, description, children, aside, id, collapsib
   const t = useTranslations('admin.kit')
   const head = (
     <div className="min-w-0">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
-      {description && <p className="mt-0.5 text-xs text-foreground-muted">{description}</p>}
+      <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
+      {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
     </div>
   )
   if (collapsible) {
@@ -83,7 +84,7 @@ export function FormSection({ title, description, children, aside, id, collapsib
       <details id={id} open className="group scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
           {head}
-          <span className="text-xs text-foreground-muted group-open:hidden">{t('form.show')}</span>
+          <span className="shrink-0 text-xs text-foreground-muted group-open:hidden">{t('form.show')}</span>
         </summary>
         <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
       </details>
@@ -126,8 +127,8 @@ export function FormField({ label, htmlFor, hint, error, required, span, childre
         {required && <span className="ml-0.5 text-red-500">*</span>}
       </label>
       {children}
-      {hint && <p className="mt-1 text-xs text-foreground-muted">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {hint && <p className="mt-1 break-words text-xs text-foreground-muted">{hint}</p>}
+      {error && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   )
 }
@@ -176,10 +177,11 @@ export function FormButton({ variant = 'primary', pending, pendingLabel, childre
   const v = variant === 'primary' ? 'bg-accent-500 text-white hover:bg-accent-600 font-semibold' : 'border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-medium'
   const content = pending && pendingLabel ? pendingLabel : children
   const name = icon && typeof content === 'string' ? content : undefined
+  const { label, full } = fitLabel(content)
   return (
-    <button type={type} disabled={disabled || pending} aria-label={name} title={name} {...rest} className={`control-md whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${v} ${icon ? phoneIcon : ''} ${className}`}>
+    <button type={type} disabled={disabled || pending} aria-label={name} title={name ?? full} {...rest} className={`control-md whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${v} ${icon ? phoneIcon : ''} ${full ? 'min-w-0 max-w-full ' : ''}${className}`}>
       {icon && <PhoneIcon icon={icon} busy={pending} />}
-      {content}
+      {label}
     </button>
   )
 }
@@ -341,9 +343,9 @@ export function FormFooter({
       <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
           <AutosaveStatusPill status="locked" />
-          <span>{lockSummary(lock.lock, t) || t('form.lockedByOther')}</span>
+          <span className="min-w-0 break-words">{lockSummary(lock.lock, t) || t('form.lockedByOther')}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {discard && lock.canDiscard && (
             <button type="button" onClick={() => void discard()} aria-label={t('form.discardDraft')} title={t('form.discardDraft')} className={discardCls}>
               <PhoneIcon icon={Trash2} />
@@ -366,7 +368,7 @@ export function FormFooter({
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
         {autosaveNode}
         {draftBadge}
-        {banner && <span className="text-foreground-muted">{banner}</span>}
+        {banner && <span className="min-w-0 break-words text-foreground-muted">{banner}</span>}
         {restore && (
           <button type="button" onClick={() => void restore()} aria-label={t('drafts.restore')} title={t('drafts.restore')} className={`${ghostAccentCls} ${phoneIcon}`}>
             <PhoneIcon icon={RotateCcw} />
@@ -376,7 +378,7 @@ export function FormFooter({
         {dirty && !autosaveNode && <span>{t('form.unsavedChanges')}</span>}
         {secondary}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         {discard && (
           <button type="button" onClick={() => void discard()} aria-label={t('form.discardDraft')} title={t('form.discardDraft')} className={discardCls}>
             <PhoneIcon icon={Trash2} />
@@ -438,16 +440,17 @@ export const FileButton = forwardRef<HTMLInputElement, FileButtonProps>(function
   const t = useTranslations('admin.kit')
   const inner = useRef<HTMLInputElement | null>(null)
   const [picked, setPicked] = useState('')
+  const text = fitLabel(label ?? t('form.chooseFile'))
   const setRef = (el: HTMLInputElement | null) => {
     inner.current = el
     if (typeof ref === 'function') ref(el)
     else if (ref) ref.current = el
   }
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
-      <button type="button" className={btnGhost} disabled={disabled} onClick={() => inner.current?.click()}>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+      <button type="button" className={text.full ? `${btnGhost} min-w-0 max-w-full` : btnGhost} title={text.full} disabled={disabled} onClick={() => inner.current?.click()}>
         <Upload aria-hidden className="h-4 w-4" />
-        {label ?? t('form.chooseFile')}
+        {text.label}
       </button>
       <input
         ref={setRef}

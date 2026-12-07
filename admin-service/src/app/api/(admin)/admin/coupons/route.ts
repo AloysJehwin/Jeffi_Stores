@@ -5,6 +5,7 @@ import { queryMany, queryCount } from '@/lib/shared/db'
 import { buildSearchClause } from '@/lib/catalog/search'
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 const createCouponSchema = z.object({
   code: zNonEmpty,
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'code, discount_type and discount_value are required' }, { status: 400 })
   }
 
+  const translations = await trackTranslations('coupon', [])
   try {
     const result = await queryMany(
       `INSERT INTO coupons (code, description, discount_type, discount_value, min_purchase_amount, max_discount_amount, usage_limit, usage_limit_per_user, valid_from, valid_until, is_active)
@@ -103,6 +105,7 @@ export async function POST(request: NextRequest) {
         is_active ?? true,
       ]
     )
+    if (result[0]?.id) await translations([result[0].id as string])
     return NextResponse.json({ coupon: result[0] }, { status: 201 })
   } catch (err: unknown) {
     if ((err as { code?: string }).code === '23505')

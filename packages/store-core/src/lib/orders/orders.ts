@@ -4,13 +4,14 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { upiPaymentOpen } from '@/lib/payments/upi/intents'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
+import { fitToCart, type CartFit } from '@/lib/orders/cart-limit'
 
 export const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 
 export type CancelReason = 'user_request' | 'auto_cancel_unpaid'
 
 export type CancelResult =
-  | { success: true; directCancel: boolean; restoredToCart: boolean; cancelRequested?: boolean }
+  | { success: true; directCancel: boolean; restoredToCart: boolean; cancelRequested?: boolean; cartFit?: CartFit }
   | { success: false; error: string; status: number }
 
 interface CancelOptions {
@@ -74,8 +75,11 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
       [orderId]
     )
 
+    let cartFit: CartFit | undefined
     if (restoreToCart) {
+      cartFit = await fitToCart(order.user_id, orderItems)
       for (const item of orderItems) {
+        if (cartFit.skip.has(item.product_id)) continue
         const existingCartItem = await queryOne<any>(
           'SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3',
           [order.user_id, item.product_id, item.variant_id || null]
@@ -159,7 +163,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
       }).catch(() => {})
     }
 
-    return { success: true, directCancel: true, restoredToCart: restoreToCart }
+    return { success: true, directCancel: true, restoredToCart: restoreToCart, ...(cartFit?.skip.size ? { cartFit } : {}) }
   }
 
   await query(`UPDATE orders SET status = 'cancel_requested', updated_at = NOW() WHERE id = $1`, [orderId])

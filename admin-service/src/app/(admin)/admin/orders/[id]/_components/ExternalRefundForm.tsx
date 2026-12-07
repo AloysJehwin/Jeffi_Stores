@@ -98,7 +98,7 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
         <TextArea rows={2} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder={t('orders.externalRefund.optional')} />
       </FormField>
       {notifyOption ? <Toggle size="sm" checked={notify} onChange={setNotify} label={t('orders.externalRefund.notify')} /> : null}
-      {error ? <p className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
+      {error ? <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <FormButton type="button" onClick={submit} pending={pending} pendingLabel={tc('status.saving')}>
           {submitLabel ?? t('orders.externalRefund.submit')}

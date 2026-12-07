@@ -1,0 +1,3 @@
+# IndicTrans2's own pre- and post-processing, installed without its dependencies: the server loads only its
+# processor module, because the package itself imports transformers (and fails to on current releases).
+indictranstoolkit==1.1.1

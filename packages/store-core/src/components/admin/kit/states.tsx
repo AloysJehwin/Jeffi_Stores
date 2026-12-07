@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, Inbox } from 'lucide-react'
+import { fitLabel } from './fit-label'
 
 // Empty, error and loading states. Server-safe; they replace content, so they are inline by design.
 
@@ -17,14 +18,15 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, body, action, actionNode, bare }: EmptyStateProps) {
+  const go = fitLabel(action?.label)
   return (
     <div className={`flex flex-col items-center justify-center px-6 py-10 text-center ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'}`}>
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-secondary text-foreground-muted">{icon ?? <Inbox className="h-5 w-5" />}</div>
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      {body && <p className="mt-1 max-w-sm text-xs text-foreground-muted">{body}</p>}
+      <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{title}</p>
+      {body && <p className="mt-1 max-w-sm text-xs text-foreground-muted [overflow-wrap:anywhere]">{body}</p>}
       {action && (
-        <Link href={action.href} className="control-md mt-4 bg-accent-500 font-medium text-white hover:bg-accent-600">
-          {action.label}
+        <Link href={action.href} title={go.full} className={`control-md mt-4 bg-accent-500 font-medium text-white hover:bg-accent-600 ${go.full ? 'min-w-0 max-w-full' : ''}`}>
+          {go.label}
         </Link>
       )}
       {actionNode && <div className="mt-4">{actionNode}</div>}

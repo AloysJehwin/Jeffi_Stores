@@ -267,7 +267,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
 
   return (
     <div className="space-y-4">
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-sm text-red-600 dark:text-red-400">{error}</p>}
       {variantPick && variantPick.length > 0 && canWrite && (
         <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
           <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">{t('orders.returnReview.chooseVariants')}</p>
@@ -325,7 +325,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">
                 <div className="min-w-0">
                   <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
-                  {item.variant_name && <p className="text-xs text-foreground-secondary">{item.variant_name}</p>}
+                  {item.variant_name && <p className="truncate text-xs text-foreground-secondary" title={item.variant_name}>{item.variant_name}</p>}
                 </div>
                 <div className="text-right tabular-nums flex-shrink-0 ml-4">
                   <p className="text-xs text-foreground-secondary">
@@ -360,7 +360,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
       {return_tracking_number && (
         <div>
           <p className="text-sm text-foreground-secondary mb-1">{t('orders.returnReview.trackingNumber')}</p>
-          <p className="text-sm font-mono text-foreground">{return_tracking_number}</p>
+          <p className="break-all text-sm font-mono text-foreground">{return_tracking_number}</p>
         </div>
       )}
 
@@ -422,7 +422,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm">
                   {/* i18n-ignore */}
                   <span className="text-foreground-secondary">RVP AWB:</span>
-                  <span className="font-mono font-medium text-foreground">{returnRequest.rvp_awb_number}</span>
+                  <span className="min-w-0 break-all font-mono font-medium text-foreground">{returnRequest.rvp_awb_number}</span>
                 </div>
                 {canWrite && (
                   <div>
@@ -430,7 +430,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                       {t('orders.returnReview.reverseCharge')}
                     </label>
                     <div className="flex items-stretch gap-2">
-                      <NumberInput min="0" step="0.01" value={rvpCharge} onChange={e => setRvpCharge(e.target.value)} placeholder={t('orders.returnReview.chargeExample')} className="flex-1" />
+                      <NumberInput min="0" step="0.01" value={rvpCharge} onChange={e => setRvpCharge(e.target.value)} placeholder={t('orders.returnReview.chargeExample')} className="min-w-0 flex-1" />
                       <button
                         type="button"
                         onClick={handleSaveRvpCharge}

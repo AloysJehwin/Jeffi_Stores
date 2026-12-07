@@ -622,14 +622,65 @@ export interface AiOcrResult {
 }
 
 /** Text read by the gateway's PaddleOCR (`/v1/ocr`), with no model in between: an image or a PDF as base64 (no
- *  data: prefix). Never throws; `ok: false` when PaddleOCR is down or the gateway predates the route. */
-export async function aiOcr(data: string, mimeType: string): Promise<AiOcrResult> {
+ *  data: prefix). Never throws; `ok: false` when PaddleOCR is down or the gateway predates the route.
+ *  With `feature`, the read is billed to the store as one vision call (an empty wallet reads as not ok). */
+export async function aiOcr(data: string, mimeType: string, opts: { feature?: string } = {}): Promise<AiOcrResult> {
+  const started = Date.now()
   try {
+    if (opts.feature) await walletGate('vision', [{ type: 'call', qty: 1 }])
     const r = (await gatewayPost('/v1/ocr', { data, mime_type: mimeType }, 'ocr ', true)) as AiOcrResult
+    if (opts.feature && r?.ok) void logVisionUsage({ ok: true, text: '', model: 'paddleocr', provider: 'ollama' }, opts.feature, Date.now() - started)
     return r?.ok && typeof r.text === 'string' ? r : { ok: false, text: '', error: r?.error || 'OCR returned nothing' }
   } catch (err) {
     return { ok: false, text: '', error: err instanceof Error ? err.message : 'OCR request failed' }
   }
+}
+
+/** The gateway's machine translation model is down or not set up: try later, nothing is wrong with the text. */
+export class AiTranslateUnavailable extends AiClientError {
+  constructor(message: string) {
+    super(message, 'gateway')
+    this.name = 'AiTranslateUnavailable'
+  }
+}
+
+export interface AiTranslateResult {
+  translations: string[]
+  model: string
+}
+
+/** Machine translation by the gateway's own model (`/v1/translate`): free to the store, so nothing is metered. */
+export async function aiTranslate(req: { source: string; target: string; segments: string[]; keep?: string[] }): Promise<AiTranslateResult> {
+  let r: AiTranslateResult
+  try {
+    r = (await gatewayPost('/v1/translate', req, 'translate ', true)) as AiTranslateResult
+  } catch (err) {
+    // 404: a gateway deployed before the route.
+    const message = err instanceof Error ? err.message : String(err)
+    if ((err instanceof GatewayFailure && err.retryable) || /HTTP 404/.test(message)) throw new AiTranslateUnavailable(message)
+    throw err
+  }
+  if (!Array.isArray(r?.translations) || r.translations.length !== req.segments.length) {
+    throw new AiClientError('AI gateway translate returned a different number of segments', 'gateway')
+  }
+  return r
+}
+
+/** Romanised text written in `lang`'s own script by the gateway's transliterator (`/v1/transliterate`, IndicXlit): free,
+ *  nothing metered. Throws AiTranslateUnavailable when it is not deployed or down. */
+export async function aiTransliterate(req: { lang: string; segments: string[] }): Promise<{ transliterations: string[]; model: string }> {
+  let r: { transliterations: string[]; model: string }
+  try {
+    r = (await gatewayPost('/v1/transliterate', req, 'transliterate ', true)) as typeof r
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if ((err instanceof GatewayFailure && err.retryable) || /HTTP 40[04]|HTTP 501/.test(message)) throw new AiTranslateUnavailable(message)
+    throw err
+  }
+  if (!Array.isArray(r?.transliterations) || r.transliterations.length !== req.segments.length) {
+    throw new AiClientError('AI gateway transliterate returned a different number of segments', 'gateway')
+  }
+  return r
 }
 
 /** Vision/OCR via the gateway. `images` are base64 (no data: prefix). Never throws. Usage is

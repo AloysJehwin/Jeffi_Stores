@@ -61,6 +61,20 @@ describe('OrderFlowControls', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
+  it('offers to restore the earlier stock settings once validation no longer forces sync', async () => {
+    confirmFn.mockResolvedValue(true)
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ restored: 2 }) })
+    render(<OrderFlowControls {...props} restorable={2} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restore previous stock settings' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/settings/stock-sync', expect.objectContaining({ method: 'DELETE' })))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Earlier stock settings restored for 2 products.', 'success'))
+  })
+
+  it('offers no restore while orders go straight to processing with stock checks', () => {
+    render(<OrderFlowControls {...props} initialStatus="processing" restorable={2} />)
+    expect(screen.queryByRole('button', { name: 'Restore previous stock settings' })).not.toBeInTheDocument()
+  })
+
   it('is read-only without settings:write', () => {
     canWrite = false
     render(<OrderFlowControls {...props} initialStatus="processing" />)

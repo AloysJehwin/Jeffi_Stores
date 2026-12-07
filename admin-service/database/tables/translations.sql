@@ -5,8 +5,9 @@
 
 --
 -- Name: content_translations; Type: TABLE; Schema: public; Owner: -
--- One row per entity, field and language. Rows with status 'pending' are the translation queue. source_hash is the
--- sha256 of the source text `text` was made from; a human row is never overwritten by a machine, only marked stale.
+-- One row per entity, field and language. Rows with status 'pending' are the translation queue: someone asked for
+-- them, with the engine they chose ('free' machine translation or 'ai'). source_hash is the sha256 of the source text
+-- `text` was made from; a row whose source changed is marked stale, and a human row is never overwritten by a machine.
 --
 
 CREATE TABLE public.content_translations (
@@ -26,7 +27,8 @@ CREATE TABLE public.content_translations (
     model character varying(120),
     translated_at timestamp with time zone,
     translated_by uuid,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    engine character varying(10)
 );
 
 

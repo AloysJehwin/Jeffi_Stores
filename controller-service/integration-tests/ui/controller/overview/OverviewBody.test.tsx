@@ -30,9 +30,9 @@ describe('OverviewBody', () => {
 
   it('passes the period to the period-bound sections only', () => {
     render(<OverviewBody period={period} />)
-    for (const n of ['KpisSection', 'RevenueTrendSection', 'StoresSection', 'RevenueStreamsSection', 'WalletSection', 'MessagingSection', 'AiSection', 'TopStoresSection']) {
+    for (const n of ['KpisSection', 'RevenueTrendSection', 'StoresSection', 'RevenueStreamsSection', 'WalletSection', 'MessagingSection', 'AiSection', 'TopStoresSection', 'ActivitySection']) {
       expect(screen.getByTestId(n)).toHaveTextContent('2026-11-01..2026-11-07')
     }
-    for (const n of ['AttentionSection', 'InfraSection', 'ActivitySection']) expect(screen.getByTestId(n)).toHaveTextContent('no-period')
+    for (const n of ['AttentionSection', 'InfraSection']) expect(screen.getByTestId(n)).toHaveTextContent('no-period')
   })
 })

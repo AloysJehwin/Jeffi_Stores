@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, Bot, Copy, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
+import { isPhoneOnlyText } from '@/lib/support/phone-only'
+import { ArrowDown, ArrowLeft, Bot, Copy, Languages, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -206,7 +207,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     setSelected(new Set())
   }
   const copySelected = () => {
-    const text = m.messages.filter(x => selected.has(x.id)).map(x => x.text).filter(Boolean).join('\n')
+    const text = m.messages.filter(x => selected.has(x.id)).map(x => x.text).filter(x => x && !isPhoneOnlyText(x)).join('\n')
     navigator.clipboard?.writeText(text).then(() => toast.success(t('waThread.thread.copied')), () => {})
     exitSelect()
   }
@@ -237,7 +238,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
   return (
     <div className="relative h-full min-h-0 flex flex-col bg-surface-secondary">
-      <header className="shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
+      <header className="relative shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
         <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -258,6 +259,17 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
         </button>
         <div className="flex max-w-full flex-wrap items-center gap-1.5 shrink-0">
           <LanguagePicker value={m.lang} onChange={m.setLang} title={t('waThread.thread.translateTo')} />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={m.autoTranslate}
+            onClick={() => m.setAutoTranslate(!m.autoTranslate)}
+            title={t('waThread.thread.autoTranslateTitle')}
+            className={`relative max-md:hit-44 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${m.autoTranslate ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'bg-surface-secondary text-foreground-muted'}`}
+          >
+            <Languages className="w-3 h-3" /> {t('waThread.thread.autoTranslate')}
+          </button>
+          {m.autoTranslate && m.autoPaused && <span role="status" className="text-[11px] text-foreground-muted">{t('waThread.thread.autoTranslatePaused')}</span>}
           <WaWindowChip expiresAt={chat.waWindowExpiresAt} />
           {storeAi && (
             <button
@@ -298,7 +310,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('waThread.thread.loading')}
             </p>
           )}
-          {m.error && !m.messages.length && <p className="text-center text-xs text-red-500 py-6">{m.error}</p>}
+          {m.error && !m.messages.length && <p className="text-center text-xs text-red-500 py-6 [overflow-wrap:anywhere]">{m.error}</p>}
           {!m.loading && !m.error && !m.messages.length && <p className="text-center text-xs text-foreground-muted py-6">{t('waThread.thread.empty')}</p>}
           {rows.map((r, i) =>
             r.sep ? (
@@ -312,6 +324,8 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
                 chatId={chat.id}
                 targetLang={m.lang ?? 'en'}
                 onTranslate={m.translate}
+                autoOn={m.autoTranslate && !m.autoPaused}
+                autoTranslation={m.translations[r.msg!.id]}
                 canWrite={canWrite}
                 selectMode={selecting}
                 selected={selected.has(r.msg!.id)}

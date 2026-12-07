@@ -13,6 +13,7 @@ import CodeContentFields from '@/components/admin/site-builder/CodeContentFields
 import type { CodeLiteral, LiteralEdit } from '@/lib/site/code/literals'
 import { fieldInput, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioErrorText, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
+import PageAssembling from './PageAssembling'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
 import VisualStudio from './VisualStudio'
 import { pageName } from './PlanStep'
@@ -129,7 +130,7 @@ function SectionRow({
       <button type="button" onClick={onDuplicate} disabled={disabled} className={icon} aria-label={t('studio.build.copySection', { section: section.label })} title={t('studio.build.copy')}>
         <Copy className="h-3.5 w-3.5" />
       </button>
-      <button type="button" onClick={onDelete} disabled={disabled || only} className={`${icon} hover:text-red-600`} aria-label={t('studio.build.deleteSection', { section: section.label })} title={t('studio.build.delete')}>
+      <button type="button" onClick={onDelete} disabled={disabled || only} className={`${icon} hover:text-red-700`} aria-label={t('studio.build.deleteSection', { section: section.label })} title={t('studio.build.delete')}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </li>
@@ -601,15 +602,24 @@ export default function BuildStep({
     previewWindow(root.current)?.postMessage({ type: 'studio-preview', arrange }, window.location.origin)
   }, [arrange, version])
 
+  // A Showcase has no page list (one page): its section progress shows in the status line, the bar and the preview.
+  const pageSec = showcase && stateOf(home) === 'building' ? section[home] : undefined
   const overlay = working ? (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-foreground shadow">
-      <Loader2 className="h-4 w-4 animate-spin" /> {working === 'tweak' ? t('studio.build.makingChange') : message ?? (working === 'retry' ? t('studio.build.tryingAgain') : t('studio.build.designingAgain'))}
+    <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground shadow">
+      <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> {working === 'tweak' ? t('studio.build.makingChange') : message ?? (working === 'retry' ? t('studio.build.tryingAgain') : t('studio.build.designingAgain'))}
     </span>
   ) : !homeReady ? (
-    <span className="inline-flex flex-col items-center gap-2 text-center text-sm text-foreground-secondary">
-      {building ? <Loader2 className="h-5 w-5 animate-spin" /> : <Circle className="h-5 w-5" />}
-      {building ? (showcase ? t('studio.build.pageAppears') : t('studio.build.homeAppears')) : t('studio.build.nothingYet')}
-    </span>
+    building ? (
+      <PageAssembling progress={pageSec ? pageSec.index / Math.max(1, pageSec.total) : 0}>
+        <Loader2 className="h-5 w-5 animate-spin org-burgundy-text" />
+        {showcase ? t('studio.build.pageAppears') : t('studio.build.homeAppears')}
+      </PageAssembling>
+    ) : (
+      <span className="inline-flex flex-col items-center gap-2 text-center text-sm text-foreground-secondary">
+        <Circle className="h-5 w-5" />
+        {t('studio.build.nothingYet')}
+      </span>
+    )
   ) : undefined
 
   const icon = (p: ListPage) => {
@@ -617,13 +627,11 @@ export default function BuildStep({
     const st = stateOf(p.key)
     if (st === 'done') return <Check className="h-3.5 w-3.5 org-sage-text" strokeWidth={3} />
     if (st === 'building') return <Loader2 className="h-3.5 w-3.5 animate-spin org-brown" />
-    if (st === 'failed') return <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+    if (st === 'failed') return <AlertCircle className="h-3.5 w-3.5 text-red-700" />
     return <Circle className="h-3 w-3 text-foreground-muted" />
   }
 
   const viewable = (p: ListPage) => p.themed ? homeReady : stateOf(p.key) === 'done'
-  // A Showcase has no page list (one page): its section progress shows in the status line and the bar instead.
-  const pageSec = showcase && stateOf(home) === 'building' ? section[home] : undefined
 
   if (visual && showcase && homeReady && !building)
     return (
@@ -658,7 +666,7 @@ export default function BuildStep({
       </div>
       {building && (
         <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-          <div className="ecom-accent-bg h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(4, (pageSec ? pageSec.index / Math.max(1, pageSec.total) : built / Math.max(1, total)) * 100)}%` }} />
+          <div className="h-full rounded-full transition-[width] duration-700" style={{ backgroundImage: 'linear-gradient(90deg, var(--org-burgundy), var(--org-gold))', width: `${Math.max(4, (pageSec ? pageSec.index / Math.max(1, pageSec.total) : built / Math.max(1, total)) * 100)}%` }} />
         </div>
       )}
 
@@ -675,7 +683,7 @@ export default function BuildStep({
 
       {!aiDown && !building && !working && (resumable || failedPages.length > 0) && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-peach`} role="status">
-          <span className="org-brown">
+          <span className="min-w-0 break-words org-brown">
             {resumable
               ? serverText(t, s.error ?? t('studio.build.resumeNote'))
               : retryable.length
@@ -698,7 +706,7 @@ export default function BuildStep({
 
       {!building && !working && s.status === 'ready' && s.hasCatalog && (!s.hasPictures || !!s.missingPictures) && (
         <div className={`${noteCls} mb-4 flex flex-wrap items-center justify-between gap-3 org-sand`} role="status">
-          <span className="text-foreground-secondary">
+          <span className="min-w-0 text-foreground-secondary">
             {s.hasPictures && s.missingPictures
               ? s.progress?.pictures?.error
                 ? t('studio.build.missingPhotosService', { count: s.missingPictures })
@@ -739,7 +747,7 @@ export default function BuildStep({
                       <span className="block truncate">{p.label}</span>
                       {sec && <span className="block truncate text-[11px] font-normal text-foreground-muted">{t('studio.build.sectionProgress', { section: sec.label, index: sec.index + 1, total: sec.total })}</span>}
                     </span>
-                    {p.themed && <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted max-lg:hidden">{t('studio.build.themedBadge')}</span>}
+                    {p.themed && <span className="shrink-0 rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted max-lg:hidden">{t('studio.build.themedBadge')}</span>}
                   </button>
                   {!aiDown && st === 'failed' && !building && !working && retriesOf(p.key) < FREE_RETRIES && (
                     <button
@@ -820,10 +828,10 @@ export default function BuildStep({
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="studio-tweak" className="text-sm font-semibold text-foreground">
+                <label htmlFor="studio-tweak" className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                   {t('studio.build.changeTitle', { section: picked.label })}
                 </label>
-                <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.cancel')} className="ecom-focus rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
+                <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.cancel')} className="ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -891,7 +899,7 @@ export default function BuildStep({
       </div>
 
       {!showcase && !building && !streaming && s.status !== 'ready' && s.status !== 'failed' && !built && view.allowance.free === 'used' && (
-        <p className={`${noteCls} mt-4 bg-surface-secondary/60 text-foreground-secondary`}>
+        <p className={`${noteCls} mt-4 org-chrome text-foreground-secondary`}>
           {t('studio.freeUsed')}
         </p>
       )}

@@ -52,7 +52,7 @@ export function OverviewShell<T>({
     <div className="space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={sheet && <PageInsights config={sheet} />} />
       {error ? (
-        <p className="rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        <p className="rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400 break-words">
           {error === 'Failed to load' ? t('overview.failedToLoad') : error}
         </p>
       ) : !data ? (

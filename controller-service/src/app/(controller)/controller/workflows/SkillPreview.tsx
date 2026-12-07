@@ -67,7 +67,7 @@ export default function SkillPreview({ content, versionId, languages }: { conten
           {out.greeting && (
             <div>
               <div className="text-xs text-foreground-muted mb-1">{tx('outreach.preview.greeting')}</div>
-              <p className="rounded-lg bg-surface-secondary p-2 text-sm">{out.greeting}</p>
+              <p className="break-words rounded-lg bg-surface-secondary p-2 text-sm">{out.greeting}</p>
             </div>
           )}
           <div>

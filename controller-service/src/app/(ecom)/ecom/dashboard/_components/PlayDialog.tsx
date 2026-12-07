@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { motion } from 'motion/react'
 import { AlertTriangle, Check, Copy, Download, Loader2, Play, Plus, Trash2, Upload, X } from 'lucide-react'
 import { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import { AUTO_VARIABLES, curlFor, templateCallFields } from '@/components/admin/messaging-templates/template-call-fields'
@@ -11,6 +12,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import { PhoneInput, isValidPhone } from '../../_ui/phone'
 import PdfPreview from '@/components/ui/PdfPreview'
 import { fmt } from './finance'
+import { RISE, rise } from './rise'
 import { DOCUMENT_TYPES } from '../documents/columns'
 
 // ▶ Play: one real send/render through POST /api/ecom/play on behalf of a chosen live API key.
@@ -34,10 +36,10 @@ const MSG = '/api/ecom/svc/messaging'
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <label className="block">
-      <span className="text-xs font-medium text-foreground-secondary">{label}</span>
+    <label className="block min-w-0">
+      <span className="break-words text-xs font-medium text-foreground-secondary">{label}</span>
       <div className="mt-1">{children}</div>
-      {hint && <span className="mt-0.5 block text-[11px] text-foreground-muted">{hint}</span>}
+      {hint && <span className="mt-0.5 block break-words text-[11px] text-foreground-muted">{hint}</span>}
     </label>
   )
 }
@@ -50,7 +52,7 @@ export function PlayButton({ onClick, className = '' }: { onClick: () => void; c
     <span role="button" tabIndex={0} title={t('play.title')} aria-label={t('play.title')}
       onClick={e => { e.stopPropagation(); onClick() }}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onClick() } }}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-foreground ${className}`}>
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full p-1.5 text-foreground-muted transition-all duration-200 hover:scale-110 hover:bg-[var(--org-rose)] hover:text-[var(--org-burgundy)] motion-reduce:transform-none ${className}`}>
       <Play className="w-3.5 h-3.5" />
     </span>
   )
@@ -195,17 +197,18 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8" role="dialog" aria-modal="true" aria-label={t('play.title')}>
-      <div className="fixed inset-0 bg-foreground/30" onClick={onClose} />
-      <div className="relative w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-6 shadow-2xl">
-        <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="absolute right-4 top-4 rounded-full p-2 hover:bg-surface-secondary"><X className="w-4 h-4" /></button>
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('play.title')}</h2>
-        <p className="mt-1 text-lg font-semibold">
+      <motion.div className="fixed inset-0" style={{ background: 'rgb(36 20 24 / 0.45)' }} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} />
+      <div className="relative w-full min-w-0 max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-6 shadow-2xl animate-toast-in motion-reduce:animate-none">
+        <span aria-hidden className="ecom-zari absolute inset-x-6 -top-px block" />
+        <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="absolute right-4 top-4 rounded-full p-2 max-sm:p-3.5 ecom-hover"><X className="w-4 h-4" /></button>
+        <h2 className="pr-12 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('play.title')}</h2>
+        <p className="mt-1 pr-12 text-lg font-semibold [overflow-wrap:anywhere]">
           {target.kind === 'message' ? <>{target.name || target.slug} <span className="text-sm font-normal text-foreground-muted capitalize">· {target.channel === 'email' ? t('messaging.email') : target.channel}</span></> : <>{target.name || target.design} <span className="text-sm font-normal text-foreground-muted">· {t('play.design')}</span></>}
         </p>
 
         <div className="mt-5 space-y-4">
           <Field label={t('play.apiKey')}>
-            {keys === null ? <div className="h-control animate-pulse rounded-lg org-sand" />
+            {keys === null ? <div className="h-control rounded-lg ecom-shimmer" />
               : keys.length === 0 ? <p className="text-sm text-foreground-secondary">{t.rich('play.noKey', {
                 scope,
                 code: chunks => <code>{chunks}</code>,
@@ -221,7 +224,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                   ? <input className={input} type="email" value={to} onChange={e => setTo(e.target.value)} placeholder="you@example.com" />
                   : <PhoneInput value={to} onChange={setTo} inputClassName={`${input} min-w-0 flex-1`} />}
               </Field>
-              {missing === null && <div className="h-control animate-pulse rounded-lg org-sand" />}
+              {missing === null && <div className="h-control rounded-lg ecom-shimmer" />}
               {varNames.length > 0 && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {varNames.map(k => (
@@ -236,12 +239,12 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                   hint={prices.media != null ? t('play.mediaHint', { price: fmt(prices.media) }) : t('play.mediaHintSmallFee')}>
                   <div className="flex gap-2">
                     <input className={`${input} min-w-0 flex-1`} value={mediaUrl} onChange={e => { setMediaUrl(e.target.value); setMediaNote(null) }} placeholder={t('play.mediaPlaceholder')} />
-                    <label className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+                    <label className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground ecom-hover ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
                       {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} {uploading ? t('play.uploading') : t('play.upload')}
                       <input type="file" hidden accept="image/*,video/mp4,application/pdf" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadMedia(f) }} />
                     </label>
                   </div>
-                  {mediaNote && <span className={`mt-1 block text-[11px] ${mediaNote.error ? 'text-[#8a2e1f]' : 'text-foreground-muted'}`}>{mediaNote.text}</span>}
+                  {mediaNote && <span className={`mt-1 block text-[11px] [overflow-wrap:anywhere] ${mediaNote.error ? 'text-[var(--org-burgundy-deep)]' : 'text-foreground-muted'}`}>{mediaNote.text}</span>}
                 </Field>
               )}
               {fields?.buttonSlot && <Field label={t('play.buttonLink')}><input className={input} value={buttonUrl} onChange={e => setButtonUrl(e.target.value)} placeholder="https://…" /></Field>}
@@ -279,7 +282,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
                 <Field label={t('play.totalDiscount')} hint={t('play.totalDiscountHint')}>
                   <div className="flex gap-2">
                     <input className={`${input} min-w-0 flex-1`} type="number" min="0" placeholder="0" value={disc.value} onChange={e => setDisc({ ...disc, value: e.target.value })} />
-                    <AdminSelect className="w-24 shrink-0" value={disc.mode} onChange={v => setDisc({ ...disc, mode: v })} options={[{ value: 'percent', label: '%' }, { value: 'amount', label: '₹' }]} />
+                    <AdminSelect className="w-24 shrink-0 [&>div]:h-full [&>div>button]:h-full" value={disc.mode} onChange={v => setDisc({ ...disc, mode: v })} options={[{ value: 'percent', label: '%' }, { value: 'amount', label: '₹' }]} />
                   </div>
                 </Field>
                 <Field label={t('play.discountLabel')} hint={t('play.discountLabelHint')}><input className={input} placeholder={t('play.discountExample')} value={disc.label} onChange={e => setDisc({ ...disc, label: e.target.value })} /></Field>
@@ -296,43 +299,43 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
             </>
           )}
 
-          <details className="rounded-lg border border-border-default bg-surface-secondary/40">
+          <details className="rounded-lg border border-border-default bg-surface">
             <summary className="cursor-pointer select-none px-4 py-2 text-xs font-semibold text-foreground-secondary">{t('play.curl')}</summary>
             <div className="relative px-4 pb-4">
-              <pre className="overflow-x-auto rounded-md bg-zinc-900 p-3 pr-10 text-[11.5px] leading-relaxed text-zinc-100"><code>{curl}</code></pre>
+              <pre className="overflow-x-auto rounded-md org-band p-3 pr-10 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
               <button type="button" aria-label={t('play.copyCurl')} onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
-                className="absolute right-6 top-2 rounded-md bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20">
+                className="absolute right-6 top-2 rounded-md bg-white/10 p-1.5 text-[var(--org-band-text)] transition-colors hover:bg-white/20">
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
           </details>
 
-          <p className="flex items-start gap-2 rounded-xl org-peach px-4 py-3 text-sm">
+          <p className="flex items-start gap-2 rounded-xl org-gold-soft px-4 py-3 text-sm">
             <AlertTriangle className="mt-0.5 w-4 h-4 shrink-0" />
-            <span>{billed}</span>
+            <span className="min-w-0">{billed}</span>
           </p>
 
-          {err && <p className="rounded-xl bg-[#f6d5cc]/60 px-4 py-3 text-sm text-[#8a2e1f]">{String(err)}</p>}
+          {err && <p className={`rounded-xl org-rose px-4 py-3 text-sm text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere] ${RISE}`} style={rise()}>{String(err)}</p>}
           {ok && target.kind === 'message' && (
-            <div className="rounded-xl org-sage px-4 py-3 text-sm">
+            <div className={`rounded-xl org-sage px-4 py-3 text-sm ${RISE}`} style={rise()}>
               <div className="font-semibold capitalize">{SEND_STATUSES.has(sendStatus) ? t(`messaging.status.${sendStatus}`) : sendStatus}</div>
               <div className="mt-0.5 font-mono text-xs break-all">{result.body.id}</div>
-              {result.body.error && <div className="mt-1 text-[#8a2e1f]">{result.body.error}</div>}
+              {result.body.error && <div className="mt-1 text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{result.body.error}</div>}
             </div>
           )}
           {ok && target.kind === 'document' && result.body.pdf_url && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="min-w-0 break-words font-semibold">{result.body.number ?? t('play.rendered')}</span>
-                <a href={result.body.pdf_url} target="_blank" rel="noreferrer" download className="inline-flex items-center gap-1 text-xs font-semibold ecom-accent-text"><Download className="w-3.5 h-3.5" /> {t('play.openPdf')}</a>
+            <div className={`space-y-2 ${RISE}`} style={rise()}>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{result.body.number ?? t('play.rendered')}</span>
+                <a href={result.body.pdf_url} target="_blank" rel="noreferrer" download className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold ecom-accent-text"><Download className="w-3.5 h-3.5" /> {t('play.openPdf')}</a>
               </div>
-              <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-border-default bg-zinc-100 p-3"><PdfPreview url={result.body.pdf_url} /></div>
+              <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-border-default org-sand p-3"><PdfPreview url={result.body.pdf_url} /></div>
             </div>
           )}
 
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-semibold text-foreground-secondary hover:text-foreground">{tc('actions.close')}</button>
-            <button type="button" disabled={!ready || busy} onClick={run} className="inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+          <div className="flex flex-wrap justify-end gap-3">
+            <button type="button" onClick={onClose} className="rounded-full px-4 py-2 max-sm:min-h-11 text-sm font-semibold text-foreground-secondary hover:text-foreground">{tc('actions.close')}</button>
+            <button type="button" disabled={!ready || busy} onClick={run} className="ecom-sheen inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-5 py-2 max-sm:min-h-11 text-sm font-semibold text-white disabled:opacity-40">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />} {t('play.run')}
             </button>
           </div>

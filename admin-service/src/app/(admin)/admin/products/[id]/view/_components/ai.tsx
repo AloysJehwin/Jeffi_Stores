@@ -38,7 +38,7 @@ function Tags({ label, tags, accent, className }: { label: string; tags?: string
     >
       <div className="flex flex-wrap gap-1">
         {tags.map(tag => (
-          <span key={tag} className={`rounded px-1.5 py-0.5 text-[10px] ${accent ? 'bg-accent-500/5 text-accent-500' : 'bg-surface-secondary text-foreground-secondary'}`}>
+          <span key={tag} className={`max-w-full rounded px-1.5 py-0.5 text-[10px] [overflow-wrap:anywhere] ${accent ? 'bg-accent-500/5 text-accent-500' : 'bg-surface-secondary text-foreground-secondary'}`}>
             {tag}
           </span>
         ))}
@@ -122,10 +122,10 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
 
       {item && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             {/* i18n-keys: admin.commerce.products.view.ai.status.* */}
             <StatusBadge status={item.status} map={ENRICHMENT_STATUS} label={item.status in ENRICHMENT_STATUS ? t(`products.view.ai.status.${item.status}`) : item.status} />
-            <span className="text-[10px] text-foreground-muted">
+            <span className="min-w-0 break-all text-right text-[10px] text-foreground-muted">
               {item.model} · {fmt.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
             </span>
           </div>
@@ -161,7 +161,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
           <ProposedFills item={item} />
           {item.error && (
             <Fact label={t('products.view.ai.embedError')} danger>
-              <p className="text-xs text-red-600 dark:text-red-400">{item.error}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{item.error}</p>
             </Fact>
           )}
         </div>

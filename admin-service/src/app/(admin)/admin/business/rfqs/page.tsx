@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { listKey } from '@/lib/admin/list-key'
 import { Suspense } from 'react'
 import { normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
-import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingChart, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import { cookies } from 'next/headers'
 import { verifyToken } from '@/lib/auth/jwt'
@@ -101,6 +101,7 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
     <PageBody>
       <PageHeader title={t('business.rfqs.title')} description={t('business.rfqs.description')} />
 
+      <TabActionsHost>
       <TabLinks
         tabs={[
           { id: 'overview', label: t('business.overviewTab'), href: href('overview') },
@@ -130,6 +131,7 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
           </Suspense>
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

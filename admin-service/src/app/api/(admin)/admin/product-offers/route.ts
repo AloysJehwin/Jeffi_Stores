@@ -9,6 +9,7 @@ import { parseSort } from '@jeffi/list-filters'
 import { OFFER_SORT, listOffersAdmin, slugifyOffer } from '@/lib/catalog/product-offers'
 import { entityDraftChips } from '@/lib/admin/draft-entity-chips'
 import { offerDrafts } from '@/lib/admin/offer-drafts'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,6 +57,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) return parsed.response
   const d = parsed.data
 
+  const translations = await trackTranslations('offer', [])
   const offer = await withTransaction(async client => {
     const orderRow = await client.query<{ next: number }>(
       `SELECT COALESCE(MAX(display_order), -1) + 1 AS next FROM product_offers`
@@ -94,6 +96,7 @@ export async function POST(request: NextRequest) {
     return row.rows[0]
   })
 
+  if (offer?.id) await translations([offer.id])
   return NextResponse.json({ offer })
 }
 

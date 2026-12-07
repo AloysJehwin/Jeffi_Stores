@@ -9,7 +9,7 @@ import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import AgentOverview from './_components/AgentOverview'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -417,6 +417,11 @@ const TOOL_GROUPS: ToolGroup[] = [
         mutating: true,
         prompt: 'Create a new customer tag called:',
       },
+      {
+        name: 'propose_bulk_customer_action',
+        mutating: true,
+        prompt: 'Propose a bulk action on customers (activate, deactivate, flag, add or remove a tag):',
+      },
     ],
   },
   {
@@ -583,6 +588,7 @@ export default function AdminAgentPage() {
         />
       </div>
 
+      <TabActionsHost>
       {/* Tabs */}
       <div className="px-4 shrink-0">
         <Tabs
@@ -704,6 +710,7 @@ export default function AdminAgentPage() {
           ))}
         </div>
       )}
+      </TabActionsHost>
     </div>
   )
 }

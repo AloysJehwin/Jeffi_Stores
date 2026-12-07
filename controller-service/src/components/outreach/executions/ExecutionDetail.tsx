@@ -97,7 +97,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
     { key: 'subject', label: te('columns.subject'), render: r => <Link href={runPath(r.id)} className="text-sm font-medium text-foreground hover:underline">{withPhone(r.subject?.label ?? r.contact?.name, r.contact?.phone) || r.id.slice(0, 8)}</Link> },
     { key: 'status', label: te('columns.status'), render: r => <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{rt.status(r.status)}</Badge> },
     { key: 'started', label: te('columns.started'), render: r => rt.when(r.started_at), sort: r => r.started_at },
-    { key: 'outcome', label: te('columns.outcome'), render: r => r.outcome ?? (r.error ? <span className="text-red-600 dark:text-red-400">{r.error}</span> : '-') },
+    { key: 'outcome', label: te('columns.outcome'), wrap: true, render: r => r.outcome ?? (r.error ? <span className="text-red-600 [overflow-wrap:anywhere] dark:text-red-400">{r.error}</span> : '-') },
     { key: 'open', label: '', render: r => <IconButton icon={Eye} label={te('detail.openRun')} href={runPath(r.id)} /> },
   ]
   const skipped = e.skipped ?? []
@@ -120,7 +120,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   return (
     <div className="space-y-4" data-testid="execution-detail">
       <Card
-        title={<Link href={`/workflows/${e.workflowId}`} className="hover:underline">{e.workflowName}</Link>}
+        title={<Link href={`/workflows/${e.workflowId}`} className="break-words hover:underline">{e.workflowName}</Link>}
         hint={hint()}
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -144,22 +144,22 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
       >
         <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
           {stats.map(([k, label, v]) => (
-            <div key={k} className="rounded-lg bg-surface-secondary px-2 py-1.5">
+            <div key={k} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
               <dd className="text-sm font-semibold text-foreground">{v}</dd>
               <dt className="text-[11px] text-foreground-muted">{label}</dt>
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-xs text-foreground-muted">
+        <p className="mt-3 break-words text-xs text-foreground-muted">
           {[e.source.kind === 'list' ? te('detail.listSource', { name: e.source.listName ?? e.source.listId ?? '' }) : te('rows', { count: e.total }), e.scheduledAt ? te('detail.scheduled', { when: rt.when(e.scheduledAt) }) : null, e.repeat && e.repeat !== 'none' ? words.repeat(e.repeat) : null, e.createdBy ? te('detail.by', { name: e.createdBy }) : null].filter(Boolean).join(' · ')}
         </p>
         {stale && <p className="mt-2 text-xs text-foreground-muted">{te('detail.stale')}</p>}
-        {e.error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-900/20 dark:text-red-300">{e.error}</p>}
+        {e.error && <p role="alert" className="mt-3 break-words rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-900/20 dark:text-red-300">{e.error}</p>}
       </Card>
 
       {(e.skippedCount ?? 0) > 0 && (
         <Card title={te('detail.couldNotStart', { count: e.skippedCount! })} hint={te('detail.leftOut')}>
-          <ul className="space-y-1 text-sm text-amber-700 dark:text-amber-300">
+          <ul className="space-y-1 break-words text-sm text-amber-700 dark:text-amber-300">
             {skipped.map((s, i) => (
               <li key={i}>
                 <span className="font-medium">{te('detail.row', { number: s.row + 1 })}</span>{s.label ? ` · ${s.label}` : ''}{` · ${reason(s.reason)}`}

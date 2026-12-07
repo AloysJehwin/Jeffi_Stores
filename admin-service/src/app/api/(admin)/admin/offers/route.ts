@@ -6,6 +6,7 @@ import { query } from '@/lib/shared/db'
 import { parseBody } from '@/lib/shared/validate'
 import { getOffersWithSettings } from '@/lib/payments/razorpay-offers'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,6 +48,7 @@ export async function PATCH(request: NextRequest) {
   const target = known.find(o => o.id === offerId)
   if (!target) return NextResponse.json({ error: 'Unknown offer for this Razorpay account' }, { status: 404 })
 
+  const translations = await trackTranslations('payment_offer', [offerId])
   await query(
     `INSERT INTO offer_display_settings (offer_id, is_visible, title_override, display_order, updated_by, updated_at)
      VALUES ($1, $2, $3, $4, $5, now())
@@ -76,6 +78,6 @@ export async function PATCH(request: NextRequest) {
     request,
   }).catch(() => {})
 
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('payment_offer', [offerId])
+  await translations()
   return NextResponse.json({ ok: true })
 }

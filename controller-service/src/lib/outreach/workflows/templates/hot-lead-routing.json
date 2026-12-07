@@ -91,7 +91,7 @@
             "name": "lead_score"
           },
           "position": {
-            "x": 280,
+            "x": 288,
             "y": 150
           }
         },
@@ -101,11 +101,10 @@
           "label": "Qualifier calls",
           "config": {
             "to": "{{input.phone}}",
-            "skillId": "lead-qualifier",
             "timeoutMinutes": 90
           },
           "position": {
-            "x": 560,
+            "x": 768,
             "y": 0
           }
         },
@@ -121,8 +120,8 @@
             }
           },
           "position": {
-            "x": 560,
-            "y": 150
+            "x": 768,
+            "y": 326
           }
         },
         {
@@ -136,8 +135,8 @@
             "mode": "add"
           },
           "position": {
-            "x": 560,
-            "y": 300
+            "x": 768,
+            "y": 476
           }
         },
         {
@@ -148,7 +147,7 @@
             "outcome": "qualifier_called"
           },
           "position": {
-            "x": 840,
+            "x": 1248,
             "y": 0
           }
         },
@@ -160,7 +159,7 @@
             "outcome": "nurture"
           },
           "position": {
-            "x": 840,
+            "x": 1248,
             "y": 150
           }
         },
@@ -172,7 +171,7 @@
             "outcome": "cold"
           },
           "position": {
-            "x": 840,
+            "x": 1248,
             "y": 300
           }
         },
@@ -184,8 +183,8 @@
             "outcome": "score_failed"
           },
           "position": {
-            "x": 560,
-            "y": 450
+            "x": 768,
+            "y": 626
           }
         },
         {
@@ -196,7 +195,7 @@
             "outcome": "call_failed"
           },
           "position": {
-            "x": 840,
+            "x": 1248,
             "y": 450
           }
         },
@@ -208,8 +207,42 @@
             "reason": "The WhatsApp intro was not sent: {{nodes.intro.error}}"
           },
           "position": {
-            "x": 1120,
+            "x": 1536,
             "y": 150
+          }
+        },
+        {
+          "id": "agent_call",
+          "type": "agent.voice",
+          "label": "Qualifier agent",
+          "config": {
+            "skillId": "lead-qualifier"
+          },
+          "position": {
+            "x": 800,
+            "y": 192
+          }
+        },
+        {
+          "id": "stt_call",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 608,
+            "y": 192
+          }
+        },
+        {
+          "id": "tts_call",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 992,
+            "y": 192
           }
         }
       ],
@@ -285,6 +318,39 @@
           "from": "tag",
           "fromPort": "error",
           "to": "cold"
+        },
+        {
+          "id": "agent_call.agent>call",
+          "from": "agent_call",
+          "fromPort": "agent",
+          "to": "call",
+          "kind": "agent"
+        },
+        {
+          "id": "stt_call.stt>call",
+          "from": "stt_call",
+          "fromPort": "stt",
+          "to": "call",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_call.tts>call",
+          "from": "tts_call",
+          "fromPort": "tts",
+          "to": "call",
+          "kind": "tts"
+        }
+      ],
+      "groups": [
+        {
+          "id": "builder_call",
+          "label": "Qualifier calls",
+          "nodes": [
+            "call",
+            "stt_call",
+            "agent_call",
+            "tts_call"
+          ]
         }
       ]
     }

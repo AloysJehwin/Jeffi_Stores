@@ -22,6 +22,7 @@ import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import CustomShortcutsCard, { CustomShortcut } from '@/components/admin/site-controls/CustomShortcutsCard'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
+import { countRestorableStockSync } from '@/lib/catalog/stock-controls'
 import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
@@ -38,6 +39,7 @@ import { OPS_ATTACHMENTS, OPS_SECTIONS, OPS_SECTION_IDS } from '@/lib/shared/ops
 import { planGate } from '@/lib/auth/plan-gate'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense } from 'react'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
@@ -169,6 +171,7 @@ export default async function SiteControlsPage() {
   ])
   const delivery = await getDeliverySettings()
   const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
+  const restorable = await countRestorableStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
   const hasCrm = hasScope(admin.role, adminScopes, 'crm:read')
   const hasInventory = hasScope(admin.role, adminScopes, 'inventory:read')
@@ -379,15 +382,9 @@ export default async function SiteControlsPage() {
                       <FullSpan>
                         <div className="pt-2 border-t border-border-default" />
                       </FullSpan>
-                      <TextControl
-                        settingKey="bank_holder_name"
-                        label={t('siteControls.legal.accountHolder')}
-                        initial={inv.bank_holder_name || ''}
-                      />
-                      <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
-                      <TextControl settingKey="bank_account" label={t('siteControls.legal.accountNumber')} initial={inv.bank_account || ''} />
-                      <TextControl settingKey="bank_ifsc" label={t('siteControls.legal.ifsc')} initial={inv.bank_ifsc || ''} />
-                      <TextControl settingKey="bank_branch" label={t('siteControls.legal.branch')} initial={inv.bank_branch || ''} />
+                      <FullSpan>
+                        <p className="text-xs text-foreground-muted">{t('siteControls.legal.bankInPayments')}</p>
+                      </FullSpan>
                     </SectionCard>
                   </div>
                   <div>
@@ -413,6 +410,7 @@ export default async function SiteControlsPage() {
                           label={t('siteControls.payments.razorpay')}
                           hint={t('siteControls.payments.razorpayHint')}
                           initial={c.flags.razorpayEnabled}
+                          refreshOnSave
                         />
                       </FullSpan>
                       <FullSpan>
@@ -459,6 +457,50 @@ export default async function SiteControlsPage() {
                   <div>
                     <UpiCollectionCard />
                   </div>
+                  <div>
+                    <SectionCard
+                      title={t('siteControls.bankTransfer.title')}
+                      description={t('siteControls.bankTransfer.description')}
+                      columns
+                    >
+                      <FullSpan>
+                        <ToggleControl
+                          settingKey="feature_bank_transfer_enabled"
+                          label={t('siteControls.bankTransfer.enabled')}
+                          hint={t('siteControls.bankTransfer.enabledHint')}
+                          initial={c.flags.bankTransferEnabled}
+                        />
+                      </FullSpan>
+                      <TextControl
+                        settingKey="bank_holder_name"
+                        label={t('siteControls.legal.accountHolder')}
+                        initial={inv.bank_holder_name || ''}
+                      />
+                      <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
+                      <TextControl settingKey="bank_account" label={t('siteControls.legal.accountNumber')} initial={inv.bank_account || ''} />
+                      <TextControl settingKey="bank_ifsc" label={t('siteControls.legal.ifsc')} initial={inv.bank_ifsc || ''} />
+                      <TextControl settingKey="bank_branch" label={t('siteControls.legal.branch')} initial={inv.bank_branch || ''} />
+                      <FullSpan>
+                        <TextAreaControl
+                          settingKey="bank_transfer_instructions"
+                          label={t('siteControls.bankTransfer.instructions')}
+                          hint={t('siteControls.bankTransfer.instructionsHint')}
+                          initial={inv.bank_transfer_instructions || ''}
+                          rows={3}
+                        />
+                      </FullSpan>
+                      <FullSpan>
+                        <ToggleControl
+                          settingKey="feature_razorpay_bank_transfer_enabled"
+                          label={t('siteControls.bankTransfer.razorpay')}
+                          hint={t('siteControls.bankTransfer.razorpayHint')}
+                          initial={c.flags.razorpayBankTransferEnabled}
+                          locked={!c.flags.razorpayEnabled}
+                          lockedHint={t('siteControls.bankTransfer.razorpayLock')}
+                        />
+                      </FullSpan>
+                    </SectionCard>
+                  </div>
                 </>
               ),
             },
@@ -484,6 +526,14 @@ export default async function SiteControlsPage() {
                         initial={c.values.orderAutoCancelMinutes}
                       />
                       <NumberControl
+                        settingKey="max_cart_products"
+                        label={t('siteControls.orders.maxCartProducts')}
+                        hint={t('siteControls.orders.maxCartProductsHint')}
+                        min={1}
+                        allowEmpty
+                        initial={c.values.maxCartProducts}
+                      />
+                      <NumberControl
                         settingKey="return_standard_charge"
                         label={t('siteControls.orders.returnCharge')}
                         hint={t('siteControls.orders.returnChargeHint')}
@@ -498,6 +548,7 @@ export default async function SiteControlsPage() {
                           validationLockedHint={t('siteControls.orders.validationLock')}
                           initialAutoAwb={c.flags.autoAwbEnabled}
                           withoutSync={withoutSync}
+                          restorable={restorable}
                         />
                       </FullSpan>
                     </SectionCard>
@@ -755,46 +806,45 @@ export default async function SiteControlsPage() {
               content: (
                 <>
                   <div>
-                    <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
-                      <NumberControl
-                        settingKey="storefront_featured_limit"
-                        label={t('siteControls.storefront.featured')}
-                        min={1}
-                        max={24}
-                        initial={c.storefront.featuredLimit}
-                      />
-                      <NumberControl
-                        settingKey="storefront_new_arrivals_limit"
-                        label={t('siteControls.storefront.newArrivals')}
-                        min={1}
-                        max={24}
-                        initial={c.storefront.newArrivalsLimit}
-                      />
-                      <FullSpan>
-                        <TextAreaControl
-                          settingKey="storefront_about_copy"
-                          label={t('siteControls.storefront.about')}
-                          hint={t('siteControls.storefront.aboutHint')}
-                          initial={c.storefront.aboutCopy}
-                          rows={4}
-                          ai={{
-                            context: "The store's story for the homepage About section; one or two short paragraphs.",
-                          }}
+                    <RecordTabs translations={<SiteTranslationsCard scope="store" />}>
+                      <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
+                        <NumberControl
+                          settingKey="storefront_featured_limit"
+                          label={t('siteControls.storefront.featured')}
+                          min={1}
+                          max={24}
+                          initial={c.storefront.featuredLimit}
                         />
-                      </FullSpan>
-                      <FullSpan>
-                        <TextAreaControl
-                          settingKey="storefront_stats_json"
-                          label={t('siteControls.storefront.stats')}
-                          hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
-                          initial={c.storefront.statsJson}
-                          rows={4}
+                        <NumberControl
+                          settingKey="storefront_new_arrivals_limit"
+                          label={t('siteControls.storefront.newArrivals')}
+                          min={1}
+                          max={24}
+                          initial={c.storefront.newArrivalsLimit}
                         />
-                      </FullSpan>
-                    </SectionCard>
-                    <div className="mt-4">
-                      <SiteTranslationsCard scope="store" />
-                    </div>
+                        <FullSpan>
+                          <TextAreaControl
+                            settingKey="storefront_about_copy"
+                            label={t('siteControls.storefront.about')}
+                            hint={t('siteControls.storefront.aboutHint')}
+                            initial={c.storefront.aboutCopy}
+                            rows={4}
+                            ai={{
+                              context: "The store's story for the homepage About section; one or two short paragraphs.",
+                            }}
+                          />
+                        </FullSpan>
+                        <FullSpan>
+                          <TextAreaControl
+                            settingKey="storefront_stats_json"
+                            label={t('siteControls.storefront.stats')}
+                            hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
+                            initial={c.storefront.statsJson}
+                            rows={4}
+                          />
+                        </FullSpan>
+                      </SectionCard>
+                    </RecordTabs>
                   </div>
                   <div>
                     <SectionCard title={t('siteControls.media.title')} description={t('siteControls.media.description')} columns>

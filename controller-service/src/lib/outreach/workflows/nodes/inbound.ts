@@ -5,13 +5,10 @@ import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
 import { claimInboundCall, inboundCallOf } from '../../inbound-calls'
 import type { OutreachContact } from '../../types'
-import { compileCallAgent } from '../attach'
-import { callableWorkflow } from '../attach-workflow'
-import { renderTemplateAsync } from '../template'
 import type { NodeResult } from '../types'
 import { at, actorOf, agentInputs, errText, minutesOf } from './shared'
 import type { NodeExecutor } from './types'
-import { actor, attachedContext, callPlace, jobRef, jobSource } from './voice'
+import { actor, attachedContext, bindCall, callPlace, jobRef, jobSource } from './voice'
 
 const MAX_CALL_WORKFLOWS = 10
 const failed = (error: string): NodeResult => ({ kind: 'next', port: 'failed', output: { error } })
@@ -42,16 +39,15 @@ export const callAnswer: NodeExecutor = {
       if (!call || call.contactId !== ctx.contact.id) return failed('no_inbound_call')
       if (call.ended) return failed('caller_hung_up')
       if (call.runId && call.runId !== ctx.run.id) return failed('call_taken')
-      const attach = await compileCallAgent(ctx.graph, ctx.node.id, (n, cfg) => renderTemplateAsync(cfg, ctx.scope, n.type === 'tool.http' ? { keep: p => p.startsWith('secrets.') } : undefined), { workflow: callableWorkflow })
-      const skillId = attach?.skillId ?? String(ctx.config.skillId ?? '')
-      const agent = await getAgent(skillId)
+      const b = await bindCall(ctx)
+      const agent = await getAgent(b.skillId)
       if (!agent) return failed('agent_not_found')
       created = await createJob({
-        skillId,
+        skillId: b.skillId,
         phone: ctx.contact.phone,
         contactId: ctx.contact.id,
-        context: attachedContext(ctx, attach),
-        inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
+        context: attachedContext(b.call, b.attach, b),
+        inputs: agentInputs(agent.resolved.skill.meta.inputs, b.call),
         source: jobSource(ctx),
         sourceRef: jobRef(ctx),
         dueAt: at(ctx.now, 10),

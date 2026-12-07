@@ -6,6 +6,18 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
 }
 
+// Same actions and cap as the customers list's bulk route.
+export const BULK_CUSTOMER_ACTIONS = ['activate', 'deactivate', 'flag', 'add_tag', 'remove_tag']
+export const BULK_CUSTOMERS_MAX = 500
+const BULK_CUSTOMER_LABELS: Record<string, string> = {
+  activate: 'Activate',
+  deactivate: 'Deactivate',
+  flag: 'Flag',
+  add_tag: 'Add tag',
+  remove_tag: 'Remove tag',
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 interface CustomerLite {
   id: string
   email: string
@@ -623,6 +635,91 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
             ],
           },
         ],
+      }
+    },
+  },
+  {
+    name: 'propose_bulk_customer_action',
+    description:
+      'Propose one action on many customers, as the customers list\'s bulk actions do: activate (also clears a flag), deactivate, flag (deactivates, opens a review task; pass reason), add_tag or remove_tag (pass tagSlug). Pass customerIds (UUIDs, at most 500; find them with search_customers or list_customers_by_tag). Customers the action would not change are left out of the proposal. The admin approves; each change lands on the customer\'s timeline. Not undoable in bulk: reverse it with the opposite action.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: BULK_CUSTOMER_ACTIONS },
+        customerIds: { type: 'array', description: 'Customer UUIDs.' },
+        tagSlug: { type: 'string', description: 'add_tag / remove_tag: the tag; lower-cased and trimmed.' },
+        reason: { type: 'string', description: 'flag only: why (up to 500 characters).' },
+      },
+      required: ['action', 'customerIds'],
+    },
+    mutating: true,
+    handler: async ({ action, customerIds, tagSlug, reason }) => {
+      const act = String(action || '')
+      if (!BULK_CUSTOMER_ACTIONS.includes(act)) throw new Error(`action must be one of ${BULK_CUSTOMER_ACTIONS.join(', ')}.`)
+      const raw = Array.isArray(customerIds) ? customerIds.map(x => String(x).trim().toLowerCase()) : []
+      const ids = [...new Set(raw)]
+      if (!ids.length) throw new Error('customerIds is required.')
+      if (ids.length > BULK_CUSTOMERS_MAX) throw new Error(`One proposal takes at most ${BULK_CUSTOMERS_MAX} customers; split the list.`)
+      if (!ids.every(id => UUID.test(id))) throw new Error('customerIds must be customer UUIDs.')
+      const tag = String(tagSlug || '').trim().toLowerCase().slice(0, 60)
+      if (act.endsWith('_tag') && !tag) throw new Error('tagSlug is required for add_tag and remove_tag.')
+      const note = String(reason || '').trim().slice(0, 500)
+
+      const rows = await queryMany<{ id: string; email: string; name: string; is_active: boolean; is_flagged: boolean; has_tag: boolean }>(
+        `SELECT u.id::text, u.email, COALESCE(NULLIF(btrim(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')), ''), u.email) AS name,
+                COALESCE(u.is_active, TRUE) AS is_active, COALESCE(u.is_flagged, FALSE) AS is_flagged,
+                EXISTS (SELECT 1 FROM customer_tags ct WHERE ct.user_id = u.id AND ct.tag = $2) AS has_tag
+           FROM users u WHERE u.id = ANY($1::uuid[]) ORDER BY name`,
+        [ids, tag]
+      )
+      const known = new Set(rows.map(r => r.id))
+      const unknown = ids.filter(id => !known.has(id))
+      const changes: Record<string, (r: (typeof rows)[number]) => boolean> = {
+        activate: r => !r.is_active || r.is_flagged,
+        deactivate: r => r.is_active,
+        flag: r => !r.is_flagged,
+        add_tag: r => !r.has_tag,
+        remove_tag: r => r.has_tag,
+      }
+      const hit = rows.filter(changes[act])
+      const left = rows.length - hit.length
+      if (!hit.length) {
+        return {
+          proposed: false,
+          info: `${BULK_CUSTOMER_LABELS[act]} would change none of the ${rows.length} customers (already in that state).${unknown.length ? ` ${unknown.length} ids match no customer.` : ''}`,
+        }
+      }
+      const what = act.endsWith('_tag') ? `${BULK_CUSTOMER_LABELS[act]} "${tag}"` : BULK_CUSTOMER_LABELS[act]
+      const n = hit.length
+      const first = hit.slice(0, 3).map(r => r.name)
+      const ui_blocks: any[] = [
+        { type: 'heading', value: `${what}: ${n} customer${n === 1 ? '' : 's'}`, level: 3 },
+        {
+          type: 'kv_pairs',
+          pairs: [
+            { key: 'Customers', value: String(n) },
+            ...(act === 'flag' && note ? [{ key: 'Reason', value: note }] : []),
+            { key: 'Timeline', value: 'Each change is logged on the customer' },
+          ],
+        },
+        {
+          type: 'table',
+          headers: ['Customer', 'Email', 'Now'],
+          rows: hit.slice(0, 50).map(r => [r.name, r.email, r.is_flagged ? 'flagged' : r.is_active ? 'active' : 'inactive']),
+        },
+      ]
+      if (n > 50) ui_blocks.push({ type: 'callout', tone: 'info', message: `Showing the first 50 of ${n}.` })
+      if (left) ui_blocks.push({ type: 'callout', tone: 'info', message: `Left out ${left} customer${left === 1 ? '' : 's'} already in that state.` })
+      if (unknown.length) ui_blocks.push({ type: 'callout', tone: 'warn', message: `${unknown.length} ids match no customer.` })
+      if (act === 'flag' || act === 'deactivate') {
+        ui_blocks.push({ type: 'callout', tone: 'warn', title: 'Customers lose access', message: 'Deactivated and flagged customers cannot sign in or order.' })
+      }
+      return {
+        proposed: true,
+        kind: 'bulk_customer_action',
+        confirmation: `${what} for ${n} customer${n === 1 ? '' : 's'} (${first.join(', ')}${n > 3 ? ` +${n - 3} more` : ''})?`,
+        payload: { action: act, label: what, ids: hit.map(r => r.id), ...(tag ? { tag } : {}), ...(note ? { reason: note } : {}) },
+        ui_blocks,
       }
     },
   },

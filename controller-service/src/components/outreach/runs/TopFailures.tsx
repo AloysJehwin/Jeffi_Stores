@@ -57,7 +57,7 @@ export default function TopFailures({ onFilter }: { onFilter?: (g: TopFailure) =
             const node = g.nodeType ? nt.label(g.nodeType) : tr('failures.noStep')
             return (
               <li key={`${g.workflowId}:${g.nodeId}:${g.code}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <button type="button" className="min-w-0 text-left text-sm hover:underline" title={tr('failures.showInList')} onClick={() => onFilter?.(g)}>
+                <button type="button" className="min-w-0 break-words text-left text-sm hover:underline" title={tr('failures.showInList')} onClick={() => onFilter?.(g)}>
                   <span className="font-medium text-foreground">{node}</span>
                   <span className="text-foreground-muted"> · {g.code} · {g.workflowName} · </span>
                   <span className="tabular-nums text-foreground">{tr('failures.count', { count: g.count })}</span>

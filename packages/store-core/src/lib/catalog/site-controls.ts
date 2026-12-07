@@ -32,6 +32,10 @@ export interface FeatureFlags {
   // Site-level Cash-on-Delivery gate. COD is offered only when this is on AND every cart
   // product's own is_cod_allowed is true (two-place validation).
   codEnabled: boolean
+  // Transfer to the store's own bank account, checked by an admin. On only with holder, account and IFSC saved.
+  bankTransferEnabled: boolean
+  // Razorpay Smart Collect on Checkout (Razorpay has to activate it on the account first).
+  razorpayBankTransferEnabled: boolean
   gstEnabled: boolean
   // When false, confirmed→processing order status change skips inventory validation.
   // Basic plan tenants have no inventory module so this defaults to false for them.
@@ -91,6 +95,8 @@ export interface BusinessValues {
   shippingMinCharge: number
   shippingMaxCharge: number
   orderAutoCancelMinutes: number
+  // How many different products one cart may hold; null = no limit.
+  maxCartProducts: number | null
   // The status a placed (paid or COD) online order starts in. 'confirmed' is the long-standing behaviour.
   defaultOrderStatus: DefaultOrderStatus
   returnStandardCharge: number
@@ -198,6 +204,8 @@ const DEFAULTS: SiteControls = {
     razorpayEnabled: envBool(process.env.ENABLE_RAZORPAY),
     upiEnabled: envBool(process.env.ENABLE_UPI),
     codEnabled: true,
+    bankTransferEnabled: false,
+    razorpayBankTransferEnabled: false,
     gstEnabled: envBool(process.env.ENABLE_GST),
     inventoryValidationEnabled: true,
     autoAwbEnabled: false,
@@ -245,6 +253,7 @@ const DEFAULTS: SiteControls = {
     shippingMinCharge: envNum(process.env.SHIPPING_MIN_CHARGE, 0),
     shippingMaxCharge: envNum(process.env.SHIPPING_MAX_CHARGE, 200),
     orderAutoCancelMinutes: 10,
+    maxCartProducts: null,
     defaultOrderStatus: 'confirmed',
     returnStandardCharge: envNum(process.env.RETURN_STANDARD_CHARGE, 100),
     delhiveryOriginPincode: process.env.DELHIVERY_ORIGIN_PINCODE || '492001',
@@ -326,6 +335,11 @@ const KEYS = [
   'feature_razorpay_enabled',
   'feature_upi_enabled',
   'feature_cod_enabled',
+  'feature_bank_transfer_enabled',
+  'feature_razorpay_bank_transfer_enabled',
+  'bank_holder_name',
+  'bank_account',
+  'bank_ifsc',
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
   'feature_auto_awb_enabled',
@@ -393,6 +407,7 @@ const KEYS = [
   'google_ads_conversion_id',
   'google_ads_conversion_label',
   'mobile_app_build_id',
+  'max_cart_products',
 ]
 
 /**
@@ -540,6 +555,12 @@ export async function getSiteControls(): Promise<SiteControls> {
         razorpayEnabled: bool('feature_razorpay_enabled', d.flags.razorpayEnabled),
         upiEnabled: bool('feature_upi_enabled', d.flags.upiEnabled),
         codEnabled: bool('feature_cod_enabled', d.flags.codEnabled),
+        bankTransferEnabled:
+          bool('feature_bank_transfer_enabled', d.flags.bankTransferEnabled) &&
+          ['bank_holder_name', 'bank_account', 'bank_ifsc'].every(k => str(k, '').trim() !== ''),
+        razorpayBankTransferEnabled:
+          bool('feature_razorpay_bank_transfer_enabled', d.flags.razorpayBankTransferEnabled) &&
+          bool('feature_razorpay_enabled', d.flags.razorpayEnabled),
         gstEnabled: bool('feature_gst_enabled', d.flags.gstEnabled),
         inventoryValidationEnabled: bool('feature_inventory_validation_enabled', d.flags.inventoryValidationEnabled),
         autoAwbEnabled: bool('feature_auto_awb_enabled', d.flags.autoAwbEnabled),
@@ -582,6 +603,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         shippingMinCharge: Math.max(0, num('shipping_min_charge', d.values.shippingMinCharge)),
         shippingMaxCharge: Math.max(0, num('shipping_max_charge', d.values.shippingMaxCharge)),
         orderAutoCancelMinutes: Math.max(1, num('order_auto_cancel_minutes', d.values.orderAutoCancelMinutes)),
+        maxCartProducts: Math.max(0, Math.floor(num('max_cart_products', 0))) || null,
         defaultOrderStatus: (DEFAULT_ORDER_STATUSES as string[]).includes(str('order_default_status', '')) ? (str('order_default_status', '') as DefaultOrderStatus) : d.values.defaultOrderStatus,
         returnStandardCharge: Math.max(0, num('return_standard_charge', d.values.returnStandardCharge)),
         delhiveryOriginPincode: str('delhivery_origin_pincode', d.values.delhiveryOriginPincode),

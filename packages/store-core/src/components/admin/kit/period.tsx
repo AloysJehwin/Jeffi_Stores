@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw } from 'lucide-react'
 import { PERIOD_PRESETS, matchPreset, parsePeriod, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
-import { api } from './core'
+import { api, TabActionsPortal } from './core'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
 import { SegmentedControl } from './segmented'
 
@@ -37,28 +37,31 @@ export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value
   const locale = useLocale()
   const active = matchPreset(value)
   const prev = previousPeriod(value)
+  const versus = t('period.versus', { from: formatDisplay(prev.from, locale) || prev.from, to: formatDisplay(prev.to, locale) || prev.to })
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SegmentedControl
-        ariaLabel={t('period.presetsLabel')}
-        // i18n-keys: admin.kit.period.presets.*
-        options={PERIOD_PRESETS.map(p => ({ value: p.id, label: t(`period.presets.${p.id}`) }))}
-        value={active}
-        onChange={id => onChange(parsePeriod(null, null, undefined, id))}
-      />
-      <div className="flex items-center gap-1 text-xs">
-<DatePicker aria-label={t('period.from')} value={value.from} max={value.to} onChange={v => v && onChange({ from: v, to: value.to })} />
-        <span className="text-foreground-muted">{t('period.between')}</span>
-<DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
+    <TabActionsPortal>
+      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+        <SegmentedControl
+          ariaLabel={t('period.presetsLabel')}
+          // i18n-keys: admin.kit.period.presets.*
+          options={PERIOD_PRESETS.map(p => ({ value: p.id, label: t(`period.presets.${p.id}`) }))}
+          value={active}
+          onChange={id => onChange(parsePeriod(null, null, undefined, id))}
+        />
+        <div className="flex flex-wrap items-center justify-end gap-1 text-xs" title={versus}>
+          <DatePicker aria-label={t('period.from')} value={value.from} max={value.to} onChange={v => v && onChange({ from: v, to: value.to })} />
+          <span className="text-foreground-muted">{t('period.between')}</span>
+          <DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
+        </div>
+        <span className="hidden text-xs text-foreground-muted 2xl:inline">{versus}</span>
+        {actions && <div className="flex max-w-full flex-wrap items-center justify-end gap-2">{actions}</div>}
+        {onRefresh && (
+          <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className="control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated">
+            <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
+          </button>
+        )}
       </div>
-      <span className="text-xs text-foreground-muted">{t('period.versus', { from: formatDisplay(prev.from, locale) || prev.from, to: formatDisplay(prev.to, locale) || prev.to })}</span>
-      {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
-      {onRefresh && (
-        <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className={`${actions ? '' : 'ml-auto '}control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated`}>
-          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
-        </button>
-      )}
-    </div>
+    </TabActionsPortal>
   )
 }
 
@@ -113,7 +116,7 @@ export function AttentionList({ items, title, empty }: { items: AttentionItem[];
             const body = (
               <div className="flex items-start gap-2 py-2">
                 <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${cls}`} />
-                <div className="min-w-0">
+                <div className="min-w-0 break-words">
                   <p className="text-sm text-foreground">{text.title}</p>
                   {text.sub && <p className="text-xs text-foreground-muted">{text.sub}</p>}
                 </div>

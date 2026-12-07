@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { priceList } from '@jeffi/pricing'
+import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { getTenantWallet } from '@/lib/payments/wallet'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { serviceStates } from '@controller/lib/ecom/service-states'
@@ -18,7 +19,7 @@ export async function generateMetadata() {
 export default async function MessagingPage() {
   const { tenant } = await loadOwnerContext()
   if (hasService(tenant, 'messaging')) {
-    const wallet = await getTenantWallet(tenant.id, 0).catch(() => null)
+    const [wallet] = await Promise.all([getTenantWallet(tenant.id, 0).catch(() => null), loadMessagePricing()])
     return <MessagingClient prices={{ ...priceList().messages, media: priceList().media }} balance={Number(wallet?.balance ?? 0)} storeName={tenant.display_name} />
   }
   const { messaging } = await serviceStates(tenant)

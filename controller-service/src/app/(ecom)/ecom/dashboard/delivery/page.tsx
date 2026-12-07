@@ -1,9 +1,12 @@
 import { getTranslations } from 'next-intl/server'
+import { ExternalLink } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireStore } from '@controller/lib/ecom/require-store'
 import { hasOwnDelhiveryToken } from '@/lib/integrations/resolve'
 import PageHeader from '../_components/PageHeader'
+import { Card } from '../_components/Card'
 import DeliveryAccount from '../DeliveryAccount'
+import { Stagger, StaggerItem } from '../../_ui/motion'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,6 +14,9 @@ export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
   return { title: t('delivery.title') }
 }
+
+// i18n-keys: controller.ecom.delivery.how.*
+const HOW = ['create', 'pickup', 'track'] as const
 
 export default async function DeliveryPage() {
   const { tenant } = await loadOwnerContext()
@@ -21,7 +27,31 @@ export default async function DeliveryPage() {
   return (
     <>
       <PageHeader eyebrow={t('delivery.eyebrow')} title={t('delivery.title')} description={t('delivery.description')} />
-      <DeliveryAccount tenantId={tenant.id} ownDelhivery={ownDelhivery} tokenConnected={tokenConnected} />
+      <div className="space-y-6">
+        <DeliveryAccount tenantId={tenant.id} ownDelhivery={ownDelhivery} tokenConnected={tokenConnected} />
+        <Card
+          title={t('delivery.how.title')}
+          action={
+            tenant.rds_endpoint ? (
+              <a href={`https://admin-${tenant.slug}.jeffistores.in`} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 text-sm font-semibold ecom-accent-text hover:underline">
+                <span className="truncate" title={t('delivery.openAdmin')}>{t('delivery.openAdmin')}</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              </a>
+            ) : undefined
+          }
+        >
+          <Stagger as="ol" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {HOW.map((step, i) => (
+              <StaggerItem as="li" key={step} className="flex min-w-0">
+                <div className="ecom-lift w-full min-w-0 rounded-2xl border border-border-default bg-surface p-4">
+                  <span className="org-gold-soft org-gold-text inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-black">{i + 1}</span>
+                  <p className="mt-3 break-words text-sm text-foreground-secondary">{t(`delivery.how.${step}`)}</p>
+                </div>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </Card>
+      </div>
     </>
   )
 }

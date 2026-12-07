@@ -2,9 +2,14 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
-import { ghostBtn, primaryBtn } from '../onboard/ui'
+import { ghostBtn, primaryBtn, secondaryBtn } from '../onboard/ui'
+import { Stagger, StaggerItem } from '../_ui/motion'
 import { Card } from './_components/Card'
+import FadeSwap from './domains/FadeSwap'
+import { DANGER } from './domains/tones'
+import RouteLine from './delivery/RouteLine'
 
 export default function DeliveryAccount({
   tenantId,
@@ -21,6 +26,7 @@ export default function DeliveryAccount({
   const [open, setOpen] = useState(false)
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
+  const reduce = useReducedMotion()
 
   const save = async () => {
     setBusy(true)
@@ -43,14 +49,32 @@ export default function DeliveryAccount({
     }
   }
 
+  const status = connected ? t('delivery.tokenConnected') : t('delivery.tokenMissing')
   const badge = ownDelhivery && (
-    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${connected ? 'org-sage org-sage-text' : 'bg-[#f2d4cd] text-[#8a2e1f]'}`}>
-      {connected ? t('delivery.tokenConnected') : t('delivery.tokenMissing')}
-    </span>
+    <FadeSwap id={connected ? 'connected' : 'missing'}>
+      <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${connected ? 'org-sage org-sage-text' : DANGER}`}>
+        {connected && <span aria-hidden className="ecom-live-dot shrink-0" />}
+        <span className="truncate" title={status}>{status}</span>
+      </span>
+    </FadeSwap>
   )
+  const facts = [
+    { label: t('delivery.facts.courier'), value: 'Delhivery' },
+    { label: t('delivery.facts.account'), value: t(ownDelhivery ? 'delivery.facts.own' : 'delivery.facts.ours') },
+    { label: t('delivery.facts.billing'), value: t(ownDelhivery ? 'delivery.facts.direct' : 'delivery.facts.wallet') },
+  ]
 
   return (
     <Card title={t('delivery.account')} action={badge || undefined}>
+      <RouteLine open={!ownDelhivery || connected} labels={[t('delivery.route.pickup'), 'Delhivery', t('delivery.route.doorstep')]} />
+      <Stagger as="ul" className="my-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {facts.map(f => (
+          <StaggerItem as="li" key={f.label} className="min-w-0 rounded-xl border border-border-default/60 bg-surface px-3 py-2.5">
+            <div className="text-xs uppercase tracking-widest text-foreground-muted">{f.label}</div>
+            <div className="mt-0.5 break-words text-sm font-semibold text-foreground">{f.value}</div>
+          </StaggerItem>
+        ))}
+      </Stagger>
       {!ownDelhivery ? (
         <p className="text-sm text-foreground-secondary">
           {t.rich('delivery.ourAccount', {
@@ -69,7 +93,7 @@ export default function DeliveryAccount({
           </p>
 
           {open ? (
-            <div className="mt-4 space-y-3">
+            <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="delhivery-token" className="block text-xs font-medium text-foreground-secondary mb-1">
                   {t('delivery.tokenLabel')}
@@ -88,7 +112,7 @@ export default function DeliveryAccount({
                   {t('delivery.tokenHint')}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={save}
@@ -109,12 +133,12 @@ export default function DeliveryAccount({
                   {t('delivery.cancel')}
                 </button>
               </div>
-            </div>
+            </motion.div>
           ) : (
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="mt-3 text-sm font-medium text-accent-600 hover:underline"
+              className={`${connected ? secondaryBtn : primaryBtn} mt-3`}
             >
               {connected ? t('delivery.replaceToken') : t('delivery.addToken')}
             </button>

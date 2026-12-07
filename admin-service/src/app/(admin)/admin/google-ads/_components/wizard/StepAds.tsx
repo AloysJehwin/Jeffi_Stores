@@ -98,7 +98,7 @@ function KeywordPicker({
           {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.wizard.ads.suggest')}
         </button>
       </div>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="[overflow-wrap:anywhere] text-xs text-red-500">{error}</p>}
       {ideas && (
         <div className="rounded-lg border border-border-default p-3 space-y-2 max-h-64 overflow-y-auto">
           <p className="text-xs text-foreground-muted">
@@ -328,7 +328,7 @@ export function MerchantLink({ onState }: { onState: (s: LinkState | null) => vo
           </button>
         </div>
       )}
-      {message && <p className={`text-xs ${message.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}`}>{message.text}</p>}
+      {message && <p className={`[overflow-wrap:anywhere] text-xs ${message.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}`}>{message.text}</p>}
     </div>
   )
 }

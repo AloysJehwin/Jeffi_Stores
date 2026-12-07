@@ -19,14 +19,15 @@ vi.mock('@/lib/legals/store-policies', () => ({
   POLICY_INPUT_KEYS: ['business_name', 'business_email'],
   invalidateStorePolicies: vi.fn(),
 }))
-vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
+const { saved } = vi.hoisted(() => ({ saved: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => saved) }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getStorefrontContent: vi.fn(async () => ({ metaTagline: 'Fresh daily', metaDescription: '', aboutCopy: 'We bake.', businessHours: '', statsJson: '' })),
 }))
 
 import { contentLocaleForRequest, localizeRows as _localizeRows } from '@/lib/i18n/content/overlay'
 import { invalidateStorePolicies } from '@/lib/legals/store-policies'
-import { translateAfterSave } from '@/lib/i18n/content/job'
+import { trackTranslations } from '@/lib/i18n/content/save'
 import { queryMany as _queryMany } from '@/lib/shared/db'
 import {
   STORE_TEXT_ID,
@@ -38,8 +39,7 @@ import {
   localizeSectionRows,
   localizeSitePage,
   policyIds,
-  queuePolicyTranslations,
-  queueSettingTranslations,
+  trackSettingTranslations,
   shopperPolicies,
   shopperPolicyBySlug,
   siteTranslationTargets,
@@ -168,30 +168,26 @@ describe('siteTranslationTargets', () => {
   })
 })
 
-describe('policy translations after a settings save', () => {
-  it('queues every policy when a field they use changes and the store translates policies', async () => {
-    queryMany.mockResolvedValueOnce([{ one: 1 }] as never)
-    await queueSettingTranslations(['business_name'])
+describe('translations around a settings save', () => {
+  it('looks at every policy when a field they use changes', async () => {
+    const done = await trackSettingTranslations(['business_name'])
+    expect(trackTranslations).toHaveBeenCalledWith('store_policy', policyIds)
+    expect(trackTranslations).not.toHaveBeenCalledWith('store_text', expect.anything())
+    expect(saved).not.toHaveBeenCalled()
+    await done()
     expect(invalidateStorePolicies).toHaveBeenCalled()
-    expect(translateAfterSave).toHaveBeenCalledWith('store_policy', ['returns', 'privacy'])
-    expect(translateAfterSave).not.toHaveBeenCalledWith('store_text', expect.anything())
+    expect(saved).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves a store that never translated policies to the backfill', async () => {
-    await queuePolicyTranslations(['business_email'])
-    expect(invalidateStorePolicies).toHaveBeenCalled()
-    expect(translateAfterSave).not.toHaveBeenCalled()
-  })
-
-  it('ignores keys no policy reads', async () => {
-    await queuePolicyTranslations(['min_order_amount'])
+  it('ignores keys no translated text reads', async () => {
+    await (await trackSettingTranslations(['min_order_amount']))()
+    expect(trackTranslations).not.toHaveBeenCalled()
     expect(invalidateStorePolicies).not.toHaveBeenCalled()
-    expect(queryMany).not.toHaveBeenCalled()
   })
 
-  it('still queues the store texts for their own keys', async () => {
-    await queueSettingTranslations(['meta_tagline'])
-    expect(translateAfterSave).toHaveBeenCalledWith('store_text', [STORE_TEXT_ID])
+  it('looks at the store texts for their own keys', async () => {
+    await trackSettingTranslations(['meta_tagline'])
+    expect(trackTranslations).toHaveBeenCalledWith('store_text', [STORE_TEXT_ID])
     expect(invalidateStorePolicies).not.toHaveBeenCalled()
   })
 })

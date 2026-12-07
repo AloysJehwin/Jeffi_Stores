@@ -13,6 +13,7 @@ import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnric
 import { Segmented, fieldCls } from '../../_ui'
 import { primaryBtn } from '../../onboard/ui'
 import { DOCUMENT_TYPES, isDocumentType } from './columns'
+import PdfLink from './PdfLink'
 
 export interface Seller { name: string; gstin?: string; address?: string; phone?: string }
 type Row = Record<string, string>
@@ -143,13 +144,13 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
   const form = (
     <Card title={t('documents.bulk.newJob')}>
       {!seller ? (
-        <p className="text-sm text-foreground-secondary">
+        <p className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">
           {t('documents.bulk.needBusiness')}{' '}
           <Link href="/dashboard/business#kyb-profile" className="font-semibold ecom-accent-text hover:underline">{t('documents.bulk.addBusiness')}</Link>
         </p>
       ) : !file ? (
         <div className="space-y-4">
-          <p className="text-sm text-foreground-secondary">{t.rich('documents.bulk.intro', {
+          <p className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">{t.rich('documents.bulk.intro', {
             code: chunks => <code>{chunks}</code>,
             strong: chunks => <strong>{chunks}</strong>,
             name: seller.name,
@@ -157,8 +158,8 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           })}</p>
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-            <button type="button" onClick={() => input.current?.click()} className="inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-4 py-2 text-sm font-semibold text-white"><FileUp className="w-4 h-4" /> {t('documents.bulk.uploadCsv')}</button>
-            <button type="button" onClick={sample} className="inline-flex items-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold hover:bg-surface-secondary"><FileDown className="w-4 h-4" /> {t('documents.bulk.sampleCsv')}</button>
+            <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
+            <button type="button" onClick={sample} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
           </div>
         </div>
       ) : (
@@ -166,14 +167,14 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           <div className="flex flex-wrap items-center gap-3">
             <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</span>
             <span className="text-xs text-foreground-muted">{t('documents.bulk.summary', { rows: file.rows.length, docs: parsed!.docs.length })}</span>
-            <button type="button" aria-label={t('documents.bulk.removeFile')} onClick={() => { setFile(null); setServerErrors([]) }} className="ml-auto rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary"><X className="w-4 h-4" /></button>
+            <button type="button" aria-label={t('documents.bulk.removeFile')} onClick={() => { setFile(null); setServerErrors([]) }} className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus"><X className="w-4 h-4" /></button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs text-foreground-muted">{t('documents.bulk.fallbackType')}</span>
             <Segmented ariaLabel={t('documents.bulk.fallbackTypeAria')} size="sm" wrap="rows" value={type} onChange={setType} options={DOCUMENT_TYPES.map(k => ({ value: k, label: t(`documents.types.${k}`) }))} />
           </div>
           <label className="block text-xs text-foreground-muted">{t('documents.bulk.jobName')}
-            <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 w-full rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
+            <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
               <AIEnrichButton placement="inline" fieldLabel={t('documents.bulk.jobNameAi')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk document render job (${parsed?.docs.length ?? 0} documents of type ${type}).`} /></div>
           </label>
           {parsed!.docs.length > 0 && (
@@ -182,7 +183,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
                 <thead className="org-sand text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-left font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
                 <tbody className="divide-y divide-border-default">
                   {parsed!.docs.slice(0, 5).map(d => (
-                    <tr key={d.reference}><td className="px-3 py-1.5">{d.reference}</td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5">{d.buyer?.name ?? '—'}</td><td className="px-3 py-1.5">{d.items.length}</td>
+                    <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[10rem] truncate" title={d.reference}>{d.reference}</span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[10rem] truncate" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
                       <td className="px-3 py-1.5 tabular-nums">{fmt(approxTotal(d))}</td></tr>
                   ))}
                 </tbody>
@@ -191,13 +192,13 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
             </div>
           )}
           {errors.length > 0 && (
-            <div className="rounded-lg bg-[#f6d5cc]/60 p-3 text-xs text-[#8a2e1f]">
+            <div className="rounded-lg org-rose p-3 text-xs org-burgundy-text [overflow-wrap:anywhere]">
               <div className="mb-1 font-semibold">{t('documents.bulk.problems', { count: errors.length })}</div>
               <ul className="list-disc space-y-0.5 pl-4">{errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <span className={`text-xs ${cost > balance ? 'text-[#8a2e1f]' : 'text-foreground-muted'}`}>
+            <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
               {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', { cost: fmt(cost), balance: fmt(balance) })}
             </span>
             <button type="button" disabled={busy || !parsed!.docs.length || parsed!.errors.length > 0 || parsed!.docs.length > 1000} onClick={start}
@@ -217,10 +218,10 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
       refreshKey={refresh}
       columns={[t('documents.bulk.headers.reference'), t('documents.bulk.document'), t('documents.columns.total'), '']}
       row={(it: BulkItem) => [
-        <span key="r" className="text-xs">{it.reference ?? '—'}</span>,
+        <span key="r" className="block max-w-[14rem] truncate text-xs" title={it.reference ?? undefined}>{it.reference ?? '—'}</span>,
         it.result ? <span key="n" className="font-mono text-xs">{it.result.number}<span className="ml-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
         it.result ? <span key="t" className="tabular-nums">{fmt(it.result.totals.total)}</span> : '—',
-        it.result ? <span key="l" className="space-x-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">{t('documents.view')}</a><a href={it.result.pdf_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">PDF</a></span> : null,
+        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
       ]}
     />
   )

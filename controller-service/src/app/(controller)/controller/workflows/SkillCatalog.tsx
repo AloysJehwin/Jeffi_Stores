@@ -40,7 +40,7 @@ export default function SkillCatalog() {
       }
     >
       {!open && <p className="text-sm text-foreground-muted">{tx('outreach.catalog.closed')}</p>}
-      {open && error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {open && error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       {open && !cat && !error && <div className="h-24 rounded-lg bg-surface-secondary animate-pulse" />}
       {open && cat && (
         <div className="space-y-5">

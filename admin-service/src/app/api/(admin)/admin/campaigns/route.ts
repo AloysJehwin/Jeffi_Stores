@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -90,6 +91,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: tplCheck.reason, hint: tplCheck.hint }, { status: 400 })
   }
 
+  const translations = await trackTranslations('campaign', [])
   await query(
     `INSERT INTO campaigns (kind, name, description, enabled, delay_hours, discount_percent, subject_template, body_template, scenario_kind, parameters)
      VALUES ($1, $2, $3, FALSE, $4, $5, $6, $7, $8, $9)`,
@@ -106,5 +108,6 @@ export async function POST(req: NextRequest) {
     ]
   )
 
+  await translations([kind])
   return NextResponse.json({ success: true, kind })
 }

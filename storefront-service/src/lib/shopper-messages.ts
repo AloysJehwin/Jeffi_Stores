@@ -18,6 +18,7 @@ const RULES: [RegExp, string, string[]?][] = [
   [/^Variant not found$/, 'variantNotFound'],
   [/^Sub-variant not found$/, 'subVariantNotFound'],
   [/^This item is currently out of stock$/, 'outOfStock'],
+  [/^Your cart can hold at most (\d+) different products\. Remove some to continue\.$/, 'overProductLimit', ['max']],
   [/^Could not resolve price for this product$/, 'noPrice'],
 ]
 

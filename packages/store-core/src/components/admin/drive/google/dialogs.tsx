@@ -93,7 +93,7 @@ export function ReportDialog({ report, onClose }: { report: Report; onClose: () 
         {report.skipped.map((s, i) => (
           <li key={i} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:justify-between sm:gap-3">
             <span className="min-w-0 break-all text-foreground">{s.name}</span>
-            <span className="text-foreground-muted sm:text-right">{s.reason}</span>
+            <span className="text-foreground-muted sm:text-right [overflow-wrap:anywhere]">{s.reason}</span>
           </li>
         ))}
       </ul>

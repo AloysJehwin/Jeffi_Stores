@@ -24,8 +24,8 @@ export interface Answer {
   body: string
 }
 
-/** One POST to an allow-listed https URL. A timeout, a reset or a dropped answer rejects; a 3xx is just the answer. */
-export function post(url: string, body: string, headers: Record<string, string> = {}, signal?: AbortSignal): Promise<Answer> {
+/** One request to an allow-listed https URL. A timeout, a reset or a dropped answer rejects; a 3xx is just the answer. */
+export function send(method: string, url: string, body: string | null, headers: Record<string, string> = {}, signal?: AbortSignal, maxAnswer: number = MAX_ANSWER): Promise<Answer> {
   return new Promise((resolve, reject) => {
     let u: URL
     try {
@@ -36,11 +36,11 @@ export function post(url: string, body: string, headers: Record<string, string> 
     if (u.protocol !== 'https:') return reject(new ConnectorRefused('not_https', 'Only https URLs are allowed'))
     const req = https.request(
       {
-        method: 'POST',
+        method,
         hostname: u.hostname,
         port: u.port || 443,
         path: `${u.pathname}${u.search}`,
-        headers: { 'user-agent': 'JeffiStores-Workflow/1', accept: 'application/json', 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), ...headers },
+        headers: { 'user-agent': 'JeffiStores-Workflow/1', accept: 'application/json', ...(body !== null ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } : {}), ...headers },
         timeout: CONNECTOR_TIMEOUT_MS,
         ...(signal ? { signal } : {}),
       },
@@ -49,8 +49,8 @@ export function post(url: string, body: string, headers: Record<string, string> 
         let size = 0
         res.on('data', (c: Buffer) => {
           size += c.length
-          if (size > MAX_ANSWER) {
-            chunks.push(c.subarray(0, c.length - (size - MAX_ANSWER)))
+          if (size > maxAnswer) {
+            chunks.push(c.subarray(0, c.length - (size - maxAnswer)))
             res.destroy()
             return
           }
@@ -63,10 +63,13 @@ export function post(url: string, body: string, headers: Record<string, string> 
     )
     req.on('timeout', () => req.destroy(new ConnectorRefused('timeout', 'The request timed out')))
     req.on('error', reject)
-    req.write(body)
+    if (body !== null) req.write(body)
     req.end()
   })
 }
+
+/** One POST to an allow-listed https URL. */
+export const post = (url: string, body: string, headers: Record<string, string> = {}, signal?: AbortSignal): Promise<Answer> => send('POST', url, body, headers, signal)
 
 /** The field with every {{secrets.NAME}} replaced from WORKFLOW_SECRET_NAME; the values go into `found` for scrubbing. */
 export function resolveField(raw: unknown, found: string[]): string {

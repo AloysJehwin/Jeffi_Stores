@@ -23,6 +23,7 @@ import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const DraftSchema = z.object({
@@ -90,6 +91,8 @@ async function post(req: NextRequest) {
   if (mode === 'cart') {
     const cart = await loadActiveCart(authUser.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
+    const limitError = await cartLimitError(cart)
+    if (limitError) return NextResponse.json({ error: shopperMessage(limitError, t) }, { status: 409 })
     subtotal = cartSubtotal(cart, gstEnabled)
     cartHash = hashCartItems(cartItemsForHash(cart))
     cartItemIds = cart.map(c => `${c.product_id}:${c.variant_id || ''}:${c.sub_variant_id || ''}:${c.buy_mode}`)

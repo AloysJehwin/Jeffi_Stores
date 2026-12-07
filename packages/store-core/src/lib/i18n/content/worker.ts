@@ -1,9 +1,12 @@
-// Drains the translation queue: claims pending rows, reads the source as it is now, translates, writes guarded.
+// Drains the translation queue: claims pending rows, reads the source as it is now, translates with the engine each
+// row was queued for, writes guarded. A row with no engine was never asked for and is never translated.
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany } from '@/lib/shared/db'
 import { contentEntity, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
 import { detectScriptLocale } from './language'
 import { getContentLocales, loadSources, sourceHash } from './source'
+import { translateFree } from './mt'
+import type { TranslationEngine } from './queue'
 import { batchItems, translateBatch, type TranslateItem } from './translate'
 
 const CLAIM_LIMIT = 400
@@ -11,19 +14,29 @@ const MAX_ATTEMPTS = 5
 const LOCK_MINUTES = 10
 const GLOSSARY_LIMIT = 200
 
-type Claimed = { id: string; entity: string; entity_id: string; field: string; locale: Locale; queued_us: string; attempts: number }
+type Claimed = { id: string; entity: string; entity_id: string; field: string; locale: Locale; engine: TranslationEngine; queued_us: string; attempts: number }
 
-type Job = TranslateItem & { row: Claimed; hash: string }
+type Job = TranslateItem & { row: Claimed; hash: string; from: Locale }
 
-export type DrainResult = { calls: number; translated: number; failed: number; stoppedBy: 'empty' | 'budget' | 'wallet' | 'off' }
+export type DrainResult = {
+  calls: number
+  translated: number
+  failed: number
+  /** The wallet debit of the AI calls made. */
+  chargedInr: number
+  /** 'wallet': AI rows were left unpaid; 'engine': the free engine was unavailable. */
+  stoppedBy: 'empty' | 'budget' | 'wallet' | 'engine' | 'off'
+}
+
+export type DrainScope = { entity?: ContentEntityName; ids?: string[] }
 
 export function defaultMaxCalls(): number {
   const n = Number(process.env.CONTENT_TRANSLATION_MAX_CALLS)
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 12
 }
 
-async function claim(targets: Locale[], scope: { entity?: ContentEntityName; ids?: string[] }): Promise<Claimed[]> {
-  const params: unknown[] = [CLAIM_LIMIT, targets]
+async function claim(targets: Locale[], engines: TranslationEngine[], scope: DrainScope): Promise<Claimed[]> {
+  const params: unknown[] = [CLAIM_LIMIT, targets, engines]
   let filter = ''
   if (scope.entity) {
     params.push(scope.entity)
@@ -39,10 +52,10 @@ async function claim(targets: Locale[], scope: { entity?: ContentEntityName; ids
       WHERE ct.id IN (
         SELECT id FROM content_translations
          WHERE status = 'pending' AND origin = 'machine' AND (locked_until IS NULL OR locked_until < now())
-           AND locale = ANY($2::text[])${filter}
+           AND locale = ANY($2::text[]) AND engine = ANY($3::text[])${filter}
          ORDER BY queued_at LIMIT $1
          FOR UPDATE SKIP LOCKED)
-      RETURNING ct.id, ct.entity, ct.entity_id, ct.field, ct.locale, ct.attempts,
+      RETURNING ct.id, ct.entity, ct.entity_id, ct.field, ct.locale, ct.engine, ct.attempts,
                 (extract(epoch from ct.queued_at) * 1000000)::bigint::text AS queued_us`,
     params
   )
@@ -70,7 +83,7 @@ async function writeDone(jobs: Job[], values: Record<string, string>, model: str
   return res.rowCount ?? done.length
 }
 
-/** Back off and retry; after MAX_ATTEMPTS it fails and keeps the hash it failed on (planQueue then leaves it). */
+/** Back off and retry; after MAX_ATTEMPTS it fails and keeps the hash it failed on, so a changed source clears it. */
 async function writeFailed(jobs: Job[], error: string): Promise<void> {
   if (!jobs.length) return
   await query(
@@ -100,7 +113,7 @@ async function dropRows(ids: string[]): Promise<void> {
 }
 
 /** Pairs each claimed row with its current source. Rows whose source is gone or empty are dropped. */
-async function prepare(rows: Claimed[], locales: Locale[]): Promise<Job[]> {
+async function prepare(rows: Claimed[], locales: Locale[], written: Locale): Promise<Job[]> {
   const jobs: Job[] = []
   const drop: string[] = []
   const byEntity = new Map<ContentEntityName, Claimed[]>()
@@ -112,14 +125,15 @@ async function prepare(rows: Claimed[], locales: Locale[]): Promise<Job[]> {
     byEntity.set(row.entity, [...(byEntity.get(row.entity) ?? []), row])
   }
   for (const [entity, list] of byEntity) {
-    const sources = new Map((await loadSources(entity, list.map(r => r.entity_id))).map(s => [s.id, s.values]))
+    const sources = new Map((await loadSources(entity, list.map(r => r.entity_id), { liveOnly: false })).map(s => [s.id, s.values]))
     list.forEach((row, i) => {
       const values = sources.get(row.entity_id)
       const text = values?.[row.field] ?? ''
       if (!text) return void drop.push(row.id)
+      const own = contentEntity(entity).perRowLanguage ? detectScriptLocale(Object.values(values!).join(' '), locales) : null
       // A review edited into this very language needs no translation.
-      if (contentEntity(entity).perRowLanguage && detectScriptLocale(Object.values(values!).join(' '), locales) === row.locale) return void drop.push(row.id)
-      jobs.push({ key: `k${i}`, text, kind: fieldOf(entity, row.field)!.kind, row, hash: sourceHash(text) })
+      if (own === row.locale) return void drop.push(row.id)
+      jobs.push({ key: `k${i}`, text, kind: fieldOf(entity, row.field)!.kind, row, hash: sourceHash(text), from: own ?? written })
     })
   }
   await dropRows(drop)
@@ -127,16 +141,11 @@ async function prepare(rows: Claimed[], locales: Locale[]): Promise<Job[]> {
 }
 
 /**
- * Translates up to maxCalls batches of queued rows for the current store. `entity`/`ids` narrow it (the detached run
- * after a save). Billing and routing follow `cacheNamespace`, the store's tenant id.
+ * Translates up to maxCalls batches of queued rows for the current store. `entity`/`ids` narrow it (an admin's
+ * request). AI calls are billed and routed by `cacheNamespace`, the store's tenant id; the free engine costs nothing.
  */
-export async function drainTranslationQueue(opts: {
-  cacheNamespace: string
-  maxCalls?: number
-  entity?: ContentEntityName
-  ids?: string[]
-}): Promise<DrainResult> {
-  const result: DrainResult = { calls: 0, translated: 0, failed: 0, stoppedBy: 'empty' }
+export async function drainTranslationQueue(opts: DrainScope & { cacheNamespace: string; maxCalls?: number; engine?: TranslationEngine }): Promise<DrainResult> {
+  const result: DrainResult = { calls: 0, translated: 0, failed: 0, chargedInr: 0, stoppedBy: 'empty' }
   const { source, targets: storeTargets } = await getContentLocales()
   if (!storeTargets.length) return { ...result, stoppedBy: 'off' }
   // Per-row-language rows (reviews) are also translated into the content language.
@@ -144,39 +153,60 @@ export async function drainTranslationQueue(opts: {
   const maxCalls = opts.maxCalls ?? defaultMaxCalls()
   const glossary = await brandGlossary()
   const { AiWalletError } = await import('@/lib/ai/billing')
+  const { AiTranslateUnavailable } = await import('@/lib/shared/ai-client')
+  // An engine that refuses (empty wallet, model down) is left for a later run; the other carries on.
+  const open = new Set<TranslationEngine>(opts.engine ? [opts.engine] : ['free', 'ai'])
+  const done = (stoppedBy: DrainResult['stoppedBy']) => ({ ...result, chargedInr: Math.round(result.chargedInr * 100) / 100, stoppedBy })
+  let refused: DrainResult['stoppedBy'] = 'empty'
 
-  while (result.calls < maxCalls) {
-    const claimed = await claim(targets, opts)
-    if (!claimed.length) return result
-    const jobs = await prepare(claimed, targets)
-    // Same entity, language and policy share a prompt.
+  while (result.calls < maxCalls && open.size) {
+    const claimed = await claim(targets, [...open], opts)
+    if (!claimed.length) return done(refused)
+    const jobs = await prepare(claimed, targets, source)
+    // Same engine, entity and language pair share a call.
     const groups = new Map<string, Job[]>()
     for (const job of jobs) {
       const entity = job.row.entity as ContentEntityName
-      const policy = fieldOf(entity, job.row.field)!.policy
-      const key = `${entity}\u0000${job.row.locale}\u0000${policy}`
+      const key = [job.row.engine, entity, job.row.locale, fieldOf(entity, job.row.field)!.policy, job.from].join('\u0000')
       groups.set(key, [...(groups.get(key) ?? []), job])
     }
     const pending = new Set(jobs)
     for (const [key, group] of groups) {
-      const [entity, locale, policy] = key.split('\u0000') as [ContentEntityName, Locale, Exclude<FieldPolicy, 'keep'>]
+      const [engine, entity, locale, policy, from] = key.split('\u0000') as [TranslationEngine, ContentEntityName, Locale, Exclude<FieldPolicy, 'keep'>, Locale]
       for (const batch of batchItems(group)) {
+        if (!open.has(engine)) break
         if (result.calls >= maxCalls) {
           await release([...pending].map(j => j.row))
-          return { ...result, stoppedBy: 'budget' }
+          return done('budget')
         }
         const items = batch.map((job, i) => ({ ...job, key: `t${i}` }))
         result.calls++
         try {
-          const out = await translateBatch({ locale, policy, context: contentEntity(entity).context, glossary, items, cacheNamespace: opts.cacheNamespace })
+          const out =
+            engine === 'free'
+              ? await translateFree({ source: from, locale, items, glossary })
+              : await translateBatch({
+                  locale,
+                  policy,
+                  context: contentEntity(entity).context,
+                  glossary,
+                  items,
+                  cacheNamespace: opts.cacheNamespace,
+                  noCache: items.some(j => j.row.attempts > 1),
+                })
+          result.chargedInr += out.chargedInr
           result.translated += await writeDone(items, out.values, out.model)
           const rejected = items.filter(j => out.rejected.includes(j.key))
-          await writeFailed(rejected, 'reply rejected: missing, changed numbers or tags')
+          await writeFailed(rejected, 'reply rejected: missing, changed numbers or tags, or the wrong script')
           result.failed += rejected.length
         } catch (err) {
-          if (err instanceof AiWalletError) {
-            await release([...pending].map(j => j.row))
-            return { ...result, stoppedBy: 'wallet' }
+          if (err instanceof AiWalletError || err instanceof AiTranslateUnavailable) {
+            refused = err instanceof AiWalletError ? 'wallet' : 'engine'
+            open.delete(engine)
+            const unrun = [...pending].filter(j => j.row.engine === engine)
+            await release(unrun.map(j => j.row))
+            for (const job of unrun) pending.delete(job)
+            break
           }
           await writeFailed(items, err instanceof Error ? err.message : String(err))
           result.failed += items.length
@@ -185,5 +215,5 @@ export async function drainTranslationQueue(opts: {
       }
     }
   }
-  return { ...result, stoppedBy: 'budget' }
+  return done(open.size ? 'budget' : refused)
 }

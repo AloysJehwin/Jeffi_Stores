@@ -7,6 +7,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { uploadProductImage, copyGalleryImageToProduct } from '@/lib/shared/s3'
 import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
+import { BULK_OPS, applyBulkOp } from './bulk-ops'
 
 type SnapshotRow = {
   id: string
@@ -163,6 +164,7 @@ export async function POST(request: NextRequest) {
     await withTransaction(async client => {
       // ── capture snapshot (before values) ────────────────────────────────
       const snapshot: OperationSnapshot = { products: [], variants: [], subs: [], variantUnits: [] }
+      let logValue: unknown = value
 
       const PRICE_FIELDS = ['mrp_ex_gst', 'mrp', 'price_ex_gst', 'base_price', 'discount_pct']
       // Variant price rows use `price` instead of `base_price`.
@@ -585,6 +587,11 @@ export async function POST(request: NextRequest) {
             [unit, ids]
           )
         }
+      } else if (BULK_OPS.has(operation)) {
+        const r = await applyBulkOp(client, operation, value, ids, { inheritToVariants: inherit_to_variants })
+        updated = r.updated
+        logValue = r.logValue
+        Object.assign(snapshot, r.snapshot)
       } else {
         const t = await getTranslations('admin.core')
         throw new Error(t('api.controls.unknownOperation', { operation }))
@@ -598,7 +605,7 @@ export async function POST(request: NextRequest) {
         [
           operation,
           ids,
-          JSON.stringify(value ?? null),
+          JSON.stringify(logValue ?? null),
           JSON.stringify(snapshot),
           admin.email ?? null,
           admin.adminId ?? null,

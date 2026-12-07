@@ -1,4 +1,4 @@
-export type ShortcutAction = 'undo' | 'redo' | 'duplicate' | 'disable' | 'fit' | 'selectAll' | 'tidy' | 'search' | 'delete'
+export type ShortcutAction = 'undo' | 'redo' | 'duplicate' | 'disable' | 'fit' | 'selectAll' | 'tidy' | 'search' | 'delete' | 'group' | 'ungroup'
 
 export interface KeyLike {
   key: string
@@ -19,6 +19,8 @@ export const SHORTCUT_HELP: { id: string; keys: string; label: string }[] = [
   { id: 'copyPaste', keys: 'Ctrl/Cmd+C / V', label: 'Copy and paste nodes' },
   { id: 'search', keys: '/', label: 'Add a node by search' },
   { id: 'tidy', keys: 'Shift+Alt+T', label: 'Tidy up' },
+  { id: 'group', keys: 'Ctrl/Cmd+G', label: 'Put the selection in a builder' },
+  { id: 'ungroup', keys: 'Ctrl/Cmd+Shift+G', label: 'Ungroup the builder' },
 ]
 
 /** What a key press asks for, or null. Text fields are the caller's check (isTextTarget). */
@@ -31,6 +33,7 @@ export function matchShortcut(e: KeyLike): ShortcutAction | null {
     if (k === 'y') return 'redo'
     if (k === 'd') return 'duplicate'
     if (k === 'a') return 'selectAll'
+    if (k === 'g') return e.shiftKey ? 'ungroup' : 'group'
     return null
   }
   if (e.altKey && e.shiftKey && k === 't') return 'tidy'

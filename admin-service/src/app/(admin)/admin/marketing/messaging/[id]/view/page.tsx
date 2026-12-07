@@ -14,6 +14,7 @@ import { Card, DetailHeader, Field, Fields, Kpi, KpiGrid, PageBody, badgeCls } f
 import { campaignPushReport } from '@/lib/push/broadcast'
 import { pushReady } from '@/lib/push/send'
 import { ChangeLog } from '@/components/admin/change-log'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 export const dynamic = 'force-dynamic'
@@ -167,134 +168,136 @@ export default async function CampaignDetailPage({
         }
       />
 
-      <KpiGrid>
-        {[
-          {
-            label: campaign.template_key === 'library' ? t('messaging.columns.channels') : t('messaging.columns.template'),
-            value: channelLabel(campaign, t),
-          },
-          {
-            label: t('messaging.columns.audience'),
-            // i18n-keys: admin.marketing.messaging.audienceCode.*
-            value: t.has(`messaging.audienceCode.${campaign.audience_type}`)
-              ? t(`messaging.audienceCode.${campaign.audience_type}`)
-              : campaign.audience_type.replace(/_/g, ' '),
-          },
-          { label: t('messaging.columns.recipients'), value: campaign.recipient_count ?? '—' },
-          {
-            label: campaign.sent_at ? t('messaging.status.sent') : campaign.scheduled_at ? t('messaging.status.scheduled') : t('messaging.columns.created'),
-            value: campaign.sent_at
-              ? medium(campaign.sent_at)
-              : campaign.scheduled_at
-                ? medium(campaign.scheduled_at)
-                : formatDate(campaign.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }),
-          },
-        ].map(stat => (
-          <Kpi key={stat.label} label={stat.label} value={String(stat.value)} />
-        ))}
-      </KpiGrid>
+      <RecordTabs
+        translations={['draft', 'scheduled', 'sending'].includes(campaign.status) && <TranslationsPanel entity="broadcast" id={id} />}
+      >
+        <KpiGrid>
+          {[
+            {
+              label: campaign.template_key === 'library' ? t('messaging.columns.channels') : t('messaging.columns.template'),
+              value: channelLabel(campaign, t),
+            },
+            {
+              label: t('messaging.columns.audience'),
+              // i18n-keys: admin.marketing.messaging.audienceCode.*
+              value: t.has(`messaging.audienceCode.${campaign.audience_type}`)
+                ? t(`messaging.audienceCode.${campaign.audience_type}`)
+                : campaign.audience_type.replace(/_/g, ' '),
+            },
+            { label: t('messaging.columns.recipients'), value: campaign.recipient_count ?? '—' },
+            {
+              label: campaign.sent_at ? t('messaging.status.sent') : campaign.scheduled_at ? t('messaging.status.scheduled') : t('messaging.columns.created'),
+              value: campaign.sent_at
+                ? medium(campaign.sent_at)
+                : campaign.scheduled_at
+                  ? medium(campaign.scheduled_at)
+                  : formatDate(campaign.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }),
+            },
+          ].map(stat => (
+            <Kpi key={stat.label} label={stat.label} value={String(stat.value)} />
+          ))}
+        </KpiGrid>
 
-      {push && (
-        <Card
-          title={t('messaging.channels.push')}
-          hint={t('messaging.view.pushHint')}
-        >
-          {!pushReady() && (
-            <p className={`mb-3 rounded-lg px-3 py-2 text-xs ${TONE_CLS.amber}`}>
-              {t('messaging.view.pushNotReady')}
-            </p>
-          )}
-          <KpiGrid>
-            <Kpi label={t('messaging.columns.sent')} value={formatNumber(push.sent)} sub={push.signedOut ? t('messaging.view.signedOutInstalls', { shown: formatNumber(push.signedOut) }) : undefined} />
-            <Kpi label={t('messaging.columns.failed')} value={formatNumber(push.failed)} />
-            <Kpi
-              label={t('messaging.view.skipped')}
-              value={formatNumber(push.skipped)}
-              sub={push.capped ? t('messaging.view.overLimit', { shown: formatNumber(push.capped) }) : undefined}
-            />
-            <Kpi label={t('messaging.view.waiting')} value={formatNumber(push.waiting)} sub={t('messaging.view.waitingSub')} />
-            <Kpi label={t('messaging.view.opened')} value={formatNumber(push.opened)} />
-            <Kpi label={t('messaging.view.converted')} value={formatNumber(push.converted)} sub={t('messaging.view.convertedSub')} highlight />
-          </KpiGrid>
-        </Card>
-      )}
-
-      {Object.keys(campaign.template_data).length > 0 && (
-        <Card title={t('messaging.view.templateData')}>
-          <Fields>
-            {Object.entries(campaign.template_data).map(([k, v]) => (
-              <Field
-                key={k}
-                label={<span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>}
-                value={<span className="break-all">{v}</span>}
-              />
-            ))}
-          </Fields>
-        </Card>
-      )}
-
-      {logTotal > 0 && (
-        <div>
+        {push && (
           <Card
-            title={t('messaging.view.deliveryLog')}
-            flush
-            action={
-              <div className="flex gap-4 text-sm">
-                <span className="font-medium text-green-600 dark:text-green-400">{t('messaging.view.sentCount', { count: sentCount })}</span>
-                {failedCount > 0 && <span className="font-medium text-red-500">{t('messaging.view.failedCount', { count: failedCount })}</span>}
-                {skippedCount > 0 && <span className="font-medium text-foreground-muted">{t('messaging.view.skippedCount', { count: skippedCount })}</span>}
-              </div>
-            }
+            title={t('messaging.channels.push')}
+            hint={t('messaging.view.pushHint')}
           >
-            <div className="overflow-x-auto">
-              <table className="table-stack w-full text-sm">
-                <thead>
-                  <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    {[t('messaging.columns.recipient'), t('messaging.columns.status'), t('messaging.columns.sentAt'), t('messaging.columns.detail')].map(h => (
-                      <th key={h} className="px-4 sm:px-5 py-2.5 text-left font-medium">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.map((l, i) => (
-                    <tr
-                      key={i}
-                      className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40"
-                    >
-                      <td className="px-4 sm:px-5 py-2.5 text-foreground-secondary">
-                        {l.to_address || l.email || (l.channel === 'push' ? t('messaging.view.signedOutInstall') : '—')}
-                        {l.channel !== 'email' && (
-                          <span className="ml-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
-                        )}
-                      </td>
-                      <td data-label={t('messaging.columns.status')} className="px-4 sm:px-5 py-2.5">
-                        <span className={badgeCls(STATUS_TONE[l.status] ?? 'red')}>{logStatus(l.status)}</span>
-                      </td>
-                      <td data-label={t('messaging.columns.sentAt')} className="px-4 sm:px-5 py-2.5 text-xs text-foreground-secondary">{when(l.sent_at)}</td>
-                      <td data-label={t('messaging.columns.detail')} className={`px-4 sm:px-5 py-2.5 text-xs ${l.status === 'failed' ? 'text-red-500' : 'text-foreground-muted'}`}>
-                        {l.status === 'deferred' && l.send_after ? (
-                          t('messaging.view.quietHoursSends', { when: when(l.send_after) })
-                        ) : l.error ? (
-                          <Tooltip content={skipLabel(l.error)}>
-                            <span className="inline-block max-w-[24ch] truncate align-bottom">{skipLabel(l.error)}</span>
-                          </Tooltip>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <DeliveryLogPager page={logPage} total={logTotal} />
+            {!pushReady() && (
+              <p className={`mb-3 rounded-lg px-3 py-2 text-xs ${TONE_CLS.amber}`}>
+                {t('messaging.view.pushNotReady')}
+              </p>
+            )}
+            <KpiGrid>
+              <Kpi label={t('messaging.columns.sent')} value={formatNumber(push.sent)} sub={push.signedOut ? t('messaging.view.signedOutInstalls', { shown: formatNumber(push.signedOut) }) : undefined} />
+              <Kpi label={t('messaging.columns.failed')} value={formatNumber(push.failed)} />
+              <Kpi
+                label={t('messaging.view.skipped')}
+                value={formatNumber(push.skipped)}
+                sub={push.capped ? t('messaging.view.overLimit', { shown: formatNumber(push.capped) }) : undefined}
+              />
+              <Kpi label={t('messaging.view.waiting')} value={formatNumber(push.waiting)} sub={t('messaging.view.waitingSub')} />
+              <Kpi label={t('messaging.view.opened')} value={formatNumber(push.opened)} />
+              <Kpi label={t('messaging.view.converted')} value={formatNumber(push.converted)} sub={t('messaging.view.convertedSub')} highlight />
+            </KpiGrid>
           </Card>
-        </div>
-      )}
+        )}
 
-      {['draft', 'scheduled', 'sending'].includes(campaign.status) && <TranslationsPanel entity="broadcast" id={id} />}
+        {Object.keys(campaign.template_data).length > 0 && (
+          <Card title={t('messaging.view.templateData')}>
+            <Fields>
+              {Object.entries(campaign.template_data).map(([k, v]) => (
+                <Field
+                  key={k}
+                  label={<span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>}
+                  value={<span className="break-all">{v}</span>}
+                />
+              ))}
+            </Fields>
+          </Card>
+        )}
+
+        {logTotal > 0 && (
+          <div>
+            <Card
+              title={t('messaging.view.deliveryLog')}
+              flush
+              action={
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <span className="font-medium text-green-600 dark:text-green-400">{t('messaging.view.sentCount', { count: sentCount })}</span>
+                  {failedCount > 0 && <span className="font-medium text-red-500">{t('messaging.view.failedCount', { count: failedCount })}</span>}
+                  {skippedCount > 0 && <span className="font-medium text-foreground-muted">{t('messaging.view.skippedCount', { count: skippedCount })}</span>}
+                </div>
+              }
+            >
+              <div className="overflow-x-auto">
+                <table className="table-stack w-full text-sm">
+                  <thead>
+                    <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
+                      {[t('messaging.columns.recipient'), t('messaging.columns.status'), t('messaging.columns.sentAt'), t('messaging.columns.detail')].map(h => (
+                        <th key={h} className="px-4 sm:px-5 py-2.5 text-left font-medium">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {logs.map((l, i) => (
+                      <tr
+                        key={i}
+                        className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40"
+                      >
+                        <td className="px-4 sm:px-5 py-2.5 text-foreground-secondary [overflow-wrap:anywhere]">
+                          {l.to_address || l.email || (l.channel === 'push' ? t('messaging.view.signedOutInstall') : '—')}
+                          {l.channel !== 'email' && (
+                            <span className="ml-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
+                          )}
+                        </td>
+                        <td data-label={t('messaging.columns.status')} className="px-4 sm:px-5 py-2.5">
+                          <span className={badgeCls(STATUS_TONE[l.status] ?? 'red')}>{logStatus(l.status)}</span>
+                        </td>
+                        <td data-label={t('messaging.columns.sentAt')} className="px-4 sm:px-5 py-2.5 text-xs text-foreground-secondary">{when(l.sent_at)}</td>
+                        <td data-label={t('messaging.columns.detail')} className={`px-4 sm:px-5 py-2.5 text-xs ${l.status === 'failed' ? 'text-red-500' : 'text-foreground-muted'}`}>
+                          {l.status === 'deferred' && l.send_after ? (
+                            t('messaging.view.quietHoursSends', { when: when(l.send_after) })
+                          ) : l.error ? (
+                            <Tooltip content={skipLabel(l.error)}>
+                              <span className="inline-block max-w-[24ch] truncate align-bottom">{skipLabel(l.error)}</span>
+                            </Tooltip>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <DeliveryLogPager page={logPage} total={logTotal} />
+            </Card>
+          </div>
+        )}
+      </RecordTabs>
 
       <ChangeLog kind="email_campaign" id={id} />
     </PageBody>

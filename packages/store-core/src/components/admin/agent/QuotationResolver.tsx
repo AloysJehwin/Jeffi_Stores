@@ -195,7 +195,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
               <div className="min-w-0 flex-1">
                 <p title={p.name} className="text-xs font-medium text-foreground truncate">{p.name}</p>
                 {p.sku && (
-                  <p className="text-[10px] text-foreground-muted font-mono">
+                  <p className="text-[10px] text-foreground-muted font-mono [overflow-wrap:anywhere]">
                     <span className="inline-flex items-center gap-1">
                       {p.sku}
                       <CopySku sku={p.sku} />
@@ -526,7 +526,7 @@ export default function QuotationResolver({
               <Thumb src={confirmed.imageUrl} size="w-12 h-12" icon="w-5 h-5" />
               <div className="flex-1 min-w-0">
                 <p title={confirmed.name} className="font-semibold text-foreground truncate">{confirmed.name}</p>
-                <p className="text-[10px] font-mono text-foreground-muted">
+                <p className="text-[10px] font-mono text-foreground-muted [overflow-wrap:anywhere]">
                   <span className="inline-flex items-center gap-1">
                     {confirmed.sku || '—'}
                     {confirmed.sku && <CopySku sku={confirmed.sku} />}
@@ -617,7 +617,7 @@ export default function QuotationResolver({
                         <span className={`font-bold tabular-nums shrink-0 text-sm ${scoreColor(candidate.score)}`}>{candidate.score}</span>
                       )}
                     </div>
-                    <p className="text-[10px] font-mono text-foreground-muted mt-0.5">
+                    <p className="text-[10px] font-mono text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
                       {cur.sku || '—'} · {fmtINR(cur.price)}
                     </p>
                   </div>
@@ -760,7 +760,7 @@ function QtyField({
             />
           </div>
         ) : (
-          <span className="text-xs text-foreground-muted">{unit ? unitOptionLabel(unit, t) : t('agent.pcs')}</span>
+          <span className="min-w-0 text-xs text-foreground-muted [overflow-wrap:anywhere]">{unit ? unitOptionLabel(unit, t) : t('agent.pcs')}</span>
         )}
       </div>
       {pcs != null && !note && <p className="mt-1 text-[10px] text-foreground-muted tabular-nums">{t('agent.quotation.equalsPieces', { pcs: fmtQty(pcs) })}</p>}
@@ -770,7 +770,7 @@ function QtyField({
           <span>{note}</span>
         </p>
       )}
-      {error && <p className="mt-1 text-[10px] text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-[10px] text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
     </div>
   )
 }

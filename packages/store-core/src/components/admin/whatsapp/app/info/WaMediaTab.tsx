@@ -128,7 +128,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
       )}
 
       {page.loaded && !page.items.length && !page.error && <p className="text-xs text-foreground-muted">{kind === 'media' ? t('waApp.media.noMedia') : kind === 'docs' ? t('waApp.media.noDocs') : t('waApp.media.noLinks')}</p>}
-      {page.error && <p role="alert" className="text-xs text-red-500">{page.error}</p>}
+      {page.error && <p role="alert" className="text-xs text-red-500 [overflow-wrap:anywhere]">{page.error}</p>}
       {page.busy && <p className="text-xs text-foreground-muted">{t('waApp.loading')}</p>}
       {page.next && !page.busy && (
         <button type="button" onClick={() => load(kind, page.next)} className="mt-2 h-8 w-full rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary">

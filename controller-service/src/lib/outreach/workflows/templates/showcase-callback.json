@@ -4,7 +4,7 @@
   "template": {
     "id": "showcase-callback",
     "name": "Showcase callback",
-    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Phone call step's \"When they call back\".",
+    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Call step's \"When they call back\".",
     "category": "Sales",
     "trigger": "trigger.workflow",
     "requirements": [
@@ -16,7 +16,7 @@
   },
   "workflow": {
     "name": "Showcase callback",
-    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Phone call step's \"When they call back\".",
+    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Call step's \"When they call back\".",
     "settings": {
       "alertOnFailure": true,
       "runTimeoutMinutes": 180
@@ -49,13 +49,11 @@
           "label": "Answer the call",
           "config": {
             "callId": "{{trigger.data.callId}}",
-            "skillId": "showcase-offer",
             "exits": "classic",
-            "context": {},
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 260,
+            "x": 464,
             "y": 300
           }
         },
@@ -67,11 +65,12 @@
             "skillId": "showcase-offer",
             "greeting": "Hello, thanks for calling us back. How can I help?",
             "instruction": "They are calling back after we called them about a free website preview for their business. Use getSiteStatus to see where things stand before you promise anything. If they want the preview, confirm the business name and call startPreview; make changes they ask for with requestChange, and put the site live with publishSite once they agree. If they want another time, book it with scheduleCallback. Before the call ends, record how it went with markOutcome.",
+            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 260,
-            "y": 520
+            "x": 496,
+            "y": 496
           }
         },
         {
@@ -81,7 +80,7 @@
             "outcome": "talked"
           },
           "position": {
-            "x": 520,
+            "x": 928,
             "y": 160
           }
         },
@@ -92,7 +91,7 @@
             "outcome": "caller_hung_up"
           },
           "position": {
-            "x": 520,
+            "x": 928,
             "y": 300
           }
         },
@@ -105,7 +104,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 520,
+            "x": 928,
             "y": 440
           }
         },
@@ -116,7 +115,7 @@
             "outcome": "not_answered"
           },
           "position": {
-            "x": 780,
+            "x": 1200,
             "y": 440
           }
         },
@@ -125,8 +124,8 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": -600,
-            "y": 720
+            "x": 304,
+            "y": 620
           }
         },
         {
@@ -134,8 +133,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": -410,
-            "y": 720
+            "x": 496,
+            "y": 620
           }
         },
         {
@@ -146,8 +145,8 @@
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
-            "x": -220,
-            "y": 720
+            "x": 688,
+            "y": 620
           }
         },
         {
@@ -155,8 +154,8 @@
           "type": "tool.addDetails",
           "config": {},
           "position": {
-            "x": -30,
-            "y": 720
+            "x": 304,
+            "y": 700
           }
         },
         {
@@ -164,8 +163,8 @@
           "type": "tool.setAccountEmail",
           "config": {},
           "position": {
-            "x": 160,
-            "y": 720
+            "x": 496,
+            "y": 700
           }
         },
         {
@@ -173,8 +172,8 @@
           "type": "tool.requestChange",
           "config": {},
           "position": {
-            "x": 350,
-            "y": 720
+            "x": 688,
+            "y": 700
           }
         },
         {
@@ -185,8 +184,8 @@
             "filler": "Putting it live now, one moment."
           },
           "position": {
-            "x": 540,
-            "y": 720
+            "x": 304,
+            "y": 780
           }
         },
         {
@@ -194,8 +193,8 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 730,
-            "y": 720
+            "x": 496,
+            "y": 780
           }
         },
         {
@@ -203,8 +202,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 920,
-            "y": 720
+            "x": 688,
+            "y": 780
           }
         },
         {
@@ -212,8 +211,30 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 1110,
-            "y": 720
+            "x": 304,
+            "y": 860
+          }
+        },
+        {
+          "id": "stt_answer",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 304,
+            "y": 496
+          }
+        },
+        {
+          "id": "tts_answer",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 688,
+            "y": 496
           }
         }
       ],
@@ -330,6 +351,42 @@
           "from": "alert",
           "fromPort": "error",
           "to": "failed"
+        },
+        {
+          "id": "stt_answer.stt>answer",
+          "from": "stt_answer",
+          "fromPort": "stt",
+          "to": "answer",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_answer.tts>answer",
+          "from": "tts_answer",
+          "fromPort": "tts",
+          "to": "answer",
+          "kind": "tts"
+        }
+      ],
+      "groups": [
+        {
+          "id": "builder_answer",
+          "label": "Answer the call",
+          "nodes": [
+            "answer",
+            "stt_answer",
+            "agent_answer",
+            "tts_answer",
+            "agent_answer_getSiteStatus",
+            "agent_answer_recordConsent",
+            "agent_answer_startPreview",
+            "agent_answer_addDetails",
+            "agent_answer_setAccountEmail",
+            "agent_answer_requestChange",
+            "agent_answer_publishSite",
+            "agent_answer_sendLink",
+            "agent_answer_scheduleCallback",
+            "agent_answer_markOutcome"
+          ]
         }
       ]
     }

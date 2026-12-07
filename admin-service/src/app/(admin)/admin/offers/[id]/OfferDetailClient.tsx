@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Rocket } from 'lucide-react'
 import { Badge, DetailHeader, DraftLockBanner, FormButton, FormFooter, LockedFieldset, PageBody, StatusBadge, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import { useRouter } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -63,7 +64,7 @@ export default function OfferDetailClient({
   draftCount?: number
   actions?: ReactNode
   notices?: ReactNode
-  /** The offer's Translations panel, under the form. */
+  /** The offer's Translations panel, on its own tab. */
   translations?: ReactNode
 }) {
   const router = useRouter()
@@ -201,127 +202,128 @@ export default function OfferDetailClient({
 
       {notices}
       {draftId && <DraftLockBanner lock={lock} scope="coupons:write" />}
-      <LockedFieldset readOnly={readOnly} className="contents">
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[360px_minmax(0,1fr)] items-start">
-          {/* Stays in view beside the product picker; the columns only sit side by side from xl. */}
-          <div
-            className="space-y-4 min-w-0 admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible"
-            style={canWrite && draftId ? stickyAboveFooter : undefined}
-          >
-            <div className="space-y-5 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offers.detail.details')}</h2>
+      <RecordTabs translations={translations}>
+        <LockedFieldset readOnly={readOnly} className="contents">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[360px_minmax(0,1fr)] items-start">
+            {/* Stays in view beside the product picker; the columns only sit side by side from xl. */}
+            <div
+              className="space-y-4 min-w-0 admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible"
+              style={canWrite && draftId ? stickyAboveFooter : undefined}
+            >
+              <div className="space-y-5 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offers.detail.details')}</h2>
 
-              <div>
-                <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.titleLabel')}</label>
-                <AIEnrichButton
-                  fieldLabel="Offer title"
-                  value={title}
-                  onChange={v => {
-                    setTitle(v)
-                    void commitTitle(v)
-                  }}
-                  scope="coupons:write"
-                  maxLength={255}
-                  context="Headline of a storefront offer card; keep it short and punchy."
-                >
-                  <input
-                    type="text"
+                <div>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.titleLabel')}</label>
+                  <AIEnrichButton
+                    fieldLabel="Offer title"
                     value={title}
-                    onChange={e => setTitle(e.target.value)}
-                    onBlur={() => commitTitle()}
+                    onChange={v => {
+                      setTitle(v)
+                      void commitTitle(v)
+                    }}
+                    scope="coupons:write"
                     maxLength={255}
+                    context="Headline of a storefront offer card; keep it short and punchy."
+                  >
+                    <input
+                      type="text"
+                      value={title}
+                      onChange={e => setTitle(e.target.value)}
+                      onBlur={() => commitTitle()}
+                      maxLength={255}
+                      disabled={!canWrite}
+                      className={`${INPUT_CLASS} pr-8`}
+                    />
+                  </AIEnrichButton>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.launchDate')}</label>
+                    <DatePicker
+                      className="w-full"
+                      value={toDateInput(startsAt)}
+                      onChange={d => {
+                        const v = fromDateInput(d, false)
+                        setStartsAt(v)
+                        save({ startsAt: v })
+                      }}
+                      max={toDateInput(endsAt) || undefined}
+                      clearable
+                      placeholder={t('offers.detail.noDate')}
+                      disabled={!canWrite}
+                      triggerClassName={INPUT_CLASS}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.endDate')}</label>
+                    <DatePicker
+                      className="w-full"
+                      value={toDateInput(endsAt)}
+                      onChange={d => {
+                        const v = fromDateInput(d, true)
+                        setEndsAt(v)
+                        save({ endsAt: v })
+                      }}
+                      min={toDateInput(startsAt) || undefined}
+                      clearable
+                      placeholder={t('offers.detail.noDate')}
+                      disabled={!canWrite}
+                      triggerClassName={INPUT_CLASS}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border-default bg-surface px-3 py-2.5">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{isActive ? tc('status.active') : t('offers.paused')}</p>
+                    <p className="text-[11px] text-foreground-muted">
+                      {isActive ? t('offers.detail.activeHint') : t('offers.detail.pausedHint')}
+                    </p>
+                  </div>
+                  <Toggle
+                    checked={isActive}
                     disabled={!canWrite}
-                    className={`${INPUT_CLASS} pr-8`}
+                    onChange={next => {
+                      setIsActive(next)
+                      save({ isActive: next })
+                    }}
                   />
-                </AIEnrichButton>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.launchDate')}</label>
-                  <DatePicker
-                    className="w-full"
-                    value={toDateInput(startsAt)}
-                    onChange={d => {
-                      const v = fromDateInput(d, false)
-                      setStartsAt(v)
-                      save({ startsAt: v })
-                    }}
-                    max={toDateInput(endsAt) || undefined}
-                    clearable
-                    placeholder={t('offers.detail.noDate')}
-                    disabled={!canWrite}
-                    triggerClassName={INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('offers.detail.endDate')}</label>
-                  <DatePicker
-                    className="w-full"
-                    value={toDateInput(endsAt)}
-                    onChange={d => {
-                      const v = fromDateInput(d, true)
-                      setEndsAt(v)
-                      save({ endsAt: v })
-                    }}
-                    min={toDateInput(startsAt) || undefined}
-                    clearable
-                    placeholder={t('offers.detail.noDate')}
-                    disabled={!canWrite}
-                    triggerClassName={INPUT_CLASS}
-                  />
-                </div>
+              <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
+                <p className="text-sm text-foreground">
+                  {t.rich('offers.detail.cardLink', {
+                    link: chunks => (
+                      <Link
+                        href={ap('/admin/settings/homepage')}
+                        className="font-medium text-accent-500 hover:underline"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
+                </p>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-border-default bg-surface px-3 py-2.5">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{isActive ? tc('status.active') : t('offers.paused')}</p>
-                  <p className="text-[11px] text-foreground-muted">
-                    {isActive ? t('offers.detail.activeHint') : t('offers.detail.pausedHint')}
-                  </p>
-                </div>
-                <Toggle
-                  checked={isActive}
-                  disabled={!canWrite}
-                  onChange={next => {
-                    setIsActive(next)
-                    save({ isActive: next })
-                  }}
-                />
-              </div>
+              <ChangeLog kind="offer" id={offer.id} variant="compact" version={offer.updated_at} />
             </div>
 
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
-              <p className="text-sm text-foreground">
-                {t.rich('offers.detail.cardLink', {
-                  link: chunks => (
-                    <Link
-                      href={ap('/admin/settings/homepage')}
-                      className="font-medium text-accent-500 hover:underline"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
+            <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+              <OfferProductPicker
+                key={pickerKey}
+                offerId={offer.id}
+                draftId={draftId}
+                canWrite={canWrite && !readOnly}
+                categoryOptions={categoryOptions}
+                brandOptions={brandOptions}
+              />
             </div>
-
-            <ChangeLog kind="offer" id={offer.id} variant="compact" version={offer.updated_at} />
           </div>
-
-          <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-            <OfferProductPicker
-              key={pickerKey}
-              offerId={offer.id}
-              draftId={draftId}
-              canWrite={canWrite && !readOnly}
-              categoryOptions={categoryOptions}
-              brandOptions={brandOptions}
-            />
-          </div>
-        </div>
-      </LockedFieldset>
-      {translations && <div className="mt-4">{translations}</div>}
+        </LockedFieldset>
+      </RecordTabs>
 
       {canWrite && draftId && (
         <FormFooter

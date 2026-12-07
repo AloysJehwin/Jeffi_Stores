@@ -5,6 +5,7 @@ import { CALLABLE_NODES } from './node-manifest/callable'
 import { CONNECTOR_NODES } from './node-manifest/connectors'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
+import { GOOGLE_NODES, GOOGLE_TOOL_NODES } from './node-manifest/google'
 import { FLOW_NODES } from './node-manifest/flow'
 import { INBOUND_NODES } from './node-manifest/inbound'
 import { INTEGRATION_NODES } from './node-manifest/integration'
@@ -27,7 +28,7 @@ import { ATTACH_NODES } from './node-manifest/attach'
 // type to an executor (nodes/index.ts) and a test keeps the two key sets equal. Entries are one file per category in
 // node-manifest/; no runtime imports beyond that folder (the canvas bundles it).
 
-export { NODE_CATEGORIES, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec } from './node-manifest/types'
+export { NODE_CATEGORIES, type FieldKind, type FieldSpec, type NodeCategory, type NodeSpec, type SubNodeKind } from './node-manifest/types'
 export { isOwnerEvent, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type OwnerTriggerEvent } from './node-manifest/triggers'
 
 export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
@@ -49,10 +50,12 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...CONTACT_NODES,
   ...INTEGRATION_NODES,
   ...CONNECTOR_NODES,
+  ...GOOGLE_NODES,
   ...CALLABLE_NODES,
   ...WEBHOOK_NODES,
   ...RUN_META_NODES,
   ...ATTACH_NODES,
+  ...GOOGLE_TOOL_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

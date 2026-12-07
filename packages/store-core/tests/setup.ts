@@ -1,5 +1,8 @@
 import { vi, beforeEach, afterEach } from 'vitest'
 import { resetResilience } from '../../resilience/src'
+import { handleCancelledAnimations } from './helpers/web-animations'
+
+handleCancelledAnimations()
 
 // Reset all mocks between tests
 beforeEach(() => {

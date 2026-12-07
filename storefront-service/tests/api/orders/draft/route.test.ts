@@ -28,6 +28,7 @@ vi.mock('@/lib/orders/checkout-intent', () => ({
 vi.mock('@/lib/catalog/business-discount', () => ({
   getBusinessDiscountMap: vi.fn().mockResolvedValue({}),
 }))
+vi.mock('@/lib/orders/cart-limit', () => ({ cartFullFor: vi.fn(async () => null), cartLimitError: vi.fn(async () => null) }))
 vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }

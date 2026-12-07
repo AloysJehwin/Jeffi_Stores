@@ -16,10 +16,10 @@ vi.mock('@/lib/campaigns/template-validation', () => ({
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
-vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => vi.fn(async () => {})) }))
 
 import { GET, PATCH } from '@admin/app/api/(admin)/admin/campaigns/[kind]/route'
-import { translateAfterSave } from '@/lib/i18n/content/job'
+import { trackTranslations } from '@/lib/i18n/content/save'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
@@ -205,7 +205,7 @@ describe('PATCH /api/admin/campaigns/[kind]', () => {
       params: Promise.resolve({ kind: 'welcome' }),
     })
     expect(res.status).toBe(200)
-    expect(translateAfterSave).toHaveBeenCalledWith('campaign', ['welcome'])
+    expect(trackTranslations).toHaveBeenCalledWith('campaign', ['welcome'])
   })
 
   it('returns 400 when body_template validation fails', async () => {

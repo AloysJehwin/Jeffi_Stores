@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
-import { TabLinks } from '@/components/admin/channels/ui'
+import { TabActionsHost, TabLinks } from '@/components/admin/channels/ui'
 import { cookies } from 'next/headers'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -68,6 +68,7 @@ export default async function CustomerProgramsPage({
         description={t('programs.description')}
       />
 
+      <TabActionsHost>
       <TabLinks
         tabs={TABS.map(key => ({
           id: key,
@@ -85,6 +86,7 @@ export default async function CustomerProgramsPage({
       {tab === 'loyalty' && <LoyaltyProgram host={host} query={{ page, tier: params.tier || '', search, sort: params.sort, dir: params.dir }} />}
       {tab === 'referrals' && <ReferralProgram host={host} query={{ page, status: params.status || '', search, sort: params.sort, dir: params.dir }} />}
       {tab === 'birthday' && <BirthdayProgram host={host} />}
+      </TabActionsHost>
     </PageBody>
   )
 }

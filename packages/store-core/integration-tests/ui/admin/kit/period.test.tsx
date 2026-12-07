@@ -14,7 +14,7 @@ vi.mock('@/components/ui/DatePicker', () => ({
   formatDisplay: (v: string) => `D(${v})`,
 }))
 const apiMock = vi.fn()
-vi.mock('@/components/admin/kit/core', () => ({ api: (...a: any[]) => apiMock(...a) }))
+vi.mock('@/components/admin/kit/core', () => ({ api: (...a: any[]) => apiMock(...a), TabActionsPortal: ({ children }: any) => <>{children}</> }))
 
 import { usePeriod, PeriodBar, useOverviewData, AttentionList, OverviewSkeleton } from '@/components/admin/kit/period'
 
@@ -90,8 +90,7 @@ describe('PeriodBar', () => {
   it('renders actions at the right, before Refresh', () => {
     render(<PeriodBar value={value} onChange={() => {}} onRefresh={() => {}} actions={<button type="button">Insights</button>} />)
     const insights = screen.getByRole('button', { name: 'Insights' })
-    expect(insights.parentElement).toHaveClass('ml-auto')
-    expect(screen.getByRole('button', { name: 'Refresh' })).not.toHaveClass('ml-auto')
+    expect(insights.parentElement?.parentElement).toHaveClass('justify-end')
     expect(insights.compareDocumentPosition(screen.getByRole('button', { name: 'Refresh' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 

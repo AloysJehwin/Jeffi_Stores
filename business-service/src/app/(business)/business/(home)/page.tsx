@@ -9,6 +9,7 @@ import { rowAudience } from '@/lib/catalog/homepage-sections'
 import { CartProvider } from '@/contexts/CartContext'
 import BusinessHeader from '@/components/business/Header'
 import BusinessPublicHeader from '@/components/business/PublicHeader'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import HomeSections from '@/components/visitor/home/HomeSections'
 import { previewRows } from '@/lib/site/preview'
 import BusinessHomeProvider from '@/components/visitor/home/business/BusinessHomeProvider'
@@ -56,6 +57,12 @@ export default async function BusinessHomePage({ searchParams }: { searchParams:
             <HomeSections sections={sections} data={data} portal={portal} selectable={selectable} />
           </BusinessHomeProvider>
         </main>
+        {/* Approved accounts choose on their account page. */}
+        {!approved && (
+          <footer>
+            <LanguageSwitcher showLabel className="flex justify-center px-4 py-5" />
+          </footer>
+        )}
       </div>
     </CartProvider>
   )

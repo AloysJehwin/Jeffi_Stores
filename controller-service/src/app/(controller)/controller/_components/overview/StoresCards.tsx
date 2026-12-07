@@ -6,6 +6,7 @@ import { numStr, pctStr } from '@/components/admin/kit/format'
 import { MiniStat } from '@/components/admin/kit/stats'
 import type { HomeInfra, HomeStores } from '@controller/lib/overviews/controller-home'
 import { asPct } from './palette'
+import { NowTag } from './ActivityCards'
 import { SectionLink } from './SectionLink'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 
@@ -38,7 +39,7 @@ export function StoresCard({ stores }: { stores: HomeStores }) {
             <Link href={g.href} className="-mx-1 flex items-center justify-between gap-2 rounded-md px-1 py-1 text-xs hover:bg-surface-secondary">
               <span className="flex min-w-0 items-center gap-1.5 text-foreground-muted">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${g.cls}`} />
-                <span className="truncate">{name(g)}</span>
+                <span className="truncate" title={name(g)}>{name(g)}</span>
               </span>
               <span className="font-semibold tabular-nums text-foreground">{numStr(s[g.key])}</span>
             </Link>
@@ -71,7 +72,7 @@ export function InfraCard({ infra }: { infra: HomeInfra }) {
   const t = useTranslations('controller.console')
   const q = infra.queue
   return (
-    <DashCard className="h-full" title={t('overview.cards.infrastructure')} hint={t('overview.infra.hint')} action={<SectionLink href="/infrastructure" label={t('nav.infrastructure')} />}>
+    <DashCard className="h-full" title={<>{t('overview.cards.infrastructure')}<NowTag /></>} hint={t('overview.infra.hint')} action={<SectionLink href="/infrastructure" label={t('nav.infrastructure')} />}>
       {infra.regions.length ? (
         <RankedBars items={infra.regions.map(r => ({ name: r.region === 'Not provisioned' ? t('overview.infra.notProvisioned') : r.region, value: r.stores, sub: t('overview.infra.regionSub', { stores: numStr(r.stores), live: numStr(r.live) }) }))} />
       ) : (

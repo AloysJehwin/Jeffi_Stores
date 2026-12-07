@@ -198,10 +198,10 @@ export default function FilterValueHelp({
                 {selected.map(v => (
                   <span
                     key={v}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 rounded-full"
+                    className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-0.5 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 rounded-full"
                   >
                     {v}
-                    <button type="button" onClick={() => removeTag(v)} className="max-md:-m-1.5 max-md:p-1.5">
+                    <button type="button" onClick={() => removeTag(v)} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
                       <X className="w-2.5 h-2.5" />
                     </button>
                   </span>

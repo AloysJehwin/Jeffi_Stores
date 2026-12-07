@@ -198,6 +198,31 @@ CREATE TABLE public.razorpay_settlement_items (
 
 
 --
+-- Name: bank_transfer_proofs; Type: TABLE; Schema: public; Owner: -
+--
+-- A customer's proof of a bank transfer for an order and what OCR read in the files (checks: per field
+-- match / mismatch / not_found). One pending proof per order; a rejected one is followed by a new row.
+
+CREATE TABLE public.bank_transfer_proofs (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    order_id uuid NOT NULL,
+    status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
+    utr text NOT NULL,
+    amount numeric(12,2) NOT NULL,
+    paid_on date NOT NULL,
+    files jsonb DEFAULT '[]'::jsonb NOT NULL,
+    ocr_status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
+    ocr_fields jsonb,
+    checks jsonb,
+    reject_reason text,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: upi_payment_intents; Type: TABLE; Schema: public; Owner: -
 --
 -- One UPI payment attempt (PhonePe PG, or UPG: pay the merchant's UPI ID, seen in its bank alerts) and

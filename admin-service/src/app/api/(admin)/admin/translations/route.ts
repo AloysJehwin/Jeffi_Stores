@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { isContentEntity, type ContentEntityName } from '@/lib/i18n/content/registry'
-import { getTranslationPanel, retranslate, saveHumanTranslation, TranslationInputError } from '@/lib/i18n/content/admin'
+import { aiTranslationAllowed, getTranslationPanel, saveHumanTranslation, translateRecord, TranslationInputError } from '@/lib/i18n/content/admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,7 +49,7 @@ const WRITE_SCOPE: Record<ContentEntityName, string> = {
   broadcast: 'mailer:write',
 }
 
-const bad = (error: string) => NextResponse.json({ error }, { status: 400 })
+const bad = (error: string, code?: string) => NextResponse.json({ error, ...(code ? { code } : {}) }, { status: 400 })
 
 function target(entity: unknown, id: unknown): { entity: ContentEntityName; id: string } | null {
   if (typeof entity !== 'string' || !isContentEntity(entity)) return null
@@ -88,12 +89,14 @@ export async function PUT(req: NextRequest) {
   try {
     await saveHumanTranslation({ ...t, field, locale, text: body.text, adminId: admin.adminId })
   } catch (err) {
-    if (err instanceof TranslationInputError) return bad(err.message)
+    if (err instanceof TranslationInputError) return bad(err.message, err.code)
     throw err
   }
   return NextResponse.json({ ok: true })
 }
 
+// { entity, id, engine, fields?, locale?, force?, resume? }: translates a bounded step of what was asked for and says
+// what is left and what it cost.
 export async function POST(req: NextRequest) {
   const admin = await authenticateAdmin(req)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -101,11 +104,25 @@ export async function POST(req: NextRequest) {
   const t = target(body?.entity, body?.id)
   if (!body || !t) return bad('Unknown entity or missing id')
   if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[t.entity])) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  const { engine } = body
+  if (engine !== 'free' && engine !== 'ai') return bad('engine must be free or ai')
+  if (engine === 'ai' && !(await aiTranslationAllowed())) {
+    return NextResponse.json({ error: (await getTranslations('common'))('apiErrors.aiNotInPlan') }, { status: 403 })
+  }
+  const fields = Array.isArray(body.fields) ? body.fields.filter((f): f is string => typeof f === 'string' && !!f) : undefined
   try {
-    const queued = await retranslate({ ...t, field: optString(body.field), locale: optString(body.locale) })
-    return NextResponse.json({ queued })
+    return NextResponse.json(
+      await translateRecord({
+        ...t,
+        engine,
+        fields: fields?.length ? fields : undefined,
+        locale: optString(body.locale),
+        force: body.force === true,
+        resume: body.resume === true,
+      })
+    )
   } catch (err) {
-    if (err instanceof TranslationInputError) return bad(err.message)
+    if (err instanceof TranslationInputError) return bad(err.message, err.code)
     throw err
   }
 }

@@ -4,7 +4,9 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { intlTag } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { migrationQuote } from '@controller/lib/billing/migrate'
-import { sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
+import { MANDATE_LIMIT_PAISE, sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
+import MoneyHero, { HeroLabel, Money, heroFigure } from '../../wallet/MoneyHero'
+import Rise from '../../wallet/Rise'
 import PageHeader from '../../_components/PageHeader'
 import { Card } from '../../_components/Card'
 import SubscribeClient from './SubscribeClient'
@@ -63,41 +65,44 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
       {header}
       <div className="space-y-6">
         {deadline && (
-          <div className="rounded-2xl org-peach px-5 py-3 text-sm">
+          <div className="rounded-2xl org-gold-soft px-5 py-3 text-sm text-foreground">
             {t.rich('billing.subscribe.deadline', { date: fmtDate(deadline, locale), strong: chunks => <strong>{chunks}</strong> })}
           </div>
         )}
+        <MoneyHero>
+          <HeroLabel>{t('billing.monthlyTotal')}</HeroLabel>
+          <p className={`mt-2 ${heroFigure}`}><Money value={quote.monthlyPaise / 100} whole /></p>
+          {yearly && <p className="mt-2 text-sm opacity-75">{t('billing.billedYear', { amount: rupees(quote.cyclePaise) })}</p>}
+        </MoneyHero>
         <Card title={t('billing.subscribe.onSubscription')}>
-          <ul className="divide-y divide-border-default border-b border-border-default">
-            {quote.lines.map(l => (
-              <li key={`${l.kind}:${l.ref}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                <span className="min-w-0 flex-1 text-sm font-medium text-foreground break-words">{l.label}</span>
+          <ul className="-my-3 divide-y divide-border-default">
+            {quote.lines.map((l, i) => (
+              <Rise as="li" key={`${l.kind}:${l.ref}`} i={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <span className="min-w-0 flex-1 basis-40 text-sm font-medium text-foreground break-words">{l.label}</span>
                 {legacy.some(x => sameLine(x, l)) && (
-                  <span className="inline-flex items-center rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-foreground-muted">{t('billing.subscribe.moving')}</span>
+                  <span className="org-gold-soft org-gold-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
                 )}
-                <span className="min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
+                <span className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
                   {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise) })}
                 </span>
-              </li>
+              </Rise>
             ))}
           </ul>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
-            <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
-            <span className="font-semibold text-foreground tabular-nums">
-              {t('billing.priceMo', { amount: rupees(quote.monthlyPaise) })}
-              {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(quote.cyclePaise) })}</span>}
-            </span>
-          </div>
         </Card>
         <Card title={t('billing.subscribe.how')}>
-          <ul className="space-y-3 text-sm text-foreground-secondary">
-            <li>{t.rich('billing.subscribe.youPay', { due, b: strong })}</li>
-            {creditInr > 0 && (
-              <li>{t.rich('billing.subscribe.credit', { amount: inr(creditInr), b: strong })}</li>
-            )}
-            <li>{t.rich(upiNeedsApproval(quote.cyclePaise) ? 'billing.subscribe.paymentAbove' : 'billing.subscribe.payment', { b: strong })}</li>
-            <li>{t.rich('billing.subscribe.walletUsage', { b: strong })}</li>
-          </ul>
+          <ol className="space-y-4 text-sm text-foreground-secondary">
+            {[
+              t.rich('billing.subscribe.youPay', { due, b: strong }),
+              creditInr > 0 ? t.rich('billing.subscribe.credit', { amount: inr(creditInr), b: strong }) : null,
+              t.rich(upiNeedsApproval(quote.cyclePaise) ? 'billing.subscribe.paymentAbove' : 'billing.subscribe.payment', { limit: rupees(MANDATE_LIMIT_PAISE), b: strong }),
+              t.rich('billing.subscribe.walletUsage', { b: strong }),
+            ].filter(Boolean).map((step, i) => (
+              <Rise as="li" key={i} i={i} className="flex gap-3">
+                <span aria-hidden className="org-rose org-burgundy-text flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">{i + 1}</span>
+                <span className="min-w-0 flex-1">{step}</span>
+              </Rise>
+            ))}
+          </ol>
         </Card>
         <div className="flex flex-wrap items-center gap-4">
           <SubscribeClient tenantSlug={tenant.slug} />

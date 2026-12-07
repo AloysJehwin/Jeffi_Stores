@@ -24,7 +24,7 @@ function Fields({ draft, onChange, onSave, onCancel, busy, error, saveLabel }: {
         <input aria-label={t('waApp.quick.shortcut')} className={`${inputCls} max-w-48`} maxLength={32} placeholder={t('waApp.quick.shortcutPlaceholder')} value={draft.shortcut} onChange={e => onChange({ ...draft, shortcut: cleanShortcut(e.target.value) })} />
       </div>
       <textarea aria-label={t('waApp.quick.body')} className={`${inputCls} min-h-20`} maxLength={4096} rows={3} placeholder={t('waApp.quick.bodyPlaceholder', { token: '{name}' })} value={draft.body} onChange={e => onChange({ ...draft, body: e.target.value })} />
-      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div className="flex gap-2">
         <button type="button" className={btnPrimary} disabled={busy || !ok} onClick={onSave}>{busy ? t('waApp.saving') : saveLabel}</button>
         {onCancel && <button type="button" className={btnGhost} disabled={busy} onClick={onCancel}>{t('waApp.cancel')}</button>}

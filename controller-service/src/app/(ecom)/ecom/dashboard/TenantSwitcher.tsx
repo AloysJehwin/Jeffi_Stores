@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { SERVICE_NAME } from '@controller/lib/ecom/console-copy'
 
 interface Item {
@@ -13,9 +14,11 @@ interface Item {
 
 export default function TenantSwitcher({ items, value, disabled, onChange }: { items: Item[]; value: string; disabled?: boolean; onChange: (slug: string) => void }) {
   const t = useTranslations('controller.ecom')
+  const reduce = useReducedMotion()
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(() => Math.max(0, items.findIndex(w => w.slug === value)))
   const ref = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const current = items.find(w => w.slug === value) ?? items[0]
   const single = items.length < 2
 
@@ -27,9 +30,15 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
   }, [open])
 
   const pick = (slug: string) => { setOpen(false); if (slug !== value) onChange(slug) }
+  // The list scrolls once it is taller than the screen allows, so arrow keys keep the highlighted row in view.
+  const move = (to: number) => {
+    const next = Math.max(0, Math.min(items.length - 1, to))
+    setHi(next)
+    list.current?.children[next]?.scrollIntoView?.({ block: 'nearest' })
+  }
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(items.length - 1, h + 1)) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)) }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); move(hi + 1) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(hi - 1) }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open ? pick(items[hi].slug) : setOpen(true) }
     else if (e.key === 'Escape') setOpen(false)
   }
@@ -47,17 +56,28 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         onKeyDown={onKey}
-        className="org-square w-full flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated pl-3 pr-3 py-2.5 text-left text-sm font-semibold text-foreground disabled:opacity-100"
+        title={current.display_name}
+        className="org-square w-full flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated pl-3 pr-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors enabled:hover:border-[var(--org-gold)] disabled:opacity-100"
       >
-        <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-peach text-[13px] font-display font-black uppercase">{current.display_name.slice(0, 1)}</span>
+        <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-rose org-burgundy-text text-[13px] font-display font-black uppercase">{current.display_name.slice(0, 1)}</span>
         <span className="flex-1 min-w-0">
           <span className="block truncate">{current.display_name}</span>
           <span className="block truncate text-[11px] font-normal text-foreground-muted">{label(current)}</span>
         </span>
-        {!single && <ChevronDown className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />}
+        {!single && <ChevronDown className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />}
       </button>
+      <AnimatePresence>
       {open && (
-        <ul role="listbox" className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl">
+        <motion.ul
+          ref={list}
+          role="listbox"
+          initial={reduce ? false : { opacity: 0, y: -6, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+          transition={{ duration: reduce ? 0 : 0.18 }}
+          style={{ transformOrigin: 'top' }}
+          className="absolute z-30 mt-2 max-h-[min(55vh,22rem)] w-full overflow-y-auto overscroll-contain rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl"
+        >
           {items.map((w, i) => {
             const active = w.slug === value
             return (
@@ -67,19 +87,21 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
                 aria-selected={active}
                 onMouseEnter={() => setHi(i)}
                 onClick={() => pick(w.slug)}
-                className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm ${i === hi ? 'org-sand' : ''}`}
+                title={w.display_name}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 max-lg:min-h-11 text-sm transition-colors ${i === hi ? 'org-sand' : ''}`}
               >
-                <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-peach text-[13px] font-display font-black uppercase">{w.display_name.slice(0, 1)}</span>
+                <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-rose org-burgundy-text text-[13px] font-display font-black uppercase">{w.display_name.slice(0, 1)}</span>
                 <span className="flex-1 min-w-0">
                   <span className={`block truncate ${active ? 'font-semibold' : ''}`}>{w.display_name}</span>
                   <span className="block truncate text-[11px] text-foreground-muted">{label(w)}</span>
                 </span>
-                {active && <Check className="w-4 h-4 org-brown" />}
+                {active && <Check className="w-4 h-4 shrink-0 org-brown" />}
               </li>
             )
           })}
-        </ul>
+        </motion.ul>
       )}
+      </AnimatePresence>
     </div>
   )
 }

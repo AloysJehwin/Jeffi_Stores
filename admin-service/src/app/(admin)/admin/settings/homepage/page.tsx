@@ -86,6 +86,9 @@ export default async function HomepagePage({
     ? await Promise.all([initialDraftLock('homepage', draftId), draftBehind(homepageDrafts, draftId)])
     : [null, null]
   const showDrafts = params.view === 'drafts'
+  const showTranslations = params.view === 'translations' && !draftId
+  const editing = !showDrafts && !showTranslations
+  const tt = await getTranslations('admin.content.translations.tabs')
   const myDraft = drafts.find(d => d.authorId === adminId)
   // The business homepage has no listing pages, and falls back to the store's without the plan.
   const audience: HomepageAudience = params.audience === 'business' && plan.business ? 'business' : 'store'
@@ -214,28 +217,33 @@ export default async function HomepagePage({
           siteStarted={siteStarted}
         />
 
-        {/* One tab line: Editor / Drafts, then the page tabs; Store / Business and Preview on the right. */}
+        {/* One tab line: Editor / Drafts / Translations, then the page tabs; Store / Business and Preview on the right. */}
         <TabStrip
-          selected={showDrafts ? 'drafts' : page}
+          selected={showDrafts ? 'drafts' : showTranslations ? 'translations' : page}
           actions={
             <>
               <div className="hidden sm:contents">
-                {!showDrafts && deviceTabs}
+                {editing && deviceTabs}
                 {audienceTabs}
               </div>
-              {previewToken && !showDrafts && page === 'home' && <HomepagePreviewButton token={previewToken} audience={audience} surface={surface} hasApp={hasApp} />}
+              {previewToken && editing && page === 'home' && <HomepagePreviewButton token={previewToken} audience={audience} surface={surface} hasApp={hasApp} />}
             </>
           }
         >
-          <Link href={draftId ? `${base}?draft=${draftId}` : base} scroll={false} role="tab" aria-selected={!showDrafts} className={tabCls(!showDrafts)}>
+          <Link href={draftId ? `${base}?draft=${draftId}` : base} scroll={false} role="tab" aria-selected={editing} className={tabCls(editing)}>
             {draftId ? t('homepage.page.editor') : t('homepage.page.liveHomepage')}
           </Link>
           <Link href={`${base}?view=drafts`} scroll={false} role="tab" aria-selected={showDrafts} className={tabCls(showDrafts)}>
             <DraftsTabLabel type="homepage" />
           </Link>
+          {!draftId && (
+            <Link href={`${base}?view=translations`} scroll={false} role="tab" aria-selected={showTranslations} className={tabCls(showTranslations)}>
+              {tt('translations')}
+            </Link>
+          )}
           <span aria-hidden="true" className="self-center mx-1.5 h-5 w-px bg-border-default shrink-0" />
           {(business ? (['home'] as HomepagePage[]) : HOMEPAGE_PAGES).map(p => {
-            const on = !showDrafts && p === page
+            const on = editing && p === page
             const count = business ? 0 : pendingOnPage(p)
             return (
               <Link key={p} href={hrefFor(p)} scroll={false} role="tab" aria-selected={on} className={tabCls(on)}>
@@ -247,7 +255,7 @@ export default async function HomepagePage({
         </TabStrip>
         {/* Phones: the switches take their own row so the page tabs keep the tab line. */}
         <div className="flex flex-wrap items-center gap-2 sm:hidden">
-          {!showDrafts && deviceTabs}
+          {editing && deviceTabs}
           {audienceTabs}
         </div>
 
@@ -255,6 +263,8 @@ export default async function HomepagePage({
           <PageDrafts type="homepage">
             <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun={t('homepage.draftNoun')} />
           </PageDrafts>
+        ) : showTranslations ? (
+          <SiteTranslationsCard scope="homepage" />
         ) : (
           <>
         {draftGone && (
@@ -351,7 +361,6 @@ export default async function HomepagePage({
             liveHref={base}
           />
         )}
-        {!draftId && <SiteTranslationsCard scope="homepage" />}
           </>
         )}
       </div>

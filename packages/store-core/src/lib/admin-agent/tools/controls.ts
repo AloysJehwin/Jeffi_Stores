@@ -5,6 +5,7 @@ import { buildProductSearchClause } from '@/lib/catalog/search'
 import { ALL_DIMENSIONS, UNITS, type Dimension } from '@/lib/catalog/units'
 import type { ToolDef, ToolInputSchema } from '../tools'
 import { ok } from '../tool-envelope'
+import { EXTRA_KEYS, EXTRA_VALUE_HELP, describeLogged, extraOperation, resolveRef } from './controls-extra-ops'
 
 // Bulk product changes as the admin Controls page makes them: its filters, operations and value rules.
 // On approval they run through /api/admin/controls, so each lands in Controls → History with its
@@ -73,7 +74,7 @@ export const BULK_OPERATIONS: Record<string, BulkOp> = {
   set_selling_unit: { label: 'Set Selling Unit', kind: 'unit', field: 'selling_unit' },
 }
 
-const OPERATION_KEYS = Object.keys(BULK_OPERATIONS)
+const OPERATION_KEYS = [...Object.keys(BULK_OPERATIONS), ...EXTRA_KEYS]
 
 type Row = Record<string, any>
 type SellingUnit = {
@@ -96,9 +97,10 @@ const inr = (n: number) => `₹${n.toFixed(2)}`
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
 const operationOf = (op: string) => (Object.hasOwn(BULK_OPERATIONS, op) ? BULK_OPERATIONS[op] : null)
+const knownOperation = (op: string) => !!operationOf(op) || !!extraOperation(op)
 
 export function operationLabel(op: string): string {
-  return operationOf(op)?.label ?? (op === 'set_images' ? 'Replace Images' : op)
+  return operationOf(op)?.label ?? extraOperation(op)?.label ?? (op === 'set_images' ? 'Replace Images' : op)
 }
 
 function unknownOperation(op: string): string {
@@ -129,6 +131,7 @@ function list(v: unknown, sep: RegExp): string[] {
 /** The Controls page's display of a logged or proposed value. */
 export function valueLabel(operation: string, value: unknown): string {
   if (value == null) return ''
+  if (extraOperation(operation)) return describeLogged(value)
   if (typeof value === 'object') {
     const v = value as Record<string, unknown>
     if (v.unit) return `${v.unit}${v.factor ? ` (×${v.factor})` : ''}`
@@ -304,27 +307,6 @@ function stockOf(v: unknown): 'low' | 'out' | null {
   return s.startsWith('low') ? 'low' : s.startsWith('out') ? 'out' : null
 }
 
-async function resolveRef(table: 'brands' | 'categories', raw: string): Promise<{ id: string; name: string }> {
-  const noun = table === 'brands' ? 'brand' : 'category'
-  let rows = await queryMany<{ id: string; name: string }>(
-    UUID_RE.test(raw)
-      ? `SELECT id::text, name FROM ${table} WHERE id = $1::uuid`
-      : `SELECT id::text, name FROM ${table} WHERE lower(btrim(name)) = lower($1) OR slug = lower($1) ORDER BY name LIMIT 6`,
-    [raw]
-  )
-  if (!rows.length && !UUID_RE.test(raw)) {
-    rows = await queryMany<{ id: string; name: string }>(
-      `SELECT id::text, name FROM ${table} WHERE strpos(lower(name), lower($1)) > 0 ORDER BY name LIMIT 6`,
-      [raw]
-    )
-  }
-  if (rows.length === 1) return rows[0]
-  if (!rows.length) throw new Error(`No ${noun} matches "${raw}".`)
-  throw new Error(
-    `"${raw}" matches several ${table}: ${rows.map(r => `${r.name} (${r.id})`).join(', ')}. Pass the ${noun} id.`
-  )
-}
-
 const PRICE_COLS = `p.has_variants, p.mrp_ex_gst::float8 AS mrp_ex_gst, p.discount_pct::float8 AS discount_pct,
        p.base_price::float8 AS price, p.gst_percentage::float8 AS gst_pct,
        CASE WHEN p.has_variants THEN (SELECT MIN(pv.mrp_ex_gst) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true)::float8 END AS variant_mrp_min,
@@ -333,7 +315,9 @@ const PRICE_COLS = `p.has_variants, p.mrp_ex_gst::float8 AS mrp_ex_gst, p.discou
 // The current values an operation changes.
 function columns(operation: string | null, status: string): { select: string; join: string } {
   const op = operation ? operationOf(operation) : null
+  const extra = operation ? extraOperation(operation) : null
   const active = status !== 'active' && op?.field !== 'is_active' ? ', p.is_active' : ''
+  if (extra) return { select: extra.columns.join(', ') + active, join: '' }
   if (!op) {
     return {
       select: 'p.mrp_ex_gst::float8 AS mrp_ex_gst, p.discount_pct::float8 AS discount_pct, p.base_price::float8 AS price, p.is_active',
@@ -578,6 +562,88 @@ function compact(r: Row): Row {
 const when = (d: string | Date) =>
   new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
+// The Controls operations of controls-extra-ops.ts: same selection and approval flow as the older ones.
+async function proposeExtra(input: Record<string, unknown>, operation: string, ex: NonNullable<ReturnType<typeof extraOperation>>) {
+  const { value, label: shown } = await ex.parse(input)
+  const inherit = flag(input.inherit_to_variants) ?? true
+  const t = await resolveTargets(input, operation, BULK_MAX)
+  const unresolved = unresolvedNote(t)
+  if (unresolved) throw new Error(`${unresolved} Fix the selection (find_products_for_bulk_update helps) and propose again.`)
+  if (!t.narrowed) {
+    throw new Error('Say which products to change: product_ids or product_names, or at least one filter (search, category, brand, attributes, stock, status inactive).')
+  }
+  if (!t.total) return { proposed: false, info: `No products match${t.filters.length ? ` (${t.filters.join('; ')})` : ''}.` }
+  if (t.total > BULK_MAX) {
+    throw new Error(
+      `${t.total} products match; one proposal changes at most ${BULK_MAX}. Narrow the filters (e.g. by category or brand) or split the change, or apply it on the Controls page.`
+    )
+  }
+  const rows = t.rows.filter(r => !ex.same(value, r))
+  const left = t.rows.length - rows.length
+  if (!rows.length) {
+    return {
+      proposed: false,
+      info: `${ex.label} would change none of the ${plural(t.rows.length, 'matching product')}: they already have ${shown}, or the operation skips them (digital products have no stock).`,
+    }
+  }
+
+  const n = rows.length
+  const first = rows.slice(0, 3).map(r => short(r.name))
+  const ui_blocks: any[] = [
+    { type: 'heading', value: `${ex.label}: ${shown}`, level: 2 },
+    {
+      type: 'kv_pairs',
+      pairs: [
+        { key: 'Products', value: String(n) },
+        ...(t.filters.length ? [{ key: 'Selected by', value: t.filters.join('; ') }] : []),
+        ...(ex.variants
+          ? [{ key: 'Variants', value: operation === 'set_package' && !inherit ? 'Product level only' : 'Active variants and sub-variants follow' }]
+          : []),
+        { key: 'Undo', value: 'Controls → History, or ask me to roll it back' },
+      ],
+    },
+    {
+      type: 'table',
+      headers: ['Product', 'SKU', 'Now', 'After'],
+      rows: rows.map(r => [r.name, r.sku || '—', ex.now(r), ex.after ? ex.after(value, r) : shown]),
+    },
+  ]
+  if (left) ui_blocks.push({ type: 'callout', tone: 'info', message: `Left out ${plural(left, 'product')} that already have this value or that the operation skips.` })
+  if (t.leftOut) ui_blocks.push({ type: 'callout', tone: 'warn', message: `${plural(t.leftOut, 'listed product')} left out by the filters.` })
+  if (operation === 'set_gst_percentage') {
+    ui_blocks.push({
+      type: 'callout',
+      tone: 'warn',
+      title: 'Subscription prices stay',
+      message:
+        'Ex-GST prices stay; tax-inclusive product, variant and sub-variant prices follow the new rate. Subscription prices are entered by hand and are not recalculated, same as editing one product.',
+    })
+  }
+  if (operation === 'set_stock_sync' || operation === 'set_stock_status') {
+    ui_blocks.push({
+      type: 'callout',
+      tone: 'info',
+      message: "Applies to physical products only; digital products are skipped. Levels set to computed follow each product's unit counts and low-stock threshold.",
+    })
+  }
+
+  return {
+    proposed: true,
+    kind: 'bulk_update_products',
+    confirmation: `${ex.label}: ${shown} on ${plural(n, 'product')} (${first.join(', ')}${n > 3 ? ` +${n - 3} more` : ''})?`,
+    payload: {
+      operation,
+      operationLabel: ex.label,
+      value,
+      valueLabel: shown,
+      inheritToVariants: inherit,
+      productCount: n,
+      productIds: rows.map(r => r.id),
+    },
+    ui_blocks,
+  }
+}
+
 export const CONTROLS_TOOLS: ToolDef[] = [
   {
     name: 'find_products_for_bulk_update',
@@ -598,7 +664,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
     mutating: false,
     handler: async input => {
       const operation = text(input.operation) || null
-      if (operation && !operationOf(operation)) throw new Error(unknownOperation(operation))
+      if (operation && !knownOperation(operation)) throw new Error(unknownOperation(operation))
       const limit = clamp(Math.trunc(Number(input.limit)) || 50, 1, BULK_MAX)
       const t = await resolveTargets(input, operation, limit)
       const products = t.rows.map(compact)
@@ -631,7 +697,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
   {
     name: 'propose_bulk_update_products',
     description:
-      'Propose one bulk change to many products, as the admin Controls page applies it (e.g. a 15% discount on 10 products, prices +5%, a category set inactive). Pick products with product_ids / product_names and/or the filters of find_products_for_bulk_update; they are resolved now, at most 200. value per operation: inflate_price percent > 0 (raises MRP ex-GST); set_discount 0-100 (%); set_mrp_ex_gst rupees > 0; set_tax_class standard|reduced|zero|exempt; set_condition new|used|refurbished; set_shipping_class standard|express|freight; set_handling_days / set_warranty_months whole number ≥ 0; set_target_gender unisex|male|female; set_grade text; set_hsn_code text; set_country_of_origin 2-letter code; set_featured / set_searchable / set_active true|false; set_selling_unit takes selling_unit instead. Image replacement is only on the Controls page. The admin approves; the change is logged in Controls → History and propose_rollback_bulk_update undoes it. Use this instead of one propose_update_product per product.',
+      'Propose one bulk change to many products, as the admin Controls page applies it (e.g. a 15% discount on 10 products, prices +5%, a category set inactive). Pick products with product_ids / product_names and/or the filters of find_products_for_bulk_update; they are resolved now, at most 200. value per operation: inflate_price percent > 0 (raises MRP ex-GST); set_discount 0-100 (%); set_mrp_ex_gst rupees > 0; set_tax_class standard|reduced|zero|exempt; set_condition new|used|refurbished; set_shipping_class standard|express|freight; set_handling_days / set_warranty_months whole number ≥ 0; set_target_gender unisex|male|female; set_grade text; set_hsn_code text; set_country_of_origin 2-letter code; set_featured / set_searchable / set_active true|false; set_selling_unit takes selling_unit instead. ' + EXTRA_VALUE_HELP + ' Image replacement is only on the Controls page. The admin approves; the change is logged in Controls → History and propose_rollback_bulk_update undoes it. Use this instead of one propose_update_product per product.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -642,10 +708,22 @@ export const CONTROLS_TOOLS: ToolDef[] = [
           description:
             'set_selling_unit only: {unit, factor, dimension, display_label, min_qty, max_qty, qty_step}. dimension count|length|area|volume|weight|custom (default count); factor = pieces per unit (count) or m / m² / L / kg per unit, fixed for standard units like dozen or ft; min_qty default 1, max_qty optional, qty_step default 1 (always 1 for count).',
         },
+        stock_levels: {
+          type: 'object',
+          description: 'set_stock_sync / set_stock_status: {products, variants, subs}, each keep | computed | In Stock | Low Stock | Out of Stock.',
+        },
+        package: {
+          type: 'object',
+          description: 'set_package: {weight_grams, length_cm, breadth_cm, height_cm, package_type}; blank fields stay as they are.',
+        },
+        declarations: {
+          type: 'object',
+          description: 'set_declarations: {manufacturer_name, manufacturer_address, packer_name, packer_address, importer_name, importer_address, consumer_care}; blank fields stay.',
+        },
         inherit_to_variants: {
           type: 'boolean',
           default: true,
-          description: 'set_selling_unit: also set it on every active variant.',
+          description: 'set_selling_unit and set_package: also set it on every active variant (and sub-variant).',
         },
         ...TARGET_PROPS,
       },
@@ -654,6 +732,8 @@ export const CONTROLS_TOOLS: ToolDef[] = [
     mutating: true,
     handler: async input => {
       const operation = text(input.operation)
+      const extra = extraOperation(operation)
+      if (extra) return proposeExtra(input, operation, extra)
       const op = operationOf(operation)
       if (!op) throw new Error(unknownOperation(operation))
       const value = bulkValue(op, input)
@@ -755,7 +835,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
       const id = text(logId)
       const kind = text(operation)
       if (id && !UUID_RE.test(id)) throw new Error('logId must be an operation log UUID.')
-      if (kind && !operationOf(kind) && kind !== 'set_images') throw new Error(unknownOperation(kind))
+      if (kind && !knownOperation(kind) && kind !== 'set_images') throw new Error(unknownOperation(kind))
       const rows = await queryMany<{
         id: string
         operation: string

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Mail, MessageSquare, MessageCircle, Play, Plus, Search } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { Image as ImageIcon, Mail, MessageSquare, MessageCircle, Play, Plus, Search } from 'lucide-react'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { SandTableLoading, SkeletonRows, Sk } from '../_components/Skeleton'
@@ -17,17 +18,21 @@ import PlayDialog, { PlayButton, type PlayTarget } from '../_components/PlayDial
 import { Segmented, currentRowCls, fieldCls, focusRing } from '../../_ui'
 import { secondaryBtn } from '../../onboard/ui'
 import PageHeader from '../_components/PageHeader'
+import LivePrices from './LivePrices'
+import MessagingHero from './MessagingHero'
+import { DeliveryTimeline, MessagingStats } from './DeliveryOverview'
 
 interface ListItem { id: string; slug: string; channel: Channel; name: string; category?: string | null; approval_status?: string | null; aws_approval_status?: string | null; source?: 'tenant' | 'platform'; review_status?: string | null }
 interface Msg { id: string; channel: string; to: string; template: string | null; status: string; price_inr: number; charged_inr: number; error: string | null; created_at: string }
-const TONE: Record<string, string> = { sent: STATUS_PILL.captured, delivered: STATUS_PILL.settled, failed: STATUS_PILL.failed, skipped: STATUS_PILL.split, queued: 'org-sand' }
+const BAD = 'org-rose org-burgundy-text'
+const TONE: Record<string, string> = { sent: STATUS_PILL.captured, delivered: STATUS_PILL.settled, failed: BAD, skipped: STATUS_PILL.split, queued: 'org-sand' }
 const CHANNELS: Array<{ key: Channel; label: string; icon: typeof Mail }> = [
   { key: 'email', label: 'Email', icon: Mail },
   { key: 'sms', label: 'SMS', icon: MessageSquare },
   { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
 ]
 const API = '/api/ecom/svc/messaging'
-const WA_TONE: Record<string, string> = { approved: 'org-sage org-sage-text', rejected: 'bg-[#f6d5cc] text-[#8a2e1f]' }
+const WA_TONE: Record<string, string> = { approved: 'org-sage org-sage-text', rejected: BAD }
 // i18n-keys: controller.ecom.messaging.columns.*
 // i18n-keys: controller.ecom.messaging.status.*
 
@@ -48,6 +53,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
   const [review, setReview] = useState<{ status: string; note: string | null } | null>(null)
   const canEdit = gov?.editing_enabled !== false
   const [play, setPlay] = useState<PlayTarget | null>(null)
+  const reduce = useReducedMotion()
 
   const loadTpls = useCallback(() => {
     setItems(null)
@@ -159,6 +165,9 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
       {tab === 'bulk' && <BulkMessages {...props} />}
 
       {tab === 'log' && (
+        <>
+        <MessagingHero storeName={storeName} />
+        <MessagingStats rows={msgs} balance={props.balance} />
         <div>
         <Card>
           {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (
@@ -166,25 +175,37 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               {t('messaging.emptyBody')}
             </EmptyState>
           ) : (
-            <div className="-m-6 overflow-x-auto"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-left text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
-              <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id}><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs">{m.to}</td><td className="px-6 py-2.5 text-xs">{m.template ?? '—'}</td><td className="px-6 py-2.5"><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
+            <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-left text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
+              <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
           )}
         </Card>
         <Pager page={logPage} hasNext={logNext} onPage={logGo} />
         </div>
+        <DeliveryTimeline rows={msgs} />
+        <LivePrices
+          title={t('messaging.pricesTitle')}
+          items={[
+            { key: 'whatsapp', label: 'WhatsApp', price: props.prices.whatsapp, icon: MessageCircle },
+            { key: 'sms', label: 'SMS*', price: props.prices.sms, icon: MessageSquare },
+            { key: 'email', label: t('site.api.email'), price: props.prices.email, icon: Mail },
+            { key: 'media', label: t('site.api.imageHosting'), price: props.prices.media, icon: ImageIcon },
+          ]}
+          notes={[t('site.api.perSendNote'), t('site.api.smsNote')]}
+        />
+        </>
       )}
 
       {tab === 'templates' && (
         <>
 
-          <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
             <aside className="rounded-2xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
                   <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface pl-9 pr-3 py-2 text-sm text-foreground ${fieldCls}`} />
                 </div>
-                {canEdit && <button onClick={createNew} title={t('messaging.newTemplate')} aria-label={t('messaging.newTemplate')} className={`ecom-accent-bg rounded-full p-2 text-white shrink-0 ${focusRing}`}><Plus className="w-4 h-4" /></button>}
+                {canEdit && <button onClick={createNew} title={t('messaging.newTemplate')} aria-label={t('messaging.newTemplate')} className={`ecom-accent-bg ecom-control inline-flex aspect-square shrink-0 items-center justify-center rounded-full text-white ${focusRing}`}><Plus className="w-4 h-4" /></button>}
               </div>
               <div className="max-h-[calc(100vh-320px)] overflow-y-auto overscroll-contain">
                 {items === null && Array.from({ length: 8 }).map((_, i) => (
@@ -207,18 +228,19 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                 {grouped.map(([cat, list]) => (
                   <div key={cat}>
                     <div className="sticky top-0 z-10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted org-chrome border-y border-border-default">{cat === 'other' ? t('messaging.otherCategory') : cat}</div>
-                    <ul>
-                      {list.map(it => {
+                    <ul className="space-y-2 p-2">
+                      {list.map((it, i) => {
                         const active = selected?.slug === it.slug && selected.channel === it.channel
                         return (
-                          <li key={it.id}>
+                          <motion.li key={it.id} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.4, delay: Math.min(i, 8) * 0.06, ease: [0.2, 0.7, 0.2, 1] }}>
                             <button
                               onClick={() => open(it)}
                               aria-current={active || undefined}
-                              className={`rounded-none w-full text-left px-4 py-3 border-b border-b-border-default transition-colors ${focusRing} ${active ? currentRowCls : 'ecom-hover'}`}
+                              className={`w-full rounded-xl border border-border-default px-3 py-3 text-left ${focusRing} ${active ? currentRowCls : 'ecom-lift ecom-hover bg-surface'}`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-medium truncate">{it.name || it.slug}</span>
+                                <span className="min-w-0 text-sm font-medium truncate">{it.name || it.slug}</span>
                                 <span className="flex shrink-0 items-center gap-1">
                                   <PlayButton className="-my-1" onClick={() => setPlay({ kind: 'message', channel: it.channel, slug: it.slug, name: it.name })} />
                                   {opening === it.slug
@@ -226,17 +248,17 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                                     : <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${it.source === 'tenant' ? 'org-peach org-brown' : 'org-sand text-foreground-muted'}`}>{it.source === 'tenant' ? t('messaging.customised') : t('messaging.standard')}</span>}
                                 </span>
                               </div>
-                              <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
-                                <code className="truncate">{it.slug}</code>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
+                                <code className="min-w-0 max-w-full truncate">{it.slug}</code>
                                 {it.source === 'tenant' && it.review_status && it.review_status !== 'approved' && (
-                                  <span className={`rounded-full px-1.5 text-[10px] font-medium ${it.review_status === 'rejected' ? 'bg-[#f6d5cc] text-[#8a2e1f]' : 'org-peach org-brown'}`}>{it.review_status === 'pending' ? t('messaging.inReview') : t('messaging.changesRejected')}</span>
+                                  <span className={`rounded-full px-1.5 text-[10px] font-medium ${it.review_status === 'rejected' ? BAD : 'org-peach org-brown'}`}>{it.review_status === 'pending' ? t('messaging.inReview') : t('messaging.changesRejected')}</span>
                                 )}
                                 {it.channel === 'whatsapp' && ([['Twilio', it.approval_status], ['AWS', it.aws_approval_status]] as const).map(([label, st]) => st && (
                                   <span key={label} className={`rounded-full px-1.5 text-[10px] font-medium ${WA_TONE[st] ?? 'org-sand'}`}>{label} {st}</span>
                                 ))}
                               </div>
                             </button>
-                          </li>
+                          </motion.li>
                         )
                       })}
                     </ul>
@@ -245,7 +267,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               </div>
             </aside>
 
-            <section>
+            <section className="min-w-0">
               {!selected && !opening && (
                 <Card>
                   <div className="py-12 text-center">
@@ -262,15 +284,15 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                 <p className="mb-4 rounded-xl org-peach px-4 py-3 text-sm">{t.rich('messaging.inReviewNote', { b: chunks => <strong>{chunks}</strong> })}</p>
               )}
               {selected && canEdit && review?.status === 'rejected' && (
-                <p className="mb-4 rounded-xl bg-[#f6d5cc]/60 px-4 py-3 text-sm text-[#8a2e1f]">{t.rich('messaging.rejectedNote', { b: chunks => <strong>{chunks}</strong>, note: review.note ?? '' })}</p>
+                <p className={`mb-4 rounded-xl px-4 py-3 text-sm [overflow-wrap:anywhere] ${BAD}`}>{t.rich('messaging.rejectedNote', { b: chunks => <strong>{chunks}</strong>, note: review.note ?? '' })}</p>
               )}
               {selected && (
                 <Card>
                   {selected.id && (
                     <div className="-mt-2 mb-3 flex items-center justify-end">
                       <button type="button" onClick={() => setPlay({ kind: 'message', channel: selected.channel, slug: selected.slug, name: selected.name })}
-                        title={t('messaging.testLive')} aria-label={t('messaging.testLive')} className="inline-flex items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold hover:bg-surface-secondary">
-                        <Play className="w-3.5 h-3.5" /> {t('messaging.testLive')}
+                        title={t('messaging.testLive')} aria-label={t('messaging.testLive')} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ecom-focus">
+                        <Play className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{t('messaging.testLive')}</span>
                       </button>
                     </div>
                   )}

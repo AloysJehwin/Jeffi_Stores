@@ -151,5 +151,6 @@
   "failedToCreateDraft": "ഡ്രാഫ്റ്റ് സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല",
   "autosaveFailed": "ഓട്ടോസേവ് പരാജയപ്പെട്ടു",
   "failedToDiscardDraft": "ഡ്രാഫ്റ്റ് ഒഴിവാക്കാൻ കഴിഞ്ഞില്ല",
-  "failedToCreateDraftProduct": "ഡ്രാഫ്റ്റ് ഉൽപ്പന്നം സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല"
+  "failedToCreateDraftProduct": "ഡ്രാഫ്റ്റ് ഉൽപ്പന്നം സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല",
+  "tooManyCustomers": "ഒരു സമയം പരമാവധി {max} ഉപഭോക്താക്കളെ തിരഞ്ഞെടുക്കുക."
 }
