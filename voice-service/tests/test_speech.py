@@ -170,9 +170,9 @@ def test_the_nodes_provider_comes_first_and_auto_keeps_the_setting(settings: Set
 
 def test_sarvam_stt_takes_the_nodes_model_mode_and_language(settings: Settings) -> None:
     cfg = cfg_for(settings)
-    stt, engine = speech.build_stt(cfg, settings, lang("ta"), {"model": "saarika:v2.5", "mode": "translate"})
-    assert engine == "sarvam" and stt._settings.model == "saarika:v2.5" and str(stt._settings.language) == "ta-IN"
-    assert speech.stt_model(cfg, settings, {"model": "saarika:v2.5"}) == "saarika:v2.5"
+    stt, engine = speech.build_stt(cfg, settings, lang("ta"), {"model": "saaras:v4", "mode": "translate"})
+    assert engine == "sarvam" and stt._settings.model == "saaras:v4" and str(stt._settings.language) == "ta-IN"
+    assert speech.stt_model(cfg, settings, {"model": "saaras:v4"}) == "saaras:v4"
     assert speech.stt_model(cfg, settings, {}) == settings.stt_model
 
 

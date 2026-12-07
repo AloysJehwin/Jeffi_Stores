@@ -318,13 +318,13 @@ async def test_the_pipeline_wires_up_with_a_workflow_calls_speech_and_model(sett
     real_stt, real_tts = pl.build_stt, pl.build_tts
     monkeypatch.setattr(pl, "build_stt", lambda *a: seen.append(("stt", a[3])) or real_stt(*a))
     monkeypatch.setattr(pl, "build_tts", lambda *a: seen.append(("tts", a[5])) or real_tts(*a))
-    speech = {"stt": {"language": "ta", "model": "saarika:v2.5", "mode": "translate"}, "tts": {"voice": "ritu", "speed": 1.3, "language": "en"}}
+    speech = {"stt": {"language": "ta", "model": "saaras:v4", "mode": "translate"}, "tts": {"voice": "ritu", "speed": 1.3, "language": "en"}}
     rt = runtime(settings, speech=speech, llm={"model": "claude-sonnet-5-5", "effort": "medium", "maxTokens": 300})
     rt.worker = None
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     assert seen == [("stt", speech["stt"]), ("tts", speech["tts"])]
     assert rt.call.usage["llm"]["model"] == "claude-sonnet-5-5"
-    assert rt.call.usage["stt"]["model"] == "saarika:v2.5"
+    assert rt.call.usage["stt"]["model"] == "saaras:v4"
     assert rt.tts._settings.voice == "ritu" and rt.tts._settings.pace == 1.3
 
 

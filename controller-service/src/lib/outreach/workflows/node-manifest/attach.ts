@@ -167,7 +167,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     fields: [
       { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
       { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
-      { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v3 or saarika:v2.5; empty: the Providers setting.' },
+      { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v3 or saaras:v4; empty: the Providers setting.' },
       {
         key: 'mode',
         label: 'Mode',
