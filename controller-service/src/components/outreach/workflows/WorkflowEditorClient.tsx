@@ -9,12 +9,13 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
+import { Activity, ChevronDown, ChevronRight, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
 import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { TextInput } from '@/components/admin/kit/form'
+import { Dialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
@@ -27,7 +28,10 @@ import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, GROUP_PREFIX, groupAt, groupBox, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, snap, subEdgeProps, subEdges, SUB_PREFIX, subKindOf, triggerOf } from './graph-utils'
-import BuilderGroupNode, { type BuilderGroupData } from './canvas/BuilderGroup'
+import BuilderGroupNode from './canvas/BuilderGroup'
+import { builderNode, collapseEdge, collapsedMembers } from './canvas/builder-view'
+import ContextMenu, { type MenuItem } from './canvas/ContextMenu'
+import { resolveOverlaps } from './canvas/overlap'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
 import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
@@ -130,6 +134,11 @@ function Editor({ workflowId }: { workflowId: string }) {
   const [showCounts, setShowCounts] = useState(true)
   const [search, setSearch] = useState<{ edgeId?: string } | null>(null)
   const [stale, setStale] = useState<Set<string>>(new Set())
+  // Collapsed builders are a view choice, not part of the draft.
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
+  // Deleting a builder asks whether its nodes go too; `resolve` answers React Flow's onBeforeDelete.
+  const [deleteAsk, setDeleteAsk] = useState<{ ids: string[]; resolve: (keep: 'keep' | 'delete' | 'cancel') => void } | null>(null)
 
   const graphRef = useRef(graph)
   graphRef.current = graph
@@ -159,7 +168,14 @@ function Editor({ workflowId }: { workflowId: string }) {
       staleBase.current = null
       setStale(new Set())
     }
-    setGraph(cur => (rev.current === 0 ? data.workflow.draft_graph ?? EMPTY_GRAPH : cur))
+    // A fresh draft is nudged apart where nodes or boxes overlap; the nudge is saved like an edit.
+    const fresh = rev.current === 0 ? resolveOverlaps(data.workflow.draft_graph ?? EMPTY_GRAPH) : null
+    if (fresh && fresh !== data.workflow.draft_graph && canWrite) {
+      rev.current += 1
+      graphRef.current = fresh
+      setSave('dirty')
+    }
+    setGraph(cur => fresh ?? cur)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workflowId])
   useEffect(() => {
@@ -237,6 +253,22 @@ function Editor({ workflowId }: { workflowId: string }) {
     [edit]
   )
   const groupUngroup = useCallback((id: string) => edit(g => ungroup(g, id)), [edit])
+  const groupToggle = useCallback((id: string) => setCollapsed(cur => {
+    const next = new Set(cur)
+    if (!next.delete(id)) next.add(id)
+    return next
+  }), [])
+  /** Asks keep or delete for the nodes inside; keeping ungroups, deleting removes box and nodes. */
+  const groupDelete = useCallback(
+    (id: string) => {
+      new Promise<'keep' | 'delete' | 'cancel'>(resolve => setDeleteAsk({ ids: [id], resolve })).then(answer => {
+        if (answer === 'keep') edit(g => ungroup(g, id))
+        else if (answer === 'delete') edit(g => (g.groups ?? []).find(x => x.id === id)?.nodes.reduce(removeNode, g) ?? g)
+      })
+    },
+    [edit]
+  )
+  const boxErrors = useMemo(() => Object.fromEntries((graph.groups ?? []).map(g => [g.id, g.nodes.filter(id => issueMap.get(id)?.errors.length).length])), [graph.groups, issueMap])
 
   useEffect(() => {
     const pending = pendingSelect.current
@@ -247,43 +279,47 @@ function Editor({ workflowId }: { workflowId: string }) {
         const size = n.size ?? DEFAULT_NOTE_SIZE
         return { ...prev, id, type: 'note', position: n.position, zIndex: -1, selected: pending?.has(id) ? true : pending ? false : prev?.selected, style: { width: size.width, height: size.height }, data: { note: n, readOnly: !canWrite, onChange: noteChange, onRemove: noteRemove } satisfies StickyNoteData }
       })
+      const hidden = collapsedMembers(graph, collapsed)
       const nodes: Node[] = graph.nodes.map(n => {
         const prev = cur.find(c => c.id === n.id)
         const issues = issueMap.get(n.id)
         const run = nodeRuns?.[n.id]
         return {
-          ...prev, id: n.id, type: 'wf', position: n.position, selected: pending?.has(n.id) ? true : pending ? false : prev?.selected,
+          ...prev, id: n.id, type: 'wf', position: n.position, hidden: hidden.has(n.id), selected: pending?.has(n.id) ? true : pending ? false : prev?.selected,
           data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run) } satisfies WfNodeData,
         }
       })
       // Builders under everything; only their header takes the pointer.
       const boxes: Node[] = (graph.groups ?? []).flatMap(g => {
-        const b = groupBox(graph, g)
-        if (!b) return []
-        const id = `${GROUP_PREFIX}${g.id}`
-        const prev = cur.find(c => c.id === id)
-        return [{ ...prev, id, type: 'builder', position: { x: b.x, y: b.y }, zIndex: -2, draggable: canWrite, selected: pending?.has(id) ? true : pending ? false : prev?.selected, style: { width: b.width, height: b.height, pointerEvents: 'none' as const }, data: { group: g, readOnly: !canWrite, onRename: groupRename, onUngroup: groupUngroup } satisfies BuilderGroupData }]
+        const box = builderNode(graph, g, { collapsed, readOnly: !canWrite, draggable: canWrite, runs: nodeRuns, errors: boxErrors, onRename: groupRename, onUngroup: groupUngroup, onToggle: groupToggle, onDelete: groupDelete })
+        if (!box) return []
+        const prev = cur.find(c => c.id === box.id)
+        return [{ ...prev, ...box, selected: pending?.has(box.id) ? true : pending ? false : prev?.selected }]
       })
       return [...boxes, ...notes, ...nodes]
     })
     pendingSelect.current = null
-  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, noteChange, noteRemove, groupRename, groupUngroup])
+  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, collapsed, boxErrors, noteChange, noteRemove, groupRename, groupUngroup, groupToggle, groupDelete])
   useEffect(() => {
+    const hidden = collapsedMembers(graph, collapsed)
     setRfEdges(cur =>
-      graph.edges.map(e => {
+      graph.edges.flatMap(e => {
+        const ends = collapseEdge(e, hidden)
+        if (!ends) return []
         const selected = cur.find(c => c.id === e.id)?.selected
-        if (!isMainEdge(e)) return { ...subEdgeProps(e), selected }
+        if (!isMainEdge(e)) return [{ ...subEdgeProps(e), selected }]
         const taken = takenEdges?.has(e.id)
         const label = [e.fromPort === 'out' ? '' : portName(graphRef.current.nodes.find(n => n.id === e.from), e.fromPort, tw), showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
-        return {
+        return [{
           id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in',
           label: label || undefined, markerEnd: { type: MarkerType.ArrowClosed },
           selected: cur.find(c => c.id === e.id)?.selected,
           ...(takenEdges ? { style: taken ? { stroke: '#22c55e', strokeWidth: 2.5 } : { opacity: 0.4 }, animated: !!taken } : {}),
-        }
+          ...ends,
+        }]
       })
     )
-  }, [graph.edges, overlay.counts, takenEdges, showCounts, tw])
+  }, [graph, collapsed, overlay.counts, takenEdges, showCounts, tw])
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -455,7 +491,13 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   function focusNode(id: string) {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: n.id === id })))
-    flow.fitView({ nodes: [{ id }], duration: 300, maxZoom: 1.2 })
+    // A node inside a collapsed builder opens it first.
+    const gid = groupOf(graphRef.current, id)?.id
+    const wasShut = !!gid && collapsed.has(gid)
+    if (wasShut) setCollapsed(cur => new Set([...cur].filter(x => x !== gid)))
+    const go = () => flow.fitView({ nodes: [{ id }], duration: 300, maxZoom: 1.2 })
+    if (wasShut) setTimeout(go, 80)
+    else go()
   }
 
   // ---- undo, clipboard, layout, shortcuts ----
@@ -557,6 +599,41 @@ function Editor({ workflowId }: { workflowId: string }) {
     const ids = new Set([...selectedGroupIds(), ...selectedNodeIds().map(id => groupOf(g0, id)?.id).filter((x): x is string => !!x)])
     if (ids.size) edit(g => [...ids].reduce(ungroup, g))
   }
+  /** What the right-click menu offers for what was clicked: group, ungroup, collapse or expand, delete a builder. */
+  function openMenu(e: { preventDefault: () => void; clientX: number; clientY: number }, node?: Node) {
+    e.preventDefault()
+    if (!canWrite) return
+    const g0 = graphRef.current
+    const gid = node?.type === 'builder' ? node.id.slice(GROUP_PREFIX.length) : node?.type === 'wf' ? groupOf(g0, node.id)?.id : undefined
+    if (node && !node.selected) setRfNodes(cur => cur.map(n => ({ ...n, selected: n.id === node.id })))
+    const x = act.current
+    const items: MenuItem[] = []
+    if (node && node.type !== 'note') items.push({ id: 'group', label: tw('editor.group'), icon: <Group size={14} />, onSelect: () => x.groupSelection() })
+    if (gid) {
+      items.push({ id: 'ungroup', label: tw('editor.ungroup'), icon: <Ungroup size={14} />, onSelect: () => ungroupById(gid) })
+      items.push(collapsed.has(gid)
+        ? { id: 'expand', label: tw('canvas.builder.expand'), icon: <ChevronRight size={14} />, onSelect: () => groupToggle(gid) }
+        : { id: 'collapse', label: tw('canvas.builder.collapse'), icon: <ChevronDown size={14} />, onSelect: () => groupToggle(gid) })
+      items.push({ id: 'delete', label: tw('canvas.builder.delete'), icon: <Trash2 size={14} />, danger: true, onSelect: () => groupDelete(gid) })
+    }
+    if (items.length) setMenu({ x: e.clientX, y: e.clientY, items })
+  }
+  const ungroupById = (id: string) => edit(g => ungroup(g, id))
+  // Delete key on a picked builder: ask first whether its nodes go too.
+  const beforeDelete = useCallback(
+    async ({ nodes, edges }: { nodes: Node[]; edges: Edge[] }) => {
+      const ids = nodes.filter(n => n.type === 'builder').map(n => n.id.slice(GROUP_PREFIX.length))
+      if (!ids.length) return { nodes, edges }
+      const answer = await new Promise<'keep' | 'delete' | 'cancel'>(resolve => setDeleteAsk({ ids, resolve }))
+      if (answer === 'cancel') return false
+      if (answer === 'delete') return { nodes, edges }
+      edit(g => ids.reduce(ungroup, g))
+      const rest = nodes.filter(n => n.type !== 'builder')
+      return rest.length || edges.length ? { nodes: rest, edges } : false
+    },
+    [edit]
+  )
+
   function selectAll() {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: true })))
   }
@@ -935,6 +1012,10 @@ function Editor({ workflowId }: { workflowId: string }) {
             nodesDraggable={canWrite}
             nodesConnectable={canWrite}
             deleteKeyCode={canWrite ? ['Backspace', 'Delete'] : null}
+            onBeforeDelete={beforeDelete}
+            onNodeContextMenu={(e, node) => openMenu(e, node)}
+            onSelectionContextMenu={(e, nodes) => openMenu(e, nodes[0])}
+            onPaneContextMenu={e => openMenu(e)}
             fitView
             fitViewOptions={{ maxZoom: 1 }}
             minZoom={0.2}
@@ -943,7 +1024,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           >
             <Background gap={GRID} />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? 'rgba(139,92,246,0.15)' : '#94a3b8')} />
+            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? 'rgba(139,92,246,0.15)' : 'var(--color-border-secondary)')} />
           </ReactFlow>
           <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
             <IconButton icon={Plus} label={tw('editor.addNode')} disabled={dis} onClick={() => setSearch({})} />
@@ -961,6 +1042,7 @@ function Editor({ workflowId }: { workflowId: string }) {
               </button>
             )}
           </div>
+          {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} label={tw('canvas.menu.label')} onClose={() => setMenu(null)} />}
           {search && (
             <NodeSearch
               where={search.edgeId ? tw('editor.insertOnConnection') : tw('canvas.search.addNode')}
@@ -992,6 +1074,30 @@ function Editor({ workflowId }: { workflowId: string }) {
           )}
         </aside>
       </div>
+
+      {deleteAsk && (() => {
+        const members = (graph.groups ?? []).filter(g => deleteAsk.ids.includes(g.id)).reduce((t, g) => t + g.nodes.length, 0)
+        const answer = (a: 'keep' | 'delete' | 'cancel') => {
+          deleteAsk.resolve(a)
+          setDeleteAsk(null)
+        }
+        return (
+          <Dialog
+            open
+            onClose={() => answer('cancel')}
+            size="sm"
+            title={tw('canvas.builder.deleteAsk.title', { count: deleteAsk.ids.length })}
+            description={tw('canvas.builder.deleteAsk.message', { count: members })}
+            footer={
+              <>
+                <button type="button" className={btnGhost} onClick={() => answer('cancel')}>{tw('canvas.builder.deleteAsk.cancel')}</button>
+                <button type="button" className={btnGhost} autoFocus onClick={() => answer('keep')}>{tw('canvas.builder.deleteAsk.keep')}</button>
+                <button type="button" className={btnPrimary} onClick={() => answer('delete')}>{tw('canvas.builder.deleteAsk.delete')}</button>
+              </>
+            }
+          />
+        )
+      })()}
 
       {issues.length > 0 && (
         <Card title={tw('editor.issues', { errors: validation.errors.length, warnings: validation.warnings.length })} hint={tw('editor.issuesHint')}>

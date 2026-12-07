@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import RunGraph from '@controller/components/outreach/runs/RunGraph'
 import type { WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 
@@ -37,5 +37,39 @@ describe('RunGraph', () => {
     render(<RunGraph graph={graph} steps={steps} run={{ status: 'completed', current_node_id: 'w' }} />)
     expect(screen.queryByTestId('wf-live-w')).toBeNull()
     expect(screen.queryByTestId('run-graph-live')).toBeNull()
+  })
+
+  const built = {
+    nodes: [
+      { id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+      { id: 'call', type: 'call.place', config: {}, position: { x: 320, y: 64 } },
+      { id: 'agent', type: 'agent.voice', config: {}, position: { x: 320, y: 240 } },
+    ],
+    edges: [
+      { id: 'e1', from: 't', fromPort: 'out', to: 'call' },
+      { id: 'e2', from: 'agent', fromPort: 'agent', to: 'call', kind: 'agent' },
+    ],
+    groups: [{ id: 'b', label: 'AI call', nodes: ['call', 'agent'] }],
+  } as unknown as WorkflowGraph
+
+  it('draws a builder box with its inner nodes and their run status', () => {
+    render(<RunGraph graph={built} steps={[step('t', 'ok', 'out', '2026-12-03T10:00:00.040Z'), step('call', 'error', null, '2026-12-03T10:00:01Z')]} run={{ status: 'failed', current_node_id: null }} />)
+    expect(screen.getByTestId('wf-group-b')).toBeTruthy()
+    expect(screen.getByText('AI call')).toBeTruthy()
+    expect(screen.getByText('Failed')).toBeTruthy()
+    expect(screen.getByTestId('wf-node-call')).toBeTruthy()
+    expect(screen.getByTestId('wf-run-call')).toBeTruthy()
+    expect(screen.getByTestId('wf-node-agent')).toBeTruthy()
+    expect(screen.queryByLabelText('Ungroup')).toBeNull()
+  })
+
+  it('collapses a builder to one card and expands it again', () => {
+    render(<RunGraph graph={built} steps={[step('call', 'ok', 'answered', '2026-12-03T10:00:01Z')]} run={{ status: 'completed', current_node_id: null }} />)
+    fireEvent.click(screen.getByLabelText('Collapse'))
+    expect(screen.queryByTestId('wf-node-call')).toBeNull()
+    expect(screen.getByText('2 nodes')).toBeTruthy()
+    expect(screen.getByText('Done')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Expand'))
+    expect(screen.getByTestId('wf-node-call')).toBeTruthy()
   })
 })
