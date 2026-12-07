@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
-import { ListFilters, PageHeader, useFilterQuery } from '@/components/admin/kit'
+import { ListFilters, PageHeader, TabActionsHost, useFilterQuery } from '@/components/admin/kit'
 import { isListUrl } from '@/lib/admin/filter-url'
 import { PACKING_FIELDS, PACKING_SEARCH } from '@/lib/filters/fields/packing-slips'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
@@ -36,6 +36,7 @@ export default function PackingSlipsTabs() {
   )
   if (tab === 'slips') return <PackingSlipsClient header={header} />
   return (
+    <TabActionsHost>
     <div className="p-4 sm:p-6">
       {header}
       {/* The period is the slips list's order date; the strip follows the other filters too. */}
@@ -49,5 +50,6 @@ export default function PackingSlipsTabs() {
         }
       />
     </div>
+    </TabActionsHost>
   )
 }

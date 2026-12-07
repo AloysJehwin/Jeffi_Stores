@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { canonicalQuery } from '@jeffi/list-filters/client'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { tabHref } from '@/lib/admin/filter-url'
 import { TASK_FIELDS, TASK_LIST_PRESET, TASK_SEARCH } from '@/lib/filters/fields/tasks'
 import TasksOverview from './TasksOverview'
@@ -45,22 +45,24 @@ export default function TasksTabs({ children }: { children: React.ReactNode }) {
     router.replace(v === 'list' && !listQuery(params) ? `${href}&${TASK_LIST_PRESET}` : href, { scroll: false })
   }
   return (
-    <div className="space-y-4">
-      <Tabs
-        tabs={[
-          { id: 'overview' as View, label: t('tasks.tabs.overview') },
-          { id: 'list' as View, label: t('tasks.tabs.tasks') },
-        ]}
-        value={view}
-        onChange={set}
-      />
-      {view === 'overview' ? (
-        <div className="pt-1">
-          <TasksOverview />
-        </div>
-      ) : (
-        children
-      )}
-    </div>
+    <TabActionsHost>
+      <div className="space-y-4">
+        <Tabs
+          tabs={[
+            { id: 'overview' as View, label: t('tasks.tabs.overview') },
+            { id: 'list' as View, label: t('tasks.tabs.tasks') },
+          ]}
+          value={view}
+          onChange={set}
+        />
+        {view === 'overview' ? (
+          <div className="pt-1">
+            <TasksOverview />
+          </div>
+        ) : (
+          children
+        )}
+      </div>
+    </TabActionsHost>
   )
 }

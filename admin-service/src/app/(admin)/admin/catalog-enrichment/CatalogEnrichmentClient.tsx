@@ -16,6 +16,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import EnrichmentOverview from './EnrichmentOverview'
 import EntityEnrichmentPanel from './EntityEnrichmentPanel'
 import { useSearchParams } from 'next/navigation'
+import { TabActionsHost } from '@/components/admin/kit'
 import { TabLinks, useListTab } from '../products/_components/catalog-overview'
 
 interface Item {
@@ -196,6 +197,7 @@ export default function CatalogEnrichmentPage() {
   const allProposedSelected = proposedItems.length > 0 && selected.size === proposedItems.length
 
   return (
+    <TabActionsHost>
     <PageBody>
       <PageHeader
         media={<Sparkles className="w-5 h-5 text-accent-500" />}
@@ -494,5 +496,6 @@ export default function CatalogEnrichmentPage() {
         </>
       )}
     </PageBody>
+    </TabActionsHost>
   )
 }

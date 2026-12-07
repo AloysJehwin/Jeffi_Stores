@@ -13,7 +13,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
 import { BRANDS_ENTITY } from '@/lib/filters/entities/brands'
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
+import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import BrochureButton from '@/components/admin/BrochureButton'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { draftLockChips } from '@/lib/admin/draft-locks'
@@ -211,6 +211,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
     <PageBody>
       <PageHeader title={t('brands.title')} description={t('brands.description')} />
 
+      <TabActionsHost>
       <TabLinks
         tabs={[
           { id: 'overview', label: t('brands.tabs.overview'), href: href('overview') },
@@ -265,6 +266,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
           <BrandsListSection resolvedSearchParams={sp} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

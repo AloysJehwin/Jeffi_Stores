@@ -25,7 +25,7 @@ import { STAFF_PRODUCT_LIST } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
 import ProductsTableClient from './ProductsTableClient'
 import DraftRowActions from '@/components/admin/DraftRowActions'
-import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import ProductBreakdownChart from '@/components/admin/ProductBreakdownChart'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
@@ -327,6 +327,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <PageBody>
       <PageHeader title={t('products.page.title')} description={t('products.page.description')} />
 
+      <TabActionsHost>
       <TabLinks
         base="/admin/products"
         active={tab}
@@ -381,6 +382,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <ProductsListSection searchParams={searchParams} isSuperAdmin={isSuperAdmin} canWrite={canWrite} />
         </>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

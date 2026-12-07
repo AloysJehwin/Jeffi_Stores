@@ -9,7 +9,7 @@ import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { Tabs } from '@/components/admin/channels/ui'
+import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import AgentOverview from './_components/AgentOverview'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -588,6 +588,7 @@ export default function AdminAgentPage() {
         />
       </div>
 
+      <TabActionsHost>
       {/* Tabs */}
       <div className="px-4 shrink-0">
         <Tabs
@@ -709,6 +710,7 @@ export default function AdminAgentPage() {
           ))}
         </div>
       )}
+      </TabActionsHost>
     </div>
   )
 }

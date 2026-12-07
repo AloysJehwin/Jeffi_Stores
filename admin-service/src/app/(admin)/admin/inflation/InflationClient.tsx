@@ -13,6 +13,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import InflationHistoryMobileList from './_components/InflationHistoryMobileList'
 import { MobileSort } from '@/components/admin/kit/list-sort'
 import InflationOverview from './_components/InflationOverview'
+import { TabActionsHost } from '@/components/admin/kit'
 import { TabLinks, useListTab } from '../products/_components/catalog-overview'
 
 interface Category {
@@ -322,6 +323,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
   const canApply = canPreview && !!preview && preview.length > 0
 
   return (
+    <TabActionsHost>
     <PageBody>
       <PageHeader
         title={t('inflation.title')}
@@ -743,5 +745,6 @@ export default function InflationClient({ categories, brands }: { categories: Ca
         </>
       )}
     </PageBody>
+    </TabActionsHost>
   )
 }
