@@ -278,20 +278,20 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
             <label htmlFor={`${uid}-utr`} className={label}>
               {t('bankTransfer.utrLabel')}
             </label>
-            <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" className={`${field} font-mono`} />
+            <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" className={`ui-input ${field} font-mono`} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('bankTransfer.amountField')}
               </label>
-              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`${field} tabular-nums`} />
+              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
             <div>
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('bankTransfer.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={todayInIndia()} onChange={e => setPaidOn(e.target.value)} className={field} />
+              <input id={`${uid}-date`} type="date" value={paidOn} max={todayInIndia()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
             </div>
           </div>
 
