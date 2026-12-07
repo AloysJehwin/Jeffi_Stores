@@ -181,7 +181,7 @@ function startPhotos(site: ShowcaseSiteRow, plan: string[][], ctx: { contactId: 
  * services and numbers, the studio's answers, a theme that suits the kind of business when no look was named, and,
  * in the background, photos (stock, else made). Quiet on any failure of the photos; the rest throws as its store calls do.
  */
-export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }, facts: BuildFacts = {}): Promise<void> {
+export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }, facts: BuildFacts = {}, opts: { photos?: boolean } = {}): Promise<void> {
   const copy0 = sketchCopy(brief, { category: contact.category, city: contact.city ?? site.business.city, english: siteLanguage(brief) === null })
   // The listing's real numbers lead the numbers band; the highlights' own follow.
   const copy = { ...copy0, stats: mergeStats(factStatsOf(facts, contact.city ?? site.business.city), copy0.stats) }
@@ -215,7 +215,19 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   }
   if (session) await syncShowcaseStudio(session, fresh).catch(err => console.warn(`[outreach-build] sketch studio not synced for ${fresh.id}: ${errText(err)}`))
 
+  // `photos: false` leaves them to the Find pictures step (findPhotos).
+  if (opts.photos === false) return
   const plan = photoQueries(contact.category, brief.whatTheyDo)
   const kind = (categoryName(contact.category) || deriveProfession(brief.whatTheyDo ?? '') || 'local business').toLowerCase()
   if (plan) startPhotos(fresh, plan, { contactId: contact.id, kind, city: contact.city ?? fresh.business.city })
+}
+
+/** The photos fillSketch starts in the background, awaited (stock, then made ones). False when the site already has pictures or the business gives nothing to search for. */
+export async function findPhotos(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }): Promise<boolean> {
+  if (site.content.pictures?.length) return false
+  const plan = photoQueries(contact.category, brief.whatTheyDo)
+  if (!plan) return false
+  const kind = (categoryName(contact.category) || deriveProfession(brief.whatTheyDo ?? '') || 'local business').toLowerCase()
+  await fetchPhotos(site.id, plan, { contactId: contact.id, kind, city: contact.city ?? site.business.city })
+  return true
 }

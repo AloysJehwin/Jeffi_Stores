@@ -238,7 +238,7 @@
           },
           "position": {
             "x": 2240,
-            "y": 120
+            "y": -180
           }
         },
         {
@@ -379,16 +379,15 @@
           }
         },
         {
-          "id": "build",
-          "type": "showcase.build",
-          "label": "Build the site",
+          "id": "site_facts",
+          "type": "showcase.facts",
+          "label": "Business facts",
           "config": {
             "businessName": "{{input.business_name}}",
             "whatTheyDo": "{{input.category}}",
             "city": "{{input.city}}",
             "highlights": "{{input.notes}}",
-            "language": "{{input.language}}",
-            "timeoutMinutes": 45
+            "language": "{{input.language}}"
           },
           "position": {
             "x": 2240,
@@ -403,6 +402,55 @@
           }
         },
         {
+          "id": "site_copy",
+          "type": "showcase.copy",
+          "label": "Write copy",
+          "config": {},
+          "position": {
+            "x": 2560,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_pictures",
+          "type": "showcase.pictures",
+          "label": "Find pictures",
+          "config": {},
+          "position": {
+            "x": 2880,
+            "y": 0
+          }
+        },
+        {
+          "id": "site_compose",
+          "type": "showcase.compose",
+          "label": "Compose site",
+          "config": {
+            "timeoutMinutes": 45
+          },
+          "position": {
+            "x": 3200,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 300,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "site_qa",
+          "type": "showcase.qa",
+          "label": "Design QA",
+          "config": {},
+          "position": {
+            "x": 3520,
+            "y": 0
+          }
+        },
+        {
           "id": "build_alert",
           "type": "notify.staff",
           "label": "Tell the team",
@@ -412,7 +460,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2496,
+            "x": 3840,
             "y": -180
           }
         },
@@ -424,7 +472,7 @@
             "outcome": "build_failed"
           },
           "position": {
-            "x": 2752,
+            "x": 4096,
             "y": -180
           }
         },
@@ -437,7 +485,7 @@
             "language": "{{input.language}}"
           },
           "position": {
-            "x": 2496,
+            "x": 3840,
             "y": 0
           }
         },
@@ -450,7 +498,7 @@
             "link": "preview"
           },
           "position": {
-            "x": 2752,
+            "x": 4096,
             "y": 0
           },
           "settings": {
@@ -471,7 +519,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2752,
+            "x": 4096,
             "y": 180
           }
         },
@@ -483,7 +531,7 @@
             "outcome": "preview_not_sent"
           },
           "position": {
-            "x": 3008,
+            "x": 4352,
             "y": 180
           }
         },
@@ -496,7 +544,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 3008,
+            "x": 4352,
             "y": 0
           }
         },
@@ -511,7 +559,7 @@
             ]
           },
           "position": {
-            "x": 3280,
+            "x": 4624,
             "y": 0
           }
         },
@@ -531,7 +579,7 @@
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 3744,
+            "x": 5088,
             "y": -120
           },
           "settings": {
@@ -564,7 +612,7 @@
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 3776,
+            "x": 5120,
             "y": 208
           }
         },
@@ -579,7 +627,7 @@
             }
           },
           "position": {
-            "x": 3584,
+            "x": 4928,
             "y": 332
           }
         },
@@ -588,7 +636,7 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 3776,
+            "x": 5120,
             "y": 332
           }
         },
@@ -597,7 +645,7 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 3968,
+            "x": 5312,
             "y": 332
           }
         },
@@ -608,7 +656,7 @@
             "runtime": "background"
           },
           "position": {
-            "x": 3584,
+            "x": 4928,
             "y": 412
           }
         },
@@ -617,7 +665,7 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 3776,
+            "x": 5120,
             "y": 412
           }
         },
@@ -626,7 +674,7 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 3968,
+            "x": 5312,
             "y": 412
           }
         },
@@ -635,7 +683,7 @@
           "type": "tool.switchLanguage",
           "config": {},
           "position": {
-            "x": 3584,
+            "x": 4928,
             "y": 492
           }
         },
@@ -648,7 +696,7 @@
             "timeoutMinutes": 120
           },
           "position": {
-            "x": 3744,
+            "x": 5088,
             "y": -360
           }
         },
@@ -660,7 +708,7 @@
             "instruction": "{{nodes.on_change.data.changes}}"
           },
           "position": {
-            "x": 4208,
+            "x": 5552,
             "y": -480
           }
         },
@@ -673,7 +721,7 @@
             "timeoutMinutes": 0
           },
           "position": {
-            "x": 4480,
+            "x": 5824,
             "y": -120
           }
         },
@@ -691,7 +739,7 @@
             ]
           },
           "position": {
-            "x": 4736,
+            "x": 6080,
             "y": -120
           }
         },
@@ -703,7 +751,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 4992,
+            "x": 6336,
             "y": -480
           }
         },
@@ -717,7 +765,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4992,
+            "x": 6336,
             "y": -300
           }
         },
@@ -729,7 +777,7 @@
             "outcome": "warm"
           },
           "position": {
-            "x": 5248,
+            "x": 6592,
             "y": -300
           }
         },
@@ -743,7 +791,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4992,
+            "x": 6336,
             "y": -120
           }
         },
@@ -755,7 +803,7 @@
             "outcome": "callback"
           },
           "position": {
-            "x": 5248,
+            "x": 6592,
             "y": -120
           }
         },
@@ -767,7 +815,7 @@
             "outcome": "not_interested"
           },
           "position": {
-            "x": 4992,
+            "x": 6336,
             "y": 60
           }
         },
@@ -781,7 +829,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 4992,
+            "x": 6336,
             "y": 240
           }
         },
@@ -793,7 +841,7 @@
             "outcome": "preview_sent"
           },
           "position": {
-            "x": 5248,
+            "x": 6592,
             "y": 240
           }
         },
@@ -826,7 +874,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 3584,
+            "x": 4928,
             "y": 208
           }
         },
@@ -837,7 +885,7 @@
             "provider": "auto"
           },
           "position": {
-            "x": 3968,
+            "x": 5312,
             "y": 208
           }
         }
@@ -1000,10 +1048,10 @@
           "to": "gave_up_end"
         },
         {
-          "id": "call1.yes>build",
+          "id": "call1.yes>site_facts",
           "from": "call1",
           "fromPort": "yes",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "call1.later>wait_cb",
@@ -1018,28 +1066,28 @@
           "to": "wait_cb"
         },
         {
-          "id": "call1.no_answer>build",
+          "id": "call1.no_answer>site_facts",
           "from": "call1",
           "fromPort": "no_answer",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call1.busy>build",
+          "id": "call1.busy>site_facts",
           "from": "call1",
           "fromPort": "busy",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call1.voicemail>build",
+          "id": "call1.voicemail>site_facts",
           "from": "call1",
           "fromPort": "voicemail",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call1.timeout>build",
+          "id": "call1.timeout>site_facts",
           "from": "call1",
           "fromPort": "timeout",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "call1.no>declined",
@@ -1066,16 +1114,16 @@
           "to": "call_alert"
         },
         {
-          "id": "call_alert.ok>build",
+          "id": "call_alert.ok>site_facts",
           "from": "call_alert",
           "fromPort": "ok",
-          "to": "build"
+          "to": "site_facts"
         },
         {
-          "id": "call_alert.error>build",
+          "id": "call_alert.error>site_facts",
           "from": "call_alert",
           "fromPort": "error",
-          "to": "build"
+          "to": "site_facts"
         },
         {
           "id": "wait_cb.out>count",
@@ -1084,14 +1132,38 @@
           "to": "count"
         },
         {
-          "id": "build.ready>link",
-          "from": "build",
-          "fromPort": "ready",
+          "id": "site_qa.ok>link",
+          "from": "site_qa",
+          "fromPort": "ok",
           "to": "link"
         },
         {
-          "id": "build.failed>build_alert",
-          "from": "build",
+          "id": "site_facts.failed>build_alert",
+          "from": "site_facts",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_copy.failed>build_alert",
+          "from": "site_copy",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_pictures.failed>build_alert",
+          "from": "site_pictures",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_compose.failed>build_alert",
+          "from": "site_compose",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "site_qa.failed>build_alert",
+          "from": "site_qa",
           "fromPort": "failed",
           "to": "build_alert"
         },
@@ -1356,6 +1428,30 @@
           "fromPort": "tts",
           "to": "call2",
           "kind": "tts"
+        },
+        {
+          "id": "site_facts.ok>site_copy",
+          "from": "site_facts",
+          "fromPort": "ok",
+          "to": "site_copy"
+        },
+        {
+          "id": "site_copy.ok>site_pictures",
+          "from": "site_copy",
+          "fromPort": "ok",
+          "to": "site_pictures"
+        },
+        {
+          "id": "site_pictures.ok>site_compose",
+          "from": "site_pictures",
+          "fromPort": "ok",
+          "to": "site_compose"
+        },
+        {
+          "id": "site_compose.ok>site_qa",
+          "from": "site_compose",
+          "fromPort": "ok",
+          "to": "site_qa"
         }
       ],
       "groups": [
@@ -1387,6 +1483,17 @@
             "agent_confirm_recordConsent",
             "agent_confirm_scheduleCallback",
             "agent_confirm_switchLanguage"
+          ]
+        },
+        {
+          "id": "builder_site",
+          "label": "Showcase site",
+          "nodes": [
+            "site_facts",
+            "site_copy",
+            "site_pictures",
+            "site_compose",
+            "site_qa"
           ]
         }
       ]

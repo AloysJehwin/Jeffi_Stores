@@ -3,7 +3,7 @@ import { AI_UNAVAILABLE_MESSAGE } from '@/lib/site/ai-status'
 import { getShowcaseById, recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { runShowcaseBuild } from '@controller/lib/showcase-builder/build'
-import { qaShowcasePage } from '@controller/lib/showcase-builder/qa'
+import { qaShowcasePage, type QaReport } from '@controller/lib/showcase-builder/qa'
 import { copyStudioPage, publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
 import { detailsAnswers, startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { runPageRebuild } from '@controller/lib/site-studio/build'
@@ -60,6 +60,17 @@ export async function pushPage(site: ShowcaseSiteRow, session: StudioSession | n
   return false
 }
 
+/** The design checks on a built page: what they find goes to the contact's log, a fixed page onto the site the way the build's own went. */
+export async function checkPage(contactId: string, siteId: string, session: StudioSession): Promise<{ session: StudioSession; report: QaReport | null }> {
+  const qa = await qaShowcasePage(session)
+  if (!qa) return { session, report: null }
+  if (qa.report.found) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { ...qa.report } }).catch(() => {})
+  if (!qa.report.fixed) return { session, report: qa.report }
+  const fresh = await getShowcaseById(siteId)
+  if (fresh) await pushPage(fresh, qa.session)
+  return { session: qa.session, report: qa.report }
+}
+
 type RunResult = { ok: boolean; kind: 'first' | 'follow_up'; error?: string; spentInr?: number; aiDown?: boolean }
 
 async function runOnce(contactId: string): Promise<RunResult> {
@@ -104,18 +115,8 @@ async function runOnce(contactId: string): Promise<RunResult> {
       await writeFactStats(site.id, factStatsOf(facts, city)).catch(() => {})
       let done = await runShowcaseBuild(claimed, (await getShowcaseById(site.id)) ?? site, quiet)
       const ok = done?.status === 'ready' && !!done.pages?.[SHOWCASE_PAGE_KEY]
-      if (ok && done) {
-        // Deterministic checks (no AI); a fixed page goes onto the site the same way the build's own did.
-        const qa = await qaShowcasePage(done)
-        if (qa) {
-          if (qa.report.found) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { ...qa.report } }).catch(() => {})
-          if (qa.report.fixed) {
-            const fresh = await getShowcaseById(site.id)
-            if (fresh) await pushPage(fresh, qa.session)
-            done = qa.session
-          }
-        }
-      }
+      // Deterministic checks (no AI), the same ones the Design QA step runs alone.
+      if (ok && done) done = (await checkPage(contactId, site.id, done)).session
       return { ok, kind, spentInr: await spent(), ...(ok ? {} : { error: done?.error ?? 'the generation stopped' }) }
     }
     // The brief again from what is known now; "design this page again" plans the page afresh from it.

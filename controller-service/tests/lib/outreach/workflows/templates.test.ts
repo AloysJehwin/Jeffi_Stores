@@ -59,6 +59,61 @@ describe('builtin workflow templates', () => {
   })
 })
 
+describe('the Showcase site builder in the templates', () => {
+  const STEPS = ['showcase.facts', 'showcase.copy', 'showcase.pictures', 'showcase.compose', 'showcase.qa']
+  const KEYS = ['showcase-call', 'showcase-short-calls', 'showcase-whatsapp']
+  const W = 224
+  const H = (ports: number) => 64 + ports * 20
+
+  it.each(KEYS)('%s holds the five steps in one builder, in order, with no old build node', key => {
+    const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    expect(g.nodes.some(n => n.type === 'showcase.build'), 'old node').toBe(false)
+    const steps = STEPS.map(t => g.nodes.find(n => n.type === t))
+    expect(steps.every(Boolean), 'every step is there').toBe(true)
+    const box = g.groups?.find(x => x.label === 'Showcase site')
+    expect(box?.nodes).toEqual(steps.map(n => n!.id))
+    for (let i = 1; i < steps.length; i++) expect(g.edges).toContainEqual(expect.objectContaining({ from: steps[i - 1]!.id, fromPort: 'ok', to: steps[i]!.id }))
+    for (const n of steps) expect(g.edges.some(e => e.from === n!.id && e.fromPort === 'failed'), `${n!.id} failed exit`).toBe(true)
+    expect(validateGraph(g, { toolNames: TOOLS }).errors).toEqual([])
+  })
+
+  it.each(KEYS)('%s: every node is connected and no builder box covers a node outside it', key => {
+    const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    const linked = new Set(g.edges.flatMap(e => [e.from, e.to]))
+    expect(g.nodes.filter(n => !linked.has(n.id)).map(n => n.id)).toEqual([])
+    const sub = (t: string) => t.startsWith('tool.') || t === 'agent.voice' || t === 'voice.stt' || t === 'voice.tts'
+    const used = (id: string) => new Set(g.edges.filter(e => e.from === id).map(e => e.fromPort)).size
+    const rect = (n: (typeof g.nodes)[number]) => ({ x: n.position.x, y: n.position.y, w: sub(n.type) ? 168 : W, h: sub(n.type) ? 56 : H(used(n.id)) + (n.type.startsWith('call.') ? 20 : 0) })
+    for (const grp of g.groups ?? []) {
+      const rs = g.nodes.filter(n => grp.nodes.includes(n.id)).map(rect)
+      const box = { x0: Math.min(...rs.map(r => r.x)) - 16, y0: Math.min(...rs.map(r => r.y)) - 48, x1: Math.max(...rs.map(r => r.x + r.w)) + 16, y1: Math.max(...rs.map(r => r.y + r.h)) + 16 }
+      for (const n of g.nodes.filter(m => !grp.nodes.includes(m.id))) {
+        const r = rect(n)
+        const hit = r.x < box.x1 && box.x0 < r.x + r.w && r.y < box.y1 && box.y0 < r.y + r.h
+        expect(hit, `${n.id} sits in the box "${grp.label}"`).toBe(false)
+      }
+    }
+  })
+
+  it.each(KEYS)('%s: no two nodes overlap', key => {
+    const g = getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    const sub = (t: string) => t.startsWith('tool.') || t === 'agent.voice' || t === 'voice.stt' || t === 'voice.tts'
+    const used = (id: string) => new Set(g.edges.filter(e => e.from === id).map(e => e.fromPort)).size
+    const rs = g.nodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y, w: sub(n.type) ? 168 : W, h: sub(n.type) ? 56 : H(used(n.id)) + (n.type.startsWith('call.') ? 20 : 0) }))
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i], b = rs[j]
+      expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, `${a.id} overlaps ${b.id}`).toBe(false)
+    }
+  })
+
+  it('the first step takes the leads the old build took, and the last one feeds what followed it', () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'call', fromPort: 'interested', to: 'site_facts' }))
+    expect(g.edges).toContainEqual(expect.objectContaining({ from: 'site_qa', fromPort: 'ok', to: 'went_live' }))
+    expect(g.nodes.find(n => n.id === 'site_compose')!.config).toMatchObject({ timeoutMinutes: 45 })
+  })
+})
+
 describe('the templates that show the newer nodes together', () => {
   const build = (key: string, agents?: Record<string, string>) => getWorkflowTemplate(key)!.build({ showcaseAgentId: '', agents })
   const types = (key: string, agents?: Record<string, string>) => new Set(build(key, agents).nodes.map(n => n.type))
@@ -220,7 +275,7 @@ describe('templates on the generic input model', () => {
     }
   })
 
-  it('Showcase reach on call: the 11-field schema, both calls carry the context, the build is seeded', () => {
+  it('Showcase reach on call: the 11-field schema, both calls carry the context, the site facts are seeded', () => {
     const t = getWorkflowTemplate('showcase-call')!
     expect(t.name).toBe('Showcase reach on call')
     const g = t.build(ids)
@@ -247,7 +302,7 @@ describe('templates on the generic input model', () => {
       expect(g.nodes.find(n => n.id === cb.to)!.config.value).toBe(`{{nodes.${c.id}.callbackAt}}`)
     }
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
-    expect(g.nodes.find(n => n.type === 'showcase.build')!.config).toMatchObject({ businessName: '{{input.business_name}}', whatTheyDo: '{{input.category}}', city: '{{input.city}}' })
+    expect(g.nodes.find(n => n.type === 'showcase.facts')!.config).toMatchObject({ businessName: '{{input.business_name}}', whatTheyDo: '{{input.category}}', city: '{{input.city}}' })
   })
 
   it('Showcase on WhatsApp: the same schema without the call-only fields', () => {

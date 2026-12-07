@@ -82,3 +82,29 @@ The four Showcase call templates (`showcase-call`, `showcase-short-calls`, `show
 ## 6. Canvas fix
 
 `WfNode` now draws slot handles on sub-node cards that take sub-nodes, so the AI Agent shows its Tools slot. Tool → agent edges were stored but never drawn. They now show on the editor and on the run page.
+
+## 7. Showcase site builder
+
+`showcase.build` was one node that did the whole site build. It is now five step nodes, grouped by the `builder.showcase` ("Showcase site") builder; the palette's Builders section drops them wired in a row.
+
+| Type | Name | Exits | Reads | Saves / puts out |
+| --- | --- | --- | --- | --- |
+| `showcase.facts` | Business facts | `ok`, `failed` | Business details (default the trigger's inputs), listing numbers from the trigger, else the contact | Draft site, brief and facts on the contact. Output `siteId`, `kind`, `whatTheyDo`, `language`, `ready`, `missing`. `failed` (`brief_incomplete`) when the brief does not say what they do. Does not start the design. |
+| `showcase.copy` | Write copy | `ok`, `failed` | The saved brief; `whatTheyDo` and `language` default to the previous step's output (`{{json.kind}}`, `{{json.language}}`) | Tagline, story, services, numbers on the site (photos left to the next step). Output `siteId`, `tagline`, `about`, `services`. `failed` with `no_site` when there is no draft. |
+| `showcase.pictures` | Find pictures | `ok`, `failed` | The brief and the contact's category and city | Stock photos, then made ones for the gaps, awaited. Output `siteId`, `pictures`, `warning`. **No pictures never stops the link**: exit `ok` with `warning: no_pictures` and a warning in the run log. `failed` only without a site. |
+| `showcase.compose` | Compose site | `ok`, `failed` | The brief; optional `style` (look) and `timeoutMinutes` | Starts the studio's design (planning, sections, generation: `build/run.ts`) and waits for `site.ready`. A design that fails or times out still exits `ok` with `design: sketch` and a `warning`; `failed` only for `brief_incomplete`, `not_started` or no site. |
+| `showcase.qa` | Design QA | `ok`, `failed` | The built page | The no-AI design checks (`checkPage`): safe fixes go onto the site. Output `checked`, `found`, `fixed`, `left`. No built page is `checked: false`, not an error. |
+
+`showcase.preview`, `showcase.publish` and `showcase.change` stay as separate steps.
+
+- Each step reads from the contact (the brief and facts the earlier steps saved) and records its result in `outreach_contacts.extra.steps.<step>` (`{at, ok, ...}`, `build/steps.ts`), so one step can run again alone. Defaults of the form `{{json.*}}` read the previous node's output.
+- The design itself stays one background run (`build/run.ts`), as before; Compose is the step that starts it and waits. The run still does the deterministic QA at its end (call-driven builds have no QA node), and the Design QA step runs the same checks again alone, which finds nothing when the page is already clean.
+- Build code added: `mergeBrief` takes `hold` (save the brief, never start a run) and `sketch: false`; `fillSketch` takes `photos: false`; `findPhotos` awaits what `fillSketch` starts in the background; `checkPage` is the QA block lifted out of `runOnce`.
+
+### Old `showcase.build`: kept as an alias
+
+Chosen over migrating on load: saved and published workflows keep running with no rewrite, and nothing has to touch graph versions. The node's executor is unchanged (one `mergeBrief` call, which already does the facts, the sketch copy, the background photos, the design and the QA); it only shares its helpers with the steps. It stays in the palette and the Ask AI catalogue, and its ports (`ready`, `failed`) are unchanged. New graphs should use the builder.
+
+### Templates
+
+`showcase-call`, `showcase-short-calls` and `showcase-whatsapp` replace their Build node with the builder (`site_facts` → `site_copy` → `site_pictures` → `site_compose` → `site_qa`): what fed the old node feeds Business facts, Design QA's `ok` feeds what followed it, and every step's `failed` goes to the old node's failure path. The retry setting moved onto Business facts and Compose. `showcase-callback` keeps no builder: the lead already has a site by then, and rerunning Facts and Copy would overwrite it. Nodes right of the builder moved to make room; no box covers a node outside it.
