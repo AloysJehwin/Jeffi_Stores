@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useBarePathname } from '@/components/i18n/LocaleRouting'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useChromeLabels } from './chrome-labels'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
@@ -285,7 +284,6 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               <span className="text-sm text-foreground-muted">{tc('theme.label')}</span>
               <ThemeToggle variant="header" />
             </div>
-            <LanguageSwitcher showLabel className="flex justify-between px-4 min-h-[44px]" />
             <LocaleLink
               href="/legal"
               className="flex items-center min-h-[44px] px-4 text-sm text-foreground-muted hover:text-accent-500 transition-colors"

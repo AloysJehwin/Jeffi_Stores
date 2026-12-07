@@ -13,6 +13,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { bp } from '@/lib/shared/business-path'
 import DatePicker from '@/components/ui/DatePicker'
 import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { isValidDob } from '@/lib/shared/format'
@@ -910,6 +911,7 @@ function BusinessSignUpPage() {
                 </p>
               </form>
             )}
+            <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
       </AuthSplitShell>
 
       {showPhoneVerify && (

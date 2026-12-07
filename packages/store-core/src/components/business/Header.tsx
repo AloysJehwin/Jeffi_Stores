@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import SearchBar from '@/components/visitor/SearchBar'
 import ThemeToggle from '@/components/ThemeToggle'
-import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -173,7 +172,6 @@ export default function BusinessHeader() {
                       {t('quotes')}
                     </Link>
                     <div className="border-t border-border-default my-1" />
-                    <LanguageSwitcher className="flex justify-between px-4 py-2" />
                     <button
                       onClick={logout}
                       className="block w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-surface-secondary transition-colors"
@@ -322,7 +320,6 @@ export default function BusinessHeader() {
             </div>
 
             <div className="mt-auto p-4 border-t border-border-default">
-              <LanguageSwitcher showLabel className="flex justify-between px-4 pb-3" />
               <div className="flex items-center justify-between px-4">
                 <span className="text-sm text-foreground-muted">{tc('theme.label')}</span>
                 <ThemeToggle variant="header" />

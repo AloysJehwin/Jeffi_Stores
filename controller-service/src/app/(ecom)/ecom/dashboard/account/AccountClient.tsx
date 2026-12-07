@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
+import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Card, Row } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
 
@@ -19,6 +20,7 @@ function Status({ ok }: { ok: boolean }) {
 
 export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean }) {
   const t = useTranslations('controller.ecom')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const [phone, setPhone] = useState(props.phone)
   const [phoneVerified, setPhoneVerified] = useState(props.phoneVerified)
@@ -107,6 +109,10 @@ export default function AccountClient(props: { email: string; emailVerified: boo
             </div>
           )}
         </div>
+      </Card>
+
+      <Card title={tc('language')}>
+        <PreferredLanguageField />
       </Card>
     </div>
   )

@@ -11,6 +11,7 @@ import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import { OAUTH_ERRORS } from '@/lib/auth/social/types'
 import { bp, businessReturnPath } from '@/lib/shared/business-path'
 import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
@@ -703,6 +704,7 @@ function BusinessSignInPage() {
                 ),
               })}
             </p>
+            <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
       </AuthSplitShell>
 
       {showPhoneModal && (

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import BusinessPublicHeader from '@/components/business/PublicHeader'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 export type BusinessAuthState = 'guest' | 'pending' | 'approved' | 'rejected'
 
@@ -284,6 +285,10 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
           </div>
         </div>
       </main>
+
+      <footer>
+        <LanguageSwitcher showLabel className="flex justify-center px-4 py-5" />
+      </footer>
     </div>
   )
 }
