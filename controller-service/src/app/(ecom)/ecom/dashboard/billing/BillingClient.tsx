@@ -10,7 +10,7 @@ import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import type { BillingOverview, OverviewLine } from '@controller/lib/billing/overview'
 import { focusRing } from '../../_ui'
-import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Meter from './Meter'
 
 interface Plan {
@@ -81,10 +81,12 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 }
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-const btn = 'inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-const primary = `${btn} ecom-accent-bg ecom-sheen ${focusRing}`
+const btn = 'inline-block max-w-full shrink-0 text-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
 const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6'
+// Wraps the action under the text rather than squeezing the text beside it.
+const noticeText = 'min-w-0 flex-1 basis-56'
 
 export default function BillingClient({
   tenant,
@@ -240,8 +242,8 @@ export default function BillingClient({
             <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
           </div>
           {heroPrice != null && (
-            <div className="sm:text-right">
-              <div className="font-display text-4xl font-black sm:text-5xl"><Money value={heroPrice} whole /></div>
+            <div className="min-w-0 sm:text-right">
+              <div className={heroFigure}><Money value={heroPrice} whole /></div>
               <div className="mt-1 text-xs opacity-75">{t('billing.hero.perMonth')}</div>
             </div>
           )}
@@ -275,7 +277,7 @@ export default function BillingClient({
       <div className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
         {current?.status === 'created' && current.checkoutUrl && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">{t('billing.notice.approveToStart')}</p>
+            <p className={noticeText}>{t('billing.notice.approveToStart')}</p>
             <a href={current.checkoutUrl} className={primary}>
               {t('billing.approvePayment')}
             </a>
@@ -283,7 +285,7 @@ export default function BillingClient({
         )}
         {current?.status === 'pending' && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">{t.rich('billing.notice.paymentDue', { strong })}</p>
+            <p className={noticeText}>{t.rich('billing.notice.paymentDue', { strong })}</p>
             {current.checkoutUrl && (
               <a href={current.checkoutUrl} className={`${btn} border border-border-default text-foreground hover:bg-surface-secondary ${focusRing}`}>
                 {t('billing.updateMethod')}
@@ -293,19 +295,19 @@ export default function BillingClient({
         )}
         {current?.status === 'halted' && (
           <div className={`${notice} org-rose org-burgundy-text`}>
-            <p className="min-w-0 flex-1">
+            <p className={noticeText}>
               {current.graceUntil
                 ? t.rich('billing.notice.haltedGrace', { date: fmtDate(current.graceUntil, locale), strong })
                 : t.rich('billing.notice.halted', { strong })}
             </p>
-            <button onClick={payNow} disabled={busy !== null} className={`${btn} org-burgundy-bg ecom-sheen ${focusRing}`}>
+            <button onClick={payNow} disabled={busy !== null} className={`${btn} border border-transparent org-burgundy-bg ecom-sheen ${focusRing}`}>
               {busy === 'pay' ? t('billing.opening') : t('billing.payNow')}
             </button>
           </div>
         )}
         {pending?.checkoutUrl && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">
+            <p className={noticeText}>
               {/* i18n-keys: controller.ecom.billing.notice.* */}
               {t.rich(pendingKey, {
                 total: t(perKey(pending.interval), { amount: rupees(pending.amountPaise) }),
@@ -321,7 +323,7 @@ export default function BillingClient({
         )}
         {overview && overview.legacy > 0 && (
           <div className={`${notice} org-peach`}>
-            <p className="min-w-0 flex-1">{t('billing.notice.legacy', { count: overview.legacy })}</p>
+            <p className={noticeText}>{t('billing.notice.legacy', { count: overview.legacy })}</p>
             <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className={primary}>
               {t('billing.setUp')}
             </Link>
@@ -336,19 +338,19 @@ export default function BillingClient({
                 const note = lineNote(t, locale, l)
                 return (
                   <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-40">
                       <div className="text-sm font-medium text-foreground break-words">{l.label}</div>
                       {note && <div className="text-xs text-foreground-muted mt-0.5">{note}</div>}
                     </div>
                     <span className={`${pill} ${st.color}`}>{t(st.label)}</span>
-                    <div className="min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
+                    <div className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
                   </li>
                 )
               })}
             </ul>
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
               <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="ml-auto text-right font-semibold text-foreground tabular-nums">
                 {t('billing.priceMo', { amount: rupees(overview.monthlyPaise) })}
                 {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise) })}</span>}
               </span>
@@ -408,7 +410,7 @@ export default function BillingClient({
               <button
                 onClick={canCloseStore ? closeStore : cancelAll}
                 disabled={busy !== null}
-                className={`org-burgundy-bg px-4 py-2 rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`org-burgundy-bg border border-transparent px-4 py-2 rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
                 {busy === 'cancel' ? t('billing.cancel.cancelling') : t('billing.cancel.yes')}
               </button>

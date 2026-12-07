@@ -3,6 +3,7 @@ import { CountUp, Zari } from '../../_ui/motion'
 
 const TINT = 'rgb(243 228 204 / 0.16)'
 const RULE = 'rgb(201 162 78 / 0.3)'
+export const heroFigure = 'font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl sm:text-5xl'
 
 /** The money pages' one focal point: burgundy silk with a gold zari edge. */
 export default function MoneyHero({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -33,8 +34,8 @@ export function HeroStats({ children }: { children: ReactNode }) {
 export function HeroStat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-widest opacity-70">{label}</dt>
-      <dd className="mt-1 font-display text-lg font-black tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{children}</dd>
+      <dt className="break-words text-[11px] font-semibold uppercase tracking-widest opacity-70">{label}</dt>
+      <dd className="mt-1 font-display text-base font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{children}</dd>
     </div>
   )
 }

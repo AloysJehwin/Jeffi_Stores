@@ -6,7 +6,7 @@ import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate, salesNextStep } from '../_components/finance'
 import { PageLinks, PAGE_SIZE, pageParam } from '../_components/Pagination'
-import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Rise from '../wallet/Rise'
 import Meter from '../billing/Meter'
 import FilterChips from '../ledger/FilterChips'
@@ -60,7 +60,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div className="space-y-6">
           <MoneyHero>
             <HeroLabel>{t('transactions.tiles.earnings')}</HeroLabel>
-            <p className="mt-2 font-display text-4xl font-black [overflow-wrap:anywhere] sm:text-5xl"><Money value={totals.tenantShare} /></p>
+            <p className={`mt-2 ${heroFigure}`}><Money value={totals.tenantShare} /></p>
             <HeroStats>
               <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
               <HeroStat label={t('transactions.tiles.fees')}><Money value={totals.commission + totals.fees} /></HeroStat>
@@ -97,7 +97,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 {rows.map((tx, i) => (
                   <Rise as="tr" key={`${show}:${page}:${tx.id}`} i={i} className={ROW}>
                     <td className="px-4 py-3 font-medium text-foreground">
-                      {tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}
+                      <span className="block min-w-[7rem] max-w-[12rem] break-all">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(tx.occurred_at, locale)}</td>
                     <td className={`${num} font-medium`}>{fmt(Number(tx.gross_amount))}</td>
@@ -114,7 +114,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       {tx.payout_at ? (
                         <>
                           {fmtDate(tx.payout_at, locale)}
-                          {tx.payout_utr && <span className="block font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
+                          {tx.payout_utr && <span className="block max-w-[11rem] whitespace-normal break-all font-mono text-[10px] text-foreground-muted">UTR {tx.payout_utr}</span>}
                         </>
                       ) : (
                         '-'

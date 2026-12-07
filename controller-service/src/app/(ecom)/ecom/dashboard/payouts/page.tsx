@@ -6,7 +6,7 @@ import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate } from '../_components/finance'
-import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Rise from '../wallet/Rise'
 import PayoutsClient, { type BankState } from './PayoutsClient'
 import Timeline from './Timeline'
@@ -59,7 +59,7 @@ export default async function PayoutsPage() {
         {paid.length > 0 && (
           <MoneyHero>
             <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
-            <p className="mt-2 font-display text-4xl font-black [overflow-wrap:anywhere] sm:text-5xl"><Money value={sum('amount')} /></p>
+            <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>
             <p className="mt-2 text-sm opacity-75">{t('payouts.summary.note', { count: paid.length })}</p>
             <HeroStats>
               <HeroStat label={t('payouts.col.fees')}><Money value={sum('fees')} /></HeroStat>
@@ -96,7 +96,7 @@ export default async function PayoutsPage() {
                         <p className="text-sm font-medium text-foreground">{p.settled_at ? fmtDate(p.settled_at, locale) : '-'}</p>
                         <p className="mt-0.5 break-all text-xs text-foreground-muted">{t('payouts.col.utr')}: <span className="font-mono">{p.utr || '-'}</span></p>
                       </div>
-                      <div className="text-right">
+                      <div className="ml-auto text-right">
                         <p className="font-display text-lg font-black tabular-nums org-sage-text">{fmt(Number(p.amount))}</p>
                         <p className="text-xs tabular-nums text-foreground-muted">{t('payouts.col.fees')}: {fmt(Number(p.fees))}</p>
                         {p.status && <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status?.color ?? 'org-sand text-foreground-secondary'}`}>{status ? t(status.key) : p.status}</span>}
@@ -113,7 +113,7 @@ export default async function PayoutsPage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {/* i18n-keys: controller.ecom.payouts.how.* */}
               {STEPS.map((step, i) => (
-                <Rise as="li" key={step} i={i * 3} className="ecom-lift rounded-2xl org-sand p-4">
+                <Rise as="li" key={step} i={i * 3} className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
                   <span aria-hidden className="org-burgundy-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
                   <p className="mt-3 text-sm font-semibold text-foreground">{t(`payouts.how.${step}Title`)}</p>
                   <p className="mt-1 text-xs text-foreground-secondary">{t(`payouts.how.${step}`)}</p>

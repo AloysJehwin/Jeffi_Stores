@@ -31,7 +31,7 @@ export default function SubscribeClient({ tenantSlug }: { tenantSlug: string }) 
     <button
       onClick={start}
       disabled={busy}
-      className="ecom-accent-bg ecom-sheen ecom-focus rounded-full px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="ecom-accent-bg ecom-sheen ecom-focus max-w-full rounded-full px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {busy ? t('billing.subscribe.openingShort') : t('billing.subscribe.continue')}
     </button>

@@ -18,7 +18,7 @@ export default function SecureFrame({ children }: { children: ReactNode }) {
         <p className="mt-1 max-w-xs text-xs text-foreground-muted">{t('wallet.secure.note')}</p>
         <Zari className="mt-4 w-32" />
       </div>
-      <div className="flex w-full justify-center">{children}</div>
+      <div className="flex w-full justify-center [&>*]:min-w-0">{children}</div>
     </div>
   )
 }

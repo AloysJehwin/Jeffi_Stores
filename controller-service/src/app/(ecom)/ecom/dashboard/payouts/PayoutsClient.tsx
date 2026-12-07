@@ -119,12 +119,12 @@ export default function PayoutsClient({ initial, hasStore }: { initial: BankStat
       {bank && !editing && (
         <Card
           title={t('payouts.account')}
-          action={<span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.tone}`}>{t(meta.label)}</span>}
+          action={<span className={`max-w-full shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.tone}`}>{t(meta.label)}</span>}
         >
-          <p className="text-sm text-foreground font-mono">
+          <p className="break-all text-sm text-foreground font-mono">
             ••••{bank.last4} · {bank.ifsc}
           </p>
-          <p className="text-sm text-foreground-muted">{bank.verifiedName || bank.holderName}</p>
+          <p className="break-words text-sm text-foreground-muted">{bank.verifiedName || bank.holderName}</p>
           <p className="text-xs text-foreground-muted mt-3">{t(meta.blurb)}</p>
           <button onClick={() => setEditing(true)} className={`${secondaryBtn} mt-4`}>
             {status === 'failed' ? t('payouts.correct') : t('payouts.change')}
@@ -162,7 +162,7 @@ export default function PayoutsClient({ initial, hasStore }: { initial: BankStat
                   onChange={e => setUpiDraft(e.target.value.trim())}
                 />
                 {!upiDraftOk && <p className="text-xs org-burgundy-text">{t('payouts.upiHint')}</p>}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button disabled={busy || !upiDraftOk} onClick={saveUpi} className={primaryBtn}>
                     {busy ? t('payouts.saving') : t('payouts.save')}
                   </button>

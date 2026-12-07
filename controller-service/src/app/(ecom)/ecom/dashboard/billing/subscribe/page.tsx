@@ -5,7 +5,7 @@ import { intlTag } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { migrationQuote } from '@controller/lib/billing/migrate'
 import { MANDATE_LIMIT_PAISE, sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
-import MoneyHero, { HeroLabel, Money } from '../../wallet/MoneyHero'
+import MoneyHero, { HeroLabel, Money, heroFigure } from '../../wallet/MoneyHero'
 import Rise from '../../wallet/Rise'
 import PageHeader from '../../_components/PageHeader'
 import { Card } from '../../_components/Card'
@@ -71,18 +71,18 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
         )}
         <MoneyHero>
           <HeroLabel>{t('billing.monthlyTotal')}</HeroLabel>
-          <p className="mt-2 font-display text-4xl font-black sm:text-5xl"><Money value={quote.monthlyPaise / 100} whole /></p>
+          <p className={`mt-2 ${heroFigure}`}><Money value={quote.monthlyPaise / 100} whole /></p>
           {yearly && <p className="mt-2 text-sm opacity-75">{t('billing.billedYear', { amount: rupees(quote.cyclePaise) })}</p>}
         </MoneyHero>
         <Card title={t('billing.subscribe.onSubscription')}>
           <ul className="-my-3 divide-y divide-border-default">
             {quote.lines.map((l, i) => (
               <Rise as="li" key={`${l.kind}:${l.ref}`} i={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                <span className="min-w-0 flex-1 text-sm font-medium text-foreground break-words">{l.label}</span>
+                <span className="min-w-0 flex-1 basis-40 text-sm font-medium text-foreground break-words">{l.label}</span>
                 {legacy.some(x => sameLine(x, l)) && (
                   <span className="org-gold-soft org-gold-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
                 )}
-                <span className="min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
+                <span className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
                   {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise) })}
                 </span>
               </Rise>

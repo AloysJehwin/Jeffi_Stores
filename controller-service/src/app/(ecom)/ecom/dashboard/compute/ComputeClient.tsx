@@ -122,8 +122,8 @@ export default function ComputeClient({
     <div className="space-y-6">
       <MoneyHero>
         <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
-        <div className="mt-3 font-display text-3xl font-black">{planName(planSlug)}</div>
-        <p className="mt-1 text-sm opacity-75">{summary(t, current)}</p>
+        <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
+        <p className="mt-1 break-words text-sm opacity-75">{summary(t, current)}</p>
         <HeroStats>
           <HeroStat label={t('compute.row.billing')}>
             <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
@@ -139,7 +139,7 @@ export default function ComputeClient({
           )}
         </HeroStats>
         {change && (
-          <p className="mt-4 text-sm">
+          <p className="mt-4 text-sm [overflow-wrap:anywhere]">
             <span className="opacity-75">{t('compute.row.change')}: </span>
             <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
               {statusLabel(change.status)}: {summary(t, change.desired)}
@@ -166,9 +166,9 @@ export default function ComputeClient({
             {next && storefront && (
               <div className="grid gap-6 rounded-2xl border border-border-default bg-surface p-5 sm:grid-cols-2">
                 {total != null && (
-                  <div aria-live="polite">
+                  <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
-                    <p className="org-burgundy-text mt-2 font-display text-4xl font-black"><CountUp value={total} format="inr" duration={0.6} /></p>
+                    <p className="org-burgundy-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl"><CountUp value={total} format="inr" duration={0.6} /></p>
                     <p className="text-xs text-foreground-muted">
                       {t('compute.live.perMonth')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: inr(total * yearlyMonths) })}`}
@@ -180,7 +180,7 @@ export default function ComputeClient({
                     )}
                   </div>
                 )}
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3">
                   <p className={label}>{t('compute.spec.title')}</p>
                   {next.node.placement === 'dedicated' && <Meter label={t('compute.row.servers')} detail={`${next.node.count} / ${LIMITS.maxNodes}`} pct={(next.node.count / LIMITS.maxNodes) * 100} />}
                   <Meter label={`${t('compute.service.storefront')} · ${t('compute.col.copies')}`} detail={`${[...new Set([storefront.replicas, storefront.maxReplicas])].join('–')} / ${LIMITS.maxReplicas}`} pct={(storefront.maxReplicas / LIMITS.maxReplicas) * 100} />
@@ -193,6 +193,7 @@ export default function ComputeClient({
               <Segmented<Interval>
                 ariaLabel={t('compute.billing.label')}
                 size="sm"
+                wrap="fill"
                 value={interval}
                 onChange={setInterval}
                 options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), count: t('compute.billing.save') }]}
@@ -252,7 +253,7 @@ export default function ComputeClient({
               </div>
             )}
 
-            {error && <p className="org-burgundy-text text-sm">{error}</p>}
+            {error && <p className="org-burgundy-text break-words text-sm">{error}</p>}
             <button
               type="button"
               disabled={!changed || !choice?.valid || saving}

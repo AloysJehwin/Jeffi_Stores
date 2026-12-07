@@ -9,8 +9,8 @@ export default function Meter({ label, detail, pct }: { label: string; detail: s
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-        <span className="font-medium text-foreground">{label}</span>
-        <span className="text-xs tabular-nums text-foreground-muted">{detail}</span>
+        <span className="min-w-0 break-words font-medium text-foreground">{label}</span>
+        <span className="ml-auto text-right text-xs tabular-nums text-foreground-muted">{detail}</span>
       </div>
       <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={detail} className="org-sand mt-2 h-2 overflow-hidden rounded-full">
         <motion.div

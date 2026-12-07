@@ -5,7 +5,7 @@ import PageHeader from '../_components/PageHeader'
 import { EmptyState } from '../_components/EmptyState'
 import { fmtDate, ledgerEntryLabel, salesNextStep } from '../_components/finance'
 import { PageLinks, PAGE_SIZE, pageParam } from '../_components/Pagination'
-import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money } from '../wallet/MoneyHero'
+import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Rise from '../wallet/Rise'
 import FilterChips from './FilterChips'
 import MoneyTable, { ROW, signed, tone, toneFill } from './MoneyTable'
@@ -36,7 +36,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
       <div className="space-y-6">
         <MoneyHero>
           <HeroLabel>{t('ledger.settlementBalance')}</HeroLabel>
-          <p className="mt-2 font-display text-4xl font-black [overflow-wrap:anywhere] sm:text-5xl"><Money value={billing.balance} /></p>
+          <p className={`mt-2 ${heroFigure}`}><Money value={billing.balance} /></p>
           <HeroStats>
             <HeroStat label={t('transactions.tiles.gross')}><Money value={totals.gross} /></HeroStat>
             <HeroStat label={t('transactions.tiles.earnings')}><Money value={totals.tenantShare} /></HeroStat>
@@ -73,7 +73,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                       <td className="whitespace-nowrap px-4 py-3 text-foreground-secondary">{fmtDate(e.occurred_at, locale)}</td>
                       <td className="px-4 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${toneFill(amount)}`}>{ledgerEntryLabel(t, e.entry_type)}</span></td>
                       <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</td>
-                      <td className="px-4 py-3 text-xs text-foreground-secondary">{e.note ?? '—'}</td>
+                      <td className="px-4 py-3 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{e.note ?? '—'}</span></td>
                     </Rise>
                   )
                 })}
