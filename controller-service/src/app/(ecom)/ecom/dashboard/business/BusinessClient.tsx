@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
+import { motion, useReducedMotion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
@@ -30,6 +31,7 @@ import { Badge, fieldInput, fieldLabel, noteCls, primaryBtn } from '../../onboar
 import { putKyb, kybCall } from './api'
 import DocCard from './DocCard'
 import { ITEM_TONE, VerificationChecklist } from './KybChecklist'
+import BusinessStats from './BusinessStats'
 
 // The console's Business verification: one checklist of what each service needs, then every section of the KYB
 // answers with its documents and their automatic checks. Checks still running are polled until they finish.
@@ -37,7 +39,7 @@ import { ITEM_TONE, VerificationChecklist } from './KybChecklist'
 type Profile = KybView['profile']
 type Section = 'details' | 'pan' | 'gst' | 'website' | 'messaging'
 
-const errCls = 'mt-1 text-xs text-[#8a2e1f]'
+const errCls = 'mt-1 text-xs org-burgundy-text [overflow-wrap:anywhere]'
 const lockedInput = 'w-full cursor-not-allowed rounded-xl border border-border-default bg-surface-secondary px-3.5 py-2.5 text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
 const POLL_MS = 3000
 const MAX_POLLS = 60
@@ -87,13 +89,15 @@ const usageKey = (u: Usage) => JSON.stringify([[...u.purposes].sort(), u.volume,
 const readyKey = (v: KybView) => (Object.keys(v.services) as KybService[]).map(s => `${s}:${v.services[s].ready}`).join(',')
 
 // i18n-keys: controller.ecom.business.badge.*
-function Block({ id, title, item, description, children }: { id: string; title: string; item?: ItemStatus; description?: ReactNode; children: ReactNode }) {
+function Block({ id, order, title, item, description, children }: { id: string; order: number; title: string; item?: ItemStatus; description?: ReactNode; children: ReactNode }) {
   const t = useTranslations('controller.ecom')
+  const reduce = useReducedMotion()
   const tone = item ? ITEM_TONE[item.state] : null
   // Only a problem to fix: what is still to do is the section itself.
   const fix = item?.problem && (item.state === 'invalid' || item.state === 'rejected')
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <motion.section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6"
+      initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: order * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={`${id}-title`} className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
           {title}
@@ -101,9 +105,9 @@ function Block({ id, title, item, description, children }: { id: string; title: 
         {tone && <Badge tone={tone}>{t(`business.badge.${item!.state}`)}</Badge>}
       </div>
       {description && <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">{description}</p>}
-      {fix && <p className="mt-2 text-sm text-[#8a2e1f]">{item!.problem}</p>}
+      {fix && <p className="mt-2 text-sm org-burgundy-text [overflow-wrap:anywhere]">{item!.problem}</p>}
       <div className="mt-5">{children}</div>
-    </section>
+    </motion.section>
   )
 }
 
@@ -173,7 +177,7 @@ function SaveRow({ dirty, busy, onSave, error, label }: { dirty: boolean; busy: 
         {busy ? t('business.saving') : (label ?? t('business.save'))}
       </button>
       {dirty && !busy && <span className="text-xs text-foreground-muted">{t('business.unsaved')}</span>}
-      {error && <p className="w-full text-sm text-[#8a2e1f]">{error}</p>}
+      {error && <p className="w-full text-sm org-burgundy-text [overflow-wrap:anywhere]">{error}</p>}
     </div>
   )
 }
@@ -392,15 +396,17 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   return (
     <div className="space-y-6">
       {kyb.reviewerNote && (
-        <div className={`${noteCls} ${kyb.status === 'rejected' ? 'bg-[#f2d4cd] text-[#8a2e1f]' : 'org-peach text-foreground'}`}>
+        <div className={`${noteCls} [overflow-wrap:anywhere] ${kyb.status === 'rejected' ? 'org-rose org-burgundy-text' : 'org-peach text-foreground'}`}>
           <span className="font-semibold">{t('business.reviewNote')} </span>
           <span className="whitespace-pre-line">{kyb.reviewerNote}</span>
         </div>
       )}
 
+      <BusinessStats kyb={kyb} services={shown} />
+
       <VerificationChecklist kyb={kyb} services={shown} showcase={!!kyb.services.showcase?.active} />
 
-      <Block id="kyb-profile" title={t('business.items.profile')} item={kyb.items.profile} description={t('business.details.description')}>
+      <Block id="kyb-profile" order={1} title={t('business.items.profile')} item={kyb.items.profile} description={t('business.details.description')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-legal-name"
@@ -495,7 +501,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         <SaveRow dirty={changedDetails.length > 0} busy={saving === 'details'} onSave={saveDetails} />
       </Block>
 
-      <Block id="kyb-pan" title={t('business.items.pan')} item={kyb.items.pan} description={t('business.pan.description')}>
+      <Block id="kyb-pan" order={2} title={t('business.items.pan')} item={kyb.items.pan} description={t('business.pan.description')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-pan-number"
@@ -525,6 +531,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
 
       <Block
         id="kyb-gst"
+        order={3}
         title={t('business.items.gst')}
         item={kyb.items.gst}
         description={t('business.gst.description')}
@@ -608,7 +615,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 {t('business.registration.intro')}
                 {!savedEntity && <> {t('business.registration.saveType')}</>}
               </p>
-              {regItem?.problem && (regItem.state === 'invalid' || regItem.state === 'rejected') && <p className="mt-1 text-sm text-[#8a2e1f]">{regItem.problem}</p>}
+              {regItem?.problem && (regItem.state === 'invalid' || regItem.state === 'rejected') && <p className="mt-1 text-sm org-burgundy-text [overflow-wrap:anywhere]">{regItem.problem}</p>}
               <div className="mt-4 space-y-3">
                 {regCards}
                 {!regUsed && (
@@ -631,7 +638,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         )}
       </Block>
 
-      <Block id="kyb-website" title={t('business.items.website')} item={kyb.items.website} description={t('business.website.description')}>
+      <Block id="kyb-website" order={4} title={t('business.items.website')} item={kyb.items.website} description={t('business.website.description')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-website-url"
@@ -649,7 +656,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         {suggested && !website.trim() && (
           <button
             type="button"
-            className="mt-2 text-sm font-semibold ecom-accent-text hover:underline"
+            className="mt-2 min-h-11 max-w-full rounded-full text-left text-sm font-semibold ecom-accent-text [overflow-wrap:anywhere] hover:underline ecom-focus"
             onClick={() => {
               setWebsite(suggested)
               clear('website')
@@ -661,7 +668,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         <SaveRow dirty={websiteDirty} busy={saving === 'website'} onSave={saveWebsite} />
       </Block>
 
-      <Block id="kyb-messaging" title={t('business.items.messaging_use')} item={kyb.items.messaging_use} description={t('business.messaging.description')}>
+      <Block id="kyb-messaging" order={5} title={t('business.items.messaging_use')} item={kyb.items.messaging_use} description={t('business.messaging.description')}>
         <div className="space-y-5">
           <div>
             <p className={fieldLabel}>{t('business.messaging.whatSend')}</p>

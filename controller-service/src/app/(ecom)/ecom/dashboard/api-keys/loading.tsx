@@ -1,14 +1,13 @@
 import { useTranslations } from 'next-intl'
-import { CardLoading, ConsoleLoading, FieldLoading, SandTableLoading, Sk } from '../_components/Skeleton'
+import { CardLoading, ConsoleLoading, FieldLoading, Sk } from '../_components/Skeleton'
 
 export default function Loading() {
   const t = useTranslations('controller.ecom')
-  const columns = [t('apiKeys.columns.name'), t('apiKeys.columns.key'), t('apiKeys.columns.scopes'), t('apiKeys.columns.usage'), t('apiKeys.columns.lastUsed'), '']
   return (
     <ConsoleLoading eyebrow={t('apiKeys.eyebrow')} title={t('apiKeys.title')} description={t('apiKeys.description')}>
       <div className="space-y-6">
         <CardLoading title={t('apiKeys.createTitle')}>
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
             <FieldLoading label={t('apiKeys.name')} />
             <Sk className="h-10 w-28 rounded-full" />
           </div>
@@ -16,8 +15,13 @@ export default function Loading() {
             {Array.from({ length: 5 }).map((_, i) => <Sk key={i} className="h-8 w-28 rounded-full" />)}
           </div>
         </CardLoading>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map(i => <Sk key={i} className="h-24 w-full rounded-2xl" />)}
+        </div>
         <CardLoading title={t('apiKeys.keys')}>
-          <SandTableLoading columns={columns} rows={3} />
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {[0, 1].map(i => <Sk key={i} className="h-56 w-full rounded-2xl" />)}
+          </div>
         </CardLoading>
       </div>
     </ConsoleLoading>

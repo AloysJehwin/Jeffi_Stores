@@ -72,7 +72,7 @@ describe('MessagingClient', () => {
     expect(await screen.findByText('+919876543210')).toBeInTheDocument()
     expect(screen.getByText('otp/login')).toBeInTheDocument()
     expect(screen.getByText('delivered')).toBeInTheDocument()
-    expect(screen.getByText('₹0.20')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('₹0.20')).toBeInTheDocument()
   })
 
   it('shows the empty log with a link to create an API key', async () => {

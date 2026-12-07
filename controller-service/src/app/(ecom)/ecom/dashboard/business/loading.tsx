@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { CardLoading, ConsoleLoading, FieldLoading, LinesLoading } from '../_components/Skeleton'
+import { CardLoading, ConsoleLoading, FieldLoading, LinesLoading, Sk } from '../_components/Skeleton'
 
 // i18n-keys: controller.ecom.business.fields.*
 export default function Loading() {
@@ -11,6 +11,9 @@ export default function Loading() {
       description={t('business.description')}
     >
       <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map(i => <Sk key={i} className="h-28 w-full rounded-2xl" />)}
+        </div>
         <CardLoading title={t('business.checklist.title')}>
           <LinesLoading lines={3} />
         </CardLoading>
