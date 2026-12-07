@@ -4640,14 +4640,10 @@
         "stepMedia": "ફોટા અને SEO",
         "stepPublish": "પ્રકાશિત કરો",
         "stepLive": "સ્ટોરફ્રન્ટ પર લાઇવ",
-        "productName": "પ્રોડક્ટનું નામ",
-        "category": "શ્રેણી",
         "sellingPrice": "વેચાણ કિંમત (GST સહિત)",
         "hsn": "HSN કોડ",
         "variants": "વેરિઅન્ટ",
         "addVariant": "વેરિઅન્ટ ઉમેરો",
-        "variant": "વેરિઅન્ટ",
-        "stock": "સ્ટોક",
         "seoChars": "{count} અક્ષર",
         "metaDescription": "મેટા વર્ણન",
         "metaSample": "40 કલાકની બેટરીવાળા સ્ટુડિયો-ગ્રેડ વાયરલેસ હેડફોન…",
@@ -4655,7 +4651,12 @@
         "readyCopy": "{count, plural, one {પ્રકાશિત ન કરો ત્યાં સુધી ડ્રાફ્ટ છુપાયેલા રહે છે. {count} વેરિઅન્ટ લાઇવ થશે.} other {પ્રકાશિત ન કરો ત્યાં સુધી ડ્રાફ્ટ છુપાયેલા રહે છે. {count} વેરિઅન્ટ લાઇવ થશે.}}",
         "publishProduct": "પ્રોડક્ટ પ્રકાશિત કરો",
         "seeOnStorefront": "સ્ટોરફ્રન્ટ પર જુઓ",
-        "addToCart": "કાર્ટમાં ઉમેરો"
+        "addToCart": "કાર્ટમાં ઉમેરો",
+        "colors": {
+          "black": "કાળો",
+          "burgundy": "બર્ગન્ડી",
+          "sand": "રેતી રંગ"
+        }
       },
       "categories": {
         "caption": "એડમિન - શ્રેણીઓ",
@@ -4684,16 +4685,13 @@
         "outOfStock": "સ્ટોક ખલાસ",
         "low": "ઓછું",
         "onHandTitle": "હાથ પરનો સ્ટોક",
-        "onHand": "હાજર",
         "min": "લઘુત્તમ",
         "skusTracked": "ટ્રૅક થતા SKU",
         "runningLow": "{product} નો સ્ટોક ઘટી રહ્યો છે",
         "lowDetail": "{left} બાકી છે, લઘુત્તમ {min}. WhatsApp અને ઈમેલ પર ચેતવણી મોકલી.",
         "adjustTitle": "ગોઠવો — {product}",
-        "change": "ફેરફાર",
         "manualCount": "હાથથી ગણતરી",
         "batchTitle": "{product} · બૅચ {batch}",
-        "serial": "સીરિયલ",
         "batch": "બૅચ",
         "expiry": "સમાપ્તિ",
         "sold": "વેચાયું",
@@ -4713,7 +4711,6 @@
         "supplier": "સપ્લાયર",
         "paymentTerms": "ચુકવણીની શરતો",
         "leadTime": "ડિલિવરી સમય",
-        "unitCost": "એકમ કિંમત",
         "arrived": "માલ આવી ગયો",
         "arrivedCopy": "{po} સામે આવેલો માલ ગણો. ઓછો આવેલો જથ્થો PO પર બાકી રહે છે.",
         "postReceipt": "રસીદ નોંધો",
@@ -4729,7 +4726,6 @@
         "stepReview": "તપાસો",
         "stepApply": "લાગુ કરો",
         "missing": "વર્ણન વિનાની પ્રોડક્ટ",
-        "select": "પસંદ કરો",
         "enriching": "{count, plural, one {{count} પ્રોડક્ટ સમૃદ્ધ થઈ રહી છે} other {{count} પ્રોડક્ટ સમૃદ્ધ થઈ રહી છે}}",
         "description": "વર્ણન",
         "tags": "ટૅગ",
@@ -4741,7 +4737,16 @@
         "applyCopy": "લાગુ ન કરો ત્યાં સુધી કશું બદલાતું નથી. પછી પણ કોઈ પણ ફીલ્ડ સુધારી શકો છો.",
         "applyChanges": "ફેરફાર લાગુ કરો",
         "updated": "કૅટલૉગ અપડેટ થયું",
-        "enriched": "{count, plural, one {{count} પ્રોડક્ટ સમૃદ્ધ થઈ} other {{count} પ્રોડક્ટ સમૃદ્ધ થઈ}}"
+        "enriched": "{count, plural, one {{count} પ્રોડક્ટ સમૃદ્ધ થઈ} other {{count} પ્રોડક્ટ સમૃદ્ધ થઈ}}",
+        "before": "પહેલાં",
+        "after": "પછી",
+        "tagValues": {
+          "linen": "લિનન",
+          "throw": "થ્રો",
+          "livingRoom": "બેઠક ખંડ",
+          "natural": "કુદરતી",
+          "gift": "ભેટ"
+        }
       },
       "orders": {
         "caption": "એડમિન - ઓર્ડર",
@@ -4764,7 +4769,9 @@
         "scanSku": "ટિક કરવા SKU સ્કૅન કરો.",
         "signedAt": "{address} પર સહી લઈને સોંપ્યું. ઓર્ડર બંધ થયો છે અને સેટલમેન્ટ કતારમાં છે.",
         "deliveredIn": "{count, plural, one {ડિલિવરી · {count} દિવસ} other {ડિલિવરી · {count} દિવસ}}",
-        "reviewSent": "રિવ્યૂ વિનંતી મોકલી"
+        "reviewSent": "રિવ્યૂ વિનંતી મોકલી",
+        "placed": "ઓર્ડર મૂકાયો",
+        "paidVia": "{method} દ્વારા ચુકવણી"
       },
       "cashSale": {
         "caption": "એડમિન - રોકડ વેચાણ",
@@ -4779,7 +4786,9 @@
         "cashReceived": "રોકડ મળી",
         "paidCash": "રોકડમાં ચુકવણી",
         "stockDeducted": "સ્ટોક ઘટાડ્યો",
-        "receiptNo": "GST સહિત · રસીદ {id}"
+        "receiptNo": "GST સહિત · રસીદ {id}",
+        "cash": "રોકડ",
+        "upiQr": "UPI QR"
       },
       "quotations": {
         "caption": "એડમિન - ક્વોટેશન",
@@ -4820,7 +4829,9 @@
         "codeDays": "{count, plural, one {{code} · {count} દિવસ} other {{code} · {count} દિવસ}}",
         "redeemed": "વપરાયા",
         "avgDiscount": "સરેરાશ ડિસ્કાઉન્ટ",
-        "used": "{used} / {cap} વપરાયા"
+        "used": "{used} / {cap} વપરાયા",
+        "cartTotal": "કાર્ટનો કુલ સરવાળો",
+        "applied": "{code} લાગુ થયો"
       },
       "reviews": {
         "caption": "એડમિન - રિવ્યૂ",
@@ -4836,7 +4847,6 @@
         "quote": "“બેટરી આખું અઠવાડિયું ચાલે છે અને અવાજ સરસ છે. શિપિંગ પણ ઝડપી હતું.”",
         "quoteShort": "બેટરી આખું અઠવાડિયું ચાલે છે અને અવાજ સરસ છે.",
         "pendingReviews": "બાકી રિવ્યૂ",
-        "rating": "રેટિંગ",
         "summary": "{count, plural, one {{rating} · {count} રિવ્યૂ} other {{rating} · {count} રિવ્યૂ}}"
       },
       "delivery": {
@@ -4847,7 +4857,6 @@
         "signedBy": "{name} એ સહી કરી",
         "readyTitle": "ઓર્ડર {id} · મોકલવા તૈયાર",
         "createCopy": "એક ક્લિકમાં Delhivery પિકઅપ બુક થાય છે અને AWB તથા લેબલ બને છે.",
-        "where": "ક્યાં",
         "notified": "{count, plural, one {ગ્રાહકને જાણ કરી · COD રકમ {count} દિવસમાં જમા થશે} other {ગ્રાહકને જાણ કરી · COD રકમ {count} દિવસમાં જમા થશે}}"
       },
       "packingSlips": {
@@ -4860,7 +4869,11 @@
         "gstCopy": "આઇટમ, HSN કોડ, ટૅક્સનું વિભાજન અને તમારી મહોર — બધું ઓર્ડરમાંથી બને છે.",
         "slipReady": "સ્લિપ તૈયાર",
         "slipTitle": "પૅકિંગ સ્લિપ · {id}",
-        "deliverTo": "ડિલિવરી સરનામું: {address}"
+        "deliverTo": "ડિલિવરી સરનામું: {address}",
+        "lineItems": "આઇટમની યાદી",
+        "hsnCodes": "HSN કોડ",
+        "taxSplit": "ટૅક્સનું વિભાજન",
+        "seal": "તમારી મહોર"
       },
       "labels": {
         "caption": "એડમિન - લેબલ",
@@ -4892,7 +4905,8 @@
         "refundCopy": "રિફંડ Razorpay દ્વારા મૂળ ચુકવણી પદ્ધતિમાં જ પાછું જાય છે; COD રિટર્નની રકમ ગ્રાહકની બૅન્કમાં જાય છે.",
         "issueRefund": "રિફંડ આપો",
         "refunded": "રિફંડ થયું",
-        "ledgerPosted": "ખાતાવહીમાં નોંધ થઈ"
+        "ledgerPosted": "ખાતાવહીમાં નોંધ થઈ",
+        "warehouse": "વેરહાઉસ"
       },
       "gst": {
         "caption": "એડમિન - GST",
@@ -5078,14 +5092,14 @@
         "offerCopy": "બંધનકર્તા ઑફર મોકલાય છે; ખરીદનાર પોતાના પોર્ટલ પરથી એક ક્લિકમાં સ્વીકારે છે.",
         "sendFinal": "અંતિમ ઑફર મોકલો",
         "target": "અપેક્ષિત ભાવ",
-        "convertedFrom": "{id} માંથી બન્યો"
+        "convertedFrom": "{id} માંથી બન્યો",
+        "newRequest": "ક્વોટ માટે નવી વિનંતી"
       },
       "b2bPricing": {
         "caption": "એડમિન - B2B ભાવ",
         "stepTiers": "ભાવના સ્તર",
         "stepAssign": "ખરીદનાર ઉમેરો",
         "stepBuyer": "ખરીદનારને દેખાય છે",
-        "tier": "સ્તર",
         "buyers": "ખરીદનારા",
         "retail": "છૂટક",
         "wholesale": "જથ્થાબંધ",
@@ -5195,6 +5209,32 @@
         "visited": "મુલાકાત લીધી",
         "viewedProduct": "પ્રોડક્ટ જોઈ",
         "addedToCart": "કાર્ટમાં ઉમેર્યું"
+      },
+      "motionA": {
+        "play": "ચલાવો",
+        "pause": "થોભાવો",
+        "courier": "કુરિયર પાર્ટનર",
+        "items": {
+          "headphones": "વાયરલેસ હેડફોન",
+          "monitors": "સ્ટુડિયો મૉનિટર",
+          "earbuds": "ટ્રાવેલ ઇયરબડ",
+          "lamp": "પિત્તળનો દીવો",
+          "mugSet": "માટીના મગનો સેટ",
+          "throw": "લિનન થ્રો",
+          "tray": "ઓક લાકડાની ટ્રે",
+          "napkins": "સુતરાઉ નેપકિન",
+          "rug": "શણનો ગાલીચો",
+          "plate": "સ્ટોનવેર પ્લેટ"
+        },
+        "cats": {
+          "electronics": "ઇલેક્ટ્રોનિક્સ",
+          "audio": "ઑડિયો",
+          "lighting": "લાઇટિંગ",
+          "textiles": "કાપડ",
+          "headphones": "હેડફોન",
+          "speakers": "સ્પીકર",
+          "earbuds": "ઇયરબડ"
+        }
       }
     }
   },

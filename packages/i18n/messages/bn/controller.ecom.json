@@ -4640,14 +4640,10 @@
         "stepMedia": "ছবি ও SEO",
         "stepPublish": "প্রকাশ করুন",
         "stepLive": "স্টোরফ্রন্টে লাইভ",
-        "productName": "পণ্যের নাম",
-        "category": "বিভাগ",
         "sellingPrice": "বিক্রয়মূল্য (GST-সহ)",
         "hsn": "HSN কোড",
         "variants": "ভ্যারিয়েন্ট",
         "addVariant": "ভ্যারিয়েন্ট যোগ করুন",
-        "variant": "ভ্যারিয়েন্ট",
-        "stock": "স্টক",
         "seoChars": "{count} অক্ষর",
         "metaDescription": "মেটা বিবরণ",
         "metaSample": "40 ঘণ্টার ব্যাটারি-সহ স্টুডিও মানের ওয়্যারলেস হেডফোন…",
@@ -4655,7 +4651,12 @@
         "readyCopy": "{count, plural, one {প্রকাশ না করা পর্যন্ত ড্রাফ্ট লুকানো থাকে। {count}টি ভ্যারিয়েন্ট লাইভ হবে।} other {প্রকাশ না করা পর্যন্ত ড্রাফ্ট লুকানো থাকে। {count}টি ভ্যারিয়েন্ট লাইভ হবে।}}",
         "publishProduct": "পণ্য প্রকাশ করুন",
         "seeOnStorefront": "স্টোরফ্রন্টে দেখুন",
-        "addToCart": "কার্টে যোগ করুন"
+        "addToCart": "কার্টে যোগ করুন",
+        "colors": {
+          "black": "কালো",
+          "burgundy": "বার্গান্ডি",
+          "sand": "বালি রং"
+        }
       },
       "categories": {
         "caption": "অ্যাডমিন - বিভাগ",
@@ -4684,16 +4685,13 @@
         "outOfStock": "স্টক শেষ",
         "low": "কম",
         "onHandTitle": "হাতে থাকা স্টক",
-        "onHand": "হাতে আছে",
         "min": "ন্যূনতম",
         "skusTracked": "ট্র্যাক করা SKU",
         "runningLow": "{product}-এর স্টক কমে আসছে",
         "lowDetail": "{left}টি বাকি, ন্যূনতম {min}টি। WhatsApp ও ইমেলে সতর্কতা পাঠানো হয়েছে।",
         "adjustTitle": "সমন্বয় — {product}",
-        "change": "পরিবর্তন",
         "manualCount": "হাতে গোনা",
         "batchTitle": "{product} · ব্যাচ {batch}",
-        "serial": "সিরিয়াল",
         "batch": "ব্যাচ",
         "expiry": "মেয়াদ",
         "sold": "বিক্রি হয়েছে",
@@ -4713,7 +4711,6 @@
         "supplier": "সরবরাহকারী",
         "paymentTerms": "পেমেন্টের শর্ত",
         "leadTime": "সরবরাহের সময়",
-        "unitCost": "প্রতি ইউনিট দাম",
         "arrived": "মাল এসেছে",
         "arrivedCopy": "{po}-এর সঙ্গে মিলিয়ে আসা মাল গুনুন। কম আসা পরিমাণ PO-তে বাকি থাকে।",
         "postReceipt": "রসিদ নথিভুক্ত করুন",
@@ -4729,7 +4726,6 @@
         "stepReview": "যাচাই",
         "stepApply": "প্রয়োগ করুন",
         "missing": "বিবরণহীন পণ্য",
-        "select": "বাছুন",
         "enriching": "{count, plural, one {{count}টি পণ্য সমৃদ্ধ হচ্ছে} other {{count}টি পণ্য সমৃদ্ধ হচ্ছে}}",
         "description": "বিবরণ",
         "tags": "ট্যাগ",
@@ -4741,7 +4737,16 @@
         "applyCopy": "প্রয়োগ না করা পর্যন্ত কিছুই বদলায় না। পরেও যেকোনো ঘর সম্পাদনা করতে পারবেন।",
         "applyChanges": "পরিবর্তন প্রয়োগ করুন",
         "updated": "ক্যাটালগ আপডেট হয়েছে",
-        "enriched": "{count, plural, one {{count}টি পণ্য সমৃদ্ধ হয়েছে} other {{count}টি পণ্য সমৃদ্ধ হয়েছে}}"
+        "enriched": "{count, plural, one {{count}টি পণ্য সমৃদ্ধ হয়েছে} other {{count}টি পণ্য সমৃদ্ধ হয়েছে}}",
+        "before": "আগে",
+        "after": "পরে",
+        "tagValues": {
+          "linen": "লিনেন",
+          "throw": "থ্রো",
+          "livingRoom": "বসার ঘর",
+          "natural": "প্রাকৃতিক",
+          "gift": "উপহার"
+        }
       },
       "orders": {
         "caption": "অ্যাডমিন - অর্ডার",
@@ -4764,7 +4769,9 @@
         "scanSku": "টিক দিতে SKU স্ক্যান করুন।",
         "signedAt": "{address}-এ সই নিয়ে পৌঁছে দেওয়া হয়েছে। অর্ডার বন্ধ হয়েছে, সেটেলমেন্ট সারিতে আছে।",
         "deliveredIn": "{count, plural, one {ডেলিভারি · {count} দিন} other {ডেলিভারি · {count} দিন}}",
-        "reviewSent": "রিভিউ অনুরোধ পাঠানো হয়েছে"
+        "reviewSent": "রিভিউ অনুরোধ পাঠানো হয়েছে",
+        "placed": "অর্ডার দেওয়া হয়েছে",
+        "paidVia": "{method}-এ পরিশোধ"
       },
       "cashSale": {
         "caption": "অ্যাডমিন - নগদ বিক্রি",
@@ -4779,7 +4786,9 @@
         "cashReceived": "নগদ পেয়েছি",
         "paidCash": "নগদে পরিশোধ",
         "stockDeducted": "স্টক কমানো হয়েছে",
-        "receiptNo": "GST-সহ · রসিদ {id}"
+        "receiptNo": "GST-সহ · রসিদ {id}",
+        "cash": "নগদ",
+        "upiQr": "UPI QR"
       },
       "quotations": {
         "caption": "অ্যাডমিন - কোটেশন",
@@ -4820,7 +4829,9 @@
         "codeDays": "{count, plural, one {{code} · {count} দিন} other {{code} · {count} দিন}}",
         "redeemed": "ব্যবহৃত",
         "avgDiscount": "গড় ছাড়",
-        "used": "{used} / {cap} ব্যবহৃত"
+        "used": "{used} / {cap} ব্যবহৃত",
+        "cartTotal": "কার্টের মোট",
+        "applied": "{code} প্রয়োগ হয়েছে"
       },
       "reviews": {
         "caption": "অ্যাডমিন - রিভিউ",
@@ -4836,7 +4847,6 @@
         "quote": "“ব্যাটারি পুরো সপ্তাহ চলে, আওয়াজও চমৎকার। শিপিংও দ্রুত ছিল।”",
         "quoteShort": "ব্যাটারি পুরো সপ্তাহ চলে, আওয়াজও চমৎকার।",
         "pendingReviews": "অপেক্ষমাণ রিভিউ",
-        "rating": "রেটিং",
         "summary": "{count, plural, one {{rating} · {count}টি রিভিউ} other {{rating} · {count}টি রিভিউ}}"
       },
       "delivery": {
@@ -4847,7 +4857,6 @@
         "signedBy": "{name} সই করেছেন",
         "readyTitle": "অর্ডার {id} · পাঠানোর জন্য তৈরি",
         "createCopy": "এক ক্লিকেই Delhivery পিকআপ বুক হয় এবং AWB ও লেবেল তৈরি হয়।",
-        "where": "কোথায়",
         "notified": "{count, plural, one {গ্রাহককে জানানো হয়েছে · COD-র টাকা {count} দিনে জমা হবে} other {গ্রাহককে জানানো হয়েছে · COD-র টাকা {count} দিনে জমা হবে}}"
       },
       "packingSlips": {
@@ -4860,7 +4869,11 @@
         "gstCopy": "আইটেম, HSN কোড, করের ভাগ আর আপনার সিল — সবই অর্ডার থেকে তৈরি হয়।",
         "slipReady": "স্লিপ তৈরি",
         "slipTitle": "প্যাকিং স্লিপ · {id}",
-        "deliverTo": "ডেলিভারির ঠিকানা: {address}"
+        "deliverTo": "ডেলিভারির ঠিকানা: {address}",
+        "lineItems": "আইটেমের তালিকা",
+        "hsnCodes": "HSN কোড",
+        "taxSplit": "করের ভাগ",
+        "seal": "আপনার সিল"
       },
       "labels": {
         "caption": "অ্যাডমিন - লেবেল",
@@ -4892,7 +4905,8 @@
         "refundCopy": "রিফান্ড Razorpay-র মাধ্যমে আগের পেমেন্ট পদ্ধতিতেই ফেরত যায়; COD রিটার্নের টাকা গ্রাহকের ব্যাঙ্কে যায়।",
         "issueRefund": "রিফান্ড দিন",
         "refunded": "রিফান্ড হয়েছে",
-        "ledgerPosted": "খাতায় এন্ট্রি হয়েছে"
+        "ledgerPosted": "খাতায় এন্ট্রি হয়েছে",
+        "warehouse": "গুদাম"
       },
       "gst": {
         "caption": "অ্যাডমিন - GST",
@@ -5078,14 +5092,14 @@
         "offerCopy": "বাধ্যতামূলক অফার পাঠানো হয়; ক্রেতা নিজের পোর্টাল থেকে এক ক্লিকে গ্রহণ করেন।",
         "sendFinal": "চূড়ান্ত অফার পাঠান",
         "target": "লক্ষ্য দর",
-        "convertedFrom": "{id} থেকে রূপান্তরিত"
+        "convertedFrom": "{id} থেকে রূপান্তরিত",
+        "newRequest": "কোটেশনের নতুন অনুরোধ"
       },
       "b2bPricing": {
         "caption": "অ্যাডমিন - B2B দাম",
         "stepTiers": "দামের স্তর",
         "stepAssign": "ক্রেতা যুক্ত করুন",
         "stepBuyer": "ক্রেতা যা দেখেন",
-        "tier": "স্তর",
         "buyers": "ক্রেতা",
         "retail": "খুচরো",
         "wholesale": "পাইকারি",
@@ -5195,6 +5209,32 @@
         "visited": "এসেছেন",
         "viewedProduct": "পণ্য দেখেছেন",
         "addedToCart": "কার্টে যোগ করেছেন"
+      },
+      "motionA": {
+        "play": "চালান",
+        "pause": "থামান",
+        "courier": "কুরিয়ার পার্টনার",
+        "items": {
+          "headphones": "ওয়্যারলেস হেডফোন",
+          "monitors": "স্টুডিও মনিটর",
+          "earbuds": "ট্রাভেল ইয়ারবাড",
+          "lamp": "পিতলের ল্যাম্প",
+          "mugSet": "মাটির মগ সেট",
+          "throw": "লিনেন থ্রো",
+          "tray": "ওক কাঠের ট্রে",
+          "napkins": "সুতির ন্যাপকিন",
+          "rug": "পাটের গালিচা",
+          "plate": "স্টোনওয়্যার প্লেট"
+        },
+        "cats": {
+          "electronics": "ইলেকট্রনিক্স",
+          "audio": "অডিও",
+          "lighting": "আলো",
+          "textiles": "টেক্সটাইল",
+          "headphones": "হেডফোন",
+          "speakers": "স্পিকার",
+          "earbuds": "ইয়ারবাড"
+        }
       }
     }
   },
