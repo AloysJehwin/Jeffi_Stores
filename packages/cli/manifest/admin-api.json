@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b8f5367ded6986b777fed6c9d217bdc3ede4ba8807319e7bc4de86aef4add685",
+ "manifestHash": "661a3f1c5c428fb4d9cfee73561b1168ac79cab1daa3815c2514648ce082b1dc",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -34136,6 +34136,118 @@
    "body": null,
    "summary": "Get overview (packing slips)",
    "command": "packing-slips overview"
+  },
+  {
+   "id": "admin GET /api/admin/payments/bank-transfer",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/payments/bank-transfer",
+   "gatewayPath": "/v1/admin/payments/bank-transfer",
+   "file": "admin-service/src/app/api/(admin)/admin/payments/bank-transfer/route.ts",
+   "pathParams": [],
+   "query": [
+    "limit",
+    "offset",
+    "orderId",
+    "status"
+   ],
+   "queryParams": [
+    {
+     "name": "limit",
+     "schema": {
+      "type": "integer",
+      "default": 20
+     }
+    },
+    {
+     "name": "offset",
+     "schema": {
+      "type": "integer",
+      "default": 0
+     }
+    },
+    {
+     "name": "orderId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected"
+      ]
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Bank transfer proofs for Payment confirmations and the order page: ?status=pending&orderId=&limit=&offset=",
+   "command": "payments-bank-transfer list"
+  },
+  {
+   "id": "admin POST /api/admin/payments/bank-transfer/{proofId}/decide",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/payments/bank-transfer/{proofId}/decide",
+   "gatewayPath": "/v1/admin/payments/bank-transfer/{proofId}/decide",
+   "file": "admin-service/src/app/api/(admin)/admin/payments/bank-transfer/[proofId]/decide/route.ts",
+   "pathParams": [
+    {
+     "name": "proofId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ]
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Approve (marks the order paid) or reject (with a reason; the customer can send a new proof).",
+   "command": "payments-bank-transfer decide"
   },
   {
    "id": "admin POST /api/admin/payments/qr-intents",
