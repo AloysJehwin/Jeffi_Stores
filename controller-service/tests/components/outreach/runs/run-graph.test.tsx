@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import RunGraph from '@controller/components/outreach/runs/RunGraph'
 import type { WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 
@@ -56,7 +56,7 @@ describe('RunGraph', () => {
     render(<RunGraph graph={built} steps={[step('t', 'ok', 'out', '2026-12-03T10:00:00.040Z'), step('call', 'error', null, '2026-12-03T10:00:01Z')]} run={{ status: 'failed', current_node_id: null }} />)
     expect(screen.getByTestId('wf-group-b')).toBeTruthy()
     expect(screen.getByText('AI call')).toBeTruthy()
-    expect(screen.getByText('Failed')).toBeTruthy()
+    expect(within(screen.getByTestId('wf-group-b')).getByText('Failed')).toBeTruthy()
     expect(screen.getByTestId('wf-node-call')).toBeTruthy()
     expect(screen.getByTestId('wf-run-call')).toBeTruthy()
     expect(screen.getByTestId('wf-node-agent')).toBeTruthy()
@@ -68,7 +68,7 @@ describe('RunGraph', () => {
     fireEvent.click(screen.getByLabelText('Collapse'))
     expect(screen.queryByTestId('wf-node-call')).toBeNull()
     expect(screen.getByText('2 nodes')).toBeTruthy()
-    expect(screen.getByText('Done')).toBeTruthy()
+    expect(within(screen.getByTestId('wf-group-b')).getByText('Done')).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Expand'))
     expect(screen.getByTestId('wf-node-call')).toBeTruthy()
   })

@@ -48,13 +48,12 @@ export function useCustomerBulk() {
   }
 
   const icon = (I: typeof Ban) => <I className="h-3.5 w-3.5" />
-  const scope = 'customers:write'
   const actions: BulkAction<Row>[] = [
-    { key: 'add_tag', label: t('customers.bulk.addTag'), icon: icon(Tag), scope, onRun: rows => ask('add_tag', rows) },
-    { key: 'remove_tag', label: t('customers.bulk.removeTag'), icon: icon(X), scope, onRun: rows => ask('remove_tag', rows) },
-    { key: 'activate', label: t('customers.bulk.activate'), icon: icon(CheckCircle2), scope, confirm: t('customers.bulk.activateConfirm'), onRun: rows => run('activate', rows).then(() => {}) },
-    { key: 'deactivate', label: t('customers.bulk.deactivate'), icon: icon(Ban), scope, danger: true, confirm: t('customers.bulk.deactivateConfirm'), onRun: rows => run('deactivate', rows).then(() => {}) },
-    { key: 'flag', label: t('customers.bulk.flag'), icon: icon(Flag), scope, danger: true, onRun: rows => ask('flag', rows) },
+    { key: 'add_tag', label: t('customers.bulk.addTag'), icon: icon(Tag), scope: 'customers:write', onRun: rows => ask('add_tag', rows) },
+    { key: 'remove_tag', label: t('customers.bulk.removeTag'), icon: icon(X), scope: 'customers:write', onRun: rows => ask('remove_tag', rows) },
+    { key: 'activate', label: t('customers.bulk.activate'), icon: icon(CheckCircle2), scope: 'customers:write', confirm: t('customers.bulk.activateConfirm'), onRun: rows => run('activate', rows).then(() => {}) },
+    { key: 'deactivate', label: t('customers.bulk.deactivate'), icon: icon(Ban), scope: 'customers:write', danger: true, confirm: t('customers.bulk.deactivateConfirm'), onRun: rows => run('deactivate', rows).then(() => {}) },
+    { key: 'flag', label: t('customers.bulk.flag'), icon: icon(Flag), scope: 'customers:write', danger: true, onRun: rows => ask('flag', rows) },
   ]
 
   const label = asking?.action === 'flag' ? t('customers.bulk.reason') : t('customers.bulk.tag')

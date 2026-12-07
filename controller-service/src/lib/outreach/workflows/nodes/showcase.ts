@@ -148,7 +148,7 @@ export const showcaseCopy: NodeExecutor = {
       await steps.recordStep(ctx.contact.id, 'copy', true, { siteId: r.siteId, tagline: r.tagline, services: r.services })
       return { kind: 'next', port: 'ok', output: r }
     } catch (e) {
-      await steps.recordStep(ctx.contact.id, 'copy', false, { error: codeOf(e) })
+      await steps.recordStep(ctx.contact.id, 'copy', false, { error: codeOf(e) }).catch(() => {})
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
@@ -165,7 +165,7 @@ export const showcasePictures: NodeExecutor = {
       await steps.recordStep(ctx.contact.id, 'pictures', true, output)
       return { kind: 'next', port: 'ok', output }
     } catch (e) {
-      await steps.recordStep(ctx.contact.id, 'pictures', false, { error: codeOf(e) })
+      await steps.recordStep(ctx.contact.id, 'pictures', false, { error: codeOf(e) }).catch(() => {})
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
@@ -207,7 +207,7 @@ export const showcaseCompose: NodeExecutor = {
       }
       return { kind: 'wait', wait: { event: 'site.ready', match: {}, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 30)).toISOString() }, output: { siteId, building: true } }
     } catch (e) {
-      await steps.recordStep(id, 'compose', false, { error: codeOf(e) })
+      await steps.recordStep(id, 'compose', false, { error: codeOf(e) }).catch(() => {})
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },
@@ -236,7 +236,7 @@ export const showcaseQa: NodeExecutor = {
       await steps.recordStep(ctx.contact.id, 'qa', true, { checked: r.checked, found: r.found, fixed: r.fixed })
       return { kind: 'next', port: 'ok', output: { siteId: r.siteId, checked: r.checked, found: r.found, fixed: r.fixed, left: r.left } }
     } catch (e) {
-      await steps.recordStep(ctx.contact.id, 'qa', false, { error: codeOf(e) })
+      await steps.recordStep(ctx.contact.id, 'qa', false, { error: codeOf(e) }).catch(() => {})
       return { kind: 'next', port: 'failed', output: { error: codeOf(e) } }
     }
   },

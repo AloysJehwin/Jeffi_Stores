@@ -12,7 +12,7 @@ import { CONTROLS_TOOLS } from '@/lib/admin-agent/tools/controls'
 import { TOOL_SCOPES } from '@/lib/admin-agent/permissions'
 
 const P1 = '11111111-1111-4111-8111-111111111111'
-const parse = (op: string, input: Record<string, unknown>) => EXTRA_OPERATIONS[op].parse(input)
+const parse = async (op: string, input: Record<string, unknown>) => EXTRA_OPERATIONS[op].parse(input)
 const propose = CONTROLS_TOOLS.find(t => t.name === 'propose_bulk_update_products')!
 
 beforeEach(() => {

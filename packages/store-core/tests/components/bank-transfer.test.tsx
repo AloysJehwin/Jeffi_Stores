@@ -28,9 +28,9 @@ describe('BankTransferClient', () => {
   it('shows the account, the amount and the order number, then sends the proof', async () => {
     fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
     render(screenFor())
-    expect(await screen.findByText('50100123456789')).toBeInTheDocument()
-    expect(screen.getByText('HDFC0000123')).toBeInTheDocument()
-    expect(screen.getByText('Use NEFT or IMPS.')).toBeInTheDocument()
+    expect(await screen.findByText('50100123456789')).toBeTruthy()
+    expect(screen.getByText('HDFC0000123')).toBeTruthy()
+    expect(screen.getByText('Use NEFT or IMPS.')).toBeTruthy()
     expect(screen.getAllByText('ORD-55').length).toBeGreaterThan(0)
 
     fireEvent.change(screen.getByLabelText('Add files'), { target: { files: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })] } })
@@ -50,22 +50,22 @@ describe('BankTransferClient', () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(screenFor())
     fireEvent.click(await screen.findByRole('button', { name: 'Submit proof' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Add between 1 and 5 files.')
+    expect((await screen.findByRole('alert')).textContent).toContain('Add between 1 and 5 files.')
     expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(false)
   })
 
   it('shows a proof that is being checked instead of the form', async () => {
     fetchMock.mockResolvedValue(json(true, { ...view, canSubmit: false, proof: sent }))
     render(screenFor())
-    expect(await screen.findByText('We are checking your payment')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Submit proof' })).not.toBeInTheDocument()
+    expect(await screen.findByText('We are checking your payment')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Submit proof' })).toBeNull()
   })
 
   it('shows why a proof was rejected and takes a new one', async () => {
     fetchMock.mockResolvedValue(json(true, { ...view, proof: { ...sent, status: 'rejected', rejectReason: 'Amount is short' } }))
     render(screenFor())
-    expect(await screen.findByText('Reason: Amount is short')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit proof' })).toBeInTheDocument()
+    expect(await screen.findByText('Reason: Amount is short')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Submit proof' })).toBeTruthy()
   })
 })
 
@@ -78,13 +78,13 @@ describe('BankTransferCard', () => {
   it('links to the proof screen while the proof is owed', async () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(<BankTransferCard orderId="o1" href="/pay/bank/o1" />)
-    expect(await screen.findByRole('link', { name: 'Send payment proof' })).toHaveAttribute('href', '/pay/bank/o1')
+    expect((await screen.findByRole('link', { name: 'Send payment proof' })).getAttribute('href')).toBe('/pay/bank/o1')
   })
 
   it('renders nothing for an order not paid by bank transfer', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'This order is not paid by bank transfer.' }))
     const { container } = render(<BankTransferCard orderId="o1" href="/pay/bank/o1" />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    expect(container).toBeEmptyDOMElement()
+    expect(container.innerHTML).toBe('')
   })
 })

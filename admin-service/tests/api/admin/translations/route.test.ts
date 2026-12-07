@@ -30,6 +30,8 @@ describe('/api/admin/translations', () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(admin as never)
     vi.mocked(hasScope).mockReturnValue(true)
     vi.mocked(aiTranslationAllowed).mockResolvedValue(true)
+    vi.mocked(getTranslationPanel).mockResolvedValue({} as never)
+    vi.mocked(translateRecord).mockResolvedValue({ translated: 0, failed: 0, remaining: 0, chargedInr: 0, stoppedBy: 'empty' } as never)
   })
 
   it('returns 401 when signed out, on every method', async () => {

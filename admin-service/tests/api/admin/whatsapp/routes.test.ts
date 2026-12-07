@@ -173,7 +173,7 @@ beforeEach(() => {
 
 describe('every WhatsApp route is gated', () => {
   it('covers every route file', () => {
-    expect(ROUTES.length).toBe(43)
+    expect(ROUTES.length).toBe(45)
   })
 
   describe.each(ROUTES)('%s %s %s', (_label, mod, method, path, scope) => {

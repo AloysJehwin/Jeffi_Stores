@@ -551,7 +551,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'gmail.reply': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', body: 'Thanks' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
   'gmail.search': { config: { connectionId: GOOGLE_CONN, query: 'is:unread' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
   'gmail.get': { config: { connectionId: GOOGLE_CONN, messageId: 'm1' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
-  'gmail.label': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', add: 'INBOX' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
+  'gmail.label': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', add: ['INBOX'] }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
   'gmail.mark_read': { config: { connectionId: GOOGLE_CONN, messageId: 'm1', state: 'read' }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
   'trigger.gmail': { config: { connectionId: GOOGLE_CONN, query: 'is:unread' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'calendar.create': { config: { connectionId: GOOGLE_CONN, title: 'Demo', start: '2027-01-05T10:00', durationMinutes: 30 }, happy: out('failed'), e2e: { outcomes: portOut('failed'), status: ['completed'] } },
