@@ -144,7 +144,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
       const g = googleToolSpec(node.type, c)
       if (!g || taken.has(g.name)) continue
       // kind 'google' is run by nodes/google-tools.ts (runGoogleTool) from agent/custom-tools.ts.
-      custom.push({ nodeId: node.id, kind: 'google' as unknown as CustomToolSpec['kind'], name: g.name, description: g.description, inputSchema: g.inputSchema, config: g.config })
+      custom.push({ nodeId: node.id, kind: 'google', name: g.name, description: g.description, inputSchema: g.inputSchema, config: g.config })
       // Finding and booking a slot are waiting tools: the agent needs the answer.
       const m = metaOf(c)
       if (node.type !== 'tool.gmail.send') delete m.background
