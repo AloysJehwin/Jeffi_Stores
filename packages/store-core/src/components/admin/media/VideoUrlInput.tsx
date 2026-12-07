@@ -106,7 +106,7 @@ export default function VideoUrlInput({
           />
         )}
       </div>
-      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+      {err && <p className="mt-1 text-xs text-red-600 [overflow-wrap:anywhere]">{err}</p>}
       {picker && (
         <GalleryPicker
           mode="single"

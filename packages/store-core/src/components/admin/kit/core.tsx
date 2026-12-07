@@ -114,7 +114,7 @@ export function Banner({ ok, children }: { ok: boolean; children: React.ReactNod
   return (
     <div className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-2 ${ok ? 'border-green-500/40 bg-green-500/5' : 'border-red-500/40 bg-red-500/5'}`}>
       {ok ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-green-600 shrink-0" /> : <AlertCircle className="w-4 h-4 mt-0.5 text-red-500 shrink-0" />}
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 break-words">{children}</div>
     </div>
   )
 }

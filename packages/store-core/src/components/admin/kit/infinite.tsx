@@ -71,8 +71,8 @@ export function InfiniteFooter({ shown, control, noun, className = '' }: { shown
     <div className={`px-1 pt-3 text-xs text-foreground-muted ${className}`}>
       {error ? (
         <div role="alert" className="flex items-center justify-center gap-2 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-red-600 dark:text-red-400">
-          <span>{error}</span>
-          <button type="button" onClick={retry ?? loadMore} className="control-xs border border-red-500/40 hover:bg-red-500/10">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
+          <button type="button" onClick={retry ?? loadMore} className="control-xs shrink-0 border border-red-500/40 hover:bg-red-500/10">
             {word('infinite.retry', 'Retry')}
           </button>
         </div>

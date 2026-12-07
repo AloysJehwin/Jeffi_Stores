@@ -22,10 +22,10 @@ export const Chevron = () => (
 
 export function SectionHeader({ title, actionLabel, href }: { title: string; actionLabel?: string; href?: string }) {
   return (
-    <div className="flex items-center justify-between mb-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+    <div className="flex items-center justify-between gap-2 mb-3">
+      <h2 className="min-w-0 break-words text-sm font-semibold text-foreground">{title}</h2>
       {actionLabel && href && (
-        <Link href={href} className="inline-flex items-center gap-0.5 text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors">
+        <Link href={href} className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors">
           {actionLabel} <Chevron />
         </Link>
       )}

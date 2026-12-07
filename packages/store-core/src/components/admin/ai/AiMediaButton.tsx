@@ -270,7 +270,7 @@ function AiMediaDialog({
               })}
             </div>
           )}
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p className="text-xs text-red-600 [overflow-wrap:anywhere]">{error}</p>}
           {results && (
             <div className="space-y-2">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

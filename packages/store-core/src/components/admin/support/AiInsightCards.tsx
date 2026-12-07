@@ -25,7 +25,7 @@ function MatchRow({ m, picked, onPick, canSend, onSendCard }: { m: CatalogMatch;
   const t = useTranslations('admin.customers')
   return (
     <li className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${picked ? 'border-primary-400 bg-primary-50/50 dark:bg-primary-900/10' : 'border-border-default'}`}>
-      {onPick && <input type="radio" checked={!!picked} onChange={onPick} aria-label={t('support.insight.use', { name: m.name })} className="accent-primary-500" />}
+      {onPick && <input type="radio" checked={!!picked} onChange={onPick} aria-label={t('support.insight.use', { name: m.name })} className="shrink-0 accent-primary-500" />}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-xs font-medium text-foreground">{m.name}</span>
@@ -49,7 +49,7 @@ function ItemBlock({ item, chosen, onChoose, canSend, sendCard }: { item: Extrac
   const t = useTranslations('admin.customers')
   return (
     <div className="space-y-1">
-      <p className="text-xs text-foreground">
+      <p className="text-xs text-foreground [overflow-wrap:anywhere]">
         <span className="font-medium">{item.name || item.text}</span>
         {item.qty != null && <span className="text-foreground-muted"> · {item.qty}{item.unit ? ` ${item.unit}` : ''}</span>}
         {Object.entries(item.specs ?? {}).map(([k, v]) => (
@@ -100,7 +100,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
   if (insight.status === 'failed') {
     return (
       <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/60 dark:bg-red-900/10 px-3 py-2.5 text-xs text-red-700 dark:text-red-300 space-y-1.5">
-        <p>{insight.error ? t('support.insight.readFailedReason', { error: insight.error }) : t('support.insight.readFailed')}</p>
+        <p className="[overflow-wrap:anywhere]">{insight.error ? t('support.insight.readFailedReason', { error: insight.error }) : t('support.insight.readFailed')}</p>
         <Btn busy={busy === 'again'} disabled={!gates.chat} onClick={() => run('again', async () => { const r = await api(`${base}/ai/analyze`, 'POST', insight.messageId ? { messageId: insight.messageId } : {}); if (r.ok && r.data.insight) onInsight(r.data.insight); else toast.error(r.error ?? t('support.insight.rereadFailed')) })}>
           <RefreshCw className="w-3 h-3" /> {t('support.ops.tryAgain')}
         </Btn>
@@ -111,7 +111,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
     return (
       <p className="text-[11px] text-foreground-muted">
         {insight.status === 'sent' ? t('support.insight.repliedNote') : insight.status === 'auto' ? t('support.insight.autoAnswered') : t('support.insight.dismissed')}
-        {insight.reply && insight.status !== 'dismissed' && <span className="block mt-0.5 italic line-clamp-2">{insight.reply}</span>}
+        {insight.reply && insight.status !== 'dismissed' && <span className="block mt-0.5 italic line-clamp-2 [overflow-wrap:anywhere]">{insight.reply}</span>}
       </p>
     )
   }
@@ -181,10 +181,10 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
         )}
       </div>
       {insight.transcript && (
-        <p className="text-xs text-foreground-secondary">{t.rich('support.insight.voiceNote', { text: insight.transcript, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</p>
+        <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{t.rich('support.insight.voiceNote', { text: insight.transcript, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</p>
       )}
       {insight.imageText && (
-        <p className="text-xs text-foreground-secondary">{t.rich('support.insight.inImage', { text: insight.imageText, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</p>
+        <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{t.rich('support.insight.inImage', { text: insight.imageText, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</p>
       )}
       {insight.items.length > 0 && (
         <div className="space-y-2">
@@ -195,7 +195,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
       )}
       {pay && (
         <div className="rounded-lg bg-surface-secondary px-2.5 py-2 text-xs space-y-1.5">
-          <p className="text-foreground">
+          <p className="text-foreground [overflow-wrap:anywhere]">
             {pay.utr ? `UTR ${pay.utr}` : t('support.insight.paymentScreenshot')}
             {pay.amount != null && `, ${inr(pay.amount)}`}
             {pay.intent ? <span className="text-emerald-700 dark:text-emerald-400">, {t('support.insight.matchesOrder', { number: String(pay.intent.orderNumber ?? pay.intent.orderId ?? '') })}</span> : <span className="text-foreground-muted">, {t('support.insight.noOpenPayment')}</span>}

@@ -116,7 +116,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
         badges={status?.connected ? modeBadge(status.mode) : null}
         actions={
           <ConnectionsGear title={t('marketplace.console.connectionTitle', { channel: title })} scope={channel} state={state} open={gearOpen} onOpenChange={setGearOpen}>
-            {panel || (error ? <p className="text-sm text-foreground-muted">{error}</p> : <LoadingLines lines={3} />)}
+            {panel || (error ? <p className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{error}</p> : <LoadingLines lines={3} />)}
           </ConnectionsGear>
         }
       />

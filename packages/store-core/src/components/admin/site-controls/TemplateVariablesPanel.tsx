@@ -273,7 +273,7 @@ export default function TemplateVariablesPanel() {
               )}
             </div>
           )}
-          {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+          {error && <p className="text-xs text-red-600 mt-2 [overflow-wrap:anywhere]">{error}</p>}
         </div>
       </div>
     </SectionCard>

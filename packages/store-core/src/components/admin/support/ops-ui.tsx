@@ -13,8 +13,8 @@ export function Section({ title, count, children, defaultOpen = true, action }: 
     <section className="border-b border-border-default">
       <div className="flex items-center gap-2 px-3 py-2">
         <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-1.5 text-left">
-          <ChevronDown className={`w-3.5 h-3.5 text-foreground-muted transition-transform ${open ? '' : '-rotate-90'}`} />
-          <span className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">{title}</span>
+          <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform ${open ? '' : '-rotate-90'}`} />
+          <span className="min-w-0 text-xs font-semibold uppercase tracking-wide text-foreground-secondary [overflow-wrap:anywhere]">{title}</span>
           {count !== undefined && count > 0 && <span className="text-[10px] rounded-full bg-surface-secondary text-foreground-muted px-1.5">{count}</span>}
         </button>
         {action}
@@ -25,7 +25,7 @@ export function Section({ title, count, children, defaultOpen = true, action }: 
 }
 
 export function Btn({ children, onClick, disabled, busy, primary, title, href }: { children: ReactNode; onClick?: () => void; disabled?: boolean; busy?: boolean; primary?: boolean; title?: string; href?: string }) {
-  const cls = `inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
+  const cls = `inline-flex items-center gap-1 h-7 px-2.5 whitespace-nowrap rounded-lg text-[11px] font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
     primary ? 'bg-primary-500 hover:bg-primary-600 text-white' : 'border border-border-default text-foreground-secondary hover:bg-surface-secondary'
   }`
   if (href && !disabled) {

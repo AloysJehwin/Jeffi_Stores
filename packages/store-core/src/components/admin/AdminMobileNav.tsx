@@ -118,7 +118,7 @@ export default function AdminMobileNav({ navLinks, username, role, footer }: Adm
             </button>
           </div>
 
-          <div className="px-4 py-3 text-sm text-gray-300 border-b border-white/10">
+          <div className="px-4 py-3 text-sm text-gray-300 border-b border-white/10 [overflow-wrap:anywhere]">
             {username} <span className="text-gray-400">({role})</span>
           </div>
 
@@ -187,7 +187,7 @@ function MobileNavGroup({
         onClick={() => setIsOpen(o => !o)}
         className="w-full flex items-center justify-between px-4 py-3 rounded-lg font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
       >
-        <span>{links[0].groupLabel ?? groupName}</span>
+        <span className="min-w-0 text-left">{links[0].groupLabel ?? groupName}</span>
         <svg
           className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"

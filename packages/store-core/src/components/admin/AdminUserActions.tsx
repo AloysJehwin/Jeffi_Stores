@@ -406,8 +406,8 @@ export default function AdminUserActions({
             }}
           >
             <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-lg flex flex-col max-h-[90vh] max-md:max-h-full">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-border-default shrink-0">
-                <div>
+              <div className="flex items-center justify-between gap-2 px-6 py-4 border-b border-border-default shrink-0">
+                <div className="min-w-0 break-words">
                   <h3 className="font-semibold text-foreground text-base">{t('team.actions.editAdmin')}</h3>
                   <p className="text-xs text-foreground-muted mt-0.5">
                     {admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.username}
@@ -416,7 +416,7 @@ export default function AdminUserActions({
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="text-foreground-muted hover:text-foreground p-1.5 max-md:p-3.5 rounded-lg hover:bg-surface-secondary"
+                  className="shrink-0 text-foreground-muted hover:text-foreground p-1.5 max-md:p-3.5 rounded-lg hover:bg-surface-secondary"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -492,7 +492,7 @@ export default function AdminUserActions({
                         d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+                    <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>
                   </div>
                 )}
               </div>

@@ -99,7 +99,7 @@ export default function AutoMessagesSettings({ settings, owner: isOwner, onSaved
         </div>
       </div>
 
-      {error && owner && <p role="alert" className="mt-3 text-xs text-red-500">{error}</p>}
+      {error && owner && <p role="alert" className="mt-3 text-xs text-red-500 [overflow-wrap:anywhere]">{error}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className={btnPrimary} disabled={!owner || saving || !!error} onClick={save}>{saving ? t('waApp.saving') : t('waApp.auto.save')}</button>
         {!owner && <span className="text-xs text-foreground-muted">{t('waApp.ownerOnly')}</span>}

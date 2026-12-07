@@ -181,7 +181,7 @@ export function TrendLines({
           {hover !== null && months[hover] && (
             <div
               className="absolute z-10 text-[11px] rounded-lg px-2.5 py-2 shadow-lg pointer-events-none bg-surface-elevated ring-1 ring-border-default"
-              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}
+              style={{ left: `${(x(hover) / VIEW_W) * 100}%`, top: 0, transform: `translateX(-${(x(hover) / VIEW_W) * 100}%)` }}
             >
               <div className="font-semibold mb-1 text-foreground whitespace-nowrap">{bucketLabel(months[hover], granularity, true, words)}</div>
               {active.map(l => (
@@ -200,8 +200,8 @@ export function TrendLines({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
         {active.map(l => (
-          <div key={l.key} className="flex items-center gap-1.5 text-xs text-foreground-secondary">
-            <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: l.color }} />
+          <div key={l.key} className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary [overflow-wrap:anywhere]">
+            <span className="inline-block w-2.5 h-2.5 shrink-0 rounded-full" style={{ background: l.color }} />
             {l.label}
           </div>
         ))}
@@ -807,7 +807,7 @@ export function DonutSplit({
         {(centerValue || centerLabel) && (
           <div className="mb-1.5">
             {centerValue && (
-              <p className="text-lg font-bold text-foreground leading-none tabular-nums">{centerValue}</p>
+              <p className="text-lg font-bold text-foreground leading-none tabular-nums [overflow-wrap:anywhere]">{centerValue}</p>
             )}
             {centerLabel && <p className="text-xs text-foreground-muted">{centerLabel}</p>}
           </div>

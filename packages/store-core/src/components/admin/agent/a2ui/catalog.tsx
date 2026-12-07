@@ -51,7 +51,7 @@ const flexOf = (weight: unknown): CSSProperties | undefined =>
 
 const FIELD =
   'w-full rounded-lg border border-border-secondary bg-surface px-2 py-1.5 text-base sm:text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
-const LABEL = 'text-[11px] font-medium text-foreground-secondary'
+const LABEL = 'text-[11px] font-medium text-foreground-secondary [overflow-wrap:anywhere]'
 const BUTTON = {
   primary:
     'inline-flex min-h-8 max-md:min-h-11 items-center justify-center gap-1 rounded-lg bg-accent-500 px-3 py-1 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50',
@@ -410,8 +410,8 @@ function CheckBoxView({ props, accessibilityRef }: ViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
       <label className="flex min-h-8 max-md:min-h-11 items-center gap-2 text-xs text-foreground">
-        <input ref={accessibilityRef} type="checkbox" checked={!!props.value} onChange={e => props.setValue(e.target.checked)} className="h-4 w-4 rounded border-border-secondary text-accent-500 focus:ring-accent-500" />
-        {String(props.label ?? '')}
+        <input ref={accessibilityRef} type="checkbox" checked={!!props.value} onChange={e => props.setValue(e.target.checked)} className="h-4 w-4 shrink-0 rounded border-border-secondary text-accent-500 focus:ring-accent-500" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{String(props.label ?? '')}</span>
       </label>
       <Errors list={props.validationErrors} />
     </div>
@@ -445,7 +445,7 @@ function ChoicePickerView({ props }: ViewProps) {
               type="button"
               aria-pressed={selected.includes(o.value)}
               onClick={() => choose(o.value)}
-              className={`min-h-8 max-md:min-h-11 rounded-full border px-3 text-xs font-medium ${
+              className={`min-h-8 max-md:min-h-11 max-w-full rounded-full border px-3 text-xs font-medium [overflow-wrap:anywhere] ${
                 selected.includes(o.value) ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default bg-surface text-foreground'
               }`}
             >
@@ -482,10 +482,10 @@ function SliderView({ props, accessibilityRef }: ViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
       <div className="flex justify-between gap-2">
-        <label htmlFor={id} className={LABEL}>
+        <label htmlFor={id} className={`min-w-0 ${LABEL}`}>
           {String(props.label ?? '')}
         </label>
-        <span className="text-[11px] tabular-nums text-foreground">{value}</span>
+        <span className="shrink-0 text-[11px] tabular-nums text-foreground">{value}</span>
       </div>
       <input
         id={id}

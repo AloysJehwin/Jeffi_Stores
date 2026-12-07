@@ -526,13 +526,13 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         ))}
         {!flat.length && (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm font-medium text-foreground">{loading ? t('search.searching') : t('search.nothingMatches', { q })}</p>
+            <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{loading ? t('search.searching') : t('search.nothingMatches', { q })}</p>
             {!loading && <p className="mt-1 text-xs text-foreground-muted">{t('search.tryHint')}</p>}
           </div>
         )}
       </div>
       {mac !== null && (
-        <div className="hidden shrink-0 items-center gap-4 border-t border-border-default px-4 py-2 text-[11px] text-foreground-muted sm:flex">
+        <div className="hidden shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-default px-4 py-2 text-[11px] text-foreground-muted sm:flex">
           <span className="inline-flex items-center gap-1.5">
             <Keys keys={['↑', '↓']} /> {t('search.move')}
           </span>

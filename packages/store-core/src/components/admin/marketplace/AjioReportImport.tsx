@@ -150,7 +150,7 @@ export default function AjioReportImport() {
         {result && (
           <div className="space-y-1">
             <Banner ok={!result.failed}>{summary(t, result)}</Banner>
-            {result.error && <p className="text-xs text-amber-600">{result.error}</p>}
+            {result.error && <p className="text-xs text-amber-600 [overflow-wrap:anywhere]">{result.error}</p>}
             {result.errors.length > 0 && <p className="text-xs text-amber-600">{result.errors.slice(0, 5).join(' ')}</p>}
           </div>
         )}

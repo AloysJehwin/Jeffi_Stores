@@ -52,7 +52,7 @@ export function CodesToggle({ value, onChange }: { value: LabelCodes; onChange: 
     { value: 'qr', label: 'QR' },
   ]
   return (
-    <div role="group" aria-label={t('labelPreview.codesToPrint')} className="flex h-control rounded-lg border border-border-default overflow-hidden">
+    <div role="group" aria-label={t('labelPreview.codesToPrint')} className="flex h-control max-w-full rounded-lg border border-border-default overflow-x-auto overflow-y-hidden">
       {choices.map(c => (
         <button
           key={c.value}

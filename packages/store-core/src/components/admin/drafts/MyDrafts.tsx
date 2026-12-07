@@ -136,7 +136,7 @@ export default function MyDrafts() {
 
   return (
     <div className="space-y-4">
-      {error && <p className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
 
       <Panel icon={<Inbox className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.askedOfYou')} count={received?.length}>
         {received == null ? (

@@ -268,7 +268,7 @@ export function DraftsTable({ type, scope, onChanged, showType }: { type: string
         mobileCard={r => (
           <div className="space-y-2 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
+              <div className="min-w-0 break-words">
                 {entity(r)}
                 <p className="text-[11px] text-foreground-muted">{t('drafts.table.activeAgo', { ago: timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—' })}</p>
               </div>

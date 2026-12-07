@@ -182,7 +182,7 @@ export default function AdminSelect({
   let lastGroup: string | undefined
 
   return (
-    <div className={className}>
+    <div className={displayLabel.length > 24 ? `min-w-0 ${className}` : className}>
       {label && (
         <label htmlFor={id} className="block text-sm font-medium text-foreground-secondary mb-2">
           {label}
@@ -298,8 +298,8 @@ export default function AdminSelect({
           )}
       </div>
 
-      {hint && !error && <p className="text-xs text-foreground-muted mt-1.5">{hint}</p>}
-      {error && <p className="text-xs text-red-600 dark:text-red-400 mt-1.5">{error}</p>}
+      {hint && !error && <p className="text-xs text-foreground-muted mt-1.5 break-words">{hint}</p>}
+      {error && <p className="text-xs text-red-600 dark:text-red-400 mt-1.5 break-words">{error}</p>}
     </div>
   )
 }

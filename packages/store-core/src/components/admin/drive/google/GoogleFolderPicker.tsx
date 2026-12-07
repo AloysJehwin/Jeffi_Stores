@@ -119,7 +119,7 @@ export default function GoogleFolderPicker({
       </div>
       <div className="max-h-72 min-h-[10rem] overflow-y-auto rounded-lg border border-border-default">
         {error ? (
-          <p className="px-3 py-6 text-center text-sm text-red-600">{error}</p>
+          <p className="px-3 py-6 text-center text-sm text-red-600 [overflow-wrap:anywhere]">{error}</p>
         ) : !items ? (
           <div className="px-3 py-3">
             <LoadingLines lines={4} />

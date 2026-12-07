@@ -83,12 +83,12 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange }: Props) {
   }
   if (!canWrite) return null
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative max-md:static">
       <button type="button" disabled={!aiOn} onClick={() => setOpen(v => !v)} aria-expanded={open} title={aiOn ? t('waThread.timer.title') : t('waThread.timer.titleOff')} className="inline-flex items-center gap-1 rounded-full border border-border-default px-2 py-0.5 text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50">
         <Timer className="w-3 h-3" /> {t('waThread.timer.button')}
       </button>
       {open && (
-        <div role="dialog" aria-label={t('waThread.timer.dialog')} className="absolute right-0 top-full mt-1 z-30 w-72 rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2.5">
+        <div role="dialog" aria-label={t('waThread.timer.dialog')} className="absolute right-0 top-full mt-1 z-30 w-72 max-md:left-2 max-md:right-2 max-md:w-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl p-3 space-y-2.5">
           <p className="text-xs text-foreground">{t('waThread.timer.intro')}</p>
           <div role="radiogroup" aria-label={t('waThread.timer.minutes')} className="flex gap-1.5">
             {PRESETS.map(p => (

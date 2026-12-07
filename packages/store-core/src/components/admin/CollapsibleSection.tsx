@@ -20,8 +20,8 @@ export default function CollapsibleSection({ title, count, defaultOpen = false, 
         aria-expanded={open}
         className="w-full flex items-center justify-between gap-3 group"
       >
-        <span className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-foreground uppercase tracking-wide">{title}</span>
+        <span className="flex min-w-0 items-center gap-2 text-left">
+          <span className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">{title}</span>
           {typeof count === 'number' && count > 0 && (
             <span className="text-xs font-semibold bg-surface-secondary text-foreground-secondary px-1.5 py-0.5 rounded-full tabular-nums">
               {count}
@@ -29,7 +29,7 @@ export default function CollapsibleSection({ title, count, defaultOpen = false, 
           )}
         </span>
         <svg
-          className={`w-4 h-4 text-foreground-muted transition-transform group-hover:text-foreground ${open ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform group-hover:text-foreground ${open ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

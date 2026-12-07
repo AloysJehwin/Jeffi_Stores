@@ -400,7 +400,7 @@ export function FaqEditor({
             {generating ? t('productExtras.writing') : rows.length ? t('productExtras.suggestMore') : t('productExtras.generate')}
           </button>
         </RequireAi>
-        {aiError && <p className="text-xs text-red-600 dark:text-red-400">{aiError}</p>}
+        {aiError && <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{aiError}</p>}
       </div>
     </div>
   )

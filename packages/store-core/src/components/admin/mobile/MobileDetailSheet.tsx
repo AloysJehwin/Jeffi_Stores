@@ -66,7 +66,7 @@ export default function MobileDetailSheet({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 title={typeof title === 'string' ? title : undefined} className="text-base font-bold text-foreground leading-tight truncate">{title}</h2>
-                  {subtitle && <div className="text-xs text-foreground-muted mt-0.5">{subtitle}</div>}
+                  {subtitle && <div className="text-xs text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">{subtitle}</div>}
                 </div>
                 <button
                   type="button"

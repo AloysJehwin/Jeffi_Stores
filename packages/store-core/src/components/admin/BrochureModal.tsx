@@ -591,13 +591,13 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2 text-xs text-red-700 dark:text-red-400 mt-4">
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2 text-xs text-red-700 dark:text-red-400 mt-4 break-words">
               {error}
             </div>
           )}
         </div>
 
-        <div className="px-5 py-4 border-t border-border-default shrink-0 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-t border-border-default shrink-0 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-foreground-muted">
             {t('brochure.selected', { count: selectedProducts.size })}
           </p>

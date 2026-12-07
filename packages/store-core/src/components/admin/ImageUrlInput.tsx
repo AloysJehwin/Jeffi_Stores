@@ -157,7 +157,7 @@ export default function ImageUrlInput({
           <img src={value} alt="" className="h-8 w-8 shrink-0 rounded object-cover border border-border-default" />
         )}
       </div>
-      {err && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{err}</p>}
+      {err && <p className="mt-1 text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{err}</p>}
       {picker && (
         <GalleryPicker
           mode="single"

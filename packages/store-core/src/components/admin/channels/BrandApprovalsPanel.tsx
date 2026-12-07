@@ -226,7 +226,7 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
                 <summary className="cursor-pointer text-red-600 dark:text-red-400">{t('channels.brands.notChecked', { count: check.errors.length, n: String(check.errors.length) })}</summary>
                 <ul className="mt-1 space-y-0.5">
                   {check.errors.map((e, i) => (
-                    <li key={`${e.brand}-${i}`}>
+                    <li key={`${e.brand}-${i}`} className="[overflow-wrap:anywhere]">
                       <span className="font-medium text-foreground">{e.brand}</span>: {e.error}
                     </li>
                   ))}

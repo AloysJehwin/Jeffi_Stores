@@ -110,7 +110,7 @@ export default function MisassignedProductsBanner({
               className="flex flex-wrap items-center gap-2 text-sm bg-white dark:bg-surface-elevated rounded-lg border border-amber-200 dark:border-amber-800 px-3 py-2"
             >
               <span className="font-medium text-foreground basis-full min-w-0 truncate sm:flex-1 sm:basis-0" title={product.name}>{product.name}</span>
-              <span className="text-xs text-amber-700 dark:text-amber-400 whitespace-nowrap">
+              <span title={product.category_name} className="min-w-0 max-w-full truncate text-xs text-amber-700 dark:text-amber-400">
                 {product.category_name}
               </span>
               <span className="text-foreground-muted">→</span>

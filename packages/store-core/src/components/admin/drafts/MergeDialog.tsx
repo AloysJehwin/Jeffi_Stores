@@ -144,7 +144,7 @@ export default function MergeDialog({
           </div>
         ))}
       </div>
-      {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+      {error && <p className="mt-3 text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>}
     </Dialog>
   )
 }

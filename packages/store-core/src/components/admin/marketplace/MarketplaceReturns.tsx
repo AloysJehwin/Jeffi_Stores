@@ -164,7 +164,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
             </div>
             {statusCell(r)}
           </div>
-          {r.reason && <p className="mt-2 text-xs text-foreground-muted">{r.reason}</p>}
+          {r.reason && <p className="mt-2 text-xs text-foreground-muted [overflow-wrap:anywhere]">{r.reason}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {typeCell(r)}
             {stockCell(r)}

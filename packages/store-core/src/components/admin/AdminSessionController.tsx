@@ -343,10 +343,10 @@ export default function AdminSessionController() {
         <div className="text-3xl font-mono font-bold text-red-500 tabular-nums">
           {mm}:{ss}
         </div>
-        <div className="flex gap-3 w-full">
+        <div className="flex flex-wrap gap-3 w-full">
           <button
             onClick={() => logout('logout', true)}
-            className="flex-1 px-4 h-control border border-border-default rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
+            className="flex-1 px-4 h-control whitespace-nowrap border border-border-default rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
           >
             {t('session.logOut')}
           </button>

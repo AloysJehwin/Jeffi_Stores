@@ -281,7 +281,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
           {inCustomer && !note && (preview || previewBusy || previewError) && (
             <div role="status" className="mb-1.5 rounded-lg border border-border-default bg-surface-secondary px-2.5 py-2 space-y-1.5">
               {previewBusy && <p className="inline-flex items-center gap-1.5 text-xs text-foreground-muted"><Loader2 className="w-3 h-3 animate-spin" /> {t('waThread.composer.translatingReply')}</p>}
-              {previewError && <p className="text-xs text-foreground-secondary">{previewError}</p>}
+              {previewError && <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{previewError}</p>}
               {preview && (
                 <>
                   <p className="text-[11px] font-semibold text-primary-700 dark:text-primary-300">{t('waThread.composer.previewTitle', { language: languageLabel(preview.lang) })}</p>

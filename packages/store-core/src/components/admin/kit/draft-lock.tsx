@@ -8,6 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { lockSummary, type DraftViewer, type UseDraftLockResult } from '@/hooks/useDraftLock'
 import { NO_REQUESTS, timeAgo, type DraftLockView } from '@/lib/client/draft-lock-client'
 import { badgeCls } from './tones'
+import { fitLabel } from './fit-label'
 import { Dialog } from './dialog'
 import { FormButton, TextArea } from './form'
 import { IncomingRequests, RequestControls } from './draft-request'
@@ -57,10 +58,12 @@ export function ViewerAvatars({ viewers }: { viewers: DraftViewer[] }) {
 export function DraftLockBadge({ lock, mine }: { lock: Pick<DraftLockView, 'ownerName' | 'ownerId' | 'lastActiveAt'> | null | undefined; mine?: boolean }) {
   const t = useTranslations('admin.kit')
   if (!lock?.ownerId) return null
+  const { label, full } = fitLabel(mine ? t('draftLock.you') : (lock.ownerName ?? t('draftLock.anotherAdmin')))
+  const active = t('draftLock.lastActive', { when: timeAgo(lock.lastActiveAt) })
   return (
-    <span className={`${badgeCls(mine ? 'blue' : 'amber')} inline-flex items-center gap-1`} title={t('draftLock.lastActive', { when: timeAgo(lock.lastActiveAt) })}>
-      <Lock className="h-3 w-3" aria-hidden />
-      {mine ? t('draftLock.you') : (lock.ownerName ?? t('draftLock.anotherAdmin'))}
+    <span className={`${badgeCls(mine ? 'blue' : 'amber')} inline-flex items-center gap-1 ${full ? 'min-w-0 max-w-full' : ''}`} title={full ? `${full}, ${active}` : active}>
+      <Lock className="h-3 w-3 shrink-0" aria-hidden />
+      {label}
     </span>
   )
 }
@@ -68,13 +71,15 @@ export function DraftLockBadge({ lock, mine }: { lock: Pick<DraftLockView, 'owne
 /** View-page action while another admin holds the draft: opens the editor read-only. */
 export function ViewDraftLink({ held, compact }: { held: { ownerName: string; href: string }; compact?: boolean }) {
   const t = useTranslations('admin.kit')
+  const { label, full } = fitLabel(t('draftLock.viewDraft', { name: held.ownerName }))
   return (
     <Link
       href={held.href}
-      className={`${compact ? 'control-sm text-xs' : 'control-md'} inline-flex items-center gap-1.5 border border-amber-500/40 bg-amber-500/10 font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-400`}
+      title={full}
+      className={`${compact ? 'control-sm text-xs' : 'control-md'} inline-flex items-center gap-1.5 border border-amber-500/40 bg-amber-500/10 font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-400 ${full ? 'min-w-0 max-w-full' : ''}`}
     >
-      <Lock className="h-3.5 w-3.5" aria-hidden />
-      {t('draftLock.viewDraft', { name: held.ownerName })}
+      <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      {label}
     </Link>
   )
 }
@@ -130,8 +135,8 @@ export function HandoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
       ) : (
         <div className="max-h-72 space-y-1 overflow-y-auto">
           {list.map(c => (
-            <label key={c.adminId} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-secondary">
-              <input type="radio" name="handover-to" value={c.adminId} checked={pick === c.adminId} onChange={() => setPick(c.adminId)} />
+            <label key={c.adminId} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm [overflow-wrap:anywhere] hover:bg-surface-secondary">
+              <input className="shrink-0" type="radio" name="handover-to" value={c.adminId} checked={pick === c.adminId} onChange={() => setPick(c.adminId)} />
               {c.name}
             </label>
           ))}
@@ -272,7 +277,7 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
   return (
     <div className={`rounded-xl border px-4 py-2.5 text-sm ${tone} ${className}`} role="status">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
           <Lock className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
           {text}
           <ViewerAvatars viewers={lock.viewers} />

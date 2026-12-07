@@ -167,7 +167,7 @@ export default function AIEnrichButton({
     return gate(
       <>
         <div className="flex items-center gap-1 self-center">{buttons}</div>
-        {error && <p className="text-[11px] text-red-500 dark:text-red-400">{error}</p>}
+        {error && <p className="text-[11px] text-red-500 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
       </>
     )
   }
@@ -179,7 +179,7 @@ export default function AIEnrichButton({
         {children}
         {gate(<div className={`${multiline ? 'absolute bottom-2 right-2' : 'absolute right-2'} flex items-center gap-1`}>{buttons}</div>)}
       </div>
-      {error && <p className="text-[11px] text-red-500 dark:text-red-400">{error}</p>}
+      {error && <p className="text-[11px] text-red-500 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
     </div>
   )
 }

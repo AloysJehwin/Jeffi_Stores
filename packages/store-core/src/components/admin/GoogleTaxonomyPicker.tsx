@@ -92,7 +92,7 @@ export default function GoogleTaxonomyPicker({
     <div ref={root} className="relative">
       <input type="hidden" name={name} value={value} />
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
           <input
             type="text"
@@ -156,7 +156,7 @@ export default function GoogleTaxonomyPicker({
           {t('taxonomy.notOfficial')}
         </p>
       )}
-      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
     </div>
   )
 }

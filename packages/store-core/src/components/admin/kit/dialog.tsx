@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { kitWordId } from './word-id'
+import { fitLabel } from './fit-label'
 
 /**
  * A kit word storefront and business draw too (see kitWordId), or today's English until their catalog has it.
@@ -129,10 +130,10 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-default p-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-bold text-foreground">
+            <h2 id={titleId} className="break-words text-base font-bold text-foreground">
               {title}
             </h2>
-            {description && <p className="mt-0.5 text-xs text-foreground-muted">{description}</p>}
+            {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
           {(headerActions || !hideClose) && (
             <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
@@ -184,6 +185,8 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
   const danger = variant === 'danger'
   const tc = useTranslations('common')
   const word = useKitWord()
+  const no = fitLabel(cancelLabel || tc('actions.cancel'))
+  const yes = fitLabel(confirmLabel || (danger ? tc('actions.delete') : input ? word('dialog.ok', 'OK') : tc('actions.confirm')))
   return (
     <Dialog
       open={open}
@@ -195,21 +198,22 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
       }}
       footer={
         <>
-          <button type="button" onClick={() => onClose(false)} autoFocus={danger && !input} className="control-md font-medium text-foreground-secondary hover:text-foreground">
-            {cancelLabel || tc('actions.cancel')}
+          <button type="button" onClick={() => onClose(false)} autoFocus={danger && !input} title={no.full} className={`control-md font-medium text-foreground-secondary hover:text-foreground ${no.full ? 'min-w-0 max-w-full' : ''}`}>
+            {no.label}
           </button>
           <button
             type="button"
             onClick={() => onClose(true)}
             autoFocus={!danger && !input}
-            className={`control-md font-semibold text-white active:scale-95 ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-accent-500 hover:bg-accent-600'}`}
+            title={yes.full}
+            className={`control-md font-semibold text-white active:scale-95 ${yes.full ? 'min-w-0 max-w-full ' : ''}${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-accent-500 hover:bg-accent-600'}`}
           >
-            {confirmLabel || (danger ? tc('actions.delete') : input ? word('dialog.ok', 'OK') : tc('actions.confirm'))}
+            {yes.label}
           </button>
         </>
       }
     >
-      <p className="whitespace-pre-line text-sm text-foreground-secondary">{message}</p>
+      <p className="whitespace-pre-line break-words text-sm text-foreground-secondary">{message}</p>
       {input && (
         <input
           autoFocus
@@ -261,10 +265,10 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-default sm:hidden" />
         <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-3">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-bold text-foreground">
+            <h2 id={titleId} className="break-words text-base font-bold text-foreground">
               {title}
             </h2>
-            {description && <p className="mt-0.5 text-xs text-foreground-muted">{description}</p>}
+            {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
             <X className="h-4 w-4" />

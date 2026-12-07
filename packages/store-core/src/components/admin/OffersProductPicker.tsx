@@ -284,14 +284,14 @@ export default function OfferProductPicker({
             <p className="text-xs text-foreground-muted">{t('offersPicker.empty')}</p>
           )}
           {!loading && members.length > 0 && visible.length === 0 && (
-            <p className="text-xs text-foreground-muted">{t('offersPicker.noFilterMatch', { query: filter.trim() })}</p>
+            <p className="min-w-0 text-xs text-foreground-muted [overflow-wrap:anywhere]">{t('offersPicker.noFilterMatch', { query: filter.trim() })}</p>
           )}
           {visible.map(m => (
             <span
               key={m.id}
-              className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-surface-secondary border border-border-default text-xs text-foreground"
+              className="inline-flex min-w-0 max-w-full items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-surface-secondary border border-border-default text-xs text-foreground"
             >
-              <span className="max-w-[16rem] truncate" title={m.sku ? `${m.name} · ${m.sku}` : m.name}>
+              <span className="min-w-0 max-w-[16rem] truncate" title={m.sku ? `${m.name} · ${m.sku}` : m.name}>
                 {m.name}
                 {m.sku ? ` · ${m.sku}` : ''}
               </span>
@@ -301,7 +301,7 @@ export default function OfferProductPicker({
                   onClick={() => remove(m.id)}
                   title={tc('actions.remove')}
                   disabled={busy}
-                  className="w-4 h-4 rounded-full flex items-center justify-center text-foreground-muted hover:text-red-500 hover:bg-red-500/10 disabled:opacity-40"
+                  className="w-4 h-4 shrink-0 rounded-full flex items-center justify-center text-foreground-muted hover:text-red-500 hover:bg-red-500/10 disabled:opacity-40"
                 >
                   <svg viewBox="0 0 16 16" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2}>
                     <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />

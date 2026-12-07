@@ -75,14 +75,14 @@ export default function ConnectionsGear({
             <div className="flex items-center justify-between gap-2 border-b border-border-default px-4 py-4 sm:px-6">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <span className={`w-2.5 h-2.5 rounded-full ${DOT[state]}`} aria-hidden />
-                <h2 className="text-base font-bold text-foreground">{title}</h2>
+                <h2 className="min-w-0 break-words text-base font-bold text-foreground">{title}</h2>
                 <span className="text-xs text-foreground-muted">{stateText}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label={tc('actions.close')}
-                className="p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
+                className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
               >
                 <X className="w-5 h-5" />
               </button>

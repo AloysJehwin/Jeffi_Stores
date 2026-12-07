@@ -238,7 +238,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
   return (
     <div className="relative h-full min-h-0 flex flex-col bg-surface-secondary">
-      <header className="shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
+      <header className="relative shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
         <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -310,7 +310,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('waThread.thread.loading')}
             </p>
           )}
-          {m.error && !m.messages.length && <p className="text-center text-xs text-red-500 py-6">{m.error}</p>}
+          {m.error && !m.messages.length && <p className="text-center text-xs text-red-500 py-6 [overflow-wrap:anywhere]">{m.error}</p>}
           {!m.loading && !m.error && !m.messages.length && <p className="text-center text-xs text-foreground-muted py-6">{t('waThread.thread.empty')}</p>}
           {rows.map((r, i) =>
             r.sep ? (

@@ -363,7 +363,7 @@ function VoiceInput({ label, value, placeholder, error, disabled, onChange }: { 
   return (
     <>
       <input className={`${inputCls} min-w-[11rem] py-1.5 font-mono text-xs`} aria-label={label} aria-invalid={!!error} value={value} placeholder={placeholder} disabled={disabled} spellCheck={false} autoComplete="off" onChange={e => onChange(e.target.value)} />
-      {error && <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{error}</span>}
+      {error && <span className="mt-1 block text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</span>}
     </>
   )
 }
@@ -512,7 +512,7 @@ function ListEditor({
         </div>
       )}
       {error ? (
-        <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{error}</span>
+        <span className="mt-1 block text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</span>
       ) : (
         <span className="mt-1 block text-xs text-foreground-muted">
           {help} {values.length}/{max}.
