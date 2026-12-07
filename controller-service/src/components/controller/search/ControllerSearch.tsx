@@ -426,7 +426,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
         ))}
         {!flat.length && (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm font-medium text-foreground">{loading ? t('search.searching') : t('search.noMatches', { query: q })}</p>
+            <p className="break-words text-sm font-medium text-foreground">{loading ? t('search.searching') : t('search.noMatches', { query: q })}</p>
             {!loading && <p className="mt-1 text-xs text-foreground-muted">{t('search.emptyHint')}</p>}
           </div>
         )}

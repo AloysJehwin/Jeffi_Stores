@@ -175,7 +175,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
       hint={tc('hint')}
       action={<IconButton icon={X} label={tc('close')} onClick={onClose} />}
     >
-      <div className="space-y-4" data-testid="new-execution">
+      <div className="space-y-4 break-words" data-testid="new-execution">
         <p className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-xs text-foreground">
           {tc('sameWay')}
         </p>
@@ -205,7 +205,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
 
         {test && (
           <div>
-            <div className="flex h-control items-center">
+            <div className="flex min-h-8 items-center">
               <Toggle label={tc('dry')} checked={dry} onChange={setDry} disabled={busy} />
             </div>
             <p className="text-xs text-foreground-muted">{tc('dryHelp')}</p>
@@ -235,7 +235,10 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               <div className="space-y-3">
                 <div className="space-y-1 text-xs text-foreground-muted">
                   <p>{tc('csvHelp')}</p>
-                  <FileButton aria-label={tc('csvAria')} label={tc('chooseCsv')} accept=".csv,text/csv" showName disabled={busy} onFile={onFile} />
+                  {/* The flex parent lets a long file name truncate. */}
+                  <div className="flex min-w-0">
+                    <FileButton aria-label={tc('csvAria')} label={tc('chooseCsv')} accept=".csv,text/csv" showName disabled={busy} onFile={onFile} />
+                  </div>
                 </div>
                 {csv && (
                   <>
@@ -314,8 +317,8 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               {tc('back')}
             </button>
           )}
-          {problem && <p className="text-xs text-foreground-muted">{problem}</p>}
-          {confirm && !problem && <p className="text-xs text-amber-700 dark:text-amber-400">{kind === 'list' ? tc('wholeList') : tc('forRows', { count: sent.length })} {tc('realGoOut')}</p>}
+          {problem && <p className="min-w-0 text-xs text-foreground-muted">{problem}</p>}
+          {confirm && !problem && <p className="min-w-0 text-xs text-amber-700 dark:text-amber-400">{kind === 'list' ? tc('wholeList') : tc('forRows', { count: sent.length })} {tc('realGoOut')}</p>}
         </div>
       </div>
     </Card>

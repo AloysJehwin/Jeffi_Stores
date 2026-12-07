@@ -28,7 +28,7 @@ export function KpiCard({
   const body = (
     <div className="flex items-end justify-between gap-2">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground-muted">{label}</p>
+        <p className="text-xs font-medium text-foreground-muted break-words">{label}</p>
         <p className="mt-1 text-[22px] font-semibold leading-8 tracking-tight tabular-nums text-foreground sm:text-[28px] [overflow-wrap:anywhere]">{value}</p>
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
           {delta !== undefined && <DeltaChip value={asPct(delta)} invert={invert} />}

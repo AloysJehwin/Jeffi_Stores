@@ -73,7 +73,7 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
         </p>
       )}
       {error && (
-        <p className="text-sm text-red-600 dark:text-red-400 flex items-start gap-2">
+        <p className="text-sm text-red-600 dark:text-red-400 flex items-start gap-2 [overflow-wrap:anywhere]">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
         </p>
       )}
@@ -88,10 +88,10 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
           {accounts.map(a => (
             <div key={a.customerId} className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground truncate">{a.name || t('googleAds.unnamed')}</span>
+                <span className="font-medium text-foreground truncate" title={a.name || undefined}>{a.name || t('googleAds.unnamed')}</span>
                 <span className="text-xs text-foreground-muted shrink-0">{formatCid(a.customerId)}</span>
               </div>
-              <div className="text-xs text-foreground-muted truncate">
+              <div className="text-xs text-foreground-muted truncate" title={a.stores.map(s => s.name).join(', ') || undefined}>
                 {a.stores.length ? a.stores.map(s => s.name).join(', ') : t('googleAds.notConnected')}
               </div>
               <div className="flex items-center justify-between gap-2 text-xs">

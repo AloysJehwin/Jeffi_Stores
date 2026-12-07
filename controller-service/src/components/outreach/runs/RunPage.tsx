@@ -27,7 +27,7 @@ const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
 const mask = (s: string) => s.replace(PHONE_LIKE, m => maskPhone(m))
 const KV = ({ k, children }: { k: string; children: React.ReactNode }) => (
   <div className="min-w-0">
-    <dt className="text-[11px] font-medium text-foreground-muted">{k}</dt>
+    <dt className="break-words text-[11px] font-medium text-foreground-muted">{k}</dt>
     <dd className="break-words text-sm text-foreground">{children}</dd>
   </div>
 )
@@ -176,7 +176,7 @@ export default function RunPage({ runId }: { runId: string }) {
                 {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
                 {nodeChoices.map(n => (
                   <li key={n.id}>
-                    <button type="button" role="menuitem" className="w-full rounded px-2 py-1 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
                       {n.label}
                     </button>
                   </li>
@@ -186,7 +186,7 @@ export default function RunPage({ runId }: { runId: string }) {
           )}
         </div>
       </div>
-      {actionError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
+      {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
 
       <RunNotice runId={run.id} run={run} steps={d.steps} labelOf={labelOf} onChanged={load} />
       <ApprovalBar run={run} onDecided={load} />
@@ -197,7 +197,7 @@ export default function RunPage({ runId }: { runId: string }) {
       )}
 
       <Card title={tp('summary')}>
-        {run.error && <p className="mb-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm font-medium text-red-700 dark:text-red-300">{mask(run.error)}</p>}
+        {run.error && <p className="mb-3 break-words rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm font-medium text-red-700 dark:text-red-300">{mask(run.error)}</p>}
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KV k={tp('status')}>{rt.status(run.status)}</KV>
           <KV k={tp('outcome')}>{run.outcome ?? '-'}</KV>

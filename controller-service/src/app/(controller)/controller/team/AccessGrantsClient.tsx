@@ -164,7 +164,7 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
                   </td>
                   <td className="px-3 py-2">
                     <StatusBadge status={g.state} map={STATE} />
-                    {g.state === 'failed' && g.error && <div className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">{g.error}</div>}
+                    {g.state === 'failed' && g.error && <div className="mt-1 max-w-xs break-words text-xs text-red-600 dark:text-red-400">{g.error}</div>}
                   </td>
                   <td className="hidden px-3 py-2 text-foreground-muted md:table-cell">{day(g.expires_at)}</td>
                   <td className="hidden px-3 py-2 text-foreground-muted lg:table-cell">{g.requested_by_email ?? '—'}</td>
@@ -283,7 +283,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
                     <li key={m.id}>
                       <button
                         type="button"
-                        className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-secondary"
+                        className="block w-full break-words px-3 py-2 text-left text-sm hover:bg-surface-secondary"
                         onClick={() => {
                           setMember(m)
                           setOpen(false)
@@ -321,7 +321,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
         <FormField label={t('team.grants.request.reason')} hint={t('team.grants.request.optional')}>
           <TextArea value={reason} onChange={e => setReason(e.target.value)} rows={2} />
         </FormField>
-        {err && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{err}</p>}
+        {err && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{err}</p>}
       </div>
     </Dialog>
   )

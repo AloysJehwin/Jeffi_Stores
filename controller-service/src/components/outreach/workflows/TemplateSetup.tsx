@@ -87,7 +87,7 @@ export default function TemplateSetup({ template, libraryAgents, name, onCreated
   if (state === 'loading') return <div className="h-24 animate-pulse rounded-lg border border-border-default bg-surface-elevated" />
 
   return (
-    <div className="space-y-3" data-testid="template-setup">
+    <div className="space-y-3 break-words" data-testid="template-setup">
       <p className="text-sm font-medium text-foreground">{t('templateSetup.heading', { name: template.name })}</p>
       <p className="text-xs text-foreground-muted">{t('templateSetup.intro')}</p>
       {state === 'error' && error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -143,7 +143,7 @@ function Row({ item, choice, onChoose }: { item: SetupItem; choice: SetupChoice 
   return (
     <li className="space-y-2 p-3 text-sm" data-testid={`req-${item.key}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate">
+        <span className="min-w-0 truncate" title={item.name}>
           <span className="text-xs text-foreground-muted">{kind}</span> <span className="font-medium text-foreground">{item.name}</span>
         </span>
         <Badge tone={st.tone}>{t(`templateSetup.status.${st.key}`)}</Badge>
@@ -154,7 +154,7 @@ function Row({ item, choice, onChoose }: { item: SetupItem; choice: SetupChoice 
         <div className="flex flex-wrap items-center gap-2">
           <AdminSelect
             ariaLabel={t('templateSetup.kindFor', { kind, name: item.name })}
-            className="sm:w-72"
+            className="w-full min-w-0 sm:w-72"
             sm
             value={choice?.use ?? ''}
             placeholder={item.options.length ? t('templateSetup.pickOne') : t('templateSetup.nothingToPick')}

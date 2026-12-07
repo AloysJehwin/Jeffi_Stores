@@ -50,7 +50,7 @@ export default function BuilderGroupNode({ data, selected }: NodeProps) {
       {d.errors}
     </span>
   ) : null
-  const count = <span className="shrink-0 text-[10px] font-normal text-foreground-muted">{tw('canvas.builder.count', { count: g.nodes.length })}</span>
+  const count = <span title={tw('canvas.builder.count', { count: g.nodes.length })} className="min-w-0 truncate text-[10px] font-normal text-foreground-muted">{tw('canvas.builder.count', { count: g.nodes.length })}</span>
   const toggle = d.onToggle && (
     <button
       type="button"

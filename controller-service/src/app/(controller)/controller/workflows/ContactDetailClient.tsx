@@ -101,7 +101,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
     router.push(`${BASE}?tab=contacts`)
   }
 
-  if (error) return <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
+  if (error) return <p className="mt-4 break-words text-sm text-red-600 dark:text-red-400">{error}</p>
   if (!d) return <div className="mt-4 h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const { contact: c, calls, messages, events } = d
   const links = linksFromEvents(events)
@@ -248,7 +248,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
               <li key={e.id} className="px-4 sm:px-5 py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <span className="font-medium text-foreground">{e.kind.replace(/[._]/g, ' ')}</span>
                 <span className="text-xs text-foreground-muted">{text.when(e.created_at)}</span>
-                {e.actor && <span className="text-xs text-foreground-muted">{e.actor}</span>}
+                {e.actor && <span className="min-w-0 break-all text-xs text-foreground-muted">{e.actor}</span>}
               </li>
             ))}
           </ol>
@@ -293,7 +293,7 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
         )}
 
         {handedOff && (
-          <p className="rounded-lg bg-surface-secondary p-3 text-sm">
+          <p className="break-words rounded-lg bg-surface-secondary p-3 text-sm">
             {c.handoff_at ? tx('outreach.agentCard.handedOffOn', { date: text.when(c.handoff_at) }) : tx('outreach.agentCard.handedOff')}{' '}
             {c.handoff_reason ? tx('outreach.agentCard.reasonGiven', { reason: c.handoff_reason }) : tx('outreach.agentCard.noReason')}{' '}
             {tx('outreach.agentCard.quiet')}

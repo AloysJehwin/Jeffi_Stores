@@ -40,7 +40,7 @@ export default function RunAnnotation({ runId, annotation, onSaved }: { runId: s
 
   if (!canWrite && !annotation) return null
   return (
-    <div className="space-y-2" data-testid="run-annotation">
+    <div className="space-y-2 break-words" data-testid="run-annotation">
       {canWrite ? (
         <>
           <TextArea aria-label={tr('annotation.noteAria')} rows={2} maxLength={500} placeholder={tr('annotation.notePlaceholder')} value={note} onChange={e => { setNote(e.target.value); setDirty(true); setSaved(false) }} />

@@ -97,7 +97,7 @@ export default function RunNotice({ runId, run, steps, labelOf, onChanged }: { r
   const canTry = info.kind === 'held' || info.kind === 'paused'
 
   return (
-    <div role="status" aria-label={tp('notice.aria')} className={info.kind === 'noCall' || info.kind === 'endedHeld' ? red : amber}>
+    <div role="status" aria-label={tp('notice.aria')} className={`break-words ${info.kind === 'noCall' || info.kind === 'endedHeld' ? red : amber}`}>
       {info.kind === 'held' && (
         <>
           <p className="font-medium">{tp('notice.held', { name })}</p>
@@ -124,7 +124,7 @@ export default function RunNotice({ runId, run, steps, labelOf, onChanged }: { r
       {canTry && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" className={btnGhost} disabled={busy} onClick={tryNow}>{busy ? tp('notice.trying') : tp('notice.tryNow')}</button>
-          {error && <span role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</span>}
+          {error && <span role="alert" className="min-w-0 text-xs text-red-700 dark:text-red-300">{error}</span>}
         </div>
       )}
     </div>

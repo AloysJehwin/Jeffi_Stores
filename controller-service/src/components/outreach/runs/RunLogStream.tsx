@@ -58,7 +58,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
         <AdminSelect ariaLabel={tr('log.levelAria')} className="w-40" value={level} onChange={setLevel} options={LEVELS.map(o => ({ value: o.value, label: tr(`log.${o.label}`) }))} />
         <TextInput aria-label={tr('log.searchAria')} className="min-w-40 flex-1" placeholder={tr('log.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
         {present.map(k => (
-          <button key={k} type="button" aria-pressed={kinds.includes(k)} onClick={() => toggle(k)} className={`rounded-full border px-2 py-0.5 text-[11px] ${kinds.includes(k) ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted'}`}>
+          <button key={k} type="button" aria-pressed={kinds.includes(k)} onClick={() => toggle(k)} className={`h-control rounded-full border px-3 text-[11px] ${kinds.includes(k) ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted'}`}>
             {rt.logKind(k)}
           </button>
         ))}
@@ -80,7 +80,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
               <span className="text-foreground-muted">{time(l.created_at)}</span>
               <Badge tone={LEVEL_TONE[l.level] ?? 'muted'}>{rt.logLevel(l.level)}</Badge>
               <Badge tone="muted">{rt.logKind(l.kind)}</Badge>
-              {l.node_id && <span className="text-foreground-secondary">{labelOf(l.node_id)}</span>}
+              {l.node_id && <span className="min-w-0 break-words text-foreground-secondary">{labelOf(l.node_id)}</span>}
               <span className="min-w-0 break-words text-foreground">{mask(l.message)}</span>
               {l.duration_ms != null && <span className="ml-auto text-foreground-muted">{tr('log.ms', { ms: l.duration_ms })}</span>}
             </div>

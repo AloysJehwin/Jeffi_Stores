@@ -76,16 +76,16 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/tenants/${job.tenantId}?tab=provisioning`} className="font-medium text-foreground hover:text-accent-600">
+            <Link href={`/tenants/${job.tenantId}?tab=provisioning`} className="min-w-0 break-words font-medium text-foreground hover:text-accent-600">
               {job.name}
             </Link>
             <span className={badgeCls(badge.tone)}>{t(`infrastructure.badge.${badge.key}`)}</span>
-            <span className="text-xs text-foreground-muted">
+            <span className="min-w-0 break-words text-xs text-foreground-muted">
               {job.slug}
               {job.plan ? ` · ${job.plan}` : ''}
             </span>
           </div>
-          <p className="mt-0.5 text-sm text-foreground-secondary">
+          <p className="mt-0.5 break-words text-sm text-foreground-secondary">
             {t.rich(job.status === 'failed' ? 'infrastructure.jobs.stoppedAt' : nextTry ? 'infrastructure.jobs.atNextTry' : 'infrastructure.jobs.at', {
               step: job.stepLabel,
               b: chunks => <span className="font-medium text-foreground">{chunks}</span>,

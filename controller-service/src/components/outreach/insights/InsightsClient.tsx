@@ -60,7 +60,7 @@ export default function InsightsClient() {
             <Kpi label={ti('p95')} value={ms(t.p95Ms)} sub={ti('highestDay')} />
             <Kpi label={ti('steps')} value={String(t.steps)} />
           </KpiGrid>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <RunsTrend series={data.series} />
             <FailureTrend series={data.series} />
             <SlowestNodes nodes={data.slowestNodes} />

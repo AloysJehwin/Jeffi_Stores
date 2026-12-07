@@ -92,32 +92,32 @@ export default function RunTimeline({ steps, logs, graph, workflowId, runId, fin
           return (
             <li key={s.id} className="rounded-lg border border-border-default p-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <button type="button" aria-expanded={isOpen} aria-label={isOpen ? tr('timeline.collapse', { name: labelOf(s.node_id) }) : tr('timeline.expand', { name: labelOf(s.node_id) })} onClick={() => toggle(s.id)} className="text-foreground-muted">
+                <button type="button" aria-expanded={isOpen} aria-label={isOpen ? tr('timeline.collapse', { name: labelOf(s.node_id) }) : tr('timeline.expand', { name: labelOf(s.node_id) })} onClick={() => toggle(s.id)} className="shrink-0 text-foreground-muted">
                   {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </button>
-                <span className="font-medium text-foreground">{labelOf(s.node_id)}</span>
-                <span className="text-xs text-foreground-muted">{s.node_type}</span>
+                <span className="min-w-0 break-words font-medium text-foreground">{labelOf(s.node_id)}</span>
+                <span className="min-w-0 break-all text-xs text-foreground-muted">{s.node_type}</span>
                 {/* A wait the run never came back to (cancelled, failed, timed out). */}
                 {finished && (s.status === 'waiting' || s.status === 'blocked') ? <Badge tone="muted">{tr('timeline.stopped')}</Badge> : <Badge tone={STEP_TONE[s.status] ?? 'muted'}>{rt.stepStatus(s.status)}</Badge>}
-                {s.port && <span className="text-xs text-foreground-muted">→ {portName(nodeOf(s.node_id), s.port, tw)}</span>}
+                {s.port && <span className="min-w-0 break-words text-xs text-foreground-muted">→ {portName(nodeOf(s.node_id), s.port, tw)}</span>}
                 {s.attempt > 1 && <span className="text-xs text-foreground-muted">{tr('timeline.attempt', { attempt: s.attempt })}</span>}
                 <span className="ml-auto text-xs text-foreground-muted">{rt.when(s.started_at)} · {took(s)}</span>
               </div>
-              {s.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{s.error}</p>}
+              {s.error && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{s.error}</p>}
               {isOpen && (
                 <div className="mt-2 space-y-2">
                   {stepCalls.map(id => (
                     <CallTranscript key={id} callId={id} lines={callLines.filter(l => callIdOf(l.data) === id)} live={!finished} />
                   ))}
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <Json label={tr('input')} v={s.input} />
                     <Json label={tr('output')} v={s.output} />
                   </div>
-                  {s.error && <p className="text-xs text-red-600 dark:text-red-400">{tr('timeline.error', { error: s.error })}</p>}
+                  {s.error && <p className="break-words text-xs text-red-600 dark:text-red-400">{tr('timeline.error', { error: s.error })}</p>}
                   {lines.length > 0 && (
                     <div>
                       <p className="text-[11px] font-medium text-foreground-muted">{tr('timeline.log')}</p>
-                      <ul className="space-y-0.5 text-xs">
+                      <ul className="space-y-0.5 break-words text-xs">
                         {lines.map(l => (
                           <li key={l.id} className="text-foreground-secondary"><span className="text-foreground-muted">{rt.logLevel(l.level)} · {rt.logKind(l.kind)}</span> {mask(l.message)}</li>
                         ))}
@@ -127,7 +127,7 @@ export default function RunTimeline({ steps, logs, graph, workflowId, runId, fin
                   {s.status === 'ok' && (
                     <div className="flex items-center gap-2">
                       <IconButton icon={Pin} label={tr('timeline.pin')} busy={pinning === s.id} onClick={() => pin(s)} />
-                      {note && <span className={`text-xs ${note.bad ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>{note.text}</span>}
+                      {note && <span className={`min-w-0 break-words text-xs ${note.bad ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>{note.text}</span>}
                     </div>
                   )}
                 </div>

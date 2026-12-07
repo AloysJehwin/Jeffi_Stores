@@ -94,10 +94,10 @@ export default function AssistantPanel({ workflowId, graph, selected, disabled, 
   const stale = !!proposal && !applied && askedOn !== null && askedOn !== graph
 
   return (
-    <div className="space-y-4" data-testid="assistant-panel">
+    <div className="space-y-4 break-words" data-testid="assistant-panel">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">{tw('assistant.title')}</p>
-        <IconButton icon={X} label={tw('assistant.close')} onClick={onClose} />
+        <IconButton icon={X} label={tw('assistant.close')} tooltipPosition="left" onClick={onClose} />
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={tw('assistant.scope')}>
         {selected && (
@@ -119,7 +119,7 @@ export default function AssistantPanel({ workflowId, graph, selected, disabled, 
           onChange={e => setText(e.target.value)}
         />
       </label>
-      <div className="flex h-control items-center">
+      <div className="flex min-h-8 items-center">
         <Toggle label={tw('assistant.useErrors')} checked={errors} disabled={busy} onChange={setErrors} />
       </div>
       <FormButton type="button" disabled={disabled || busy || !text.trim()} onClick={() => void ask(text)}>
@@ -188,7 +188,7 @@ export default function AssistantPanel({ workflowId, graph, selected, disabled, 
             changed && (
               <div className="space-y-1.5">
               {stale && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{tw('assistant.stale')}</p>}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <FormButton type="button"
                   disabled={disabled || stale}
                   onClick={() => {

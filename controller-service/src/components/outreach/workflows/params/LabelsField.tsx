@@ -19,10 +19,10 @@ export default function LabelsField({ value, onChange, disabled, label }: { valu
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {value.map(l => (
-            <span key={l} className="inline-flex h-control items-center gap-1.5 rounded-lg bg-surface-secondary px-3 text-sm text-foreground">
-              {l}
+            <span key={l} className="inline-flex h-control min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-surface-secondary px-3 text-sm text-foreground">
+              <span className="truncate" title={l}>{l}</span>
               {!disabled && (
-                <button type="button" aria-label={t('params.remove', { name: l })} className="text-foreground-muted hover:text-foreground" onClick={() => onChange(value.filter(x => x !== l))}>
+                <button type="button" aria-label={t('params.remove', { name: l })} className="shrink-0 text-foreground-muted hover:text-foreground" onClick={() => onChange(value.filter(x => x !== l))}>
                   <X size={14} />
                 </button>
               )}

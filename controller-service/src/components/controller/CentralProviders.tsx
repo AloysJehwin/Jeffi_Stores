@@ -69,7 +69,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-start sm:gap-4">
       <dt className="shrink-0 text-xs text-foreground-muted sm:w-36">{label}</dt>
-      <dd className="min-w-0 text-sm text-foreground">{children}</dd>
+      <dd className="min-w-0 break-words text-sm text-foreground">{children}</dd>
     </div>
   )
 }

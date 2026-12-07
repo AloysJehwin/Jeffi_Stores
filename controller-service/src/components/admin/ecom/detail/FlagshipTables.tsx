@@ -77,7 +77,7 @@ export function WorkloadsTable({ workloads }: { workloads: FlagshipWorkload[] })
               <span className="shrink-0 text-xs"><Replicas w={w} /></span>
             </div>
             <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-foreground-muted">
-              <span>{w.kind}{w.imageTag ? ` · ${w.imageTag}` : ''}</span>
+              <span className="min-w-0 break-all">{w.kind}{w.imageTag ? ` · ${w.imageTag}` : ''}</span>
               <span>{t('tenantDetail.flagshipTables.cpuValue', { value: pair(cores(r.cpuReq), cores(r.cpuLim)) })}</span>
               <span>{t('tenantDetail.flagshipTables.memValue', { value: pair(mem(r.memReq), mem(r.memLim)) })}</span>
               <span>{t('tenantDetail.flagshipTables.restartCount', { count: w.restarts })}</span>

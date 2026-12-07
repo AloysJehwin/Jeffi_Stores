@@ -77,7 +77,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
       </button>
     )
   }
-  if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  if (error) return <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
   if (!call) return <div className="h-24 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const turns = transcriptTurns(call.transcript)
   const rec = recordingOf(call)
@@ -91,14 +91,14 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
     >
       <div className="space-y-4">
         {call.summary && <p className="text-sm text-foreground">{call.summary}</p>}
-        {call.error && <p className="text-sm text-red-600 dark:text-red-400">{call.error}</p>}
+        {call.error && <p className="break-words text-sm text-red-600 dark:text-red-400">{call.error}</p>}
         {rec ? (
           <audio controls preload="none" src={rec} className="w-full" aria-label={tx('outreach.call.recording')} />
         ) : (
           <p className="text-xs text-foreground-muted">{tx('outreach.call.noRecording')}</p>
         )}
         <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{tx('outreach.call.transcript')}</h3>
             {canTranslate && (
               <SegmentedControl
@@ -109,7 +109,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
               />
             )}
           </div>
-          {translateError && <p className="mb-2 text-sm text-red-600 dark:text-red-400">{translateError}</p>}
+          {translateError && <p className="mb-2 break-words text-sm text-red-600 dark:text-red-400">{translateError}</p>}
           {turns.length ? (
             <ol className="space-y-1.5 text-sm">
               {turns.map((t, i) => (

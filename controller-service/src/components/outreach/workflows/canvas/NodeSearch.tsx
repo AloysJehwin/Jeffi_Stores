@@ -42,7 +42,7 @@ export default function NodeSearch({ where: picking, onPick, onClose, skip }: { 
   }, [onClose])
 
   return (
-    <div ref={box} data-testid="node-search" className="nodrag absolute left-1/2 top-14 z-20 w-80 -translate-x-1/2 rounded-lg border border-border-default bg-surface-elevated p-2 shadow-lg">
+    <div ref={box} data-testid="node-search" className="nodrag absolute left-1/2 top-14 z-20 w-80 max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-lg border border-border-default bg-surface-elevated p-2 shadow-lg">
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
         <TextInput

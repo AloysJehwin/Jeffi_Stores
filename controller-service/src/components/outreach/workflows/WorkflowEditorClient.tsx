@@ -895,8 +895,8 @@ function Editor({ workflowId }: { workflowId: string }) {
     <div className="space-y-4">
       {/* TextInput always carries w-full, so widths go on a wrapper; groups wrap whole, never mid-group. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="editor-header">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="w-64 shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="w-64 max-w-full shrink-0">
             <TextInput aria-label={tw('editor.name')} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
           </div>
           <Badge tone={state.tone}>{stateLabel}</Badge>
@@ -935,7 +935,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
       {conflict && canWrite && (
         <div role="alert" data-testid="draft-conflict" className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-          <span>
+          <span className="min-w-0 break-words">
             {tw('editor.conflict.savedElsewhere', { name: conflict.saved_by ?? tw('editor.conflict.someone'), time: fmt.date(conflict.saved_at, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}
           </span>
           <span className="ml-auto flex gap-2">
@@ -963,7 +963,7 @@ function Editor({ workflowId }: { workflowId: string }) {
               <p className="text-xs text-amber-700 dark:text-amber-400">{tw('editor.webhook.shownOnce')}</p>
               {([[tw('editor.webhook.url'), tw('editor.webhook.copyUrl'), hook.url], [tw('editor.webhook.secret'), tw('editor.webhook.copySecret'), hook.token]] as const).map(([k, copyLabel, v]) => (
                 <div key={k} className="flex items-center gap-2">
-                  <span className="w-14 text-xs text-foreground-muted">{k}</span>
+                  <span className="w-14 shrink-0 break-words text-xs text-foreground-muted">{k}</span>
                   <code className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs" title={v}>{v}</code>
                   <IconButton icon={Copy} label={copyLabel} onClick={() => copy(v)} />
                 </div>
@@ -1026,21 +1026,30 @@ function Editor({ workflowId }: { workflowId: string }) {
             <Controls showInteractive={false} />
             <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? 'rgba(139,92,246,0.15)' : 'var(--color-border-secondary)')} />
           </ReactFlow>
-          <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
-            <IconButton icon={Plus} label={tw('editor.addNode')} disabled={dis} onClick={() => setSearch({})} />
-            <IconButton icon={StickyNoteIcon} label={tw('editor.addNote')} disabled={dis} onClick={addNote} />
-            <IconButton icon={Undo2} label={tw('editor.undo')} disabled={dis || !history.canUndo} onClick={undo} />
-            <IconButton icon={Redo2} label={tw('editor.redo')} disabled={dis || !history.canRedo} onClick={redo} />
-            <IconButton icon={LayoutGrid} label={tw('editor.tidy')} disabled={dis || !graph.nodes.length} onClick={tidy} />
-            <IconButton icon={Group} label={tw('editor.group')} disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'wf' || n.type === 'builder'))} onClick={groupSelection} />
-            {(graph.groups?.length ?? 0) > 0 && <IconButton icon={Ungroup} label={tw('editor.ungroup')} disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'builder' || (n.type === 'wf' && !!groupOf(graph, n.id))))} onClick={ungroupSelection} />}
-            <IconButton icon={Maximize} label={tw('editor.fit')} onClick={fit} />
-            <IconButton icon={Activity} label={tw('canvas.executions.title')} onClick={() => setExecOpen(o => !o)} />
-            {selectedEdgeId && !dis && (
-              <button type="button" className={btnGhost} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
-                {tw('editor.insertHere')}
-              </button>
-            )}
+          {/* One column over the canvas: toolbar and run strip wrap, the executions list takes what height is left. */}
+          <div className="pointer-events-none absolute bottom-28 left-3 right-3 top-3 z-10 flex flex-col gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="nodrag pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
+                <IconButton icon={Plus} label={tw('editor.addNode')} tooltipPosition="bottom" disabled={dis} onClick={() => setSearch({})} />
+                <IconButton icon={StickyNoteIcon} label={tw('editor.addNote')} tooltipPosition="bottom" disabled={dis} onClick={addNote} />
+                <IconButton icon={Undo2} label={tw('editor.undo')} tooltipPosition="bottom" disabled={dis || !history.canUndo} onClick={undo} />
+                <IconButton icon={Redo2} label={tw('editor.redo')} tooltipPosition="bottom" disabled={dis || !history.canRedo} onClick={redo} />
+                <IconButton icon={LayoutGrid} label={tw('editor.tidy')} tooltipPosition="bottom" disabled={dis || !graph.nodes.length} onClick={tidy} />
+                <IconButton icon={Group} label={tw('editor.group')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'wf' || n.type === 'builder'))} onClick={groupSelection} />
+                {(graph.groups?.length ?? 0) > 0 && <IconButton icon={Ungroup} label={tw('editor.ungroup')} tooltipPosition="bottom" disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'builder' || (n.type === 'wf' && !!groupOf(graph, n.id))))} onClick={ungroupSelection} />}
+                <IconButton icon={Maximize} label={tw('editor.fit')} tooltipPosition="bottom" onClick={fit} />
+                <IconButton icon={Activity} label={tw('canvas.executions.title')} tooltipPosition="bottom" onClick={() => setExecOpen(o => !o)} />
+                {selectedEdgeId && !dis && (
+                  <button type="button" className={btnGhost} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
+                    {tw('editor.insertHere')}
+                  </button>
+                )}
+              </div>
+              {selectedRunId && (
+                <RunOverlay detail={overlay.detail} error={overlay.error} showCounts={showCounts} countsReady={!!overlay.counts} onToggleCounts={setShowCounts} onDebug={pinFromRun} onClose={() => setSelectedRunId(null)} canWrite={canWrite} />
+              )}
+            </div>
+            {execOpen && <ExecutionsSidebar workflowId={workflowId} selectedRunId={selectedRunId} onSelect={setSelectedRunId} onClose={() => setExecOpen(false)} refreshKey={runsKey} />}
           </div>
           {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} label={tw('canvas.menu.label')} onClose={() => setMenu(null)} />}
           {search && (
@@ -1054,10 +1063,6 @@ function Editor({ workflowId }: { workflowId: string }) {
                 addNode(type, undefined, via)
               }}
             />
-          )}
-          {execOpen && <ExecutionsSidebar workflowId={workflowId} selectedRunId={selectedRunId} onSelect={setSelectedRunId} onClose={() => setExecOpen(false)} refreshKey={runsKey} />}
-          {selectedRunId && (
-            <RunOverlay detail={overlay.detail} error={overlay.error} showCounts={showCounts} countsReady={!!overlay.counts} onToggleCounts={setShowCounts} onDebug={pinFromRun} onClose={() => setSelectedRunId(null)} canWrite={canWrite} />
           )}
         </div>
         <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label={tw('editor.inspector')}>
@@ -1109,11 +1114,11 @@ function Editor({ workflowId }: { workflowId: string }) {
                 <li key={n} className="flex items-start gap-2 text-sm">
                   <TriangleAlert size={14} className={`mt-0.5 shrink-0 ${i.level === 'error' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`} aria-hidden />
                   {i.nodeId && node ? (
-                    <button type="button" className="text-left text-foreground hover:underline" onClick={() => focusNode(i.nodeId!)}>
+                    <button type="button" className="min-w-0 break-words text-left text-foreground hover:underline" onClick={() => focusNode(i.nodeId!)}>
                       <span className="font-medium">{label}</span>: {i.message}
                     </button>
                   ) : (
-                    <span className="text-foreground">{i.message}</span>
+                    <span className="min-w-0 break-words text-foreground">{i.message}</span>
                   )}
                 </li>
               )

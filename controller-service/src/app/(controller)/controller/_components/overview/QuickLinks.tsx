@@ -30,7 +30,7 @@ export function QuickLinks() {
               >
                 <Icon className="h-5 w-5" />
               </span>
-              <span className="text-center leading-tight">{t(`nav.${nav}`)}</span>
+              <span className="max-w-full text-center leading-tight break-words">{t(`nav.${nav}`)}</span>
             </Link>
           </li>
         ))}

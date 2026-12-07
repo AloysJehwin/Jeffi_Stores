@@ -72,7 +72,7 @@ function Form({ tenantId, s, onClose }: { tenantId: string; s: ShipmentRow; onCl
           <span className="text-xs text-foreground-muted">{t('tenantTabs.shipments.proof')}</span>
           <input className={field} placeholder={t('tenantTabs.shipments.proofPlaceholder')} value={note} onChange={e => setNote(e.target.value)} />
         </label>
-        {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
+        {err && <p className="break-words text-xs text-red-600 dark:text-red-400">{err}</p>}
       </form>
     </Sheet>
   )

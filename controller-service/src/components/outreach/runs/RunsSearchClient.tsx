@@ -198,7 +198,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
             <ul role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {matches.length ? (
                 matches.map(w => (
-                  <li key={w.id} role="option" aria-selected={w.id === workflowId} className="cursor-pointer px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => pick(w)}>
+                  <li key={w.id} role="option" aria-selected={w.id === workflowId} className="cursor-pointer break-words px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => pick(w)}>
                     {w.name}
                   </li>
                 ))
@@ -224,13 +224,13 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
       </div>
 
       {executionId && (
-        <p className="mb-2 text-sm text-foreground-muted">
+        <p className="mb-2 break-words text-sm text-foreground-muted">
           {tr.rich('search.ofExecution', { id: executionId.slice(0, 8), mono: c => <span className="font-mono">{c}</span> })}{' '}
           <button type="button" className="underline" onClick={() => setExecutionId('')}>{tr('search.clear')}</button>
         </p>
       )}
       {fail && (
-        <p className="mb-2 text-sm text-foreground-muted">
+        <p className="mb-2 break-words text-sm text-foreground-muted">
           {tr.rich('search.failedAt', { node: fail.node, code: fail.code, mono: c => <span className="font-mono">{c}</span> })}{' '}
           <button type="button" className="underline" onClick={() => setFail(null)}>{tr('search.clear')}</button>
         </p>
@@ -260,7 +260,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
                     <td className="whitespace-nowrap px-2 py-2" title={rt.when(r.started_at)}>
                       <Link href={runPath(r.id)} className="text-foreground hover:underline">{ago(r.started_at)}</Link>
                     </td>
-                    <td className="px-2 py-2">{r.workflow_name}</td>
+                    <td className="min-w-[8rem] break-words px-2 py-2">{r.workflow_name}</td>
                     <td className="whitespace-nowrap px-2 py-2">{withPhone(r.contact?.name ?? r.subject?.label, r.contact?.phone) || '-'}</td>
                     <td className="whitespace-nowrap px-2 py-2">
                       <span className="inline-flex gap-1">

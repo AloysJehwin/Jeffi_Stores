@@ -221,7 +221,7 @@ export default function ConnectionsPanel() {
           {items.map(c => (
             <li key={c.id} className="space-y-2 px-2 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{c.name}</span>
+                <span className="min-w-0 break-words font-medium">{c.name}</span>
                 <Badge>{kindName(c.kind)}</Badge>
                 <span className="ml-auto flex items-center gap-1">
                   <IconButton icon={Zap} label={tc('test', { name: c.name })} onClick={() => setTesting({ id: c.id, url: c.settings.baseUrl ?? '', busy: false })} disabled={!canWrite} />
@@ -231,15 +231,15 @@ export default function ConnectionsPanel() {
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
                 {c.secrets.map(s => (
-                  <span key={`${s.slot}-${s.name}`} className="flex items-center gap-1 font-mono">
-                    {s.name}
+                  <span key={`${s.slot}-${s.name}`} className="flex min-w-0 max-w-full items-center gap-1 font-mono">
+                    <span className="min-w-0 break-all">{s.name}</span>
                     <Badge tone={s.set ? 'green' : 'red'}>{s.set ? tc('set') : tc('missing')}</Badge>
                   </span>
                 ))}
               </div>
               <p className="break-all font-mono text-[11px] text-foreground-muted">{tc('id', { id: c.id })}</p>
               {uses[c.id] ? (
-                <p className="text-xs text-foreground-muted">
+                <p className="break-words text-xs text-foreground-muted">
                   {uses[c.id].length ? tc('usedBy', { names: uses[c.id].map(u => (u.published ? u.name : tc('draftUse', { name: u.name }))).join(', ') }) : tc('unused')}
                 </p>
               ) : (
@@ -248,13 +248,13 @@ export default function ConnectionsPanel() {
               {testing?.id === c.id && (
                 <div className="space-y-2 rounded-lg bg-surface-secondary p-2" data-testid="connection-test">
                   <div className="flex items-center gap-2">
-                    <TextInput aria-label={tc('testUrlAria')} value={testing.url} placeholder="https://api.example.com/me" onChange={e => setTesting({ ...testing, url: e.target.value })} />
+                    <TextInput aria-label={tc('testUrlAria')} className="min-w-0 flex-1" value={testing.url} placeholder="https://api.example.com/me" onChange={e => setTesting({ ...testing, url: e.target.value })} />
                     <FormButton type="button" pending={testing.busy} pendingLabel={tc('testing')} onClick={runTest}>{tc('runTest')}</FormButton>
                     <IconButton icon={X} label={tc('closeTest')} onClick={() => setTesting(null)} />
                   </div>
                   {testing.result && (
                     <div role="status" className="text-xs">
-                      <p className={testing.result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                      <p className={`break-words ${testing.result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                         {resultText(testing.result)}
                       </p>
                       {testing.result.bodyExcerpt && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{testing.result.bodyExcerpt}</pre>}

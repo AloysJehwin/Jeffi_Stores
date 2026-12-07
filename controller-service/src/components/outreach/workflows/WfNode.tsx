@@ -132,7 +132,7 @@ export default function WfNode({ data, selected }: NodeProps) {
           {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">{tw('canvas.node.unknownType')}</p>}
           {d.run && <p data-testid={`wf-run-${n.id}`} className="truncate text-[10px] font-medium" title={d.run.error ?? runText(d.run, tw)}>{runText(d.run, tw)}</p>}
           {(n.disabled || n.pinned || d.stale || d.errors?.length || d.warnings?.length || n.settings?.retry || n.settings?.timeoutSeconds) && (
-            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-foreground-muted">
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
               {n.disabled && <span className="rounded bg-surface-secondary px-1 font-medium">{tw('canvas.node.off')}</span>}
               {n.pinned && <span title={tw('canvas.node.pinned')}><Pin size={11} aria-hidden /></span>}
               {d.stale && <span data-testid={`wf-stale-${n.id}`} title={tw('canvas.node.staleTitle')} className="rounded bg-amber-500/20 px-1 font-medium text-amber-700 dark:text-amber-400">{tw('canvas.node.stale')}</span>}
@@ -147,8 +147,8 @@ export default function WfNode({ data, selected }: NodeProps) {
       {ports.length > 0 && (
         <ul className="border-t border-border-default py-1">
           {ports.map(p => (
-            <li key={p} className="relative flex h-5 items-center justify-end pr-3 text-[10px] text-foreground-muted">
-              {portName(n, p, tw)}
+            <li key={p} className="relative flex h-5 items-center justify-end pl-3 pr-3 text-[10px] text-foreground-muted">
+              <span className="truncate" title={portName(n, p, tw)}>{portName(n, p, tw)}</span>
               <Handle type="source" position={Position.Right} id={p} className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-accent-500" />
             </li>
           ))}
@@ -164,8 +164,8 @@ function SlotRow({ id, slots, tw }: { id: string; slots: ReturnType<typeof slots
   return (
     <div className="flex h-5 border-t border-dashed border-border-default" data-testid={`wf-slots-${id}`}>
       {slots.map(([kind]) => (
-        <span key={kind} className="relative flex h-full flex-1 items-center justify-center truncate px-1 text-[10px] text-foreground-muted">
-          {tw(`canvas.slot.${kind}`)}
+        <span key={kind} className="relative flex h-full min-w-0 flex-1 items-center justify-center px-1 text-[10px] text-foreground-muted">
+          <span className="truncate" title={tw(`canvas.slot.${kind}`)}>{tw(`canvas.slot.${kind}`)}</span>
           <Handle type="target" position={Position.Bottom} id={`${SLOT_PREFIX}${kind}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
         </span>
       ))}

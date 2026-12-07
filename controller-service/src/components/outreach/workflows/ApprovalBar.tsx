@@ -92,14 +92,14 @@ function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
   }
 
   return (
-    <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3" role="group" aria-label={tw('approval.simulateGroup')} data-testid="simulate-bar">
+    <div className="break-words rounded-lg border border-sky-500/40 bg-sky-500/10 p-3" role="group" aria-label={tw('approval.simulateGroup')} data-testid="simulate-bar">
       <p className="text-sm font-medium text-foreground">{tw('approval.dryRunWaiting', { label: info.label, event: info.event })}</p>
       <p className="mt-0.5 text-xs text-foreground-muted">{tw('approval.nothingSent')}</p>
       <TextArea aria-label={tw('approval.payload')} className="mt-2 min-h-16 font-mono text-xs" placeholder={tw('approval.payloadPlaceholder')} disabled={busy} value={payload} onChange={e => setPayload(e.target.value)} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {info.ports.map(p => (
-          <button key={p} type="button" className={btnGhost} disabled={busy} onClick={() => simulate(p)}>
-            {tw('approval.simulate', { port: portText(p) })}
+          <button key={p} type="button" className={`${btnGhost} min-w-0 max-w-full`} title={tw('approval.simulate', { port: portText(p) })} disabled={busy} onClick={() => simulate(p)}>
+            <span className="truncate">{tw('approval.simulate', { port: portText(p) })}</span>
           </button>
         ))}
       </div>
@@ -129,7 +129,7 @@ function ApprovalPanel({ run, onDecided }: { run: BarRun; onDecided: () => void 
   }
 
   return (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3" role="group" aria-label={fallback} data-testid="approval-bar">
+    <div className="break-words rounded-lg border border-amber-500/40 bg-amber-500/10 p-3" role="group" aria-label={fallback} data-testid="approval-bar">
       <p className="text-sm font-medium text-foreground">{typeof saved === 'string' && saved ? p.title : fallback}</p>
       {p.assignee && <p className="mt-0.5 text-xs text-foreground-muted">{tw('approval.assignedTo', { assignee: p.assignee })}</p>}
       {p.details && <p className="mt-1 whitespace-pre-wrap text-xs text-foreground-secondary">{p.details}</p>}

@@ -188,7 +188,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                         <span className={badgeCls(actionTone(r.action))}>{actionText(t, r.action)}</span>
                       </td>
                       <td className="min-w-[16rem] px-3 py-2.5">
-                        <div className="text-foreground">{auditSummaryText(t, { action: r.action, entity_type: r.entity_type, summary: r.summary, metadata: r.i18n ? { i18n: r.i18n } : null })}</div>
+                        <div className="text-foreground [overflow-wrap:anywhere]">{auditSummaryText(t, { action: r.action, entity_type: r.entity_type, summary: r.summary, metadata: r.i18n ? { i18n: r.i18n } : null })}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                           <span>
                             {humanize(r.entity_type)}
@@ -225,7 +225,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[8rem_1fr] gap-2 py-1 text-xs">
       <dt className="text-foreground-muted">{label}</dt>
-      <dd className="min-w-0 break-words text-foreground">{children}</dd>
+      <dd className="min-w-0 text-foreground [overflow-wrap:anywhere]">{children}</dd>
     </div>
   )
 }
@@ -246,8 +246,8 @@ function DiffTable({ diff }: { diff: AuditDiff }) {
           {Object.entries(diff).map(([field, d]) => (
             <tr key={field} className="align-top">
               <td className="whitespace-nowrap px-3 py-2 font-medium text-foreground">{humanize(field)}</td>
-              <td className="max-w-xs break-words px-3 py-2 text-red-600 line-through decoration-red-500/40 dark:text-red-400">{showValue(d?.from, d?.fromLabel)}</td>
-              <td className="max-w-xs break-words px-3 py-2 text-green-700 dark:text-green-400">{showValue(d?.to, d?.toLabel)}</td>
+              <td className="max-w-xs px-3 py-2 [overflow-wrap:anywhere] text-red-600 line-through decoration-red-500/40 dark:text-red-400">{showValue(d?.from, d?.fromLabel)}</td>
+              <td className="max-w-xs px-3 py-2 [overflow-wrap:anywhere] text-green-700 dark:text-green-400">{showValue(d?.to, d?.toLabel)}</td>
             </tr>
           ))}
         </tbody>
@@ -269,7 +269,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
   if (detail.status === 'error')
     return (
       <div role="alert" className="flex items-center gap-3 text-sm text-red-600 dark:text-red-400">
-        <span>{detail.error}</span>
+        <span className="min-w-0 break-words">{detail.error}</span>
         <button type="button" onClick={onRetry} className="control-xs border border-red-500/40 hover:bg-red-500/10">
           {t('audit.retry')}
         </button>
@@ -289,7 +289,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
             <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">
               {meta.map(([k, v]) => (
                 <Fact key={k} label={humanize(k)}>
-                  {v && typeof v === 'object' ? <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11px]">{JSON.stringify(v, null, 2)}</pre> : showValue(v)}
+                  {v && typeof v === 'object' ? <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11px] [overflow-wrap:anywhere]">{JSON.stringify(v, null, 2)}</pre> : showValue(v)}
                 </Fact>
               ))}
             </dl>

@@ -50,7 +50,7 @@ export function RunsRows({ rows, workflowId, graph, canWrite, onChanged, onView 
     { key: 'status', label: tr('columns.status'), render: r => <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{rt.status(r.status)}</Badge>, sort: r => r.status },
     { key: 'node', label: tr('columns.nowAt'), render: r => (OPEN_RUN_STATUSES.includes(r.status) ? labelOf(r.current_node_id) : '-') },
     { key: 'started', label: tr('columns.started'), render: r => rt.when(r.started_at), sort: r => r.started_at },
-    { key: 'outcome', label: tr('columns.outcome'), render: r => r.outcome ?? (r.error ? <span className="text-red-600 dark:text-red-400">{r.error}</span> : '-') },
+    { key: 'outcome', label: tr('columns.outcome'), wrap: true, render: r => r.outcome ?? (r.error ? <span className="text-red-600 [overflow-wrap:anywhere] dark:text-red-400">{r.error}</span> : '-') },
     {
       key: 'actions',
       label: '',
@@ -169,7 +169,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
         <div className="h-48 animate-pulse rounded-lg bg-surface-secondary" />
       ) : (
         <div className="space-y-4">
-          <p className="text-xs text-foreground-muted">
+          <p className="break-words text-xs text-foreground-muted">
             {withPhone(d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone) || '-'}
             {d.run.error && <span className="ml-2 text-red-600 dark:text-red-400">{d.run.error}</span>}
           </p>
@@ -181,15 +181,15 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
               <li key={s.id} className="rounded-lg border border-border-default p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Badge tone={STEP_TONE[s.status] ?? 'muted'}>{rt.stepStatus(s.status)}</Badge>
-                  <span className="font-medium text-foreground">{labelOf(s.node_id)}</span>
+                  <span className="min-w-0 break-words font-medium text-foreground">{labelOf(s.node_id)}</span>
                   {s.port && <span className="text-xs text-foreground-muted">→ {portName(nodeOf(s.node_id), s.port, tw)}</span>}
                   <span className="ml-auto text-xs text-foreground-muted">{rt.when(s.started_at)} · {took(s)}</span>
                 </div>
-                {s.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{s.error}</p>}
+                {s.error && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{s.error}</p>}
                 {(s.input || s.output) && (
                   <details className="mt-2">
                     <summary className="cursor-pointer text-xs text-foreground-muted">{tr('inputAndOutput')}</summary>
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <JSONBox label={tr('input')} v={s.input} />
                       <JSONBox label={tr('output')} v={s.output} />
                     </div>

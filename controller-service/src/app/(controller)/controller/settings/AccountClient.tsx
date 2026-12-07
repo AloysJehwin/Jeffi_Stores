@@ -237,7 +237,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
   return (
     <div className="space-y-5">
       {error && (
-        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
+        <div role="alert" className="break-words rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
           {shown(error)}
         </div>
       )}
@@ -251,7 +251,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
             <dd className="mt-1">
               {editName === null ? (
                 <span className="flex items-center gap-2">
-                  <span className="font-medium text-foreground break-words">{user.name || '-'}</span>
+                  <span className="min-w-0 break-words font-medium text-foreground">{user.name || '-'}</span>
                   <IconButton size="sm" icon={Pencil} label={tc('actions.edit')} onClick={() => setEditName(user.name)} />
                 </span>
               ) : (
@@ -328,7 +328,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
                   ) : (
                     <>
                       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-                        {p.name}
+                        <span className="min-w-0 break-words">{p.name}</span>
                         {p.backed_up && <Badge>{t('account.passkeys.synced')}</Badge>}
                         {!p.usableHere && <Badge tone="amber">{t('account.passkeys.notHere')}</Badge>}
                       </p>
@@ -375,7 +375,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
             <p className="text-sm text-foreground">
               {totp.enabled ? <>{totp.enrolledAt ? t('account.totp.setUpOn', { date: when(totp.enrolledAt) }) : t('account.totp.setUp')}</> : <span className="text-foreground-muted">{t('account.totp.notSetUp')}</span>}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={startTotp} disabled={busy} className={btnGhost}>{totp.enabled ? t('account.totp.replace') : t('account.totp.start')}</button>
               {totp.enabled && (confirm === 'totp' ? (
                 <>
@@ -401,7 +401,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
             <ul aria-label={t('account.recovery.listLabel')} className="grid max-w-md grid-cols-2 gap-2 rounded-lg border border-border-default bg-surface p-3 font-mono text-sm text-foreground">
               {codes.map(c => <li key={c} className="select-all">{c}</li>)}
             </ul>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={copyCodes} className={btnGhost}>{copied ? t('account.recovery.copied') : t('account.recovery.copy')}</button>
               <button type="button" onClick={() => download('jeffi-controller-recovery-codes.txt', codes.join('\n') + '\n')} className={btnGhost}>{t('account.recovery.download')}</button>
               <button type="button" onClick={() => setCodes(null)} className={LINKBTN}>{t('account.recovery.done')}</button>
@@ -431,7 +431,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-                  <span className="break-words">{s.user_agent || t('account.sessions.unknownDevice')}</span>
+                  <span className="min-w-0 break-words">{s.user_agent || t('account.sessions.unknownDevice')}</span>
                   {s.current && <Badge tone="green">{t('account.sessions.thisDevice')}</Badge>}
                 </p>
                 <p className="text-xs text-foreground-muted">

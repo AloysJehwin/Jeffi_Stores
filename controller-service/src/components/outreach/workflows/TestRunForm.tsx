@@ -107,7 +107,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
                     />
                   ))}
                 </FormGrid>
-                {bad?.error && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">{bad.error}</p>}
+                {bad?.error && <p role="alert" className="mt-2 break-words text-xs text-red-600 dark:text-red-400">{bad.error}</p>}
               </div>
             )
           })}
@@ -124,14 +124,14 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
           <span className="text-xs text-foreground-muted">{tw('testRun.rowCount', { count: rows.length, max: TEST_MAX_ROWS })}</span>
         </div>
         <div className="mt-4">
-          <div className="flex h-control items-center">
+          <div className="flex min-h-8 items-center">
             <Toggle label={tw('testRun.dryRun')} checked={dry} onChange={setDry} disabled={locked} />
           </div>
           <p className="mt-1 text-xs text-foreground-muted">{tw('testRun.dryRunHelp')}</p>
         </div>
-        {refusal && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{refusal}</p>}
+        {refusal && <p role="alert" className="mt-3 break-words text-sm text-red-600 dark:text-red-400">{refusal}</p>}
         {draftIssues.length > 0 && (
-          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-red-600 dark:text-red-400" data-testid="draft-issues">
+          <ul className="mt-2 list-disc space-y-0.5 break-words pl-5 text-xs text-red-600 dark:text-red-400" data-testid="draft-issues">
             {draftIssues.map((t, i) => (
               <li key={i}>{t}</li>
             ))}
@@ -141,7 +141,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
           <button type="button" className={btnPrimary} disabled={locked || !!problem} onClick={submit}>
             {busy ? tw('testRun.starting') : tw('testRun.start')}
           </button>
-          {problem && <p className="text-xs text-foreground-muted">{problem}</p>}
+          {problem && <p className="min-w-0 break-words text-xs text-foreground-muted">{problem}</p>}
         </div>
       </Card>
       {started && outcome && <TestOutcome data={outcome} executionId={started} />}
@@ -172,9 +172,9 @@ function TestOutcome({ data, executionId }: { data: ExecutionDetailData; executi
   if (!e.error && !skipped.length && !['completed', 'failed', 'cancelled'].includes(e.status)) return null
   return (
     <Card title={tw('testRun.noRun')} hint={tw('testRun.noRunHint')}>
-      {e.error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{e.error}</p>}
+      {e.error && <p role="alert" className="break-words text-sm font-medium text-red-600 dark:text-red-400">{e.error}</p>}
       {skipped.length > 0 && (
-        <ul className="mt-2 space-y-1 text-sm text-amber-700 dark:text-amber-300">
+        <ul className="mt-2 space-y-1 break-words text-sm text-amber-700 dark:text-amber-300">
           {skipped.map((s, i) => (
             <li key={i}>{s.label ? tw('testRun.skippedNamed', { row: s.row + 1, label: s.label, reason: reason(s.reason) }) : tw('testRun.skipped', { row: s.row + 1, reason: reason(s.reason) })}</li>
           ))}

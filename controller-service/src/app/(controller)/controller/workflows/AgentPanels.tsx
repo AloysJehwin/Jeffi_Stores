@@ -166,7 +166,7 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
             : tx('outreach.agentPanels.toolsReadHint')
       }
     >
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!tools && !error && <div className="h-24 rounded-lg bg-surface-secondary animate-pulse" />}
       {!!unknown.length && <p className="mb-2 text-xs text-amber-700 dark:text-amber-400">{tx('outreach.agentPanels.notInCatalog', { tools: unknown.join(', ') })}</p>}
       <div className="space-y-4">
@@ -178,11 +178,11 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
                 const on = t.mandatory || selected.has(t.name)
                 return (
                   <li key={t.name} className="py-1.5">
-                    <div className="flex items-start gap-2">
+                    <div className="flex flex-wrap items-start gap-x-2">
                       <div className="flex h-control shrink-0 items-center">
                         <Toggle size="sm" label={t.name} checked={on} disabled={t.mandatory || !editable} onChange={v => toggle(t, v)} />
                       </div>
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1 basis-48">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <Badge tone={EFFECT_TONE[t.effect] ?? 'muted'}>{text.effect(t.effect)}</Badge>
                           {t.mandatory && <Badge tone="blue">{tx('outreach.catalog.alwaysOn')}</Badge>}

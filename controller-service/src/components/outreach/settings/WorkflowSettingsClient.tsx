@@ -109,9 +109,9 @@ export default function WorkflowSettingsClient() {
                 <NumberInput id="wf-retention-days" min={1} max={3650} value={days} onChange={e => setDays(e.target.value)} />
               </div>
             </FormField>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Toggle checked={alertAll} onChange={setAlertAll} label={ts('alert')} />
-              <span className="text-xs text-foreground-muted">{ts('alertHint')}</span>
+              <span className="min-w-0 text-xs text-foreground-muted">{ts('alertHint')}</span>
             </div>
             <FormField label={ts('errorWorkflow')} htmlFor="wf-error-workflow" hint={ts('errorWorkflowHint', { node: nt.label('trigger.error') })}>
               <SearchPicker label={ts('errorWorkflow')} value={errorWf} onChange={setErrorWf} clearable options={workflows.map(w => ({ value: w.id, label: w.name, hint: statusHint(w.status) }))} placeholder={ts('searchWorkflows')} />
@@ -131,7 +131,7 @@ export default function WorkflowSettingsClient() {
         ) : (
           <ul className="divide-y divide-border-default/60 text-sm">
             {secrets.map(s => (
-              <li key={s} className="px-2 py-2 font-mono">{s}</li>
+              <li key={s} className="break-all px-2 py-2 font-mono">{s}</li>
             ))}
           </ul>
         )}

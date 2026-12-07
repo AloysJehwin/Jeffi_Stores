@@ -82,7 +82,7 @@ export default function AccessTab({ social, integrations }: { social: TenantSoci
               {integrations.map(i => (
                 <li key={i.id} className="flex items-start justify-between gap-3 min-w-0">
                   <div className="min-w-0">
-                    <div className="text-sm text-foreground">{i.label || i.provider}</div>
+                    <div className="break-words text-sm text-foreground">{i.label || i.provider}</div>
                     <div className="text-xs text-foreground-muted break-all">{i.provider}</div>
                   </div>
                   <div className="text-right shrink-0">
