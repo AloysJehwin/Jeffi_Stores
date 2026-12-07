@@ -29,7 +29,7 @@ export default function StoreClosed({ outcome: o, slug, heading = true }: { outc
     <div className="min-w-0 space-y-3">
       {heading && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-foreground">{h.title}</span>
+          <span className="min-w-0 break-words text-sm font-medium text-foreground">{h.title}</span>
           <Badge tone={h.tone}>{h.badge}</Badge>
         </div>
       )}
@@ -48,12 +48,12 @@ export default function StoreClosed({ outcome: o, slug, heading = true }: { outc
             : ''}
       </p>
       {o.reapply ? (
-        <Link href="/onboard?again=1" className={`${primaryBtn} w-full sm:w-auto`}>
+        <Link href="/onboard?again=1" className={`${primaryBtn} w-full max-w-full text-center max-sm:min-h-11 sm:w-auto`}>
           {o.archive ? t('console.closed.setUpRestore') : t('console.closed.setUp')}
         </Link>
       ) : (
         o.closed && (
-          <a href="mailto:support@jeffistores.in" className={`${secondaryBtn} w-full sm:w-auto`}>
+          <a href="mailto:support@jeffistores.in" className={`${secondaryBtn} w-full max-w-full text-center max-sm:min-h-11 sm:w-auto`}>
             {t('console.closed.support')}
           </a>
         )

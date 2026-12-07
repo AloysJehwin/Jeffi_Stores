@@ -67,9 +67,9 @@ export default function WorkspaceOverview({
       {!ready && addOns}
 
       {!showcaseOnly && (
-        <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stagger className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           {tiles.map(tile => (
-            <StaggerItem key={tile.label}>
+            <StaggerItem key={tile.label} className="min-w-0">
               <StatTile className="h-full" label={tile.label} value={tile.value} accent={tile.accent} />
             </StaggerItem>
           ))}
@@ -118,8 +118,8 @@ export default function WorkspaceOverview({
               <p className="max-w-xl text-sm text-foreground-secondary">
                 {t('overview.addStore.body', { time: t('shared.reviewTime') })}
               </p>
-              <Link href="/dashboard/add-store" className={`${secondaryBtn} max-sm:min-h-11`}>
-                {t('overview.addStore.cta')}
+              <Link href="/dashboard/add-store" title={t('overview.addStore.cta')} className={`${secondaryBtn} max-w-full max-sm:min-h-11`}>
+                <span className="min-w-0 truncate">{t('overview.addStore.cta')}</span>
               </Link>
             </div>
           </Card>

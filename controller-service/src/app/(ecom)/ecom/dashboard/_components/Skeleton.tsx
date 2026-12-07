@@ -64,8 +64,8 @@ export function RowsLoading({ labels }: { labels: string[] }) {
     <div className="space-y-2.5">
       {labels.map((l, i) => (
         <div key={l} className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-foreground-secondary flex-shrink-0">{l}</span>
-          <Sk className={`h-3.5 ${i % 2 ? 'w-20' : 'w-28'}`} />
+          <span className="min-w-0 break-words text-foreground-secondary">{l}</span>
+          <Sk className={`h-3.5 shrink-0 ${i % 2 ? 'w-20' : 'w-28'}`} />
         </div>
       ))}
     </div>
@@ -133,13 +133,13 @@ export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700p
 }
 
 /** KPI tiles (StatTile: MoneyTiles, the wallet's) with their real labels. */
-export function TilesLoading({ labels, cols = 'grid-cols-2 lg:grid-cols-4' }: { labels: string[]; cols?: string }) {
+export function TilesLoading({ labels, cols = 'grid-cols-2 xl:grid-cols-4' }: { labels: string[]; cols?: string }) {
   return (
     <div className={`grid gap-4 ${cols}`}>
       {labels.map(l => (
         <div key={l} className="rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5">
           <div className="text-xs text-foreground-muted uppercase tracking-widest mb-2">{l}</div>
-          <Sk className="h-7 w-28 sm:h-8" />
+          <Sk className="h-7 w-28 max-w-full sm:h-8" />
         </div>
       ))}
     </div>

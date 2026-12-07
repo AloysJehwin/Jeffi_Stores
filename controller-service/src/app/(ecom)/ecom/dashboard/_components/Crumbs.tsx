@@ -20,20 +20,20 @@ export default function Crumbs({ eyebrow, crumbs = [] }: { eyebrow?: string; cru
   const home: Crumb[] = path && path !== '/dashboard' && path.startsWith('/dashboard') ? [{ label: t('console.nav.overview'), href: '/dashboard' }] : []
   const trail: Crumb[] = [...home, ...crumbs, ...(eyebrow ? [{ label: eyebrow }] : [])]
   if (!trail.length) return null
-  const cls = `mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted ${RISE}`
+  const cls = `mb-1 break-words text-xs font-semibold uppercase tracking-widest text-foreground-muted ${RISE}`
   if (!trail.some(c => c.href)) return <div className={cls} style={rise()}>{trail.map(c => c.label).join(' / ')}</div>
   return (
     <nav aria-label={t('console.breadcrumb')} className={cls} style={rise()}>
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {trail.map((c, i) => (
-          <li key={`${c.label}-${i}`} className="flex items-center gap-2">
-            {i > 0 && <span aria-hidden className="org-gold-text">/</span>}
+          <li key={`${c.label}-${i}`} className="flex min-w-0 max-w-full items-center gap-2">
+            {i > 0 && <span aria-hidden className="org-gold-text shrink-0">/</span>}
             {c.href ? (
-              <Link href={c.href} className="ecom-focus rounded underline-offset-4 transition-colors hover:text-foreground hover:underline">
+              <Link href={c.href} title={c.label} className="ecom-focus min-w-0 truncate rounded underline-offset-4 transition-colors hover:text-foreground hover:underline">
                 {c.label}
               </Link>
             ) : (
-              <span>{c.label}</span>
+              <span className="min-w-0 truncate" title={c.label}>{c.label}</span>
             )}
           </li>
         ))}

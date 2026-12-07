@@ -50,13 +50,13 @@ export function EmptyState({
   return (
     <div className={`flex flex-col items-center px-6 py-10 text-center ${bare ? '' : 'rounded-2xl border border-border-default bg-surface-elevated'}`}>
       <Art icon={icon ?? Sparkles} />
-      <p className={`text-sm font-semibold text-foreground ${RISE}`} style={rise(60)}>{title}</p>
-      {children && <div className={`mt-1.5 max-w-md text-sm text-foreground-secondary ${RISE}`} style={rise(120)}>{children}</div>}
+      <p className={`max-w-full break-words text-sm font-semibold text-foreground ${RISE}`} style={rise(60)}>{title}</p>
+      {children && <div className={`mt-1.5 w-full max-w-md break-words text-sm text-foreground-secondary ${RISE}`} style={rise(120)}>{children}</div>}
       {action && (
-        <div className={`mt-5 ${RISE}`} style={rise(180)}>
+        <div className={`mt-5 max-w-full ${RISE}`} style={rise(180)}>
           {link ? (
-            <Link href={link.href} className={`${primaryBtn} ecom-sheen`}>
-              {link.label}
+            <Link href={link.href} title={link.label} className={`${primaryBtn} ecom-sheen max-w-full max-sm:min-h-11`}>
+              <span className="min-w-0 truncate">{link.label}</span>
             </Link>
           ) : (
             (action as ReactNode)

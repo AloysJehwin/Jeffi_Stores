@@ -10,7 +10,7 @@ export interface HeroAction {
   external?: boolean
 }
 
-const BTN = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-gold)]'
+const BTN = 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-gold)]'
 const PRIMARY = `${BTN} ecom-sheen bg-[var(--org-band-text)] text-[var(--org-band)]`
 const SECONDARY = `${BTN} border border-[var(--org-gold)] text-[var(--org-band-text)] hover:bg-[var(--org-burgundy-deep)]`
 
@@ -38,10 +38,10 @@ export default function Hero({
       <span aria-hidden className="ecom-float absolute -bottom-10 right-8 -z-10 hidden h-32 w-32 rounded-full bg-[var(--org-burgundy)] opacity-40 sm:block" />
       <span aria-hidden className="ecom-float absolute right-40 top-10 -z-10 hidden h-3 w-3 rounded-full bg-[var(--org-gold)] md:block" />
 
-      <p className={`${RISE} text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]`} style={rise()}>
+      <p className={`${RISE} break-words text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]`} style={rise()}>
         {eyebrow}
       </p>
-      <p className={`${RISE} mt-4 text-sm text-[var(--org-sand)] sm:text-base`} style={rise(70)}>
+      <p className={`${RISE} mt-4 text-sm text-[var(--org-sand)] [overflow-wrap:anywhere] sm:text-base`} style={rise(70)}>
         {greeting}
       </p>
       <h1 className={`${RISE} mt-1 break-words font-display text-3xl font-black tracking-tight text-[var(--org-band-text)] sm:text-4xl lg:text-5xl`} style={rise(140)}>
@@ -64,13 +64,13 @@ export default function Hero({
           {actions.map((a, i) => {
             const cls = i === 0 ? PRIMARY : SECONDARY
             return a.external ? (
-              <a key={a.href} href={a.href} target="_blank" rel="noreferrer" className={cls}>
-                {a.label}
+              <a key={a.href} href={a.href} target="_blank" rel="noreferrer" title={a.label} className={cls}>
+                <span className="min-w-0 truncate">{a.label}</span>
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
               </a>
             ) : (
-              <Link key={a.href} href={a.href} className={cls}>
-                {a.label}
+              <Link key={a.href} href={a.href} title={a.label} className={cls}>
+                <span className="min-w-0 truncate">{a.label}</span>
                 {i === 0 && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />}
               </Link>
             )

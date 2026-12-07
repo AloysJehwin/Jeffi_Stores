@@ -70,7 +70,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
     return (
       <div className="flex items-center gap-2 text-sm text-foreground-secondary">
         <span className="w-4 h-4 shrink-0 border-2 border-[var(--org-burgundy)] border-t-transparent rounded-full animate-spin" />
-        {loaded ? t('console.setup.provisioning') : t('console.setup.checking')}
+        <span className="min-w-0 break-words">{loaded ? t('console.setup.provisioning') : t('console.setup.checking')}</span>
       </div>
     )
   }
@@ -83,7 +83,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
         <div className="min-w-0 flex-1 text-sm">
           <div className="flex min-w-0 items-center gap-2.5 font-medium text-foreground">
             {running && <span aria-hidden className="ecom-live-dot shrink-0" />}
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 break-words">
               {p.failed ? t('console.setup.paused') : p.status === 'success' ? t('console.setup.ready') : (p.current ?? t('console.setup.starting'))}
             </span>
           </div>
@@ -98,7 +98,7 @@ export default function SetupProgress({ tenantId, slug }: { tenantId: string; sl
           return (
             <li key={j.id} className={`flex items-center gap-2 text-sm min-w-0 ${RISE}`} style={rise(i * 50)}>
               <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
-              <span className={`min-w-0 flex-1 truncate ${j.status === 'queued' ? 'text-foreground-muted' : 'text-foreground'}`}>{j.label}</span>
+              <span className={`min-w-0 flex-1 break-words ${j.status === 'queued' ? 'text-foreground-muted' : 'text-foreground'}`}>{j.label}</span>
               {j.durationMs != null && j.status !== 'queued' && <span className="shrink-0 text-xs tabular-nums text-foreground-muted">{minutes(t, j.durationMs)}</span>}
             </li>
           )

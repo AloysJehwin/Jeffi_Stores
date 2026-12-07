@@ -156,9 +156,9 @@ export function MoneyTiles({
     { label: t('transactions.tiles.fees'), value: totals.commission + totals.fees },
   ]
   return (
-    <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-4">
       {tiles.map(tile => (
-        <StaggerItem key={tile.label}>
+        <StaggerItem key={tile.label} className="min-w-0">
           <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} />} accent={tile.accent} />
         </StaggerItem>
       ))}

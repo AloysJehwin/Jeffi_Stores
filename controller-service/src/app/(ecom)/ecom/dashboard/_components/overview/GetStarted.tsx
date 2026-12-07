@@ -110,7 +110,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
                   {i + 1}
                 </span>
               )}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 break-words">
                 <p className={`text-sm font-semibold ${s.done ? 'text-foreground-secondary' : 'text-foreground'}`}>
                   {s.done && <span className="sr-only">{t('overview.donePrefix')}{' '}</span>}
                   {s.title}
@@ -118,12 +118,16 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
                 <p className="text-sm text-foreground-secondary">{s.detail}</p>
               </div>
               {!s.done && (
-                <Link
-                  href={s.href}
-                  className={`ml-9 shrink-0 max-sm:min-h-11 sm:ml-0 ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text text-sm font-semibold hover:underline max-sm:inline-flex max-sm:items-center'}`}
-                >
-                  {s.cta}
-                </Link>
+                // A full row under the text on phones, so the button never squeezes it.
+                <div className="w-full pl-9 sm:w-auto sm:max-w-[45%] sm:shrink-0 sm:pl-0">
+                  <Link
+                    href={s.href}
+                    title={s.cta}
+                    className={`max-w-full max-sm:min-h-11 ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
+                  >
+                    <span className="min-w-0 truncate">{s.cta}</span>
+                  </Link>
+                </div>
               )}
             </StaggerItem>
           ))}

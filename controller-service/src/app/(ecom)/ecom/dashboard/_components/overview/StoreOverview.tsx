@@ -84,7 +84,7 @@ export default function StoreOverview({
         )
       )}
 
-      <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
+      <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
         {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
       </div>
 
@@ -124,12 +124,12 @@ export default function StoreOverview({
             <div className="-mx-6 -mb-6 border-t border-border-default">
               {billing.transactions.slice(0, 5).map((tx, i) => (
                 <div key={tx.id} className={`ecom-hover flex items-center justify-between gap-3 px-6 py-3 text-sm transition-colors ${i > 0 ? 'border-t border-border-default/60' : ''}`}>
-                  <div className="min-w-0 break-words">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="font-medium text-foreground">{tx.order_ref ?? tx.id.slice(0, 8)}</span>
                     <span className="ml-2 text-xs text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway}</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold text-foreground">{fmt(Number(tx.tenant_share))}</span>
+                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                    <span className="font-semibold tabular-nums text-foreground">{fmt(Number(tx.tenant_share))}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_PILL[tx.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
                       {TX_STATUS[tx.status] ? t(`overview.txStatus.${TX_STATUS[tx.status]}`) : tx.status}
                     </span>

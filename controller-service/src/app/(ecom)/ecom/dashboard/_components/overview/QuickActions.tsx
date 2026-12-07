@@ -20,7 +20,7 @@ export default function QuickActions({ title, items }: { title: string; items: Q
               <span aria-hidden className="org-rose org-burgundy-text grid h-11 w-11 shrink-0 place-items-center rounded-xl">
                 <Icon className="h-5 w-5" />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 break-words">
                 <span className="block text-sm font-semibold text-foreground">{label}</span>
                 <span className="block text-xs text-foreground-secondary">{hint}</span>
               </span>

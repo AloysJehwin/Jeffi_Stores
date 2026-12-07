@@ -12,11 +12,11 @@ import { Zari } from '../../_ui/motion'
 export function ConsoleBrand() {
   return (
     <div className="mb-5">
-      <Link href="/" className="group flex items-center gap-2.5 px-2">
-        <span className="org-burgundy-bg inline-flex items-center justify-center w-8 h-8 rounded-full font-display font-black text-sm ring-1 ring-[var(--org-gold)] ring-offset-2 ring-offset-[var(--color-surface)] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none">
+      <Link href="/" className="group flex min-w-0 items-center gap-2.5 px-2">
+        <span className="org-burgundy-bg inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-display font-black text-sm ring-1 ring-[var(--org-gold)] ring-offset-2 ring-offset-[var(--color-surface)] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none">
           J
         </span>
-        <span className="font-display font-black text-lg text-foreground leading-none">Jeffi Commerce</span>
+        <span className="min-w-0 truncate font-display font-black text-lg text-foreground leading-tight">Jeffi Commerce</span>
       </Link>
       <Zari className="mx-2 mt-4" />
     </div>
@@ -39,13 +39,14 @@ export function ConsoleOwner({ owner, language = false }: { owner: { email: stri
       {language && <PreferredLanguageField compact className="px-1" />}
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-foreground truncate">{owner.name || owner.email}</div>
-          {owner.name && <div className="text-xs text-foreground-muted truncate">{owner.email}</div>}
+          <div className="text-sm font-medium text-foreground truncate" title={owner.name || owner.email}>{owner.name || owner.email}</div>
+          {owner.name && <div className="text-xs text-foreground-muted truncate" title={owner.email}>{owner.email}</div>}
         </div>
         <button
           onClick={signOut}
           title={t('console.signOut')}
-          className="p-2 max-lg:p-3.5 rounded-full text-foreground-muted transition-colors ecom-hover hover:text-foreground"
+          aria-label={t('console.signOut')}
+          className="shrink-0 p-2 max-lg:p-3.5 rounded-full text-foreground-muted transition-colors ecom-hover hover:text-foreground"
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -85,15 +86,15 @@ export default function ConsoleFrame({
 
   return (
     <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="hidden lg:block sticky top-0 h-screen border-r border-border-default bg-surface p-5">{rail(close)}</aside>
+      <aside className="hidden lg:block sticky top-0 h-screen overflow-y-auto border-r border-border-default bg-surface p-5">{rail(close)}</aside>
 
       {/* Mobile top bar + drawer */}
-      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 border-b border-border-default bg-surface">
-        <button onClick={() => setOpen(true)} className="p-3 -ml-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
+      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 h-14 px-4 border-b border-border-default bg-surface">
+        <button onClick={() => setOpen(true)} className="shrink-0 p-3 -ml-3 rounded-full ecom-hover" aria-label={t('console.openMenu')} aria-expanded={open}>
           <Menu className="w-5 h-5" />
         </button>
-        <span className="font-display font-black text-foreground truncate">{title}</span>
-        {trailing}
+        <span className="min-w-0 flex-1 truncate text-center font-display font-black text-foreground" title={typeof title === 'string' ? title : undefined}>{title}</span>
+        <span className="flex shrink-0 justify-end">{trailing}</span>
         {topBarExtra}
       </div>
       <AnimatePresence>

@@ -91,7 +91,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
     <div className="space-y-6">
       {form}
       <div className={RISE} style={rise(80)}>
-      <div className="mb-3 flex items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('bulkJobs.title')}</h2>
         {live && (
           <span role="status" className="inline-flex items-center gap-2 rounded-full org-rose org-burgundy-text px-3 py-0.5 text-[11px] font-semibold animate-fade-in">
@@ -110,7 +110,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
                 {jobs.map((j, i) => (
                   <tr key={j.id} onClick={() => setOpen(j)} className={`cursor-pointer ecom-hover transition-colors ${RISE}`} style={rise(Math.min(i, 10) * 40)}>
                     <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{fmtDate(j.created_at, locale)}</td>
-                    <td className="px-6 py-2.5 text-xs">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</td>
+                    <td className="max-w-[16rem] px-6 py-2.5 text-xs [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</td>
                     <td className="px-6 py-2.5"><Pill s={j.status} /></td>
                     <td className="w-56 px-6 py-2.5">
                       <Progress j={j} />
@@ -161,7 +161,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
     setPage(p)
   }
   const filter = (s: string) => { setStatus(s); setPage(1); setCursors([null]); setData(null) }
-  const btn = 'inline-flex items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-sm:min-h-11 text-xs font-semibold transition-colors ecom-hover'
+  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-sm:min-h-11 text-xs font-semibold transition-colors ecom-hover'
 
   return (
     <div className={`space-y-4 ${RISE}`} style={rise()}>
@@ -177,14 +177,14 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
         </div>
       </div>
       <Card>
-        <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {/* i18n-keys: controller.ecom.bulkJobs.label.* */}
           {([['total', job.total], ['done', job.succeeded], ['failed', job.failed], ['skipped', job.skipped], ['spent', fmt(job.spent_inr)]] as const).map(([k, v]) => (
-            <div key={k} className="last:col-span-2 sm:last:col-span-1"><div className="text-xs text-foreground-muted">{t(`bulkJobs.label.${k}`)}</div><div className="text-lg font-semibold tabular-nums">{v}</div></div>
+            <div key={k} className="min-w-0 last:col-span-2 sm:last:col-span-1"><div className="text-xs text-foreground-muted">{t(`bulkJobs.label.${k}`)}</div><div className="text-lg font-semibold tabular-nums [overflow-wrap:anywhere]">{v}</div></div>
           ))}
         </div>
         <Progress j={job} />
-        {job.error && <p className="mt-3 text-sm text-[var(--org-burgundy-deep)]">{t('bulkJobs.stopped', { error: job.error })}</p>}
+        {job.error && <p className="mt-3 text-sm text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{t('bulkJobs.stopped', { error: job.error })}</p>}
       </Card>
       <Segmented ariaLabel={t('bulkJobs.filterAria')} size="sm" value={status} onChange={filter}
         options={['all', 'done', 'failed', 'skipped', 'pending'].map(k => ({ value: k === 'all' ? '' : k, label: t(`bulkJobs.label.${k}`) }))} />
@@ -198,7 +198,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
                   <tr key={it.seq}>
                     <td className="px-6 py-2.5 tabular-nums text-foreground-muted">{it.seq}</td>
                     {row(it).map((c, i) => <td key={i} className="px-6 py-2.5">{c}</td>)}
-                    <td className="px-6 py-2.5"><Pill s={it.status} />{it.error && <div className="mt-1 max-w-xs text-[11px] text-[var(--org-burgundy-deep)]">{it.error}</div>}</td>
+                    <td className="px-6 py-2.5"><Pill s={it.status} />{it.error && <div className="mt-1 max-w-xs text-[11px] text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{it.error}</div>}</td>
                   </tr>
                 ))}
               </tbody>

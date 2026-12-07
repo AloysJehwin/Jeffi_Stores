@@ -147,19 +147,23 @@ export default function ServiceCards({ tenant, store, services, showcase, usage,
       <Stagger as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ key, name, icon: Icon, state, value, detail, href, cta }) => (
           <StaggerItem as="li" key={key} className="min-w-0">
-            <Link href={href} className="ecom-lift ecom-focus group flex h-full flex-col rounded-2xl border border-border-default bg-surface-elevated p-5">
+            <Link href={href} className="ecom-lift ecom-focus group flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface-elevated p-5">
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <Icon className="org-burgundy-text h-5 w-5 shrink-0" aria-hidden />
-                  <span className="text-sm font-semibold text-foreground">{name}</span>
+                  <span className="min-w-0 break-words text-sm font-semibold text-foreground">{name}</span>
                 </span>
-                {state && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TONE[state.tone]}`}>{state.label}</span>}
+                {state && (
+                  <span title={state.label} className={`inline-flex max-w-full rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TONE[state.tone]}`}>
+                    <span className="truncate">{state.label}</span>
+                  </span>
+                )}
               </span>
               {value !== undefined && <span className="mt-3 block min-w-0 break-words font-display text-xl font-black tabular-nums text-foreground">{value}</span>}
-              {detail && <span className="mt-1 block text-sm text-foreground-secondary">{detail}</span>}
+              {detail && <span className="mt-1 block break-words text-sm text-foreground-secondary">{detail}</span>}
               <span className="ecom-accent-text mt-auto flex items-center gap-1 pt-4 text-sm font-semibold">
                 {cta}
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
+                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
               </span>
             </Link>
           </StaggerItem>

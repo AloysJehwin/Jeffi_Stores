@@ -20,9 +20,9 @@ export default function Loading() {
         </div>
       </div>
       <div className="space-y-8">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           {[t('overview.walletBalance'), '', '', ''].map((label, i) => (
-            <div key={i} className={`${CARD} p-4 sm:p-5`}>
+            <div key={i} className={`${CARD} min-w-0 p-4 sm:p-5`}>
               {label ? (
                 <div className="mb-2 text-xs uppercase tracking-widest text-foreground-muted">{label}</div>
               ) : (

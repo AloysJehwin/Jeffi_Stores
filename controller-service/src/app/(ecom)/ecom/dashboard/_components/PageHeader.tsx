@@ -22,7 +22,7 @@ export default function PageHeader({
         <div className="min-w-0">
           <Crumbs eyebrow={eyebrow} crumbs={crumbs} />
           <h1 className={`font-display text-3xl sm:text-4xl font-black text-foreground leading-tight break-words ${RISE}`} style={rise(60)}>{title}</h1>
-          {description && <p className={`text-sm text-foreground-secondary mt-2 max-w-2xl ${RISE}`} style={rise(120)}>{description}</p>}
+          {description && <p className={`text-sm text-foreground-secondary mt-2 max-w-2xl break-words ${RISE}`} style={rise(120)}>{description}</p>}
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
       </div>

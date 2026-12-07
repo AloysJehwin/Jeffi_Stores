@@ -71,7 +71,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
   let n = 0
 
   return (
-    <motion.nav layoutScroll className="-mx-1 flex-1 space-y-4 overflow-y-auto px-1 py-1">
+    <motion.nav layoutScroll className="-mx-1 min-h-[10rem] flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-1 py-1">
       {groups.map((g, gi) => {
         const shut = !!g.title && folded.includes(g.title)
         const listId = `${id}-${gi}`
@@ -85,8 +85,8 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                 onClick={() => onToggle(g.title!)}
                 className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
               >
-                {t(g.title)}
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 motion-reduce:transition-none ${shut ? '-rotate-90' : ''}`} aria-hidden />
+                <span className="min-w-0 break-words text-left">{t(g.title)}</span>
+                <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${shut ? '-rotate-90' : ''}`} aria-hidden />
               </button>
             )}
             <motion.div
@@ -129,7 +129,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                           </motion.span>
                         )}
                         <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 transition-transform duration-200 motion-reduce:transform-none ${active ? 'org-burgundy-text' : 'group-hover:translate-x-0.5'}`} />
-                        <span className="relative z-10">{t(item.label)}</span>
+                        <span className="relative z-10 min-w-0 break-words">{t(item.label)}</span>
                       </Link>
                     </motion.li>
                   )
@@ -182,7 +182,8 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
             rel="noopener noreferrer"
             className="ecom-sheen flex items-center justify-center gap-2 w-full px-3 py-2 max-lg:min-h-11 rounded-full ecom-accent-bg text-white text-sm font-semibold"
           >
-            {t('console.openStore')} <ExternalLink className="w-3.5 h-3.5" />
+            <span className="min-w-0 truncate" title={t('console.openStore')}>{t('console.openStore')}</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden />
           </a>
         )}
         <ConsoleOwner owner={owner} />
