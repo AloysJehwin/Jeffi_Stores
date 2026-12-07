@@ -1,6 +1,9 @@
 import { vi, beforeEach, afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+import { handleCancelledAnimations } from '../tests/helpers/web-animations'
+
+handleCancelledAnimations()
 
 // Shared setup for the integration / UI suite. Mirrors packages/store-core/tests/setup.ts (mock reset) and adds
 // RTL DOM cleanup + jest-dom matchers so component tests don't leak rendered DOM between cases.
