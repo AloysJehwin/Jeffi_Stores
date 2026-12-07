@@ -91,7 +91,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
     onBack()
   }
 
-  if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  if (error) return <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
   if (!d) return <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const { skill, versions, lists } = d
   const viewing = versions.find(v => v.id === viewId) ?? null

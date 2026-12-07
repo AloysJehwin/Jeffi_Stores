@@ -138,7 +138,7 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
           {node.pinned && (
             <div className="space-y-1" data-testid="node-pinned">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground">{tw('inspector.settings.pinnedExit', { port: portName(node, node.pinned.port, tw) })}</span>
+                <span className="min-w-0 break-words font-medium text-foreground">{tw('inspector.settings.pinnedExit', { port: portName(node, node.pinned.port, tw) })}</span>
                 {!disabled && (
                   <button type="button" className={btnGhost} onClick={() => onChange({ pinned: null })}>
                     {tw('inspector.settings.unpin')}
@@ -168,7 +168,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   const parent = sub ? parentOf(graph, node.id) : undefined
   if (!slots.length && !sub) return null
   const link = (n: WorkflowNode) => (
-    <button key={n.id} type="button" className="rounded border border-border-default bg-surface px-1.5 py-0.5 text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
+    <button key={n.id} type="button" className="min-w-0 max-w-full break-words rounded border border-border-default bg-surface px-1.5 py-0.5 text-left text-foreground hover:bg-surface-secondary" onClick={() => onSelect?.(n.id)}>
       {subNodeTitle(n, words)}
     </button>
   )
@@ -182,7 +182,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
           const list = attachedTo(graph, node.id, kind)
           return (
             <div key={kind} className="flex flex-wrap items-center gap-1">
-              <span className="w-12 shrink-0">{tw(`canvas.slot.${kind}`)}</span>
+              <span className="w-12 shrink-0 break-words">{tw(`canvas.slot.${kind}`)}</span>
               {list.length ? list.map(link) : <span>{tw('inspector.attached.none')}</span>}
             </div>
           )
@@ -254,15 +254,15 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   }
   return (
     <NdvContext.Provider value={ndv}>
-    <div className="space-y-4" data-testid="inspector">
+    <div className="space-y-4 break-words" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-foreground" title={words.label(node.type)}>{words.label(node.type)}</p>
           <p className="mt-0.5 truncate text-xs text-foreground-muted" title={node.id}>{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
         </div>
-        <div className="flex items-center gap-1">
-          {!disabled && onAskAi && <IconButton icon={Sparkles} label={tw('assistant.askAboutNode')} onClick={onAskAi} />}
-          {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} variant="danger" onClick={onDelete} />}
+        <div className="flex shrink-0 items-center gap-1">
+          {!disabled && onAskAi && <IconButton icon={Sparkles} label={tw('assistant.askAboutNode')} tooltipPosition="left" onClick={onAskAi} />}
+          {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} tooltipPosition="left" variant="danger" onClick={onDelete} />}
         </div>
       </div>
       <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>

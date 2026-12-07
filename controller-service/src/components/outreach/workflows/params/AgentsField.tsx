@@ -18,10 +18,10 @@ export default function AgentsField({ value, onChange, options, disabled, label 
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {selected.map(ref => (
-            <span key={ref} className="inline-flex h-control items-center gap-1.5 rounded-lg bg-surface-secondary px-3 text-sm text-foreground">
-              {titleOf(ref)}
+            <span key={ref} className="inline-flex h-control min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-surface-secondary px-3 text-sm text-foreground">
+              <span className="truncate" title={titleOf(ref)}>{titleOf(ref)}</span>
               {!disabled && (
-                <button type="button" aria-label={t('params.remove', { name: titleOf(ref) })} className="text-foreground-muted hover:text-foreground" onClick={() => onChange(selected.filter(x => x !== ref))}>
+                <button type="button" aria-label={t('params.remove', { name: titleOf(ref) })} className="shrink-0 text-foreground-muted hover:text-foreground" onClick={() => onChange(selected.filter(x => x !== ref))}>
                   <X size={14} />
                 </button>
               )}

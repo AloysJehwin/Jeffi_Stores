@@ -44,7 +44,7 @@ export default function UpiModeToggle({ tenantId, initial, hasPhonePe, upiId }: 
       hint={
         <>
           {upiId
-            ? t.rich('tenantDetail.upi.hintId', { upiId, phonePe, mono: c => <span className="font-mono">{c}</span> })
+            ? t.rich('tenantDetail.upi.hintId', { upiId, phonePe, mono: c => <span className="break-all font-mono">{c}</span> })
             : t('tenantDetail.upi.hintNoId', { phonePe })}
         </>
       }

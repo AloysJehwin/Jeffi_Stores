@@ -151,9 +151,9 @@ export default function RunOverlay({
   const steps = detail?.steps.length ?? 0
   const time = detail?.run.started_at ? fmt.date(detail.run.started_at, { dateStyle: 'medium', timeStyle: 'short' }) : '-'
   return (
-    <div data-testid="run-overlay" className="nodrag absolute right-3 top-3 z-10 flex max-w-[60%] flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-2 text-xs shadow-lg">
+    <div data-testid="run-overlay" className="nodrag pointer-events-auto ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 break-words rounded-lg border border-border-default bg-surface-elevated px-3 py-2 text-xs shadow-lg">
       {error ? (
-        <span className="text-red-600 dark:text-red-400">{error}</span>
+        <span className="min-w-0 text-red-600 dark:text-red-400">{error}</span>
       ) : !detail ? (
         <span className="text-foreground-muted">{tw('canvas.runOverlay.loading')}</span>
       ) : (
@@ -165,7 +165,7 @@ export default function RunOverlay({
           </span>
         </>
       )}
-      <div className="flex h-control items-center">
+      <div className="flex min-h-8 items-center">
         <Toggle label={showCounts && !countsReady ? tw('canvas.runOverlay.countsLoading') : tw('canvas.runOverlay.counts')} checked={showCounts} onChange={onToggleCounts} />
       </div>
       {canWrite && detail && steps > 0 &&
@@ -193,7 +193,7 @@ export default function RunOverlay({
           </button>
         ))}
       {done && <span className="text-foreground-muted" role="status">{done}</span>}
-      <IconButton icon={X} label={tw('canvas.runOverlay.close')} onClick={onClose} />
+      <IconButton icon={X} label={tw('canvas.runOverlay.close')} tooltipPosition="left" onClick={onClose} />
     </div>
   )
 }

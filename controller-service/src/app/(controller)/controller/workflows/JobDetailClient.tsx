@@ -62,7 +62,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
     await load()
   }
 
-  if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  if (error) return <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
   if (!d) return <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const { job, contact: c, run, calls, messages, toolCalls } = d
   const open = OPEN.includes(job.status)
@@ -163,7 +163,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
                   .filter(([k]) => k !== 'id' && k !== 'key')
                   .map(([k, v]) => (
                     <div key={k} className="flex gap-2 text-sm">
-                      <span className="w-28 shrink-0 text-xs text-foreground-muted pt-0.5">{k}</span>
+                      <span className="w-28 shrink-0 break-words text-xs text-foreground-muted pt-0.5">{k}</span>
                       <span className="min-w-0 break-words">{typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? text.when(v) : show(v)}</span>
                     </div>
                   ))}
@@ -213,7 +213,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
                   <Badge tone={m.direction === 'inbound' ? 'blue' : 'muted'}>{m.direction === 'inbound' ? tx('outreach.message.in') : tx('outreach.message.out')}</Badge>
                   <span>{text.when(m.created_at)}</span>
-                  {m.template_slug && <span className="font-mono">{m.template_slug}</span>}
+                  {m.template_slug && <span className="min-w-0 break-all font-mono">{m.template_slug}</span>}
                   {m.status && <span>{text.messageState(m.status)}</span>}
                 </div>
                 {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
@@ -233,13 +233,13 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
               return (
                 <li key={t.id} className="px-4 sm:px-5 py-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-medium">{data.tool ?? tx('outreach.jobDetail.tool')}</span>
+                    <span className="min-w-0 break-all font-mono text-xs font-medium">{data.tool ?? tx('outreach.jobDetail.tool')}</span>
                     <Badge tone={data.ok ? 'green' : 'red'}>{data.ok ? tx('outreach.jobDetail.ok') : tx('outreach.jobDetail.failed')}</Badge>
                     {data.channel && <span className="text-xs text-foreground-muted">{text.channel(data.channel)}</span>}
                     <span className="text-xs text-foreground-muted">{text.when(t.created_at)}</span>
                   </div>
-                  {data.error && <p className="text-xs text-red-600 dark:text-red-400">{String(data.error)}</p>}
-                  {data.say && <p className="text-xs text-foreground-muted">{tx('outreach.jobDetail.said', { text: String(data.say) })}</p>}
+                  {data.error && <p className="break-words text-xs text-red-600 dark:text-red-400">{String(data.error)}</p>}
+                  {data.say && <p className="break-words text-xs text-foreground-muted">{tx('outreach.jobDetail.said', { text: String(data.say) })}</p>}
                   {data.args && Object.keys(data.args).length > 0 && (
                     <details className="text-xs">
                       <summary className="cursor-pointer text-foreground-muted">{tx('outreach.jobDetail.arguments')}</summary>

@@ -16,10 +16,10 @@ export default function InboxEvents({ events }: { events: RunExtras['events'] })
     <ul className="divide-y divide-border-default/60" aria-label={tr('events.aria')}>
       {events.map(e => (
         <li key={e.id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
-          <span className="font-mono text-xs text-foreground">{e.kind}</span>
+          <span className="min-w-0 break-all font-mono text-xs text-foreground">{e.kind}</span>
           <Badge tone={TONE[e.status] ?? 'muted'}>{rt.eventStatus(e.status)}</Badge>
           <span className="text-xs text-foreground-muted">{e.attempts > 1 ? tr('events.attempts', { when: rt.when(e.created_at), count: e.attempts }) : rt.when(e.created_at)}</span>
-          <code className="min-w-0 max-w-full flex-1 truncate text-[11px] text-foreground-secondary" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</code>
+          <code className="min-w-0 max-w-full flex-1 basis-40 truncate text-[11px] text-foreground-secondary" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</code>
         </li>
       ))}
     </ul>

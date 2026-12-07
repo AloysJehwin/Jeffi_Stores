@@ -65,7 +65,7 @@ const incidentCols = (t: Translate, f: Formatters): Col<Incident>[] => [
     render: r => {
       const text = [r.detail && label(r.detail), r.message].filter(Boolean).join(': ')
       return (
-        <span className="text-xs text-foreground-muted line-clamp-2" title={text || undefined}>
+        <span className="min-w-[12rem] text-xs text-foreground-muted line-clamp-2 [overflow-wrap:anywhere]" title={text || undefined}>
           {text || '-'}
         </span>
       )

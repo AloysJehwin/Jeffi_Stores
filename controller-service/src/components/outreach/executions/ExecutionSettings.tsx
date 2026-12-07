@@ -85,7 +85,7 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
               <input type="time" className={fieldInputCls} value={form.window_end} disabled={!canWrite} onChange={e => setForm({ ...form, window_end: e.target.value })} />
             </label>
           </div>
-          {windowError && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{windowError}</p>}
+          {windowError && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{windowError}</p>}
           <div className="mt-3 flex justify-end">
             <button
               type="button"
@@ -103,7 +103,7 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
             {ts('numbersLabel')}
             <textarea aria-label={ts('numbersAria')} rows={3} className={fieldInputCls} value={form.numbers} disabled={!canWrite} onChange={e => setForm({ ...form, numbers: e.target.value })} />
           </label>
-          {numbersError && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{numbersError}</p>}
+          {numbersError && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{numbersError}</p>}
           <div className="mt-3 flex justify-end">
             <button type="button" className={btnPrimary} disabled={!canWrite || saving || !!numbersError} onClick={() => patch({ test_numbers: numbers }, ts('numbersSaved'))}>
               {ts('saveNumbers')}

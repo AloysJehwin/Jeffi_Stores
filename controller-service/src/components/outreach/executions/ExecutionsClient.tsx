@@ -156,7 +156,7 @@ export default function ExecutionsClient() {
         }
       >
         {error ? (
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
         ) : !rows ? (
           <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
         ) : (

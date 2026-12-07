@@ -29,9 +29,9 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
   }, [load])
 
   return (
-    <aside aria-label={tw('canvas.executions.title')} data-testid="executions-sidebar" className="nodrag absolute bottom-28 left-3 top-14 z-10 flex w-64 flex-col rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+    <aside aria-label={tw('canvas.executions.title')} data-testid="executions-sidebar" className="nodrag pointer-events-auto flex min-h-0 w-64 max-w-full flex-1 flex-col rounded-lg border border-border-default bg-surface-elevated shadow-lg">
       <div className="flex items-center gap-1 border-b border-border-default px-3 py-2">
-        <h3 className="text-xs font-semibold text-foreground">{tw('canvas.executions.title')}</h3>
+        <h3 className="min-w-0 truncate text-xs font-semibold text-foreground">{tw('canvas.executions.title')}</h3>
         <span className="ml-auto flex items-center gap-1">
           <IconButton icon={RefreshCw} label={tw('canvas.executions.refresh')} onClick={load} />
           <IconButton icon={X} label={tw('canvas.executions.close')} onClick={onClose} />
@@ -39,7 +39,7 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {error ? (
-          <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+          <p className="break-words text-xs text-red-600 dark:text-red-400">{error}</p>
         ) : !rows ? (
           <div className="h-16 animate-pulse rounded bg-surface-secondary" />
         ) : rows.length === 0 ? (

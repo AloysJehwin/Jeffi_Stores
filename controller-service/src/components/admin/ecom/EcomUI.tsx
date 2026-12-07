@@ -58,7 +58,7 @@ export function PlanMixChart({ mix }: { mix: { plan: string; count: number }[] }
         {mix.map(m => (
           <div key={m.plan}>
             <div className="flex justify-between text-xs mb-1">
-              <span className="capitalize text-foreground-secondary">{m.plan}</span>
+              <span className="min-w-0 break-words capitalize text-foreground-secondary">{m.plan}</span>
               <span className="text-foreground-muted">{m.count}</span>
             </div>
             <div className="h-2.5 rounded-full bg-surface-secondary overflow-hidden">

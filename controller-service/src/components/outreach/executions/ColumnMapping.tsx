@@ -15,7 +15,7 @@ export default function ColumnMapping({ inputs, columns, mapping, onChange, disa
         const missing = !!i.required && !mapping[i.name]
         return (
           <div key={i.name} className="min-w-0">
-            <span className="mb-1.5 block text-xs font-medium text-foreground-secondary">
+            <span className="mb-1.5 block break-words text-xs font-medium text-foreground-secondary">
               {label}
               {i.required && <span className="ml-0.5 text-red-500">*</span>}
             </span>

@@ -11,7 +11,7 @@ export default function RunMetaTable({ meta }: { meta: Record<string, string> })
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label={tr('extras.runData')}>
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-[11px] font-medium text-foreground-muted">{k}</dt>
+          <dt className="break-words text-[11px] font-medium text-foreground-muted">{k}</dt>
           <dd className="break-words text-sm text-foreground">{v}</dd>
         </div>
       ))}

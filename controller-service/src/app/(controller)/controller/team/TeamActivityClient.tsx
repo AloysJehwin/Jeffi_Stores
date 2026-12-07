@@ -171,7 +171,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
             { value: 'devcreds', label: t('team.activity.devCreds') },
           ]}
         />
-        <Select value={member} onChange={setMember} options={[{ value: '', label: t('team.activity.allMembers') }, ...members.map(m => ({ value: m.id, label: m.name || m.email }))]} aria-label={t('team.memberColumn')} />
+        <Select value={member} onChange={setMember} options={[{ value: '', label: t('team.activity.allMembers') }, ...members.map(m => ({ value: m.id, label: m.name || m.email }))]} aria-label={t('team.memberColumn')} className="min-w-0 max-w-full" />
         <DatePicker value={from} onChange={setFrom} max={to || undefined} aria-label={t('team.activity.fromDate')} />
         <DatePicker value={to} onChange={setTo} min={from || undefined} aria-label={t('team.activity.toDate')} />
         <IconButton icon={RefreshCw} label={t('team.refresh')} onClick={() => load(null)} />
@@ -180,7 +180,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
       {bySystem.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-muted" aria-label={t('team.activity.sources')}>
           {bySystem.map(([sys, s]) => (
-            <li key={sys} title={s.errors.join('\n') || undefined}>
+            <li key={sys} title={s.errors.join('\n') || undefined} className="min-w-0 [overflow-wrap:anywhere]">
               {s.run ? t('team.activity.refreshed', { system: SYSTEM[sys].label, time: f.date(s.run, STAMP) }) : t('team.activity.neverRefreshed', { system: SYSTEM[sys].label })}
               {s.errors.length > 0 && <span className="ml-1 text-red-600 dark:text-red-400">{s.errors.length === 1 ? s.errors[0] : t('team.activity.sourcesFailed', { count: s.errors.length })}</span>}
             </li>
@@ -203,8 +203,8 @@ export default function TeamActivityClient({ members, initialMember }: { members
                     <span className="w-14 shrink-0 pt-0.5 text-xs tabular-nums text-foreground-muted">{f.date(r.occurred_at, TIME)}</span>
                     <StatusBadge status={r.system} map={SYSTEM} />
                     <span className="w-40 shrink-0 truncate font-medium text-foreground" title={r.user_email}>{r.user_name || r.user_email}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-foreground">{r.summary}</div>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <div className="break-words text-foreground">{r.summary}</div>
                       {(r.target || r.source_ip) && (
                         <div className="break-all text-xs text-foreground-muted">
                           {r.target}
@@ -218,7 +218,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
               </ul>
             </section>
           ))}
-          {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
           {loading && <p className="text-sm text-foreground-muted">{t('team.activity.loading')}</p>}
           {next && <div ref={sentinel} aria-hidden="true" className="h-4" />}
         </div>

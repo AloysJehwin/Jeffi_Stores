@@ -41,8 +41,8 @@ export default function SchemaView({ rows, root, prefix = [], onPick, empty }: {
               }}
               onClick={() => onPick?.(root, segments)}
             >
-              <span className="font-mono text-[11px] text-foreground">{label}</span>
-              <span className="rounded bg-surface-secondary px-1 text-[10px] text-foreground-muted">{r.type}</span>
+              <span className="max-w-[60%] shrink-0 break-all font-mono text-[11px] text-foreground">{label}</span>
+              <span className="shrink-0 rounded bg-surface-secondary px-1 text-[10px] text-foreground-muted">{r.type}</span>
               {shown && <span className="min-w-0 truncate text-[11px] text-foreground-muted">{shown}</span>}
             </button>
           </li>

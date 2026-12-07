@@ -12,7 +12,7 @@ export function Issues({ validation }: { validation: SkillValidation }) {
   const tx = useTranslations('controller.console')
   if (!validation.issues.length) return null
   return (
-    <ul className="space-y-1 text-sm" aria-label={tx('outreach.validation.issues')}>
+    <ul className="space-y-1 break-words text-sm" aria-label={tx('outreach.validation.issues')}>
       {validation.issues.map((i, n) => (
         <li key={`${i.code}-${n}`} className={i.level === 'error' ? ICON_ERR : ICON_WARN}>
           <span className="font-medium">{i.level === 'error' ? tx('outreach.validation.error') : tx('outreach.validation.warning')}</span>
@@ -85,7 +85,7 @@ export function ParsedMeta({ validation }: { validation: SkillValidation }) {
 
 export function ValidationSummary({ validation, checking, error }: { validation: SkillValidation | null; checking: boolean; error?: string | null }) {
   const tx = useTranslations('controller.console')
-  if (error) return <p className={`text-sm ${ICON_ERR}`}>{error}</p>
+  if (error) return <p className={`break-words text-sm ${ICON_ERR}`}>{error}</p>
   if (!validation) return <p className="text-sm text-foreground-muted">{checking ? tx('outreach.validation.checking') : tx('outreach.validation.paste')}</p>
   const errors = validation.issues.filter(i => i.level === 'error').length
   const warns = validation.issues.length - errors

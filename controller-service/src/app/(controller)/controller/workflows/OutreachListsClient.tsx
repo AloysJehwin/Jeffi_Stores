@@ -9,6 +9,7 @@ import { api, Badge, btnGhost, btnPrimary, Tabs } from '@/components/admin/kit/c
 import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { OutreachList } from '@controller/lib/outreach/types'
 import type { ImportSummary } from '@controller/lib/outreach/import'
@@ -31,7 +32,7 @@ function Summary({ r }: { r: Outcome }) {
   const t = useTranslations('controller.console')
   return (
     <Card title={t('outreach.lists.lastRun', { name: r.name })} hint={t('outreach.lists.summary', { total: String(r.total), new: String(r.new), updated: String(r.updated), skipped: String(r.skipped), errors: String(r.errors) })}>
-      {r.writeback && r.writeback !== 'ok' && r.writeback !== 'skipped' && <p className="mb-3 text-sm text-amber-700 dark:text-amber-400">{t('outreach.lists.writeback', { result: r.writeback })}</p>}
+      {r.writeback && r.writeback !== 'ok' && r.writeback !== 'skipped' && <p className="mb-3 break-words text-sm text-amber-700 dark:text-amber-400">{t('outreach.lists.writeback', { result: r.writeback })}</p>}
       {!r.details.length ? (
         <p className="text-sm text-foreground-muted">{t('outreach.lists.noRejected')}</p>
       ) : (
@@ -129,7 +130,7 @@ function PreviewPanel({ p, fields }: { p: Preview; fields: ListField[] }) {
       {p.invalid > p.rows.filter(r => r.errors.length).length && !!p.errors.length && (
         <details className="text-xs">
           <summary className="cursor-pointer text-foreground-muted">{t('outreach.lists.allErrors', { count: `${p.errors.length}${p.invalid > p.errors.length ? '+' : ''}` })}</summary>
-          <ul className="mt-1 space-y-0.5 max-h-48 overflow-auto">
+          <ul className="mt-1 space-y-0.5 max-h-48 overflow-auto break-words">
             {p.errors.map((e, i) => (
               <li key={i} className="text-red-600 dark:text-red-400">{t('outreach.lists.rowError', { row: String(e.row), reason: e.reason })}</li>
             ))}
@@ -372,7 +373,9 @@ export default function OutreachListsClient() {
 
           {source === 'file' && (
             <div className="space-y-3">
-              <FileButton ref={fileRef} aria-label={t('outreach.lists.file')} accept=".csv,.xlsx,.xls" disabled={!canWrite} showName onFile={pickFile} />
+              <div className="flex min-w-0">
+                <FileButton ref={fileRef} aria-label={t('outreach.lists.file')} accept=".csv,.xlsx,.xls" disabled={!canWrite} showName onFile={pickFile} />
+              </div>
               {busy === 'preview' && <p className="text-xs text-foreground-muted">{t('outreach.lists.checkingRows')}</p>}
               {showMapping && <MappingEditor fields={spec!.fields} headers={headers} mapping={mapping} disabled={!canWrite} onChange={editMapping} />}
               {preview && spec && <PreviewPanel p={preview} fields={spec.fields} />}
@@ -387,7 +390,7 @@ export default function OutreachListsClient() {
 
           {source === 'sheet' && (
             <div className="space-y-3">
-              {conn && !conn.connected && <p className="text-sm text-amber-700 dark:text-amber-400">{conn.error || t('outreach.lists.notConnected')}</p>}
+              {conn && !conn.connected && <p className="break-words text-sm text-amber-700 dark:text-amber-400">{conn.error || t('outreach.lists.notConnected')}</p>}
               {conn?.connected && (
                 <div role="group" aria-label={t('outreach.lists.sheetSetup')}>
                   <Tabs tabs={[...(conn.canCreate ? [{ id: 'create', label: t('outreach.lists.createTemplate') }] : []), { id: 'mine', label: t('outreach.lists.useMine') }]} value={sheetMode} onChange={v => { setSheetMode(v as SheetMode); setCheck(null); setPreview(null) }} />
@@ -415,7 +418,7 @@ export default function OutreachListsClient() {
                     <button type="button" className={btnGhost} disabled={!canWrite || busy === 'check' || !sheet.sheetUrl.trim() || !conn?.connected} onClick={checkAccess}>
                       {busy === 'check' ? t('outreach.lists.checking') : t('outreach.lists.checkAccess')}
                     </button>
-                    {check && <Badge tone="green">{t('outreach.lists.canRead', { title: check.title })}</Badge>}
+                    {check && <span className={`${badgeCls('green')} max-w-full truncate`} title={t('outreach.lists.canRead', { title: check.title })}>{t('outreach.lists.canRead', { title: check.title })}</span>}
                     <span className="text-xs text-foreground-muted">{t('outreach.lists.jeffiColumns')}</span>
                   </div>
                   {check && !!headers.length && spec && <MappingEditor fields={spec.fields} headers={headers} mapping={mapping} disabled={!canWrite} onChange={editSheetMapping} />}
@@ -436,7 +439,7 @@ export default function OutreachListsClient() {
       {result && <Summary r={result} />}
 
       <Card title={t('outreach.lists.title')} flush>
-        {error && <p className="px-4 pb-4 sm:px-5 text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="break-words px-4 pb-4 sm:px-5 text-sm text-red-600 dark:text-red-400">{error}</p>}
         {!lists && !error && <div className="mx-4 mb-4 sm:mx-5 sm:mb-5 h-24 rounded-lg bg-surface-secondary animate-pulse" />}
         {lists && !lists.length && <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">{t('outreach.lists.empty')}</p>}
         {lists && !!lists.length && (
@@ -461,7 +464,7 @@ export default function OutreachListsClient() {
                   </div>
                   <div className="basis-full flex flex-wrap items-center gap-2">
                     {l.mode === 'jobs' ? (
-                      <span className="text-xs text-foreground-muted">{t('outreach.lists.agentName', { name: l.skill_title || t('outreach.lists.removedAgent') })}</span>
+                      <span className="min-w-0 break-words text-xs text-foreground-muted">{t('outreach.lists.agentName', { name: l.skill_title || t('outreach.lists.removedAgent') })}</span>
                     ) : (
                       <>
                         <AdminSelect
@@ -486,7 +489,7 @@ export default function OutreachListsClient() {
                             options={[{ value: '', label: t('outreach.lists.followCurrent') }, ...(versions[l.skill_id] ?? []).map(v => ({ value: v.id, label: t('outreach.lists.pin', { version: versionRef(v) }) }))]}
                           />
                         )}
-                        {l.skill_title && <span className="text-xs text-foreground-muted">{l.skill_title}</span>}
+                        {l.skill_title && <span className="min-w-0 break-words text-xs text-foreground-muted">{l.skill_title}</span>}
                       </>
                     )}
                   </div>

@@ -125,8 +125,8 @@ export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: 
         <TextInput aria-label={tw('palette.searchAria')} className="pl-8" placeholder={tw('palette.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
       </div>
       {onAddNote && !t && (
-        <button type="button" disabled={disabled} onClick={onAddNote} className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50">
-          <StickyNote size={14} aria-hidden /> {tw('palette.stickyNote')}
+        <button type="button" disabled={disabled} onClick={onAddNote} title={tw('palette.stickyNote')} className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50">
+          <StickyNote size={14} aria-hidden className="shrink-0" /> <span className="truncate">{tw('palette.stickyNote')}</span>
         </button>
       )}
       {SECTIONS.map(sec => {
@@ -144,7 +144,7 @@ export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: 
         <dl className="mt-1 space-y-0.5">
           {SHORTCUT_HELP.map(h => (
             <div key={h.keys} className="flex justify-between gap-2">
-              <dt>{tw(`palette.shortcut.${h.id}`)}</dt>
+              <dt className="min-w-0 break-words">{tw(`palette.shortcut.${h.id}`)}</dt>
               <dd className="shrink-0 font-mono">{h.keys}</dd>
             </div>
           ))}

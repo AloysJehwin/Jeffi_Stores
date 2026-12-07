@@ -23,7 +23,7 @@ export default function StepData({ steps, labelOf }: { steps: WorkflowStepRow[];
         })} />
         <SegmentedControl ariaLabel={tr('stepData.sideAria')} value={side} onChange={setSide} options={[{ value: 'input', label: tr('input') }, { value: 'output', label: tr('output') }]} />
       </div>
-      {step.error && <p className="text-xs text-red-600 dark:text-red-400">{step.error}</p>}
+      {step.error && <p className="break-words text-xs text-red-600 dark:text-red-400">{step.error}</p>}
       <div className="max-h-72 overflow-auto rounded-lg border border-border-default p-2">
         {step[side] == null ? <p className="text-xs text-foreground-muted">{side === 'input' ? tr('stepData.noInput') : tr('stepData.noOutput')}</p> : <JsonView value={step[side]} root={side} />}
       </div>

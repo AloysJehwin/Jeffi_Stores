@@ -152,7 +152,7 @@ export default function InputsSchemaField({ value, config, graph = EMPTY_GRAPH, 
               </div>
               <TextInput aria-label={t('params.inputs.labelAria', { label, number: i + 1 })} placeholder={t('params.inputs.labelPlaceholder')} disabled={disabled} value={r.label ?? ''} onChange={e => patch(i, { label: e.target.value })} />
               <AdminSelect ariaLabel={t('params.inputs.typeAria', { label, number: i + 1 })} className="w-full" disabled={disabled} value={r.type} onChange={v => patch(i, { type: v as InputFieldType })} options={INPUT_FIELD_TYPES.map(type => ({ value: type, label: typeLabel(type) }))} />
-              <div className="flex h-control items-center">
+              <div className="flex min-h-8 min-w-0 items-center">
                 <Toggle label={t('params.required')} checked={!!r.required} disabled={disabled} onChange={v => patch(i, { required: v })} />
               </div>
             </div>

@@ -85,7 +85,7 @@ export default function OutreachSuppressionsClient() {
       </Card>
 
       <input aria-label={tx('outreach.suppressions.search')} className={`${fieldInputCls} sm:max-w-sm`} placeholder={tx('outreach.suppressions.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!rows && !error && <div className="h-32 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
       {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{tx('outreach.suppressions.empty')}</div>}
       {rows && !!rows.length && (

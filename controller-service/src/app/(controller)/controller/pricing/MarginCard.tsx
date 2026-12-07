@@ -65,7 +65,7 @@ export default function MarginCard({ kind, onChange }: { kind: MarginKind; onCha
             onKeyDown={e => e.key === 'Enter' && dirty && !saving && save()}
           />
         </label>
-        <span className="pb-2 text-sm font-medium text-foreground tabular-nums">{shown == null ? '' : t('pricing.margin.factor', { factor: String(Math.round((1 + shown / 100) * 100) / 100) })}</span>
+        <span className="flex h-control items-center text-sm font-medium text-foreground tabular-nums">{shown == null ? '' : t('pricing.margin.factor', { factor: String(Math.round((1 + shown / 100) * 100) / 100) })}</span>
         {canWrite && (
           <button type="button" className={btnPrimary} disabled={!dirty || saving} onClick={save}>
             {saving ? t('pricing.margin.saving') : t('pricing.margin.save')}

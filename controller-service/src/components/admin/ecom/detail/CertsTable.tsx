@@ -26,7 +26,7 @@ function State({ c }: { c: AdminCertRow }) {
   const t = useTranslations('controller.console')
   if (c.revoked_at) {
     return (
-      <span className="break-words">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         <Badge tone="red">{t('tenantDetail.certs.revoked')}</Badge>
         {c.revoked_by && <span className="ml-1.5 text-xs text-foreground-muted">{t('tenantDetail.certs.revokedBy', { name: c.revoked_by })}</span>}
       </span>

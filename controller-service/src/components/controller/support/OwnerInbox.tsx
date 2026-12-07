@@ -254,9 +254,9 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
                     <span className="mt-1 flex items-center gap-1.5">
                       <Icon className="h-3 w-3 shrink-0 text-foreground-muted" aria-label={channelText(t, c.channel)} />
                       {c.tenantName && <span title={c.tenantName} className="min-w-0 truncate text-[11px] text-foreground-muted">{c.tenantName}</span>}
-                      <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                      <span className="ml-auto flex min-w-0 items-center gap-1.5">
                         <Badge tone={STATUS_TONE[c.status]}>{statusText(t, c.status)}</Badge>
-                        <span className="whitespace-nowrap text-[10px] text-foreground-muted">{c.assigneeId ? (c.assigneeId === me ? t('support.you') : c.assigneeName ?? t('support.teammate')) : t('support.unassigned')}</span>
+                        <span title={c.assigneeName ?? undefined} className="min-w-0 truncate text-[10px] text-foreground-muted">{c.assigneeId ? (c.assigneeId === me ? t('support.you') : c.assigneeName ?? t('support.teammate')) : t('support.unassigned')}</span>
                       </span>
                     </span>
                   </span>

@@ -51,7 +51,7 @@ export function AttentionCard({ items, className = '' }: { items: AttentionItem[
               <div className="flex items-start gap-2 py-2.5">
                 <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cls}`} aria-label={t(`overview.severity.${it.severity}`)} />
                 <div className="min-w-0">
-                  <p className="text-sm text-foreground">{it.title}</p>
+                  <p className="text-sm text-foreground break-words">{it.title}</p>
                   {it.sub && <p className="truncate text-xs text-foreground-muted" title={it.sub}>{it.sub}</p>}
                 </div>
               </div>
@@ -106,7 +106,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
                     <a.Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-foreground">
+                    <span className="block text-xs text-foreground break-words">
                       {t.rich(`overview.activity.${a.line(r)}`, { b, name: r.name, plan: r.detail ?? '', amount: rs(r.amount ?? 0) })}
                     </span>
                     <time dateTime={r.at} className="block text-[11px] text-foreground-muted tabular-nums">

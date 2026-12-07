@@ -42,11 +42,12 @@ const cols = (t: Translate, connected: boolean): Col<StorePlacement>[] => [
   {
     key: 'nodes',
     label: t('infrastructure.stores.nodes'),
+    wrap: true,
     render: s =>
       !connected ? (
         <span className="text-foreground-muted">—</span>
       ) : s.nodes?.length ? (
-        <span className="font-mono text-xs">{s.nodes.join(', ')}</span>
+        <span className="font-mono text-xs [overflow-wrap:anywhere]">{s.nodes.join(', ')}</span>
       ) : (
         <span className="text-foreground-muted">{t('infrastructure.stores.noPods')}</span>
       ),

@@ -233,7 +233,7 @@ function Version({ title, channel, subject, body }: { title: string; channel: Ch
       {body == null ? <p className="text-sm text-foreground-muted">{t('tenantTabs.messaging.noApprovedVersion')}</p>
         : channel === 'email' ? (
           <div className="overflow-hidden rounded-lg border border-border-default">
-            {subject && <div className="border-b border-border-default px-3 py-2 text-sm">{t.rich('tenantTabs.messaging.subject', { subject, l: c => <span className="text-foreground-muted">{c}</span> })}</div>}
+            {subject && <div className="break-words border-b border-border-default px-3 py-2 text-sm">{t.rich('tenantTabs.messaging.subject', { subject, l: c => <span className="text-foreground-muted">{c}</span> })}</div>}
             <iframe title={title} sandbox="" srcDoc={htmlDoc(body)} className="h-72 w-full bg-white" />
           </div>
         ) : <div className="origin-top scale-90"><PhonePreview channel={channel} body={body} /></div>}
@@ -248,10 +248,10 @@ function ReviewCard({ row, onDecide }: { row: ReviewRow; onDecide: (r: ReviewRow
   return (
     <div className={card}>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
-        <span className="font-semibold text-foreground break-words">{row.name}</span>
+        <span className="min-w-0 break-words font-semibold text-foreground">{row.name}</span>
         <span className="font-mono text-xs text-foreground-muted break-all">{row.slug}</span>
         <span className={badgeCls('muted')}>{t(`tenantTabs.messaging.channels.${row.channel}`)}</span>
-        <span className={`${badgeCls(row.review_status === 'pending' ? 'amber' : 'red')} break-words`}>{row.review_status === 'pending' ? t('tenantTabs.messaging.waiting') : row.review_note ? t('tenantTabs.messaging.rejectedWithNote', { note: row.review_note }) : t('tenantTabs.messaging.rejected')}</span>
+        <span className={`${badgeCls(row.review_status === 'pending' ? 'amber' : 'red')} min-w-0 max-w-full !whitespace-normal break-words`}>{row.review_status === 'pending' ? t('tenantTabs.messaging.waiting') : row.review_note ? t('tenantTabs.messaging.rejectedWithNote', { note: row.review_note }) : t('tenantTabs.messaging.rejected')}</span>
         {row.review_status === 'pending' && (
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             <ActionButton variant="primary" action={{ label: t('tenantTabs.shared.approve'), icon: Check, onClick: () => onDecide(row, 'approved') }} />

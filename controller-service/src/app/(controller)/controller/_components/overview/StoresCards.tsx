@@ -39,7 +39,7 @@ export function StoresCard({ stores }: { stores: HomeStores }) {
             <Link href={g.href} className="-mx-1 flex items-center justify-between gap-2 rounded-md px-1 py-1 text-xs hover:bg-surface-secondary">
               <span className="flex min-w-0 items-center gap-1.5 text-foreground-muted">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${g.cls}`} />
-                <span className="truncate">{name(g)}</span>
+                <span className="truncate" title={name(g)}>{name(g)}</span>
               </span>
               <span className="font-semibold tabular-nums text-foreground">{numStr(s[g.key])}</span>
             </Link>

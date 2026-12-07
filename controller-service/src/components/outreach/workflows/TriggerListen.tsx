@@ -66,7 +66,7 @@ export default function TriggerListen({ workflowId, nodeType, disabled }: { work
 
   const off = disabled || !canWrite
   return (
-    <div className="space-y-2 border-t border-border-default pt-3 text-xs text-foreground-muted" data-testid="trigger-listen">
+    <div className="space-y-2 break-words border-t border-border-default pt-3 text-xs text-foreground-muted" data-testid="trigger-listen">
       <p className="font-semibold text-foreground">{tw('triggerListen.title')}</p>
       <p className="text-[11px]">{tw('triggerListen.help')}</p>
       {state && <p className="break-all font-mono text-[11px] text-foreground" data-testid="test-url">{state.testUrl}</p>}

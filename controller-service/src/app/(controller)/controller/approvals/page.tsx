@@ -22,8 +22,8 @@ export default async function ApprovalsPage() {
           {rows.map(r => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-foreground">{r.display_name || r.slug}</p>
-                <p className="text-xs text-foreground-muted">{r.owner_email ?? r.slug}</p>
+                <p className="font-medium text-foreground break-words">{r.display_name || r.slug}</p>
+                <p className="text-xs text-foreground-muted break-words">{r.owner_email ?? r.slug}</p>
               </div>
               <Link href={`/tenants/${r.id}?tab=kyc`} aria-label={t('approvals.review')} title={t('approvals.review')} className="inline-flex items-center justify-center rounded-lg p-1.5 max-md:p-2 text-foreground-secondary hover:bg-surface-secondary hover:text-foreground">
                 <Eye className="h-4 w-4" />
