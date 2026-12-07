@@ -12,6 +12,7 @@ import {
 } from '@/lib/admin/draft-locks'
 import { deleteCouponRow, discardReply } from '@/lib/admin/discard-rows'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -51,6 +52,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   values.push(id)
   const sql = `UPDATE coupons SET ${updates.join(', ')} WHERE id = $${i} RETURNING *`
   // A body with is_draft is a create-draft save: a draft write, or its publish when false.
+  const firstPublish = body.is_draft === false
+  const translations = 'is_draft' in body && !firstPublish ? null : await trackTranslations('coupon', firstPublish ? [] : [id])
   let result: any[]
   try {
     if (!('is_draft' in body)) result = await queryMany(sql, values)
@@ -58,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const write = async (db: DraftDb) => (await db.query(sql, values)).rows
       const opts = { epoch: epochFrom(request) }
       result =
-        body.is_draft === false
+        firstPublish
           ? await withDraftPublish(actorOf(admin), 'coupon', id, write, opts)
           : await withDraftWrite(actorOf(admin), 'coupon', id, write, { ...opts, ensure: true })
     }
@@ -68,7 +71,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     throw err
   }
   if (!result.length) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('coupon', [id])
+  await translations?.([id])
   return NextResponse.json({ coupon: result[0] })
 }
 

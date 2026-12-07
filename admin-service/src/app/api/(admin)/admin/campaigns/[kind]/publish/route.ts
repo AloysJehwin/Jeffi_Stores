@@ -8,6 +8,7 @@ import { renderBlocks } from '@/lib/templates/blocks'
 import { emptyWindowProblem } from '@/lib/campaigns/window-check'
 import { actorOf, campaignLockId, draftLockResponse, epochFrom, withDraftPublish } from '@/lib/admin/draft-locks'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const windowProblem = emptyWindowProblem(pick('scenario_kind') || kind, pick('parameters'), pick('delay_hours'))
   if (windowProblem) return NextResponse.json({ error: windowProblem }, { status: 400 })
   const actor = actorOf(admin)
+  const translations = await trackTranslations('campaign', [kind])
   try {
     const lockId = actor ? await campaignLockId(kind) : null
     await withDraftPublish(
@@ -138,6 +140,6 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (locked) return locked
     throw err
   }
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('campaign', [kind])
+  await translations()
   return NextResponse.json({ success: true })
 }

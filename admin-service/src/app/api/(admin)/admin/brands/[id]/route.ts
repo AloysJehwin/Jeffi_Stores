@@ -11,6 +11,7 @@ import { applyBrandProfile, brandContentOf } from '@/lib/catalog/brand-draft'
 import { BRAND_PROFILE_FIELDS } from '@/lib/catalog/brand-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
@@ -34,6 +35,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // Publish a create-draft: flip is_draft = false (+ is_active) without requiring the full body.
   if (body.is_draft === false && body.name === undefined) {
+    const created = await trackTranslations('brand', [])
     try {
       await withDraftPublish(
         actorOf(admin),
@@ -51,6 +53,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (locked) return locked
       throw err
     }
+    await created([id])
     revalidatePath('/admin/brands')
     const updated = await queryOne<any>('SELECT * FROM brands WHERE id = $1', [id])
     return NextResponse.json(updated)
@@ -83,6 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const existingBrand = await queryOne<any>('SELECT * FROM brands WHERE id = $1', [id])
 
+  const translations = await trackTranslations('brand', [id])
   await query(
     `UPDATE brands SET
       name = $1, slug = $2, description = $3, website = $4, logo_url = $5, is_active = $6,
@@ -104,6 +108,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   )
   // Profile columns (brand-fields.ts): only the keys the body carries.
   await applyBrandProfile(poolDb, id, parseBodyFields(BRAND_PROFILE_FIELDS, body))
+  await translations()
 
   if (existingBrand && existingBrand.is_active !== !!is_active) {
     await query('UPDATE products SET is_active = $1 WHERE brand_id = $2', [!!is_active, id])

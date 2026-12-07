@@ -114,7 +114,7 @@ describe('localizeRows', () => {
     expect(queryMany).toHaveBeenCalledTimes(2)
     const [sql, params] = queryMany.mock.calls.find(c => String(c[0]).includes('content_translations'))!
     expect(params[0]).toBe('hi')
-    expect(params[3]).toEqual(['ready', 'stale'])
+    expect(sql).toContain("ct.origin = 'human'")
   })
 
   it('reads no slugs for filter rows', async () => {

@@ -44,7 +44,7 @@ vi.mock('@/lib/messaging/library', () => ({ getLibraryTemplate: vi.fn(async () =
 vi.mock('@/lib/campaigns/kind-variables', () => ({ missingRequired: vi.fn(() => []) }))
 vi.mock('@/lib/templates/blocks', () => ({ renderBlocks: vi.fn(() => '') }))
 
-vi.mock('@/lib/i18n/content/job', () => ({ translateAfterSave: vi.fn(async () => {}) }))
+vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => vi.fn(async () => {})) }))
 
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'

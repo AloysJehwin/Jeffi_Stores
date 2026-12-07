@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const aiChat = vi.fn()
-vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => aiChat(...a) }))
+vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => aiChat(...a), chatPriceInr: async () => 0.12 }))
 
 import { acceptTranslation, batchItems, parseReply, systemPrompt, translateBatch } from '@/lib/i18n/content/translate'
 
@@ -100,7 +100,7 @@ describe('translateBatch', () => {
         { key: 't1', text: 'Pack of 12', kind: 'short' },
       ],
     })
-    expect(out).toEqual({ values: { t0: 'हथौड़ा 500 g' }, rejected: ['t1'], model: 'azure/gpt' })
+    expect(out).toEqual({ values: { t0: 'हथौड़ा 500 g' }, rejected: ['t1'], model: 'azure/gpt', chargedInr: 0.12 })
     expect(aiChat).toHaveBeenCalledWith(expect.objectContaining({ feature: 'content_translation', cacheNamespace: 'tenant-1', jsonMode: true }))
     const user = aiChat.mock.calls[0][0].messages[1].content
     expect(JSON.parse(user)).toEqual({ t0: 'Hammer 500 g', t1: 'Pack of 12' })

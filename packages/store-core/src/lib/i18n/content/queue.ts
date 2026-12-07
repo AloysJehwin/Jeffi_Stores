@@ -1,13 +1,17 @@
-// Queueing: which (entity, id, field, language) rows need a translation after a source changes.
+// What a source change marks out of date, and what an explicit request queues. Nothing is queued on its own: a save
+// or the sweep only marks, and the owner picks the engine.
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { CONTENT_ENTITY_NAMES, contentEntity, hasDynamicFields, idColumnOf, queuedFields, type ContentEntityName } from './registry'
+import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, idColumnOf, type ContentEntityName } from './registry'
 import { detectScriptLocale } from './language'
 import { entityTargets, getContentLocales, loadSources, sourceHash, type SourceRow } from './source'
 import { reuseTranslations } from './memory'
+import { scriptProblem } from './script'
 
 export type TranslationStatus = 'pending' | 'ready' | 'stale' | 'failed'
 export type TranslationOrigin = 'machine' | 'human'
+/** 'free': the platform's translation model. 'ai': a language model, billed to the store. */
+export type TranslationEngine = 'free' | 'ai'
 
 export type ExistingRow = {
   id: string
@@ -17,121 +21,165 @@ export type ExistingRow = {
   origin: TranslationOrigin
   status: TranslationStatus
   source_hash: string | null
+  engine?: TranslationEngine | null
+  text?: string | null
 }
 
-export type QueuePlan = {
-  insert: { entityId: string; field: string; locale: string }[]
-  /** Machine rows whose source changed: back to pending. */
-  requeue: string[]
-  /** Human rows whose source changed: flagged, never overwritten. */
+export type StalePlan = {
+  /** Their source changed. */
   stale: string[]
-  /** Stale human rows whose source is back to what they were written from. */
+  /** Their source is back to what they were written from. */
   restore: string[]
-  /** Machine rows whose source is now empty. */
+  /** Machine rows with nothing left to translate. */
   remove: string[]
 }
 
-const keyOf = (entityId: string, field: string, locale: string) => `${entityId}\u0000${field}\u0000${locale}`
+type SourceLocale = (source: SourceRow) => string | null
 
-export function planQueue(input: {
-  sources: SourceRow[]
-  existing: ExistingRow[]
-  fields: string[]
-  targets: readonly Locale[]
-  /** The language a row is written in (per-row-language entities): never translated into itself. */
-  sourceLocale?: (source: SourceRow) => string | null
-}): QueuePlan {
-  const plan: QueuePlan = { insert: [], requeue: [], stale: [], restore: [], remove: [] }
-  const existing = new Map(input.existing.map(r => [keyOf(r.entity_id, r.field, r.locale), r]))
-  for (const source of input.sources) {
-    const own = input.sourceLocale?.(source) ?? null
-    for (const field of input.fields) {
-      const text = source.values[field] ?? ''
-      const hash = text ? sourceHash(text) : null
-      for (const locale of input.targets) {
-        const row = existing.get(keyOf(source.id, field, locale))
-        if (locale === own) {
-          if (row?.origin === 'machine') plan.remove.push(row.id)
-          continue
-        }
-        if (!text) {
-          if (row?.origin === 'machine') plan.remove.push(row.id)
-          else if (row?.origin === 'human' && row.status !== 'stale') plan.stale.push(row.id)
-          continue
-        }
-        if (!row) plan.insert.push({ entityId: source.id, field, locale })
-        else if (row.origin === 'human') {
-          if (row.source_hash === hash) {
-            if (row.status === 'stale') plan.restore.push(row.id)
-          } else if (row.status !== 'stale') plan.stale.push(row.id)
-        }
-        // A failed row keeps the hash it failed on, so touching the row again does not retry it forever.
-        else if (row.status !== 'pending' && row.source_hash !== hash) plan.requeue.push(row.id)
-      }
+export function planStale(input: { sources: SourceRow[]; existing: ExistingRow[]; sourceLocale?: SourceLocale }): StalePlan {
+  const plan: StalePlan = { stale: [], restore: [], remove: [] }
+  const sources = new Map(input.sources.map(s => [s.id, s]))
+  for (const row of input.existing) {
+    const source = sources.get(row.entity_id)
+    if (!source) continue
+    const text = source.values[row.field] ?? ''
+    // A per-row-language record (a review) is never translated into the language it is written in.
+    if (!text || input.sourceLocale?.(source) === row.locale) {
+      if (row.origin === 'machine') plan.remove.push(row.id)
+      else if (!text && row.status !== 'stale') plan.stale.push(row.id)
+      continue
     }
+    // A row waiting for its translation reads the source when it runs.
+    if (row.status === 'pending') continue
+    if (row.source_hash === sourceHash(text)) {
+      if (row.status === 'stale') plan.restore.push(row.id)
+    } else if (row.status === 'failed') plan.remove.push(row.id)
+    else if (row.status !== 'stale') plan.stale.push(row.id)
   }
   return plan
 }
 
-async function applyPlan(entity: ContentEntityName, plan: QueuePlan): Promise<void> {
-  if (plan.insert.length) {
-    await query(
-      `INSERT INTO content_translations (entity, entity_id, field, locale)
-       SELECT $1, e, f, l FROM UNNEST($2::text[], $3::text[], $4::text[]) AS t(e, f, l)
-       ON CONFLICT (entity, entity_id, field, locale) DO NOTHING`,
-      [entity, plan.insert.map(r => r.entityId), plan.insert.map(r => r.field), plan.insert.map(r => r.locale)]
-    )
+export type RequestKey = { entityId: string; field: string; locale: string }
+
+const keyOf = (entityId: string, field: string, locale: string) => `${entityId}\u0000${field}\u0000${locale}`
+
+/**
+ * The rows an explicit request translates: what is missing, out of date, failed or in the wrong script, plus, for AI,
+ * what only the free engine has translated. The owner's own words are left alone unless `force` (one field asked by
+ * name).
+ */
+export function planRequest(input: {
+  sources: SourceRow[]
+  existing: ExistingRow[]
+  fields: (source: SourceRow) => string[]
+  targets: readonly Locale[]
+  engine: TranslationEngine
+  force?: boolean
+  sourceLocale?: SourceLocale
+  /** Names kept as written. */
+  keep?: readonly string[]
+}): RequestKey[] {
+  const existing = new Map(input.existing.map(r => [keyOf(r.entity_id, r.field, r.locale), r]))
+  const out: RequestKey[] = []
+  for (const source of input.sources) {
+    const own = input.sourceLocale?.(source) ?? null
+    for (const field of input.fields(source)) {
+      const text = source.values[field] ?? ''
+      if (!text) continue
+      const hash = sourceHash(text)
+      for (const locale of input.targets) {
+        if (locale === own) continue
+        const row = existing.get(keyOf(source.id, field, locale))
+        const needed =
+          !row ||
+          input.force ||
+          (row.origin === 'machine' &&
+            (row.status !== 'ready' ||
+              row.source_hash !== hash ||
+              (input.engine === 'ai' && row.engine === 'free') ||
+              (!!row.text && !!scriptProblem(text, row.text, locale, input.keep))))
+        if (needed) out.push({ entityId: source.id, field, locale })
+      }
+    }
   }
-  if (plan.requeue.length) {
-    await query(
-      `UPDATE content_translations
-          SET status = 'pending', queued_at = now(), attempts = 0, last_error = NULL, locked_until = NULL, updated_at = now()
-        WHERE id = ANY($1::uuid[]) AND origin = 'machine'`,
-      [plan.requeue]
-    )
-  }
-  if (plan.stale.length) {
-    await query(`UPDATE content_translations SET status = 'stale', updated_at = now() WHERE id = ANY($1::uuid[]) AND origin = 'human'`, [plan.stale])
-  }
-  if (plan.restore.length) {
-    await query(`UPDATE content_translations SET status = 'ready', updated_at = now() WHERE id = ANY($1::uuid[]) AND origin = 'human'`, [plan.restore])
-  }
-  if (plan.remove.length) {
-    await query(`DELETE FROM content_translations WHERE id = ANY($1::uuid[]) AND origin = 'machine'`, [plan.remove])
-  }
+  return out
 }
 
-const planSize = (p: QueuePlan) => p.insert.length + p.requeue.length
-
-/** A record's fields now plus those it had: a field that is gone reads as empty (its machine rows go). */
-export function dynamicFieldList(sources: SourceRow[], existing: Pick<ExistingRow, 'field'>[]): string[] {
-  return [...new Set([...sources.flatMap(s => Object.keys(s.values)), ...existing.map(r => r.field)])]
+async function applyStale(plan: StalePlan): Promise<void> {
+  if (plan.stale.length) await query(`UPDATE content_translations SET status = 'stale', updated_at = now() WHERE id = ANY($1::uuid[])`, [plan.stale])
+  if (plan.restore.length) await query(`UPDATE content_translations SET status = 'ready', updated_at = now() WHERE id = ANY($1::uuid[])`, [plan.restore])
+  if (plan.remove.length) await query(`DELETE FROM content_translations WHERE id = ANY($1::uuid[]) AND origin = 'machine'`, [plan.remove])
 }
 
-/** Queues what changed for these ids. Returns how many rows now wait for a machine translation. */
-export async function queueTranslations(entity: ContentEntityName, ids: readonly string[]): Promise<number> {
-  const unique = [...new Set(ids.map(String))].filter(Boolean)
-  if (!unique.length) return 0
-  const targets = entityTargets(entity, await getContentLocales())
-  if (!targets.length) return 0
-  const [sources, existing] = await Promise.all([
-    loadSources(entity, unique),
+async function currentRows(entity: ContentEntityName, ids: string[]) {
+  return Promise.all([
+    loadSources(entity, ids, { liveOnly: false }),
     queryMany<ExistingRow>(
-      `SELECT id, entity_id, field, locale, origin, status, source_hash FROM content_translations
+      `SELECT id, entity_id, field, locale, origin, status, source_hash, engine, text FROM content_translations
         WHERE entity = $1 AND entity_id = ANY($2::text[])`,
-      [entity, unique]
+      [entity, ids]
     ),
   ])
-  const sourceLocale = contentEntity(entity).perRowLanguage
-    ? (s: SourceRow) => detectScriptLocale(Object.values(s.values).join(' '), targets)
-    : undefined
-  const fields = hasDynamicFields(entity) ? dynamicFieldList(sources, existing) : queuedFields(entity)
-  const plan = planQueue({ sources, existing, fields, targets, sourceLocale })
-  await applyPlan(entity, plan)
-  if (!planSize(plan)) return 0
-  // Text translated before (the same words on another layout or record) is copied instead of paid for again.
-  const reused = await reuseTranslations(entity, sources, targets).catch(() => 0)
-  return Math.max(planSize(plan) - reused, 0)
+}
+
+const rowLanguage = (entity: ContentEntityName, targets: Locale[]): SourceLocale | undefined =>
+  contentEntity(entity).perRowLanguage ? s => detectScriptLocale(Object.values(s.values).join(' '), targets) : undefined
+
+const unique = (ids: readonly string[]) => [...new Set(ids.map(String))].filter(Boolean)
+
+/**
+ * After these records changed: their translations of old text are marked out of date, and text translated before
+ * (the same words on another layout or record) is copied, which costs nothing. Returns how many are out of date.
+ */
+export async function markChanged(entity: ContentEntityName, ids: readonly string[]): Promise<number> {
+  const list = unique(ids)
+  if (!list.length) return 0
+  const targets = entityTargets(entity, await getContentLocales())
+  if (!targets.length) return 0
+  const [sources, existing] = await currentRows(entity, list)
+  const plan = planStale({ sources, existing, sourceLocale: rowLanguage(entity, targets) })
+  await applyStale(plan)
+  await reuseTranslations(entity, sources, targets).catch(() => 0)
+  return plan.stale.length
+}
+
+export type RequestOptions = {
+  engine: TranslationEngine
+  /** Only these fields; every translated field when absent. */
+  fields?: readonly string[]
+  /** Only these languages; every one the store offers when absent. */
+  locales?: readonly string[]
+  /** Translate again whatever the rows hold. */
+  force?: boolean
+}
+
+/** Queues what was asked for. Returns how many rows now wait for the engine. */
+export async function requestTranslations(entity: ContentEntityName, ids: readonly string[], opts: RequestOptions): Promise<number> {
+  const list = unique(ids)
+  if (!list.length) return 0
+  const targets = entityTargets(entity, await getContentLocales()).filter(l => !opts.locales || opts.locales.includes(l))
+  if (!targets.length) return 0
+  const [sources, existing] = await currentRows(entity, list)
+  const selected = planRequest({
+    sources,
+    existing,
+    fields: s => (opts.fields ?? Object.keys(s.values)).filter(f => (fieldOf(entity, f)?.policy ?? 'keep') !== 'keep'),
+    targets,
+    engine: opts.engine,
+    force: opts.force,
+    sourceLocale: rowLanguage(entity, targets),
+  })
+  if (!selected.length) return 0
+  await query(
+    `INSERT INTO content_translations (entity, entity_id, field, locale, engine)
+     SELECT $1, e, f, l, $5 FROM UNNEST($2::text[], $3::text[], $4::text[]) AS t(e, f, l)
+     ON CONFLICT (entity, entity_id, field, locale) DO UPDATE
+       SET origin = 'machine', status = 'pending', engine = EXCLUDED.engine, queued_at = now(), attempts = 0,
+           last_error = NULL, locked_until = NULL, translated_by = NULL, updated_at = now()`,
+    [entity, selected.map(r => r.entityId), selected.map(r => r.field), selected.map(r => r.locale), opts.engine]
+  )
+  const reused = opts.force ? 0 : await reuseTranslations(entity, sources, targets).catch(() => 0)
+  return Math.max(selected.length - reused, 0)
 }
 
 // Job state, one site_settings row. The cron_ prefix keeps job bookkeeping from voiding the settings cache.
@@ -141,6 +189,8 @@ export type BackfillState = {
   status: 'running' | 'done'
   startedAt: string
   by: string | null
+  /** Absent on one started before there were two engines: the AI it showed the price of. */
+  engine?: TranslationEngine
   estimateInr: number
   /** Last id queued per entity; absent = not started. */
   after: Partial<Record<ContentEntityName, string>>
@@ -186,21 +236,20 @@ export function mergeRunState(fresh: JobState, run: JobState): JobState {
 const SWEEP_PAGE = 500
 
 /**
- * Queues rows changed since the last sweep, for every writer that does not queue itself. The first sweep only sets
- * the cursor: existing content is the backfill's, which the owner starts after seeing its price.
+ * Marks translations of rows changed since the last sweep as out of date, for every writer that does not do it
+ * itself. The first sweep only sets the cursor. It never translates.
  */
-export async function sweepChanges(state: JobState): Promise<{ state: JobState; queued: number }> {
+export async function sweepChanges(state: JobState): Promise<{ state: JobState; stale: number }> {
   const cursors = { ...(state.cursors ?? {}) }
-  let queued = 0
+  let stale = 0
   for (const entity of CONTENT_ENTITY_NAMES) {
     const def = contentEntity(entity)
     const since = cursors[entity]
     if (since && def.source?.all) {
-      // No change column: re-plan every live id once the store translates this entity (a release can change a
-      // template or add a policy); a store that never did gets them from the backfill.
+      // No change column: look again at every record the store has translations of (a release can change a template).
       const known = await queryMany<{ id: string }>(`SELECT DISTINCT entity_id AS id FROM content_translations WHERE entity = $1`, [entity])
       const live = known.length ? await def.source.all().catch(() => [] as string[]) : []
-      queued += await queueTranslations(entity, live)
+      stale += await markChanged(entity, live)
       cursors[entity] = (await queryOne<{ now: string }>(`SELECT now()::text AS now`))?.now ?? new Date().toISOString()
       continue
     }
@@ -216,10 +265,10 @@ export async function sweepChanges(state: JobState): Promise<{ state: JobState; 
       [since]
     )
     if (!rows.length) continue
-    queued += await queueTranslations(entity, rows.map(r => r.id))
+    stale += await markChanged(entity, rows.map(r => r.id))
     cursors[entity] = rows[rows.length - 1].changed
   }
-  return { state: { ...state, cursors }, queued }
+  return { state: { ...state, cursors }, stale }
 }
 
 const BACKFILL_PAGE = 500
@@ -231,11 +280,12 @@ export async function backfillStep(state: JobState, pages = 2): Promise<{ state:
   const after = { ...backfill.after }
   const done = { ...backfill.done }
   let queued = 0
+  const opts = { engine: backfill.engine ?? ('ai' as const) }
   for (const entity of CONTENT_ENTITY_NAMES) {
     if (done[entity]) continue
     const def = contentEntity(entity)
     if (def.source?.all) {
-      queued += await queueTranslations(entity, await def.source.all())
+      queued += await requestTranslations(entity, await def.source.all(), opts)
       done[entity] = true
       continue
     }
@@ -248,7 +298,7 @@ export async function backfillStep(state: JobState, pages = 2): Promise<{ state:
         [after[entity] ?? '']
       )
       if (rows.length) {
-        queued += await queueTranslations(entity, rows.map(r => r.id))
+        queued += await requestTranslations(entity, rows.map(r => r.id), opts)
         after[entity] = rows[rows.length - 1].id
       }
       if (rows.length < BACKFILL_PAGE) {

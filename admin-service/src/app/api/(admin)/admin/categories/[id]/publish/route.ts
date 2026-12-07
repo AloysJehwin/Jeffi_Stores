@@ -5,6 +5,7 @@ import { actorOf, draftLockResponse, epochFrom } from '@/lib/admin/draft-locks'
 import { draftConflictResponse, getDraftRow } from '@/lib/admin/draft-branches'
 import { categoryDrafts, publishCategoryDraft } from '@/lib/catalog/category-draft'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -25,8 +26,10 @@ export async function POST(req: NextRequest, { params }: Params) {
   const row = await getDraftRow(categoryDrafts, draftId)
   if (!row || row.category_id !== id) return NextResponse.json({ error: await adminApi('noDraftToPublish') }, { status: 404 })
 
+  const translations = await trackTranslations('category', [id])
   try {
     const r = await publishCategoryDraft(draftId, { actor: actorOf(admin), resolutions: body?.resolutions, epoch: epochFrom(req) })
+    await translations()
     return NextResponse.json({ success: true, categoryId: id, revision: r.revision })
   } catch (err: unknown) {
     const handled = draftLockResponse(err) ?? draftConflictResponse(err)

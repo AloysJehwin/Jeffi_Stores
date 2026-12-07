@@ -320,9 +320,12 @@ function invalidateFor(keys: string[]) {
   invalidateSiteControlsCache()
 }
 
-/** Queues the storefront texts' and policies' translations; a failure never fails the save. */
-async function translateStoreTexts(keys: string[]) {
-  await import('@/lib/i18n/content/site-content').then(m => m.queueSettingTranslations(keys)).catch(() => {})
+/** Looks at the storefront texts and policies before a write; call the result after. Never fails the save. */
+async function trackStoreTexts(keys: string[]): Promise<() => Promise<void>> {
+  const done = await import('@/lib/i18n/content/site-content').then(m => m.trackSettingTranslations(keys)).catch(() => null)
+  return async () => {
+    await done?.().catch(() => {})
+  }
 }
 
 export async function PATCH(request: NextRequest) {
@@ -361,9 +364,10 @@ export async function PATCH(request: NextRequest) {
       if (badLink) return linkRefusal(badLink)
       const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
       if (badStatus) return orderStatusRefusal()
+      const translations = await trackStoreTexts(updates.map(u => u.key))
       for (const u of updates) await upsert(u.key, String(u.value))
       invalidateFor(updates.map(u => u.key))
-      await translateStoreTexts(updates.map(u => u.key))
+      await translations()
       const firstPass = await loyaltyFirstPass(updates)
       const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
       return NextResponse.json({ success: true, count: updates.length, firstPass, ...(stockSync ? { stockSync } : {}) })
@@ -405,9 +409,10 @@ export async function PATCH(request: NextRequest) {
       value = single[0].value
     }
     if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) return orderStatusRefusal()
+    const translations = await trackStoreTexts([key])
     await upsert(key, String(value))
     invalidateFor([key])
-    await translateStoreTexts([key])
+    await translations()
     const firstPass = await loyaltyFirstPass([{ key, value }])
     // Orders now go straight to processing with stock checks: every product's storefront stock must follow its units.
     const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined

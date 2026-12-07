@@ -28,6 +28,7 @@ import {
   variantSkuCollisionMsg,
 } from '@/lib/catalog/product-validation'
 import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -217,6 +218,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
     for (const k of s3Keys) await deleteProductImage(k.key, k.thumb).catch(() => {})
   }
 
+  const translations = isPublish ? await trackTranslations('product', []) : null
+
   try {
     if (galleryImageRefs.length > 0) {
       const { copyGalleryImageToProduct } = await import('@/lib/shared/s3')
@@ -398,6 +401,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   }
   // The create form writes product_images; product_media mirrors it (same ids).
   await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMediaSafe(productId)
+  await translations?.([productId])
   await lockNewDraft(await actionActor(), 'product', productId)
 
   const { syncProductToSheet } = await import('@/lib/shared/google-sheets')

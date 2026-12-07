@@ -287,7 +287,6 @@ export const CRON_JOBS: readonly CronJob[] = [
     intervalLabel: 'every 5 min',
     startDelayMs: 190 * SEC,
     lockTtlMs: 5 * MIN - 30 * SEC,
-    tenantScope: 'ai:storefront',
   },
   {
     id: 'google_ads_sync',

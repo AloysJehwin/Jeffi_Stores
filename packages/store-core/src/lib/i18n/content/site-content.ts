@@ -118,47 +118,42 @@ export async function shopperStorefrontContent(): Promise<StorefrontContent> {
   return localizeStorefrontContent(content, locale)
 }
 
-// ── After a save (the cron's sweep finds these too, later) ───────────────────────────────────────
+// ── Around a save: what it changed is offered to the owner (save.ts), never translated by itself ──
 
 /** Site Controls keys whose text is a store_text field. */
 export const STORE_TEXT_SETTINGS = new Set(['storefront_about_copy', 'meta_tagline', 'meta_description', 'business_hours', 'storefront_stats_json'])
 
-export async function queueStoreTextTranslations(keys: readonly string[]): Promise<void> {
-  if (!keys.some(k => STORE_TEXT_SETTINGS.has(k))) return
-  const { translateAfterSave } = await import('./job')
-  await translateAfterSave('store_text', [STORE_TEXT_ID])
+const inTurn = (steps: (() => Promise<void>)[]) => async () => {
+  for (const step of steps) await step()
 }
 
-/**
- * After a change to the settings a policy is built from (its template changes only with a release, which the sweep
- * re-plans): every policy, when the store translates policies at all. A store that never did gets them from the
- * backfill, where it sees the price first. Only the lines whose text changed are sent.
- */
-export async function queuePolicyTranslations(keys: readonly string[]): Promise<void> {
+/** Call before a Site Controls save writes, and the returned function after: the store texts and the policies. */
+export async function trackSettingTranslations(keys: readonly string[]): Promise<() => Promise<void>> {
+  const { trackTranslations } = await import('./save')
+  const steps: (() => Promise<void>)[] = []
+  if (keys.some(k => STORE_TEXT_SETTINGS.has(k))) steps.push(await trackTranslations('store_text', [STORE_TEXT_ID]))
   const { POLICY_INPUT_KEYS, invalidateStorePolicies } = await import('@/lib/legals/store-policies')
-  if (!keys.some(k => POLICY_INPUT_KEYS.includes(k))) return
-  invalidateStorePolicies()
-  const known = await queryMany<{ one: number }>(`SELECT 1 AS one FROM content_translations WHERE entity = 'store_policy' LIMIT 1`)
-  if (!known.length) return
-  const { translateAfterSave } = await import('./job')
-  await translateAfterSave('store_policy', await policyIds())
+  if (keys.some(k => POLICY_INPUT_KEYS.includes(k))) {
+    const saved = await trackTranslations('store_policy', policyIds)
+    // The policies are built from these settings: the old ones must not be read back.
+    steps.push(async () => {
+      invalidateStorePolicies()
+      await saved()
+    })
+  }
+  return inTurn(steps)
 }
 
-/** Everything a Site Controls save can change: the store texts and the policies. */
-export async function queueSettingTranslations(keys: readonly string[]): Promise<void> {
-  await queueStoreTextTranslations(keys)
-  await queuePolicyTranslations(keys)
-}
+const liveIds = (table: 'homepage_sections' | 'hero_slides') => async () =>
+  (await queryMany<{ id: string }>(`SELECT id::text AS id FROM ${table} WHERE is_active = true`)).map(r => r.id)
 
-/** The live homepage sections and slides, after a publish: only text that changed is sent. */
-export async function queueHomepageTranslations(): Promise<void> {
-  const [sections, slides] = await Promise.all([
-    queryMany<{ id: string }>(`SELECT id::text AS id FROM homepage_sections WHERE is_active = true`),
-    queryMany<{ id: string }>(`SELECT id::text AS id FROM hero_slides WHERE is_active = true`),
+/** The live homepage sections and slides, around a publish. */
+export async function trackHomepageTranslations(): Promise<() => Promise<void>> {
+  const { trackTranslations } = await import('./save')
+  return inTurn([
+    await trackTranslations('homepage_section', liveIds('homepage_sections')),
+    await trackTranslations('hero_slide', liveIds('hero_slides')),
   ])
-  const { translateAfterSave } = await import('./job')
-  await translateAfterSave('homepage_section', sections.map(r => r.id))
-  await translateAfterSave('hero_slide', slides.map(r => r.id))
 }
 
 // ── Policies (generated from templates with the store's identity) ────────────────────────────────

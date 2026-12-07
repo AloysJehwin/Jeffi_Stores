@@ -8,6 +8,7 @@ import { validateCampaignBodyTemplate } from '@/lib/campaigns/template-validatio
 import { migrateLegacyCampaignDrafts } from '@/lib/campaigns/ensure-builtin-campaigns'
 import { emptyWindowProblem } from '@/lib/campaigns/window-check'
 import { adminApi } from '@/lib/i18n/api-text'
+import { trackTranslations } from '@/lib/i18n/content/save'
 
 export const dynamic = 'force-dynamic'
 
@@ -193,8 +194,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ki
   }
 
   vals.push(kind)
+  const translations = await trackTranslations('campaign', [kind])
   await query(`UPDATE campaigns SET ${updates.join(', ')} WHERE kind = $${i}`, vals)
-  await (await import('@/lib/i18n/content/job')).translateAfterSave('campaign', [kind])
+  await translations()
 
   return NextResponse.json({ success: true })
 }
