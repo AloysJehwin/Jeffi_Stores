@@ -8,6 +8,7 @@ import { startUsdInrRefresh } from './fx'
 import { anthropicAvailable, anthropicChat, anthropicConfigured, anthropicModels, anthropicVision } from './providers/anthropic'
 import { runVision, runOcr, parseOcrRequest, OcrError, OCR_MAX_BASE64, OCR_MODEL, ocrStatus, startOcrProbe, ocrProbe, type OcrHealth } from './providers/paddleocr'
 import { parseTranslateRequest, runTranslate, translateProbe, TranslateError, TRANSLATE_MAX_CHARS } from './providers/mt'
+import { parseTransliterateRequest, runTransliterate } from './providers/xlit'
 import { azureProvider } from './providers/azure'
 import { sarvamProvider } from './providers/sarvam'
 import { BackendProbe, RazerHealthMonitor, guardedMedia, httpCheck, poolSource } from './razer-health'
@@ -310,6 +311,19 @@ async function handleTranslate(req: import('node:http').IncomingMessage): Promis
   }
 }
 
+/** Romanised text into native script (IndicXlit beside IndicTrans2 in the same sidecar): free, not queued. 400 bad
+ *  request, 503 the sidecar is down or has no transliteration model. */
+async function handleTransliterate(req: import('node:http').IncomingMessage): Promise<{ status: number; body: unknown }> {
+  try {
+    return { status: 200, body: await runTransliterate(parseTransliterateRequest(await readBody(req, TRANSLATE_MAX_CHARS * 6 + 64 * 1024))) }
+  } catch (err) {
+    const status = err instanceof TranslateError || err instanceof HttpError ? err.status : err instanceof SyntaxError ? 400 : 500
+    const error = err instanceof SyntaxError ? 'body is not JSON' : err instanceof Error ? err.message : 'internal error'
+    if (status >= 500) console.warn(`[ai-gateway] transliterate failed: ${error.slice(0, 300)}`)
+    return { status, body: { error } }
+  }
+}
+
 // Cached model lists only: the admin reads this with a short timeout, so a slow Ollama must not hold it up.
 function report(): ProvidersResponse {
   return providersReport({
@@ -502,6 +516,10 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && path === '/v1/translate') {
       const r = await handleTranslate(req)
+      return json(res, r.status, r.body)
+    }
+    if (req.method === 'POST' && path === '/v1/transliterate') {
+      const r = await handleTransliterate(req)
       return json(res, r.status, r.body)
     }
     json(res, 404, { error: 'not found' })

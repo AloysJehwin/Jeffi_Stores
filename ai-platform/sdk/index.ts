@@ -7,6 +7,7 @@ import type {
   VisionRequest, VisionResponse,
   OcrRequest, OcrResponse,
   TranslateRequest, TranslateResponse,
+  TransliterateRequest, TransliterateResponse,
   ImageGenerateRequest, ImageGenerateResponse,
   VideoGenerateRequest, VideoStartResponse, VideoJobResponse,
   ProvidersResponse, TranscribeRequest, TranscribeResponse, SpeakRequest, SpeakResponse,
@@ -78,6 +79,11 @@ export async function ocr(req: OcrRequest): Promise<OcrResponse> {
 /** The platform's own machine translation model, free to the store. Throws AiClientError on 400 / 503 (model down). */
 export async function translate(req: TranslateRequest): Promise<TranslateResponse> {
   return post<TranslateResponse>(cfg(), '/v1/translate', req)
+}
+
+/** Romanised text into a language's own script (IndicXlit), free to the store. Throws AiClientError on 400 / 503. */
+export async function transliterate(req: TransliterateRequest): Promise<TransliterateResponse> {
+  return post<TransliterateResponse>(cfg(), '/v1/transliterate', req)
 }
 
 /** Text-to-image / image-edit. Returns short-lived gateway URLs the app persists itself. */

@@ -55,6 +55,17 @@ describe('PATCH /api/admin/support/preferences', () => {
     expect(query).toHaveBeenCalledWith(expect.stringContaining('UPDATE admins SET support_language'), ['a1', 'hi'])
   })
 
+  it('saves the inbox auto-translate switch without touching the language', async () => {
+    expect(await (await PATCH(patch({ autoTranslate: false }))).json()).toEqual({ autoTranslate: false })
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('UPDATE admins SET inbox_auto_translate'), ['a1', false])
+    expect(query).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not take an auto-translate value that is not a boolean', async () => {
+    expect((await PATCH(patch({ autoTranslate: 'yes' }))).status).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('propagates a db failure', async () => {
     vi.mocked(query).mockRejectedValue(new Error('db'))
     await expect(PATCH(patch({ lang: 'en' }))).rejects.toThrow('db')

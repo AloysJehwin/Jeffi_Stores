@@ -134,6 +134,9 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'support/sessions/[sessionId]/translate',
   // WhatsApp's per-message Translate: caches the message in the reader's chosen language, nothing else.
   'whatsapp/chats/[sessionId]/messages/[messageId]/translate',
+  // Batch translation of the chat's messages, and a draft reply in the customer's language: both cache or return text, nothing is sent.
+  'whatsapp/chats/[sessionId]/translate',
+  'whatsapp/chats/[sessionId]/translate-reply',
   // The member's own chat language, like their own session or MFA.
   'support/preferences',
   // Approving a customer's reply: decideAsAdmin checks the scenario's record :write scope

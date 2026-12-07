@@ -71,6 +71,7 @@ CREATE TABLE public.admins (
     mfa_enrolled_at timestamp with time zone,
     idle_timeout_minutes integer,
     support_language character varying(10) DEFAULT 'en'::character varying NOT NULL,
+    inbox_auto_translate boolean DEFAULT true NOT NULL,
     mobile character varying(16),
     mobile_verified_at timestamp with time zone,
     preferred_locale character varying(10)

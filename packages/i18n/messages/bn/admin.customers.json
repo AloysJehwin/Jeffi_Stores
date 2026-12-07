@@ -1730,7 +1730,8 @@
       "filterChats": "চ্যাট ফিল্টার করুন",
       "filterByLabel": "লেবেল দিয়ে ফিল্টার করুন",
       "noMatch": "কোনো চ্যাট মেলেনি।",
-      "empty": "এখনও কোনো চ্যাট নেই। আপনার নম্বরে বার্তা পাঠানো গ্রাহকরা এখানে দেখা যাবে, অথবা + বোতামে একটি শুরু করুন।"
+      "empty": "এখনও কোনো চ্যাট নেই। আপনার নম্বরে বার্তা পাঠানো গ্রাহকরা এখানে দেখা যাবে, অথবা + বোতামে একটি শুরু করুন।",
+      "phoneOnly": "বার্তা শুধু ফোনে"
     },
     "labels": {
       "title": "লেবেল",
@@ -2455,7 +2456,10 @@
       "aiQuote": "AI → কোটেশন",
       "readOnly": "আপনার WhatsApp শুধু দেখার অনুমতি আছে।",
       "closed": "এই চ্যাটটি বন্ধ। বার্তা পাঠালে আবার খুলে যাবে।",
-      "reopen": "আবার খুলুন"
+      "reopen": "আবার খুলুন",
+      "autoTranslate": "অটো-অনুবাদ",
+      "autoTranslateTitle": "আপনার ভাষায় নয় এমন গ্রাহকের বার্তা অনুবাদ করুন",
+      "autoTranslatePaused": "অটো-অনুবাদ থেমে আছে: আপনার AI ওয়ালেটে ক্রেডিট নেই।"
     },
     "composer": {
       "uploadFailed": "আপলোড ব্যর্থ হয়েছে",
@@ -2495,7 +2499,14 @@
       "typePlaceholder": "বার্তা লিখুন",
       "saveNote": "নোট সেভ করুন",
       "sendMessage": "বার্তা পাঠান",
-      "recordVoice": "ভয়েস নোট রেকর্ড করুন"
+      "recordVoice": "ভয়েস নোট রেকর্ড করুন",
+      "sendInCustomerLanguage": "গ্রাহকের ভাষায় পাঠান",
+      "previewTitle": "{language} ভাষায় পাঠানো হবে",
+      "confirmSend": "অনুবাদ পাঠান",
+      "keepEditing": "সম্পাদনা চালিয়ে যান",
+      "translatingReply": "অনুবাদ হচ্ছে…",
+      "previewFailed": "আপনার উত্তর অনুবাদ করা যায়নি। কিছু পাঠানো হয়নি।",
+      "previewWalletEmpty": "আপনার AI ওয়ালেটে ক্রেডিট না আসা পর্যন্ত অনুবাদ থেমে আছে। কিছু পাঠানো হয়নি।"
     },
     "bubble": {
       "whatsappApp": "WhatsApp অ্যাপ",
@@ -2533,7 +2544,11 @@
       "yourReaction": "আপনার রিয়্যাকশন {emoji}",
       "customerReactionWith": "গ্রাহকের রিয়্যাকশন {emoji}",
       "customerReaction": "গ্রাহকের রিয়্যাকশন",
-      "removeReaction": "আপনার রিয়্যাকশন সরাতে ট্যাপ করুন"
+      "removeReaction": "আপনার রিয়্যাকশন সরাতে ট্যাপ করুন",
+      "translatedFromRomanised": "{language} থেকে অনুবাদ করা (ইংরেজি অক্ষরে লেখা) ·",
+      "translatedFromMixed": "{language} ও ইংরেজি মেশানো লেখা থেকে অনুবাদ ·",
+      "phoneOnlyTitle": "এই বার্তা দেখতে আপনার ফোনে WhatsApp খুলুন",
+      "phoneOnlyHint": "WhatsApp কিছু বার্তা, যেমন ওয়ান-টাইম কোড, একবার-দেখা ছবি ও পোল, শুধু ফোনেই রাখে।"
     },
     "media": {
       "openNewTab": "নতুন ট্যাবে খুলুন",

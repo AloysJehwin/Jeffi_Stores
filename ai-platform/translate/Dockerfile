@@ -23,12 +23,18 @@ COPY translate/requirements.txt translate/requirements-nodeps.txt ./
 # The freeze goes to the build log: exactly what this image runs.
 RUN pip install -r requirements.txt && pip install --no-deps -r requirements-nodeps.txt && pip freeze
 
+# Transliteration (IndicXlit) is opt-in: build with WITH_XLIT=1 (about 1 GB more image and memory).
+ARG WITH_XLIT=0
+COPY translate/requirements-xlit.txt ./
+RUN if [ "$WITH_XLIT" = "1" ]; then pip install -r requirements-xlit.txt; fi
+
 USER 10001
 COPY translate/translate_service.py ./
 # Downloads the checkpoints into MT_MODELS_DIR and translates both ways: a broken install fails the build here,
 # never in the pod. The token is a build secret, never part of a layer.
 RUN --mount=type=secret,id=hf_token,uid=10001 python translate_service.py --fetch
 RUN python translate_service.py --warmup
+RUN if [ "$WITH_XLIT" = "1" ]; then XLIT_ENABLED=1 python translate_service.py --fetch-xlit; fi
 
 ENV HF_HUB_OFFLINE=1
 EXPOSE 8870

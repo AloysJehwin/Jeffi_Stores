@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useWaEvents } from '@/components/admin/whatsapp/app/events'
 import type { ReadyAttachment } from '@/components/chat/Composer'
+import { needsTranslation } from '@/lib/support/lang-detect'
+import { isPhoneOnlyText } from '@/lib/support/phone-only'
 import type { MessageStatus, SupportEvent, SupportMessage } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 
@@ -11,6 +13,8 @@ const RANK: Record<MessageStatus, number> = { failed: -1, sending: 0, sent: 1, d
 const later = (a: MessageStatus, b: MessageStatus): MessageStatus => (b === 'failed' || a === 'failed' ? b : RANK[b] >= RANK[a] ? b : a)
 const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 const PAGE = 50
+// One auto-translate call: the newest customer messages the viewer cannot read.
+const AUTO_BATCH = 30
 
 type Typing = { name: string | null } | null
 
@@ -44,6 +48,13 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
   // The language messages translate into: the admin's chat language (shared with Support) until they pick another here.
   const [lang, setLangState] = useState<string | null>(null)
   const langChosen = useRef(false)
+  // Auto-translate: this member's switch (on by default), what it translated, what it already tried, and the quiet stop
+  // when the AI wallet is empty.
+  const [autoTranslate, setAutoTranslateState] = useState(true)
+  const autoChosen = useRef(false)
+  const [translations, setTranslations] = useState<Record<string, string>>({})
+  const [autoPaused, setAutoPaused] = useState(false)
+  const tried = useRef(new Set<string>())
   const [typing, setTyping] = useState<Typing>(null)
   const ref = useRef(messages)
   ref.current = messages
@@ -56,9 +67,10 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
   idRef.current = chatId
 
   const load = useCallback(async () => {
-    const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean; lang?: string }>(chatPath(chatId, `messages?limit=${PAGE}`))
+    const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean; lang?: string; autoTranslate?: boolean }>(chatPath(chatId, `messages?limit=${PAGE}`))
     if (idRef.current !== chatId) return
     if (r.ok && r.data.lang && !langChosen.current) setLangState(r.data.lang)
+    if (r.ok && typeof r.data.autoTranslate === 'boolean' && !autoChosen.current) setAutoTranslateState(r.data.autoTranslate)
     if (!r.ok) {
       setError(r.error ?? '')
       setLoading(false)
@@ -77,6 +89,8 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     setTyping(null)
     setLoading(true)
     pending.current.clear()
+    tried.current.clear()
+    setTranslations({})
     load()
   }, [chatId, load])
   useEffect(() => {
@@ -218,6 +232,34 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     void fetch('/api/admin/support/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ lang: next }) }).catch(() => {})
   }, [])
 
+  const setAutoTranslate = useCallback((next: boolean) => {
+    autoChosen.current = true
+    setAutoTranslateState(next)
+    if (next) setAutoPaused(false)
+    void fetch('/api/admin/support/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ autoTranslate: next }) }).catch(() => {})
+  }, [])
+
+  // Customer messages the viewer cannot read are translated in the background, in one batch; rendering never waits.
+  // A message is tried once per language.
+  useEffect(() => {
+    if (!autoTranslate || autoPaused || !lang) return
+    const ids = messages
+      .filter(x => x.sender === 'customer' && !x.id.startsWith('tmp:') && !!x.text && !isPhoneOnlyText(x.text) && x.translation?.lang !== lang && !tried.current.has(`${x.id}:${lang}`) && needsTranslation(x.text, lang))
+      .slice(-AUTO_BATCH)
+      .map(x => x.id)
+    if (!ids.length) return
+    const timer = setTimeout(async () => {
+      ids.forEach(id => tried.current.add(`${id}:${lang}`))
+      const r = await wa.api<{ translations: Record<string, string>; walletEmpty?: boolean }>(chatPath(chatId, 'translate'), 'POST', { lang, ids })
+      if (idRef.current !== chatId) return
+      if (r.ok) {
+        if (Object.keys(r.data.translations ?? {}).length) setTranslations(prev => ({ ...prev, ...r.data.translations }))
+        if (r.data.walletEmpty) setAutoPaused(true)
+      } else if (r.status === 402) setAutoPaused(true)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [messages, autoTranslate, autoPaused, lang, chatId])
+
   /** The message in `to`, or null when it could not be translated. Cached server-side per language. */
   const translate = useCallback(
     async (m: SupportMessage, to: string): Promise<string | null> => {
@@ -228,5 +270,5 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     [chatId]
   )
 
-  return { messages, hasMore, loading, loadingOlder, error: error === '' ? t('waThread.thread.loadFailed') : error, typing, lang, setLang, translate, load, loadOlder, upsert, send, retry, react }
+  return { messages, hasMore, loading, loadingOlder, error: error === '' ? t('waThread.thread.loadFailed') : error, typing, lang, setLang, translate, autoTranslate, setAutoTranslate, autoPaused, translations, load, loadOlder, upsert, send, retry, react }
 }

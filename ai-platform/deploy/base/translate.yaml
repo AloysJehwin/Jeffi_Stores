@@ -22,6 +22,9 @@ spec:
           env:
             # Inference threads: keep equal to the CPU limit, or the extra threads only get throttled.
             - { name: MT_CPU_THREADS, value: "2" }
+            # Romanised-to-native transliteration (IndicXlit): "1" only for an image built with WITH_XLIT=1; off, the
+            # route answers 501 and the inbox sends romanised text to the AI engine. Raise the memory limit by ~1Gi.
+            - { name: XLIT_ENABLED, value: "0" }
           # Ready once the models are in memory (?ready=1); alive while the process answers. Models that failed to
           # load fail both, so the pod restarts.
           readinessProbe:
