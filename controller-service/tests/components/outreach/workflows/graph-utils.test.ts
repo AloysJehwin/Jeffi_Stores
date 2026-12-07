@@ -49,7 +49,7 @@ describe('nodeSummary', () => {
   it('call.place names the number and the agent', () => {
     expect(nodeSummary(node('c', 'call.place', { to: '{{input.phone}}', skillId: 'a1' }), { agents: { a1: 'Showcase agent' } })).toBe('Call {{input.phone}} with Showcase agent')
     expect(nodeSummary(node('c', 'call.place', { skillId: 'a1' }), { agents: { a1: 'Showcase agent' } })).toBe("Call the run's phone with Showcase agent")
-    expect(nodeSummary(node('c', 'call.place'))).toBe('Pick an agent')
+    expect(nodeSummary(node('c', 'call.place'))).toBe("Call the run's phone")
   })
 
   it('a trigger with inputs counts them', () => {

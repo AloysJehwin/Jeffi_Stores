@@ -138,6 +138,8 @@ export interface JobContext {
   language?: string
   /** The agent and tools attached to the workflow's call node, compiled at dial time; absent: the skill's own tools. */
   agent?: AgentAttachment
+  /** The speech engines picked under the workflow's call node; absent: Settings › Providers. */
+  speech?: CallSpeech
   /** Set by a workflow for one of its test numbers: no limit applies to this job's calls and tools. */
   testRecipient?: boolean
 }
@@ -179,6 +181,26 @@ export interface AgentAttachment {
   meta: Record<string, ToolMeta>
   /** The call node's declared outcomes (exits: outcomes); setOutcome takes only these. */
   outcomes?: string[]
+  /** Model settings voice-service takes for this call; each only when set on the node. */
+  llm?: AgentLlm
+  /** none: no brief of earlier calls; workflow: also the workflow memory `memoryKey`. Absent: what earlier calls learnt. */
+  memory?: 'none' | 'workflow'
+  memoryKey?: string
+  /** What the agent knows and its inputs, rendered: the call lays them over its own fields and leaves them out of the job's agent. */
+  context?: Record<string, unknown>
+  inputs?: Record<string, unknown>
+}
+
+export interface AgentLlm {
+  model?: string
+  effort?: 'low' | 'medium' | 'high'
+  maxTokens?: number
+}
+
+/** The speech engines of a workflow call (voice.stt / voice.tts under it); a field only when set. */
+export interface CallSpeech {
+  stt?: { provider?: string; language?: string; model?: string; mode?: string }
+  tts?: { provider?: string; voice?: string; language?: string; model?: string; speed?: number }
 }
 
 export interface JobRow {

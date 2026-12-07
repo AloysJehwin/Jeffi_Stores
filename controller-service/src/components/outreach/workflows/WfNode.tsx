@@ -1,6 +1,6 @@
 'use client'
 
-import { Bot, Clock, Pin, TriangleAlert, Wrench } from 'lucide-react'
+import { Bot, Clock, Mic, Pin, TriangleAlert, Volume2, Wrench } from 'lucide-react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
@@ -31,7 +31,8 @@ export interface WfNodeData extends Record<string, unknown> {
 const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-slate-400' }
 // i18n-keys: controller.workflows.canvas.slot.*
 // Literal class strings so Tailwind sees them.
-const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500' }
+const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500', stt: 'border-t-teal-500', tts: 'border-t-orange-500' }
+const SUB_ICON = { agent: Bot, tool: Wrench, stt: Mic, tts: Volume2 }
 type Tw = ReturnType<typeof useTranslations<'controller.workflows'>>
 
 // i18n-keys: controller.workflows.canvas.runStatus.*
@@ -51,6 +52,7 @@ const SUMMARY_KEYS: Record<string, string> = {
   'Pick a workflow': 'pickWorkflow', 'Pick a date': 'pickDate', 'Pick what to check': 'pickCheck', 'Name the event': 'nameEvent',
   'Add values': 'addValues', 'Write a rubric': 'writeRubric', 'Ask a question': 'askQuestion', 'First unreviewed product': 'firstProduct',
   'This run’s order': 'runOrder', Refused: 'refused', Confirmed: 'confirmed', 'Name the task': 'nameTask',
+  "Call the run's phone": 'callRunPhone', 'Providers setting': 'fromSettings',
 }
 
 function summaryText(n: WorkflowNode, summary: string, tw: Tw, words: NodeText) {
@@ -82,7 +84,7 @@ export default function WfNode({ data, selected }: NodeProps) {
   const name = sub ? subNodeTitle(n, words) : words.name(n.type, n.label)
   const subtitle = d.summary ? summaryText(n, d.summary, tw, words) : words.label(n.type)
   if (sub) {
-    const SubIcon = sub === 'agent' ? Bot : Wrench
+    const SubIcon = SUB_ICON[sub]
     const hint = spec?.builtinTool ?? subtitle
     return (
       <div
@@ -102,6 +104,8 @@ export default function WfNode({ data, selected }: NodeProps) {
           </div>
           {!!d.errors?.length && <span data-testid={`wf-errors-${n.id}`} title={d.errors.join('\n')} className="flex items-center gap-0.5 text-[10px] text-red-600 dark:text-red-400"><TriangleAlert size={11} aria-hidden />{d.errors.length}</span>}
         </div>
+        {/* An AI Agent takes tools: its slot must be drawn, or the tool edges have nowhere to land. */}
+        {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} />}
       </div>
     )
   }
@@ -150,16 +154,21 @@ export default function WfNode({ data, selected }: NodeProps) {
           ))}
         </ul>
       )}
-      {slots.length > 0 && (
-        <div className="flex h-5 border-t border-dashed border-border-default" data-testid={`wf-slots-${n.id}`}>
-          {slots.map(([kind]) => (
-            <span key={kind} className="relative flex h-full flex-1 items-center justify-center text-[10px] text-foreground-muted">
-              {tw(`canvas.slot.${kind}`)}
-              <Handle type="target" position={Position.Bottom} id={`${SLOT_PREFIX}${kind}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
-            </span>
-          ))}
-        </div>
-      )}
+      {slots.length > 0 && <SlotRow id={n.id} slots={slots} tw={tw} />}
+    </div>
+  )
+}
+
+/** The footer of a node that takes sub-nodes: one labelled handle per kind, on the bottom edge. */
+function SlotRow({ id, slots, tw }: { id: string; slots: ReturnType<typeof slotsOf>; tw: Tw }) {
+  return (
+    <div className="flex h-5 border-t border-dashed border-border-default" data-testid={`wf-slots-${id}`}>
+      {slots.map(([kind]) => (
+        <span key={kind} className="relative flex h-full flex-1 items-center justify-center truncate px-1 text-[10px] text-foreground-muted">
+          {tw(`canvas.slot.${kind}`)}
+          <Handle type="target" position={Position.Bottom} id={`${SLOT_PREFIX}${kind}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
+        </span>
+      ))}
     </div>
   )
 }

@@ -8,6 +8,10 @@ from dataclasses import dataclass, field
 
 PROVIDERS = ("exotel", "twilio")
 SPEECH_ENGINES = ("sarvam", "azure")
+# What a workflow's AI Agent may pick for its call (controller node-manifest/attach.ts AGENT_MODELS); anything else keeps
+# the configured model.
+LLM_MODELS = frozenset({"claude-haiku-5-5", "claude-sonnet-5-5"})
+LLM_EFFORTS = frozenset({"low", "medium", "high"})
 DEFAULT_AZURE_REGION = "centralindia"
 
 

@@ -297,22 +297,11 @@
       }
     },
     "callPlace": {
-      "label": "Phone call",
-      "description": "Calls a phone number with an AI agent and passes it what you know (inside the calling window; DND and attempt limits apply), then waits for the call to end.",
+      "label": "Call",
+      "description": "Telephony only: calls a phone number and waits for the call to end (inside the calling window; DND and attempt limits apply). An AI Agent attached under it does the talking; Speech-to-text and Text-to-speech under it pick the speech engines.",
       "fields": {
-        "inputs": {
-          "label": "Agent inputs",
-          "help": "Values for the agent's declared inputs."
-        },
         "timeoutMinutes": {
           "label": "Give up after (minutes)"
-        },
-        "language": {
-          "help": "e.g. '{{input.language}}'; empty: the agent decides."
-        },
-        "instruction": {
-          "label": "Instruction",
-          "help": "Added to the agent's prompt for this call."
         },
         "callbackWorkflowId": {
           "label": "When they call back",
@@ -337,7 +326,7 @@
     },
     "callAnswer": {
       "label": "Answer call",
-      "description": "Answers an incoming call with the attached Agent and waits for the call to end. The call comes from an \"Incoming call\" trigger, or from the workflow that handed it over.",
+      "description": "Telephony only: answers an incoming call and waits for it to end. The attached AI Agent does the talking; Speech-to-text and Text-to-speech under it pick the speech engines. The call comes from an \"Incoming call\" trigger, or from the workflow that handed it over.",
       "fields": {
         "callId": {
           "label": "Call",
@@ -1972,6 +1961,31 @@
           "help": "Name → what the agent should put there. The waiting node gets them as data."
         }
       }
+    },
+    "agentVoice": {
+      "fields": {
+        "inputs": {
+          "label": "Agent inputs",
+          "help": "Values for the agent's declared inputs."
+        },
+        "language": {
+          "help": "e.g. '{{input.language}}'; empty: the agent decides."
+        },
+        "instruction": {
+          "label": "Instruction",
+          "help": "Added to the agent's prompt for this call."
+        }
+      },
+      "label": "AI Agent",
+      "description": "The listen, think and act loop of the call it is attached to: which agent it is, its prompt, model and memory, what it says first, and which tools it has."
+    },
+    "voiceStt": {
+      "label": "Speech-to-text",
+      "description": "How the call hears the caller: the speech recognition provider, language and model. Empty fields keep Settings › Providers."
+    },
+    "voiceTts": {
+      "label": "Text-to-speech",
+      "description": "How the call sounds: the speech provider, voice, language, model and speed. Empty fields keep Settings › Providers."
     }
   },
   "nodeFields": {
@@ -2216,7 +2230,21 @@
       "redo": "Redo",
       "copyPaste": "Copy and paste nodes",
       "search": "Add a node by search",
-      "tidy": "Tidy up"
+      "tidy": "Tidy up",
+      "group": "Put the selection in a builder",
+      "ungroup": "Ungroup the builder"
+    },
+    "speech": "Speech",
+    "buildersTitle": "Builders",
+    "builders": {
+      "call": {
+        "label": "AI call",
+        "description": "A Call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder."
+      },
+      "answer": {
+        "label": "AI answer",
+        "description": "Answer call with Speech-to-text, an AI Agent and Text-to-speech attached, in one builder."
+      }
     }
   },
   "inspector": {
@@ -2266,12 +2294,18 @@
       "hideOutput": "Hide output",
       "showOutput": "Show output",
       "pinnedHelp": "Test runs use this output instead of running the node."
+    },
+    "builder": {
+      "in": "In builder: {name}",
+      "leave": "Take out"
     }
   },
   "canvas": {
     "slot": {
       "agent": "Agent",
-      "tool": "Tools"
+      "tool": "Tools",
+      "stt": "STT",
+      "tts": "TTS"
     },
     "connect": {
       "self": "A node cannot attach to itself.",
@@ -2335,7 +2369,9 @@
       "runOrder": "This run’s order",
       "refused": "Refused",
       "confirmed": "Confirmed",
-      "nameTask": "Name the task"
+      "nameTask": "Name the task",
+      "callRunPhone": "Call the run's phone",
+      "fromSettings": "Providers setting"
     },
     "runOverlay": {
       "loadError": "Could not load the run",
@@ -2373,6 +2409,13 @@
       "textAria": "Note text",
       "placeholder": "Write a note. **bold**, *italic*, - list, # heading",
       "empty": "Double-click to write"
+    },
+    "builder": {
+      "untitled": "Builder",
+      "name": "Builder name",
+      "rename": "Double-click to rename",
+      "count": "{count, plural, one {{count} node} other {{count} nodes}}",
+      "ungroup": "Ungroup"
     }
   },
   "workflowSettings": {
@@ -2602,7 +2645,9 @@
     "inspector": "Inspector",
     "emptyInspector": "Select a node to edit it. Click or drag a node from the left to add one, press / to search for one, drag from a port to connect, Delete removes the selection.",
     "issues": "Issues ({errors} errors, {warnings} warnings)",
-    "issuesHint": "Click an issue to jump to its node."
+    "issuesHint": "Click an issue to jump to its node.",
+    "group": "Group into a builder",
+    "ungroup": "Ungroup"
   },
   "ndv": {
     "noRunToRead": "No run to read yet.",

@@ -137,7 +137,7 @@
             "key": ""
           },
           "position": {
-            "x": 260,
+            "x": 256,
             "y": 300
           }
         },
@@ -149,7 +149,7 @@
             "channel": "any"
           },
           "position": {
-            "x": 520,
+            "x": 512,
             "y": 300
           }
         },
@@ -164,7 +164,7 @@
             }
           },
           "position": {
-            "x": 780,
+            "x": 784,
             "y": 300
           }
         },
@@ -192,7 +192,7 @@
             "compare": "5"
           },
           "position": {
-            "x": 1300,
+            "x": 1296,
             "y": 300
           }
         },
@@ -204,7 +204,7 @@
             "outcome": "already_contacted"
           },
           "position": {
-            "x": 520,
+            "x": 512,
             "y": 120
           }
         },
@@ -216,7 +216,7 @@
             "outcome": "not_reachable"
           },
           "position": {
-            "x": 780,
+            "x": 784,
             "y": 120
           }
         },
@@ -230,7 +230,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 1560,
+            "x": 1760,
             "y": 120
           }
         },
@@ -242,7 +242,7 @@
             "outcome": "gave_up"
           },
           "position": {
-            "x": 1820,
+            "x": 2240,
             "y": 120
           }
         },
@@ -252,7 +252,6 @@
           "label": "Showcase call",
           "config": {
             "to": "{{input.phone}}",
-            "skillId": "showcase-offer",
             "exits": "outcomes",
             "outcomes": [
               "interested",
@@ -262,13 +261,11 @@
               "wrong_number",
               "no_consent"
             ],
-            "context": {},
-            "language": "{{input.language}}",
             "timeoutMinutes": 60,
             "callbackWorkflowId": "showcase-callback"
           },
           "position": {
-            "x": 1560,
+            "x": 1760,
             "y": 300
           },
           "settings": {
@@ -285,13 +282,14 @@
           "label": "Showcase agent",
           "config": {
             "skillId": "showcase-offer",
-            "language": "{{input.language}}",
             "instruction": "If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: interested (they agreed to see their free preview and you started it with startPreview), published (they agreed to put the site live and you ran publishSite), callback (they asked for another time: book it with scheduleCallback first), not_interested (they said no), wrong_number (this is not the business), no_consent (open to it, but they did not agree to WhatsApp messages).",
+            "language": "{{input.language}}",
+            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 1560,
-            "y": 520
+            "x": 1792,
+            "y": 672
           }
         },
         {
@@ -299,8 +297,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 705,
-            "y": 720
+            "x": 1600,
+            "y": 796
           }
         },
         {
@@ -311,8 +309,8 @@
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
-            "x": 895,
-            "y": 720
+            "x": 1792,
+            "y": 796
           }
         },
         {
@@ -320,8 +318,8 @@
           "type": "tool.addDetails",
           "config": {},
           "position": {
-            "x": 1085,
-            "y": 720
+            "x": 1984,
+            "y": 796
           }
         },
         {
@@ -329,8 +327,8 @@
           "type": "tool.setAccountEmail",
           "config": {},
           "position": {
-            "x": 1275,
-            "y": 720
+            "x": 1600,
+            "y": 876
           }
         },
         {
@@ -338,8 +336,8 @@
           "type": "tool.requestChange",
           "config": {},
           "position": {
-            "x": 1465,
-            "y": 720
+            "x": 1792,
+            "y": 876
           }
         },
         {
@@ -347,8 +345,8 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 1655,
-            "y": 720
+            "x": 1984,
+            "y": 876
           }
         },
         {
@@ -359,8 +357,8 @@
             "filler": "Putting it live now, one moment."
           },
           "position": {
-            "x": 1845,
-            "y": 720
+            "x": 1600,
+            "y": 956
           }
         },
         {
@@ -368,8 +366,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 2035,
-            "y": 720
+            "x": 1792,
+            "y": 956
           }
         },
         {
@@ -377,8 +375,8 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 2225,
-            "y": 720
+            "x": 1984,
+            "y": 956
           }
         },
         {
@@ -386,8 +384,8 @@
           "type": "tool.switchLanguage",
           "config": {},
           "position": {
-            "x": 2415,
-            "y": 720
+            "x": 1600,
+            "y": 1036
           }
         },
         {
@@ -403,7 +401,7 @@
             "timeoutMinutes": 45
           },
           "position": {
-            "x": 2000,
+            "x": 2416,
             "y": 0
           },
           "settings": {
@@ -423,7 +421,7 @@
             "op": "not_empty"
           },
           "position": {
-            "x": 2000,
+            "x": 2416,
             "y": 300
           }
         },
@@ -436,7 +434,7 @@
             "date": "{{nodes.call.callbackAt}}"
           },
           "position": {
-            "x": 2260,
+            "x": 2672,
             "y": 300
           }
         },
@@ -449,7 +447,7 @@
             "callingHoursOnly": true
           },
           "position": {
-            "x": 2260,
+            "x": 2672,
             "y": 480
           }
         },
@@ -463,7 +461,7 @@
             "compare": "2"
           },
           "position": {
-            "x": 2000,
+            "x": 2416,
             "y": 660
           }
         },
@@ -478,7 +476,7 @@
             "timeoutMinutes": 180
           },
           "position": {
-            "x": 2260,
+            "x": 2672,
             "y": 660
           }
         },
@@ -492,7 +490,7 @@
             "compare": "4"
           },
           "position": {
-            "x": 2260,
+            "x": 2672,
             "y": 840
           }
         },
@@ -505,7 +503,7 @@
             "time": "10:30"
           },
           "position": {
-            "x": 2520,
+            "x": 2944,
             "y": 840
           }
         },
@@ -517,7 +515,7 @@
             "outcome": "unreachable"
           },
           "position": {
-            "x": 2520,
+            "x": 2944,
             "y": 1020
           }
         },
@@ -529,7 +527,7 @@
             "outcome": "not_interested"
           },
           "position": {
-            "x": 2000,
+            "x": 2416,
             "y": 1020
           }
         },
@@ -541,7 +539,7 @@
             "outcome": "wrong_number"
           },
           "position": {
-            "x": 2000,
+            "x": 2416,
             "y": 1160
           }
         },
@@ -553,7 +551,7 @@
             "outcome": "no_consent"
           },
           "position": {
-            "x": 2000,
+            "x": 2416,
             "y": 1300
           }
         },
@@ -567,7 +565,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 1560,
+            "x": 1760,
             "y": 1300
           }
         },
@@ -579,7 +577,7 @@
             "outcome": "call_failed"
           },
           "position": {
-            "x": 1560,
+            "x": 1760,
             "y": 1460
           }
         },
@@ -593,7 +591,7 @@
             "compare": "published"
           },
           "position": {
-            "x": 2260,
+            "x": 2672,
             "y": 0
           }
         },
@@ -607,7 +605,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2260,
+            "x": 2672,
             "y": -180
           }
         },
@@ -619,7 +617,7 @@
             "outcome": "build_failed"
           },
           "position": {
-            "x": 2520,
+            "x": 2944,
             "y": -180
           }
         },
@@ -631,7 +629,7 @@
             "outcome": "published"
           },
           "position": {
-            "x": 3600,
+            "x": 5072,
             "y": -180
           }
         },
@@ -644,7 +642,7 @@
             "link": "preview"
           },
           "position": {
-            "x": 2520,
+            "x": 2944,
             "y": 0
           },
           "settings": {
@@ -665,7 +663,7 @@
             "severity": "warning"
           },
           "position": {
-            "x": 2780,
+            "x": 3408,
             "y": 180
           }
         },
@@ -677,7 +675,7 @@
             "outcome": "preview_not_sent"
           },
           "position": {
-            "x": 3040,
+            "x": 3872,
             "y": 180
           }
         },
@@ -694,7 +692,7 @@
             "timeoutMinutes": 2880
           },
           "position": {
-            "x": 2780,
+            "x": 3408,
             "y": 0
           }
         },
@@ -708,7 +706,7 @@
             "severity": "info"
           },
           "position": {
-            "x": 3040,
+            "x": 3872,
             "y": -180
           }
         },
@@ -720,7 +718,7 @@
             "outcome": "replied"
           },
           "position": {
-            "x": 3300,
+            "x": 4128,
             "y": -180
           }
         },
@@ -734,7 +732,7 @@
             "decimals": 0
           },
           "position": {
-            "x": 3040,
+            "x": 3872,
             "y": 0
           }
         },
@@ -748,7 +746,7 @@
             "compare": "2"
           },
           "position": {
-            "x": 3300,
+            "x": 4128,
             "y": 0
           }
         },
@@ -762,8 +760,8 @@
             "severity": "info"
           },
           "position": {
-            "x": 3560,
-            "y": 360
+            "x": 4608,
+            "y": 856
           }
         },
         {
@@ -774,7 +772,7 @@
             "outcome": "warm"
           },
           "position": {
-            "x": 3820,
+            "x": 5280,
             "y": 360
           }
         },
@@ -784,7 +782,6 @@
           "label": "Follow-up call",
           "config": {
             "to": "{{input.phone}}",
-            "skillId": "showcase-offer",
             "exits": "outcomes",
             "outcomes": [
               "interested",
@@ -794,13 +791,11 @@
               "wrong_number",
               "no_consent"
             ],
-            "context": {},
-            "language": "{{input.language}}",
             "timeoutMinutes": 60,
             "callbackWorkflowId": "showcase-callback"
           },
           "position": {
-            "x": 3560,
+            "x": 4608,
             "y": 0
           },
           "settings": {
@@ -817,13 +812,14 @@
           "label": "Follow-up agent",
           "config": {
             "skillId": "showcase-offer",
-            "language": "{{input.language}}",
             "instruction": "This is a follow-up: we sent them a free preview of their website about two days ago. Ask what they think, make any change they want with requestChange, and offer to put it live with publishSite. If they cannot find the link, send it again with sendLink; if there is no preview yet, start it with startPreview. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: interested (they agreed to see their free preview and you started it with startPreview), published (they agreed to put the site live and you ran publishSite), callback (they asked for another time: book it with scheduleCallback first), not_interested (they said no), wrong_number (this is not the business), no_consent (open to it, but they did not agree to WhatsApp messages).",
+            "language": "{{input.language}}",
+            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 3560,
-            "y": 220
+            "x": 4624,
+            "y": 368
           }
         },
         {
@@ -831,8 +827,8 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 2610,
-            "y": 420
+            "x": 4448,
+            "y": 492
           }
         },
         {
@@ -843,8 +839,8 @@
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
-            "x": 2800,
-            "y": 420
+            "x": 4624,
+            "y": 492
           }
         },
         {
@@ -852,8 +848,8 @@
           "type": "tool.requestChange",
           "config": {},
           "position": {
-            "x": 2990,
-            "y": 420
+            "x": 4816,
+            "y": 492
           }
         },
         {
@@ -861,8 +857,8 @@
           "type": "tool.addDetails",
           "config": {},
           "position": {
-            "x": 3180,
-            "y": 420
+            "x": 4448,
+            "y": 572
           }
         },
         {
@@ -870,8 +866,8 @@
           "type": "tool.setAccountEmail",
           "config": {},
           "position": {
-            "x": 3370,
-            "y": 420
+            "x": 4624,
+            "y": 572
           }
         },
         {
@@ -882,8 +878,8 @@
             "filler": "Putting it live now, one moment."
           },
           "position": {
-            "x": 3560,
-            "y": 420
+            "x": 4816,
+            "y": 572
           }
         },
         {
@@ -891,8 +887,8 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 3750,
-            "y": 420
+            "x": 4448,
+            "y": 652
           }
         },
         {
@@ -900,8 +896,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 3940,
-            "y": 420
+            "x": 4624,
+            "y": 652
           }
         },
         {
@@ -909,8 +905,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 4130,
-            "y": 420
+            "x": 4816,
+            "y": 652
           }
         },
         {
@@ -918,8 +914,8 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 4320,
-            "y": 420
+            "x": 4448,
+            "y": 732
           }
         },
         {
@@ -927,8 +923,8 @@
           "type": "tool.switchLanguage",
           "config": {},
           "position": {
-            "x": 4510,
-            "y": 420
+            "x": 4624,
+            "y": 732
           }
         },
         {
@@ -940,7 +936,7 @@
             "op": "not_empty"
           },
           "position": {
-            "x": 3820,
+            "x": 5280,
             "y": -360
           }
         },
@@ -953,7 +949,7 @@
             "date": "{{nodes.nudge.callbackAt}}"
           },
           "position": {
-            "x": 4080,
+            "x": 5552,
             "y": -360
           }
         },
@@ -966,7 +962,7 @@
             "time": "11:00"
           },
           "position": {
-            "x": 4080,
+            "x": 5552,
             "y": 180
           }
         },
@@ -979,8 +975,8 @@
             }
           },
           "position": {
-            "x": 2520,
-            "y": 840
+            "x": 2944,
+            "y": 936
           },
           "label": "Called back while we waited"
         },
@@ -993,8 +989,8 @@
             }
           },
           "position": {
-            "x": 3040,
-            "y": -180
+            "x": 3872,
+            "y": 252
           },
           "label": "Called back about the preview"
         },
@@ -1003,7 +999,6 @@
           "type": "call.answer",
           "config": {
             "callId": "{{vars.inboundCallId}}",
-            "skillId": "showcase-offer",
             "exits": "outcomes",
             "outcomes": [
               "interested",
@@ -1013,12 +1008,10 @@
               "wrong_number",
               "no_consent"
             ],
-            "context": {},
-            "language": "{{input.language}}",
             "timeoutMinutes": 60
           },
           "position": {
-            "x": 2780,
+            "x": 3408,
             "y": 900
           },
           "label": "Answer their call-back"
@@ -1028,14 +1021,15 @@
           "type": "agent.voice",
           "config": {
             "skillId": "showcase-offer",
-            "language": "{{input.language}}",
             "greeting": "Hello, thanks for calling us back. How can I help?",
             "instruction": "They are returning our call about a free website for their business. Thank them for calling back, then carry on as on the first call: get consent, set up or show the preview, make the changes they ask for, and offer to put it live. Never deny being an AI.",
+            "language": "{{input.language}}",
+            "context": {},
             "maxToolCallsPerTurn": 3
           },
           "position": {
-            "x": 2780,
-            "y": 1080
+            "x": 3424,
+            "y": 1280
           },
           "label": "Showcase agent (call-back)"
         },
@@ -1044,8 +1038,8 @@
           "type": "tool.getSiteStatus",
           "config": {},
           "position": {
-            "x": 2560,
-            "y": 1260
+            "x": 3248,
+            "y": 1404
           }
         },
         {
@@ -1053,8 +1047,8 @@
           "type": "tool.recordConsent",
           "config": {},
           "position": {
-            "x": 2670,
-            "y": 1260
+            "x": 3424,
+            "y": 1404
           }
         },
         {
@@ -1065,8 +1059,8 @@
             "filler": "One moment, I am setting up your preview."
           },
           "position": {
-            "x": 2780,
-            "y": 1260
+            "x": 3616,
+            "y": 1404
           }
         },
         {
@@ -1074,8 +1068,8 @@
           "type": "tool.addDetails",
           "config": {},
           "position": {
-            "x": 2890,
-            "y": 1260
+            "x": 3248,
+            "y": 1484
           }
         },
         {
@@ -1083,8 +1077,8 @@
           "type": "tool.setAccountEmail",
           "config": {},
           "position": {
-            "x": 3000,
-            "y": 1260
+            "x": 3424,
+            "y": 1484
           }
         },
         {
@@ -1092,8 +1086,8 @@
           "type": "tool.requestChange",
           "config": {},
           "position": {
-            "x": 2560,
-            "y": 1380
+            "x": 3616,
+            "y": 1484
           }
         },
         {
@@ -1104,8 +1098,8 @@
             "filler": "Putting it live now, one moment."
           },
           "position": {
-            "x": 2670,
-            "y": 1380
+            "x": 3248,
+            "y": 1564
           }
         },
         {
@@ -1113,8 +1107,8 @@
           "type": "tool.sendLink",
           "config": {},
           "position": {
-            "x": 2780,
-            "y": 1380
+            "x": 3424,
+            "y": 1564
           }
         },
         {
@@ -1122,8 +1116,8 @@
           "type": "tool.scheduleCallback",
           "config": {},
           "position": {
-            "x": 2890,
-            "y": 1380
+            "x": 3616,
+            "y": 1564
           }
         },
         {
@@ -1131,8 +1125,74 @@
           "type": "tool.markOutcome",
           "config": {},
           "position": {
-            "x": 3000,
-            "y": 1380
+            "x": 3248,
+            "y": 1644
+          }
+        },
+        {
+          "id": "stt_call",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 1600,
+            "y": 672
+          }
+        },
+        {
+          "id": "tts_call",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 1984,
+            "y": 672
+          }
+        },
+        {
+          "id": "stt_nudge",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 4448,
+            "y": 368
+          }
+        },
+        {
+          "id": "tts_nudge",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 4816,
+            "y": 368
+          }
+        },
+        {
+          "id": "stt_back",
+          "type": "voice.stt",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 3248,
+            "y": 1280
+          }
+        },
+        {
+          "id": "tts_back",
+          "type": "voice.tts",
+          "config": {
+            "provider": "auto"
+          },
+          "position": {
+            "x": 3616,
+            "y": 1280
           }
         }
       ],
@@ -1908,6 +1968,111 @@
           "from": "back",
           "fromPort": "failed",
           "to": "call_alert"
+        },
+        {
+          "id": "stt_call.stt>call",
+          "from": "stt_call",
+          "fromPort": "stt",
+          "to": "call",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_call.tts>call",
+          "from": "tts_call",
+          "fromPort": "tts",
+          "to": "call",
+          "kind": "tts"
+        },
+        {
+          "id": "stt_nudge.stt>nudge",
+          "from": "stt_nudge",
+          "fromPort": "stt",
+          "to": "nudge",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_nudge.tts>nudge",
+          "from": "tts_nudge",
+          "fromPort": "tts",
+          "to": "nudge",
+          "kind": "tts"
+        },
+        {
+          "id": "stt_back.stt>back",
+          "from": "stt_back",
+          "fromPort": "stt",
+          "to": "back",
+          "kind": "stt"
+        },
+        {
+          "id": "tts_back.tts>back",
+          "from": "tts_back",
+          "fromPort": "tts",
+          "to": "back",
+          "kind": "tts"
+        }
+      ],
+      "groups": [
+        {
+          "id": "builder_call",
+          "label": "Showcase call",
+          "nodes": [
+            "call",
+            "stt_call",
+            "agent_call",
+            "tts_call",
+            "agent_call_recordConsent",
+            "agent_call_startPreview",
+            "agent_call_addDetails",
+            "agent_call_setAccountEmail",
+            "agent_call_requestChange",
+            "agent_call_getSiteStatus",
+            "agent_call_publishSite",
+            "agent_call_scheduleCallback",
+            "agent_call_markOutcome",
+            "agent_call_switchLanguage"
+          ]
+        },
+        {
+          "id": "builder_nudge",
+          "label": "Follow-up call",
+          "nodes": [
+            "nudge",
+            "stt_nudge",
+            "agent_follow",
+            "tts_nudge",
+            "agent_follow_getSiteStatus",
+            "agent_follow_startPreview",
+            "agent_follow_requestChange",
+            "agent_follow_addDetails",
+            "agent_follow_setAccountEmail",
+            "agent_follow_publishSite",
+            "agent_follow_sendLink",
+            "agent_follow_recordConsent",
+            "agent_follow_scheduleCallback",
+            "agent_follow_markOutcome",
+            "agent_follow_switchLanguage"
+          ]
+        },
+        {
+          "id": "builder_back",
+          "label": "Answer their call-back",
+          "nodes": [
+            "back",
+            "stt_back",
+            "agent_back",
+            "tts_back",
+            "agent_back_getSiteStatus",
+            "agent_back_recordConsent",
+            "agent_back_startPreview",
+            "agent_back_addDetails",
+            "agent_back_setAccountEmail",
+            "agent_back_requestChange",
+            "agent_back_publishSite",
+            "agent_back_sendLink",
+            "agent_back_scheduleCallback",
+            "agent_back_markOutcome"
+          ]
         }
       ]
     }

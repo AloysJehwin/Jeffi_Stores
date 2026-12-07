@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
 import type { OutreachContact } from '../../types'
+import { expandBuilders } from '../builders'
 import { graphTools, nodeById, withDefaults } from '../graph'
 import type { NodeContext } from '../nodes/types'
 import { keepsSecrets } from '../library/hooks'
@@ -37,7 +38,9 @@ export interface Loaded {
 export async function load(run: Pick<WorkflowRunRow, 'workflow_id' | 'version_id'>): Promise<Loaded | null> {
   const [wf, version] = await Promise.all([getWorkflowRow(run.workflow_id), getVersion(run.version_id)])
   if (!wf || !version) return null
-  return { wf, graph: version.graph, nodes: nodeById(version.graph), tools: graphTools(version.graph) }
+  // A builder is its plain nodes: the run never sees the boxes.
+  const graph = expandBuilders(version.graph)
+  return { wf, graph, nodes: nodeById(graph), tools: graphTools(graph) }
 }
 
 export { NO_CONTACT }

@@ -1,7 +1,7 @@
 import { mergeVoiceSettings, VOICE_PROVIDERS, type VoiceProviderName, type VoiceSettings } from '@/lib/providers/voice-settings'
 import { outreachPool } from './db'
 import type { KnownBrief } from './prompt'
-import type { LlmToolSchema } from './agent/types'
+import type { AgentLlm, CallSpeech, LlmToolSchema } from './agent/types'
 import type { OutreachCall, OutreachContact, OutreachLanguage } from './types'
 
 // The leaf helpers behind GET /api/internal/outreach/calls/{callId}/session; the session itself is built by
@@ -107,4 +107,8 @@ export interface CallSession {
   skillRef: string
   /** Tool calls the model may chain before it answers; set only for a call with an attached agent. */
   maxToolCallsPerTurn?: number
+  /** A workflow call's speech engines (voice.stt / voice.tts); voice-service lays them over Settings › Providers. */
+  speech?: CallSpeech
+  /** A workflow call's model settings (its AI Agent); voice-service takes only models it allows. */
+  llm?: AgentLlm
 }

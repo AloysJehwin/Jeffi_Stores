@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { serverError } from '@controller/lib/outreach/guard'
-import { NODE_ON_ERROR } from '@controller/lib/outreach/workflows/types'
+import { EDGE_KINDS, NODE_ON_ERROR } from '@controller/lib/outreach/workflows/types'
 
 export const UUID = /^[0-9a-f-]{36}$/i
 export type IdCtx = { params: Promise<{ id: string }> }
@@ -34,9 +34,14 @@ const Node = z.object({
   pinned: z.object({ port: z.string().max(40), output: z.record(z.string(), z.unknown()), runId: z.string().max(40).optional(), pinnedAt: z.string().max(40).optional() }).optional(),
 })
 // zod drops keys it doesn't list: a sub-node edge without its kind would turn into a main edge on save.
-const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64), kind: z.enum(['main', 'agent', 'tool']).optional() })
-// Sticky notes are checked by the store.
-export const GraphSchema = z.object({ nodes: z.array(Node).max(200), edges: z.array(Edge).max(600), notes: z.array(z.record(z.string(), z.unknown())).max(100).optional() })
+const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64), kind: z.enum(EDGE_KINDS).optional() })
+// Sticky notes and builders are checked by the store.
+export const GraphSchema = z.object({
+  nodes: z.array(Node).max(200),
+  edges: z.array(Edge).max(600),
+  notes: z.array(z.record(z.string(), z.unknown())).max(100).optional(),
+  groups: z.array(z.record(z.string(), z.unknown())).max(50).optional(),
+})
 
 const nullable = <T extends z.ZodTypeAny>(t: T) => t.nullable().optional()
 // Every key optional; null clears it.

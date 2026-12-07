@@ -9,7 +9,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, Copy, FlaskConical, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, TriangleAlert, Undo2, Upload, Webhook } from 'lucide-react'
+import { Activity, Copy, FlaskConical, Group, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -20,12 +20,14 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { groupNodes, groupOf, instantiateBuilder, isBuilder, removeFromGroups, ungroup, withAttached } from '@controller/lib/outreach/workflows/builders'
 import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, snap, subEdgeProps, subEdges, SUB_PREFIX, subKindOf, triggerOf } from './graph-utils'
+import { cardHeight, changedNodeIds, connectEdge, connectRefusal, connectSubEdge, EMPTY_GRAPH, fragmentOf, GROUP_PREFIX, groupAt, groupBox, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, portName, pruneEdges, removeNode, SLOT_PREFIX, snap, subEdgeProps, subEdges, SUB_PREFIX, subKindOf, triggerOf } from './graph-utils'
+import BuilderGroupNode, { type BuilderGroupData } from './canvas/BuilderGroup'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
 import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
@@ -46,7 +48,7 @@ import WfNode, { type WfNodeData } from './WfNode'
 import WorkflowSettingsPanel from './WorkflowSettingsPanel'
 import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Options, type WorkflowDetail } from './types'
 
-const nodeTypes = { wf: WfNode, note: StickyNoteNode }
+const nodeTypes = { wf: WfNode, note: StickyNoteNode, builder: BuilderGroupNode }
 // workflowState's label -> its message key.
 const STATE_KEYS: Record<string, string> = { Draft: 'draft', Active: 'active', Paused: 'paused', 'Not active': 'notActive' }
 /** React Flow ids of sticky notes: kept apart from node ids. */
@@ -61,6 +63,13 @@ type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
 /** PATCH 409: someone else saved the draft since this tab loaded it. */
 type DraftConflict = { rev: number; saved_by: string | null; saved_at: string }
 const revOf = (w: unknown): number => Number((w as { draft_rev?: number } | null | undefined)?.draft_rev ?? 0)
+/** A sub-node just attached to a node in a builder joins that builder. */
+const joinParentGroup = (g: WorkflowGraph, parentId: string): WorkflowGraph => (groupOf(g, parentId) ? groupNodes(g, [parentId]).graph : g)
+/** A node dropped inside a builder's box joins it. */
+function intoBox(g: WorkflowGraph, nodeId: string, boxId?: string): WorkflowGraph {
+  const box = boxId ? (g.groups ?? []).find(x => x.id === boxId) : undefined
+  return box ? groupNodes(g, [box.nodes[0], nodeId]).graph : g
+}
 
 export default function WorkflowEditorClient({ workflowId }: { workflowId: string }) {
   return (
@@ -223,6 +232,11 @@ function Editor({ workflowId }: { workflowId: string }) {
     [edit]
   )
   const noteRemove = useCallback((id: string) => edit(g => ({ ...g, notes: (g.notes ?? []).filter(n => n.id !== id) })), [edit])
+  const groupRename = useCallback(
+    (id: string, label: string) => edit(g => ({ ...g, groups: (g.groups ?? []).map(x => (x.id !== id ? x : label.trim() ? { ...x, label: label.trim().slice(0, 80) } : { id: x.id, nodes: x.nodes })) }), `${GROUP_PREFIX}${id}`),
+    [edit]
+  )
+  const groupUngroup = useCallback((id: string) => edit(g => ungroup(g, id)), [edit])
 
   useEffect(() => {
     const pending = pendingSelect.current
@@ -242,10 +256,18 @@ function Editor({ workflowId }: { workflowId: string }) {
           data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run) } satisfies WfNodeData,
         }
       })
-      return [...notes, ...nodes]
+      // Builders under everything; only their header takes the pointer.
+      const boxes: Node[] = (graph.groups ?? []).flatMap(g => {
+        const b = groupBox(graph, g)
+        if (!b) return []
+        const id = `${GROUP_PREFIX}${g.id}`
+        const prev = cur.find(c => c.id === id)
+        return [{ ...prev, id, type: 'builder', position: { x: b.x, y: b.y }, zIndex: -2, draggable: canWrite, selected: pending?.has(id) ? true : pending ? false : prev?.selected, style: { width: b.width, height: b.height, pointerEvents: 'none' as const }, data: { group: g, readOnly: !canWrite, onRename: groupRename, onUngroup: groupUngroup } satisfies BuilderGroupData }]
+      })
+      return [...boxes, ...notes, ...nodes]
     })
     pendingSelect.current = null
-  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, noteChange, noteRemove])
+  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, noteChange, noteRemove, groupRename, groupUngroup])
   useEffect(() => {
     setRfEdges(cur =>
       graph.edges.map(e => {
@@ -274,12 +296,27 @@ function Editor({ workflowId }: { workflowId: string }) {
       }
       if (!moved.size && !gone.size) return
       edit(g => {
+        // A builder's box moved: its nodes move with it (those dragged along in the selection already have their own position).
+        const shift = new Map<string, { x: number; y: number }>()
+        for (const [id, p] of moved) {
+          if (!id.startsWith(GROUP_PREFIX)) continue
+          const grp = (g.groups ?? []).find(x => x.id === id.slice(GROUP_PREFIX.length))
+          const b = grp && groupBox(g, grp)
+          if (!grp || !b || (p.x === b.x && p.y === b.y)) continue
+          for (const m of grp.nodes) if (!moved.has(m)) shift.set(m, { x: p.x - b.x, y: p.y - b.y })
+        }
         let next: WorkflowGraph = {
           ...g,
-          nodes: g.nodes.map(n => (moved.has(n.id) ? { ...n, position: moved.get(n.id)! } : n)),
+          nodes: g.nodes.map(n => (moved.has(n.id) ? { ...n, position: moved.get(n.id)! } : shift.has(n.id) ? { ...n, position: { x: n.position.x + shift.get(n.id)!.x, y: n.position.y + shift.get(n.id)!.y } } : n)),
           ...(g.notes ? { notes: g.notes.map(n => (moved.has(`${NOTE_PREFIX}${n.id}`) ? { ...n, position: moved.get(`${NOTE_PREFIX}${n.id}`)! } : n)) } : {}),
         }
         for (const id of gone) {
+          if (id.startsWith(GROUP_PREFIX)) {
+            // Deleting a builder deletes what is in it; Ungroup keeps the nodes.
+            const grp = (next.groups ?? []).find(x => x.id === id.slice(GROUP_PREFIX.length))
+            for (const m of grp?.nodes ?? []) next = removeNode(next, m)
+            continue
+          }
           const noteId = id.startsWith(NOTE_PREFIX) ? id.slice(NOTE_PREFIX.length) : null
           next = noteId ? { ...next, notes: (next.notes ?? []).filter(n => n.id !== noteId) } : removeNode(next, id)
         }
@@ -302,7 +339,7 @@ function Editor({ workflowId }: { workflowId: string }) {
       if (c.sourceHandle?.startsWith(SUB_PREFIX) || c.targetHandle?.startsWith(SLOT_PREFIX)) {
         const kind = subKindOf(graphRef.current.nodes.find(n => n.id === c.source)?.type ?? '')
         if (!kind || connectRefusal(graphRef.current, c)) return
-        return edit(g => ({ ...g, edges: connectSubEdge(g.edges, c.source!, kind, c.target!) }))
+        return edit(g => joinParentGroup({ ...g, edges: connectSubEdge(g.edges, c.source!, kind, c.target!) }, c.target!))
       }
       edit(g => ({ ...g, edges: connectEdge(g.edges, c.source!, c.sourceHandle || 'out', c.target!) }))
     },
@@ -326,6 +363,7 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   function addNode(type: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
     if (!canWrite) return
+    if (isBuilder(type)) return addBuilder(type, at, via)
     if (isTrigger({ type }) && triggerOf(graph)) return toast.error(tw('editor.oneTrigger'))
     let pos = at
     const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
@@ -338,23 +376,48 @@ function Editor({ workflowId }: { workflowId: string }) {
     const node = makeNode(type, graph.nodes.map(n => n.id), pos)
     pendingSelect.current = new Set([node.id])
     const subKind = subKindOf(type)
+    // Dropped inside a builder's box: the node joins that builder.
+    const box = at ? groupAt(graph, at) : undefined
     if (subKind && !via?.edgeId) {
-      // A sub-node added while a parent with a free matching slot is picked hangs under it.
-      const parent = graph.nodes.find(n => n.id === (via?.after ?? selectedId))
-      const link = { source: node.id, target: parent?.id, sourceHandle: `${SUB_PREFIX}${subKind}`, targetHandle: `${SLOT_PREFIX}${subKind}` }
-      if (parent && !connectRefusal({ ...graph, nodes: [...graph.nodes, node] }, link)) {
+      // A sub-node added while a parent with a free matching slot is picked (or dropped in a builder that has one) hangs under it.
+      const withNode = { ...graph, nodes: [...graph.nodes, node] }
+      const linkTo = (id?: string) => ({ source: node.id, target: id, sourceHandle: `${SUB_PREFIX}${subKind}`, targetHandle: `${SLOT_PREFIX}${subKind}` })
+      const picked = graph.nodes.find(n => n.id === (via?.after ?? selectedId))
+      const parent = picked && !connectRefusal(withNode, linkTo(picked.id)) ? picked : box ? graph.nodes.find(n => box.nodes.includes(n.id) && !connectRefusal(withNode, linkTo(n.id))) : undefined
+      if (parent) {
         const siblings = graph.edges.filter(e => e.kind === subKind && e.to === parent.id).length
         const below = at ?? { x: parent.position.x + siblings * (SUB_WIDTH + GRID), y: parent.position.y + cardHeight(parent) + GRID * 3 }
-        return edit(g => ({ ...g, nodes: [...g.nodes, { ...node, position: { x: snap(below.x), y: snap(below.y) } }], edges: connectSubEdge(g.edges, node.id, subKind, parent.id) }))
+        return edit(g => joinParentGroup({ ...g, nodes: [...g.nodes, { ...node, position: { x: snap(below.x), y: snap(below.y) } }], edges: connectSubEdge(g.edges, node.id, subKind, parent.id) }, parent.id))
       }
-      return edit(g => ({ ...g, nodes: [...g.nodes, node] }))
+      return edit(g => intoBox({ ...g, nodes: [...g.nodes, node] }, node.id, box?.id))
     }
     if (via?.edgeId) {
       if (isTrigger(node)) return toast.error(tw('editor.triggerMiddle'))
       return edit(g => insertOnEdge(g, via.edgeId!, node))
     }
     const port = after && !isTrigger(node) ? freePort(graph, after.id) : null
-    edit(g => ({ ...g, nodes: [...g.nodes, node], edges: after && port ? connectEdge(g.edges, after.id, port, node.id) : g.edges }))
+    edit(g => intoBox({ ...g, nodes: [...g.nodes, node], edges: after && port ? connectEdge(g.edges, after.id, port, node.id) : g.edges }, node.id, box?.id))
+  }
+
+  /** A builder from the palette: its nodes, attached to one another, in one box. */
+  function addBuilder(kind: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
+    const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
+    let pos = at
+    if (!pos && after) pos = { x: after.position.x + NODE_WIDTH + COL_GAP, y: after.position.y }
+    if (!pos) {
+      const c = viewCentre()
+      pos = { x: c.x - NODE_WIDTH / 2, y: c.y - 120 }
+    }
+    const b = instantiateBuilder(kind, graph, { x: snap(pos.x), y: snap(pos.y) })
+    if (!b) return
+    const [main, ...rest] = b.nodes
+    pendingSelect.current = new Set([`${GROUP_PREFIX}${b.group.id}`])
+    edit(g => {
+      let next: WorkflowGraph = via?.edgeId ? insertOnEdge(g, via.edgeId, main) : { ...g, nodes: [...g.nodes, main] }
+      const port = !via?.edgeId && after ? freePort(next, after.id) : null
+      next = { ...next, nodes: [...next.nodes, ...rest], edges: [...(port && after ? connectEdge(next.edges, after.id, port, main.id) : next.edges), ...b.edges], groups: [...(next.groups ?? []), b.group] }
+      return next
+    })
   }
 
   function addNote() {
@@ -398,6 +461,12 @@ function Editor({ workflowId }: { workflowId: string }) {
   // ---- undo, clipboard, layout, shortcuts ----
   const selectedNodeIds = () => rfNodes.filter(n => n.selected && n.type === 'wf').map(n => n.id)
   const selectedNoteIds = () => rfNodes.filter(n => n.selected && n.type === 'note').map(n => n.id.slice(NOTE_PREFIX.length))
+  const selectedGroupIds = () => rfNodes.filter(n => n.selected && n.type === 'builder').map(n => n.id.slice(GROUP_PREFIX.length))
+  /** The picked nodes, with everything in a picked builder. */
+  const pickedNodeIds = () => {
+    const boxes = new Set(selectedGroupIds())
+    return [...new Set([...selectedNodeIds(), ...(graphRef.current.groups ?? []).filter(g => boxes.has(g.id)).flatMap(g => g.nodes)])]
+  }
   const selectedEdgeId = rfEdges.find(e => e.selected && graph.edges.some(x => x.id === e.id && isMainEdge(x)))?.id ?? null
 
   // History steps are applied whole: the graph comes back as it was, selection stays by id.
@@ -435,7 +504,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     edit(() => r.graph)
   }
   function selectionFragment(): GraphFragment | null {
-    const ids = selectedNodeIds()
+    const ids = pickedNodeIds()
     const noteIds = selectedNoteIds()
     if (!ids.length && !noteIds.length) return null
     return fragmentOf(graphRef.current, ids, noteIds)
@@ -446,7 +515,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   }
   function toggleDisabled() {
     if (!canWrite) return
-    const ids = new Set(selectedNodeIds().filter(id => !isTrigger({ type: graphRef.current.nodes.find(n => n.id === id)?.type ?? '' })))
+    const ids = new Set(pickedNodeIds().filter(id => !isTrigger({ type: graphRef.current.nodes.find(n => n.id === id)?.type ?? '' })))
     if (!ids.size) return
     const allOff = graphRef.current.nodes.filter(n => ids.has(n.id)).every(n => n.disabled)
     edit(g => ({
@@ -472,6 +541,22 @@ function Editor({ workflowId }: { workflowId: string }) {
     setTimeout(() => flow.fitView({ duration: 300, maxZoom: 1 }), 60)
   }
   const fit = () => flow.fitView({ duration: 300, maxZoom: 1 })
+  function groupSelection() {
+    if (!canWrite) return
+    const ids = pickedNodeIds()
+    if (!ids.length) return
+    const r = groupNodes(graphRef.current, ids)
+    if (!r.groupId) return
+    pendingSelect.current = new Set([`${GROUP_PREFIX}${r.groupId}`])
+    edit(() => r.graph)
+  }
+  /** Ungroups the picked builders, else the builders the picked nodes are in. */
+  function ungroupSelection() {
+    if (!canWrite) return
+    const g0 = graphRef.current
+    const ids = new Set([...selectedGroupIds(), ...selectedNodeIds().map(id => groupOf(g0, id)?.id).filter((x): x is string => !!x)])
+    if (ids.size) edit(g => [...ids].reduce(ungroup, g))
+  }
   function selectAll() {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: true })))
   }
@@ -494,8 +579,8 @@ function Editor({ workflowId }: { workflowId: string }) {
   }
 
   // The handlers are read through a ref so the listeners below are added once and always see the current graph.
-  const act = useRef({ undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) })
-  act.current = { undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) }
+  const act = useRef({ undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, groupSelection, ungroupSelection, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) })
+  act.current = { undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, groupSelection, ungroupSelection, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) }
   useEffect(() => {
     if (isMobile) return
     const onKey = (e: KeyboardEvent) => {
@@ -516,6 +601,8 @@ function Editor({ workflowId }: { workflowId: string }) {
       else if (a === 'tidy') x.tidy()
       else if (a === 'selectAll') x.selectAll()
       else if (a === 'search') x.openSearch()
+      else if (a === 'group') x.groupSelection()
+      else if (a === 'ungroup') x.ungroupSelection()
     }
     const selecting = () => !!window.getSelection()?.toString()
     const onCopy = (e: ClipboardEvent) => {
@@ -856,7 +943,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           >
             <Background gap={GRID} />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : '#94a3b8')} />
+            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : n.type === 'builder' ? 'rgba(139,92,246,0.15)' : '#94a3b8')} />
           </ReactFlow>
           <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label={tw('editor.canvasTools')}>
             <IconButton icon={Plus} label={tw('editor.addNode')} disabled={dis} onClick={() => setSearch({})} />
@@ -864,6 +951,8 @@ function Editor({ workflowId }: { workflowId: string }) {
             <IconButton icon={Undo2} label={tw('editor.undo')} disabled={dis || !history.canUndo} onClick={undo} />
             <IconButton icon={Redo2} label={tw('editor.redo')} disabled={dis || !history.canRedo} onClick={redo} />
             <IconButton icon={LayoutGrid} label={tw('editor.tidy')} disabled={dis || !graph.nodes.length} onClick={tidy} />
+            <IconButton icon={Group} label={tw('editor.group')} disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'wf' || n.type === 'builder'))} onClick={groupSelection} />
+            {(graph.groups?.length ?? 0) > 0 && <IconButton icon={Ungroup} label={tw('editor.ungroup')} disabled={dis || !rfNodes.some(n => n.selected && (n.type === 'builder' || (n.type === 'wf' && !!groupOf(graph, n.id))))} onClick={ungroupSelection} />}
             <IconButton icon={Maximize} label={tw('editor.fit')} onClick={fit} />
             <IconButton icon={Activity} label={tw('canvas.executions.title')} onClick={() => setExecOpen(o => !o)} />
             {selectedEdgeId && !dis && (
@@ -897,7 +986,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'assistant' ? (
             <AssistantPanel workflowId={workflowId} graph={graph} selected={selected} disabled={dis} onApply={g => edit(() => g, 'assistant')} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} onAskAi={() => setSide('assistant')} onSelectNode={focusNode} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} builder={groupOf(graph, selected.id)} onLeaveBuilder={() => edit(g => removeFromGroups(g, withAttached(g, [selected.id])))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : (
             <p className="text-sm text-foreground-muted">{tw('editor.emptyInspector')}</p>
           )}

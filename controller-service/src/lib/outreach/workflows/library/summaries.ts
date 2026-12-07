@@ -18,8 +18,15 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'whatsapp.text': return short(f('text')) || 'Write a message'
     case 'link.send': return `${f('link') || 'preview'} link`
     case 'call.place': {
+      // An older call names its agent itself; a new one has an AI Agent attached.
       const agent = f('skillId') ? (names.agents?.[f('skillId')] ?? 'agent') : ''
-      return agent ? `Call ${f('to') ? short(f('to'), 20) : "the run's phone"} with ${agent}` : 'Pick an agent'
+      const to = f('to') ? short(f('to'), 20) : "the run's phone"
+      return agent ? `Call ${to} with ${agent}` : f('to') ? `Call ${to}` : "Call the run's phone"
+    }
+    case 'agent.voice': return f('skillId') ? (names.agents?.[f('skillId')] ?? 'Agent selected') : 'Pick an agent'
+    case 'voice.stt': case 'voice.tts': {
+      const parts = [f('provider') !== 'auto' ? f('provider') : '', f('voice'), f('model'), f('language')].filter(Boolean)
+      return parts.length ? short(parts.join(' · ')) : 'Providers setting'
     }
     case 'ai.agent': return f('skillId') ? (names.agents?.[f('skillId')] ?? 'Agent selected') : 'Pick an agent'
     case 'trigger.manual': case 'trigger.webhook': case 'trigger.workflow': return Array.isArray(c.inputs) && c.inputs.length ? `${c.inputs.length} inputs` : ''

@@ -135,6 +135,7 @@ function materialize(file: TemplateFile, ids: TemplateIds): WorkflowGraph {
     }
     graph.nodes = graph.nodes.filter(n => reach.has(n.id))
     graph.edges = graph.edges.filter(e => reach.has(e.from) && reach.has(e.to))
+    if (graph.groups) graph.groups = graph.groups.map(g => ({ ...g, nodes: g.nodes.filter(id => reach.has(id)) })).filter(g => g.nodes.length)
   }
   return graph
 }

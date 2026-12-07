@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
+import { Boxes, ChevronDown, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, btnGhost } from '@/components/admin/kit/core'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
@@ -11,7 +11,7 @@ import Toggle from '@/components/ui/Toggle'
 import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
-import type { NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import type { NodeGroup, NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { attachedTo, inputPaths, isTrigger, parentOf, portName, slotsOf, subNodeTitle, type PathWords } from './graph-utils'
 import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
@@ -191,7 +191,7 @@ function AttachedSummary({ node, graph, onSelect }: { node: WorkflowNode; graph:
   )
 }
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi }: {
+export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes, onSelectNode, onAskAi, builder, onLeaveBuilder }: {
   workflowId?: string
   /** Opens the Ask AI panel scoped to this node. */
   onAskAi?: () => void
@@ -212,6 +212,9 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   disabled?: boolean
   onChange: (patch: NodePatch) => void
   onDelete: () => void
+  /** The builder the node is in, and taking it out (with what is attached to it). */
+  builder?: NodeGroup
+  onLeaveBuilder?: () => void
 }) {
   const spec = nodeSpec(node.type)
   const tw = useTranslations('controller.workflows')
@@ -260,6 +263,17 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
         </div>
       </div>
       <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>
+      {builder && (
+        <div className="flex items-center gap-2 rounded-lg border border-dashed border-violet-400/60 px-2.5 py-1.5 text-xs text-foreground-muted" data-testid="inspector-builder">
+          <Boxes size={13} className="shrink-0 text-violet-600 dark:text-violet-400" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{tw('inspector.builder.in', { name: builder.label?.trim() || tw('canvas.builder.untitled') })}</span>
+          {!disabled && !spec.subNode && onLeaveBuilder && (
+            <button type="button" className={btnGhost} onClick={onLeaveBuilder}>
+              {tw('inspector.builder.leave')}
+            </button>
+          )}
+        </div>
+      )}
       {spec.outputs && (
         <details className="text-xs text-foreground-muted">
           <summary className="cursor-pointer select-none">{tw('inspector.outputsTitle')}</summary>
