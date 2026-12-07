@@ -5,6 +5,7 @@ import { CALLABLE_NODES } from './node-manifest/callable'
 import { CONNECTOR_NODES } from './node-manifest/connectors'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
+import { GOOGLE_NODES, GOOGLE_TOOL_NODES } from './node-manifest/google'
 import { FLOW_NODES } from './node-manifest/flow'
 import { INBOUND_NODES } from './node-manifest/inbound'
 import { INTEGRATION_NODES } from './node-manifest/integration'
@@ -49,10 +50,12 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...CONTACT_NODES,
   ...INTEGRATION_NODES,
   ...CONNECTOR_NODES,
+  ...GOOGLE_NODES,
   ...CALLABLE_NODES,
   ...WEBHOOK_NODES,
   ...RUN_META_NODES,
   ...ATTACH_NODES,
+  ...GOOGLE_TOOL_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

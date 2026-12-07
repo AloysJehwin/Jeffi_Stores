@@ -1,4 +1,4 @@
-import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { Bot, CalendarDays, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
@@ -12,11 +12,11 @@ import { NODE_WIDTH, nodeHeight, SUB_WIDTH } from './canvas/layout'
 import { stableJson } from './types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
-  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations', tool: 'Tools',
+  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations', google: 'Google', tool: 'Tools',
 }
 
 export const CATEGORY_ICON: Record<NodeCategory, LucideIcon> = {
-  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug, tool: Wrench,
+  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug, google: CalendarDays, tool: Wrench,
 }
 
 // Literal class strings so Tailwind sees them: a stripe/border colour, a soft icon tile.
@@ -34,6 +34,7 @@ export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string
   showcase: { stripe: 'border-l-pink-500', tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
   contact: { stripe: 'border-l-teal-500', tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-400' },
   integration: { stripe: 'border-l-orange-500', tile: 'bg-orange-500/15 text-orange-700 dark:text-orange-400' },
+  google: { stripe: 'border-l-red-500', tile: 'bg-red-500/15 text-red-700 dark:text-red-400' },
   tool: { stripe: 'border-l-sky-500', tile: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
 }
 

@@ -8,6 +8,7 @@ import { contactCheck } from './contact-check'
 import { contactConsent } from './consent'
 import { CONNECTOR_EXECUTORS } from './connectors'
 import { sheetsAppend } from './google-sheets'
+import { GOOGLE_EXECUTORS } from './google'
 import { dataJson, dataMath, dataRandom } from './data-extra'
 import { eventEmit, flowBusinessHours, flowDedupe } from './flow-extra'
 import { humanTask } from './human-task'
@@ -45,6 +46,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...INBOUND_EXECUTORS,
   ...MEMORY_EXECUTORS,
   ...CONNECTOR_EXECUTORS,
+  ...GOOGLE_EXECUTORS,
   'sheets.append': sheetsAppend,
   'ai.tool_agent': aiToolAgent,
   'whatsapp.template': whatsappTemplate,

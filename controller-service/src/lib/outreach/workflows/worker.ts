@@ -35,6 +35,8 @@ export const WORKER_PHASES: WorkerPhase[] = [
   { name: 'run-time-limits', everyMs: 0, budgetMs: 5_000, run: async now => failTimedOutRuns(now) },
   { name: 'inbox', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => drainInbox(now, Math.max(0, Math.min(10_000, ctx.deadline - Date.now()))) },
   { name: 'schedules', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => fireDueSchedules(now, ctx) },
+  // Gmail and Calendar triggers poll; google-poll.ts is loaded only when the phase runs.
+  { name: 'google-polls', everyMs: 5 * 60_000, budgetMs: 20_000, run: async (now, ctx) => (await import('./google-poll')).pollGoogleTriggers(now, ctx) },
   { name: 'due-runs', everyMs: 0, budgetMs: 40_000, run: async (now, ctx) => advanceDueRuns(now, { stop: ctx.stop }) },
   { name: 'insights', everyMs: 60 * 60_000, budgetMs: 15_000, run: async now => rollupStats(now) },
   { name: 'retention', everyMs: 60 * 60_000, budgetMs: 5_000, run: async now => cleanupWorkflowData({ now }) },

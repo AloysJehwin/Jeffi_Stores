@@ -1,6 +1,7 @@
 import type { AgentAttachment, AgentLlm, CallSpeech, CustomToolSpec, ToolMeta } from '../agent/types'
 import { nodeSpec } from './node-manifest'
 import { AGENT_MODELS, SPEECH_ENGINES, SYNC_ONLY_TOOLS } from './node-manifest/attach'
+import { googleToolSpec, isGoogleTool } from './node-manifest/google'
 import { callOutcomes } from './node-manifest/voice'
 import { withDefaults } from './graph'
 import { edgeKind, type EdgeKind, type WorkflowGraph, type WorkflowNode } from './types'
@@ -139,6 +140,15 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
         config: { connectionId: text(c.connectionId, 100), method: text(c.method, 10).toUpperCase() || 'GET', url: text(c.url, 2000), headers: record(c.headers), body: typeof c.body === 'string' ? c.body : '' },
       })
       keep(name, metaOf(c))
+    } else if (isGoogleTool(node.type)) {
+      const g = googleToolSpec(node.type, c)
+      if (!g || taken.has(g.name)) continue
+      // kind 'google' is run by nodes/google-tools.ts (runGoogleTool) from agent/custom-tools.ts.
+      custom.push({ nodeId: node.id, kind: 'google' as unknown as CustomToolSpec['kind'], name: g.name, description: g.description, inputSchema: g.inputSchema, config: g.config })
+      // Finding and booking a slot are waiting tools: the agent needs the answer.
+      const m = metaOf(c)
+      if (node.type !== 'tool.gmail.send') delete m.background
+      keep(g.name, m)
     } else if (node.type === 'tool.event') {
       const name = text(c.name, 40)
       if (!name || taken.has(name)) continue

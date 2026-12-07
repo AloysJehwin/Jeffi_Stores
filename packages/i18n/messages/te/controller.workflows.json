@@ -2056,6 +2056,505 @@
     "showcaseQa": {
       "label": "డిజైన్ QA",
       "description": "తయారైన పేజీని AI లేకుండా తనిఖీ చేసి (ఖాళీ బ్లాక్‌లు, మసక టెక్స్ట్, హెడింగ్‌లు) సురక్షితమైనవి సరిచేస్తుంది. కనుగొన్నవి లింక్‌ను ఆపవు."
+    },
+    "gmailSend": {
+      "label": "Gmail: ఇమెయిల్ పంపండి",
+      "description": "కనెక్ట్ చేసిన Gmail ఖాతా నుండి ఇమెయిల్ పంపుతుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "to": {
+          "label": "ఎవరికి"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "విషయం"
+        },
+        "bodyType": {
+          "label": "సందేశ రకం",
+          "options": {
+            "text": "సాదా పాఠ్యం",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "సందేశ భాగం"
+        },
+        "replyTo": {
+          "label": "సమాధానం పంపవలసిన చిరునామా"
+        },
+        "attachments": {
+          "label": "అటాచ్‌మెంట్‌లు"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: థ్రెడ్‌లో సమాధానం ఇవ్వండి",
+      "description": "ఒక సందేశానికి అదే థ్రెడ్‌లో సమాధానం ఇస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "messageId": {
+          "label": "సందేశ ఐడీ"
+        },
+        "bodyType": {
+          "label": "సందేశ రకం",
+          "options": {
+            "text": "సాదా పాఠ్యం",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "సమాధానం"
+        },
+        "replyAll": {
+          "label": "అందరికీ సమాధానం"
+        },
+        "attachments": {
+          "label": "అటాచ్‌మెంట్‌లు"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: సందేశాలను వెతకండి",
+      "description": "Gmail శోధనతో సందేశాలను కనుగొంటుంది, కొత్తవి ముందు.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "query": {
+          "label": "శోధన"
+        },
+        "maxResults": {
+          "label": "గరిష్ట ఫలితాలు"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: సందేశాన్ని చదవండి",
+      "description": "ఒక సందేశాన్ని చదువుతుంది: పంపినవారు, విషయం, పాఠ్యం, అటాచ్‌మెంట్ పేర్లు.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "messageId": {
+          "label": "సందేశ ఐడీ"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: లేబుల్ జోడించండి లేదా తొలగించండి",
+      "description": "సందేశంపై లేబుల్‌లను జోడిస్తుంది లేదా తొలగిస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "messageId": {
+          "label": "సందేశ ఐడీ"
+        },
+        "add": {
+          "label": "లేబుల్‌లను జోడించండి"
+        },
+        "remove": {
+          "label": "లేబుల్‌లను తొలగించండి"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: చదివినట్లు లేదా చదవనట్లు గుర్తించండి",
+      "description": "సందేశాన్ని చదివినట్లు లేదా చదవనట్లు గుర్తిస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "messageId": {
+          "label": "సందేశ ఐడీ"
+        },
+        "state": {
+          "label": "ఇలా గుర్తించండి",
+          "options": {
+            "read": "చదివినది",
+            "unread": "చదవనిది"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "శోధనకు సరిపోలే కొత్త ఇమెయిల్",
+      "description": "Gmail శోధనకు సరిపోలే ప్రతి కొత్త సందేశానికి నడుస్తుంది; ప్రతి 5 నిమిషాలకు తనిఖీ చేస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "query": {
+          "label": "శోధన"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "క్యాలెండర్: ఈవెంట్‌ను సృష్టించండి",
+      "description": "అతిథులు మరియు ఐచ్ఛిక Google Meet లింక్‌తో ఈవెంట్‌ను సృష్టిస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "title": {
+          "label": "శీర్షిక"
+        },
+        "description": {
+          "label": "వివరణ"
+        },
+        "location": {
+          "label": "స్థలం"
+        },
+        "start": {
+          "label": "ప్రారంభం"
+        },
+        "end": {
+          "label": "ముగింపు"
+        },
+        "durationMinutes": {
+          "label": "నిడివి (నిమిషాలు)"
+        },
+        "timezone": {
+          "label": "టైమ్ జోన్"
+        },
+        "attendees": {
+          "label": "అతిథులు"
+        },
+        "meet": {
+          "label": "Google Meet లింక్‌ను జోడించండి"
+        },
+        "reminders": {
+          "label": "రిమైండర్‌లు",
+          "options": {
+            "default": "క్యాలెండర్ డిఫాల్ట్",
+            "none": "ఏదీ లేదు",
+            "custom": "ప్రారంభానికి ముందు పాప్-అప్"
+          }
+        },
+        "reminderMinutes": {
+          "label": "గుర్తు చేయండి (నిమిషాల ముందు)"
+        },
+        "sendUpdates": {
+          "label": "అతిథులకు తెలియజేయండి",
+          "options": {
+            "all": "అతిథులందరికీ ఇమెయిల్ చేయండి",
+            "externalOnly": "క్యాలెండర్ డొమైన్ వెలుపలి అతిథులకు ఇమెయిల్ చేయండి",
+            "none": "ఇమెయిల్ చేయవద్దు"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "క్యాలెండర్: ఈవెంట్‌ను నవీకరించండి",
+      "description": "ఈవెంట్‌ను మారుస్తుంది; మీరు నింపిన ఫీల్డ్‌లు మాత్రమే మారతాయి.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "eventId": {
+          "label": "ఈవెంట్ ఐడీ"
+        },
+        "title": {
+          "label": "శీర్షిక"
+        },
+        "description": {
+          "label": "వివరణ"
+        },
+        "location": {
+          "label": "స్థలం"
+        },
+        "start": {
+          "label": "ప్రారంభం"
+        },
+        "end": {
+          "label": "ముగింపు"
+        },
+        "timezone": {
+          "label": "టైమ్ జోన్"
+        },
+        "attendees": {
+          "label": "అతిథులు"
+        },
+        "sendUpdates": {
+          "label": "అతిథులకు తెలియజేయండి",
+          "options": {
+            "all": "అతిథులందరికీ ఇమెయిల్ చేయండి",
+            "externalOnly": "క్యాలెండర్ డొమైన్ వెలుపలి అతిథులకు ఇమెయిల్ చేయండి",
+            "none": "ఇమెయిల్ చేయవద్దు"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "క్యాలెండర్: ఈవెంట్‌ను రద్దు చేయండి",
+      "description": "ఈవెంట్‌ను రద్దు చేసి అతిథులకు తెలియజేస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "eventId": {
+          "label": "ఈవెంట్ ఐడీ"
+        },
+        "sendUpdates": {
+          "label": "అతిథులకు తెలియజేయండి",
+          "options": {
+            "all": "అతిథులందరికీ ఇమెయిల్ చేయండి",
+            "externalOnly": "క్యాలెండర్ డొమైన్ వెలుపలి అతిథులకు ఇమెయిల్ చేయండి",
+            "none": "ఇమెయిల్ చేయవద్దు"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "క్యాలెండర్: ఈవెంట్‌ను పొందండి",
+      "description": "ఒక ఈవెంట్‌ను చదువుతుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "eventId": {
+          "label": "ఈవెంట్ ఐడీ"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "క్యాలెండర్: ఈవెంట్‌ల జాబితా",
+      "description": "ఒక పరిధిలోని ఈవెంట్‌లను సమయ క్రమంలో జాబితా చేస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "from": {
+          "label": "నుండి"
+        },
+        "to": {
+          "label": "వరకు"
+        },
+        "query": {
+          "label": "వెతకవలసిన పాఠ్యం"
+        },
+        "maxResults": {
+          "label": "గరిష్ట ఈవెంట్‌లు"
+        },
+        "timezone": {
+          "label": "టైమ్ జోన్"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "క్యాలెండర్: ఖాళీ స్లాట్‌లను కనుగొనండి",
+      "description": "క్యాలెండర్‌ల ఖాళీ/బిజీ స్థితి నుండి పని వేళల్లో మొదటి ఖాళీ స్లాట్‌లను ఇస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "from": {
+          "label": "ఇక్కడి నుండి చూడండి"
+        },
+        "calendars": {
+          "label": "తనిఖీ చేయవలసిన క్యాలెండర్‌లు"
+        },
+        "workStart": {
+          "label": "పని ప్రారంభం"
+        },
+        "workEnd": {
+          "label": "పని ముగింపు"
+        },
+        "workDays": {
+          "label": "పని రోజులు",
+          "options": {
+            "mon": "సోమవారం",
+            "tue": "మంగళవారం",
+            "wed": "బుధవారం",
+            "thu": "గురువారం",
+            "fri": "శుక్రవారం",
+            "sat": "శనివారం",
+            "sun": "ఆదివారం"
+          }
+        },
+        "slotMinutes": {
+          "label": "స్లాట్ నిడివి (నిమిషాలు)"
+        },
+        "days": {
+          "label": "ముందుకు చూడండి (రోజులు)"
+        },
+        "noticeMinutes": {
+          "label": "కనీస ముందస్తు నోటీసు (నిమిషాలు)"
+        },
+        "timezone": {
+          "label": "టైమ్ జోన్"
+        },
+        "count": {
+          "label": "ఎన్ని స్లాట్‌లు"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "ఈవెంట్ త్వరలో ప్రారంభం లేదా కొత్త ఈవెంట్",
+      "description": "ప్రారంభం కాబోయే ఈవెంట్‌కు లేదా ప్రతి కొత్త ఈవెంట్‌కు నడుస్తుంది; ప్రతి 5 నిమిషాలకు తనిఖీ చేస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "mode": {
+          "label": "ఎప్పుడు నడపాలి",
+          "options": {
+            "startingSoon": "ఒక ఈవెంట్ ప్రారంభం కాబోతోంది",
+            "newEvent": "కొత్త ఈవెంట్ జోడించబడింది"
+          }
+        },
+        "minutesBefore": {
+          "label": "ప్రారంభానికి ఎన్ని నిమిషాల ముందు"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "ఖాళీ స్లాట్‌లను కనుగొనండి",
+      "description": "మీ క్యాలెండర్‌లో ఖాళీ సమయాలను చూసి సూచించడానికి ఏజెంట్‌ను అనుమతిస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendars": {
+          "label": "తనిఖీ చేయవలసిన క్యాలెండర్‌లు"
+        },
+        "workStart": {
+          "label": "పని ప్రారంభం"
+        },
+        "workEnd": {
+          "label": "పని ముగింపు"
+        },
+        "workDays": {
+          "label": "పని రోజులు",
+          "options": {
+            "mon": "సోమవారం",
+            "tue": "మంగళవారం",
+            "wed": "బుధవారం",
+            "thu": "గురువారం",
+            "fri": "శుక్రవారం",
+            "sat": "శనివారం",
+            "sun": "ఆదివారం"
+          }
+        },
+        "slotMinutes": {
+          "label": "స్లాట్ నిడివి (నిమిషాలు)"
+        },
+        "days": {
+          "label": "ముందుకు చూడండి (రోజులు)"
+        },
+        "noticeMinutes": {
+          "label": "కనీస ముందస్తు నోటీసు (నిమిషాలు)"
+        },
+        "timezone": {
+          "label": "టైమ్ జోన్"
+        },
+        "count": {
+          "label": "సూచించాల్సిన స్లాట్‌లు"
+        },
+        "filler": {
+          "label": "ఫిల్లర్ లైన్"
+        },
+        "timeoutSeconds": {
+          "label": "సమయ పరిమితి (సెకన్లు)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "స్లాట్‌ను బుక్ చేయండి",
+      "description": "ఖాళీ స్లాట్‌ను బుక్ చేసి వ్యక్తిని ఆహ్వానించడానికి ఏజెంట్‌ను అనుమతిస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "calendarId": {
+          "label": "క్యాలెండర్"
+        },
+        "title": {
+          "label": "ఈవెంట్ శీర్షిక"
+        },
+        "description": {
+          "label": "ఈవెంట్ వివరణ"
+        },
+        "durationMinutes": {
+          "label": "నిడివి (నిమిషాలు)"
+        },
+        "timezone": {
+          "label": "టైమ్ జోన్"
+        },
+        "calendars": {
+          "label": "ఖాళీగా ఉండాల్సిన క్యాలెండర్‌లు"
+        },
+        "meet": {
+          "label": "Google Meet లింక్‌ను జోడించండి"
+        },
+        "notify": {
+          "label": "ఆహ్వానాన్ని ఇమెయిల్ చేయండి",
+          "options": {
+            "all": "అవును",
+            "none": "కాదు"
+          }
+        },
+        "filler": {
+          "label": "ఫిల్లర్ లైన్"
+        },
+        "timeoutSeconds": {
+          "label": "సమయ పరిమితి (సెకన్లు)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "ఇమెయిల్ పంపండి",
+      "description": "మీ Gmail ఖాతా నుండి ఎవరికైనా, ఉదా. కాల్ సారాంశాన్ని, ఇమెయిల్ పంపడానికి ఏజెంట్‌ను అనుమతిస్తుంది.",
+      "fields": {
+        "connectionId": {
+          "label": "Google కనెక్షన్"
+        },
+        "to": {
+          "label": "ఎవరికి"
+        },
+        "subject": {
+          "label": "విషయం"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "సమాధానం పంపవలసిన చిరునామా"
+        },
+        "filler": {
+          "label": "ఫిల్లర్ లైన్"
+        },
+        "timeoutSeconds": {
+          "label": "సమయ పరిమితి (సెకన్లు)"
+        }
+      }
     }
   },
   "nodeFields": {
@@ -2225,7 +2724,8 @@
     "showcase": "Showcase",
     "contact": "కాంటాక్ట్",
     "integration": "ఇంటిగ్రేషన్‌లు",
-    "tool": "టూల్స్"
+    "tool": "టూల్స్",
+    "google": "Google"
   },
   "ports": {
     "found": "దొరికింది",
@@ -2269,7 +2769,8 @@
     "safe": "సురక్షితం",
     "abusive": "దూషణ",
     "spam": "స్పామ్",
-    "ended": "ముగింపు"
+    "ended": "ముగింపు",
+    "noSlots": "స్లాట్‌లు లేవు"
   },
   "palette": {
     "searchAria": "నోడ్‌లను వెతకండి",
@@ -3738,7 +4239,9 @@
       "basic": "Basic ప్రామాణీకరణ",
       "query": "URLలో API కీ",
       "hmac": "HMAC సంతకం చేసిన బాడీ",
-      "oauth2ClientCredentials": "OAuth2 క్లయింట్ క్రెడెన్షియల్స్"
+      "oauth2ClientCredentials": "OAuth2 క్లయింట్ క్రెడెన్షియల్స్",
+      "googleServiceAccount": "Google సర్వీస్ ఖాతా",
+      "googleOauthRefresh": "Google ఖాతా (రిఫ్రెష్ టోకెన్)"
     },
     "slots": {
       "token": "టోకెన్",
@@ -3747,7 +4250,9 @@
       "password": "పాస్‌వర్డ్",
       "signingSecret": "సైనింగ్ సీక్రెట్",
       "clientId": "క్లయింట్ id",
-      "clientSecret": "క్లయింట్ సీక్రెట్"
+      "clientSecret": "క్లయింట్ సీక్రెట్",
+      "serviceAccountKey": "సర్వీస్-ఖాతా కీ (JSON)",
+      "refreshToken": "రిఫ్రెష్ టోకెన్"
     },
     "loadFailed": "కనెక్షన్‌లను లోడ్ చేయలేకపోయాము",
     "saveFailed": "కనెక్షన్‌ను సేవ్ చేయలేకపోయాము",
@@ -3790,7 +4295,11 @@
     "failed": "విఫలమైంది",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: HTTP {status}, {ms} msలో",
-    "resultTime": "{result}, {ms} msలో"
+    "resultTime": "{result}, {ms} msలో",
+    "actAs": "ఈ వినియోగదారుగా పని చేయండి (Workspace)",
+    "actAsHint": "డొమైన్-వైడ్ డెలిగేషన్‌తో మాత్రమే: ఎవరి మెయిల్‌బాక్స్, క్యాలెండర్ వాడబడతాయో ఆ వినియోగదారు.",
+    "googleScope": "స్కోప్ (HTTP అభ్యర్థనలకు మాత్రమే)",
+    "googleScopeHint": "Gmail, Calendar, Sheets నోడ్‌లు తమ స్కోప్‌లను తామే ఎంచుకుంటాయి; HTTP అభ్యర్థనలో కనెక్షన్ వాడటానికి మాత్రమే దీన్ని సెట్ చేయండి."
   },
   "assistant": {
     "title": "AIని అడగండి",

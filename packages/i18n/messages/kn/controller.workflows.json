@@ -2056,6 +2056,505 @@
     "showcaseQa": {
       "label": "ವಿನ್ಯಾಸ QA",
       "description": "ರಚಿತ ಪುಟವನ್ನು AI ಇಲ್ಲದೆ ಪರಿಶೀಲಿಸಿ (ಖಾಲಿ ಬ್ಲಾಕ್‌ಗಳು, ಮಸುಕಾದ ಪಠ್ಯ, ಶೀರ್ಷಿಕೆಗಳು) ಸುರಕ್ಷಿತವಾದವುಗಳನ್ನು ಸರಿಪಡಿಸುತ್ತದೆ. ಕಂಡುಬಂದವು ಲಿಂಕ್ ಅನ್ನು ತಡೆಯುವುದಿಲ್ಲ."
+    },
+    "gmailSend": {
+      "label": "Gmail: ಇಮೇಲ್ ಕಳುಹಿಸಿ",
+      "description": "ಸಂಪರ್ಕಿತ Gmail ಖಾತೆಯಿಂದ ಇಮೇಲ್ ಕಳುಹಿಸುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "to": {
+          "label": "ಯಾರಿಗೆ"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "ವಿಷಯ"
+        },
+        "bodyType": {
+          "label": "ಸಂದೇಶದ ಪ್ರಕಾರ",
+          "options": {
+            "text": "ಸರಳ ಪಠ್ಯ",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "ಮುಖ್ಯ ಭಾಗ"
+        },
+        "replyTo": {
+          "label": "ಉತ್ತರ ವಿಳಾಸ"
+        },
+        "attachments": {
+          "label": "ಲಗತ್ತುಗಳು"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: ಥ್ರೆಡ್‌ನಲ್ಲಿ ಉತ್ತರಿಸಿ",
+      "description": "ಸಂದೇಶಕ್ಕೆ ಅದೇ ಥ್ರೆಡ್‌ನಲ್ಲಿ ಉತ್ತರಿಸುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "messageId": {
+          "label": "ಸಂದೇಶ ಐಡಿ"
+        },
+        "bodyType": {
+          "label": "ಸಂದೇಶದ ಪ್ರಕಾರ",
+          "options": {
+            "text": "ಸರಳ ಪಠ್ಯ",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "ಉತ್ತರ"
+        },
+        "replyAll": {
+          "label": "ಎಲ್ಲರಿಗೂ ಉತ್ತರಿಸಿ"
+        },
+        "attachments": {
+          "label": "ಲಗತ್ತುಗಳು"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: ಸಂದೇಶಗಳನ್ನು ಹುಡುಕಿ",
+      "description": "Gmail ಹುಡುಕಾಟದಿಂದ ಸಂದೇಶಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಹೊಸವು ಮೊದಲು.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "query": {
+          "label": "ಹುಡುಕಾಟ"
+        },
+        "maxResults": {
+          "label": "ಗರಿಷ್ಠ ಫಲಿತಾಂಶಗಳು"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: ಸಂದೇಶ ಓದಿ",
+      "description": "ಒಂದು ಸಂದೇಶವನ್ನು ಓದುತ್ತದೆ: ಕಳುಹಿಸಿದವರು, ವಿಷಯ, ಪಠ್ಯ ಮತ್ತು ಲಗತ್ತುಗಳ ಹೆಸರುಗಳು.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "messageId": {
+          "label": "ಸಂದೇಶ ಐಡಿ"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: ಲೇಬಲ್ ಸೇರಿಸಿ ಅಥವಾ ತೆಗೆಯಿರಿ",
+      "description": "ಸಂದೇಶದ ಮೇಲೆ ಲೇಬಲ್‌ಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ ಅಥವಾ ತೆಗೆಯುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "messageId": {
+          "label": "ಸಂದೇಶ ಐಡಿ"
+        },
+        "add": {
+          "label": "ಲೇಬಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ"
+        },
+        "remove": {
+          "label": "ಲೇಬಲ್‌ಗಳನ್ನು ತೆಗೆಯಿರಿ"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: ಓದಿದ ಅಥವಾ ಓದದ ಎಂದು ಗುರುತಿಸಿ",
+      "description": "ಸಂದೇಶವನ್ನು ಓದಿದ ಅಥವಾ ಓದದ ಎಂದು ಗುರುತಿಸುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "messageId": {
+          "label": "ಸಂದೇಶ ಐಡಿ"
+        },
+        "state": {
+          "label": "ಹೀಗೆ ಗುರುತಿಸಿ",
+          "options": {
+            "read": "ಓದಿದ",
+            "unread": "ಓದದ"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಹೊಸ ಇಮೇಲ್",
+      "description": "Gmail ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಪ್ರತಿ ಹೊಸ ಸಂದೇಶಕ್ಕೆ ಚಾಲನೆಯಾಗುತ್ತದೆ; ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "query": {
+          "label": "ಹುಡುಕಾಟ"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "ಕ್ಯಾಲೆಂಡರ್: ಈವೆಂಟ್ ರಚಿಸಿ",
+      "description": "ಅತಿಥಿಗಳು ಮತ್ತು ಐಚ್ಛಿಕ Google Meet ಲಿಂಕ್‌ನೊಂದಿಗೆ ಈವೆಂಟ್ ರಚಿಸುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "title": {
+          "label": "ಶೀರ್ಷಿಕೆ"
+        },
+        "description": {
+          "label": "ವಿವರಣೆ"
+        },
+        "location": {
+          "label": "ಸ್ಥಳ"
+        },
+        "start": {
+          "label": "ಪ್ರಾರಂಭ"
+        },
+        "end": {
+          "label": "ಮುಕ್ತಾಯ"
+        },
+        "durationMinutes": {
+          "label": "ಅವಧಿ (ನಿಮಿಷ)"
+        },
+        "timezone": {
+          "label": "ಸಮಯ ವಲಯ"
+        },
+        "attendees": {
+          "label": "ಅತಿಥಿಗಳು"
+        },
+        "meet": {
+          "label": "Google Meet ಲಿಂಕ್ ಸೇರಿಸಿ"
+        },
+        "reminders": {
+          "label": "ಜ್ಞಾಪನೆಗಳು",
+          "options": {
+            "default": "ಕ್ಯಾಲೆಂಡರ್‌ನ ಡೀಫಾಲ್ಟ್",
+            "none": "ಯಾವುದೂ ಇಲ್ಲ",
+            "custom": "ಪ್ರಾರಂಭಕ್ಕೆ ಮೊದಲು ಪಾಪ್-ಅಪ್"
+          }
+        },
+        "reminderMinutes": {
+          "label": "ನೆನಪಿಸಿ (ನಿಮಿಷ ಮೊದಲು)"
+        },
+        "sendUpdates": {
+          "label": "ಅತಿಥಿಗಳಿಗೆ ತಿಳಿಸಿ",
+          "options": {
+            "all": "ಎಲ್ಲಾ ಅತಿಥಿಗಳಿಗೆ ಇಮೇಲ್ ಮಾಡಿ",
+            "externalOnly": "ಕ್ಯಾಲೆಂಡರ್‌ನ ಡೊಮೇನ್ ಹೊರಗಿನ ಅತಿಥಿಗಳಿಗೆ ಇಮೇಲ್ ಮಾಡಿ",
+            "none": "ಇಮೇಲ್ ಮಾಡಬೇಡಿ"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "ಕ್ಯಾಲೆಂಡರ್: ಈವೆಂಟ್ ನವೀಕರಿಸಿ",
+      "description": "ಈವೆಂಟ್ ಬದಲಿಸುತ್ತದೆ; ನೀವು ಭರ್ತಿ ಮಾಡಿದ ಕ್ಷೇತ್ರಗಳು ಮಾತ್ರ ಬದಲಾಗುತ್ತವೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "eventId": {
+          "label": "ಈವೆಂಟ್ ಐಡಿ"
+        },
+        "title": {
+          "label": "ಶೀರ್ಷಿಕೆ"
+        },
+        "description": {
+          "label": "ವಿವರಣೆ"
+        },
+        "location": {
+          "label": "ಸ್ಥಳ"
+        },
+        "start": {
+          "label": "ಪ್ರಾರಂಭ"
+        },
+        "end": {
+          "label": "ಮುಕ್ತಾಯ"
+        },
+        "timezone": {
+          "label": "ಸಮಯ ವಲಯ"
+        },
+        "attendees": {
+          "label": "ಅತಿಥಿಗಳು"
+        },
+        "sendUpdates": {
+          "label": "ಅತಿಥಿಗಳಿಗೆ ತಿಳಿಸಿ",
+          "options": {
+            "all": "ಎಲ್ಲಾ ಅತಿಥಿಗಳಿಗೆ ಇಮೇಲ್ ಮಾಡಿ",
+            "externalOnly": "ಕ್ಯಾಲೆಂಡರ್‌ನ ಡೊಮೇನ್ ಹೊರಗಿನ ಅತಿಥಿಗಳಿಗೆ ಇಮೇಲ್ ಮಾಡಿ",
+            "none": "ಇಮೇಲ್ ಮಾಡಬೇಡಿ"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "ಕ್ಯಾಲೆಂಡರ್: ಈವೆಂಟ್ ರದ್ದುಗೊಳಿಸಿ",
+      "description": "ಈವೆಂಟ್ ರದ್ದುಗೊಳಿಸಿ ಅತಿಥಿಗಳಿಗೆ ತಿಳಿಸುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "eventId": {
+          "label": "ಈವೆಂಟ್ ಐಡಿ"
+        },
+        "sendUpdates": {
+          "label": "ಅತಿಥಿಗಳಿಗೆ ತಿಳಿಸಿ",
+          "options": {
+            "all": "ಎಲ್ಲಾ ಅತಿಥಿಗಳಿಗೆ ಇಮೇಲ್ ಮಾಡಿ",
+            "externalOnly": "ಕ್ಯಾಲೆಂಡರ್‌ನ ಡೊಮೇನ್ ಹೊರಗಿನ ಅತಿಥಿಗಳಿಗೆ ಇಮೇಲ್ ಮಾಡಿ",
+            "none": "ಇಮೇಲ್ ಮಾಡಬೇಡಿ"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "ಕ್ಯಾಲೆಂಡರ್: ಈವೆಂಟ್ ಪಡೆಯಿರಿ",
+      "description": "ಒಂದು ಈವೆಂಟ್ ಓದುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "eventId": {
+          "label": "ಈವೆಂಟ್ ಐಡಿ"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "ಕ್ಯಾಲೆಂಡರ್: ಈವೆಂಟ್‌ಗಳ ಪಟ್ಟಿ",
+      "description": "ಒಂದು ಅವಧಿಯ ಈವೆಂಟ್‌ಗಳನ್ನು ಸಮಯದ ಕ್ರಮದಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "from": {
+          "label": "ಇಂದ"
+        },
+        "to": {
+          "label": "ವರೆಗೆ"
+        },
+        "query": {
+          "label": "ಹುಡುಕಬೇಕಾದ ಪಠ್ಯ"
+        },
+        "maxResults": {
+          "label": "ಗರಿಷ್ಠ ಈವೆಂಟ್‌ಗಳು"
+        },
+        "timezone": {
+          "label": "ಸಮಯ ವಲಯ"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "ಕ್ಯಾಲೆಂಡರ್: ಖಾಲಿ ಸ್ಲಾಟ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+      "description": "ಕ್ಯಾಲೆಂಡರ್‌ಗಳ ಖಾಲಿ/ಬ್ಯುಸಿ ಮಾಹಿತಿಯಿಂದ ಕೆಲಸದ ಸಮಯದೊಳಗಿನ ಮೊದಲ ಖಾಲಿ ಸ್ಲಾಟ್‌ಗಳನ್ನು ನೀಡುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "from": {
+          "label": "ಇಲ್ಲಿಂದ ನೋಡಿ"
+        },
+        "calendars": {
+          "label": "ಪರಿಶೀಲಿಸಬೇಕಾದ ಕ್ಯಾಲೆಂಡರ್‌ಗಳು"
+        },
+        "workStart": {
+          "label": "ಕೆಲಸ ಪ್ರಾರಂಭ"
+        },
+        "workEnd": {
+          "label": "ಕೆಲಸ ಮುಕ್ತಾಯ"
+        },
+        "workDays": {
+          "label": "ಕೆಲಸದ ದಿನಗಳು",
+          "options": {
+            "mon": "ಸೋಮವಾರ",
+            "tue": "ಮಂಗಳವಾರ",
+            "wed": "ಬುಧವಾರ",
+            "thu": "ಗುರುವಾರ",
+            "fri": "ಶುಕ್ರವಾರ",
+            "sat": "ಶನಿವಾರ",
+            "sun": "ಭಾನುವಾರ"
+          }
+        },
+        "slotMinutes": {
+          "label": "ಸ್ಲಾಟ್ ಅವಧಿ (ನಿಮಿಷ)"
+        },
+        "days": {
+          "label": "ಮುಂದೆ ನೋಡಿ (ದಿನಗಳು)"
+        },
+        "noticeMinutes": {
+          "label": "ಕನಿಷ್ಠ ಮುಂಚಿತ ಸೂಚನೆ (ನಿಮಿಷ)"
+        },
+        "timezone": {
+          "label": "ಸಮಯ ವಲಯ"
+        },
+        "count": {
+          "label": "ಎಷ್ಟು ಸ್ಲಾಟ್‌ಗಳು"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "ಈವೆಂಟ್ ಶೀಘ್ರದಲ್ಲೇ ಪ್ರಾರಂಭ ಅಥವಾ ಹೊಸ ಈವೆಂಟ್",
+      "description": "ಪ್ರಾರಂಭವಾಗಲಿರುವ ಈವೆಂಟ್‌ಗೆ ಅಥವಾ ಪ್ರತಿ ಹೊಸ ಈವೆಂಟ್‌ಗೆ ಚಾಲನೆಯಾಗುತ್ತದೆ; ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "mode": {
+          "label": "ಯಾವಾಗ ಚಲಾಯಿಸಬೇಕು",
+          "options": {
+            "startingSoon": "ಒಂದು ಈವೆಂಟ್ ಪ್ರಾರಂಭವಾಗಲಿದೆ",
+            "newEvent": "ಹೊಸ ಈವೆಂಟ್ ಸೇರಿಸಲಾಗಿದೆ"
+          }
+        },
+        "minutesBefore": {
+          "label": "ಪ್ರಾರಂಭಕ್ಕೆ ಎಷ್ಟು ನಿಮಿಷ ಮೊದಲು"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "ಖಾಲಿ ಸ್ಲಾಟ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+      "description": "ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಖಾಲಿ ಸಮಯಗಳನ್ನು ನೋಡಿ ಸೂಚಿಸಲು ಏಜೆಂಟ್‌ಗೆ ಅವಕಾಶ ನೀಡುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendars": {
+          "label": "ಪರಿಶೀಲಿಸಬೇಕಾದ ಕ್ಯಾಲೆಂಡರ್‌ಗಳು"
+        },
+        "workStart": {
+          "label": "ಕೆಲಸ ಪ್ರಾರಂಭ"
+        },
+        "workEnd": {
+          "label": "ಕೆಲಸ ಮುಕ್ತಾಯ"
+        },
+        "workDays": {
+          "label": "ಕೆಲಸದ ದಿನಗಳು",
+          "options": {
+            "mon": "ಸೋಮವಾರ",
+            "tue": "ಮಂಗಳವಾರ",
+            "wed": "ಬುಧವಾರ",
+            "thu": "ಗುರುವಾರ",
+            "fri": "ಶುಕ್ರವಾರ",
+            "sat": "ಶನಿವಾರ",
+            "sun": "ಭಾನುವಾರ"
+          }
+        },
+        "slotMinutes": {
+          "label": "ಸ್ಲಾಟ್ ಅವಧಿ (ನಿಮಿಷ)"
+        },
+        "days": {
+          "label": "ಮುಂದೆ ನೋಡಿ (ದಿನಗಳು)"
+        },
+        "noticeMinutes": {
+          "label": "ಕನಿಷ್ಠ ಮುಂಚಿತ ಸೂಚನೆ (ನಿಮಿಷ)"
+        },
+        "timezone": {
+          "label": "ಸಮಯ ವಲಯ"
+        },
+        "count": {
+          "label": "ಸೂಚಿಸಬೇಕಾದ ಸ್ಲಾಟ್‌ಗಳು"
+        },
+        "filler": {
+          "label": "ಫಿಲ್ಲರ್ ಸಾಲು"
+        },
+        "timeoutSeconds": {
+          "label": "ಸಮಯ ಮಿತಿ (ಸೆಕೆಂಡ್)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ",
+      "description": "ಖಾಲಿ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ ವ್ಯಕ್ತಿಯನ್ನು ಆಹ್ವಾನಿಸಲು ಏಜೆಂಟ್‌ಗೆ ಅವಕಾಶ ನೀಡುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "calendarId": {
+          "label": "ಕ್ಯಾಲೆಂಡರ್"
+        },
+        "title": {
+          "label": "ಈವೆಂಟ್ ಶೀರ್ಷಿಕೆ"
+        },
+        "description": {
+          "label": "ಈವೆಂಟ್ ವಿವರಣೆ"
+        },
+        "durationMinutes": {
+          "label": "ಅವಧಿ (ನಿಮಿಷ)"
+        },
+        "timezone": {
+          "label": "ಸಮಯ ವಲಯ"
+        },
+        "calendars": {
+          "label": "ಖಾಲಿ ಇರಬೇಕಾದ ಕ್ಯಾಲೆಂಡರ್‌ಗಳು"
+        },
+        "meet": {
+          "label": "Google Meet ಲಿಂಕ್ ಸೇರಿಸಿ"
+        },
+        "notify": {
+          "label": "ಆಹ್ವಾನವನ್ನು ಇಮೇಲ್ ಮಾಡಿ",
+          "options": {
+            "all": "ಹೌದು",
+            "none": "ಇಲ್ಲ"
+          }
+        },
+        "filler": {
+          "label": "ಫಿಲ್ಲರ್ ಸಾಲು"
+        },
+        "timeoutSeconds": {
+          "label": "ಸಮಯ ಮಿತಿ (ಸೆಕೆಂಡ್)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "ಇಮೇಲ್ ಕಳುಹಿಸಿ",
+      "description": "ನಿಮ್ಮ Gmail ಖಾತೆಯಿಂದ ಯಾರಿಗಾದರೂ, ಉದಾ. ಕರೆಯ ಸಾರಾಂಶವನ್ನು, ಇಮೇಲ್ ಕಳುಹಿಸಲು ಏಜೆಂಟ್‌ಗೆ ಅವಕಾಶ ನೀಡುತ್ತದೆ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google ಸಂಪರ್ಕ"
+        },
+        "to": {
+          "label": "ಯಾರಿಗೆ"
+        },
+        "subject": {
+          "label": "ವಿಷಯ"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "ಉತ್ತರ ವಿಳಾಸ"
+        },
+        "filler": {
+          "label": "ಫಿಲ್ಲರ್ ಸಾಲು"
+        },
+        "timeoutSeconds": {
+          "label": "ಸಮಯ ಮಿತಿ (ಸೆಕೆಂಡ್)"
+        }
+      }
     }
   },
   "nodeFields": {
@@ -2225,7 +2724,8 @@
     "showcase": "Showcase",
     "contact": "ಸಂಪರ್ಕ",
     "integration": "ಇಂಟಿಗ್ರೇಷನ್‌ಗಳು",
-    "tool": "ಟೂಲ್‌ಗಳು"
+    "tool": "ಟೂಲ್‌ಗಳು",
+    "google": "Google"
   },
   "ports": {
     "found": "ಸಿಕ್ಕಿದೆ",
@@ -2269,7 +2769,8 @@
     "safe": "ಸುರಕ್ಷಿತ",
     "abusive": "ನಿಂದನೀಯ",
     "spam": "ಸ್ಪ್ಯಾಮ್",
-    "ended": "ಕೊನೆಗೊಂಡಿದೆ"
+    "ended": "ಕೊನೆಗೊಂಡಿದೆ",
+    "noSlots": "ಸ್ಲಾಟ್ ಇಲ್ಲ"
   },
   "palette": {
     "searchAria": "ನೋಡ್‌ಗಳನ್ನು ಹುಡುಕಿ",
@@ -3738,7 +4239,9 @@
       "basic": "Basic ಪ್ರಮಾಣೀಕರಣ",
       "query": "URL ನಲ್ಲಿ API ಕೀ",
       "hmac": "HMAC ಸಹಿ ಮಾಡಿದ ಬಾಡಿ",
-      "oauth2ClientCredentials": "OAuth2 ಕ್ಲೈಂಟ್ ಕ್ರೆಡೆನ್ಶಿಯಲ್‌ಗಳು"
+      "oauth2ClientCredentials": "OAuth2 ಕ್ಲೈಂಟ್ ಕ್ರೆಡೆನ್ಶಿಯಲ್‌ಗಳು",
+      "googleServiceAccount": "Google ಸರ್ವಿಸ್ ಖಾತೆ",
+      "googleOauthRefresh": "Google ಖಾತೆ (ರಿಫ್ರೆಶ್ ಟೋಕನ್)"
     },
     "slots": {
       "token": "ಟೋಕನ್",
@@ -3747,7 +4250,9 @@
       "password": "ಪಾಸ್‌ವರ್ಡ್",
       "signingSecret": "ಸಹಿ ಸೀಕ್ರೆಟ್",
       "clientId": "ಕ್ಲೈಂಟ್ id",
-      "clientSecret": "ಕ್ಲೈಂಟ್ ಸೀಕ್ರೆಟ್"
+      "clientSecret": "ಕ್ಲೈಂಟ್ ಸೀಕ್ರೆಟ್",
+      "serviceAccountKey": "ಸರ್ವಿಸ್-ಖಾತೆ ಕೀ (JSON)",
+      "refreshToken": "ರಿಫ್ರೆಶ್ ಟೋಕನ್"
     },
     "loadFailed": "ಸಂಪರ್ಕಕೊಂಡಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
     "saveFailed": "ಸಂಪರ್ಕಕೊಂಡಿ ಉಳಿಸಲಾಗಲಿಲ್ಲ",
@@ -3790,7 +4295,11 @@
     "failed": "ವಿಫಲವಾಗಿದೆ",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: HTTP {status}, {ms} ms ನಲ್ಲಿ",
-    "resultTime": "{result}, {ms} ms ನಲ್ಲಿ"
+    "resultTime": "{result}, {ms} ms ನಲ್ಲಿ",
+    "actAs": "ಈ ಬಳಕೆದಾರರಾಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸಿ (Workspace)",
+    "actAsHint": "ಡೊಮೇನ್-ವೈಡ್ ಡೆಲಿಗೇಶನ್‌ನೊಂದಿಗೆ ಮಾತ್ರ: ಯಾರ ಮೇಲ್‌ಬಾಕ್ಸ್ ಮತ್ತು ಕ್ಯಾಲೆಂಡರ್ ಬಳಸಲಾಗುತ್ತದೆಯೋ ಆ ಬಳಕೆದಾರ.",
+    "googleScope": "ಸ್ಕೋಪ್ (HTTP ವಿನಂತಿಗಳಿಗೆ ಮಾತ್ರ)",
+    "googleScopeHint": "Gmail, Calendar, Sheets ನೋಡ್‌ಗಳು ತಮ್ಮ ಸ್ಕೋಪ್‌ಗಳನ್ನು ತಾವೇ ಆರಿಸುತ್ತವೆ; HTTP ವಿನಂತಿಯಲ್ಲಿ ಸಂಪರ್ಕ ಬಳಸಲು ಮಾತ್ರ ಇದನ್ನು ಹೊಂದಿಸಿ."
   },
   "assistant": {
     "title": "AI ಅನ್ನು ಕೇಳಿ",

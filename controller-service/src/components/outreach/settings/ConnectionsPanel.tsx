@@ -13,7 +13,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { textKey } from '../workflows/node-text'
 import { WF_API } from '../workflows/types'
 
-type Kind = 'header' | 'bearer' | 'basic' | 'query' | 'hmac' | 'oauth2_client_credentials'
+type Kind = 'header' | 'bearer' | 'basic' | 'query' | 'hmac' | 'oauth2_client_credentials' | 'google_service_account' | 'google_oauth_refresh'
 interface View {
   id: string
   name: string
@@ -47,6 +47,8 @@ const KINDS: { value: Kind; slots: string[] }[] = [
   { value: 'query', slots: ['key'] },
   { value: 'hmac', slots: ['signingSecret'] },
   { value: 'oauth2_client_credentials', slots: ['clientId', 'clientSecret'] },
+  { value: 'google_service_account', slots: ['serviceAccountKey'] },
+  { value: 'google_oauth_refresh', slots: ['clientId', 'clientSecret', 'refreshToken'] },
 ]
 const slotsOf = (k: Kind) => KINDS.find(x => x.value === k)!.slots
 
@@ -126,6 +128,7 @@ export default function ConnectionsPanel() {
     return r.error ? `${line}: ${r.error}` : line
   }
   const slots = draft ? slotsOf(draft.kind) : []
+  const isGoogle = draft?.kind === 'google_service_account' || draft?.kind === 'google_oauth_refresh'
   const complete = !!draft && draft.name.trim() !== '' && draft.secretNames.length === slots.length && draft.secretNames.every(n => /^[A-Z][A-Z0-9_]{0,63}$/.test(n)) && (draft.kind !== 'oauth2_client_credentials' || !!draft.settings.tokenUrl)
 
   return (
@@ -157,9 +160,21 @@ export default function ConnectionsPanel() {
               <option key={n} value={n} />
             ))}
           </datalist>
-          <FormField label={tc('baseUrl')} htmlFor="conn-base" hint={tc('baseUrlHint')}>
-            <TextInput id="conn-base" value={draft.settings.baseUrl ?? ''} placeholder="https://api.example.com" onChange={e => setSetting('baseUrl', e.target.value)} />
-          </FormField>
+          {!isGoogle && (
+            <FormField label={tc('baseUrl')} htmlFor="conn-base" hint={tc('baseUrlHint')}>
+              <TextInput id="conn-base" value={draft.settings.baseUrl ?? ''} placeholder="https://api.example.com" onChange={e => setSetting('baseUrl', e.target.value)} />
+            </FormField>
+          )}
+          {draft.kind === 'google_service_account' && (
+            <FormField label={tc('actAs')} htmlFor="conn-act-as" hint={tc('actAsHint')}>
+              <TextInput id="conn-act-as" value={draft.settings.actAs ?? ''} placeholder="you@yourdomain.com" onChange={e => setSetting('actAs', e.target.value)} />
+            </FormField>
+          )}
+          {isGoogle && (
+            <FormField label={tc('googleScope')} htmlFor="conn-google-scope" hint={tc('googleScopeHint')}>
+              <TextInput id="conn-google-scope" value={draft.settings.scope ?? ''} placeholder="https://www.googleapis.com/auth/calendar.readonly" onChange={e => setSetting('scope', e.target.value)} />
+            </FormField>
+          )}
           {draft.kind === 'header' && (
             <FormField label={tc('headerName')} htmlFor="conn-header">
               <TextInput id="conn-header" value={draft.settings.headerName ?? ''} placeholder="X-API-Key" onChange={e => setSetting('headerName', e.target.value)} />

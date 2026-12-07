@@ -2056,6 +2056,505 @@
     "showcaseQa": {
       "label": "ഡിസൈൻ QA",
       "description": "നിർമ്മിച്ച പേജ് AI ഇല്ലാതെ പരിശോധിച്ച് (ശൂന്യ ബ്ലോക്കുകൾ, മങ്ങിയ എഴുത്ത്, തലക്കെട്ടുകൾ) സുരക്ഷിതമായവ ശരിയാക്കുന്നു. കണ്ടെത്തലുകൾ ലിങ്കിനെ തടയില്ല."
+    },
+    "gmailSend": {
+      "label": "Gmail: ഇമെയിൽ അയയ്ക്കുക",
+      "description": "ബന്ധിപ്പിച്ച Gmail അക്കൗണ്ടിൽ നിന്ന് ഇമെയിൽ അയയ്ക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "to": {
+          "label": "സ്വീകർത്താവ്"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "വിഷയം"
+        },
+        "bodyType": {
+          "label": "സന്ദേശ തരം",
+          "options": {
+            "text": "സാധാരണ ടെക്സ്റ്റ്",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "ബോഡി"
+        },
+        "replyTo": {
+          "label": "മറുപടി വിലാസം"
+        },
+        "attachments": {
+          "label": "അറ്റാച്ച്മെന്റുകൾ"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: ത്രെഡിൽ മറുപടി നൽകുക",
+      "description": "ഒരു സന്ദേശത്തിന് അതേ ത്രെഡിൽ മറുപടി നൽകുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "messageId": {
+          "label": "സന്ദേശ ഐഡി"
+        },
+        "bodyType": {
+          "label": "സന്ദേശ തരം",
+          "options": {
+            "text": "സാധാരണ ടെക്സ്റ്റ്",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "മറുപടി"
+        },
+        "replyAll": {
+          "label": "എല്ലാവർക്കും മറുപടി"
+        },
+        "attachments": {
+          "label": "അറ്റാച്ച്മെന്റുകൾ"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: സന്ദേശങ്ങൾ തിരയുക",
+      "description": "Gmail തിരയലിലൂടെ സന്ദേശങ്ങൾ കണ്ടെത്തുന്നു, പുതിയവ ആദ്യം.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "query": {
+          "label": "തിരയൽ"
+        },
+        "maxResults": {
+          "label": "പരമാവധി ഫലങ്ങൾ"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: സന്ദേശം വായിക്കുക",
+      "description": "ഒരു സന്ദേശം വായിക്കുന്നു: അയച്ചയാൾ, വിഷയം, ടെക്സ്റ്റ്, അറ്റാച്ച്മെന്റ് പേരുകൾ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "messageId": {
+          "label": "സന്ദേശ ഐഡി"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: ലേബൽ ചേർക്കുക അല്ലെങ്കിൽ നീക്കുക",
+      "description": "സന്ദേശത്തിൽ ലേബലുകൾ ചേർക്കുകയോ നീക്കുകയോ ചെയ്യുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "messageId": {
+          "label": "സന്ദേശ ഐഡി"
+        },
+        "add": {
+          "label": "ലേബലുകൾ ചേർക്കുക"
+        },
+        "remove": {
+          "label": "ലേബലുകൾ നീക്കുക"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: വായിച്ചതോ വായിക്കാത്തതോ ആയി അടയാളപ്പെടുത്തുക",
+      "description": "സന്ദേശം വായിച്ചതോ വായിക്കാത്തതോ ആയി അടയാളപ്പെടുത്തുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "messageId": {
+          "label": "സന്ദേശ ഐഡി"
+        },
+        "state": {
+          "label": "ഇങ്ങനെ അടയാളപ്പെടുത്തുക",
+          "options": {
+            "read": "വായിച്ചത്",
+            "unread": "വായിക്കാത്തത്"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "തിരയലിനോട് യോജിക്കുന്ന പുതിയ ഇമെയിൽ",
+      "description": "Gmail തിരയലിനോട് യോജിക്കുന്ന ഓരോ പുതിയ സന്ദേശത്തിനും പ്രവർത്തിക്കുന്നു; ഓരോ 5 മിനിറ്റിലും പരിശോധിക്കും.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "query": {
+          "label": "തിരയൽ"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "കലണ്ടർ: ഇവന്റ് സൃഷ്ടിക്കുക",
+      "description": "അതിഥികളും ഓപ്ഷണൽ Google Meet ലിങ്കും സഹിതം ഇവന്റ് സൃഷ്ടിക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "title": {
+          "label": "ശീർഷകം"
+        },
+        "description": {
+          "label": "വിവരണം"
+        },
+        "location": {
+          "label": "സ്ഥലം"
+        },
+        "start": {
+          "label": "തുടക്കം"
+        },
+        "end": {
+          "label": "അവസാനം"
+        },
+        "durationMinutes": {
+          "label": "ദൈർഘ്യം (മിനിറ്റ്)"
+        },
+        "timezone": {
+          "label": "സമയ മേഖല"
+        },
+        "attendees": {
+          "label": "അതിഥികൾ"
+        },
+        "meet": {
+          "label": "Google Meet ലിങ്ക് ചേർക്കുക"
+        },
+        "reminders": {
+          "label": "ഓർമ്മപ്പെടുത്തലുകൾ",
+          "options": {
+            "default": "കലണ്ടറിന്റെ ഡിഫോൾട്ട്",
+            "none": "ഒന്നുമില്ല",
+            "custom": "തുടക്കത്തിന് മുമ്പ് പോപ്-അപ്"
+          }
+        },
+        "reminderMinutes": {
+          "label": "ഓർമ്മിപ്പിക്കുക (മിനിറ്റ് മുമ്പ്)"
+        },
+        "sendUpdates": {
+          "label": "അതിഥികളെ അറിയിക്കുക",
+          "options": {
+            "all": "എല്ലാ അതിഥികൾക്കും ഇമെയിൽ അയയ്ക്കുക",
+            "externalOnly": "കലണ്ടറിന്റെ ഡൊമെയ്നിന് പുറത്തുള്ള അതിഥികൾക്ക് ഇമെയിൽ അയയ്ക്കുക",
+            "none": "ഇമെയിൽ അയയ്ക്കരുത്"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "കലണ്ടർ: ഇവന്റ് അപ്ഡേറ്റ് ചെയ്യുക",
+      "description": "ഇവന്റ് മാറ്റുന്നു; നിങ്ങൾ പൂരിപ്പിക്കുന്ന ഫീൽഡുകൾ മാത്രമേ മാറൂ.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "eventId": {
+          "label": "ഇവന്റ് ഐഡി"
+        },
+        "title": {
+          "label": "ശീർഷകം"
+        },
+        "description": {
+          "label": "വിവരണം"
+        },
+        "location": {
+          "label": "സ്ഥലം"
+        },
+        "start": {
+          "label": "തുടക്കം"
+        },
+        "end": {
+          "label": "അവസാനം"
+        },
+        "timezone": {
+          "label": "സമയ മേഖല"
+        },
+        "attendees": {
+          "label": "അതിഥികൾ"
+        },
+        "sendUpdates": {
+          "label": "അതിഥികളെ അറിയിക്കുക",
+          "options": {
+            "all": "എല്ലാ അതിഥികൾക്കും ഇമെയിൽ അയയ്ക്കുക",
+            "externalOnly": "കലണ്ടറിന്റെ ഡൊമെയ്നിന് പുറത്തുള്ള അതിഥികൾക്ക് ഇമെയിൽ അയയ്ക്കുക",
+            "none": "ഇമെയിൽ അയയ്ക്കരുത്"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "കലണ്ടർ: ഇവന്റ് റദ്ദാക്കുക",
+      "description": "ഇവന്റ് റദ്ദാക്കി അതിഥികളെ അറിയിക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "eventId": {
+          "label": "ഇവന്റ് ഐഡി"
+        },
+        "sendUpdates": {
+          "label": "അതിഥികളെ അറിയിക്കുക",
+          "options": {
+            "all": "എല്ലാ അതിഥികൾക്കും ഇമെയിൽ അയയ്ക്കുക",
+            "externalOnly": "കലണ്ടറിന്റെ ഡൊമെയ്നിന് പുറത്തുള്ള അതിഥികൾക്ക് ഇമെയിൽ അയയ്ക്കുക",
+            "none": "ഇമെയിൽ അയയ്ക്കരുത്"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "കലണ്ടർ: ഇവന്റ് നേടുക",
+      "description": "ഒരു ഇവന്റ് വായിക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "eventId": {
+          "label": "ഇവന്റ് ഐഡി"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "കലണ്ടർ: ഇവന്റുകളുടെ പട്ടിക",
+      "description": "ഒരു കാലയളവിലെ ഇവന്റുകൾ സമയക്രമത്തിൽ പട്ടികപ്പെടുത്തുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "from": {
+          "label": "മുതൽ"
+        },
+        "to": {
+          "label": "വരെ"
+        },
+        "query": {
+          "label": "തിരയേണ്ട ടെക്സ്റ്റ്"
+        },
+        "maxResults": {
+          "label": "പരമാവധി ഇവന്റുകൾ"
+        },
+        "timezone": {
+          "label": "സമയ മേഖല"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "കലണ്ടർ: ഒഴിഞ്ഞ സ്ലോട്ടുകൾ കണ്ടെത്തുക",
+      "description": "കലണ്ടറുകളുടെ ഫ്രീ/ബിസി വിവരത്തിൽ നിന്ന് പ്രവൃത്തി സമയത്തിനുള്ളിലെ ആദ്യ ഒഴിഞ്ഞ സ്ലോട്ടുകൾ നൽകുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "from": {
+          "label": "ഇവിടെ നിന്ന് നോക്കുക"
+        },
+        "calendars": {
+          "label": "പരിശോധിക്കേണ്ട കലണ്ടറുകൾ"
+        },
+        "workStart": {
+          "label": "ജോലി തുടങ്ങുന്നു"
+        },
+        "workEnd": {
+          "label": "ജോലി അവസാനിക്കുന്നു"
+        },
+        "workDays": {
+          "label": "പ്രവൃത്തി ദിവസങ്ങൾ",
+          "options": {
+            "mon": "തിങ്കൾ",
+            "tue": "ചൊവ്വ",
+            "wed": "ബുധൻ",
+            "thu": "വ്യാഴം",
+            "fri": "വെള്ളി",
+            "sat": "ശനി",
+            "sun": "ഞായർ"
+          }
+        },
+        "slotMinutes": {
+          "label": "സ്ലോട്ട് ദൈർഘ്യം (മിനിറ്റ്)"
+        },
+        "days": {
+          "label": "മുന്നോട്ട് നോക്കുക (ദിവസം)"
+        },
+        "noticeMinutes": {
+          "label": "കുറഞ്ഞ മുൻകൂർ അറിയിപ്പ് (മിനിറ്റ്)"
+        },
+        "timezone": {
+          "label": "സമയ മേഖല"
+        },
+        "count": {
+          "label": "എത്ര സ്ലോട്ടുകൾ"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "ഇവന്റ് ഉടൻ തുടങ്ങുന്നു അല്ലെങ്കിൽ പുതിയ ഇവന്റ്",
+      "description": "തുടങ്ങാനിരിക്കുന്ന ഇവന്റിനോ ഓരോ പുതിയ ഇവന്റിനോ പ്രവർത്തിക്കുന്നു; ഓരോ 5 മിനിറ്റിലും പരിശോധിക്കും.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "mode": {
+          "label": "എപ്പോൾ പ്രവർത്തിപ്പിക്കണം",
+          "options": {
+            "startingSoon": "ഒരു ഇവന്റ് തുടങ്ങാൻ പോകുന്നു",
+            "newEvent": "പുതിയ ഇവന്റ് ചേർത്തു"
+          }
+        },
+        "minutesBefore": {
+          "label": "തുടക്കത്തിന് എത്ര മിനിറ്റ് മുമ്പ്"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "ഒഴിഞ്ഞ സ്ലോട്ടുകൾ കണ്ടെത്തുക",
+      "description": "നിങ്ങളുടെ കലണ്ടറിലെ ഒഴിഞ്ഞ സമയങ്ങൾ നോക്കി നിർദ്ദേശിക്കാൻ ഏജന്റിനെ അനുവദിക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendars": {
+          "label": "പരിശോധിക്കേണ്ട കലണ്ടറുകൾ"
+        },
+        "workStart": {
+          "label": "ജോലി തുടങ്ങുന്നു"
+        },
+        "workEnd": {
+          "label": "ജോലി അവസാനിക്കുന്നു"
+        },
+        "workDays": {
+          "label": "പ്രവൃത്തി ദിവസങ്ങൾ",
+          "options": {
+            "mon": "തിങ്കൾ",
+            "tue": "ചൊവ്വ",
+            "wed": "ബുധൻ",
+            "thu": "വ്യാഴം",
+            "fri": "വെള്ളി",
+            "sat": "ശനി",
+            "sun": "ഞായർ"
+          }
+        },
+        "slotMinutes": {
+          "label": "സ്ലോട്ട് ദൈർഘ്യം (മിനിറ്റ്)"
+        },
+        "days": {
+          "label": "മുന്നോട്ട് നോക്കുക (ദിവസം)"
+        },
+        "noticeMinutes": {
+          "label": "കുറഞ്ഞ മുൻകൂർ അറിയിപ്പ് (മിനിറ്റ്)"
+        },
+        "timezone": {
+          "label": "സമയ മേഖല"
+        },
+        "count": {
+          "label": "നിർദ്ദേശിക്കേണ്ട സ്ലോട്ടുകൾ"
+        },
+        "filler": {
+          "label": "ഫില്ലർ വരി"
+        },
+        "timeoutSeconds": {
+          "label": "സമയ പരിധി (സെക്കൻഡ്)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "സ്ലോട്ട് ബുക്ക് ചെയ്യുക",
+      "description": "ഒഴിഞ്ഞ സ്ലോട്ട് ബുക്ക് ചെയ്ത് വ്യക്തിയെ ക്ഷണിക്കാൻ ഏജന്റിനെ അനുവദിക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "calendarId": {
+          "label": "കലണ്ടർ"
+        },
+        "title": {
+          "label": "ഇവന്റ് ശീർഷകം"
+        },
+        "description": {
+          "label": "ഇവന്റ് വിവരണം"
+        },
+        "durationMinutes": {
+          "label": "ദൈർഘ്യം (മിനിറ്റ്)"
+        },
+        "timezone": {
+          "label": "സമയ മേഖല"
+        },
+        "calendars": {
+          "label": "ഒഴിഞ്ഞിരിക്കേണ്ട കലണ്ടറുകൾ"
+        },
+        "meet": {
+          "label": "Google Meet ലിങ്ക് ചേർക്കുക"
+        },
+        "notify": {
+          "label": "ക്ഷണം ഇമെയിൽ ചെയ്യുക",
+          "options": {
+            "all": "അതെ",
+            "none": "ഇല്ല"
+          }
+        },
+        "filler": {
+          "label": "ഫില്ലർ വരി"
+        },
+        "timeoutSeconds": {
+          "label": "സമയ പരിധി (സെക്കൻഡ്)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "ഇമെയിൽ അയയ്ക്കുക",
+      "description": "നിങ്ങളുടെ Gmail അക്കൗണ്ടിൽ നിന്ന് ആർക്കെങ്കിലും, ഉദാ. കോളിന്റെ സംഗ്രഹം, ഇമെയിൽ അയയ്ക്കാൻ ഏജന്റിനെ അനുവദിക്കുന്നു.",
+      "fields": {
+        "connectionId": {
+          "label": "Google കണക്ഷൻ"
+        },
+        "to": {
+          "label": "സ്വീകർത്താവ്"
+        },
+        "subject": {
+          "label": "വിഷയം"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "മറുപടി വിലാസം"
+        },
+        "filler": {
+          "label": "ഫില്ലർ വരി"
+        },
+        "timeoutSeconds": {
+          "label": "സമയ പരിധി (സെക്കൻഡ്)"
+        }
+      }
     }
   },
   "nodeFields": {
@@ -2225,7 +2724,8 @@
     "showcase": "Showcase",
     "contact": "കോൺടാക്റ്റ്",
     "integration": "ഇന്റഗ്രേഷനുകൾ",
-    "tool": "ടൂളുകൾ"
+    "tool": "ടൂളുകൾ",
+    "google": "Google"
   },
   "ports": {
     "found": "കണ്ടെത്തി",
@@ -2269,7 +2769,8 @@
     "safe": "സുരക്ഷിതം",
     "abusive": "അധിക്ഷേപം",
     "spam": "സ്പാം",
-    "ended": "അവസാനിച്ചു"
+    "ended": "അവസാനിച്ചു",
+    "noSlots": "സ്ലോട്ട് ഇല്ല"
   },
   "palette": {
     "searchAria": "നോഡുകൾ തിരയുക",
@@ -3738,7 +4239,9 @@
       "basic": "Basic ഓതന്റിക്കേഷൻ",
       "query": "URL-ൽ API കീ",
       "hmac": "HMAC ഒപ്പിട്ട ബോഡി",
-      "oauth2ClientCredentials": "OAuth2 ക്ലയന്റ് ക്രെഡൻഷ്യലുകൾ"
+      "oauth2ClientCredentials": "OAuth2 ക്ലയന്റ് ക്രെഡൻഷ്യലുകൾ",
+      "googleServiceAccount": "Google സർവീസ് അക്കൗണ്ട്",
+      "googleOauthRefresh": "Google അക്കൗണ്ട് (റിഫ്രഷ് ടോക്കൺ)"
     },
     "slots": {
       "token": "ടോക്കൺ",
@@ -3747,7 +4250,9 @@
       "password": "പാസ്‌വേഡ്",
       "signingSecret": "സൈനിംഗ് സീക്രട്ട്",
       "clientId": "ക്ലയന്റ് ID",
-      "clientSecret": "ക്ലയന്റ് സീക്രട്ട്"
+      "clientSecret": "ക്ലയന്റ് സീക്രട്ട്",
+      "serviceAccountKey": "സർവീസ്-അക്കൗണ്ട് കീ (JSON)",
+      "refreshToken": "റിഫ്രഷ് ടോക്കൺ"
     },
     "loadFailed": "കണക്ഷനുകൾ ലോഡ് ചെയ്യാനായില്ല",
     "saveFailed": "കണക്ഷൻ സേവ് ചെയ്യാനായില്ല",
@@ -3790,7 +4295,11 @@
     "failed": "പരാജയപ്പെട്ടു",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: HTTP {status}, {ms} ms-ൽ",
-    "resultTime": "{result}, {ms} ms-ൽ"
+    "resultTime": "{result}, {ms} ms-ൽ",
+    "actAs": "ഈ ഉപയോക്താവായി പ്രവർത്തിക്കുക (Workspace)",
+    "actAsHint": "ഡൊമെയ്ൻ-വൈഡ് ഡെലിഗേഷനോടൊപ്പം മാത്രം: ആരുടെ മെയിൽബോക്സും കലണ്ടറും ഉപയോഗിക്കണമോ ആ ഉപയോക്താവ്.",
+    "googleScope": "സ്കോപ്പ് (HTTP അഭ്യർത്ഥനകൾക്ക് മാത്രം)",
+    "googleScopeHint": "Gmail, Calendar, Sheets നോഡുകൾ സ്വന്തം സ്കോപ്പുകൾ തിരഞ്ഞെടുക്കും; HTTP അഭ്യർത്ഥനയിൽ കണക്ഷൻ ഉപയോഗിക്കാൻ മാത്രം ഇത് സജ്ജമാക്കുക."
   },
   "assistant": {
     "title": "AI-യോട് ചോദിക്കുക",

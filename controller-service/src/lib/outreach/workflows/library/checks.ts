@@ -276,6 +276,32 @@ const sheetsAppend: Rule = (_n, c, { err, warn }) => {
   if (empty(c.values)) err('values', 'Add at least one column to append')
 }
 
+/** Working hours and slot length of a free-slot search, when they are typed in rather than templated. */
+const freeSlots: Rule = (_n, c, { err }) => {
+  const mins = (v: unknown) => (typeof v === 'string' && TIME.test(v.trim()) ? Number(v.trim().split(':')[0]) * 60 + Number(v.trim().split(':')[1]) : null)
+  for (const k of ['workStart', 'workEnd']) {
+    const v = c[k]
+    if (typeof v === 'string' && v.trim() && !hasTemplate(v) && mins(v) === null) err(k, 'Use a time like 09:00')
+  }
+  const a = mins(c.workStart)
+  const b = mins(c.workEnd)
+  if (a !== null && b !== null && b <= a) err('workEnd', 'Work must end after it starts')
+  const n = c.slotMinutes
+  if (typeof n === 'number' && (n < 5 || n > 480)) err('slotMinutes', 'A slot is 5 to 480 minutes')
+}
+
+/** A recipient typed in must be an address (or several, separated by commas). */
+const gmailSend: Rule = (_n, c, { err }) => {
+  for (const k of ['to', 'cc', 'bcc']) {
+    const v = c[k]
+    if (typeof v !== 'string' || !v.trim() || hasTemplate(v)) continue
+    for (const part of v.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean)) {
+      const addr = /<([^<>]+)>\s*$/.exec(part)?.[1] ?? part
+      if (!EMAIL.test(addr.trim())) err(k, `"${part.slice(0, 40)}" is not an email address`)
+    }
+  }
+}
+
 /** A call needs an AI Agent (attached, or an older call's own), and outcome exits must make valid, distinct codes. */
 const callPlace: CheckFn = (n, graph) => {
   const out: ReturnType<CheckFn> = []
@@ -328,6 +354,9 @@ export const CHECKS: Record<string, CheckFn> = {
   'teams.message': run(chatWebhook('teams', 'TEAMS_WEBHOOK_URL')),
   'telegram.message': run(telegramMessage),
   'sheets.append': run(sheetsAppend),
+  'gmail.send': run(gmailSend),
+  'calendar.find_slots': run(freeSlots),
+  'tool.calendar.find_slots': run(freeSlots),
   'logic.switch': run(uniqueList('cases')),
   'ai.classify': run(uniqueList('labels')),
   'agent.router': run(agentRouter),

@@ -61,7 +61,7 @@ ALTER TABLE ONLY public.workflow_stats_daily ADD CONSTRAINT workflow_stats_daily
 -- WP4.1: connections and HTTP auth
 ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_name_key UNIQUE (name);
-ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_kind_check CHECK ((kind = ANY (ARRAY['header'::text, 'bearer'::text, 'basic'::text, 'query'::text, 'hmac'::text, 'oauth2_client_credentials'::text])));
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_kind_check CHECK ((kind = ANY (ARRAY['header'::text, 'bearer'::text, 'basic'::text, 'query'::text, 'hmac'::text, 'oauth2_client_credentials'::text, 'google_service_account'::text, 'google_oauth_refresh'::text])));
 
 -- WP4.4: workflow memory
 ALTER TABLE ONLY public.workflow_memory ADD CONSTRAINT workflow_memory_pkey PRIMARY KEY (subject_type, subject_id, key);

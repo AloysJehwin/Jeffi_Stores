@@ -2056,6 +2056,505 @@
     "showcaseQa": {
       "label": "வடிவமைப்பு QA",
       "description": "உருவான பக்கத்தை AI இல்லாமல் சரிபார்த்து (வெற்றுத் தொகுதிகள், மங்கிய எழுத்து, தலைப்புகள்) பாதுகாப்பானவற்றைச் சரிசெய்கிறது. கண்டுபிடிப்புகள் இணைப்பை நிறுத்தாது."
+    },
+    "gmailSend": {
+      "label": "Gmail: மின்னஞ்சல் அனுப்பு",
+      "description": "இணைக்கப்பட்ட Gmail கணக்கிலிருந்து மின்னஞ்சல் அனுப்புகிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "to": {
+          "label": "பெறுநர்"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "பொருள்"
+        },
+        "bodyType": {
+          "label": "உள்ளடக்க வகை",
+          "options": {
+            "text": "எளிய உரை",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "உள்ளடக்கம்"
+        },
+        "replyTo": {
+          "label": "பதில் முகவரி"
+        },
+        "attachments": {
+          "label": "இணைப்புகள்"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: த்ரெட்டில் பதிலளி",
+      "description": "ஒரு செய்திக்கு அதே த்ரெட்டில் பதிலளிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "messageId": {
+          "label": "செய்தி ஐடி"
+        },
+        "bodyType": {
+          "label": "உள்ளடக்க வகை",
+          "options": {
+            "text": "எளிய உரை",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "பதில்"
+        },
+        "replyAll": {
+          "label": "அனைவருக்கும் பதிலளி"
+        },
+        "attachments": {
+          "label": "இணைப்புகள்"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: செய்திகளைத் தேடு",
+      "description": "Gmail தேடல் மூலம் செய்திகளைக் கண்டறிகிறது, புதியவை முதலில்.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "query": {
+          "label": "தேடல்"
+        },
+        "maxResults": {
+          "label": "அதிகபட்ச முடிவுகள்"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: செய்தியைப் படி",
+      "description": "ஒரு செய்தியைப் படிக்கிறது: அனுப்புநர், பொருள், உரை மற்றும் இணைப்புகளின் பெயர்கள்.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "messageId": {
+          "label": "செய்தி ஐடி"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: லேபிளைச் சேர் அல்லது நீக்கு",
+      "description": "ஒரு செய்தியில் லேபிள்களைச் சேர்க்கிறது அல்லது நீக்குகிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "messageId": {
+          "label": "செய்தி ஐடி"
+        },
+        "add": {
+          "label": "லேபிள்களைச் சேர்"
+        },
+        "remove": {
+          "label": "லேபிள்களை நீக்கு"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: படித்தது அல்லது படிக்காதது எனக் குறி",
+      "description": "செய்தியைப் படித்தது அல்லது படிக்காதது எனக் குறிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "messageId": {
+          "label": "செய்தி ஐடி"
+        },
+        "state": {
+          "label": "இவ்வாறு குறி",
+          "options": {
+            "read": "படித்தது",
+            "unread": "படிக்காதது"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "தேடலுடன் பொருந்தும் புதிய மின்னஞ்சல்",
+      "description": "Gmail தேடலுடன் பொருந்தும் ஒவ்வொரு புதிய செய்திக்கும் இயங்கும்; ஒவ்வொரு 5 நிமிடமும் சரிபார்க்கப்படும்.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "query": {
+          "label": "தேடல்"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "நாட்காட்டி: நிகழ்வை உருவாக்கு",
+      "description": "விருந்தினர்கள் மற்றும் விருப்பமான Google Meet இணைப்புடன் நிகழ்வை உருவாக்குகிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "title": {
+          "label": "தலைப்பு"
+        },
+        "description": {
+          "label": "விளக்கம்"
+        },
+        "location": {
+          "label": "இடம்"
+        },
+        "start": {
+          "label": "தொடக்கம்"
+        },
+        "end": {
+          "label": "முடிவு"
+        },
+        "durationMinutes": {
+          "label": "நீளம் (நிமிடங்கள்)"
+        },
+        "timezone": {
+          "label": "நேர மண்டலம்"
+        },
+        "attendees": {
+          "label": "விருந்தினர்கள்"
+        },
+        "meet": {
+          "label": "Google Meet இணைப்பைச் சேர்"
+        },
+        "reminders": {
+          "label": "நினைவூட்டல்கள்",
+          "options": {
+            "default": "நாட்காட்டியின் இயல்புநிலை",
+            "none": "எதுவும் இல்லை",
+            "custom": "தொடங்குவதற்கு முன் பாப்-அப்"
+          }
+        },
+        "reminderMinutes": {
+          "label": "நினைவூட்டு (நிமிடங்கள் முன்)"
+        },
+        "sendUpdates": {
+          "label": "விருந்தினர்களுக்குத் தெரிவி",
+          "options": {
+            "all": "அனைத்து விருந்தினர்களுக்கும் மின்னஞ்சல்",
+            "externalOnly": "நாட்காட்டியின் டொமைனுக்கு வெளியிலுள்ள விருந்தினர்களுக்கு மின்னஞ்சல்",
+            "none": "மின்னஞ்சல் அனுப்ப வேண்டாம்"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "நாட்காட்டி: நிகழ்வைப் புதுப்பி",
+      "description": "நிகழ்வை மாற்றுகிறது; நீங்கள் நிரப்பும் புலங்கள் மட்டுமே மாறும்.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "eventId": {
+          "label": "நிகழ்வு ஐடி"
+        },
+        "title": {
+          "label": "தலைப்பு"
+        },
+        "description": {
+          "label": "விளக்கம்"
+        },
+        "location": {
+          "label": "இடம்"
+        },
+        "start": {
+          "label": "தொடக்கம்"
+        },
+        "end": {
+          "label": "முடிவு"
+        },
+        "timezone": {
+          "label": "நேர மண்டலம்"
+        },
+        "attendees": {
+          "label": "விருந்தினர்கள்"
+        },
+        "sendUpdates": {
+          "label": "விருந்தினர்களுக்குத் தெரிவி",
+          "options": {
+            "all": "அனைத்து விருந்தினர்களுக்கும் மின்னஞ்சல்",
+            "externalOnly": "நாட்காட்டியின் டொமைனுக்கு வெளியிலுள்ள விருந்தினர்களுக்கு மின்னஞ்சல்",
+            "none": "மின்னஞ்சல் அனுப்ப வேண்டாம்"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "நாட்காட்டி: நிகழ்வை ரத்து செய்",
+      "description": "நிகழ்வை ரத்து செய்து விருந்தினர்களுக்குத் தெரிவிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "eventId": {
+          "label": "நிகழ்வு ஐடி"
+        },
+        "sendUpdates": {
+          "label": "விருந்தினர்களுக்குத் தெரிவி",
+          "options": {
+            "all": "அனைத்து விருந்தினர்களுக்கும் மின்னஞ்சல்",
+            "externalOnly": "நாட்காட்டியின் டொமைனுக்கு வெளியிலுள்ள விருந்தினர்களுக்கு மின்னஞ்சல்",
+            "none": "மின்னஞ்சல் அனுப்ப வேண்டாம்"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "நாட்காட்டி: நிகழ்வைப் பெறு",
+      "description": "ஒரு நிகழ்வைப் படிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "eventId": {
+          "label": "நிகழ்வு ஐடி"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "நாட்காட்டி: நிகழ்வுகளின் பட்டியல்",
+      "description": "ஒரு காலவரம்பில் உள்ள நிகழ்வுகளை நேர வரிசையில் பட்டியலிடுகிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "from": {
+          "label": "இருந்து"
+        },
+        "to": {
+          "label": "வரை"
+        },
+        "query": {
+          "label": "தேட வேண்டிய உரை"
+        },
+        "maxResults": {
+          "label": "அதிகபட்ச நிகழ்வுகள்"
+        },
+        "timezone": {
+          "label": "நேர மண்டலம்"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "நாட்காட்டி: காலி நேரங்களைக் கண்டுபிடி",
+      "description": "நாட்காட்டிகளின் காலி/பிஸி நிலையிலிருந்து பணி நேரத்துக்குள் முதல் காலி நேரங்களைத் தருகிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "from": {
+          "label": "இதிலிருந்து பார்"
+        },
+        "calendars": {
+          "label": "சரிபார்க்க வேண்டிய நாட்காட்டிகள்"
+        },
+        "workStart": {
+          "label": "பணி தொடக்கம்"
+        },
+        "workEnd": {
+          "label": "பணி முடிவு"
+        },
+        "workDays": {
+          "label": "பணி நாட்கள்",
+          "options": {
+            "mon": "திங்கள்",
+            "tue": "செவ்வாய்",
+            "wed": "புதன்",
+            "thu": "வியாழன்",
+            "fri": "வெள்ளி",
+            "sat": "சனி",
+            "sun": "ஞாயிறு"
+          }
+        },
+        "slotMinutes": {
+          "label": "நேர இடைவெளி நீளம் (நிமிடங்கள்)"
+        },
+        "days": {
+          "label": "முன்னோக்கிப் பார் (நாட்கள்)"
+        },
+        "noticeMinutes": {
+          "label": "குறைந்தபட்ச முன்னறிவிப்பு (நிமிடங்கள்)"
+        },
+        "timezone": {
+          "label": "நேர மண்டலம்"
+        },
+        "count": {
+          "label": "எத்தனை நேரங்கள்"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "நிகழ்வு விரைவில் தொடங்குகிறது அல்லது புதிய நிகழ்வு",
+      "description": "தொடங்கவிருக்கும் நிகழ்வுக்கோ ஒவ்வொரு புதிய நிகழ்வுக்கோ இயங்கும்; ஒவ்வொரு 5 நிமிடமும் சரிபார்க்கப்படும்.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "mode": {
+          "label": "எப்போது இயக்க வேண்டும்",
+          "options": {
+            "startingSoon": "ஒரு நிகழ்வு தொடங்கவிருக்கிறது",
+            "newEvent": "புதிய நிகழ்வு சேர்க்கப்பட்டது"
+          }
+        },
+        "minutesBefore": {
+          "label": "தொடக்கத்திற்கு எத்தனை நிமிடம் முன்"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "காலி நேரங்களைக் கண்டுபிடி",
+      "description": "உங்கள் நாட்காட்டியில் காலி நேரங்களைப் பார்த்து வழங்க முகவரை அனுமதிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendars": {
+          "label": "சரிபார்க்க வேண்டிய நாட்காட்டிகள்"
+        },
+        "workStart": {
+          "label": "பணி தொடக்கம்"
+        },
+        "workEnd": {
+          "label": "பணி முடிவு"
+        },
+        "workDays": {
+          "label": "பணி நாட்கள்",
+          "options": {
+            "mon": "திங்கள்",
+            "tue": "செவ்வாய்",
+            "wed": "புதன்",
+            "thu": "வியாழன்",
+            "fri": "வெள்ளி",
+            "sat": "சனி",
+            "sun": "ஞாயிறு"
+          }
+        },
+        "slotMinutes": {
+          "label": "நேர இடைவெளி நீளம் (நிமிடங்கள்)"
+        },
+        "days": {
+          "label": "முன்னோக்கிப் பார் (நாட்கள்)"
+        },
+        "noticeMinutes": {
+          "label": "குறைந்தபட்ச முன்னறிவிப்பு (நிமிடங்கள்)"
+        },
+        "timezone": {
+          "label": "நேர மண்டலம்"
+        },
+        "count": {
+          "label": "வழங்க வேண்டிய நேரங்கள்"
+        },
+        "filler": {
+          "label": "இடைவெளி வாக்கியம்"
+        },
+        "timeoutSeconds": {
+          "label": "நேர வரம்பு (விநாடிகள்)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "நேரத்தை முன்பதிவு செய்",
+      "description": "காலி நேரத்தை முன்பதிவு செய்து நபரை அழைக்க முகவரை அனுமதிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "calendarId": {
+          "label": "நாட்காட்டி"
+        },
+        "title": {
+          "label": "நிகழ்வின் தலைப்பு"
+        },
+        "description": {
+          "label": "நிகழ்வின் விளக்கம்"
+        },
+        "durationMinutes": {
+          "label": "நீளம் (நிமிடங்கள்)"
+        },
+        "timezone": {
+          "label": "நேர மண்டலம்"
+        },
+        "calendars": {
+          "label": "காலியாக இருக்க வேண்டிய நாட்காட்டிகள்"
+        },
+        "meet": {
+          "label": "Google Meet இணைப்பைச் சேர்"
+        },
+        "notify": {
+          "label": "அழைப்பை மின்னஞ்சல் செய்",
+          "options": {
+            "all": "ஆம்",
+            "none": "இல்லை"
+          }
+        },
+        "filler": {
+          "label": "இடைவெளி வாக்கியம்"
+        },
+        "timeoutSeconds": {
+          "label": "நேர வரம்பு (விநாடிகள்)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "மின்னஞ்சல் அனுப்பு",
+      "description": "உங்கள் Gmail கணக்கிலிருந்து ஒருவருக்கு, எ.கா. அழைப்பின் சுருக்கத்தை, மின்னஞ்சல் அனுப்ப முகவரை அனுமதிக்கிறது.",
+      "fields": {
+        "connectionId": {
+          "label": "Google இணைப்பு"
+        },
+        "to": {
+          "label": "பெறுநர்"
+        },
+        "subject": {
+          "label": "பொருள்"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "பதில் முகவரி"
+        },
+        "filler": {
+          "label": "இடைவெளி வாக்கியம்"
+        },
+        "timeoutSeconds": {
+          "label": "நேர வரம்பு (விநாடிகள்)"
+        }
+      }
     }
   },
   "nodeFields": {
@@ -2225,7 +2724,8 @@
     "showcase": "Showcase",
     "contact": "தொடர்பு",
     "integration": "ஒருங்கிணைப்புகள்",
-    "tool": "கருவிகள்"
+    "tool": "கருவிகள்",
+    "google": "Google"
   },
   "ports": {
     "found": "கிடைத்தது",
@@ -2269,7 +2769,8 @@
     "safe": "பாதுகாப்பானது",
     "abusive": "தவறான பேச்சு",
     "spam": "ஸ்பேம்",
-    "ended": "முடிவுற்றது"
+    "ended": "முடிவுற்றது",
+    "noSlots": "நேரம் இல்லை"
   },
   "palette": {
     "searchAria": "நோடுகளைத் தேடு",
@@ -3738,7 +4239,9 @@
       "basic": "Basic auth",
       "query": "URL இல் API கீ",
       "hmac": "HMAC கையொப்பமிட்ட பாடி",
-      "oauth2ClientCredentials": "OAuth2 client credentials"
+      "oauth2ClientCredentials": "OAuth2 client credentials",
+      "googleServiceAccount": "Google சேவைக் கணக்கு",
+      "googleOauthRefresh": "Google கணக்கு (ரிஃப்ரெஷ் டோக்கன்)"
     },
     "slots": {
       "token": "டோக்கன்",
@@ -3747,7 +4250,9 @@
       "password": "கடவுச்சொல்",
       "signingSecret": "கையொப்ப ரகசியம்",
       "clientId": "Client ID",
-      "clientSecret": "Client secret"
+      "clientSecret": "Client secret",
+      "serviceAccountKey": "சேவைக் கணக்கு விசை (JSON)",
+      "refreshToken": "ரிஃப்ரெஷ் டோக்கன்"
     },
     "loadFailed": "இணைப்புகளை ஏற்ற முடியவில்லை",
     "saveFailed": "இணைப்பைச் சேமிக்க முடியவில்லை",
@@ -3790,7 +4295,11 @@
     "failed": "தோல்வியடைந்தது",
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: HTTP {status}, {ms} ms இல்",
-    "resultTime": "{result}, {ms} ms இல்"
+    "resultTime": "{result}, {ms} ms இல்",
+    "actAs": "இவராகச் செயல்பட (Workspace பயனர்)",
+    "actAsHint": "டொமைன் முழுவதற்குமான பிரதிநிதித்துவத்துடன் மட்டும்: யாருடைய அஞ்சல்பெட்டி மற்றும் நாட்காட்டி பயன்படுத்தப்படும்.",
+    "googleScope": "ஸ்கோப் (HTTP கோரிக்கைகளுக்கு மட்டும்)",
+    "googleScopeHint": "Gmail, Calendar, Sheets நோடுகள் தங்கள் ஸ்கோப்பைத் தாங்களே தேர்ந்தெடுக்கும்; HTTP கோரிக்கையில் இணைப்பைப் பயன்படுத்த மட்டும் இதை அமைக்கவும்."
   },
   "assistant": {
     "title": "AI-யிடம் கேளுங்கள்",
