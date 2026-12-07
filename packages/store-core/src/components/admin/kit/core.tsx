@@ -131,8 +131,12 @@ export function TabActionsHost({ children }: { children: React.ReactNode }) {
 /** Renders its children on the enclosing host's tab line; inline when there is no host. */
 export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   const ctx = useContext(TabSlotCtx)
+  // The server renders nothing here, and so must this component's own hydration pass: content streamed in later
+  // (a Suspense boundary) hydrates after the tab line has set its slot, and a portal then would not match.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   if (!ctx) return <>{children}</>
-  return ctx.el ? createPortal(children, ctx.el) : null
+  return mounted && ctx.el ? createPortal(children, ctx.el) : null
 }
 
 /** Tab bar with optional actions on the same line. Tabs scroll sideways when they overflow (no
