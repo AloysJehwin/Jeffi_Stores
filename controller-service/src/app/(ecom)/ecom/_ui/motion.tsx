@@ -1,0 +1,97 @@
+'use client'
+
+import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { animate, motion, useInView, useReducedMotion, type Variants } from 'motion/react'
+
+// The ecom host's motion kit: everything rises softly into view once, numbers count to their value, and nothing moves
+// under prefers-reduced-motion. CSS-only effects (zari thread, float, marquee, shimmer, live dot, lift, sheen) are in ecom.css.
+
+const EASE = [0.2, 0.7, 0.2, 1] as const
+
+type RevealProps = { children: ReactNode; className?: string; delay?: number; y?: number; as?: 'div' | 'section' | 'li' | 'span'; style?: CSSProperties }
+
+/** Fades and rises into view the first time it scrolls in. */
+export function Reveal({ children, className, delay = 0, y = 18, as = 'div', style }: RevealProps) {
+  const reduce = useReducedMotion()
+  const Tag = motion[as] as typeof motion.div
+  if (reduce) return <Tag className={className} style={style}>{children}</Tag>
+  return (
+    <Tag
+      className={className}
+      style={style}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.6, delay, ease: EASE }}
+    >
+      {children}
+    </Tag>
+  )
+}
+
+const list: Variants = { hidden: {}, shown: { transition: { staggerChildren: 0.07 } } }
+const item: Variants = { hidden: { opacity: 0, y: 16 }, shown: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } }
+
+/** A grid or list whose children arrive one after another. Wrap each child in StaggerItem. */
+export function Stagger({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'ul' | 'ol' }) {
+  const reduce = useReducedMotion()
+  const Tag = motion[as] as typeof motion.div
+  if (reduce) return <Tag className={className}>{children}</Tag>
+  return (
+    <Tag className={className} variants={list} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.15 }}>
+      {children}
+    </Tag>
+  )
+}
+
+export function StaggerItem({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'li' }) {
+  const Tag = motion[as] as typeof motion.div
+  return <Tag className={className} variants={item}>{children}</Tag>
+}
+
+type Format = 'inr' | 'number' | 'percent'
+const fmt = (n: number, format: Format, decimals: number) => {
+  const v = n.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  return format === 'inr' ? `₹${v}` : format === 'percent' ? `${v}%` : v
+}
+
+/** A number that counts up when it comes into view and glides to a new value when it changes (a price on a toggle).
+ *  The server renders the final value, so it reads right without script. */
+export function CountUp({ value, format = 'number', decimals = 0, duration = 1.1, className }: { value: number; format?: Format; decimals?: number; duration?: number; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const inView = useInView(ref, { once: true, amount: 0.6 })
+  const reduce = useReducedMotion()
+  const from = useRef(0)
+  const [shown, setShown] = useState(value)
+
+  useEffect(() => {
+    if (reduce || !inView) {
+      setShown(value)
+      from.current = value
+      return
+    }
+    const controls = animate(from.current, value, { duration, ease: EASE, onUpdate: v => setShown(v) })
+    from.current = value
+    return () => controls.stop()
+  }, [value, inView, reduce, duration])
+
+  return <span ref={ref} className={`tabular-nums ${className ?? ''}`}>{fmt(shown, format, decimals)}</span>
+}
+
+/** Content that scrolls sideways forever; it is rendered twice so the loop has no seam. */
+export function Marquee({ children, className, seconds = 40 }: { children: ReactNode; className?: string; seconds?: number }) {
+  const items = Children.toArray(children)
+  return (
+    <div className={`overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] ${className ?? ''}`}>
+      <div className="ecom-marquee" style={{ '--marquee-duration': `${seconds}s` } as CSSProperties}>
+        <div className="flex shrink-0 items-center">{items}</div>
+        <div className="flex shrink-0 items-center" aria-hidden>{items}</div>
+      </div>
+    </div>
+  )
+}
+
+/** A gold hairline that shimmers: the host's section divider. */
+export function Zari({ className }: { className?: string }) {
+  return <div aria-hidden className={`ecom-zari ${className ?? ''}`} />
+}
