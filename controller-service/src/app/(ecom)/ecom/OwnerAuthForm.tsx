@@ -210,14 +210,14 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
           {mode === 'signup' ? (
             <>
               {t('auth.haveAccount')}{' '}
-              <a href={authHref('/signin', planQuery, returnTo)} className="org-brown font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
+              <a href={authHref('/signin', planQuery, returnTo)} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
                 {t('auth.signIn')}
               </a>
             </>
           ) : (
             <>
               {t('auth.newHere')}{' '}
-              <a href={authHref('/signup', planQuery, returnTo)} className="org-brown font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
+              <a href={authHref('/signup', planQuery, returnTo)} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
                 {t('auth.getStarted')}
               </a>
             </>
@@ -492,7 +492,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} role="alert" className="mt-1 text-xs text-[#8a2e1f]">
+    <p id={id} role="alert" className="mt-1 text-xs text-[var(--org-burgundy-deep)]">
       {message}
     </p>
   )

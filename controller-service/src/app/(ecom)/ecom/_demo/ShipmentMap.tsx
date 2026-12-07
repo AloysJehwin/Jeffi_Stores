@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from 'next-intl'
 
 import { demoDate } from './data'
 import { ACCENT } from './theme'
-const TRACK = '#cbd5e1'
-const IDLE = '#94a3b8'
+const TRACK = 'var(--color-border-secondary)'
+const IDLE = 'var(--color-foreground-muted)'
 
 interface TimelineStep {
   label: string
@@ -118,7 +118,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
                     cx={pt.x}
                     cy={pt.y}
                     r={5}
-                    fill={active ? ACCENT : '#ffffff'}
+                    fill={active ? ACCENT : 'var(--color-surface-elevated)'}
                     stroke={active ? ACCENT : TRACK}
                     strokeWidth={2}
                   />
@@ -172,7 +172,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
                     <span
                       className="relative h-3 w-3 rounded-full border-2"
                       style={{
-                        backgroundColor: done ? ACCENT : '#ffffff',
+                        backgroundColor: done ? ACCENT : 'var(--color-surface-elevated)',
                         borderColor: done ? ACCENT : IDLE,
                       }}
                     />
@@ -182,7 +182,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
                   ) : null}
                 </div>
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 pb-1 sm:block sm:pb-2">
-                  <p className="text-sm font-semibold leading-tight" style={{ color: done ? '#0f172a' : IDLE }}>
+                  <p className="text-sm font-semibold leading-tight" style={{ color: done ? 'var(--color-foreground)' : IDLE }}>
                     {t(`demo.shipment.stage.${step.key}`)}
                   </p>
                   <p className="text-[11px] leading-tight text-foreground-muted">
@@ -214,12 +214,12 @@ function CourierDot({ x, y, pulse }: { x: number; y: number; pulse: boolean }) {
           transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
         />
       ) : null}
-      <circle r={8} fill="#ffffff" stroke={ACCENT} strokeWidth={2} />
+      <circle r={8} fill="var(--color-surface-elevated)" stroke={ACCENT} strokeWidth={2} />
       <g transform="translate(-5 -4)" fill={ACCENT}>
         <rect x={0} y={2} width={6} height={5} rx={1} />
         <path d="M6 3 h2.4 l1.6 2 v2 h-4 z" />
-        <circle cx={2.2} cy={7.6} r={1.1} fill="#ffffff" stroke={ACCENT} strokeWidth={0.8} />
-        <circle cx={7.8} cy={7.6} r={1.1} fill="#ffffff" stroke={ACCENT} strokeWidth={0.8} />
+        <circle cx={2.2} cy={7.6} r={1.1} fill="var(--color-surface-elevated)" stroke={ACCENT} strokeWidth={0.8} />
+        <circle cx={7.8} cy={7.6} r={1.1} fill="var(--color-surface-elevated)" stroke={ACCENT} strokeWidth={0.8} />
       </g>
     </g>
   )
@@ -229,7 +229,7 @@ function WarehousePin({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x - 9} ${y - 22})`} fill={ACCENT}>
       <path d="M0 8 L9 2 L18 8 V16 H0 Z" opacity={0.9} />
-      <rect x={6} y={10} width={6} height={6} fill="#ffffff" />
+      <rect x={6} y={10} width={6} height={6} fill="var(--color-surface-elevated)" />
     </g>
   )
 }
@@ -239,7 +239,7 @@ function DestinationPin({ x, y, active }: { x: number; y: number; active: boolea
   return (
     <g transform={`translate(${x} ${y - 24})`}>
       <path d="M0 0 C7 0 11 5 11 10 C11 16 0 24 0 24 C0 24 -11 16 -11 10 C-11 5 -7 0 0 0 Z" fill={fill} />
-      <circle cx={0} cy={10} r={4} fill="#ffffff" />
+      <circle cx={0} cy={10} r={4} fill="var(--color-surface-elevated)" />
     </g>
   )
 }

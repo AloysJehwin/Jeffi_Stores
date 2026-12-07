@@ -2,18 +2,20 @@ import Link from 'next/link'
 import type { ReactNode, ComponentProps } from 'react'
 
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`org-brown text-xs font-bold uppercase tracking-[0.18em] ${className}`}>{children}</div>
+  return <div className={`org-burgundy-text text-xs font-bold uppercase tracking-[0.18em] ${className}`}>{children}</div>
 }
 
 export function Display({ as: Tag = 'h2', children, className = '' }: { as?: 'h1' | 'h2' | 'h3'; children: ReactNode; className?: string }) {
   return <Tag className={`font-display font-black text-foreground leading-[1.05] tracking-tight break-words ${className}`}>{children}</Tag>
 }
 
-type PillTone = 'solid' | 'sand' | 'ghost'
+type PillTone = 'solid' | 'sand' | 'ghost' | 'gold' | 'onBand'
 const PILL: Record<PillTone, string> = {
-  solid: 'ecom-accent-bg text-white',
+  solid: 'ecom-accent-bg text-white ecom-sheen',
   sand: 'org-sand org-sand-hover text-foreground',
-  ghost: 'org-brown hover:underline px-0',
+  ghost: 'org-burgundy-text hover:underline px-0',
+  gold: 'bg-[var(--org-gold)] text-[var(--org-band)] hover:brightness-110 ecom-sheen',
+  onBand: 'border border-[rgb(243_228_204/0.4)] text-[var(--org-band-text)] hover:bg-[rgb(243_228_204/0.12)]',
 }
 export function Pill({ tone = 'solid', href, className = '', children, ...rest }: { tone?: PillTone; href?: string; className?: string; children: ReactNode } & Omit<ComponentProps<'button'>, 'children'>) {
   const cls = `inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-display font-bold transition-colors ${PILL[tone]} ${className}`
@@ -37,7 +39,7 @@ export function Dot({ tone = 'sage', className = '' }: { tone?: 'sage' | 'terrac
 
 export function NumberBadge({ n, tone = 'peach', className = '' }: { n: ReactNode; tone?: 'peach' | 'sage'; className?: string }) {
   return (
-    <span className={`inline-flex items-center justify-center w-16 h-16 rounded-full font-display font-black text-xl org-brown ${tone === 'sage' ? 'org-sage' : 'org-peach'} ${className}`}>
+    <span className={`inline-flex items-center justify-center w-16 h-16 rounded-full font-display font-black text-xl org-burgundy-text ${tone === 'sage' ? 'org-sage' : 'org-peach'} ${className}`}>
       {n}
     </span>
   )

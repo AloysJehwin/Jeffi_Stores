@@ -41,25 +41,25 @@ const STOCK_KEY: Record<string, string> = {
 }
 const STOCK_TONE: Record<string, string> = {
   'In Stock': 'org-sage org-sage-text',
-  'Low Stock': 'org-peach org-brown',
-  'Out of Stock': 'bg-[#f2d4cd] text-[#8a2e1f]',
+  'Low Stock': 'org-rose org-burgundy-text',
+  'Out of Stock': 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
 }
 const AGE_TONE: Record<string, string> = {
   paid: 'org-sage org-sage-text',
-  partial: 'org-peach org-brown',
-  overdue: 'bg-[#f2d4cd] text-[#8a2e1f]',
+  partial: 'org-rose org-burgundy-text',
+  overdue: 'bg-[var(--org-rose-deep)] text-[var(--org-burgundy-deep)]',
 }
 const STAGE_TONE: Record<string, string> = {
-  pending_approval: 'org-peach org-brown',
-  approved: 'org-sand org-brown',
-  received: 'org-sand org-brown',
+  pending_approval: 'org-rose org-burgundy-text',
+  approved: 'org-sand org-burgundy-text',
+  received: 'org-sand org-burgundy-text',
   completed: 'org-sage org-sage-text',
-  negotiating: 'org-peach org-brown',
-  offer_accepted: 'org-sand org-brown',
+  negotiating: 'org-rose org-burgundy-text',
+  offer_accepted: 'org-sand org-burgundy-text',
   converted: 'org-sage org-sage-text',
-  draft: 'org-peach org-brown',
+  draft: 'org-rose org-burgundy-text',
   final: 'org-sage org-sage-text',
-  sent: 'org-sand org-brown',
+  sent: 'org-sand org-burgundy-text',
 }
 
 function Chip({ label, tone }: { label: string; tone: string }) {
@@ -201,7 +201,7 @@ export function InventoryView() {
       <Head
         icon={<Boxes className="w-4 h-4" />}
         title={t('demo.tabs.inventory')}
-        right={<Chip label={t('demo.inventory.needAttention', { count: low })} tone="org-peach org-brown" />}
+        right={<Chip label={t('demo.inventory.needAttention', { count: low })} tone="org-rose org-burgundy-text" />}
       />
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
