@@ -4238,14 +4238,10 @@
         "stepMedia": "Images & SEO",
         "stepPublish": "Publish",
         "stepLive": "Live on storefront",
-        "productName": "Product name",
-        "category": "Category",
         "sellingPrice": "Selling price (incl. GST)",
         "hsn": "HSN code",
         "variants": "Variants",
         "addVariant": "Add variant",
-        "variant": "Variant",
-        "stock": "Stock",
         "seoChars": "{count} chars",
         "metaDescription": "Meta description",
         "metaSample": "Studio-grade wireless headphones with 40h battery…",
@@ -4253,7 +4249,12 @@
         "readyCopy": "{count, plural, one {Drafts stay hidden until you publish. {count} variant will go live.} other {Drafts stay hidden until you publish. {count} variants will go live.}}",
         "publishProduct": "Publish product",
         "seeOnStorefront": "See it on the storefront",
-        "addToCart": "Add to cart"
+        "addToCart": "Add to cart",
+        "colors": {
+          "black": "Black",
+          "burgundy": "Burgundy",
+          "sand": "Sand"
+        }
       },
       "categories": {
         "caption": "admin - categories",
@@ -4282,16 +4283,13 @@
         "outOfStock": "Out of stock",
         "low": "Low",
         "onHandTitle": "Stock on hand",
-        "onHand": "On hand",
         "min": "Min",
         "skusTracked": "SKUs tracked",
         "runningLow": "{product} is running low",
         "lowDetail": "{left} left, minimum is {min}. Alert sent to WhatsApp and email.",
         "adjustTitle": "Adjust — {product}",
-        "change": "Change",
         "manualCount": "Manual count",
         "batchTitle": "{product} · batch {batch}",
-        "serial": "Serial",
         "batch": "Batch",
         "expiry": "Expiry",
         "sold": "Sold",
@@ -4311,7 +4309,6 @@
         "supplier": "Supplier",
         "paymentTerms": "Payment terms",
         "leadTime": "Lead time",
-        "unitCost": "Unit cost",
         "arrived": "Goods arrived",
         "arrivedCopy": "Count what came in against {po}. Short deliveries stay open on the PO.",
         "postReceipt": "Post receipt",
@@ -4327,7 +4324,6 @@
         "stepReview": "Review",
         "stepApply": "Apply",
         "missing": "Products missing descriptions",
-        "select": "Select",
         "enriching": "{count, plural, one {Enriching {count} product} other {Enriching {count} products}}",
         "description": "Description",
         "tags": "Tags",
@@ -4339,7 +4335,16 @@
         "applyCopy": "Nothing changes until you apply. You can still edit any field afterwards.",
         "applyChanges": "Apply changes",
         "updated": "Catalogue updated",
-        "enriched": "{count} products enriched"
+        "enriched": "{count} products enriched",
+        "before": "Before",
+        "after": "After",
+        "tagValues": {
+          "linen": "linen",
+          "throw": "throw",
+          "livingRoom": "living room",
+          "natural": "natural",
+          "gift": "gift"
+        }
       },
       "orders": {
         "caption": "admin - orders",
@@ -4362,7 +4367,9 @@
         "scanSku": "Scan the SKU to tick it off.",
         "signedAt": "Signed for at {address}. The order is closed and settlement is queued.",
         "deliveredIn": "{count, plural, one {Delivered · {count} day} other {Delivered · {count} days}}",
-        "reviewSent": "Review request sent"
+        "reviewSent": "Review request sent",
+        "placed": "Order placed",
+        "paidVia": "Paid via {method}"
       },
       "cashSale": {
         "caption": "admin - cash sale",
@@ -4377,7 +4384,9 @@
         "cashReceived": "Cash received",
         "paidCash": "Paid in cash",
         "stockDeducted": "Stock deducted",
-        "receiptNo": "incl. GST · Receipt {id}"
+        "receiptNo": "incl. GST · Receipt {id}",
+        "cash": "Cash",
+        "upiQr": "UPI QR"
       },
       "quotations": {
         "caption": "admin - quotations",
@@ -4418,7 +4427,9 @@
         "codeDays": "{count, plural, one {{code} · {count} day} other {{code} · {count} days}}",
         "redeemed": "Redeemed",
         "avgDiscount": "Avg discount",
-        "used": "{used} / {cap} used"
+        "used": "{used} / {cap} used",
+        "cartTotal": "Cart total",
+        "applied": "{code} applied"
       },
       "reviews": {
         "caption": "admin - reviews",
@@ -4434,7 +4445,6 @@
         "quote": "“Battery lasts the whole week and they sound warm. Shipping was quick.”",
         "quoteShort": "Battery lasts the whole week and they sound warm.",
         "pendingReviews": "Pending reviews",
-        "rating": "Rating",
         "summary": "{count, plural, one {{rating} · {count} review} other {{rating} · {count} reviews}}"
       },
       "delivery": {
@@ -4445,7 +4455,6 @@
         "signedBy": "Signed by {name}",
         "readyTitle": "Order {id} · ready to ship",
         "createCopy": "One click books a Delhivery pickup and generates the AWB and label.",
-        "where": "Where",
         "notified": "Customer notified · COD remitted in {count} days"
       },
       "packingSlips": {
@@ -4458,7 +4467,11 @@
         "gstCopy": "Line items, HSN codes, tax split and your seal — generated from the order.",
         "slipReady": "Slip ready",
         "slipTitle": "Packing slip · {id}",
-        "deliverTo": "Deliver to: {address}"
+        "deliverTo": "Deliver to: {address}",
+        "lineItems": "Line items",
+        "hsnCodes": "HSN codes",
+        "taxSplit": "Tax split",
+        "seal": "Your seal"
       },
       "labels": {
         "caption": "admin - labels",
@@ -4490,7 +4503,8 @@
         "refundCopy": "Refunds go back to the original payment method through Razorpay; COD returns go to the customer's bank.",
         "issueRefund": "Issue refund",
         "refunded": "Refunded",
-        "ledgerPosted": "Ledger entry posted"
+        "ledgerPosted": "Ledger entry posted",
+        "warehouse": "Warehouse"
       },
       "gst": {
         "caption": "admin - gst",
@@ -4676,14 +4690,14 @@
         "offerCopy": "Sends a binding offer; the buyer accepts in one click from their portal.",
         "sendFinal": "Send final offer",
         "target": "Target",
-        "convertedFrom": "Converted from {id}"
+        "convertedFrom": "Converted from {id}",
+        "newRequest": "New request for quote"
       },
       "b2bPricing": {
         "caption": "admin - b2b pricing",
         "stepTiers": "Price tiers",
         "stepAssign": "Assign buyers",
         "stepBuyer": "Buyer sees",
-        "tier": "Tier",
         "buyers": "Buyers",
         "retail": "Retail",
         "wholesale": "Wholesale",
@@ -4793,6 +4807,32 @@
         "visited": "Visited",
         "viewedProduct": "Viewed product",
         "addedToCart": "Added to cart"
+      },
+      "motionA": {
+        "play": "Play",
+        "pause": "Pause",
+        "courier": "Courier partner",
+        "items": {
+          "headphones": "Wireless Headphones",
+          "monitors": "Studio Monitors",
+          "earbuds": "Travel Earbuds",
+          "lamp": "Brass Lamp",
+          "mugSet": "Clay Mug Set",
+          "throw": "Linen Throw",
+          "tray": "Oak Tray",
+          "napkins": "Cotton Napkins",
+          "rug": "Jute Rug",
+          "plate": "Stoneware Plate"
+        },
+        "cats": {
+          "electronics": "Electronics",
+          "audio": "Audio",
+          "lighting": "Lighting",
+          "textiles": "Textiles",
+          "headphones": "Headphones",
+          "speakers": "Speakers",
+          "earbuds": "Earbuds"
+        }
       }
     }
   },

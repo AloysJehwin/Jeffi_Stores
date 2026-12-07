@@ -1,45 +1,117 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Truck, ClipboardList, PackageCheck, Boxes } from 'lucide-react'
-import { AppDemoShell, useSteps, Field, Panel, Table, Tag, Stat, Done, rs, type DemoStep } from './kit'
+import { CountUp } from '@controller/app/(ecom)/ecom/_ui/motion'
+import { rs, type DemoStep } from './kit'
+import { Cell, Chip, Figure, Film, Head, Press, Row, Show, Status, Tick, Tile, Typed, useSample } from './motion-a'
+
+const LINES = [
+  { item: 'mugSet', qty: 24, cost: 310 },
+  { item: 'plate', qty: 12, cost: 220 },
+] as const
 
 export default function SuppliersDemo() {
   const t = useTranslations('controller.ecom')
+  const { item } = useSample()
   const STEPS: DemoStep[] = [
     { id: 'add', label: t('apps.demos.suppliers.stepAdd'), icon: Truck },
     { id: 'po', label: t('apps.demos.suppliers.stepPo'), icon: ClipboardList },
     { id: 'grn', label: t('apps.demos.suppliers.stepGrn'), icon: PackageCheck },
     { id: 'stock', label: t('apps.demos.suppliers.stepStock'), icon: Boxes },
   ]
-  const s = useSteps(STEPS)
-  const [received, setReceived] = useState(false)
+  const total = LINES.reduce((sum, l) => sum + l.qty * l.cost, 0)
+  const moves = [
+    { when: t('apps.words.justNow'), what: `+24 ${item('mugSet')}`, ref: 'GRN-0022' },
+    { when: t('apps.words.justNow'), what: `+12 ${item('plate')}`, ref: 'GRN-0022' },
+    { when: t('apps.words.daysAgo', { count: 3 }), what: `−5 ${item('mugSet')}`, ref: t('apps.words.orderRef', { id: '#1042' }) },
+  ]
   return (
-    <AppDemoShell steps={STEPS} step={s.step} onStep={s.go} caption={t('apps.demos.suppliers.caption')}>
-      {s.step === 'add' && (
-        <div className="h-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
-          <div className="sm:col-span-2"><Field label={t('apps.demos.suppliers.supplier')} value="Kiln & Co. Ceramics" /></div>
-          <Field label="GSTIN" value="33AABCK1234F1Z5" />
-          <Field label={t('apps.demos.suppliers.paymentTerms')} value={t('apps.words.net30')} />
-          <Field label={t('apps.words.contact')} value="orders@kilnco.in" />
-          <Field label={t('apps.demos.suppliers.leadTime')} value={t('apps.words.days', { count: 7 })} />
-        </div>
+    <Film steps={STEPS} beats={[5, 5, 5, 4]} caption={t('apps.demos.suppliers.caption')}>
+      {(step, beat) => (
+        <>
+          {step === 'add' && (
+            <div className="mx-auto max-w-md">
+              <div className="mb-3 flex items-center gap-3 rounded-3xl org-rose p-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl org-burgundy-bg font-display text-sm font-black">K&amp;C</span>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-foreground-muted">{t('apps.demos.suppliers.supplier')}</p>
+                  <p className="font-display text-lg font-black leading-tight text-foreground"><Typed text="Kiln & Co. Ceramics" run={beat >= 1} ms={40} /></p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Show when={beat >= 2} className="col-span-2"><Cell label="GSTIN"><Typed text="33AABCK1234F1Z5" run={beat >= 2} /></Cell></Show>
+                <Show when={beat >= 3}><Cell label={t('apps.demos.suppliers.paymentTerms')}>{t('apps.words.net30')}</Cell></Show>
+                <Show when={beat >= 4}><Cell label={t('apps.demos.suppliers.leadTime')}>{t('apps.words.days', { count: 7 })}</Cell></Show>
+                <Show when={beat >= 5} className="col-span-2"><Cell label={t('apps.words.contact')}>orders@kilnco.in</Cell></Show>
+              </div>
+            </div>
+          )}
+
+          {step === 'po' && (
+            <>
+              <Head title="PO-0031 · Kiln & Co." right={<Status tone={beat >= 5 ? 'warn' : 'neutral'} label={beat >= 5 ? t('apps.words.sent') : t('apps.demos.quotations.draft')} />} />
+              <div className="space-y-2">
+                {LINES.map((l, i) => (
+                  <Show key={l.item} when={beat > i} x={28} y={0}>
+                    <Row lead={<Tile kind={l.item} />} title={item(l.item)} sub={`${l.qty} × ${rs(l.cost)}`} right={<b className="text-sm tabular-nums text-foreground">{rs(l.qty * l.cost)}</b>} />
+                  </Show>
+                ))}
+              </div>
+              <Show when={beat >= 3} className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-sand px-4 py-3">
+                <span className="text-sm font-semibold text-foreground-secondary">{t('apps.words.total')}</span>
+                <CountUp value={beat >= 3 ? total : 0} format="inr" className="font-display text-2xl font-black ecom-accent-text" />
+              </Show>
+            </>
+          )}
+
+          {step === 'grn' && (
+            <>
+              <Show when={beat >= 1} x={-60} y={0} className="mb-3 flex items-start gap-3 rounded-3xl org-sand p-3">
+                <Tile kind="parcel" />
+                <div className="min-w-0">
+                  <p className="font-display text-lg font-black leading-tight text-foreground">{t('apps.demos.suppliers.arrived')}</p>
+                  <p className="mt-0.5 text-xs text-foreground-secondary">{t('apps.demos.suppliers.arrivedCopy', { po: 'PO-0031' })}</p>
+                </div>
+              </Show>
+              <div className="space-y-2">
+                {LINES.map((l, i) => {
+                  const counted = beat >= 2 + i
+                  return (
+                    <Row
+                      key={l.item}
+                      lead={<Tick on={counted} />}
+                      title={item(l.item)}
+                      right={<span className="text-sm tabular-nums text-foreground-muted"><CountUp value={counted ? l.qty : 0} duration={0.5} className="font-bold text-foreground" /> / {l.qty}</span>}
+                    />
+                  )
+                })}
+              </div>
+              <div className="mt-4 flex flex-col items-center gap-2">
+                <Press icon={PackageCheck} label={t('apps.demos.suppliers.postReceipt')} done={beat >= 4} doneLabel={t('apps.demos.suppliers.posted', { id: 'GRN-0022' })} />
+                <Show when={beat >= 5}><Chip tone="ok">{t('apps.demos.suppliers.unitsReceived', { count: 36 })}</Chip></Show>
+              </div>
+            </>
+          )}
+
+          {step === 'stock' && (
+            <>
+              <div className="mb-3 grid grid-cols-2 gap-2 sm:gap-3">
+                <Figure label={item('mugSet')} value={beat >= 1 ? 27 : 3} accent />
+                <Figure label={item('plate')} value={beat >= 1 ? 12 : 0} />
+              </div>
+              <Head title={t('apps.demos.suppliers.movement')} />
+              <div className="space-y-2">
+                {moves.map((m, i) => (
+                  <Show key={m.what} when={beat >= 2 + i}>
+                    <Row title={m.what} sub={`${m.when} · ${t('apps.demos.suppliers.ref')} ${m.ref}`} />
+                  </Show>
+                ))}
+              </div>
+            </>
+          )}
+        </>
       )}
-      {s.step === 'po' && (
-        <Panel title="PO-0031 · Kiln & Co." action={<Tag tone="warn">{t('apps.words.sent')}</Tag>}>
-          <Table cols={[t('apps.words.item'), t('apps.words.qty'), t('apps.demos.suppliers.unitCost'), t('apps.words.total')]} rows={[['Clay mug set', 24, rs(310), rs(7440)], ['Stoneware plate', 12, rs(220), rs(2640)]]} />
-        </Panel>
-      )}
-      {s.step === 'grn' && (
-        <Done icon={PackageCheck} title={t('apps.demos.suppliers.arrived')} copy={t('apps.demos.suppliers.arrivedCopy', { po: 'PO-0031' })} done={received} onAction={() => setReceived(true)} actionLabel={t('apps.demos.suppliers.postReceipt')} doneLabel={t('apps.demos.suppliers.posted', { id: 'GRN-0022' })} action={<Tag tone="ok">{t('apps.demos.suppliers.unitsReceived', { count: 36 })}</Tag>} />
-      )}
-      {s.step === 'stock' && (
-        <div className="h-full flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3"><Stat label="Clay mug set" value={received ? 27 : 3} tone="accent" /><Stat label="Stoneware plate" value={received ? 12 : 0} /></div>
-          <Table cols={[t('apps.words.when'), t('apps.demos.suppliers.movement'), t('apps.demos.suppliers.ref')]} rows={[[t('apps.words.justNow'), '+24 Clay mug set', 'GRN-0022'], [t('apps.words.justNow'), '+12 Stoneware plate', 'GRN-0022'], [t('apps.words.daysAgo', { count: 3 }), '−5 Clay mug set', t('apps.words.orderRef', { id: '#1042' })]]} />
-        </div>
-      )}
-    </AppDemoShell>
+    </Film>
   )
 }

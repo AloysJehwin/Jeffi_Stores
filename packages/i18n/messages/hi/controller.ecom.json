@@ -4238,14 +4238,10 @@
         "stepMedia": "तस्वीरें और SEO",
         "stepPublish": "प्रकाशित करें",
         "stepLive": "स्टोरफ्रंट पर लाइव",
-        "productName": "प्रोडक्ट का नाम",
-        "category": "श्रेणी",
         "sellingPrice": "बिक्री कीमत (GST सहित)",
         "hsn": "HSN कोड",
         "variants": "वेरिएंट",
         "addVariant": "वेरिएंट जोड़ें",
-        "variant": "वेरिएंट",
-        "stock": "स्टॉक",
         "seoChars": "{count} अक्षर",
         "metaDescription": "मेटा विवरण",
         "metaSample": "40 घंटे की बैटरी वाले स्टूडियो-क्वालिटी वायरलेस हेडफ़ोन…",
@@ -4253,7 +4249,12 @@
         "readyCopy": "{count, plural, one {प्रकाशित करने तक ड्राफ़्ट छिपे रहते हैं। {count} वेरिएंट लाइव होगा।} other {प्रकाशित करने तक ड्राफ़्ट छिपे रहते हैं। {count} वेरिएंट लाइव होंगे।}}",
         "publishProduct": "प्रोडक्ट प्रकाशित करें",
         "seeOnStorefront": "स्टोरफ्रंट पर देखें",
-        "addToCart": "कार्ट में डालें"
+        "addToCart": "कार्ट में डालें",
+        "colors": {
+          "black": "काला",
+          "burgundy": "बरगंडी",
+          "sand": "रेतीला"
+        }
       },
       "categories": {
         "caption": "एडमिन - श्रेणियां",
@@ -4282,16 +4283,13 @@
         "outOfStock": "स्टॉक खत्म",
         "low": "कम",
         "onHandTitle": "मौजूदा स्टॉक",
-        "onHand": "मौजूद",
         "min": "न्यूनतम",
         "skusTracked": "ट्रैक किए SKU",
         "runningLow": "{product} का स्टॉक कम हो रहा है",
         "lowDetail": "{left} बचे हैं, न्यूनतम {min} चाहिए। अलर्ट WhatsApp और ईमेल पर भेजा गया।",
         "adjustTitle": "सुधारें — {product}",
-        "change": "बदलाव",
         "manualCount": "हाथ से गिनती",
         "batchTitle": "{product} · बैच {batch}",
-        "serial": "सीरियल",
         "batch": "बैच",
         "expiry": "एक्सपायरी",
         "sold": "बिक गया",
@@ -4311,7 +4309,6 @@
         "supplier": "सप्लायर",
         "paymentTerms": "भुगतान की शर्तें",
         "leadTime": "डिलीवरी समय",
-        "unitCost": "प्रति इकाई लागत",
         "arrived": "माल आ गया",
         "arrivedCopy": "{po} के मुकाबले आया माल गिनें। कम आई मात्रा PO पर खुली रहती है।",
         "postReceipt": "रसीद दर्ज करें",
@@ -4327,7 +4324,6 @@
         "stepReview": "जाँचें",
         "stepApply": "लागू करें",
         "missing": "बिना विवरण वाले प्रोडक्ट",
-        "select": "चुनें",
         "enriching": "{count, plural, one {{count} प्रोडक्ट संवर्धित हो रहा है} other {{count} प्रोडक्ट संवर्धित हो रहे हैं}}",
         "description": "विवरण",
         "tags": "टैग",
@@ -4339,7 +4335,16 @@
         "applyCopy": "लागू करने तक कुछ नहीं बदलता। बाद में भी आप कोई भी फ़ील्ड बदल सकते हैं।",
         "applyChanges": "बदलाव लागू करें",
         "updated": "कैटलॉग अपडेट हुआ",
-        "enriched": "{count, plural, one {{count} प्रोडक्ट संवर्धित} other {{count} प्रोडक्ट संवर्धित}}"
+        "enriched": "{count, plural, one {{count} प्रोडक्ट संवर्धित} other {{count} प्रोडक्ट संवर्धित}}",
+        "before": "पहले",
+        "after": "बाद में",
+        "tagValues": {
+          "linen": "लिनेन",
+          "throw": "थ्रो",
+          "livingRoom": "लिविंग रूम",
+          "natural": "प्राकृतिक",
+          "gift": "उपहार"
+        }
       },
       "orders": {
         "caption": "एडमिन - ऑर्डर",
@@ -4362,7 +4367,9 @@
         "scanSku": "टिक करने के लिए SKU स्कैन करें।",
         "signedAt": "{address} पर हस्ताक्षर लेकर सौंपा गया। ऑर्डर बंद हो गया है और सेटलमेंट कतार में है।",
         "deliveredIn": "{count, plural, one {डिलीवर · {count} दिन} other {डिलीवर · {count} दिन}}",
-        "reviewSent": "रिव्यू का अनुरोध भेजा"
+        "reviewSent": "रिव्यू का अनुरोध भेजा",
+        "placed": "ऑर्डर दिया गया",
+        "paidVia": "{method} से भुगतान"
       },
       "cashSale": {
         "caption": "एडमिन - कैश सेल",
@@ -4377,7 +4384,9 @@
         "cashReceived": "कैश मिल गया",
         "paidCash": "कैश में भुगतान",
         "stockDeducted": "स्टॉक घट गया",
-        "receiptNo": "GST सहित · रसीद {id}"
+        "receiptNo": "GST सहित · रसीद {id}",
+        "cash": "कैश",
+        "upiQr": "UPI QR"
       },
       "quotations": {
         "caption": "एडमिन - कोटेशन",
@@ -4418,7 +4427,9 @@
         "codeDays": "{count, plural, one {{code} · {count} दिन} other {{code} · {count} दिन}}",
         "redeemed": "इस्तेमाल हुए",
         "avgDiscount": "औसत छूट",
-        "used": "{used} / {cap} इस्तेमाल"
+        "used": "{used} / {cap} इस्तेमाल",
+        "cartTotal": "कार्ट का कुल",
+        "applied": "{code} लागू हुआ"
       },
       "reviews": {
         "caption": "एडमिन - रिव्यू",
@@ -4434,7 +4445,6 @@
         "quote": "“बैटरी पूरे हफ़्ते चलती है और आवाज़ बहुत अच्छी है। शिपिंग भी तेज़ थी।”",
         "quoteShort": "बैटरी पूरे हफ़्ते चलती है और आवाज़ बहुत अच्छी है।",
         "pendingReviews": "लंबित रिव्यू",
-        "rating": "रेटिंग",
         "summary": "{count, plural, one {{rating} · {count} रिव्यू} other {{rating} · {count} रिव्यू}}"
       },
       "delivery": {
@@ -4445,7 +4455,6 @@
         "signedBy": "{name} ने हस्ताक्षर किए",
         "readyTitle": "ऑर्डर {id} · भेजने के लिए तैयार",
         "createCopy": "एक क्लिक में Delhivery पिकअप बुक होता है और AWB व लेबल बन जाते हैं।",
-        "where": "कहाँ",
         "notified": "{count, plural, one {ग्राहक को सूचना भेजी · COD की रकम {count} दिन में मिलेगी} other {ग्राहक को सूचना भेजी · COD की रकम {count} दिन में मिलेगी}}"
       },
       "packingSlips": {
@@ -4458,7 +4467,11 @@
         "gstCopy": "आइटम, HSN कोड, टैक्स का बँटवारा और आपकी मुहर — सब ऑर्डर से अपने आप बनता है।",
         "slipReady": "स्लिप तैयार",
         "slipTitle": "पैकिंग स्लिप · {id}",
-        "deliverTo": "डिलीवरी का पता: {address}"
+        "deliverTo": "डिलीवरी का पता: {address}",
+        "lineItems": "आइटम की सूची",
+        "hsnCodes": "HSN कोड",
+        "taxSplit": "टैक्स का बँटवारा",
+        "seal": "आपकी मुहर"
       },
       "labels": {
         "caption": "एडमिन - लेबल",
@@ -4490,7 +4503,8 @@
         "refundCopy": "रिफ़ंड Razorpay से उसी भुगतान तरीके पर लौटता है; COD रिटर्न की रकम ग्राहक के बैंक में जाती है।",
         "issueRefund": "रिफ़ंड जारी करें",
         "refunded": "रिफ़ंड हो गया",
-        "ledgerPosted": "लेज़र में एंट्री दर्ज"
+        "ledgerPosted": "लेज़र में एंट्री दर्ज",
+        "warehouse": "वेयरहाउस"
       },
       "gst": {
         "caption": "एडमिन - GST",
@@ -4676,14 +4690,14 @@
         "offerCopy": "पक्का ऑफ़र भेजा जाता है; खरीदार अपने पोर्टल से एक क्लिक में स्वीकार करता है।",
         "sendFinal": "आखिरी ऑफ़र भेजें",
         "target": "मनचाहा भाव",
-        "convertedFrom": "{id} से बना"
+        "convertedFrom": "{id} से बना",
+        "newRequest": "कोटेशन का नया अनुरोध"
       },
       "b2bPricing": {
         "caption": "एडमिन - B2B कीमतें",
         "stepTiers": "कीमत के स्तर",
         "stepAssign": "खरीदार जोड़ें",
         "stepBuyer": "खरीदार को दिखता है",
-        "tier": "स्तर",
         "buyers": "खरीदार",
         "retail": "खुदरा",
         "wholesale": "थोक",
@@ -4793,6 +4807,32 @@
         "visited": "आए",
         "viewedProduct": "प्रोडक्ट देखा",
         "addedToCart": "कार्ट में डाला"
+      },
+      "motionA": {
+        "play": "चलाएँ",
+        "pause": "रोकें",
+        "courier": "कूरियर पार्टनर",
+        "items": {
+          "headphones": "वायरलेस हेडफ़ोन",
+          "monitors": "स्टूडियो मॉनिटर",
+          "earbuds": "ट्रैवल ईयरबड",
+          "lamp": "पीतल का लैंप",
+          "mugSet": "मिट्टी के मग का सेट",
+          "throw": "लिनेन थ्रो",
+          "tray": "ओक की ट्रे",
+          "napkins": "सूती नैपकिन",
+          "rug": "जूट की दरी",
+          "plate": "स्टोनवेयर प्लेट"
+        },
+        "cats": {
+          "electronics": "इलेक्ट्रॉनिक्स",
+          "audio": "ऑडियो",
+          "lighting": "लाइटिंग",
+          "textiles": "टेक्सटाइल",
+          "headphones": "हेडफ़ोन",
+          "speakers": "स्पीकर",
+          "earbuds": "ईयरबड"
+        }
       }
     }
   },

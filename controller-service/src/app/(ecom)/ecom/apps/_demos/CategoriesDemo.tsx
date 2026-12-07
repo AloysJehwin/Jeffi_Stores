@@ -1,75 +1,120 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { FolderTree, FolderPlus, Link2, Store, Plus } from 'lucide-react'
-import { AppDemoShell, useSteps, Field, Panel, Btn, Tag, type DemoStep } from './kit'
+import { Folder, FolderTree, FolderPlus, Link2, Store, Plus } from 'lucide-react'
+import clsx from 'clsx'
+import { type DemoStep } from './kit'
+import { Art, Cell, Chip, Film, Head, Press, Row, Show, Status, Thread, Tile, Typed, useSample } from './motion-a'
 
-const TREE = ['Audio', 'Lighting', 'Textiles']
-const SUBS = ['Headphones', 'Speakers', 'Earbuds']
-const PRODUCTS = ['Wireless Headphones', 'Studio Monitors', 'Travel Earbuds', 'Brass Lamp']
+const ROOTS = ['audio', 'lighting', 'textiles'] as const
+const SUBS = ['headphones', 'speakers', 'earbuds'] as const
+const PRODUCTS = ['headphones', 'monitors', 'earbuds', 'lamp'] as const
 
 export default function CategoriesDemo() {
   const t = useTranslations('controller.ecom')
+  const { item, cat } = useSample()
   const STEPS: DemoStep[] = [
     { id: 'create', label: t('apps.demos.categories.stepCreate'), icon: FolderPlus },
     { id: 'nest', label: t('apps.demos.categories.stepNest'), icon: FolderTree },
     { id: 'assign', label: t('apps.demos.categories.stepAssign'), icon: Link2 },
     { id: 'live', label: t('apps.demos.categories.stepNav'), icon: Store },
   ]
-  const s = useSteps(STEPS)
-  const [subs, setSubs] = useState(1)
-  const [assigned, setAssigned] = useState<string[]>([])
   return (
-    <AppDemoShell steps={STEPS} step={s.step} onStep={s.go} caption={s.step === 'live' ? 'novastore.jeffistores.in' : t('apps.demos.categories.caption')}>
-      {s.step === 'create' && (
-        <div className="h-full max-w-md space-y-3">
-          <Field label={t('apps.demos.categories.categoryName')} value="Audio" />
-          <Field label={t('apps.demos.categories.slug')} value="/audio" hint={t('apps.words.auto')} />
-          <Field label={t('apps.demos.categories.brand')} value="Nova Originals" />
-          <Field label={t('apps.demos.categories.visible')} value={<Tag tone="ok">{t('apps.demos.categories.yes')}</Tag>} />
-        </div>
+    <Film steps={STEPS} beats={[5, 5, 4, 5]} caption={step => (step === 'live' ? 'novastore.jeffistores.in' : t('apps.demos.categories.caption'))}>
+      {(step, beat) => (
+        <>
+          {step === 'create' && (
+            <div className="grid content-start gap-3 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-5">
+              <div className="space-y-2">
+                <Cell label={t('apps.demos.categories.categoryName')}><Typed text={cat('audio')} run={beat >= 1} ms={80} /></Cell>
+                <Show when={beat >= 2}><Cell label={t('apps.demos.categories.slug')} hint={t('apps.words.auto')}><Typed text="/audio" run={beat >= 2} ms={60} /></Cell></Show>
+                <Show when={beat >= 3}><Cell label={t('apps.demos.categories.brand')}>Nova Originals</Cell></Show>
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-elevated px-3 py-2.5">
+                  <span className="min-w-0 text-xs font-medium text-foreground-secondary">{t('apps.demos.categories.visible')}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    {beat >= 4 && <span className="text-xs font-semibold org-sage-text">{t('apps.demos.categories.yes')}</span>}
+                    <span aria-hidden className={clsx('flex h-6 w-11 rounded-full p-0.5 transition-colors duration-300', beat >= 4 ? 'org-burgundy-bg' : 'org-sand')}>
+                      <span className={clsx('h-5 w-5 rounded-full bg-surface-elevated shadow transition-transform duration-300', beat >= 4 && 'translate-x-5')} />
+                    </span>
+                  </span>
+                </div>
+              </div>
+              <Show when={beat >= 5} className="grid place-items-center content-center rounded-3xl org-rose p-4 text-center">
+                <Folder className="h-8 w-8 org-burgundy-text sm:h-14 sm:w-14" />
+                <p className="mt-1 font-display text-lg font-black text-foreground">{cat('audio')}</p>
+                <p className="font-mono text-xs text-foreground-secondary">/audio</p>
+              </Show>
+            </div>
+          )}
+
+          {step === 'nest' && (
+            <>
+              <Head title={t('apps.demos.categories.tree')} right={<Press icon={Plus} label={t('apps.demos.categories.addSub')} tick={Math.min(beat, 3)} />} />
+              <ul className="space-y-2">
+                {ROOTS.map((root, i) => (
+                  <li key={root}>
+                    <Show when={i === 0 || beat >= 3 + i} className="rounded-2xl org-sand p-2.5">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-foreground"><Folder className="h-4 w-4 org-burgundy-text" />{cat(root)}</span>
+                      {i === 0 && (
+                        <div className="relative ml-2 mt-2 pl-4">
+                          <Thread axis="y" to={Math.min(beat, 3) / 3} color="var(--org-gold)" className="absolute bottom-2 left-0 top-0 w-0.5" />
+                          <ul className="space-y-1.5">
+                            {SUBS.map((sub, j) => (
+                              <li key={sub}>
+                                <Show when={beat > j} x={-14} y={0} className="rounded-xl bg-surface-elevated px-3 py-1.5 text-sm text-foreground">{cat(sub)}</Show>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </Show>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {step === 'assign' && (
+            <>
+              <Head title={t('apps.demos.categories.assignTo', { path: `${cat('audio')} › ${cat('headphones')}` })} />
+              <div className="space-y-2">
+                {PRODUCTS.map((p, i) => {
+                  const on = p !== 'lamp' && beat > i
+                  return (
+                    <Row key={p} lead={<Tile kind={p} />} title={item(p)} right={<Status tone={on ? 'ok' : 'neutral'} label={on ? t('apps.demos.categories.assigned') : t('apps.demos.categories.assign')} />} />
+                  )
+                })}
+              </div>
+            </>
+          )}
+
+          {step === 'live' && (
+            <>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-border-default text-sm font-semibold">
+                {ROOTS.map((root, i) => (
+                  <span key={root} className={clsx('relative pb-2', i === 0 && beat >= 1 ? 'ecom-accent-text' : 'text-foreground-secondary')}>
+                    {cat(root)}
+                    {i === 0 && <Thread to={beat >= 1 ? 1 : 0} className="absolute inset-x-0 -bottom-px h-0.5" />}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {SUBS.map((sub, i) => (
+                  <Show key={sub} when={beat >= 2} delay={i * 0.08}><Chip tone="warn">{cat(sub)}</Chip></Show>
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+                {PRODUCTS.slice(0, 3).map((p, i) => (
+                  <Show key={p} when={beat >= 3 + i} y={18} className="min-w-0 rounded-2xl org-sand p-2 sm:p-3">
+                    <div className="mb-2 grid aspect-square place-items-center rounded-xl org-rose"><Art kind={p} className="h-3/4 w-3/4" /></div>
+                    <p className="line-clamp-2 text-xs font-medium leading-snug text-foreground">{item(p)}</p>
+                  </Show>
+                ))}
+              </div>
+            </>
+          )}
+        </>
       )}
-      {s.step === 'nest' && (
-        <Panel title={t('apps.demos.categories.tree')} action={<Btn onClick={() => setSubs(n => Math.min(3, n + 1))} disabled={subs >= 3}><Plus className="w-3.5 h-3.5" /> {t('apps.demos.categories.addSub')}</Btn>}>
-          <ul className="space-y-2">
-            {TREE.map((c, i) => (
-              <li key={c} className="rounded-2xl org-sand p-3">
-                <span className="font-semibold text-foreground">{c}</span>
-                {i === 0 && <ul className="mt-2 ml-5 space-y-1">{SUBS.slice(0, subs).map(x => <li key={x} className="text-sm text-foreground-secondary">↳ {x}</li>)}</ul>}
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
-      {s.step === 'assign' && (
-        <Panel title={t('apps.demos.categories.assignTo', { path: 'Audio › Headphones' })}>
-          <ul className="space-y-2">
-            {PRODUCTS.map(p => {
-              const on = assigned.includes(p)
-              return (
-                <li key={p} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-elevated px-3 py-3 sm:px-4">
-                  <span className="min-w-0 text-sm font-medium text-foreground">{p}</span>
-                  <Btn tone={on ? 'sand' : 'solid'} onClick={() => setAssigned(a => (on ? a.filter(x => x !== p) : [...a, p]))}>{on ? t('apps.demos.categories.assigned') : t('apps.demos.categories.assign')}</Btn>
-                </li>
-              )
-            })}
-          </ul>
-        </Panel>
-      )}
-      {s.step === 'live' && (
-        <div className="h-full flex flex-col">
-          <div className="flex flex-wrap gap-x-4 gap-y-2 sm:flex-nowrap sm:gap-6 border-b border-border-default pb-3 text-sm font-semibold">
-            {TREE.map((c, i) => <span key={c} className={i === 0 ? 'ecom-accent-text' : 'text-foreground-secondary'}>{c}</span>)}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2 sm:flex-nowrap">{SUBS.slice(0, subs).map(x => <Tag key={x} tone="warn">{x}</Tag>)}</div>
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {(assigned.length ? assigned : PRODUCTS.slice(0, 2)).map(p => (
-              <div key={p} className="rounded-2xl org-sand p-3"><div className="aspect-square rounded-xl org-peach mb-2" /><p className="text-xs font-medium text-foreground break-words sm:truncate">{p}</p></div>
-            ))}
-          </div>
-        </div>
-      )}
-    </AppDemoShell>
+    </Film>
   )
 }
