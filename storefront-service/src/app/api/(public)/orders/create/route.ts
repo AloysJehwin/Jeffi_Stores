@@ -21,6 +21,7 @@ import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateOrderSchema = z.object({
@@ -148,6 +149,9 @@ async function post(request: NextRequest) {
         { status: 422 }
       )
     }
+
+    const limitError = await cartLimitError(cartItems)
+    if (limitError) return NextResponse.json({ error: shopperMessage(limitError, t) }, { status: 409 })
 
     // Orders go straight to processing with stock checks: never take an order the shelves can't fill.
     const stockError = await checkoutStockError(

@@ -3708,6 +3708,8 @@
       "downloadPdf": "PDF ডাউনলোড করুন",
       "downloadInvoicePdf": "ইনভয়েস PDF ডাউনলোড করুন",
       "orderItems": "অর্ডারের পণ্য",
+      "showAllItems": "সব {count}টি আইটেম দেখুন",
+      "showFewerItems": "কম আইটেম দেখুন",
       "quantityLine": "পরিমাণ: {qty} × Rs. {price}",
       "totalUnits": "মোট {total}",
       "noItemsInOrder": "এই অর্ডারে কোনো পণ্য নেই",

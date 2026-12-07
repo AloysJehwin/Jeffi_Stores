@@ -13,6 +13,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 // Site Controls › Orders: where a placed order starts, stock validation and the automatic AWB. Orders that go
 // straight to processing with stock validation on need every product's storefront stock to follow its units
 // (products.inventory_sync), so entering that mode warns first and the save switches stock sync on for all of them.
+// That change is kept in the Controls log, and can be restored once the store leaves the mode.
 
 type Status = 'pending' | 'confirmed' | 'processing'
 
@@ -34,6 +35,7 @@ export default function OrderFlowControls({
   validationLockedHint,
   initialAutoAwb,
   withoutSync,
+  restorable = 0,
 }: {
   initialStatus: Status
   initialValidation: boolean
@@ -42,6 +44,8 @@ export default function OrderFlowControls({
   initialAutoAwb: boolean
   /** Physical products with stock sync off. */
   withoutSync: number
+  /** Products a forced stock sync changed and not yet restored. */
+  restorable?: number
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -114,6 +118,22 @@ export default function OrderFlowControls({
     router.refresh()
   }
 
+  async function restore() {
+    const ok = await confirm({
+      title: t('siteControls.orderFlow.restore'),
+      message: t('siteControls.orderFlow.restoreMessage', { count: restorable }),
+      confirmLabel: t('siteControls.orderFlow.restore'),
+    })
+    if (!ok) return
+    setBusy('restore')
+    const res = await fetch('/api/admin/settings/stock-sync', { method: 'DELETE', credentials: 'include' }).catch(() => null)
+    const data = await res?.json().catch(() => ({}))
+    setBusy(null)
+    if (!res?.ok) return showToast(data?.error || t('siteControls.orderFlow.restoreFailed'), 'error')
+    showToast(t('siteControls.orderFlow.restored', { count: data.restored }), 'success')
+    router.refresh()
+  }
+
   const row = `flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${!canWrite ? 'opacity-60' : ''}`
   const title = 'text-sm font-semibold text-foreground'
   const hint = 'text-xs text-foreground-muted mt-0.5'
@@ -148,6 +168,20 @@ export default function OrderFlowControls({
         </div>
         <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
       </div>
+
+      {!strict && restorable > 0 && canWrite && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-elevated p-4">
+          <p className="min-w-0 flex-1 text-sm text-foreground-secondary">{t('siteControls.orderFlow.restoreHint', { count: restorable })}</p>
+          <button
+            type="button"
+            onClick={restore}
+            disabled={!!busy}
+            className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-60"
+          >
+            {t('siteControls.orderFlow.restore')}
+          </button>
+        </div>
+      )}
 
       {status === 'processing' && (
         <div

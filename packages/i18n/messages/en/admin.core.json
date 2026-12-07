@@ -106,6 +106,7 @@
     },
     "settings": {
       "notEditable": "Setting not editable: {key}",
+      "cartLimit": "Enter a whole number of 1 or more, or leave it blank for no limit.",
       "notEditableHere": "Setting not editable via this endpoint",
       "rewardsNeedPro": "Customer reward programs require the Pro plan.",
       "referralNeedsLoyalty": "Turn on the loyalty program first. Referral rewards are paid in loyalty points.",
@@ -362,7 +363,17 @@
       "imageRequired": "An image (upload or gallery) is required",
       "galleryImageNotFound": "Gallery image not found",
       "noImageInSlot": "None of the selected products have an image in slot {slot}.",
-      "createJobFailed": "Could not create job"
+      "createJobFailed": "Could not create job",
+      "bulk": {
+        "invalidValue": "That value isn't valid for this change.",
+        "noFields": "Fill in at least one field.",
+        "nothingToChange": "Pick a status for at least one level.",
+        "categoryNotFound": "Category not found.",
+        "brandNotFound": "Brand not found.",
+        "gstSlab": "GST rate must be one of {rates}%.",
+        "syncRequired": "Stock validation is on, so stock sync has to stay on. Turn validation off in Site Controls first.",
+        "onlyDigital": "Digital products don't track stock. Select at least one physical product."
+      }
     },
     "cron": {
       "invalidJobId": "Invalid job ID",
@@ -4065,7 +4076,8 @@
       "logistics": "Logistics",
       "tax": "Tax",
       "visibility": "Visibility",
-      "media": "Media"
+      "media": "Media",
+      "inventory": "Inventory"
     },
     "ops": {
       "inflate_price": "Inflate Price",
@@ -4084,7 +4096,29 @@
       "set_searchable": "Set Searchable",
       "set_active": "Set Active/Inactive",
       "set_selling_unit": "Set Selling Unit",
-      "set_images": "Replace Images"
+      "set_images": "Replace Images",
+      "set_stock_sync": "Set Stock Sync",
+      "set_stock_status": "Set Stock Status",
+      "set_low_stock_threshold": "Set Low Stock Threshold",
+      "set_category": "Set Category",
+      "set_brand": "Set Brand",
+      "set_warranty_type": "Set Warranty Type",
+      "set_moq": "Set Minimum Order Quantity (business)",
+      "set_replacement_policy": "Set Replacement Policy",
+      "set_declarations": "Set Legal Declarations",
+      "set_package": "Set Weight and Package Size",
+      "set_extra_delivery_days": "Set Extra Delivery Days",
+      "set_lead_time_days": "Set Lead Time",
+      "set_return_window_days": "Set Return Window",
+      "set_cod_allowed": "Set Cash on Delivery",
+      "set_fragile": "Set Fragile",
+      "set_hazardous": "Set Hazardous",
+      "set_flammable": "Set Flammable",
+      "set_oversized": "Set Oversized",
+      "set_gst_percentage": "Set GST Rate",
+      "set_launch_date": "Set Launch Date",
+      "set_discontinue_date": "Set Discontinue Date",
+      "force_stock_sync": "Stock sync switched on for all products"
     },
     "options": {
       "set_tax_class": {
@@ -4119,6 +4153,34 @@
       "set_active": {
         "true": "Active",
         "false": "Inactive (delisted)"
+      },
+      "set_brand": {
+        "none": "No brand"
+      },
+      "set_warranty_type": {
+        "manufacturer": "Manufacturer",
+        "seller": "Seller",
+        "none": "No warranty type"
+      },
+      "set_cod_allowed": {
+        "true": "Allowed",
+        "false": "Not allowed"
+      },
+      "set_fragile": {
+        "true": "Yes",
+        "false": "No"
+      },
+      "set_hazardous": {
+        "true": "Yes",
+        "false": "No"
+      },
+      "set_flammable": {
+        "true": "Yes",
+        "false": "No"
+      },
+      "set_oversized": {
+        "true": "Yes",
+        "false": "No"
       }
     },
     "opUnits": {
@@ -4172,7 +4234,8 @@
       "mrpHint": "Sets a flat MRP (Ex-GST) for all selected products and recalculates all derived prices. Use for products with a fixed price.",
       "lastChange": "Last change: {label}",
       "undo": "Undo",
-      "undoing": "Undoing…"
+      "undoing": "Undoing…",
+      "blankClears": "Leave blank to clear it."
     },
     "unit": {
       "dimension": "Dimension",
@@ -4232,7 +4295,8 @@
       "yesApply": "Yes, apply",
       "undoTitle": "Undo operation?",
       "undoMessage": "This will restore the before-values for \"{label}\" across all affected products.",
-      "yesUndo": "Yes, undo"
+      "yesUndo": "Yes, undo",
+      "clearMessage": "This will clear the value on {count, plural, one {{count} product} other {{count} products}}. Are you sure?"
     },
     "result": {
       "applied": "{label} applied to {count, plural, one {{count} product} other {{count} products}}.",
@@ -4262,7 +4326,50 @@
       "rolledBack": "Rolled back",
       "rollback": "Rollback",
       "alsoRestores": "Rollback also restores {summary}.",
-      "noun": "operations"
+      "noun": "operations",
+      "cleared": "cleared",
+      "fromSiteControls": "forced by Site Controls stock validation"
+    },
+    "stock": {
+      "sync": "Stock sync",
+      "choose": "On or off…",
+      "on": "Sync on",
+      "off": "Sync off",
+      "hint": "With stock sync on, a status you pick here holds only until the next stock change; the counts then decide it.",
+      "levels": {
+        "products": "Products",
+        "variants": "Variants",
+        "subs": "Sub-variants"
+      },
+      "choices": {
+        "keep": "Leave unchanged",
+        "computed": "From stock counts",
+        "inStock": "In Stock",
+        "lowStock": "Low Stock",
+        "outOfStock": "Out of Stock"
+      }
+    },
+    "fields": {
+      "weight_grams": "Weight (g)",
+      "length_cm": "Length (cm)",
+      "breadth_cm": "Breadth (cm)",
+      "height_cm": "Height (cm)",
+      "package_type": "Package type",
+      "manufacturer_name": "Manufacturer name",
+      "manufacturer_address": "Manufacturer address",
+      "packer_name": "Packer name",
+      "packer_address": "Packer address",
+      "importer_name": "Importer name",
+      "importer_address": "Importer address",
+      "consumer_care": "Consumer care",
+      "inherit": "Apply to variants and sub-variants too",
+      "filledOnly": "Only the fields you fill in are changed."
+    },
+    "hints": {
+      "set_low_stock_threshold": "Products with stock sync on are re-checked against the new threshold.",
+      "set_moq": "Minimum order quantity applies to business buyers only.",
+      "set_return_window_days": "Blank uses the store's return window.",
+      "set_gst_percentage": "Prices before GST stay the same; selling price and MRP are recalculated with the new rate."
     }
   },
   "siteControls": {
@@ -4352,7 +4459,9 @@
       "minutes": "min",
       "returnCharge": "Return standard charge",
       "returnChargeHint": "Flat fee deducted from a return refund (covers reverse pickup). Net refund = returned value − this, floored at 0.",
-      "validationLock": "Requires Growth plan — stock validation is disabled for Basic plan."
+      "validationLock": "Requires Growth plan — stock validation is disabled for Basic plan.",
+      "maxCartProducts": "Products per cart",
+      "maxCartProductsHint": "Most different products a cart can hold. Blank = no limit."
     },
     "delivery": {
       "title": "Delivery & Shipping",
@@ -4636,7 +4745,12 @@
       "allSynced": "Stock sync is on for every product: the storefront shows real stock, checkout refuses more than is in stock and each order's stock is deducted when it is placed.",
       "unsynced": "{count, plural, one {{count} product has} other {{count} products have}} stock sync off, so the storefront may show them in stock when they aren't. Orders for them can stay confirmed with a task when stock runs short.",
       "switchingOn": "Switching on…",
-      "switchOnAll": "Switch on for every product"
+      "switchOnAll": "Switch on for every product",
+      "restore": "Restore previous stock settings",
+      "restoreHint": "Stock validation switched stock sync on for {count, plural, one {{count} product} other {{count} products}}. You can put their earlier stock settings back.",
+      "restoreMessage": "Stock sync and the stock status of {count, plural, one {{count} product} other {{count} products}}, with their variants, go back to how they were before stock validation changed them.",
+      "restored": "Earlier stock settings restored for {count, plural, one {{count} product} other {{count} products}}.",
+      "restoreFailed": "Could not restore the stock settings"
     },
     "signIn": {
       "intro": "How customers sign in to your storefront and business portal. With your own app for a provider, its consent screen carries your store name and logo. Email and mobile codes always stay available. Admin sign-in is not affected.",

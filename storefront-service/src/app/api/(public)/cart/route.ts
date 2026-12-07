@@ -11,6 +11,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
+import { cartFullFor } from '@/lib/orders/cart-limit'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -58,6 +59,8 @@ async function activeLineQuantity(
   )
   return row ? Number(row.quantity) || 0 : 0
 }
+
+const cartFull = (error: string) => NextResponse.json({ error, code: 'CART_PRODUCT_LIMIT' }, { status: 409 })
 
 async function lineUnitConstraint(
   productId: string,
@@ -317,6 +320,9 @@ async function post(request: NextRequest) {
       if (err) return NextResponse.json({ error: shopperMessage(err, t), code: 'BELOW_MOQ' }, { status: 400 })
     }
 
+    const full = await cartFullFor(userId, productId)
+    if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
+
     const upsertResult = await query(
       `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -397,6 +403,8 @@ async function patch(request: NextRequest) {
     }
 
     if (typeof savedForLater === 'boolean') {
+      const full = savedForLater ? null : await cartFullFor(userId, cartItem.product_id)
+      if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
       await query(
         'UPDATE cart_items SET saved_for_later = $1, saved_at = CASE WHEN $1 THEN NOW() ELSE NULL END, updated_at = NOW() WHERE id = $2',
         [savedForLater, cartItemId]

@@ -3,6 +3,10 @@ import { getTranslations } from 'next-intl/server'
 import { query, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { restoreSnapshot } from '@/lib/catalog/controls-log'
+import { FORCED_STOCK_SYNC } from '@/lib/catalog/stock-controls'
+import { stockFollowsInventory } from '@/lib/orders/placement'
+import { BULK_OPS } from '../bulk-ops'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -112,6 +116,12 @@ export async function POST(request: NextRequest) {
 
   const operation: string = log.operation
 
+  // Orders that go straight to processing with stock checks need every product's stock sync on.
+  if (products.some(p => p.before?.inventory_sync === false) && (await stockFollowsInventory())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.bulk.syncRequired') }, { status: 409 })
+  }
+
   const SIMPLE_FIELD_MAP: Record<string, string[]> = {
     set_tax_class: ['tax_class'],
     set_condition: ['condition'],
@@ -152,6 +162,8 @@ export async function POST(request: NextRequest) {
         await restoreRows(client, 'product_sub_variants', subs)
       } else if (SIMPLE_FIELD_MAP[operation]) {
         await restoreRows(client, 'products', products)
+      } else if (BULK_OPS.has(operation) || operation === FORCED_STOCK_SYNC) {
+        restored += await restoreSnapshot(client, { products, variants, subs })
       } else if (operation === 'set_selling_unit') {
         // Product-level base unit
         for (const row of products) {

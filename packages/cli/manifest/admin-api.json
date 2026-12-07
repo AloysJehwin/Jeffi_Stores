@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b8f5367ded6986b777fed6c9d217bdc3ede4ba8807319e7bc4de86aef4add685",
+ "manifestHash": "55660b722116cc201ca94570954118e78e7fa6aecf8d10e654287ca7a27be7d1",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -7854,56 +7854,10 @@
     "properties": {
      "operation": {
       "type": "string",
-      "enum": [
-       "inflate_price",
-       "set_discount",
-       "set_mrp_ex_gst"
-      ]
+      "description": "A Controls operation, e.g. inflate_price, set_discount, set_stock_sync, set_category"
      },
      "value": {
-      "type": [
-       "number",
-       "object",
-       "string"
-      ],
-      "properties": {
-       "unit": {
-        "type": "string",
-        "description": "type assumed from the field name"
-       },
-       "factor": {
-        "type": "number"
-       },
-       "dimension": {
-        "type": "string",
-        "default": "count"
-       },
-       "display_label": {
-        "type": "string",
-        "description": "type assumed from the field name"
-       },
-       "min_qty": {
-        "type": "number"
-       },
-       "max_qty": {
-        "type": [
-         "number",
-         "string"
-        ],
-        "examples": [
-         ""
-        ]
-       },
-       "qty_step": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "unit"
-      ],
-      "examples": [
-       "true"
-      ]
+      "description": "Depends on the operation: a number or text for one field; an object for set_selling_unit, set_images, set_package, set_declarations, set_stock_status ({products, variants, subs}) and set_stock_sync (the same plus enabled)"
      },
      "product_ids": {
       "type": "array",
@@ -7924,39 +7878,8 @@
      "product_ids"
     ]
    },
-   "bodySource": "inferred",
+   "bodySource": "override",
    "bodyContentType": "application/json",
-   "bodyAlternatives": [
-    {
-     "contentType": "multipart/form-data",
-     "schema": {
-      "type": "object",
-      "properties": {
-       "operation": {
-        "type": "string"
-       },
-       "product_ids": {
-        "type": "string",
-        "default": "[]"
-       },
-       "alt_text": {
-        "type": "string"
-       },
-       "slot": {
-        "type": "string",
-        "default": "1"
-       },
-       "image_0": {
-        "type": "string",
-        "format": "binary"
-       },
-       "gallery_image_id": {
-        "type": "string"
-       }
-      }
-     }
-    }
-   ],
    "summary": "── POST — apply bulk operation ───────────────────────────────────────────────",
    "command": "controls create"
   },
@@ -10198,6 +10121,56 @@
    "bodyContentType": "application/json",
    "summary": "Submit whatsapp for a customer",
    "command": "customers whatsapp-create"
+  },
+  {
+   "id": "admin POST /api/admin/customers/bulk",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/customers/bulk",
+   "gatewayPath": "/v1/admin/customers/bulk",
+   "file": "admin-service/src/app/api/(admin)/admin/customers/bulk/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "activate",
+       "deactivate",
+       "flag",
+       "add_tag",
+       "remove_tag"
+      ]
+     },
+     "tag": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ids",
+     "action"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Bulk (customers)",
+   "command": "customers bulk"
   },
   {
    "id": "admin GET /api/admin/customers/insights",
@@ -43053,7 +43026,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Stock sync for every product (Site Controls › Orders): GET = how many physical products still have it off; POST = switch it on for all of them, so each one's storefront stock status follows its units.",
+   "summary": "Stock sync for every product (Site Controls › Orders): GET = how many physical products still have it off and how many a forced sync can be undone for; POST = switch it on for all of them; DELETE = restore what that changed.",
    "command": "settings stock-sync"
   },
   {
@@ -43077,6 +43050,28 @@
    "noBody": true,
    "summary": "Submit stock sync (settings)",
    "command": "settings stock-sync-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/settings/stock-sync",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/settings/stock-sync",
+   "gatewayPath": "/v1/admin/settings/stock-sync",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/stock-sync/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete stock sync (settings)",
+   "command": "settings stock-sync-delete"
   },
   {
    "id": "admin GET /api/admin/setup-guide",

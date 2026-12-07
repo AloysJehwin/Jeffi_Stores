@@ -202,16 +202,19 @@ export function NumberControl({
   min = 0,
   max,
   step = 1,
+  allowEmpty = false,
 }: {
   settingKey: string
   label: string
   hint?: string
-  initial: number
+  initial: number | null
   prefix?: string
   suffix?: string
   min?: number
   max?: number
   step?: number
+  /** Blank is a value of its own ("no limit"), saved as ''. */
+  allowEmpty?: boolean
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
@@ -219,20 +222,21 @@ export function NumberControl({
   const tc = useTranslations('common')
   // Held as a string so the field can be genuinely empty while typing. Coercing to a number
   // here would re-render a 0 the moment the last digit is deleted, making it unclearable.
-  const [value, setValue] = useState<string>(String(initial))
-  const [saved, setSaved] = useState<string>(String(initial))
+  const [value, setValue] = useState<string>(String(initial ?? ''))
+  const [saved, setSaved] = useState<string>(String(initial ?? ''))
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
 
   async function save() {
-    if (value.trim() === '') {
+    const blank = value.trim() === ''
+    if (blank && !allowEmpty) {
       setValue(saved)
       setDirty(false)
       return
     }
     if (!dirty) return
-    const parsed = parseFloat(value)
-    if (!Number.isFinite(parsed)) {
+    const parsed = blank ? '' : parseFloat(value)
+    if (parsed !== '' && !Number.isFinite(parsed)) {
       setValue(saved)
       setDirty(false)
       return
@@ -266,6 +270,7 @@ export function NumberControl({
           max={max}
           step={step}
           value={value}
+          aria-label={label}
           onChange={e => {
             setValue(e.target.value)
             setDirty(true)

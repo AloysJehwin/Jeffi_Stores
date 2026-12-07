@@ -151,5 +151,6 @@
   "failedToCreateDraft": "Failed to create draft",
   "autosaveFailed": "Autosave failed",
   "failedToDiscardDraft": "Failed to discard draft",
-  "failedToCreateDraftProduct": "Failed to create draft product"
+  "failedToCreateDraftProduct": "Failed to create draft product",
+  "tooManyCustomers": "Select at most {max} customers at a time."
 }

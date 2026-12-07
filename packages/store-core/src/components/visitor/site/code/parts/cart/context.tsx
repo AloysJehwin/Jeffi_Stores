@@ -239,8 +239,8 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     try {
       await moveToCart(cartItemId)
       showToast(t('cartScreen.moved'), 'success')
-    } catch {
-      showToast(t('cartScreen.moveFailed'), 'error')
+    } catch (err) {
+      showToast(err instanceof Error && err.message ? err.message : t('cartScreen.moveFailed'), 'error')
     } finally {
       setUpdatingItems(prev => {
         const next = new Set(prev)

@@ -14,6 +14,7 @@ vi.mock('@/lib/shared/db', () => ({
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ gstEnabled: false })) }))
 vi.mock('@/lib/orders/order-draft', () => ({ verifyDraftToken: vi.fn(), hashCartItems: vi.fn(() => 'HASH') }))
 vi.mock('@/lib/orders/order-commit', () => ({ loadActiveCart: vi.fn(async () => []), cartSubtotal: vi.fn(() => 100), cartItemsForHash: vi.fn(() => []), validateCouponForUser: vi.fn(async () => ({ ok: false })) }))
+vi.mock('@/lib/orders/cart-limit', () => ({ cartFullFor: vi.fn(async () => null), cartLimitError: vi.fn(async () => null) }))
 vi.mock('@/lib/orders/adjustment-decision', () => ({ loadOpenAdjustment: vi.fn(async () => null) }))
 vi.mock('@/lib/replies/context', () => ({ closeReplyContexts: vi.fn(async () => {}) }))
 vi.mock('@/lib/billing/topup', () => ({ topupAmounts: vi.fn((inr: number) => ({ total: inr * 1.18 })), topupNotes: vi.fn(() => ({ note: 1 })) }))

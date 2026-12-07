@@ -923,6 +923,21 @@
       "reasonLabel": "Reason for the adjustment",
       "applying": "Applying",
       "apply": "Apply"
+    },
+    "bulk": {
+      "addTag": "Add tag",
+      "removeTag": "Remove tag",
+      "activate": "Reactivate",
+      "deactivate": "Deactivate",
+      "flag": "Flag as suspicious",
+      "activateConfirm": "The selected customers can sign in again, and any flag on them is removed.",
+      "deactivateConfirm": "The selected customers won't be able to sign in until reactivated.",
+      "tag": "Tag",
+      "reason": "Reason for flagging (optional)",
+      "selected": "{count, plural, one {{count} customer selected} other {{count} customers selected}}",
+      "apply": "Apply",
+      "done": "{count, plural, one {{count} customer updated} other {{count} customers updated}}",
+      "failed": "Action failed. Please try again."
     }
   },
   "campaigns": {

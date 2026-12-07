@@ -151,5 +151,6 @@
   "failedToCreateDraft": "ड्राफ्ट तयार करता आला नाही",
   "autosaveFailed": "ऑटोसेव्ह अयशस्वी झाले",
   "failedToDiscardDraft": "ड्राफ्ट टाकून देता आला नाही",
-  "failedToCreateDraftProduct": "ड्राफ्ट उत्पादन तयार करता आले नाही"
+  "failedToCreateDraftProduct": "ड्राफ्ट उत्पादन तयार करता आले नाही",
+  "tooManyCustomers": "एका वेळी जास्तीत जास्त {max} ग्राहक निवडा."
 }

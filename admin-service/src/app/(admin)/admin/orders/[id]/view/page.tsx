@@ -40,6 +40,7 @@ import AddressChangeReview from '@admin/app/(admin)/admin/orders/[id]/_component
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import AskItemUnavailableButton from '@admin/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableButton'
 import ItemUnavailableCard from '@admin/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard'
+import FirstItems, { FoldedCard } from '@admin/app/(admin)/admin/orders/[id]/_components/Folding'
 import { listAddressChangeRequests, addressChangeBlockReason } from '@/lib/orders/address-change'
 import CustomerMailPanel from '@admin/app/(admin)/admin/orders/[id]/_components/CustomerMailPanel'
 import MailLogsPanel from '@admin/app/(admin)/admin/orders/[id]/_components/MailLogsPanel'
@@ -382,7 +383,7 @@ export default async function OrderDetailsPage({
           <Card title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {order.order_items && order.order_items.length > 0 ? (
-                  order.order_items.map((item: any) => (
+                  <FirstItems>{order.order_items.map((item: any) => (
                     <div
                       key={item.id}
                       className="flex gap-3 items-start pb-4 border-b border-border-default last:border-0"
@@ -493,7 +494,7 @@ export default async function OrderDetailsPage({
                         </p>
                       </div>
                     </div>
-                  ))
+                  ))}</FirstItems>
                 ) : (
                   <p className="text-foreground-muted">{t('orders.view.noItemsInOrder')}</p>
                 )}
@@ -592,7 +593,7 @@ export default async function OrderDetailsPage({
               'returned',
               'return_rejected',
             ].includes(order.status) && (
-              <Card title={t('orders.view.inventoryStatus')} flush><div className="divide-y divide-border-default border-t border-border-default">
+              <FoldedCard title={t('orders.view.inventoryStatus')}><div className="divide-y divide-border-default border-t border-border-default">
                   {order.order_items && order.order_items.length > 0 ? (
                     order.order_items.map((item: any) => {
                       const inv =
@@ -688,7 +689,7 @@ export default async function OrderDetailsPage({
                   ) : (
                     <p className="px-4 py-4 text-sm text-foreground-muted sm:px-5">{t('orders.view.noItems')}</p>
                   )}
-                </div></Card>
+                </div></FoldedCard>
             )}
 
           {!marketplace && order.status === 'cancel_requested' && (

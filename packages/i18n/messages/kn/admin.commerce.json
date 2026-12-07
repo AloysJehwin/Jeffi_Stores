@@ -3708,6 +3708,8 @@
       "downloadPdf": "PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
       "downloadInvoicePdf": "ಇನ್‌ವಾಯ್ಸ್ PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
       "orderItems": "ಆರ್ಡರ್ ವಸ್ತುಗಳು",
+      "showAllItems": "ಎಲ್ಲಾ {count} ಐಟಂಗಳನ್ನು ತೋರಿಸಿ",
+      "showFewerItems": "ಕಡಿಮೆ ಐಟಂಗಳನ್ನು ತೋರಿಸಿ",
       "quantityLine": "ಪ್ರಮಾಣ: {qty} × Rs. {price}",
       "totalUnits": "ಒಟ್ಟು {total}",
       "noItemsInOrder": "ಈ ಆರ್ಡರ್‌ನಲ್ಲಿ ವಸ್ತುಗಳಿಲ್ಲ",

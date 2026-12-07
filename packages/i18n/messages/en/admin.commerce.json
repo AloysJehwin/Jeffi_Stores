@@ -3708,6 +3708,8 @@
       "downloadPdf": "Download PDF",
       "downloadInvoicePdf": "Download invoice PDF",
       "orderItems": "Order Items",
+      "showAllItems": "Show all {count} items",
+      "showFewerItems": "Show fewer items",
       "quantityLine": "Quantity: {qty} × Rs. {price}",
       "totalUnits": "{total} total",
       "noItemsInOrder": "No items in this order",

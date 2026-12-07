@@ -1,5 +1,18 @@
 {
   "routes": {
+    "admin POST /api/admin/controls": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "operation": { "type": "string", "description": "A Controls operation, e.g. inflate_price, set_discount, set_stock_sync, set_category" },
+          "value": { "description": "Depends on the operation: a number or text for one field; an object for set_selling_unit, set_images, set_package, set_declarations, set_stock_status ({products, variants, subs}) and set_stock_sync (the same plus enabled)" },
+          "product_ids": { "type": "array", "items": { "type": "string" } },
+          "filters": { "type": "object" },
+          "inherit_to_variants": { "type": "boolean", "default": true }
+        },
+        "required": ["operation", "product_ids"]
+      }
+    },
     "admin POST /api/admin/messaging-templates": {
       "body": {
         "$ref": "messaging-service/src/templates-v2.ts#UpsertInput",

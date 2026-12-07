@@ -132,8 +132,8 @@ export default function CartScreen() {
       await moveToCart(id)
       await refresh()
       toast.success(tr('toast.moved'))
-    } catch {
-      toast.error(tr('toast.moveFailed'))
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : tr('toast.moveFailed'))
     } finally {
       mark(id, false)
     }
