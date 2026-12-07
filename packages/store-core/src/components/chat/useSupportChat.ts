@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { HEARTBEAT_MS, withLiveWindow, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
 import { apiProofHeaders } from '@/lib/client/session-guard'
+import { UPLOAD_MAX_BYTES } from '@/lib/shared/upload-limits'
 import type { ReadyAttachment } from './Composer'
 
 // One support conversation on the client, for the customer widget and the agent's pane alike:
@@ -400,6 +401,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
   // XHR for the progress bar; it isn't window.fetch, so it carries the session proof itself.
   const upload = useCallback(
     async (file: File, onProgress: (pct: number) => void) => {
+      if (file.size > UPLOAD_MAX_BYTES) throw new Error(te.current('fileTooBig'))
       const url = `${base}/attachments`
       const proof = await apiProofHeaders('POST', url)
       return new Promise<ReadyAttachment>((resolve, reject) => {

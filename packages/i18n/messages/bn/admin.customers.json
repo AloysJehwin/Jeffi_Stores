@@ -2459,7 +2459,7 @@
     },
     "composer": {
       "uploadFailed": "আপলোড ব্যর্থ হয়েছে",
-      "fileTooLarge": "ফাইলটি খুব বড়",
+      "fileTooLarge": "ফাইল সর্বোচ্চ 25 MB হতে পারে",
       "noteSaveFailed": "নোট সেভ করা যায়নি",
       "noteSaved": "নোট সেভ হয়েছে",
       "voiceFailed": "ভয়েস নোট পাঠানো যায়নি",

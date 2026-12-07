@@ -2459,7 +2459,7 @@
     },
     "composer": {
       "uploadFailed": "Upload failed",
-      "fileTooLarge": "File too large",
+      "fileTooLarge": "Files can be up to 25 MB",
       "noteSaveFailed": "Could not save the note",
       "noteSaved": "Note saved",
       "voiceFailed": "Could not send the voice note",

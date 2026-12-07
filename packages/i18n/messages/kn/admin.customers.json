@@ -2459,7 +2459,7 @@
     },
     "composer": {
       "uploadFailed": "ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ",
-      "fileTooLarge": "ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ",
+      "fileTooLarge": "ಫೈಲ್‌ಗಳು 25 MB ವರೆಗೆ ಇರಬಹುದು",
       "noteSaveFailed": "ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಲಿಲ್ಲ",
       "noteSaved": "ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಿದೆ",
       "voiceFailed": "ಧ್ವನಿ ಟಿಪ್ಪಣಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ",
