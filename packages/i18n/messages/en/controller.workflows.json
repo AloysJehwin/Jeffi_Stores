@@ -2070,6 +2070,505 @@
         "found": "How many problems were found.",
         "fixed": "How many were fixed."
       }
+    },
+    "gmailSend": {
+      "label": "Gmail: send email",
+      "description": "Sends an email from the connected Gmail account.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "to": {
+          "label": "To"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "bcc": {
+          "label": "Bcc"
+        },
+        "subject": {
+          "label": "Subject"
+        },
+        "bodyType": {
+          "label": "Body is",
+          "options": {
+            "text": "Plain text",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "Body"
+        },
+        "replyTo": {
+          "label": "Reply-to"
+        },
+        "attachments": {
+          "label": "Attachments"
+        }
+      }
+    },
+    "gmailReply": {
+      "label": "Gmail: reply in thread",
+      "description": "Replies to a message in its thread.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "messageId": {
+          "label": "Message id"
+        },
+        "bodyType": {
+          "label": "Body is",
+          "options": {
+            "text": "Plain text",
+            "html": "HTML"
+          }
+        },
+        "body": {
+          "label": "Reply"
+        },
+        "replyAll": {
+          "label": "Reply to all"
+        },
+        "attachments": {
+          "label": "Attachments"
+        }
+      }
+    },
+    "gmailSearch": {
+      "label": "Gmail: search messages",
+      "description": "Finds messages with a Gmail search, newest first.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "query": {
+          "label": "Search"
+        },
+        "maxResults": {
+          "label": "Most results"
+        }
+      }
+    },
+    "gmailGet": {
+      "label": "Gmail: get message",
+      "description": "Reads one message: sender, subject, text and attachment names.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "messageId": {
+          "label": "Message id"
+        }
+      }
+    },
+    "gmailLabel": {
+      "label": "Gmail: add or remove label",
+      "description": "Adds or removes labels on a message.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "messageId": {
+          "label": "Message id"
+        },
+        "add": {
+          "label": "Add labels"
+        },
+        "remove": {
+          "label": "Remove labels"
+        }
+      }
+    },
+    "gmailMarkRead": {
+      "label": "Gmail: mark read or unread",
+      "description": "Marks a message read or unread.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "messageId": {
+          "label": "Message id"
+        },
+        "state": {
+          "label": "Mark as",
+          "options": {
+            "read": "Read",
+            "unread": "Unread"
+          }
+        }
+      }
+    },
+    "triggerGmail": {
+      "label": "New email matching a search",
+      "description": "Runs for each new message that matches a Gmail search, checked every 5 minutes.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "query": {
+          "label": "Search"
+        }
+      }
+    },
+    "calendarCreate": {
+      "label": "Calendar: create event",
+      "description": "Creates an event with guests and an optional Google Meet link.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "location": {
+          "label": "Location"
+        },
+        "start": {
+          "label": "Starts"
+        },
+        "end": {
+          "label": "Ends"
+        },
+        "durationMinutes": {
+          "label": "Length (minutes)"
+        },
+        "timezone": {
+          "label": "Time zone"
+        },
+        "attendees": {
+          "label": "Guests"
+        },
+        "meet": {
+          "label": "Add a Google Meet link"
+        },
+        "reminders": {
+          "label": "Reminders",
+          "options": {
+            "default": "The calendar’s default",
+            "none": "None",
+            "custom": "A pop-up before the start"
+          }
+        },
+        "reminderMinutes": {
+          "label": "Remind (minutes before)"
+        },
+        "sendUpdates": {
+          "label": "Tell the guests",
+          "options": {
+            "all": "Email all guests",
+            "externalOnly": "Email guests outside the calendar’s domain",
+            "none": "Do not email"
+          }
+        }
+      }
+    },
+    "calendarUpdate": {
+      "label": "Calendar: update event",
+      "description": "Changes an event; only the fields you fill in change.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "eventId": {
+          "label": "Event id"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "location": {
+          "label": "Location"
+        },
+        "start": {
+          "label": "Starts"
+        },
+        "end": {
+          "label": "Ends"
+        },
+        "timezone": {
+          "label": "Time zone"
+        },
+        "attendees": {
+          "label": "Guests"
+        },
+        "sendUpdates": {
+          "label": "Tell the guests",
+          "options": {
+            "all": "Email all guests",
+            "externalOnly": "Email guests outside the calendar’s domain",
+            "none": "Do not email"
+          }
+        }
+      }
+    },
+    "calendarCancel": {
+      "label": "Calendar: cancel event",
+      "description": "Cancels an event and tells the guests.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "eventId": {
+          "label": "Event id"
+        },
+        "sendUpdates": {
+          "label": "Tell the guests",
+          "options": {
+            "all": "Email all guests",
+            "externalOnly": "Email guests outside the calendar’s domain",
+            "none": "Do not email"
+          }
+        }
+      }
+    },
+    "calendarGet": {
+      "label": "Calendar: get event",
+      "description": "Reads one event.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "eventId": {
+          "label": "Event id"
+        }
+      }
+    },
+    "calendarList": {
+      "label": "Calendar: list events",
+      "description": "Lists the events in a range, in time order.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "from": {
+          "label": "From"
+        },
+        "to": {
+          "label": "Until"
+        },
+        "query": {
+          "label": "Text to find"
+        },
+        "maxResults": {
+          "label": "Most events"
+        },
+        "timezone": {
+          "label": "Time zone"
+        }
+      }
+    },
+    "calendarFindSlots": {
+      "label": "Calendar: find free slots",
+      "description": "Gives the first free slots inside working hours, from the calendars’ free/busy.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "from": {
+          "label": "Look from"
+        },
+        "calendars": {
+          "label": "Calendars to check"
+        },
+        "workStart": {
+          "label": "Work starts"
+        },
+        "workEnd": {
+          "label": "Work ends"
+        },
+        "workDays": {
+          "label": "Work days",
+          "options": {
+            "mon": "Monday",
+            "tue": "Tuesday",
+            "wed": "Wednesday",
+            "thu": "Thursday",
+            "fri": "Friday",
+            "sat": "Saturday",
+            "sun": "Sunday"
+          }
+        },
+        "slotMinutes": {
+          "label": "Slot length (minutes)"
+        },
+        "days": {
+          "label": "Look ahead (days)"
+        },
+        "noticeMinutes": {
+          "label": "Minimum notice (minutes)"
+        },
+        "timezone": {
+          "label": "Time zone"
+        },
+        "count": {
+          "label": "How many slots"
+        }
+      }
+    },
+    "triggerCalendar": {
+      "label": "Event starting soon or new event",
+      "description": "Runs for an event about to start, or for each new event, checked every 5 minutes.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "mode": {
+          "label": "Run when",
+          "options": {
+            "startingSoon": "An event is about to start",
+            "newEvent": "A new event is added"
+          }
+        },
+        "minutesBefore": {
+          "label": "Minutes before the start"
+        }
+      }
+    },
+    "toolCalendarFindSlots": {
+      "label": "Find free slots",
+      "description": "Lets the agent look up free times in your calendar and offer them.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendars": {
+          "label": "Calendars to check"
+        },
+        "workStart": {
+          "label": "Work starts"
+        },
+        "workEnd": {
+          "label": "Work ends"
+        },
+        "workDays": {
+          "label": "Work days",
+          "options": {
+            "mon": "Monday",
+            "tue": "Tuesday",
+            "wed": "Wednesday",
+            "thu": "Thursday",
+            "fri": "Friday",
+            "sat": "Saturday",
+            "sun": "Sunday"
+          }
+        },
+        "slotMinutes": {
+          "label": "Slot length (minutes)"
+        },
+        "days": {
+          "label": "Look ahead (days)"
+        },
+        "noticeMinutes": {
+          "label": "Minimum notice (minutes)"
+        },
+        "timezone": {
+          "label": "Time zone"
+        },
+        "count": {
+          "label": "Slots to offer"
+        },
+        "filler": {
+          "label": "Filler line"
+        },
+        "timeoutSeconds": {
+          "label": "Time limit (seconds)"
+        }
+      }
+    },
+    "toolCalendarBook": {
+      "label": "Book a slot",
+      "description": "Lets the agent book a free slot and invite the person.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "calendarId": {
+          "label": "Calendar"
+        },
+        "title": {
+          "label": "Event title"
+        },
+        "description": {
+          "label": "Event description"
+        },
+        "durationMinutes": {
+          "label": "Length (minutes)"
+        },
+        "timezone": {
+          "label": "Time zone"
+        },
+        "calendars": {
+          "label": "Calendars that must be free"
+        },
+        "meet": {
+          "label": "Add a Google Meet link"
+        },
+        "notify": {
+          "label": "Email the invite",
+          "options": {
+            "all": "Yes",
+            "none": "No"
+          }
+        },
+        "filler": {
+          "label": "Filler line"
+        },
+        "timeoutSeconds": {
+          "label": "Time limit (seconds)"
+        }
+      }
+    },
+    "toolGmailSend": {
+      "label": "Send an email",
+      "description": "Lets the agent email someone from your Gmail account, for example a summary of the call.",
+      "fields": {
+        "connectionId": {
+          "label": "Google connection"
+        },
+        "to": {
+          "label": "To"
+        },
+        "subject": {
+          "label": "Subject"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "replyTo": {
+          "label": "Reply-to"
+        },
+        "filler": {
+          "label": "Filler line"
+        },
+        "timeoutSeconds": {
+          "label": "Time limit (seconds)"
+        }
+      }
     }
   },
   "nodeFields": {
