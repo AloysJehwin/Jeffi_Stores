@@ -1,11 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { motion, useReducedMotion } from 'motion/react'
+import { Languages, Mail, Smartphone } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
-import { Card, Row } from '../_components/Card'
+import { Card } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
+import { Reveal, Zari } from '../../_ui/motion'
 
 async function post(url: string, body?: object): Promise<{ ok: boolean; data: any }> {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) }).catch(() => null)
@@ -15,7 +18,55 @@ async function post(url: string, body?: object): Promise<{ ok: boolean; data: an
 
 function Status({ ok }: { ok: boolean }) {
   const t = useTranslations('controller.ecom')
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ok ? 'org-sage org-sage-text' : 'bg-surface-secondary text-foreground-muted'}`}>{ok ? t('account.verified') : t('account.notVerified')}</span>
+  const reduce = useReducedMotion()
+  return (
+    <motion.span key={String(ok)} initial={reduce ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}
+      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ok ? 'org-sage org-sage-text' : 'bg-surface-secondary text-foreground-muted'}`}>
+      {ok ? t('account.verified') : t('account.notVerified')}
+    </motion.span>
+  )
+}
+
+/** A sign-in contact and where it stands; wraps under a long address. */
+function Contact({ value, status }: { value: string; status: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{value}</span>
+      {status}
+    </div>
+  )
+}
+
+function Hero({ email, done }: { email: string; done: number }) {
+  const t = useTranslations('controller.ecom')
+  const reduce = useReducedMotion()
+  return (
+    <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] p-5 sm:p-6">
+      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
+      <div className="relative flex items-center gap-4">
+        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-gold)', color: 'var(--org-band)' }}>
+          {email.slice(0, 1).toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <div className="text-xs uppercase tracking-widest">{t('account.hero.signedInAs')}</div>
+          <div className="break-all font-display text-lg font-black">{email}</div>
+        </div>
+      </div>
+      <Zari className="relative mt-4" />
+      <div className="relative mt-3 flex flex-wrap items-center gap-3 text-sm">
+        <span aria-hidden className="flex min-w-[8rem] flex-1 gap-1.5">
+          {[0, 1].map(i => (
+            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'rgb(243 228 204 / 0.2)' }}>
+              {i < done && (
+                <motion.span className="block h-full origin-left" style={{ background: 'var(--org-gold)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
+              )}
+            </span>
+          ))}
+        </span>
+        <span>{t('account.hero.progress', { done: String(done), total: '2' })}</span>
+      </div>
+    </Reveal>
+  )
 }
 
 export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean }) {
@@ -62,58 +113,67 @@ export default function AccountClient(props: { email: string; emailVerified: boo
 
   return (
     <div className="space-y-6 max-w-xl">
-      <Card title={t('account.mobile')}>
-        <div className="space-y-4">
-          <Row label={phone ?? t('account.noNumber')} value={phone ? <Status ok={phoneVerified} /> : null} />
-          {phoneStep === null && (
-            <button type="button" className={secondaryBtn} onClick={() => { setNewPhone(''); setPhoneStep('number') }}>
-              {phone ? t('account.changeNumber') : t('account.addNumber')}
-            </button>
-          )}
-          {phoneStep === 'number' && (
-            <div className="space-y-3">
-              <input className={fieldInput} type="tel" inputMode="tel" placeholder={t('account.mobilePlaceholder')} aria-label={t('account.mobile')} value={newPhone} onChange={e => setNewPhone(e.target.value)} />
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={primaryBtn} disabled={busy || !newPhone.trim()} onClick={sendPhone}>{busy ? t('account.sending') : t('account.sendCode')}</button>
-                <button type="button" className={ghostBtn} onClick={() => setPhoneStep(null)}>{t('account.cancel')}</button>
-              </div>
-            </div>
-          )}
-          {phoneStep === 'code' && (
-            <div className="space-y-3">
-              <p className="text-sm text-foreground-secondary">{t('account.codeSent', { to: newPhone })}</p>
-              {codeField}
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={primaryBtn} disabled={busy || code.length !== 6} onClick={verifyPhone}>{busy ? t('account.checking') : t('account.verify')}</button>
-                <button type="button" className={ghostBtn} onClick={() => setPhoneStep('number')}>{t('account.back')}</button>
-              </div>
-            </div>
-          )}
-        </div>
-      </Card>
+      <Hero email={props.email} done={Number(emailVerified) + Number(!!phone && phoneVerified)} />
 
-      <Card title={t('account.email')}>
-        <div className="space-y-4">
-          <Row label={props.email} value={<Status ok={emailVerified} />} />
-          {!emailVerified && emailStep === null && (
-            <button type="button" className={secondaryBtn} disabled={busy} onClick={sendEmail}>{busy ? t('account.sending') : t('account.verifyEmail')}</button>
-          )}
-          {emailStep === 'code' && (
-            <div className="space-y-3">
-              <p className="text-sm text-foreground-secondary">{t('account.codeSent', { to: props.email })}</p>
-              {codeField}
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={primaryBtn} disabled={busy || code.length !== 6} onClick={verifyEmail}>{busy ? t('account.checking') : t('account.verify')}</button>
-                <button type="button" className={ghostBtn} onClick={() => setEmailStep(null)}>{t('account.cancel')}</button>
+      <Reveal delay={0.08}>
+        <Card title={t('account.mobile')} action={<Smartphone className="org-gold-text h-4 w-4" aria-hidden />}>
+          <div className="space-y-4">
+            <Contact value={phone ?? t('account.noNumber')} status={phone ? <Status ok={phoneVerified} /> : null} />
+            {phoneStep === null && (
+              <button type="button" className={secondaryBtn} onClick={() => { setNewPhone(''); setPhoneStep('number') }}>
+                {phone ? t('account.changeNumber') : t('account.addNumber')}
+              </button>
+            )}
+            {phoneStep === 'number' && (
+              <div className="space-y-3">
+                <input className={fieldInput} type="tel" inputMode="tel" placeholder={t('account.mobilePlaceholder')} aria-label={t('account.mobile')} value={newPhone} onChange={e => setNewPhone(e.target.value)} />
+                {phone && <p className="text-xs text-foreground-muted">{t('account.keepsOld')}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={primaryBtn} disabled={busy || !newPhone.trim()} onClick={sendPhone}>{busy ? t('account.sending') : t('account.sendCode')}</button>
+                  <button type="button" className={ghostBtn} onClick={() => setPhoneStep(null)}>{t('account.cancel')}</button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </Card>
+            )}
+            {phoneStep === 'code' && (
+              <div className="space-y-3">
+                <p className="break-words text-sm text-foreground-secondary">{t('account.codeSent', { to: newPhone })}</p>
+                {codeField}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={primaryBtn} disabled={busy || code.length !== 6} onClick={verifyPhone}>{busy ? t('account.checking') : t('account.verify')}</button>
+                  <button type="button" className={ghostBtn} onClick={() => setPhoneStep('number')}>{t('account.back')}</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      </Reveal>
 
-      <Card title={tc('language')}>
-        <PreferredLanguageField />
-      </Card>
+      <Reveal delay={0.16}>
+        <Card title={t('account.email')} action={<Mail className="org-gold-text h-4 w-4" aria-hidden />}>
+          <div className="space-y-4">
+            <Contact value={props.email} status={<Status ok={emailVerified} />} />
+            {!emailVerified && emailStep === null && (
+              <button type="button" className={secondaryBtn} disabled={busy} onClick={sendEmail}>{busy ? t('account.sending') : t('account.verifyEmail')}</button>
+            )}
+            {emailStep === 'code' && (
+              <div className="space-y-3">
+                <p className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">{t('account.codeSent', { to: props.email })}</p>
+                {codeField}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={primaryBtn} disabled={busy || code.length !== 6} onClick={verifyEmail}>{busy ? t('account.checking') : t('account.verify')}</button>
+                  <button type="button" className={ghostBtn} onClick={() => setEmailStep(null)}>{t('account.cancel')}</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      </Reveal>
+
+      <Reveal delay={0.24}>
+        <Card title={tc('language')} action={<Languages className="org-gold-text h-4 w-4" aria-hidden />}>
+          <PreferredLanguageField />
+        </Card>
+      </Reveal>
     </div>
   )
 }

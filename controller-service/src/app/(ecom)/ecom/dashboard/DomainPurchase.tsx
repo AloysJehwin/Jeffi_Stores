@@ -4,13 +4,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
-import { Check, ExternalLink, Loader2 } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
 import { Badge, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../onboard/ui'
 import DomainSearch from '../_domains/DomainSearch'
 import ContactFields from '../_domains/ContactFields'
 import { contactProblem, EMPTY_CONTACT, fmtDate, inr, type DomainContact, type OwnerOrderView, type SearchResult } from '../_domains/types'
 import { SkeletonRows } from './_components/Skeleton'
+import { Reveal } from '../_ui/motion'
+import FadeSwap from './domains/FadeSwap'
+import StatusRail from './domains/StatusRail'
+import { DANGER, ERROR_TEXT } from './domains/tones'
 
 interface State {
   enabled: boolean
@@ -39,6 +44,9 @@ const HOST_KEY: Record<string, string> = {
   vault: 'vault',
 }
 const POLLED = ['registering', 'configuring']
+// DomainSearch is shared with onboarding, so its result rows are staggered from here.
+const STAGGER_RESULTS =
+  'motion-safe:[&_ul>li]:animate-[fade-in-up_450ms_ease-out_backwards] [&_ul>li:nth-child(2)]:[animation-delay:70ms] [&_ul>li:nth-child(3)]:[animation-delay:140ms] [&_ul>li:nth-child(4)]:[animation-delay:210ms] [&_ul>li:nth-child(5)]:[animation-delay:280ms] [&_ul>li:nth-child(n+6)]:[animation-delay:350ms]'
 
 function stepIndex(o: OwnerOrderView): number {
   if (o.status === 'requested') return 0
@@ -57,26 +65,6 @@ const STATUS_TONE: Record<string, 'sage' | 'peach' | 'red' | 'muted'> = {
   expired: 'red',
 }
 
-function Progress({ o }: { o: OwnerOrderView }) {
-  const t = useTranslations('controller.ecom')
-  const at = stepIndex(o)
-  return (
-    <ol className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
-      {STEPS.map((s, i) => (
-        <li key={s} className="flex items-center gap-1.5">
-          <span
-            className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${i < at ? 'ecom-accent-bg' : i === at ? 'org-sand text-foreground' : 'bg-surface-secondary text-foreground-muted'}`}
-          >
-            {i < at ? <Check className="h-3 w-3" /> : i === at ? <Loader2 className="h-3 w-3 animate-spin" /> : <span className="text-[10px]">{i + 1}</span>}
-          </span>
-          <span className={i <= at ? 'text-foreground' : 'text-foreground-muted'}>{t(`domains.steps.${s}`)}</span>
-          {i < STEPS.length - 1 && <span className="mx-1 h-px w-4 bg-border-default" />}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
 /** Buy a domain through the platform: search, confirm, then watch it register and go live. With siteId, for that Showcase site. */
 export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenantId: string; tenantSlug: string; siteId?: string }) {
   const t = useTranslations('controller.ecom')
@@ -91,6 +79,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   const [searchKey, setSearchKey] = useState(0)
   const sRef = useRef<State | null>(null)
   sRef.current = s
+  const reduce = useReducedMotion()
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/ecom/domains/orders?tenantId=${tenantId}${siteId ? `&siteId=${siteId}` : ''}`)
@@ -192,114 +181,120 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
       {s && !s.enabled && <p className="text-sm text-foreground-muted">{t('domains.unavailable')}</p>}
 
       {s && s.orders.length > 0 && (
-        <ul className="mb-5 divide-y divide-border-default/60 rounded-xl border border-border-default/60">
-          {s.orders.map(o => {
+        <ul className="mb-5 space-y-3">
+          {s.orders.map((o, i) => {
             const st = STATUS_TONE[o.status]
               ? { label: t(`domains.status.${o.status}`), tone: STATUS_TONE[o.status] }
               : { label: o.status, tone: 'muted' as const }
             const r = o.renewal
             const shortRenewal = r?.status === 'due' && r.last_error === 'wallet balance too low'
             return (
-              <li key={o.id} className="p-4 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 break-all font-mono text-base text-foreground">{o.domain}</span>
-                  <Badge tone={st.tone}>{st.label}</Badge>
-                  {o.status === 'active' && o.expires_at && (
-                    <span className="ml-auto text-xs text-foreground-muted">
-                      {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale) })}
-                      {o.auto_renew && o.renewalPriceInr ? ` · ${t('domains.perYear', { price: inr(o.renewalPriceInr) })}` : ''}
-                    </span>
-                  )}
-                </div>
-
-                {POLLED.includes(o.status) && <Progress o={o} />}
-                {(POLLED.includes(o.status) || o.status === 'requested') && o.events.length > 0 && (
-                  <p className="mt-2 text-xs text-foreground-secondary">{o.events[o.events.length - 1].message}</p>
-                )}
-
-                {o.status === 'requested' && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="text-foreground-secondary">{t('domains.firstYear', { price: inr(o.price_inr) })}</span>
-                    <button onClick={() => act(o, { action: 'buy' })} disabled={!!busy} className={primaryBtn}>
-                      {busy === o.id ? t('domains.buying') : t('domains.buyNow', { price: inr(o.price_inr) })}
-                    </button>
-                    {s.walletInr < o.price_inr && (
-                      <Link href={walletHref} className={secondaryBtn}>
-                        {t('domains.topUpAmount', { amount: inr(o.price_inr - s.walletInr) })}
-                      </Link>
+              <Reveal as="li" key={o.id} delay={i * 0.07} y={12}>
+                <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 break-all font-mono text-base text-foreground">{o.domain}</span>
+                    <FadeSwap id={o.status}>
+                      <Badge tone={st.tone}>{st.label}</Badge>
+                    </FadeSwap>
+                    {o.status === 'active' && o.expires_at && (
+                      <span className="ml-auto text-xs text-foreground-muted">
+                        {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale) })}
+                        {o.auto_renew && o.renewalPriceInr ? ` · ${t('domains.perYear', { price: inr(o.renewalPriceInr) })}` : ''}
+                      </span>
                     )}
-                    <button onClick={() => act(o, { action: 'cancel' }, t('domains.cancelledToast'))} disabled={!!busy} className={ghostBtn}>
-                      {t('domains.cancel')}
-                    </button>
                   </div>
-                )}
 
-                {o.status === 'active' && (
-                  <div className="mt-3 space-y-3">
-                    <ul className="space-y-1">
-                      {o.hosts.map(h => (
-                        <li key={h.host} className="flex min-w-0 items-center gap-2">
-                          <span className="w-28 shrink-0 text-xs text-foreground-muted">{hostLabel(o, h.host)}</span>
-                          <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline">
-                            {h.host} <ExternalLink className="h-3 w-3 shrink-0" />
-                          </a>
-                          {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}
+                  {(POLLED.includes(o.status) || o.status === 'active') && (
+                    <StatusRail className="mt-4" busy steps={STEPS.map(step => ({ id: step, label: t(`domains.steps.${step}`) }))} at={stepIndex(o)} />
+                  )}
+                  {(POLLED.includes(o.status) || o.status === 'requested') && o.events.length > 0 && (
+                    <p className="mt-2 break-words text-xs text-foreground-secondary">{o.events[o.events.length - 1].message}</p>
+                  )}
+
+                  {o.status === 'requested' && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="text-foreground-secondary">{t('domains.firstYear', { price: inr(o.price_inr) })}</span>
+                      <button onClick={() => act(o, { action: 'buy' })} disabled={!!busy} className={primaryBtn}>
+                        {busy === o.id ? t('domains.buying') : t('domains.buyNow', { price: inr(o.price_inr) })}
+                      </button>
+                      {s.walletInr < o.price_inr && (
+                        <Link href={walletHref} className={secondaryBtn}>
+                          {t('domains.topUpAmount', { amount: inr(o.price_inr - s.walletInr) })}
+                        </Link>
+                      )}
+                      <button onClick={() => act(o, { action: 'cancel' }, t('domains.cancelledToast'))} disabled={!!busy} className={ghostBtn}>
+                        {t('domains.cancel')}
+                      </button>
+                    </div>
+                  )}
+
+                  {o.status === 'active' && (
+                    <div className="mt-3 space-y-3">
+                      <ul className="space-y-1">
+                        {o.hosts.map(h => (
+                          <li key={h.host} className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                            <span className="shrink-0 break-words text-xs text-foreground-muted sm:w-28">{hostLabel(o, h.host)}</span>
+                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground underline-offset-2 hover:underline">
+                              <span className="min-w-0 break-all">{h.host}</span> <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                            {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      {!siteId && <p className="break-words text-xs text-foreground-muted">{t('domains.adminCert', { slug: tenantSlug })}</p>}
+                      {!o.contact_verified && (
+                        <div className={`${noteCls} org-peach`}>
+                          {t.rich('domains.confirmEmail', { email: o.contactEmail, b: chunks => <span className="break-all font-medium">{chunks}</span> })}
+                        </div>
+                      )}
+                      {shortRenewal && (
+                        <div className={`${noteCls} org-peach flex flex-wrap items-center gap-3`}>
+                          <span className="min-w-0 grow basis-48">
+                            {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale) })}
+                          </span>
+                          <Link href={walletHref} className={secondaryBtn}>
+                            {t('domains.topUp')}
+                          </Link>
+                          <button onClick={() => act(o, { action: 'renew' }, t('domains.renewalSubmitted'))} disabled={!!busy} className={primaryBtn}>
+                            {t('domains.renewNow')}
+                          </button>
+                        </div>
+                      )}
+                      {r?.status === 'renewing' && <p className="text-xs text-foreground-secondary">{t('domains.renewing')}</p>}
+                      {r?.status === 'lapsed' && <div className={`${noteCls} ${DANGER} break-words`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale) })}</div>}
+                      <label className="flex items-start gap-2 text-sm text-foreground-secondary">
+                        <input type="checkbox" className="mt-1 shrink-0" checked={o.auto_renew} disabled={!!busy || r?.status === 'lapsed'} onChange={e => act(o, { action: 'auto_renew', on: e.target.checked }, e.target.checked ? t('domains.autoRenewOn') : t('domains.autoRenewOff'))} />
+                        {o.renewalPriceInr
+                          ? t('domains.autoRenew', { price: inr(o.renewalPriceInr), days: String(s.renewLeadDays) })
+                          : t('domains.autoRenewNoPrice', { days: String(s.renewLeadDays) })}
+                      </label>
+                    </div>
+                  )}
+
+                  {o.status === 'failed' && (
+                    <p className="mt-2 break-words text-xs text-foreground-secondary">
+                      {o.last_error}
+                      {o.refunded_inr ? ` · ${t('domains.refunded', { amount: inr(o.refunded_inr) })}` : ''}
+                    </p>
+                  )}
+                  {o.status === 'expired' && <p className="mt-2 text-xs text-foreground-secondary">{t(siteId ? 'domains.expiredSite' : 'domains.expiredStore')}</p>}
+
+                  {o.events.length > 1 && (
+                    <button onClick={() => setOpenLog(openLog === o.id ? null : o.id)} className="mt-2 text-xs text-foreground-muted underline-offset-2 hover:underline">
+                      {openLog === o.id ? t('domains.hideActivity') : t('domains.showActivity')}
+                    </button>
+                  )}
+                  {openLog === o.id && (
+                    <ol className="mt-2 space-y-1 border-l border-border-default pl-3 text-xs text-foreground-secondary">
+                      {[...o.events].reverse().map((e, i) => (
+                        <li key={i} className={`break-words ${e.level === 'error' ? ERROR_TEXT : ''}`}>
+                          <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
                         </li>
                       ))}
-                    </ul>
-                    {!siteId && <p className="text-xs text-foreground-muted">{t('domains.adminCert', { slug: tenantSlug })}</p>}
-                    {!o.contact_verified && (
-                      <div className={`${noteCls} org-peach`}>
-                        {t.rich('domains.confirmEmail', { email: o.contactEmail, b: chunks => <span className="font-medium">{chunks}</span> })}
-                      </div>
-                    )}
-                    {shortRenewal && (
-                      <div className={`${noteCls} org-peach flex flex-wrap items-center gap-3`}>
-                        <span className="min-w-0 flex-1">
-                          {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale) })}
-                        </span>
-                        <Link href={walletHref} className={secondaryBtn}>
-                          {t('domains.topUp')}
-                        </Link>
-                        <button onClick={() => act(o, { action: 'renew' }, t('domains.renewalSubmitted'))} disabled={!!busy} className={primaryBtn}>
-                          {t('domains.renewNow')}
-                        </button>
-                      </div>
-                    )}
-                    {r?.status === 'renewing' && <p className="text-xs text-foreground-secondary">{t('domains.renewing')}</p>}
-                    {r?.status === 'lapsed' && <div className={`${noteCls} bg-[#f2d4cd] text-[#8a2e1f]`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale) })}</div>}
-                    <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-                      <input type="checkbox" checked={o.auto_renew} disabled={!!busy || r?.status === 'lapsed'} onChange={e => act(o, { action: 'auto_renew', on: e.target.checked }, e.target.checked ? t('domains.autoRenewOn') : t('domains.autoRenewOff'))} />
-                      {o.renewalPriceInr
-                        ? t('domains.autoRenew', { price: inr(o.renewalPriceInr), days: String(s.renewLeadDays) })
-                        : t('domains.autoRenewNoPrice', { days: String(s.renewLeadDays) })}
-                    </label>
-                  </div>
-                )}
-
-                {o.status === 'failed' && (
-                  <p className="mt-2 text-xs text-foreground-secondary">
-                    {o.last_error}
-                    {o.refunded_inr ? ` · ${t('domains.refunded', { amount: inr(o.refunded_inr) })}` : ''}
-                  </p>
-                )}
-                {o.status === 'expired' && <p className="mt-2 text-xs text-foreground-secondary">{t(siteId ? 'domains.expiredSite' : 'domains.expiredStore')}</p>}
-
-                {o.events.length > 1 && (
-                  <button onClick={() => setOpenLog(openLog === o.id ? null : o.id)} className="mt-2 text-xs text-foreground-muted underline-offset-2 hover:underline">
-                    {openLog === o.id ? t('domains.hideActivity') : t('domains.showActivity')}
-                  </button>
-                )}
-                {openLog === o.id && (
-                  <ol className="mt-2 space-y-1 border-l border-border-default pl-3 text-xs text-foreground-secondary">
-                    {[...o.events].reverse().map((e, i) => (
-                      <li key={i} className={e.level === 'error' ? 'text-[#8a2e1f]' : ''}>
-                        <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </li>
+                    </ol>
+                  )}
+                </div>
+              </Reveal>
             )
           })}
         </ul>
@@ -307,12 +302,19 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
       {s?.enabled && (
         <div className="space-y-5">
-          <DomainSearch key={searchKey} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
+          <div className={STAGGER_RESULTS}>
+            <DomainSearch key={searchKey} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
+          </div>
           {picked && (
-            <div className="space-y-5 rounded-xl border border-border-default p-5">
+            <motion.div
+              initial={reduce ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
+              className="space-y-5 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
+            >
               <div>
                 <div className="font-mono text-lg text-foreground break-all">{picked.domain}</div>
-                <ul className="mt-2 space-y-1 text-sm text-foreground-secondary">
+                <ul className="mt-2 space-y-1 break-words text-sm text-foreground-secondary">
                   <li>
                     {t.rich('domains.priceFirstYear', { price: inr(picked.priceInr), balance: inr(s.walletInr), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                   </li>
@@ -336,15 +338,16 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                     </Link>
                   </>
                 ) : (
-                  <button onClick={buy} disabled={busy === 'buy'} className={primaryBtn}>
-                    {busy === 'buy' ? t('domains.buying') : t('domains.buyDomain', { domain: picked.domain, price: inr(picked.priceInr) })}
+                  // Wraps rather than truncates: the price is at the end of the label.
+                  <button onClick={buy} disabled={busy === 'buy'} className={`${primaryBtn} ecom-sheen max-w-full`}>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{busy === 'buy' ? t('domains.buying') : t('domains.buyDomain', { domain: picked.domain, price: inr(picked.priceInr) })}</span>
                   </button>
                 )}
                 <button onClick={() => setPicked(null)} className={ghostBtn}>
                   {t('domains.cancel')}
                 </button>
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
       )}

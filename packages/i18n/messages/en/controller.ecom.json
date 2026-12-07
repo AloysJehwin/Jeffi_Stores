@@ -55,7 +55,18 @@
     "onFile": "On file",
     "emptyTitle": "No licences on file",
     "addLicence": "Add a licence",
-    "emptyBody": "What you sell did not need any. When you start selling something that does, add it below."
+    "emptyBody": "What you sell did not need any. When you start selling something that does, add it below.",
+    "meter": {
+      "lapsed": "No days left",
+      "overYear": "More than a year left",
+      "daysLeft": "{count, plural, =0 {Last day} one {{count} day left} other {{count} days left}}"
+    },
+    "summary": {
+      "cleared": "Cleared",
+      "waiting": "With our reviewers",
+      "needsYou": "Needs you"
+    },
+    "reminders": "We email you {far} days and again {near} days before a licence lapses."
   },
   "delivery": {
     "title": "Delivery",
@@ -76,7 +87,27 @@
     "verifySave": "Verify and save",
     "cancel": "Cancel",
     "replaceToken": "Replace token",
-    "addToken": "Add token"
+    "addToken": "Add token",
+    "facts": {
+      "courier": "Courier",
+      "account": "Shipping account",
+      "billing": "Courier charges",
+      "own": "Your own Delhivery account",
+      "ours": "Jeffi’s Delhivery account",
+      "direct": "Delhivery bills you",
+      "wallet": "Paid from your wallet"
+    },
+    "route": {
+      "pickup": "Your warehouse",
+      "doorstep": "Your customer"
+    },
+    "how": {
+      "title": "How a parcel moves",
+      "create": "Create the shipment from the order in your admin panel.",
+      "pickup": "Delhivery picks the parcel up from your warehouse.",
+      "track": "Follow its tracking from the same order."
+    },
+    "openAdmin": "Open admin panel"
   },
   "domains": {
     "title": "Domains",
@@ -245,6 +276,21 @@
       "none": "No matching domains.",
       "otherIdeas": "Other ideas",
       "pricing": "Prices are per year and renew at the same rate. Paid from your wallet."
+    },
+    "rail": {
+      "ownership": "Ownership",
+      "pointing": "Pointing record"
+    },
+    "records": {
+      "name": "Name",
+      "value": "Value",
+      "copy": "Copy the {type} value"
+    },
+    "liveCount": "{live} of {total} addresses live",
+    "guide": {
+      "subdomains": "Addresses on jeffistores.in that come with your store.",
+      "buy": "Registered in your name, with privacy, DNS and HTTPS handled.",
+      "connect": "Keep your registrar: add two DNS records and we issue HTTPS."
     }
   },
   "account": {
@@ -271,7 +317,12 @@
     "verify": "Verify",
     "back": "Back",
     "email": "Email",
-    "verifyEmail": "Verify email"
+    "verifyEmail": "Verify email",
+    "hero": {
+      "signedInAs": "Signed in as",
+      "progress": "{done} of {total} ways to sign in verified"
+    },
+    "keepsOld": "Your current number stays until the new one is verified."
   },
   "addStore": {
     "metaTitle": "Add a store",
@@ -312,7 +363,21 @@
       "pay": "Pay the first subscription charge; provisioning takes a few minutes.",
       "live": "Your store goes live on <b>this workspace</b> — same wallet, same keys.",
       "button": "Set up my store →"
-    }
+    },
+    "steps": {
+      "details": "Your details",
+      "review": "Review",
+      "pay": "Payment",
+      "live": "Go live"
+    },
+    "progress": "Progress to a live store",
+    "more": {
+      "details": "Keep your GSTIN, warehouse address and bank account details at hand.",
+      "review": "We email you when it is approved.",
+      "pay": "You pay only after your store is approved.",
+      "live": "It goes live at {host}."
+    },
+    "visit": "Visit your store"
   },
   "apiKeys": {
     "title": "API keys",
@@ -1351,7 +1416,13 @@
     "requestAgain": "Request again",
     "reviewing": "Jeffi is reviewing it, usually within {reviewTime}. You can create API keys meanwhile.",
     "learnMore": "Learn more",
-    "apiKeys": "API keys"
+    "apiKeys": "API keys",
+    "flow": {
+      "verify": "Verify your business.",
+      "add": "Add Messaging or Documents.",
+      "review": "Jeffi reviews the request, usually within {reviewTime}.",
+      "send": "Create an API key and send; each use is charged from your wallet."
+    }
   },
   "keepOnline": {
     "titleHalted": "Your last payment didn’t go through",
