@@ -9,7 +9,9 @@ Rules (plan §2, §8):
 - a tool that times out may still finish on the controller: the LLM is told it is in progress and must not call it
   again, and that does not count toward the repeated-failure block;
 - no loops: a tool that fails the same way again is not spoken twice, and after two such failures the same call
-  (same arguments) is not made again; changed arguments go through.
+  (same arguments) is not made again; changed arguments go through;
+- a background tool (a workflow tool node set to run in the background) answers "started" at once; the controller
+  posts its result to /calls/{id}/inject and CallRuntime speaks it in at the next quiet moment.
 """
 
 from __future__ import annotations
@@ -43,6 +45,12 @@ STILL_WORKING_RESULT = {
     "note": "That action is still in progress and may complete on its own. Do not call it again; carry on and tell the caller it is being done.",
 }
 MAX_SAME_FAILURES = 2
+STARTED_RESULT = {
+    "ok": True,
+    "status": "started",
+    "note": "It runs in the background and you will be told when it finishes. Tell the caller briefly it is being done and carry on; do not call it again for the same thing.",
+}
+BACKGROUND_ACK_S = 5.0
 TURN_LIMIT_RESULT = {
     "ok": False,
     "error": "No more tools this turn. Answer the caller now with what you have.",
@@ -56,12 +64,21 @@ class _TimedOut:
 TIMED_OUT = _TimedOut()
 
 
+class _Started:
+    """The controller took a background tool; its result comes later through /calls/{id}/inject."""
+
+
+STARTED = _Started()
+
+
 def _is_timeout(e: BaseException) -> bool:
     return isinstance(e, (httpx.TimeoutException, TimeoutError))
 
 
 class ToolBackend(Protocol):
-    async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = ...) -> ToolResult: ...
+    async def call_tool(
+        self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = ..., background: bool = ..., tool_call_id: str | None = ...
+    ) -> ToolResult: ...
 
 
 @dataclass
@@ -102,7 +119,7 @@ class ToolDispatcher:
     def new_turn(self) -> None:
         self._turn_calls = 0
 
-    async def dispatch(self, name: str, args: dict[str, Any]) -> ToolOutcome:
+    async def dispatch(self, name: str, args: dict[str, Any], tool_call_id: str | None = None) -> ToolOutcome:
         if self.max_per_turn and self._turn_calls >= self.max_per_turn:
             log.info("tool over turn limit", callId=self.call_id, tool=name)
             self._failed(name, "turn_limit")
@@ -114,13 +131,21 @@ class ToolDispatcher:
             log.info("tool blocked", callId=self.call_id, tool=name)
             self._failed(name, "blocked_after_repeated_failures")
             return ToolOutcome(result=dict(BLOCKED_RESULT))
-        if self.on_started:
-            self.on_started()
-        try:
-            res = await self._call(name, args)
-        finally:
-            if self.on_finished:
-                self.on_finished()
+        meta = self.meta.get(name)
+        if meta and meta.background:
+            res = await self._start(name, args, tool_call_id)
+            if res is STARTED:
+                self._failures.pop(name, None)
+                log.info("tool started in background", callId=self.call_id, tool=name)
+                return ToolOutcome(result=dict(STARTED_RESULT), run_llm=True)
+        else:
+            if self.on_started:
+                self.on_started()
+            try:
+                res = await self._call(name, args)
+            finally:
+                if self.on_finished:
+                    self.on_finished()
         if isinstance(res, _TimedOut):
             # Not a failure to count: the action may still happen, so the model must not run it again.
             log.warning("tool timed out", callId=self.call_id, tool=name)
@@ -133,6 +158,19 @@ class ToolDispatcher:
         if outcome.end or outcome.redial_language:
             await self.end_call(outcome.redial_language, outcome.say is not None)
         return outcome
+
+    async def _start(self, name: str, args: dict[str, Any], tool_call_id: str | None) -> ToolResult | None | _Started:
+        """Asks the controller to run the tool in the background: no filler; STARTED when it took it."""
+        try:
+            res = await self.backend.call_tool(
+                self.call_id, name, args, timeout_s=BACKGROUND_ACK_S, background=True, tool_call_id=tool_call_id
+            )
+        except Exception as e:  # noqa: BLE001
+            log.warning("background tool not started", callId=self.call_id, tool=name, error=type(e).__name__)
+            self._failed(name, "timeout" if _is_timeout(e) else type(e).__name__)
+            return None
+        data = res.data if isinstance(res.data, dict) else {}
+        return STARTED if res.ok and data.get("started") is True else res
 
     def _unrepeat(self, name: str, key: str, outcome: ToolOutcome) -> ToolOutcome:
         """Counts a tool's identical failures in a row; the second one is not spoken again, the LLM answers instead."""
@@ -218,10 +256,11 @@ class ToolMeta:
     timeout_s: float | None = None
     filler: str | None = None
     cancel_on_interrupt: bool | None = None
+    background: bool = False
 
 
 def tool_meta(tools: list[dict[str, Any]]) -> dict[str, ToolMeta]:
-    """Session tools' optional timeoutS / filler / cancelOnInterrupt (set on a workflow's tool nodes), by tool name."""
+    """Session tools' optional timeoutS / filler / cancelOnInterrupt / background (set on a workflow's tool nodes), by tool name."""
     out: dict[str, ToolMeta] = {}
     for t in tools:
         if not isinstance(t, dict) or not isinstance(t.get("name"), str):
@@ -230,8 +269,9 @@ def tool_meta(tools: list[dict[str, Any]]) -> dict[str, ToolMeta]:
         timeout = float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and 0 < raw <= 120 else None
         filler = t["filler"].strip()[:200] if isinstance(t.get("filler"), str) and t["filler"].strip() else None
         cancel = t["cancelOnInterrupt"] if isinstance(t.get("cancelOnInterrupt"), bool) else None
-        if timeout or filler or cancel is not None:
-            out[t["name"]] = ToolMeta(timeout_s=timeout, filler=filler, cancel_on_interrupt=cancel)
+        background = t.get("background") is True
+        if timeout or filler or cancel is not None or background:
+            out[t["name"]] = ToolMeta(timeout_s=timeout, filler=filler, cancel_on_interrupt=cancel, background=background)
     return out
 
 

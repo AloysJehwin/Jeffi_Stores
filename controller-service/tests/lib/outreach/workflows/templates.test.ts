@@ -15,15 +15,15 @@ const AGENTS = {
 }
 
 describe('builtin workflow templates', () => {
-  it('ships the thirty-two graphs', () => {
+  it('ships the thirty-three graphs', () => {
     expect(WORKFLOW_TEMPLATES.map(t => t.key)).toEqual([
       'showcase-whatsapp', 'showcase-call', 'review-after-delivery', 'cod-confirm', 'support-triage', 'lead-qualification-team', 'feedback-pulse', 'order-help-desk', 'hot-lead-routing',
       'owner-trial-ending', 'owner-wallet-low', 'owner-kyb-rejected', 'owner-setup-stalled', 'owner-whatsapp-unlinked',
       'abandoned-checkout-recovery', 'payment-failed-recovery', 'lead-nurture-drip', 'demo-booking-reminders', 'nps-survey', 'website-lead-capture', 'customer-reactivation', 'invoice-payment-reminders',
       'new-store-welcome-series', 'kyb-pending-chaser', 'store-inactive-winback', 'incident-escalation', 'workflow-failure-alerts', 'daily-ops-digest', 'new-signup-crm-sync', 'support-sla-escalation',
-      'showcase-callback', 'inbound-call-router',
+      'showcase-callback', 'inbound-call-router', 'showcase-short-calls',
     ])
-    expect(listWorkflowTemplates()).toHaveLength(32)
+    expect(listWorkflowTemplates()).toHaveLength(33)
     expect(getWorkflowTemplate('nope')).toBeNull()
   })
 

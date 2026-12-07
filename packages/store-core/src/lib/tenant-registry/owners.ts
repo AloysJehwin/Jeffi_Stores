@@ -23,7 +23,8 @@ export function normalizeOwnerPhone(raw: string | null | undefined): { e164: str
 /** Upsert an owner by email (used by OTP/Google owner auth — verification already done). */
 export async function findOrCreateOwner(email: string, name: string | null): Promise<Owner> {
   const pool = controlPlanePool()
-  const existing = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE email=$1`, [email])
+  // Case-insensitive: an older mixed-case row is the same person; owners_email_key is case-sensitive and would allow a second.
+  const existing = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE lower(email)=lower($1) ORDER BY (email=$1) DESC LIMIT 1`, [email])
   if (existing.rows[0]) {
     if (name && !existing.rows[0].name) {
       await pool.query(`UPDATE owners SET name=$1, updated_at=now() WHERE id=$2`, [name, existing.rows[0].id])

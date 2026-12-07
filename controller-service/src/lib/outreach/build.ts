@@ -221,6 +221,12 @@ export async function requestChange(contactId: string, instruction: string, opts
 /** The full design is not coming soon: its run failed, the site AI is down, or the budget is spent. The sketch can go live as it is. */
 export const sketchWillDo = (b: BuildState, maxBuilds = MAX_BUILDS) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= maxBuilds || siteAiKnownDown()
 
+/** Pictures on the site that are not sketch placeholders; null when there is no such site. */
+export async function sitePictures(siteId: string): Promise<number | null> {
+  const site = await getShowcaseById(siteId)
+  return site ? (site.content?.pictures ?? []).filter(p => !p.sketch).length : null
+}
+
 /** claimUrl is null when the site already sits in the owner's own account (an email given on the call). design is what went live. */
 export async function publish(contactId: string, opts?: { unlimited?: boolean }): Promise<{ liveUrl: string; claimUrl: string | null; design: 'design' | 'sketch' }> {
   const contact = await contactOrThrow(contactId)

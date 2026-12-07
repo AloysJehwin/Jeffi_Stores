@@ -1,0 +1,1304 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "showcase-short-calls",
+    "name": "Showcase, short calls",
+    "description": "Short calls instead of one long one: call 1 only asks whether they would like a free website, the run builds it and sends the preview link on WhatsApp, and call 2 picks up from call 1 to confirm and collect changes. A call that cannot be placed or is not answered never holds up the WhatsApp preview. Each change the agent hears is made while the call goes on, and going live runs in the background. Call-backs wait for the time they asked; failures alert the team.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "showcase-offer"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Showcase, short calls",
+    "description": "Short calls instead of one long one: call 1 only asks whether they would like a free website, the run builds it and sends the preview link on WhatsApp, and call 2 picks up from call 1 to confirm and collect changes. A call that cannot be placed or is not answered never holds up the WhatsApp preview. Each change the agent hears is made while the call goes on, and going live runs in the background. Call-backs wait for the time they asked; failures alert the team.",
+    "settings": {
+      "alertOnFailure": true,
+      "runTimeoutMinutes": 20160
+    },
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "business_name",
+                "label": "Business name",
+                "type": "text",
+                "required": true,
+                "example": "Sri Ganesh Sweets"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "category",
+                "label": "What the business does",
+                "type": "text",
+                "required": true,
+                "example": "Sweet shop"
+              },
+              {
+                "name": "source",
+                "label": "Where the lead came from",
+                "type": "select",
+                "required": true,
+                "options": [
+                  "google_maps",
+                  "justdial",
+                  "indiamart",
+                  "instagram",
+                  "referral",
+                  "walk_in",
+                  "other"
+                ]
+              },
+              {
+                "name": "google_rating",
+                "label": "Google rating",
+                "type": "number",
+                "description": "0 to 5",
+                "example": "4.6"
+              },
+              {
+                "name": "review_count",
+                "label": "Google reviews",
+                "type": "number",
+                "example": "312"
+              },
+              {
+                "name": "years_running",
+                "label": "Years running",
+                "type": "number",
+                "example": "12"
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text",
+                "example": "Madurai"
+              },
+              {
+                "name": "owner_name",
+                "label": "Owner name",
+                "type": "text"
+              },
+              {
+                "name": "language",
+                "label": "Language",
+                "type": "select",
+                "options": [
+                  "en",
+                  "hi",
+                  "ta",
+                  "te",
+                  "kn",
+                  "ml",
+                  "mr",
+                  "bn",
+                  "gu"
+                ]
+              },
+              {
+                "name": "notes",
+                "label": "Notes for the caller",
+                "type": "long_text"
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 300
+          }
+        },
+        {
+          "id": "once",
+          "type": "flow.dedupe",
+          "label": "Once per lead",
+          "config": {
+            "window": 30,
+            "key": ""
+          },
+          "position": {
+            "x": 260,
+            "y": 300
+          }
+        },
+        {
+          "id": "repeat",
+          "type": "end",
+          "label": "Already contacted",
+          "config": {
+            "outcome": "already_contacted"
+          },
+          "position": {
+            "x": 520,
+            "y": 120
+          }
+        },
+        {
+          "id": "reach",
+          "type": "contact.check",
+          "label": "Can we reach them?",
+          "config": {
+            "channel": "any"
+          },
+          "position": {
+            "x": 520,
+            "y": 300
+          }
+        },
+        {
+          "id": "blocked",
+          "type": "end",
+          "label": "Not reachable",
+          "config": {
+            "outcome": "not_reachable"
+          },
+          "position": {
+            "x": 780,
+            "y": 120
+          }
+        },
+        {
+          "id": "init",
+          "type": "set",
+          "label": "Start counting",
+          "config": {
+            "values": {
+              "attempt": "0"
+            }
+          },
+          "position": {
+            "x": 780,
+            "y": 300
+          }
+        },
+        {
+          "id": "count",
+          "type": "data.math",
+          "label": "Count the call",
+          "config": {
+            "expression": "{{vars.attempt}} + 1",
+            "name": "attempt",
+            "decimals": 0
+          },
+          "position": {
+            "x": 1040,
+            "y": 300
+          }
+        },
+        {
+          "id": "cap",
+          "type": "logic.if",
+          "label": "Too many calls?",
+          "config": {
+            "value": "{{vars.attempt}}",
+            "op": "gt",
+            "compare": "4"
+          },
+          "position": {
+            "x": 1300,
+            "y": 300
+          }
+        },
+        {
+          "id": "gave_up",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Stopped calling {{input.business_name}}",
+            "message": "Called {{vars.attempt}} times without a yes or no. Last call: {{nodes.call1.outcome}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1560,
+            "y": 120
+          }
+        },
+        {
+          "id": "gave_up_end",
+          "type": "end",
+          "label": "Gave up",
+          "config": {
+            "outcome": "gave_up"
+          },
+          "position": {
+            "x": 1820,
+            "y": 120
+          }
+        },
+        {
+          "id": "call1",
+          "type": "call.place",
+          "label": "Call 1: ask",
+          "config": {
+            "to": "{{input.phone}}",
+            "skillId": "showcase-offer",
+            "exits": "outcomes",
+            "outcomes": [
+              "yes",
+              "later",
+              "no",
+              "wrong_number",
+              "no_consent"
+            ],
+            "context": {},
+            "language": "{{input.language}}",
+            "timeoutMinutes": 30
+          },
+          "position": {
+            "x": 1560,
+            "y": 300
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 600,
+              "backoff": "exponential"
+            },
+            "maxBlockedMinutes": 30
+          }
+        },
+        {
+          "id": "agent_ask",
+          "type": "agent.voice",
+          "label": "Ask agent",
+          "config": {
+            "skillId": "showcase-offer",
+            "language": "{{input.language}}",
+            "instruction": "Keep this call short. Ask only whether they would like a free website for their business; build nothing and show nothing on this call. If they say yes, ask whether we may send the preview link on WhatsApp and record it with recordConsent, then tell them we will send it shortly and call again to hear what they think. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: yes (they want it and agreed to WhatsApp), later (they asked for another time: book it with scheduleCallback first), no (they said no), wrong_number (this is not the business), no_consent (they want it but did not agree to WhatsApp messages).",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 1560,
+            "y": 520
+          }
+        },
+        {
+          "id": "agent_ask_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": 1370,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_ask_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 1560,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_ask_switchLanguage",
+          "type": "tool.switchLanguage",
+          "config": {},
+          "position": {
+            "x": 1750,
+            "y": 720
+          }
+        },
+        {
+          "id": "wait_cb",
+          "type": "call.callback",
+          "label": "Wait for their time",
+          "config": {
+            "at": "{{nodes.call1.callbackAt}}",
+            "minutes": 120,
+            "maxHours": 72,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 1820,
+            "y": 480
+          }
+        },
+        {
+          "id": "declined",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 1820,
+            "y": 840
+          }
+        },
+        {
+          "id": "wrong",
+          "type": "end",
+          "label": "Wrong number",
+          "config": {
+            "outcome": "wrong_number"
+          },
+          "position": {
+            "x": 1820,
+            "y": 980
+          }
+        },
+        {
+          "id": "no_consent",
+          "type": "end",
+          "label": "No WhatsApp consent",
+          "config": {
+            "outcome": "no_consent"
+          },
+          "position": {
+            "x": 1820,
+            "y": 1120
+          }
+        },
+        {
+          "id": "call_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Call 1 not placed: {{input.business_name}}",
+            "message": "Sending the preview on WhatsApp anyway. Why: {{nodes.call1.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1820,
+            "y": 660
+          }
+        },
+        {
+          "id": "build",
+          "type": "showcase.build",
+          "label": "Build the site",
+          "config": {
+            "businessName": "{{input.business_name}}",
+            "whatTheyDo": "{{input.category}}",
+            "city": "{{input.city}}",
+            "highlights": "{{input.notes}}",
+            "language": "{{input.language}}",
+            "timeoutMinutes": 45
+          },
+          "position": {
+            "x": 1820,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 300,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "build_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Showcase build failed: {{input.business_name}}",
+            "message": "{{nodes.build.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 2080,
+            "y": -180
+          }
+        },
+        {
+          "id": "build_failed",
+          "type": "end",
+          "label": "Build failed",
+          "config": {
+            "outcome": "build_failed"
+          },
+          "position": {
+            "x": 2340,
+            "y": -180
+          }
+        },
+        {
+          "id": "link",
+          "type": "showcase.preview",
+          "label": "Get preview link",
+          "config": {
+            "businessName": "{{input.business_name}}",
+            "language": "{{input.language}}"
+          },
+          "position": {
+            "x": 2080,
+            "y": 0
+          }
+        },
+        {
+          "id": "send",
+          "type": "link.send",
+          "label": "Send the link",
+          "config": {
+            "to": "{{input.phone}}",
+            "link": "preview"
+          },
+          "position": {
+            "x": 2340,
+            "y": 0
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 120,
+              "backoff": "exponential"
+            }
+          }
+        },
+        {
+          "id": "send_alert",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Preview not sent: {{input.business_name}}",
+            "message": "{{nodes.link.error}} {{nodes.send.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 2340,
+            "y": 180
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "end",
+          "label": "Preview not sent",
+          "config": {
+            "outcome": "preview_not_sent"
+          },
+          "position": {
+            "x": 2600,
+            "y": 180
+          }
+        },
+        {
+          "id": "settle",
+          "type": "delay",
+          "label": "Give them time to look",
+          "config": {
+            "minutes": 10,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 2600,
+            "y": 0
+          }
+        },
+        {
+          "id": "fork",
+          "type": "flow.parallel",
+          "label": "Call, and apply changes",
+          "config": {
+            "branches": [
+              "call",
+              "live"
+            ]
+          },
+          "position": {
+            "x": 2860,
+            "y": 0
+          }
+        },
+        {
+          "id": "call2",
+          "type": "call.place",
+          "label": "Call 2: confirm",
+          "config": {
+            "to": "{{input.phone}}",
+            "skillId": "showcase-offer",
+            "exits": "outcomes",
+            "outcomes": [
+              "published",
+              "happy",
+              "later",
+              "no"
+            ],
+            "context": {
+              "business_name": "{{input.business_name}}",
+              "category": "{{input.category}}",
+              "city": "{{input.city}}",
+              "owner_name": "{{input.owner_name}}",
+              "call1_outcome": "{{nodes.call1.outcome}}",
+              "call1_summary": "{{nodes.call1.summary}}",
+              "call1_status": "{{nodes.call1.status}}",
+              "preview_link": "{{nodes.link.previewUrl}}"
+            },
+            "language": "{{input.language}}",
+            "timeoutMinutes": 60
+          },
+          "position": {
+            "x": 3120,
+            "y": -120
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 600,
+              "backoff": "exponential"
+            },
+            "maxBlockedMinutes": 30
+          }
+        },
+        {
+          "id": "agent_confirm",
+          "type": "agent.voice",
+          "label": "Confirm agent",
+          "config": {
+            "skillId": "showcase-offer",
+            "language": "{{input.language}}",
+            "instruction": "We have just sent them a free website preview on WhatsApp. If our first call reached them (it went: {{nodes.call1.outcome}}; what they said: {{nodes.call1.summary}}), this is the follow-up they agreed to. If it never reached them, introduce yourself, say we made them a free website and sent the link, and ask whether they had a look. Check they got it; if not, send it again with sendLink. Ask what they would like changed. For each change, call change_requested with the change in their words: it is made while you talk, so carry on and do not wait for it. When they are happy, offer to put the site live; publishSite runs in the background and you will be told when it is done. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: published (publishSite finished), happy (they like it but are not going live yet), later (they asked for another time: book it with scheduleCallback first), no (they do not want it).",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 3120,
+            "y": 100
+          }
+        },
+        {
+          "id": "agent_confirm_change",
+          "type": "tool.event",
+          "config": {
+            "name": "change_requested",
+            "description": "The caller wants something on their preview changed. Call once per change.",
+            "params": {
+              "changes": "The change they want, in their words"
+            }
+          },
+          "position": {
+            "x": 2740,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_confirm_getSiteStatus",
+          "type": "tool.getSiteStatus",
+          "config": {},
+          "position": {
+            "x": 2930,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_confirm_sendLink",
+          "type": "tool.sendLink",
+          "config": {},
+          "position": {
+            "x": 3120,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_confirm_publishSite",
+          "type": "tool.publishSite",
+          "config": {
+            "runtime": "background"
+          },
+          "position": {
+            "x": 3310,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_confirm_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": 3500,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_confirm_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 3690,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_confirm_switchLanguage",
+          "type": "tool.switchLanguage",
+          "config": {},
+          "position": {
+            "x": 3880,
+            "y": 300
+          }
+        },
+        {
+          "id": "on_change",
+          "type": "wait.call_event",
+          "label": "When they ask for a change",
+          "config": {
+            "name": "change_requested",
+            "timeoutMinutes": 120
+          },
+          "position": {
+            "x": 3120,
+            "y": -360
+          }
+        },
+        {
+          "id": "apply",
+          "type": "showcase.change",
+          "label": "Change the site",
+          "config": {
+            "instruction": "{{nodes.on_change.data.changes}}"
+          },
+          "position": {
+            "x": 3380,
+            "y": -480
+          }
+        },
+        {
+          "id": "merge",
+          "type": "flow.merge",
+          "label": "Both done",
+          "config": {
+            "mode": "all",
+            "timeoutMinutes": 0
+          },
+          "position": {
+            "x": 3640,
+            "y": -120
+          }
+        },
+        {
+          "id": "result",
+          "type": "logic.switch",
+          "label": "How did call 2 go?",
+          "config": {
+            "value": "{{nodes.call2.outcome}}",
+            "cases": [
+              "published",
+              "happy",
+              "later",
+              "no"
+            ]
+          },
+          "position": {
+            "x": 3900,
+            "y": -120
+          }
+        },
+        {
+          "id": "won",
+          "type": "end",
+          "label": "Site is live",
+          "config": {
+            "outcome": "published"
+          },
+          "position": {
+            "x": 4160,
+            "y": -480
+          }
+        },
+        {
+          "id": "warm",
+          "type": "notify.staff",
+          "label": "Hand to the team",
+          "config": {
+            "title": "Follow up by hand: {{input.business_name}}",
+            "message": "Likes the preview but has not gone live. {{nodes.call2.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 4160,
+            "y": -300
+          }
+        },
+        {
+          "id": "warm_end",
+          "type": "end",
+          "label": "Warm lead",
+          "config": {
+            "outcome": "warm"
+          },
+          "position": {
+            "x": 4420,
+            "y": -300
+          }
+        },
+        {
+          "id": "cb_note",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Call {{input.business_name}} back",
+            "message": "Asked to talk again at {{nodes.call2.callbackAt}}. {{nodes.call2.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 4160,
+            "y": -120
+          }
+        },
+        {
+          "id": "cb_end",
+          "type": "end",
+          "label": "Call-back asked",
+          "config": {
+            "outcome": "callback"
+          },
+          "position": {
+            "x": 4420,
+            "y": -120
+          }
+        },
+        {
+          "id": "declined2",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 4160,
+            "y": 60
+          }
+        },
+        {
+          "id": "missed",
+          "type": "notify.staff",
+          "label": "Hand to the team",
+          "config": {
+            "title": "Second call did not finish: {{input.business_name}}",
+            "message": "The preview was sent. Call 2: {{nodes.call2.status}} {{nodes.call2.error}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 4160,
+            "y": 240
+          }
+        },
+        {
+          "id": "sent_end",
+          "type": "end",
+          "label": "Preview sent",
+          "config": {
+            "outcome": "preview_sent"
+          },
+          "position": {
+            "x": 4420,
+            "y": 240
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "agent_ask.agent>call1",
+          "from": "agent_ask",
+          "fromPort": "agent",
+          "to": "call1",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_ask_recordConsent.tool>agent_ask",
+          "from": "agent_ask_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_ask",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_ask_scheduleCallback.tool>agent_ask",
+          "from": "agent_ask_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_ask",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_ask_switchLanguage.tool>agent_ask",
+          "from": "agent_ask_switchLanguage",
+          "fromPort": "tool",
+          "to": "agent_ask",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm.agent>call2",
+          "from": "agent_confirm",
+          "fromPort": "agent",
+          "to": "call2",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_confirm_change.tool>agent_confirm",
+          "from": "agent_confirm_change",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm_getSiteStatus.tool>agent_confirm",
+          "from": "agent_confirm_getSiteStatus",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm_sendLink.tool>agent_confirm",
+          "from": "agent_confirm_sendLink",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm_publishSite.tool>agent_confirm",
+          "from": "agent_confirm_publishSite",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm_recordConsent.tool>agent_confirm",
+          "from": "agent_confirm_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm_scheduleCallback.tool>agent_confirm",
+          "from": "agent_confirm_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_confirm_switchLanguage.tool>agent_confirm",
+          "from": "agent_confirm_switchLanguage",
+          "fromPort": "tool",
+          "to": "agent_confirm",
+          "kind": "tool"
+        },
+        {
+          "id": "start.out>once",
+          "from": "start",
+          "fromPort": "out",
+          "to": "once"
+        },
+        {
+          "id": "once.first>reach",
+          "from": "once",
+          "fromPort": "first",
+          "to": "reach"
+        },
+        {
+          "id": "once.repeat>repeat",
+          "from": "once",
+          "fromPort": "repeat",
+          "to": "repeat"
+        },
+        {
+          "id": "reach.ok>init",
+          "from": "reach",
+          "fromPort": "ok",
+          "to": "init"
+        },
+        {
+          "id": "reach.blocked>blocked",
+          "from": "reach",
+          "fromPort": "blocked",
+          "to": "blocked"
+        },
+        {
+          "id": "init.out>count",
+          "from": "init",
+          "fromPort": "out",
+          "to": "count"
+        },
+        {
+          "id": "count.ok>cap",
+          "from": "count",
+          "fromPort": "ok",
+          "to": "cap"
+        },
+        {
+          "id": "count.error>gave_up",
+          "from": "count",
+          "fromPort": "error",
+          "to": "gave_up"
+        },
+        {
+          "id": "cap.true>gave_up",
+          "from": "cap",
+          "fromPort": "true",
+          "to": "gave_up"
+        },
+        {
+          "id": "cap.false>call1",
+          "from": "cap",
+          "fromPort": "false",
+          "to": "call1"
+        },
+        {
+          "id": "gave_up.ok>gave_up_end",
+          "from": "gave_up",
+          "fromPort": "ok",
+          "to": "gave_up_end"
+        },
+        {
+          "id": "gave_up.error>gave_up_end",
+          "from": "gave_up",
+          "fromPort": "error",
+          "to": "gave_up_end"
+        },
+        {
+          "id": "call1.yes>build",
+          "from": "call1",
+          "fromPort": "yes",
+          "to": "build"
+        },
+        {
+          "id": "call1.later>wait_cb",
+          "from": "call1",
+          "fromPort": "later",
+          "to": "wait_cb"
+        },
+        {
+          "id": "call1.ended>wait_cb",
+          "from": "call1",
+          "fromPort": "ended",
+          "to": "wait_cb"
+        },
+        {
+          "id": "call1.no_answer>build",
+          "from": "call1",
+          "fromPort": "no_answer",
+          "to": "build"
+        },
+        {
+          "id": "call1.busy>build",
+          "from": "call1",
+          "fromPort": "busy",
+          "to": "build"
+        },
+        {
+          "id": "call1.voicemail>build",
+          "from": "call1",
+          "fromPort": "voicemail",
+          "to": "build"
+        },
+        {
+          "id": "call1.timeout>build",
+          "from": "call1",
+          "fromPort": "timeout",
+          "to": "build"
+        },
+        {
+          "id": "call1.no>declined",
+          "from": "call1",
+          "fromPort": "no",
+          "to": "declined"
+        },
+        {
+          "id": "call1.wrong_number>wrong",
+          "from": "call1",
+          "fromPort": "wrong_number",
+          "to": "wrong"
+        },
+        {
+          "id": "call1.no_consent>no_consent",
+          "from": "call1",
+          "fromPort": "no_consent",
+          "to": "no_consent"
+        },
+        {
+          "id": "call1.failed>call_alert",
+          "from": "call1",
+          "fromPort": "failed",
+          "to": "call_alert"
+        },
+        {
+          "id": "call_alert.ok>build",
+          "from": "call_alert",
+          "fromPort": "ok",
+          "to": "build"
+        },
+        {
+          "id": "call_alert.error>build",
+          "from": "call_alert",
+          "fromPort": "error",
+          "to": "build"
+        },
+        {
+          "id": "wait_cb.out>count",
+          "from": "wait_cb",
+          "fromPort": "out",
+          "to": "count"
+        },
+        {
+          "id": "build.ready>link",
+          "from": "build",
+          "fromPort": "ready",
+          "to": "link"
+        },
+        {
+          "id": "build.failed>build_alert",
+          "from": "build",
+          "fromPort": "failed",
+          "to": "build_alert"
+        },
+        {
+          "id": "build_alert.ok>build_failed",
+          "from": "build_alert",
+          "fromPort": "ok",
+          "to": "build_failed"
+        },
+        {
+          "id": "build_alert.error>build_failed",
+          "from": "build_alert",
+          "fromPort": "error",
+          "to": "build_failed"
+        },
+        {
+          "id": "link.ok>send",
+          "from": "link",
+          "fromPort": "ok",
+          "to": "send"
+        },
+        {
+          "id": "link.error>send_alert",
+          "from": "link",
+          "fromPort": "error",
+          "to": "send_alert"
+        },
+        {
+          "id": "send.ok>settle",
+          "from": "send",
+          "fromPort": "ok",
+          "to": "settle"
+        },
+        {
+          "id": "send.error>send_alert",
+          "from": "send",
+          "fromPort": "error",
+          "to": "send_alert"
+        },
+        {
+          "id": "send_alert.ok>unsent",
+          "from": "send_alert",
+          "fromPort": "ok",
+          "to": "unsent"
+        },
+        {
+          "id": "send_alert.error>unsent",
+          "from": "send_alert",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "settle.out>fork",
+          "from": "settle",
+          "fromPort": "out",
+          "to": "fork"
+        },
+        {
+          "id": "fork.call>call2",
+          "from": "fork",
+          "fromPort": "call",
+          "to": "call2"
+        },
+        {
+          "id": "fork.live>on_change",
+          "from": "fork",
+          "fromPort": "live",
+          "to": "on_change"
+        },
+        {
+          "id": "call2.published>merge",
+          "from": "call2",
+          "fromPort": "published",
+          "to": "merge"
+        },
+        {
+          "id": "call2.happy>merge",
+          "from": "call2",
+          "fromPort": "happy",
+          "to": "merge"
+        },
+        {
+          "id": "call2.later>merge",
+          "from": "call2",
+          "fromPort": "later",
+          "to": "merge"
+        },
+        {
+          "id": "call2.no>merge",
+          "from": "call2",
+          "fromPort": "no",
+          "to": "merge"
+        },
+        {
+          "id": "call2.ended>merge",
+          "from": "call2",
+          "fromPort": "ended",
+          "to": "merge"
+        },
+        {
+          "id": "call2.no_answer>merge",
+          "from": "call2",
+          "fromPort": "no_answer",
+          "to": "merge"
+        },
+        {
+          "id": "call2.voicemail>merge",
+          "from": "call2",
+          "fromPort": "voicemail",
+          "to": "merge"
+        },
+        {
+          "id": "call2.busy>merge",
+          "from": "call2",
+          "fromPort": "busy",
+          "to": "merge"
+        },
+        {
+          "id": "call2.failed>merge",
+          "from": "call2",
+          "fromPort": "failed",
+          "to": "merge"
+        },
+        {
+          "id": "call2.timeout>merge",
+          "from": "call2",
+          "fromPort": "timeout",
+          "to": "merge"
+        },
+        {
+          "id": "on_change.event>apply",
+          "from": "on_change",
+          "fromPort": "event",
+          "to": "apply"
+        },
+        {
+          "id": "on_change.ended>merge",
+          "from": "on_change",
+          "fromPort": "ended",
+          "to": "merge"
+        },
+        {
+          "id": "on_change.timeout>merge",
+          "from": "on_change",
+          "fromPort": "timeout",
+          "to": "merge"
+        },
+        {
+          "id": "apply.done>on_change",
+          "from": "apply",
+          "fromPort": "done",
+          "to": "on_change"
+        },
+        {
+          "id": "apply.failed>on_change",
+          "from": "apply",
+          "fromPort": "failed",
+          "to": "on_change"
+        },
+        {
+          "id": "merge.out>result",
+          "from": "merge",
+          "fromPort": "out",
+          "to": "result"
+        },
+        {
+          "id": "merge.timeout>result",
+          "from": "merge",
+          "fromPort": "timeout",
+          "to": "result"
+        },
+        {
+          "id": "result.published>won",
+          "from": "result",
+          "fromPort": "published",
+          "to": "won"
+        },
+        {
+          "id": "result.happy>warm",
+          "from": "result",
+          "fromPort": "happy",
+          "to": "warm"
+        },
+        {
+          "id": "result.later>cb_note",
+          "from": "result",
+          "fromPort": "later",
+          "to": "cb_note"
+        },
+        {
+          "id": "result.no>declined2",
+          "from": "result",
+          "fromPort": "no",
+          "to": "declined2"
+        },
+        {
+          "id": "result.default>missed",
+          "from": "result",
+          "fromPort": "default",
+          "to": "missed"
+        },
+        {
+          "id": "warm.ok>warm_end",
+          "from": "warm",
+          "fromPort": "ok",
+          "to": "warm_end"
+        },
+        {
+          "id": "warm.error>warm_end",
+          "from": "warm",
+          "fromPort": "error",
+          "to": "warm_end"
+        },
+        {
+          "id": "cb_note.ok>cb_end",
+          "from": "cb_note",
+          "fromPort": "ok",
+          "to": "cb_end"
+        },
+        {
+          "id": "cb_note.error>cb_end",
+          "from": "cb_note",
+          "fromPort": "error",
+          "to": "cb_end"
+        },
+        {
+          "id": "missed.ok>sent_end",
+          "from": "missed",
+          "fromPort": "ok",
+          "to": "sent_end"
+        },
+        {
+          "id": "missed.error>sent_end",
+          "from": "missed",
+          "fromPort": "error",
+          "to": "sent_end"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "showcase-offer"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

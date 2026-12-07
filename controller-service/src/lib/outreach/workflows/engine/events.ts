@@ -108,11 +108,45 @@ async function store(event: WorkflowEvent, now: Date): Promise<string | 'duplica
   }
 }
 
-/** Finds the run waiting for the event (the newest wait) and hands it over through advanceRun. Never claims a run itself. */
+/** Kinds every matching wait hears: the call node and a mid-call wait of the same run both need the end of the call. Any other kind wakes one wait. */
+const FAN_OUT = new Set<string>(['call.event', 'call.ended'])
+
+type Hit = { run: WorkflowRunRow; leased: boolean; branchId: string | null }
+
+/** The hit as it stands now, or null when that frame no longer waits on the same node (an earlier delivery moved it). */
+async function refresh(h: Hit, now: Date): Promise<Hit | null> {
+  const nodeId = h.run.wait?.nodeId
+  const r = await outreachPool().query(
+    h.branchId
+      ? `SELECT r.*, b.wait AS branch_wait FROM workflow_run_branches b JOIN workflow_runs r ON r.id = b.run_id WHERE b.id = $2 AND r.id = $1 AND b.status = 'waiting' AND r.status IN ('running', 'waiting')`
+      : `SELECT * FROM workflow_runs WHERE id = $1 AND status = 'waiting'`,
+    h.branchId ? [h.run.id, h.branchId] : [h.run.id]
+  )
+  const row = r.rows?.[0]
+  if (!row) return null
+  const run = toRun(h.branchId ? { ...row, wait: row.branch_wait } : row) as WorkflowRunRow
+  if (!nodeId || run.wait?.nodeId !== nodeId) return null
+  return { run, leased: !!row.lease_until && new Date(row.lease_until).getTime() > now.getTime(), branchId: h.branchId }
+}
+
+/** Resumes one waiting frame with the event. */
+async function handOver(found: Hit, event: WorkflowEvent): Promise<Fate> {
+  const hit = found.run
+  const nodeId = hit.wait?.nodeId ?? null
+  const res = await resumeFor(hit, event)
+  if (!res) return 'none'
+  const keep = isKeepWaiting(res)
+  await logRunEvent(hit.id, hit.workflow_id, { kind: 'event', message: `Event in: ${event.kind}${keep ? ' (still waiting)' : ''}`, data: event.data ?? null, nodeId }).catch(() => {})
+  const done = keep ? await keepWaiting(hit.id, res, nodeId, found.branchId) : !!(await advanceRun(hit.id, res, nodeId, found.branchId))
+  return done ? 'delivered' : 'busy'
+}
+
+/** Finds the run waiting for the event (the newest wait; every one for FAN_OUT kinds) and hands it over through advanceRun. Never claims a run itself. */
 export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; gate: SinceGate; now: Date; first?: boolean }): Promise<Delivery> {
   if (!SUBJECT_TYPES.includes(event.subjectType) || (event.subjectType !== 'none' && !event.subjectId)) return { fate: 'none', runId: null }
   // A no-subject event reaches no-subject runs and, by the run ids it carries, the parent run waiting on that child whatever its subject.
   const none = event.subjectType === 'none'
+  const all = FAN_OUT.has(event.kind)
   const runIds = [typeof event.data?.runId === 'string' ? event.data.runId : null, typeof event.data?.parentRunId === 'string' ? event.data.parentRunId : null]
   const r = await outreachPool().query(
     none
@@ -121,17 +155,16 @@ export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; g
     none ? [event.kind, ...runIds] : [event.subjectId ?? null, event.kind]
   )
   const t = o.createdAt.getTime()
-  type Hit = { run: WorkflowRunRow; leased: boolean; branchId: string | null }
   const eligible = ({ run }: { run: WorkflowRunRow }) => {
     if (!matches(run.wait, event.data ?? {})) return false
     if (o.gate === 'none') return true
     const since = run.wait?.since ? new Date(run.wait.since).getTime() : NaN
     return Number.isNaN(since) ? o.gate === 'lenient' : since <= t
   }
-  let found = (r.rows ?? [])
+  let hits = (r.rows ?? [])
     .map((row: any) => ({ run: toRun(row) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime(), branchId: null }))
-    .find(eligible) as Hit | undefined
-  if (!found) {
+    .filter(eligible) as Hit[]
+  if (all || !hits.length) {
     // A run that forked waits per branch: the wait lives on the branch row.
     const b = await outreachPool().query(
       none
@@ -143,23 +176,40 @@ export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; g
           AND (b.wait->>'event' = $2 OR b.wait->'events' @> to_jsonb($2::text)) ORDER BY r.updated_at DESC, b.created_at`,
       none ? [event.kind, ...runIds] : [event.subjectId ?? null, event.kind]
     )
-    found = (b?.rows ?? [])
-      .map((row: any) => ({ run: toRun({ ...row, wait: row.branch_wait }) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime(), branchId: String(row.branch_id) }))
-      .find(eligible) as Hit | undefined
+    hits = [
+      ...hits,
+      ...((b?.rows ?? [])
+        .map((row: any) => ({ run: toRun({ ...row, wait: row.branch_wait }) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime(), branchId: String(row.branch_id) }))
+        .filter(eligible) as Hit[]),
+    ]
   }
-  if (!found) return { fate: 'none', runId: null }
-  const hit = found.run
-  const nodeId = hit.wait?.nodeId ?? null
-  if (found.leased) {
-    if (o.first) await logRunEvent(hit.id, hit.workflow_id, { kind: 'event', message: `Event in: ${event.kind} (run busy, retried in 15 s)`, data: event.data ?? null, nodeId }).catch(() => {})
-    return { fate: 'busy', runId: hit.id }
+  if (!hits.length) return { fate: 'none', runId: null }
+  if (!all) hits = hits.slice(0, 1)
+  // All or nothing while a run is mid-advance: the inbox retries the whole event, so no wait hears it twice.
+  const leased = hits.find(h => h.leased)
+  if (leased) {
+    if (o.first) await logRunEvent(leased.run.id, leased.run.workflow_id, { kind: 'event', message: `Event in: ${event.kind} (run busy, retried in 15 s)`, data: event.data ?? null, nodeId: leased.run.wait?.nodeId ?? null }).catch(() => {})
+    return { fate: 'busy', runId: leased.run.id }
   }
-  const res = await resumeFor(hit, event)
-  if (!res) return { fate: 'none', runId: null }
-  const keep = isKeepWaiting(res)
-  await logRunEvent(hit.id, hit.workflow_id, { kind: 'event', message: `Event in: ${event.kind}${keep ? ' (still waiting)' : ''}`, data: event.data ?? null, nodeId }).catch(() => {})
-  const done = keep ? await keepWaiting(hit.id, res, nodeId, found.branchId) : !!(await advanceRun(hit.id, res, nodeId, found.branchId))
-  return { fate: done ? 'delivered' : 'busy', runId: hit.id }
+  let delivered: string | null = null
+  let busy: string | null = null
+  for (const [i, h] of hits.entries()) {
+    // After the first hand-over the rows read above may be stale.
+    const now = i ? await refresh(h, new Date()) : h
+    if (!now) continue
+    if (now.leased) {
+      busy ??= now.run.id
+      continue
+    }
+    const fate = await handOver(now, event)
+    if (fate === 'delivered') delivered ??= now.run.id
+    else if (fate === 'busy') busy ??= now.run.id
+  }
+  if (delivered) {
+    if (busy) log(`event ${event.kind} missed a busy wait on run ${busy}`)
+    return { fate: 'delivered', runId: delivered }
+  }
+  return busy ? { fate: 'busy', runId: busy } : { fate: 'none', runId: null }
 }
 
 /** Records what became of a stored event. A final state is never overwritten by a later pass. */

@@ -66,4 +66,34 @@ export const VOICE_NODES: Record<string, NodeSpec> = needContact({
       { key: 'hasRecording', help: 'True when a recording was stored.' },
     ],
   },
+  'call.last': {
+    label: 'Last call',
+    category: 'voice',
+    description: "Reads the contact's latest call: how it ended, its summary and transcript, and when they asked to be called back. Gives the next call what the last one learned.",
+    ports: ['found', 'none'],
+    fields: [
+      {
+        key: 'scope',
+        label: 'Which calls',
+        kind: 'select',
+        default: 'contact',
+        options: [
+          { value: 'contact', label: 'Any call to this contact' },
+          { value: 'run', label: 'Calls of this run only' },
+        ],
+      },
+      { key: 'days', label: 'Within (days)', kind: 'number', default: 30 },
+    ],
+    outputs: [
+      { key: 'callId', help: 'The call.' },
+      { key: 'at', help: 'When it was placed (ISO time).' },
+      { key: 'answered', help: 'True when the contact picked up.' },
+      { key: 'status', help: 'completed, no_answer, busy, voicemail or failed.' },
+      { key: 'outcome', help: 'What the agent recorded (interested, callback and so on).' },
+      { key: 'summary', help: 'The call summary, when there is one.' },
+      { key: 'transcriptText', help: 'The turns as "Agent: …" and "Caller: …" lines; phone numbers masked.' },
+      { key: 'callbackAt', help: 'When the lead asked to be called back (ISO time), else null.' },
+      { key: 'duration', help: 'Seconds connected.' },
+    ],
+  },
 })

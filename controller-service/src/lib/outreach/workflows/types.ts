@@ -279,7 +279,7 @@ export interface WorkflowGlobalSettings {
   updatedAt: string | null
 }
 
-export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
+export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.event', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
 export type WorkflowEventKind = (typeof WORKFLOW_EVENT_KINDS)[number]
 
 export interface WorkflowEvent {

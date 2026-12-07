@@ -74,6 +74,12 @@ export async function hangupCall(callId: string): Promise<boolean> {
   return status === 200 && json.ok === true
 }
 
+/** A background tool's result for the live call; false when the call is no longer live (voice-service answers 404). */
+export async function injectToolResult(callId: string, r: { tool: string; toolCallId?: string; text: string }): Promise<boolean> {
+  const { status, json } = await post(`/calls/${encodeURIComponent(callId)}/inject`, { tool: r.tool, toolCallId: r.toolCallId ?? null, text: r.text }, 10_000)
+  return status === 200 && json.ok === true
+}
+
 const VOICE_SERVICES = new Set(['voice', 'voice-service'])
 
 /** The voice-service caller of an internal call route, or null. A token bound to another call is refused. */

@@ -5,11 +5,11 @@ import { redactString } from '../workflows/redact'
 import type { OutreachCall, OutreachContact } from '../types'
 import type { CustomToolSpec } from './types'
 
-// The tools a workflow's canvas builds for a call's agent (tool.http, tool.workflow). The model sees short text, never raw
+// The tools a workflow's canvas builds for a call's agent (tool.http, tool.workflow, tool.event). The model sees short text, never raw
 // responses; the connection's credentials stay on this side.
 
 const TEXT_CAP = 600
-const DEFAULT_TIMEOUT_S = { http: 5, workflow: 10 } as const
+const DEFAULT_TIMEOUT_S = { http: 5, workflow: 10, event: 5 } as const
 const POLL_MS = 400
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -149,10 +149,22 @@ async function runWorkflow(i: CustomToolInput, timeoutS: number): Promise<Custom
   }
 }
 
+/** Raises call.event on the contact: a "When the call raises an event" node of this run picks it up while the call goes on. */
+async function runEvent(i: CustomToolInput): Promise<CustomToolResult> {
+  const runId = i.call.workflow_run_id
+  if (!runId) return { ok: false, error: 'not_available' }
+  const name = String(i.spec.config.event ?? i.spec.name)
+  const { emitWorkflowEvent } = await import('../workflows/engine')
+  // Not awaited: the waiting branch runs its steps in this pod while the model already has its answer.
+  void emitWorkflowEvent({ kind: 'call.event', subjectType: 'contact', subjectId: i.contact.id, data: { callId: i.call.id, runId, name, nodeId: i.spec.nodeId, data: declaredArgs(i.spec, i.args) } })
+  return { ok: true, text: 'Done. Carry on with the call; do not raise it again for the same thing.' }
+}
+
 /** Runs one canvas-built tool for the live call; a failure is a result the model can say something about, never a throw. */
 export async function runCustomTool(i: CustomToolInput): Promise<CustomToolResult> {
   const timeoutS = i.timeoutS && i.timeoutS > 0 ? i.timeoutS : DEFAULT_TIMEOUT_S[i.spec.kind]
   try {
+    if (i.spec.kind === 'event') return await runEvent(i)
     return i.spec.kind === 'http' ? await runHttp(i, timeoutS) : await runWorkflow(i, timeoutS)
   } catch (e) {
     console.error(`[outreach] custom tool ${i.spec.name} failed:`, (e as Error)?.message)

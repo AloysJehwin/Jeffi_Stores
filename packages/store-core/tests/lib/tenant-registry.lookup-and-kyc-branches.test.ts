@@ -456,6 +456,14 @@ describe('tenant-registry (data layer, extended)', () => {
       expect(poolQuery).toHaveBeenCalledTimes(1) // no update, no insert
     })
 
+    it('matches an existing owner whatever the case of the stored email', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [{ id: 'o-1', email: 'A@B.com', name: 'Existing', created_at: 't' }] })
+      await expect(mod.findOrCreateOwner('a@b.com', null)).resolves.toMatchObject({ id: 'o-1' })
+      expect(String(poolQuery.mock.calls[0][0])).toMatch(/lower\(email\)=lower\(\$1\)/)
+      expect(poolQuery).toHaveBeenCalledTimes(1)
+    })
+
     it('backfills a name onto an existing owner missing one', async () => {
       const mod = await importRegistry()
       queueRows({ rows: [{ id: 'o-1', email: 'a@b.com', name: null, created_at: 't' }] }, { rows: [] })

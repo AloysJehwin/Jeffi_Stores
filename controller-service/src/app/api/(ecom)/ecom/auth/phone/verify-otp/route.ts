@@ -5,7 +5,7 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { findOwnerByVerifiedPhone, normalizeOwnerPhone } from '@/lib/tenant-registry'
 import { recordOwnerSignIn } from '@controller/lib/attribution/persist'
 import { fireAndForget } from '@controller/lib/attribution/fire'
-import { createPhoneTicket } from '@controller/lib/ecom/phone-auth'
+import { accountHintForPhone, createPhoneTicket } from '@controller/lib/ecom/phone-auth'
 import { attachOutreachSitesByPhone } from '@controller/lib/outreach/claim'
 import { controllerApi } from '@/lib/i18n/api-text'
 
@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic'
 
 // Ecom OWNER phone sign-in, step 2. body: { phone, code }.
 // An owner with this verified phone is signed in. Otherwise the proven phone is held in a short-lived ticket and the
-// client is asked for an email: { needEmail: true, ticket }.
+// client is asked for an email: { needEmail: true, ticket, emailHint? } (emailHint: the masked account the number is
+// loosely tied to, so the person links it instead of making a second account).
 export async function POST(request: NextRequest) {
   try {
     const { phone, code } = await request.json().catch(() => ({}))
@@ -24,7 +25,10 @@ export async function POST(request: NextRequest) {
     if (!result.valid) return NextResponse.json({ error: result.message }, { status: 400 })
 
     const existing = await findOwnerByVerifiedPhone(p.e164)
-    if (!existing) return NextResponse.json({ needEmail: true, ticket: await createPhoneTicket(p.e164) })
+    if (!existing) {
+      const [ticket, emailHint] = await Promise.all([createPhoneTicket(p.e164), accountHintForPhone(p.e164)])
+      return NextResponse.json(emailHint ? { needEmail: true, ticket, emailHint } : { needEmail: true, ticket })
+    }
 
     // The phone is proven: outreach Showcases made for this number become theirs.
     await attachOutreachSitesByPhone(existing.id, p.e164)

@@ -148,6 +148,14 @@ describe('sms senders (happy path)', () => {
     expect(sent().variables.code).toBe('123456')
   })
 
+  it('sendOTPSMS sends from the audience it is given, and names none by default', async () => {
+    const sms = await loadSms()
+    await sms.sendOTPSMS({ phone: '9876543210', otp: '123456' })
+    await sms.sendOTPSMS({ phone: '9876543210', otp: '123456', audience: 'ecom' })
+    expect(sent(0)).not.toHaveProperty('audience')
+    expect(sent(1).audience).toBe('ecom')
+  })
+
   it('sendPaymentFailedSMS returns true', async () => {
     const sms = await loadSms()
     expect(await sms.sendPaymentFailedSMS({ phone: '9876543210', orderNumber: 'ORD5' })).toBe(true)

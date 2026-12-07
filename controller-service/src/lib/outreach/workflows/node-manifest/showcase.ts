@@ -19,6 +19,31 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
     ],
     waits: true,
   },
+  'showcase.preview': {
+    label: 'Get preview link',
+    category: 'showcase',
+    description: "Starts the contact's Showcase draft when there is none and makes a fresh preview link, for a message node or a call to use.",
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'businessName', label: 'Business name', kind: 'text', default: '{{input.business_name}}', help: 'Used only when the draft is new.' },
+      { key: 'language', label: 'Language', kind: 'text', help: 'e.g. {{input.language}}; empty: English.' },
+    ],
+    outputs: [
+      { key: 'previewUrl', help: 'The preview link.' },
+      { key: 'siteId', help: 'The Showcase site.' },
+    ],
+  },
+  'showcase.change': {
+    label: 'Change Showcase site',
+    category: 'showcase',
+    description: "Applies a change to the contact's Showcase site. Before the full design is done, the change goes into it.",
+    ports: ['done', 'failed'],
+    fields: [{ key: 'instruction', label: 'Change', kind: 'textarea', required: true, help: 'What to change, in plain words, e.g. {{nodes.on_change.data.changes}}.' }],
+    outputs: [
+      { key: 'ok', help: 'True when the change was taken.' },
+      { key: 'summary', help: 'What was done, in one line.' },
+    ],
+  },
   'showcase.publish': {
     label: 'Publish Showcase site',
     category: 'showcase',

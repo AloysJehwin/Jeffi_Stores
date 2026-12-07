@@ -69,6 +69,12 @@ describe('sendTemplate path', () => {
     expect(messagesCreate).not.toHaveBeenCalled()
   })
 
+  it('sendOTPWhatsApp sends from the audience it is given', async () => {
+    const wa = await loadWa()
+    await wa.sendOTPWhatsApp({ phone: '9876543210', otp: '123456', audience: 'ecom' })
+    expect(sent()).toMatchObject({ slug: 'otp/verify', audience: 'ecom' })
+  })
+
   it('sendOrderConfirmedWhatsApp passes order + amount vars', async () => {
     const wa = await loadWa()
     const ok = await wa.sendOrderConfirmedWhatsApp({ phone: '9876543210', orderNumber: 'ORD1', total: 999 })

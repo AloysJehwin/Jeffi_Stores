@@ -39,11 +39,18 @@ describe('POST /api/internal/outreach/calls/[callId]/tools/[tool]', () => {
 
   it('runs the tool with its args and relays the reply and status', async () => {
     const r = await post({ args: { language: 'ta' } }, token(), 'switchLanguage')
-    expect(runTool).toHaveBeenCalledWith(CALL, 'switchLanguage', { language: 'ta' })
+    expect(runTool).toHaveBeenCalledWith(CALL, 'switchLanguage', { language: 'ta' }, expect.any(Date), { background: false })
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ ok: true, say: 'Bye', end: true })
     runTool.mockResolvedValueOnce({ status: 404, body: { ok: false, error: 'Unknown tool: x' } })
     expect((await post({ args: {} }, token(), 'x')).status).toBe(404)
+  })
+
+  it('passes a background request and its tool call id on', async () => {
+    runTool.mockResolvedValueOnce({ status: 200, body: { ok: true, data: { started: true } } })
+    const r = await post({ args: { instruction: 'bigger logo' }, background: true, toolCallId: 'tc-1' }, token(), 'requestChange')
+    expect(runTool).toHaveBeenCalledWith(CALL, 'requestChange', { instruction: 'bigger logo' }, expect.any(Date), { background: true, toolCallId: 'tc-1' })
+    expect(await r.json()).toEqual({ ok: true, data: { started: true } })
   })
 
   it('500s with ok:false when the tool throws', async () => {

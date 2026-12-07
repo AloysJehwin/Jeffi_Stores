@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   issue: vi.fn(),
   findOwnerByVerifiedPhone: vi.fn(),
   createPhoneTicket: vi.fn(),
+  hint: vi.fn(),
   attach: vi.fn(),
   record: vi.fn(),
 }))
@@ -25,7 +26,7 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 vi.mock('@controller/lib/attribution/persist', () => ({ recordOwnerSignIn: m.record }))
 vi.mock('@controller/lib/attribution/fire', () => ({ fireAndForget: (_t: string, fn: () => unknown) => { fn() } }))
-vi.mock('@controller/lib/ecom/phone-auth', () => ({ createPhoneTicket: m.createPhoneTicket }))
+vi.mock('@controller/lib/ecom/phone-auth', () => ({ createPhoneTicket: m.createPhoneTicket, accountHintForPhone: m.hint }))
 vi.mock('@controller/lib/outreach/claim', () => ({ attachOutreachSitesByPhone: m.attach }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/auth/phone/verify-otp/route'
@@ -40,6 +41,7 @@ describe('POST /api/ecom/auth/phone/verify-otp', () => {
     m.findOwnerByVerifiedPhone.mockResolvedValue({ id: 'o-1', email: 'o@acme.test' })
     m.issue.mockResolvedValue({ sid: 'sid-1', owner: { id: 'o-1', email: 'o@acme.test', name: 'Priya' } })
     m.createPhoneTicket.mockResolvedValue('ticket-abc')
+    m.hint.mockResolvedValue(null)
   })
 
   it('400s a missing number or code', async () => {
@@ -66,6 +68,16 @@ describe('POST /api/ecom/auth/phone/verify-otp', () => {
     expect(JSON.parse(text)).toEqual({ needEmail: true, ticket: 'ticket-abc' })
     expect(text).not.toContain('123456')
     expect(m.createPhoneTicket).toHaveBeenCalledWith('+919876543210')
+    expect(m.issue).not.toHaveBeenCalled()
+    expect(res.cookies.get('owner_sid')).toBeUndefined()
+  })
+
+  it('names the masked account the number is loosely tied to, and still signs nobody in', async () => {
+    m.findOwnerByVerifiedPhone.mockResolvedValue(null)
+    m.hint.mockResolvedValue('al•••@gmail.com')
+    const res = await POST(req({ phone: '9876543210', code: '123456' }))
+    expect(await res.json()).toEqual({ needEmail: true, ticket: 'ticket-abc', emailHint: 'al•••@gmail.com' })
+    expect(m.hint).toHaveBeenCalledWith('+919876543210')
     expect(m.issue).not.toHaveBeenCalled()
     expect(res.cookies.get('owner_sid')).toBeUndefined()
   })
