@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { studioGet, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
+import PageAssembling from './PageAssembling'
 import { pageName } from './PlanStep'
 
 // The Review step's look at the site the studio built: the preview when it is done, its progress while it builds
@@ -61,9 +62,13 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
     body = <Note>{t.rich('studio.review.notDesigned', { back: chunks => <Back onEdit={onEdit}>{chunks}</Back> })}</Note>
   } else if (building && !homeReady) {
     body = (
-      <Note spin>
-        {total ? t('studio.review.buildingCount', { done: planned.length, total }) : t('studio.review.building')}
-      </Note>
+      <div className="h-64 overflow-hidden rounded-xl border border-border-default">
+        <PageAssembling progress={total ? planned.length / total : 0}>
+          <Note spin>
+            {total ? t('studio.review.buildingCount', { done: planned.length, total }) : t('studio.review.building')}
+          </Note>
+        </PageAssembling>
+      </div>
     )
   } else if (failed) {
     body = (
@@ -108,8 +113,8 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
 
 function Note({ children, spin, warn }: { children: React.ReactNode; spin?: boolean; warn?: boolean }) {
   return (
-    <p className="flex items-start gap-2 text-sm text-foreground-secondary" role="status">
-      {spin ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" /> : warn ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" /> : null}
+    <p className="flex min-w-0 items-start gap-2 text-sm text-foreground-secondary motion-safe:animate-fade-in" role="status">
+      {spin ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" /> : warn ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" /> : null}
       <span className="min-w-0">{children}</span>
     </p>
   )

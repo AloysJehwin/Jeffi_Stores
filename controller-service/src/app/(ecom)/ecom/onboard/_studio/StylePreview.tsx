@@ -115,7 +115,7 @@ export function StylePicker({ value, onChange, storeName }: { value: string | nu
     <div>
       {href && <link rel="stylesheet" href={href} />}
       <div role="radiogroup" aria-label={t('studio.stylePicker.label')} className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={`${choiceCardCls(value === null)} relative flex min-h-[9.5rem] flex-col items-start justify-between p-4 text-left`}>
+        <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={`${choiceCardCls(value === null)} ecom-lift relative flex min-h-[9.5rem] min-w-0 flex-col items-start justify-between p-4 text-left`}>
           <Sparkles className="h-5 w-5 org-brown" />
           <span>
             <span className="block text-sm font-semibold text-foreground">{t('studio.stylePicker.aiChoose')}</span>
@@ -123,10 +123,10 @@ export function StylePicker({ value, onChange, storeName }: { value: string | nu
           </span>
           {value === null && <SelectedMark className="absolute right-3 top-3" />}
         </button>
-        {UI_STYLES.map(s => (
-          <button key={s.id} type="button" role="radio" aria-checked={value === s.id} onClick={() => onChange(s.id)} className={`${choiceCardCls(value === s.id)} relative flex flex-col overflow-hidden text-left`}>
+        {UI_STYLES.map((s, n) => (
+          <button key={s.id} type="button" role="radio" aria-checked={value === s.id} onClick={() => onChange(s.id)} className={`${choiceCardCls(value === s.id)} ecom-lift relative flex min-w-0 flex-col overflow-hidden text-left motion-safe:animate-fade-in-up`} style={{ animationDelay: `${Math.min(n, 8) * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards' }}>
             <MiniUi look={styleLook(s)} title={storeName} />
-            <span className="block px-3 py-2">
+            <span className="block break-words px-3 py-2">
               <span className="block text-sm font-semibold text-foreground">{s.name}</span>
               <span className="block text-xs text-foreground-secondary">{styleBlurb(t, s)}</span>
             </span>
@@ -159,7 +159,7 @@ export function ReferenceStrip({ references }: { references: BriefReference[] })
       <ul className="mt-2 space-y-3">
         {references.map(r => (
           <li key={r.url} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="min-w-[8rem] text-sm font-semibold text-foreground">{host(r.url)}</span>
+            <span className="min-w-[8rem] max-w-full break-all text-sm font-semibold text-foreground">{host(r.url)}</span>
             {r.colors.length > 0 ? (
               <span className="flex" aria-label={t('studio.references.colours', { colours: r.colors.slice(0, 5).join(', ') })}>
                 {r.colors.slice(0, 5).map(c => (
@@ -185,7 +185,7 @@ export function ReferenceStrip({ references }: { references: BriefReference[] })
                 </span>
               ))}
             </span>
-            {r.feel && <p className="w-full text-xs text-foreground-secondary">{r.feel}</p>}
+            {r.feel && <p className="w-full break-words text-xs text-foreground-secondary">{r.feel}</p>}
           </li>
         ))}
       </ul>

@@ -10,8 +10,8 @@ export default function ThemesEntry({ children }: { children?: ReactNode }) {
   if (children) return <>{children}</>
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border-default px-4 py-3 text-sm">
-      <LayoutTemplate className="h-5 w-5 shrink-0 text-foreground-muted" aria-hidden />
-      <p className="text-foreground-secondary">
+      <LayoutTemplate className="org-brown h-5 w-5 shrink-0" aria-hidden />
+      <p className="min-w-0 text-foreground-secondary">
         {t.rich('showcase.themes.coming', { name: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
       </p>
     </div>

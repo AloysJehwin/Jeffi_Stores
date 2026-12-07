@@ -6,7 +6,7 @@ import { ArrowRight, Check, CloudOff, Loader2, RotateCcw, Sparkles, Wallet } fro
 import { Card } from '../../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import { noteCls, primaryBtn, secondaryBtn } from '../../ui'
+import { errorCls, noteCls, primaryBtn, secondaryBtn } from '../../ui'
 import { isAiDown, studioErrorText, studioGet, studioPost, type StudioError, type StudioView } from '../../_studio/api'
 import BriefStep, { type BriefCopy } from '../../_studio/BriefStep'
 import PlanStep from '../../_studio/PlanStep'
@@ -232,13 +232,13 @@ export default function ShowcaseStudio({
       {walletLow && (
         <div ref={low} role="alert" className={`${noteCls} org-peach flex flex-col gap-3 sm:flex-row sm:items-center`}>
           <Wallet className="h-5 w-5 shrink-0 org-brown" aria-hidden />
-          <p className="min-w-0 flex-1 text-foreground">{walletLow.message}</p>
+          <p className="min-w-0 flex-1 break-words text-foreground">{walletLow.message}</p>
           {walletLow.topUpUrl && (
             <a href={walletLow.topUpUrl} className={`${primaryBtn} max-sm:w-full`}>
               {t('showcase.studio.addMoney')}
             </a>
           )}
-          <button type="button" onClick={() => setWalletLow(null)} className="text-xs font-medium text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-9 text-xs font-medium text-foreground-muted hover:text-foreground">
             {t('showcase.studio.dismiss')}
           </button>
         </div>
@@ -252,19 +252,19 @@ export default function ShowcaseStudio({
         {freeBlocked && s?.status !== 'building' && (
           <p role="status" className={`${noteCls} org-peach mb-5 flex items-start gap-2 text-foreground`}>
             <Wallet className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />
-            <span>
+            <span className="min-w-0">
               {paid ? t.rich('showcase.studio.freeBlockedPrice', { strong, price }) : t.rich('showcase.studio.freeBlocked', { strong })}
             </span>
           </p>
         )}
         {loadErr ? (
-          <p className="text-sm text-red-600">{studioErrorText(t, loadErr)}</p>
+          <p role="alert" className={`break-words text-sm ${errorCls}`}>{studioErrorText(t, loadErr)}</p>
         ) : !view ? (
           <div className="flex items-center gap-2 py-8 text-sm text-foreground-secondary">
             <Loader2 className="h-4 w-4 animate-spin" /> {t('showcase.studio.opening')}
           </div>
         ) : phase === 'intro' || !s ? (
-          <div className="flex flex-col items-start gap-4 py-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-start gap-4 py-2 motion-safe:animate-fade-in-up sm:flex-row sm:items-center">
             <span className="org-peach inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
               <Sparkles className="h-7 w-7 org-brown" />
             </span>
@@ -300,7 +300,7 @@ export default function ShowcaseStudio({
                         {done && <Check className="h-3 w-3" strokeWidth={3} />}
                         {t(`showcase.studio.phase.${id}`)}
                       </button>
-                      {i < PHASES.length - 1 && <span className="h-px w-2 bg-border-default sm:w-3" aria-hidden />}
+                      {i < PHASES.length - 1 && <span className={`h-px w-2 transition-colors duration-500 sm:w-3 ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
                     </li>
                   )
                 })}
@@ -312,81 +312,84 @@ export default function ShowcaseStudio({
               )}
             </div>
 
-            {phase === 'brief' && (
-              <BriefStep
-                answers={s.answers}
-                logoUrl={logoUrl}
-                storeName={s.brief?.storeName || businessName || t('showcase.yourBusiness')}
-                finishing={busy === 'finish'}
-                copy={copy}
-                onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
-                onHelp={async (key, a) => {
-                  try {
-                    const r = await studioPost<{ suggestion: string; allowance: StudioView['allowance'] }>('answer', { answers: a, help: key })
-                    setView(v => (v ? { ...v, allowance: r.allowance } : v))
-                    return r.suggestion
-                  } catch (e) {
-                    failed(e)
-                    return null
-                  }
-                }}
-                onFinish={a => {
-                  if (locked) return go(s.plan ? 'plan' : 'brief')
-                  void call('finish', 'answer', { answers: a, finish: true }, () => go('plan'))
-                }}
-              />
-            )}
-
-            {phase === 'plan' && s.plan && (
-              <PlanStep
-                plan={s.plan}
-                references={s.brief?.references ?? []}
-                locked={locked}
-                busy={busy === 'directions'}
-                subject="business"
-                onToggle={(key, on) => void call('toggle', 'plan', { enabled: { [key]: on } })}
-                onBack={() => go('brief')}
-                nextLabel={s.directions.length ? t('showcase.studio.seeLooks') : t('showcase.studio.chooseLook')}
-                onNext={() => {
-                  if (s.directions.length || locked) go(locked && !s.directions.length ? 'build' : 'direction')
-                  else void call('directions', 'directions', { action: 'generate' }, () => go('direction'))
-                }}
-              />
-            )}
-
-            {phase === 'direction' && (
-              <DirectionsStep
-                directions={s.directions}
-                chosenId={s.direction?.id ?? null}
-                storeName={s.brief?.storeName || businessName || t('showcase.yourBusiness')}
-                locked={locked}
-                onChoose={async i => void (await call('choose', 'choose', { index: i }))}
-                onShuffle={async i => void (await call('shuffle', 'directions', { action: 'shuffle', index: i }))}
-                onNew={async (i, ask) => void (await call('new', 'directions', { action: 'new', index: i, ask }))}
-                onAsk={async ask => void (await call('ask', 'directions', { action: 'generate', ask }))}
-                onBack={() => go('plan')}
-                footer={buildButton}
-              />
-            )}
-
-            {phase === 'build' && (
-              <>
-                {!hasContent && (
-                  <p className={`${noteCls} mb-4 bg-surface-secondary text-foreground-secondary`}>
-                    {t('showcase.studio.hiddenSections')}
-                  </p>
-                )}
-                <BuildStep
-                  view={view}
-                  onView={v => apply(v, false)}
-                  aiDown={aiDown}
-                  autoStart={autoStart}
-                  onBack={() => go('direction')}
-                  onAiDown={() => setAiOff(true)}
-                  onWalletLow={onWalletLow}
+            {/* A CSS fade, not a held-back slide: a paid redesign's start flag is cleared a tick after the build step opens. */}
+            <div key={phase} className="motion-safe:animate-fade-in-up" style={{ animationDuration: '400ms' }}>
+              {phase === 'brief' && (
+                <BriefStep
+                  answers={s.answers}
+                  logoUrl={logoUrl}
+                  storeName={s.brief?.storeName || businessName || t('showcase.yourBusiness')}
+                  finishing={busy === 'finish'}
+                  copy={copy}
+                  onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
+                  onHelp={async (key, a) => {
+                    try {
+                      const r = await studioPost<{ suggestion: string; allowance: StudioView['allowance'] }>('answer', { answers: a, help: key })
+                      setView(v => (v ? { ...v, allowance: r.allowance } : v))
+                      return r.suggestion
+                    } catch (e) {
+                      failed(e)
+                      return null
+                    }
+                  }}
+                  onFinish={a => {
+                    if (locked) return go(s.plan ? 'plan' : 'brief')
+                    void call('finish', 'answer', { answers: a, finish: true }, () => go('plan'))
+                  }}
                 />
-              </>
-            )}
+              )}
+
+              {phase === 'plan' && s.plan && (
+                <PlanStep
+                  plan={s.plan}
+                  references={s.brief?.references ?? []}
+                  locked={locked}
+                  busy={busy === 'directions'}
+                  subject="business"
+                  onToggle={(key, on) => void call('toggle', 'plan', { enabled: { [key]: on } })}
+                  onBack={() => go('brief')}
+                  nextLabel={s.directions.length ? t('showcase.studio.seeLooks') : t('showcase.studio.chooseLook')}
+                  onNext={() => {
+                    if (s.directions.length || locked) go(locked && !s.directions.length ? 'build' : 'direction')
+                    else void call('directions', 'directions', { action: 'generate' }, () => go('direction'))
+                  }}
+                />
+              )}
+
+              {phase === 'direction' && (
+                <DirectionsStep
+                  directions={s.directions}
+                  chosenId={s.direction?.id ?? null}
+                  storeName={s.brief?.storeName || businessName || t('showcase.yourBusiness')}
+                  locked={locked}
+                  onChoose={async i => void (await call('choose', 'choose', { index: i }))}
+                  onShuffle={async i => void (await call('shuffle', 'directions', { action: 'shuffle', index: i }))}
+                  onNew={async (i, ask) => void (await call('new', 'directions', { action: 'new', index: i, ask }))}
+                  onAsk={async ask => void (await call('ask', 'directions', { action: 'generate', ask }))}
+                  onBack={() => go('plan')}
+                  footer={buildButton}
+                />
+              )}
+
+              {phase === 'build' && (
+                <>
+                  {!hasContent && (
+                    <p className={`${noteCls} org-chrome mb-4 text-foreground-secondary`}>
+                      {t('showcase.studio.hiddenSections')}
+                    </p>
+                  )}
+                  <BuildStep
+                    view={view}
+                    onView={v => apply(v, false)}
+                    aiDown={aiDown}
+                    autoStart={autoStart}
+                    onBack={() => go('direction')}
+                    onAiDown={() => setAiOff(true)}
+                    onWalletLow={onWalletLow}
+                  />
+                </>
+              )}
+            </div>
           </>
         )}
       </Card>

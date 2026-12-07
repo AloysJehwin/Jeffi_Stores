@@ -74,14 +74,17 @@ function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (v: 
   )
 }
 
-function PageRow({ p, onToggle, locked }: { p: PlannedPage; onToggle: (v: boolean) => void; locked: boolean }) {
+function PageRow({ p, onToggle, locked, order }: { p: PlannedPage; onToggle: (v: boolean) => void; locked: boolean; order: number }) {
   const t = useTranslations('controller.ecom')
   const name = pageName(t, p.label)
   return (
-    <li className={`flex items-start gap-3 rounded-xl border border-border-default px-4 py-3 ${p.enabled ? 'bg-surface-elevated' : 'bg-surface-secondary/40'}`}>
+    <li
+      className={`flex items-start gap-3 rounded-xl border border-border-default px-4 py-3 transition-colors motion-safe:animate-fade-in-up ${p.enabled ? 'bg-surface-elevated' : 'org-chrome'}`}
+      style={{ animationDelay: `${Math.min(order, 8) * 60}ms`, animationDuration: '450ms', animationFillMode: 'backwards' }}
+    >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className={`text-sm font-semibold ${p.enabled ? 'text-foreground' : 'text-foreground-muted line-through'}`}>{name}</span>
+          <span className={`min-w-0 break-words text-sm font-semibold ${p.enabled ? 'text-foreground' : 'text-foreground-muted line-through'}`}>{name}</span>
           <span className="text-xs text-foreground-muted">
             {t('studio.plan.sections', { count: p.sections.length })}
           </span>
@@ -96,7 +99,7 @@ function PageRow({ p, onToggle, locked }: { p: PlannedPage; onToggle: (v: boolea
           </div>
         )}
       </div>
-      {p.optional ? <Toggle on={p.enabled} onChange={onToggle} label={t('studio.plan.include', { page: name })} disabled={locked} /> : <span className="pt-0.5 text-[11px] text-foreground-muted">{t('studio.plan.always')}</span>}
+      {p.optional ? <Toggle on={p.enabled} onChange={onToggle} label={t('studio.plan.include', { page: name })} disabled={locked} /> : <span className="shrink-0 pt-0.5 text-[11px] text-foreground-muted">{t('studio.plan.always')}</span>}
     </li>
   )
 }
@@ -130,14 +133,14 @@ export default function PlanStep({
     <div>
       <div className="rounded-2xl org-sand px-4 py-3">
         <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('studio.plan.approach')}</div>
-        <div className="mt-0.5 text-sm">
+        <div className="mt-0.5 break-words text-sm">
           <span className="font-semibold text-foreground">{plan.approach.name}.</span> <span className="text-foreground-secondary">{APPROACH_IDS.includes(plan.approach.id) ? t(`studio.approach.${plan.approach.id}`) : plan.approach.description}</span>
         </div>
       </div>
       <ReferenceStrip references={references} />
 
       <div className={`mt-5 grid grid-cols-1 gap-6 ${themed.length ? 'lg:grid-cols-[3fr_2fr]' : ''}`}>
-        <section>
+        <section className="min-w-0">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Wand2 className="h-4 w-4 org-brown" /> {t('studio.plan.designedByAi')}
           </h3>
@@ -148,15 +151,15 @@ export default function PlanStep({
             <div key={g.audience} className="mt-3">
               {groups.length > 1 && <div className="mb-1.5 text-xs font-semibold text-foreground-secondary">{g.audience === 'store' ? t('studio.plan.storeGroup') : t('studio.plan.businessGroup')}</div>}
               <ul className="space-y-2">
-                {g.pages.map(p => (
-                  <PageRow key={p.key} p={p} locked={locked || busy} onToggle={v => onToggle(p.key, v)} />
+                {g.pages.map((p, n) => (
+                  <PageRow key={p.key} p={p} order={n} locked={locked || busy} onToggle={v => onToggle(p.key, v)} />
                 ))}
               </ul>
             </div>
           ))}
         </section>
         {themed.length > 0 && (
-          <section>
+          <section className="min-w-0">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Paintbrush className="h-4 w-4 org-brown" /> {t('studio.plan.themed')}
             </h3>
@@ -166,7 +169,7 @@ export default function PlanStep({
                 {themed.length > 1 && <div className="mb-1.5 text-xs font-semibold text-foreground-secondary">{g.audience === 'store' ? t('studio.plan.storeGroup') : t('studio.plan.businessGroup')}</div>}
                 <div className="flex flex-wrap gap-1.5">
                   {g.pages.map(p => (
-                    <span key={`${p.audience}:${p.key}`} className="rounded-full border border-border-default bg-surface-elevated px-2.5 py-1 text-xs text-foreground-secondary">
+                    <span key={`${p.audience}:${p.key}`} title={pageName(t, p.label)} className="max-w-full truncate rounded-full border border-border-default bg-surface-elevated px-2.5 py-1 text-xs text-foreground-secondary">
                       {pageName(t, p.label)}
                     </span>
                   ))}

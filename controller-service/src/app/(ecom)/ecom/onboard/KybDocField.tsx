@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import type { DocAnalysis } from '@controller/lib/kyb/extract'
 import { analysisProblem } from '@controller/lib/kyb/requirements'
 import { FileField, uploadErrorText } from './CompliancePanel'
-import { Badge, fieldInput, fieldLabel } from './ui'
+import { Badge, errorCls, fieldInput, fieldLabel } from './ui'
 import { needsNote, type KybUpload, type Say } from './kyb'
 
 // A KYB document in the Business and GST steps: the upload, then what the automatic check found (read off the file and
@@ -14,7 +14,7 @@ import { needsNote, type KybUpload, type Say } from './kyb'
 // application: the owner can say they checked it and explain, and a reviewer sees that note.
 
 const TONE = { verified: 'sage', review: 'peach', mismatch: 'red', unreadable: 'red' } as const
-const errCls = 'text-xs text-[#8a2e1f]'
+const errCls = `text-xs break-words ${errorCls}`
 const linkBtn = 'inline-flex min-h-11 items-center font-semibold text-foreground underline disabled:opacity-40 disabled:no-underline sm:min-h-0'
 
 /** The check's finding in a line: the failing check, else what a reviewer will look at. */
@@ -63,7 +63,7 @@ export default function KybDocField({
   const settled = status === 'approved' || status === 'rejected' || status === 'expired'
 
   return (
-    <div>
+    <div className="min-w-0">
       <FileField
         id={id}
         label={label}
@@ -91,8 +91,8 @@ export default function KybDocField({
           ) : status === 'rejected' || status === 'expired' ? (
             <p className={errCls}>{status === 'expired' ? t('onboard.kybField.expired') : t('onboard.kybField.rejected')}</p>
           ) : checking ? (
-            <p className="flex items-center gap-2 text-foreground-secondary">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('onboard.kybField.checking')}
+            <p className="ecom-shimmer flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-foreground-secondary">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 motion-safe:animate-spin" /> {t('onboard.kybField.checking')}
             </p>
           ) : error ? (
             <p className={errCls}>
@@ -102,7 +102,7 @@ export default function KybDocField({
               </button>
             </p>
           ) : a ? (
-            <div className={`space-y-1 ${current ? '' : 'opacity-60'}`}>
+            <div className={`space-y-1 break-words motion-safe:animate-fade-in ${current ? '' : 'opacity-60'}`}>
               <Badge tone={TONE[a.verdict]}>{t(`onboard.verdict.${a.verdict}`)}</Badge>
               {finding(a, t) && <p className="text-foreground-secondary">{finding(a, t)}</p>}
             </div>
