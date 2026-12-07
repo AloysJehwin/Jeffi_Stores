@@ -456,7 +456,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Showcase build failed: {{input.business_name}}",
-            "message": "{{nodes.build.error}}",
+            "message": "{{nodes.site_facts.error}}{{nodes.site_copy.error}}{{nodes.site_pictures.error}}{{nodes.site_compose.error}}{{nodes.site_qa.error}}",
             "severity": "warning"
           },
           "position": {

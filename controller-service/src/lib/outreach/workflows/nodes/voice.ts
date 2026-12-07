@@ -206,7 +206,7 @@ async function callOutcomeOf(d: Record<string, unknown>): Promise<string> {
   }
 }
 
-const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['no_consent', 'not_interested'] }
+const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['no_consent', 'not_interested'], callback: ['later'] }
 
 /**
  * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome), then the call's
@@ -220,7 +220,7 @@ async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: 
   if (declared.includes(recorded)) return recorded
   const fromEvent = await callOutcomeOf(d)
   if (declared.includes(fromEvent)) return fromEvent
-  // The call row's own outcomes that no declared exit names: an opt-out is a no, never a reason to ring again.
+  // The call row's own outcomes that no declared exit names: an opt-out is a no, never a reason to ring again; a callback is a later.
   return (OUTCOME_FALLBACKS[fromEvent] ?? []).find(o => declared.includes(o)) ?? 'ended'
 }
 
