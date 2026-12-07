@@ -4826,7 +4826,7 @@
       "instructions": "Instructions for the customer (optional)",
       "instructionsHint": "Shown under the bank details on the payment screen.",
       "razorpay": "Bank transfer inside Razorpay checkout",
-      "razorpayHint": "Turn on only after Razorpay support has activated Smart Collect on Checkout for your account. Payments confirm by themselves, usually within a few hours.",
+      "razorpayHint": "Turn on only after Razorpay support has activated Smart Collect on Checkout for your account. Payments confirm by themselves, usually within a few hours. With your own Razorpay keys, also subscribe your webhook to virtual_account.credited.",
       "razorpayLock": "Turn on online payments (Razorpay) first."
     }
   },

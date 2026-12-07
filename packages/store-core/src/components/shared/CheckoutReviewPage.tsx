@@ -22,6 +22,7 @@ import { bp } from '@/lib/shared/business-path'
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
@@ -42,6 +43,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
+  const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
@@ -706,6 +708,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       const rzpData = await rzpResponse.json()
       if (!rzpResponse.ok) throw new Error(rzpData.error || 'Failed to initiate payment')
 
+      // Bank transfer inside Razorpay: closing its window leads to the pending screen.
+      const offerBank = isRzpBankEnabled && !hasDigital
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
+      const awaitTransfer = (orderId: string) => {
+        clearCart()
+        window.location.href = isBusiness ? bp(`/business/pay/bank/${orderId}`) : localize(`/pay/bank/${orderId}`)
+      }
+
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -730,11 +740,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           }
           razorpayCleanup.current?.()
           razorpayCleanup.current = null
+          // Bank transfer chosen first, then another method: the order already exists.
+          const held = bank?.submitted() ? await bank.orderId() : null
           await verifyPayment(
             response.razorpay_order_id,
             response.razorpay_payment_id,
             response.razorpay_signature,
-            payload
+            held ? { orderId: held } : payload
           )
         },
         prefill: {
@@ -744,7 +756,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         },
         theme: { color: '#f97316' },
         // UPI has its own section on this page; keep it out of Checkout.
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
         redirect: false,
         callback_url: `${window.location.origin}${callbackPath}`,
         modal: {
@@ -755,6 +767,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             try {
               sessionStorage.removeItem(storageKey)
             } catch {}
+            if (bank?.submitted()) {
+              void bank.orderId().then(id => (id ? awaitTransfer(id) : setIsSubmitting(false)))
+              return
+            }
             if (payload.orderId) {
               fetch(`/api/orders/${payload.orderId}`, {
                 method: 'DELETE',
@@ -769,6 +785,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       }
 
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, ...payload }, portalHeader)
       rzp.on('payment.failed', function (response: any) {
         razorpayOpen.current = false
         razorpayCleanup.current?.()

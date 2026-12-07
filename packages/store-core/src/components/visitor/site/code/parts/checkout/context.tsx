@@ -12,6 +12,7 @@ import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/d
 import { urlCoupon, withCoupon } from '@/components/visitor/coupons/terms'
 import { trackBeginCheckout } from '@/lib/client/analytics'
 import { razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -108,6 +109,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
+  const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
   const storeIdentity = useStoreConfig().identity
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
@@ -574,6 +576,14 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         })
       }
 
+      // Bank transfer inside Razorpay: closing its window leads to the pending screen.
+      const offerBank = isRzpBankEnabled && !hasDigital
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
+      const awaitTransfer = (orderId: string) => {
+        clearCart()
+        window.location.href = localizedHref(`/pay/bank/${orderId}`)
+      }
+
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -597,11 +607,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
               )
             } catch {}
           }
+          // Bank transfer chosen first, then another method: the order already exists.
+          const held = bank?.submitted() ? await bank.orderId() : null
           await verifyPayment(
             response.razorpay_order_id,
             response.razorpay_payment_id,
             response.razorpay_signature,
-            payload
+            held ? { orderId: held } : payload
           )
         },
         prefill: {
@@ -611,7 +623,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         },
         theme: { color: '#f97316' },
         // UPI has its own section on this page; keep it out of Checkout.
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
         redirect: false,
         callback_url: `${window.location.origin}/checkout/payment-callback`,
         modal: {
@@ -622,6 +634,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
             try {
               sessionStorage.removeItem('rzp_pending')
             } catch {}
+            if (bank?.submitted()) {
+              void bank.orderId().then(id => (id ? awaitTransfer(id) : setIsSubmitting(false)))
+              return
+            }
             if (payload.orderId) {
               fetch(`/api/orders/${payload.orderId}`, {
                 method: 'DELETE',
@@ -636,6 +652,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       }
 
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, ...payload })
       rzp.on('payment.failed', function (response: any) {
         razorpayOpen.current = false
         razorpayCleanup.current?.()

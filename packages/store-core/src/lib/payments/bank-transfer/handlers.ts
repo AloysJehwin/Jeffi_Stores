@@ -8,6 +8,8 @@ import { parseBody } from '@/lib/shared/validate'
 import { presignObjectGet } from '@/lib/shared/s3'
 import { decideBankProof } from './decide'
 import { BankProofError, latestProof, listProofs, PROOF_STATUSES, type ProofStatus } from './proofs'
+import { placeRazorpayBankOrder } from './razorpay'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getBankDetails } from './settings'
 import { MAX_PROOF_FILE_BYTES, MAX_PROOF_FILES, submitBankProof } from './submit'
 
@@ -34,11 +36,16 @@ export async function handleBankTransferGet(orderId: string, userId: string): Pr
       [orderId, userId]
     )
     if (!order) throw new BankProofError('orderNotFound', 404)
-    if (order.payment_mode !== 'bank_transfer') throw new BankProofError('notBankTransfer', 409)
-    const [bank, proof] = await Promise.all([getBankDetails(), latestProof(orderId)])
+    // A transfer made through Razorpay needs no proof: only the order and its status are shown.
+    const razorpay = order.payment_mode !== 'bank_transfer'
+    if (razorpay && !(await queryOne(`SELECT 1 FROM payments WHERE order_id = $1 AND payment_gateway = 'razorpay' AND payment_method = 'bank_transfer' LIMIT 1`, [orderId]))) {
+      throw new BankProofError('notBankTransfer', 409)
+    }
+    const [bank, proof] = razorpay ? [null, null] : await Promise.all([getBankDetails(), latestProof(orderId)])
     const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
     return NextResponse.json(
       {
+        ...(razorpay && { via: 'razorpay' }),
         order: { id: orderId, number: order.order_number, total: Number(order.total_amount), status: order.status, paymentStatus: order.payment_status },
         bank: open ? bank : null,
         proof: proof
@@ -52,7 +59,7 @@ export async function handleBankTransferGet(orderId: string, userId: string): Pr
               submittedAt: proof.created_at,
             }
           : null,
-        canSubmit: open && proof?.status !== 'pending' && proof?.status !== 'approved',
+        canSubmit: !razorpay && open && proof?.status !== 'pending' && proof?.status !== 'approved',
         limits: { files: MAX_PROOF_FILES, bytes: MAX_PROOF_FILE_BYTES },
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
@@ -87,6 +94,26 @@ export async function handleBankTransferPost(request: NextRequest, orderId: stri
       files,
     })
     return NextResponse.json({ success: true, status: proof.status }, { status: 201 })
+  } catch (e) {
+    return customerRefusal(e)
+  }
+}
+
+const RazorpayBankSchema = z.object({ razorpayOrderId: z.string().min(1).max(64), draftToken: z.string().nullish(), orderId: z.string().uuid().nullish() })
+
+/** POST from Razorpay Checkout's payment.submit: place (or hold) the order that now waits for the transfer. */
+export async function handleRazorpayBankPost(request: NextRequest, buyer: { userId: string; isBusiness: boolean }): Promise<NextResponse> {
+  try {
+    if (!(await getFeatureFlags()).razorpayBankTransferEnabled) throw new BankProofError('unavailable', 409)
+    const parsed = parseBody(RazorpayBankSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const tenant = await resolveRequestTenant()
+    const placed = await placeRazorpayBankOrder({
+      ...parsed.data,
+      ...buyer,
+      store: tenant ? { tenantId: tenant.tenantId, slug: tenant.slug } : null,
+    })
+    return NextResponse.json(placed)
   } catch (e) {
     return customerRefusal(e)
   }

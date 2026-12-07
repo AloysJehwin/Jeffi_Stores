@@ -3,7 +3,7 @@ import crypto from 'crypto'
 import { processSubscriptionEvent } from '@/lib/subscriptions/cycle'
 import { resolveSubscriptionTenant, runInTenant, type WebhookTenant } from '@/lib/payments/webhook-tenant'
 import { TransientWebhookError, type EventContext } from './context'
-import { onPaymentCaptured, onPaymentFailed, onPaymentLinkExpired, onPaymentLinkPaid, onQrCodeCredited } from './payments'
+import { onBankTransferCredited, onPaymentCaptured, onPaymentFailed, onPaymentLinkExpired, onPaymentLinkPaid, onQrCodeCredited } from './payments'
 import { onRefund } from './refunds'
 import { onDispute } from './disputes'
 import { onSettlementProcessed, onTransfer } from './settlements'
@@ -40,6 +40,7 @@ export const RAZORPAY_WEBHOOK_EVENTS: readonly { event: string; platformOnly?: b
   { event: 'payment_link.paid' },
   { event: 'payment_link.expired' },
   { event: 'qr_code.credited' },
+  { event: 'virtual_account.credited' },
   { event: 'refund.created' },
   { event: 'refund.processed' },
   { event: 'refund.failed' },
@@ -79,6 +80,8 @@ export async function dispatchRazorpayEvent(event: any, ctx: EventContext): Prom
     case 'qr_code.credited':
       await onQrCodeCredited(p.qr_code?.entity, p.payment?.entity, ctx)
       return
+    case 'virtual_account.credited':
+      return onBankTransferCredited(p.payment?.entity, p.bank_transfer?.entity, ctx)
     case 'refund.created':
     case 'refund.processed':
     case 'refund.failed':

@@ -8,6 +8,8 @@ import LocaleLink from '@/components/i18n/LocaleLink'
 
 /** GET /api/orders/[id]/bank-transfer. */
 export interface BankTransferView {
+  /** Set when the transfer goes through Razorpay: no bank details or proof, the money confirms itself. */
+  via?: 'razorpay'
   order: { id: string; number: string; total: number; status: string; paymentStatus: string }
   bank: { holder: string; accountNumber: string; ifsc: string; bankName: string; branch: string; instructions: string } | null
   proof: {
@@ -70,6 +72,13 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
   const [formError, setFormError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
 
+  const waitingOnRazorpay = view?.via === 'razorpay' && view.order.paymentStatus === 'pending'
+  useEffect(() => {
+    if (!waitingOnRazorpay) return
+    const timer = setInterval(() => void reload(), 20_000)
+    return () => clearInterval(timer)
+  }, [waitingOnRazorpay, reload])
+
   const viewOrder = (primary: boolean) => (
     <LocaleLink href={orderHref} className={primary ? btnPrimary : btnGhost}>
       {t('bankTransfer.viewOrder')}
@@ -93,6 +102,15 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     return (
       <Panel icon={<CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" aria-hidden />} title={t('bankTransfer.paidTitle')}>
         <p className="text-sm text-foreground-secondary">{t('bankTransfer.paidBody', { number: order.number })}</p>
+        {viewOrder(true)}
+      </Panel>
+    )
+  }
+
+  if (view.via === 'razorpay' && order.status !== 'cancelled') {
+    return (
+      <Panel icon={<Clock className="h-6 w-6 text-amber-500" aria-hidden />} title={t('bankTransfer.razorpayTitle')}>
+        <p className="text-sm text-foreground-secondary">{t('bankTransfer.razorpayBody', { amount: total, number: order.number })}</p>
         {viewOrder(true)}
       </Panel>
     )

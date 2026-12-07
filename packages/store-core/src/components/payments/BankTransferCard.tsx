@@ -13,11 +13,12 @@ export default function BankTransferCard({ orderId, href, headers }: { orderId: 
   const { view } = useBankTransfer(orderId, headers)
   if (!view) return null
   const { proof, order } = view
-  const review = proof?.status === 'pending'
+  const razorpay = view.via === 'razorpay' && order.paymentStatus === 'pending' && order.status !== 'cancelled'
+  const review = razorpay || proof?.status === 'pending'
   if (!review && !view.canSubmit) return null
   const rejected = proof?.status === 'rejected'
   const text = review
-    ? t('bankTransfer.card.review')
+    ? t(razorpay ? 'bankTransfer.card.razorpay' : 'bankTransfer.card.review')
     : rejected
       ? t('bankTransfer.card.rejected', { reason: proof?.rejectReason ?? '' })
       : t('bankTransfer.card.waiting', { amount: f.money(order.total) })

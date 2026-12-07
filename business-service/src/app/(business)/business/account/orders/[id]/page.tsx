@@ -18,6 +18,7 @@ import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/
 import { bp } from '@/lib/shared/business-path'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -218,6 +219,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
     identity,
   } = useStoreConfig()
   const upiEnabled = upiFlag(storeFlags)
+  const offerBank = !!storeFlags.razorpayBankTransferEnabled
   const canPayOnline = isRazorpayEnabled || upiEnabled
   // null = default (UPI when the store offers it).
   const [payPick, setPayPick] = useState<PaymentChoice | null>(null)
@@ -386,6 +388,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
       })
       const rzpData = await rzpRes.json()
       if (!rzpRes.ok) throw new Error(rzpData.error || t('order.pay.initiateFailed'))
+      let bank: ReturnType<typeof watchBankTransfer> | undefined
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
@@ -421,10 +424,19 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           contact: order.shippingAddress?.phone || '',
         },
         theme: { color: '#f97316' },
-        ...(upiEnabled && { config: razorpayDisplayConfig({ hideUpi: true }) }),
-        modal: { ondismiss: () => setIsPayingNow(false) },
+        config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: !offerBank }),
+        modal: {
+          ondismiss: () => {
+            setIsPayingNow(false)
+            if (!bank?.submitted()) return
+            void bank.orderId().then(id => {
+              if (id) window.location.href = bp(`/business/pay/bank/${id}`)
+            })
+          },
+        },
       }
       const rzp = new (window as any).Razorpay(options)
+      if (offerBank) bank = watchBankTransfer(rzp, { razorpayOrderId: rzpData.razorpayOrderId, orderId: order.id }, PH)
       rzp.on('payment.failed', (response: any) => {
         setPaymentError(t('order.pay.failedReason', { reason: String(response.error.description) }))
         setIsPayingNow(false)
@@ -824,7 +836,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           )}
 
           {/* Payment banners */}
-          {order.paymentMode === 'bank_transfer' && order.paymentStatus !== 'paid' && (
+          {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
             <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
           )}
           {order.paymentStatus === 'paid' && (

@@ -4826,7 +4826,7 @@
       "instructions": "ग्राहकासाठी सूचना (ऐच्छिक)",
       "instructionsHint": "पेमेंट स्क्रीनवर बँक तपशीलाखाली दिसतात.",
       "razorpay": "Razorpay चेकआउटमध्ये बँक ट्रान्सफर",
-      "razorpayHint": "Razorpay सपोर्टने तुमच्या खात्यावर Smart Collect on Checkout सुरू केल्यानंतरच हे ऑन करा. पेमेंट आपोआप पुष्टी होते, साधारणपणे काही तासांत.",
+      "razorpayHint": "Razorpay सपोर्टने तुमच्या खात्यावर Smart Collect on Checkout सुरू केल्यानंतरच हे ऑन करा. पेमेंट आपोआप पुष्टी होते, साधारणपणे काही तासांत. स्वतःच्या Razorpay की वापरत असल्यास वेबहुकमध्ये virtual_account.credited इव्हेंटही जोडा.",
       "razorpayLock": "आधी ऑनलाइन पेमेंट (Razorpay) सुरू करा."
     }
   },

@@ -4826,7 +4826,7 @@
       "instructions": "ग्राहक के लिए निर्देश (वैकल्पिक)",
       "instructionsHint": "भुगतान स्क्रीन पर बैंक विवरण के नीचे दिखते हैं।",
       "razorpay": "Razorpay चेकआउट के अंदर बैंक ट्रांसफ़र",
-      "razorpayHint": "Razorpay सपोर्ट के आपके खाते में Smart Collect on Checkout चालू करने के बाद ही इसे ऑन करें। भुगतान अपने-आप पुष्ट होते हैं, आम तौर पर कुछ घंटों में।",
+      "razorpayHint": "Razorpay सपोर्ट के आपके खाते में Smart Collect on Checkout चालू करने के बाद ही इसे ऑन करें। भुगतान अपने-आप पुष्ट होते हैं, आम तौर पर कुछ घंटों में। अपनी Razorpay कुंजी इस्तेमाल करते हैं तो अपने वेबहुक में virtual_account.credited इवेंट भी जोड़ें।",
       "razorpayLock": "पहले ऑनलाइन भुगतान (Razorpay) चालू करें।"
     }
   },

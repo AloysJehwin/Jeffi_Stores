@@ -744,7 +744,8 @@
       "files": "Add between 1 and 5 files.",
       "fileSize": "Each file can be up to 8 MB.",
       "fileType": "Only JPG, PNG, WEBP images and PDF files are accepted.",
-      "failed": "Something went wrong. Please try again."
+      "failed": "Something went wrong. Please try again.",
+      "unavailable": "Bank transfer is not available right now."
     },
     "title": "Pay by bank transfer",
     "amountLabel": "Amount to transfer",
@@ -786,7 +787,10 @@
       "rejected": "Your proof was not accepted. {reason}",
       "send": "Send payment proof",
       "resend": "Send proof again",
-      "details": "View payment details"
-    }
+      "details": "View payment details",
+      "razorpay": "Waiting for your transfer to reach us."
+    },
+    "razorpayTitle": "Waiting for your bank transfer",
+    "razorpayBody": "Send {amount} to the account Razorpay showed you. Order {number} is confirmed on its own once the money arrives."
   }
 }

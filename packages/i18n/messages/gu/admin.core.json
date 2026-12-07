@@ -4826,7 +4826,7 @@
       "instructions": "ગ્રાહક માટે સૂચનાઓ (વૈકલ્પિક)",
       "instructionsHint": "પેમેન્ટ સ્ક્રીન પર બેંક વિગતો નીચે દેખાય છે.",
       "razorpay": "Razorpay ચેકઆઉટમાં બેંક ટ્રાન્સફર",
-      "razorpayHint": "Razorpay સપોર્ટ તમારા ખાતામાં Smart Collect on Checkout ચાલુ કરે પછી જ ઑન કરો. પેમેન્ટ આપમેળે કન્ફર્મ થાય છે, સામાન્ય રીતે થોડા કલાકમાં.",
+      "razorpayHint": "Razorpay સપોર્ટ તમારા ખાતામાં Smart Collect on Checkout ચાલુ કરે પછી જ ઑન કરો. પેમેન્ટ આપમેળે કન્ફર્મ થાય છે, સામાન્ય રીતે થોડા કલાકમાં. તમારી પોતાની Razorpay કી હોય તો વેબહૂકમાં virtual_account.credited ઇવેન્ટ પણ ઉમેરો.",
       "razorpayLock": "પહેલા ઑનલાઇન પેમેન્ટ (Razorpay) ચાલુ કરો."
     }
   },
