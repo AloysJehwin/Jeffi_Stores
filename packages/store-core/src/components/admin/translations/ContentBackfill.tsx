@@ -8,12 +8,11 @@ import { Banner, Badge, api } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { inr } from './run'
 
-// Translates what the store already has: the estimate, then start, pause and resume of the store-wide job.
+// Translates what the store already has: the estimate, then start (free or AI), pause and resume of the store-wide job.
 
-type Loaded = { estimate: BackfillEstimate; store: StoreSummary }
-
-const inr = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+type Loaded = { estimate: BackfillEstimate; store: StoreSummary; ai: boolean }
 
 export default function ContentBackfill() {
   const t = useTranslations('admin.content.backfill')
@@ -45,12 +44,12 @@ export default function ContentBackfill() {
     return () => clearInterval(timer)
   }, [running, load])
 
-  async function act(body: Record<string, unknown>, done: string) {
+  async function act(body: Record<string, unknown>, done: string | ((res: { repaired?: number }) => string)) {
     setBusy(true)
-    const res = await api<{ store: StoreSummary }>('/api/admin/translations/backfill', { method: 'POST', json: body }).catch(() => null)
+    const res = await api<{ store: StoreSummary; repaired?: number }>('/api/admin/translations/backfill', { method: 'POST', json: body }).catch(() => null)
     setBusy(false)
     if (!res?.ok) return toast.error(res?.data?.error ?? t('failed'))
-    toast.success(done)
+    toast.success(typeof done === 'string' ? done : done(res.data))
     await load()
   }
 
@@ -99,7 +98,7 @@ export default function ContentBackfill() {
             <Badge tone={backfill.status === 'done' ? 'green' : 'blue'}>{t(`progress.${backfill.status}`)}</Badge>
           </div>
           <p className="text-xs text-foreground-muted">
-            {t('progress.startedAt', { time: new Date(backfill.startedAt).toLocaleString('en-IN') })} · {t('progress.estimate', { amount: inr(backfill.estimateInr) })}
+            {t('progress.startedAt', { time: new Date(backfill.startedAt).toLocaleString('en-IN') })} · {backfill.engine === 'free' ? t('progress.free') : t('progress.estimate', { amount: inr(backfill.estimateInr) })}
           </p>
           <ul className="text-xs text-foreground-muted">
             {estimate.entities.map(e => (
@@ -112,9 +111,14 @@ export default function ContentBackfill() {
 
       {canWrite && (
         <div className="flex flex-wrap gap-2">
-          <FormButton type="button" disabled={estimate.strings === 0 || busy} pending={busy} pendingLabel={t('starting')} onClick={() => act({ action: 'start', estimateInr: estimate.maxInr }, t('started'))}>
-            {t('start')}
+          <FormButton type="button" disabled={estimate.strings === 0 || busy} pending={busy} pendingLabel={t('starting')} onClick={() => act({ action: 'start', engine: 'free' }, t('started'))}>
+            {t('startFree')}
           </FormButton>
+          {data.ai && (
+            <FormButton type="button" variant="secondary" disabled={estimate.strings === 0 || busy} onClick={() => act({ action: 'start', engine: 'ai', estimateInr: estimate.maxInr }, t('started'))}>
+              {t('startAi', { amount: inr(estimate.maxInr) })}
+            </FormButton>
+          )}
           {store.paused ? (
             <FormButton type="button" variant="secondary" disabled={busy} onClick={() => act({ action: 'resume' }, t('resumed'))}>
               {t('resume')}
@@ -124,6 +128,9 @@ export default function ContentBackfill() {
               {t('pause')}
             </FormButton>
           )}
+          <FormButton type="button" variant="secondary" disabled={busy} onClick={() => act({ action: 'repair' }, res => t('repaired', { count: res.repaired ?? 0 }))}>
+            {t('repair')}
+          </FormButton>
         </div>
       )}
     </div>

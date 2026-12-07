@@ -83,7 +83,7 @@ async function writeDone(jobs: Job[], values: Record<string, string>, model: str
   return res.rowCount ?? done.length
 }
 
-/** Back off and retry; after MAX_ATTEMPTS it fails and keeps the hash it failed on (planQueue then leaves it). */
+/** Back off and retry; after MAX_ATTEMPTS it fails and keeps the hash it failed on, so a changed source clears it. */
 async function writeFailed(jobs: Job[], error: string): Promise<void> {
   if (!jobs.length) return
   await query(

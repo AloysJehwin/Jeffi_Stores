@@ -38,6 +38,7 @@ import { OPS_ATTACHMENTS, OPS_SECTIONS, OPS_SECTION_IDS } from '@/lib/shared/ops
 import { planGate } from '@/lib/auth/plan-gate'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense } from 'react'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
@@ -755,46 +756,45 @@ export default async function SiteControlsPage() {
               content: (
                 <>
                   <div>
-                    <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
-                      <NumberControl
-                        settingKey="storefront_featured_limit"
-                        label={t('siteControls.storefront.featured')}
-                        min={1}
-                        max={24}
-                        initial={c.storefront.featuredLimit}
-                      />
-                      <NumberControl
-                        settingKey="storefront_new_arrivals_limit"
-                        label={t('siteControls.storefront.newArrivals')}
-                        min={1}
-                        max={24}
-                        initial={c.storefront.newArrivalsLimit}
-                      />
-                      <FullSpan>
-                        <TextAreaControl
-                          settingKey="storefront_about_copy"
-                          label={t('siteControls.storefront.about')}
-                          hint={t('siteControls.storefront.aboutHint')}
-                          initial={c.storefront.aboutCopy}
-                          rows={4}
-                          ai={{
-                            context: "The store's story for the homepage About section; one or two short paragraphs.",
-                          }}
+                    <RecordTabs translations={<SiteTranslationsCard scope="store" />}>
+                      <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
+                        <NumberControl
+                          settingKey="storefront_featured_limit"
+                          label={t('siteControls.storefront.featured')}
+                          min={1}
+                          max={24}
+                          initial={c.storefront.featuredLimit}
                         />
-                      </FullSpan>
-                      <FullSpan>
-                        <TextAreaControl
-                          settingKey="storefront_stats_json"
-                          label={t('siteControls.storefront.stats')}
-                          hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
-                          initial={c.storefront.statsJson}
-                          rows={4}
+                        <NumberControl
+                          settingKey="storefront_new_arrivals_limit"
+                          label={t('siteControls.storefront.newArrivals')}
+                          min={1}
+                          max={24}
+                          initial={c.storefront.newArrivalsLimit}
                         />
-                      </FullSpan>
-                    </SectionCard>
-                    <div className="mt-4">
-                      <SiteTranslationsCard scope="store" />
-                    </div>
+                        <FullSpan>
+                          <TextAreaControl
+                            settingKey="storefront_about_copy"
+                            label={t('siteControls.storefront.about')}
+                            hint={t('siteControls.storefront.aboutHint')}
+                            initial={c.storefront.aboutCopy}
+                            rows={4}
+                            ai={{
+                              context: "The store's story for the homepage About section; one or two short paragraphs.",
+                            }}
+                          />
+                        </FullSpan>
+                        <FullSpan>
+                          <TextAreaControl
+                            settingKey="storefront_stats_json"
+                            label={t('siteControls.storefront.stats')}
+                            hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
+                            initial={c.storefront.statsJson}
+                            rows={4}
+                          />
+                        </FullSpan>
+                      </SectionCard>
+                    </RecordTabs>
                   </div>
                   <div>
                     <SectionCard title={t('siteControls.media.title')} description={t('siteControls.media.description')} columns>

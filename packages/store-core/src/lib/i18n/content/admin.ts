@@ -89,7 +89,7 @@ export async function storeSummary(): Promise<StoreSummary> {
 const CLAUDE_COPY_MODEL = 'claude-haiku-5-5'
 
 /** The wallet price of a translation volume on the model this store's AI copy runs on; 0 when it cannot be priced. */
-async function aiPricer(): Promise<(chars: number, strings: number) => number> {
+export async function aiPricer(): Promise<(chars: number, strings: number) => number> {
   try {
     const { activeTextProvider } = await import('@/lib/shared/ai-client')
     const { aiChargeInr } = await import('@/lib/ai/billing')

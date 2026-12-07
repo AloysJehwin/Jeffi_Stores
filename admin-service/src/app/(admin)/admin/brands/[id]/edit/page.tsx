@@ -14,6 +14,7 @@ import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { brandDrafts } from '@/lib/catalog/brand-draft'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
+import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 async function getBrand(id: string) {
@@ -76,25 +77,26 @@ export default async function EditBrandPage({
           />
         }
       >
-        {isDraft && merge === '1' && (
-          <MergeOnLoad
-            publishPath={`/api/admin/brands/${id}/publish?draft=${lockId}`}
-            doneHref={ap('/admin/brands', host)}
-            closeHref={ap(editHref, host)}
+        <RecordTabs translations={!isCreateDraft && <TranslationsPanel entity="brand" id={id} />}>
+          {isDraft && merge === '1' && (
+            <MergeOnLoad
+              publishPath={`/api/admin/brands/${id}/publish?draft=${lockId}`}
+              doneHref={ap('/admin/brands', host)}
+              closeHref={ap(editHref, host)}
+            />
+          )}
+          {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('brands.drafts.entity')} />}
+          <BrandForm
+            initialLock={initialLock}
+            lockId={lockId}
+            brand={brandForForm}
+            action={updateBrand.bind(null, id, isDraft ? lockId : null)}
+            backUrl={backUrl}
+            isDraft={isDraft || isCreateDraft}
+            hasReturns={hasReturns}
+            discardAction={isDraft ? updateBrand.bind(null, id, lockId) : undefined}
           />
-        )}
-        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('brands.drafts.entity')} />}
-        <BrandForm
-          initialLock={initialLock}
-          lockId={lockId}
-          brand={brandForForm}
-          action={updateBrand.bind(null, id, isDraft ? lockId : null)}
-          backUrl={backUrl}
-          isDraft={isDraft || isCreateDraft}
-          hasReturns={hasReturns}
-          discardAction={isDraft ? updateBrand.bind(null, id, lockId) : undefined}
-        />
-        <TranslationsPanel entity="brand" id={id} />
+        </RecordTabs>
       </FormPage>
     </MobileEditBlock>
   )
