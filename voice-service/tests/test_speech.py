@@ -151,3 +151,57 @@ async def test_the_pipeline_wires_up_with_azure_engines(settings: Settings, monk
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     assert isinstance(built[0][0], AzureSTTService) and built[0][1] == "azure"
     assert isinstance(rt.tts, AzureTTSService) and rt.tts._settings.voice == "hi-IN-SwaraNeural"
+
+
+def test_a_workflow_calls_speech_overrides_are_read_by_kind() -> None:
+    sp = {"stt": {"provider": "azure", "model": "", "mode": None, "language": "hi"}, "tts": {"voice": "ritu", "speed": 1.2}}
+    assert speech.speech_opts(sp, "stt") == {"provider": "azure", "language": "hi"}
+    assert speech.speech_opts(sp, "tts") == {"voice": "ritu", "speed": 1.2}
+    assert speech.speech_opts(None, "stt") == {} and speech.speech_opts({"stt": "x"}, "stt") == {}
+
+
+def test_the_nodes_provider_comes_first_and_auto_keeps_the_setting(settings: Settings) -> None:
+    cfg = cfg_for(settings, {**AZURE, "speech": {"sttProvider": "sarvam", "ttsProvider": "sarvam"}}, **AZ)
+    assert speech.chosen_engine({"provider": "azure"}, cfg.stt_provider) == "azure"
+    assert speech.chosen_engine({"provider": "auto"}, cfg.stt_provider) == "sarvam"
+    assert speech.chosen_engine({}, cfg.tts_provider) == "sarvam"
+    assert speech.engine_order(speech.chosen_engine({"provider": "azure"}, cfg.stt_provider), cfg) == ["azure", "sarvam"]
+
+
+def test_sarvam_stt_takes_the_nodes_model_mode_and_language(settings: Settings) -> None:
+    cfg = cfg_for(settings)
+    stt, engine = speech.build_stt(cfg, settings, lang("ta"), {"model": "saarika:v2.5", "mode": "translate"})
+    assert engine == "sarvam" and stt._settings.model == "saarika:v2.5" and str(stt._settings.language) == "ta-IN"
+    assert speech.stt_model(cfg, settings, {"model": "saarika:v2.5"}) == "saarika:v2.5"
+    assert speech.stt_model(cfg, settings, {}) == settings.stt_model
+
+
+def test_sarvam_tts_takes_the_nodes_voice_model_and_clamped_speed(settings: Settings) -> None:
+    cfg = cfg_for(settings)
+    tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"voice": "ritu", "model": "bulbul:v2", "speed": 5})
+    assert tts._settings.voice == "ritu" and tts._settings.model == "bulbul:v2" and tts._settings.pace == 2.0
+    tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"speed": "fast"})
+    assert tts._settings.pace == settings.tts_pace and tts._settings.voice == "priya"
+
+
+def test_azure_tts_takes_the_nodes_voice_and_language(settings: Settings) -> None:
+    cfg = cfg_for(settings, AZURE, **AZ)
+    tts, engine = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"provider": "azure", "voice": "hi-IN-MadhurNeural"})
+    assert engine == "azure" and tts._settings.voice == "hi-IN-MadhurNeural"
+    # a Sarvam speaker named on the node never reaches Azure: the language's voice is used
+    tts, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "", {"provider": "azure", "voice": "ritu"})
+    assert tts._settings.voice == "ta-IN-PallaviNeural"
+
+
+def test_a_node_that_names_azure_falls_back_to_sarvam_when_azure_cannot_start(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = speech._build_tts
+
+    def boom(engine: str, *a: Any) -> Any:
+        if engine == "azure":
+            raise RuntimeError("azure refused")
+        return real(engine, *a)
+
+    monkeypatch.setattr(speech, "_build_tts", boom)
+    cfg = cfg_for(settings, AZURE, **AZ)
+    assert speech.build_tts(cfg, settings, lang("hi"), "hi", "", {"provider": "azure"})[1] == "sarvam"
+    assert speech.build_tts(cfg, settings, lang("hi"), "hi", "", {})[1] == "sarvam"
