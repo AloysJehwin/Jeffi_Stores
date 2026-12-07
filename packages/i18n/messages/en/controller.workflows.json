@@ -3298,6 +3298,7 @@
       "contactInAgentRun": "This contact is already in another AI conversation.",
       "voiceNotConfigured": "The voice service is not set up: the controller has no VOICE_SERVICE_URL.",
       "dialFailed": "The phone provider refused the call.",
+      "providerNotConfigured": "The voice service is missing settings ({detail}), so the call is not placed. Set them in Settings › Providers.",
       "dnd": "The number is on the DND list, so it is never called.",
       "suppressed": "The number is suppressed (opted out or blocked), so it is never called.",
       "optedOut": "The person opted out, so they are never called.",

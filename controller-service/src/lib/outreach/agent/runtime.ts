@@ -444,7 +444,8 @@ async function triggerFor(task: AgentTaskRow): Promise<{ trigger: AgentTrigger; 
   return { trigger, language: call.language ? asLanguage(call.language) : undefined }
 }
 
-export type DialAgentResult = { callId: string } | { reschedule: Date; reason: string } | { fail: string }
+/** detail: what a hold names beyond its reason (the settings voice-service says are missing). */
+export type DialAgentResult = { callId: string } | { reschedule: Date; reason: string; detail?: string } | { fail: string }
 
 type DialFor = { kind: 'task'; task: Pick<AgentTaskRow, 'id'> } | { kind: 'job'; job: Pick<JobRow, 'id' | 'context'> }
 
@@ -501,7 +502,12 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   } catch (e) {
     if (link) await appendCallLog(callId, [dialFailureLine(callId, e as VoiceServiceError)])
     // place() already marked a refused call failed; an unconfirmed one may still ring and settles through its events.
-    if (e instanceof VoiceServiceError && e.refused) return { reschedule: new Date(now.getTime() + RETRY_MS), reason: 'dial_failed' }
+    if (e instanceof VoiceServiceError && e.refused) {
+      // 503 with the settings it lacks: nothing to retry until someone sets them, so the hold says which.
+      const missing = e.status === 503 && Array.isArray(e.detail.missing) ? e.detail.missing.filter((m): m is string => typeof m === 'string' && !!m) : []
+      if (missing.length) return { reschedule: new Date(now.getTime() + RETRY_MS), reason: 'provider_not_configured', detail: missing.join(', ').slice(0, 200) }
+      return { reschedule: new Date(now.getTime() + RETRY_MS), reason: 'dial_failed' }
+    }
   }
   return { callId }
 }

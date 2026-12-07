@@ -4,7 +4,7 @@
   "template": {
     "id": "showcase-short-calls",
     "name": "Showcase, short calls",
-    "description": "Short calls instead of one long one: call 1 only asks whether they would like a free website, the run builds it and sends the preview link on WhatsApp, and call 2 picks up from call 1 to confirm and collect changes. Each change the agent hears is made while the call goes on, and going live runs in the background. Call-backs wait for the time they asked; failures alert the team.",
+    "description": "Short calls instead of one long one: call 1 only asks whether they would like a free website, the run builds it and sends the preview link on WhatsApp, and call 2 picks up from call 1 to confirm and collect changes. A call that cannot be placed or is not answered never holds up the WhatsApp preview. Each change the agent hears is made while the call goes on, and going live runs in the background. Call-backs wait for the time they asked; failures alert the team.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
@@ -16,7 +16,7 @@
   },
   "workflow": {
     "name": "Showcase, short calls",
-    "description": "Short calls instead of one long one: call 1 only asks whether they would like a free website, the run builds it and sends the preview link on WhatsApp, and call 2 picks up from call 1 to confirm and collect changes. Each change the agent hears is made while the call goes on, and going live runs in the background. Call-backs wait for the time they asked; failures alert the team.",
+    "description": "Short calls instead of one long one: call 1 only asks whether they would like a free website, the run builds it and sends the preview link on WhatsApp, and call 2 picks up from call 1 to confirm and collect changes. A call that cannot be placed or is not answered never holds up the WhatsApp preview. Each change the agent hears is made while the call goes on, and going live runs in the background. Call-backs wait for the time they asked; failures alert the team.",
     "settings": {
       "alertOnFailure": true,
       "runTimeoutMinutes": 20160
@@ -269,7 +269,8 @@
               "maxAttempts": 3,
               "delaySeconds": 600,
               "backoff": "exponential"
-            }
+            },
+            "maxBlockedMinutes": 30
           }
         },
         {
@@ -330,20 +331,6 @@
           }
         },
         {
-          "id": "retry_wait",
-          "type": "call.callback",
-          "label": "Try again in 3 h",
-          "config": {
-            "minutes": 180,
-            "maxHours": 72,
-            "callingHoursOnly": true
-          },
-          "position": {
-            "x": 1820,
-            "y": 660
-          }
-        },
-        {
           "id": "declined",
           "type": "end",
           "label": "Not interested",
@@ -384,25 +371,13 @@
           "type": "notify.staff",
           "label": "Tell the team",
           "config": {
-            "title": "Showcase call failed: {{input.business_name}}",
-            "message": "{{nodes.call1.error}}",
+            "title": "Call 1 not placed: {{input.business_name}}",
+            "message": "Sending the preview on WhatsApp anyway. Why: {{nodes.call1.error}}",
             "severity": "warning"
           },
           "position": {
-            "x": 1560,
-            "y": 1260
-          }
-        },
-        {
-          "id": "call_failed",
-          "type": "end",
-          "label": "Call failed",
-          "config": {
-            "outcome": "call_failed"
-          },
-          "position": {
             "x": 1820,
-            "y": 1260
+            "y": 660
           }
         },
         {
@@ -563,6 +538,7 @@
               "owner_name": "{{input.owner_name}}",
               "call1_outcome": "{{nodes.call1.outcome}}",
               "call1_summary": "{{nodes.call1.summary}}",
+              "call1_status": "{{nodes.call1.status}}",
               "preview_link": "{{nodes.link.previewUrl}}"
             },
             "language": "{{input.language}}",
@@ -577,7 +553,8 @@
               "maxAttempts": 3,
               "delaySeconds": 600,
               "backoff": "exponential"
-            }
+            },
+            "maxBlockedMinutes": 30
           }
         },
         {
@@ -587,7 +564,7 @@
           "config": {
             "skillId": "showcase-offer",
             "language": "{{input.language}}",
-            "instruction": "This is our second call. On the first one they said yes to a free website (what they said: {{nodes.call1.summary}}), and we have just sent the preview link on WhatsApp. Check they got it; if not, send it again with sendLink. Ask what they would like changed. For each change, call change_requested with the change in their words: it is made while you talk, so carry on and do not wait for it. When they are happy, offer to put the site live; publishSite runs in the background and you will be told when it is done. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: published (publishSite finished), happy (they like it but are not going live yet), later (they asked for another time: book it with scheduleCallback first), no (they do not want it).",
+            "instruction": "We have just sent them a free website preview on WhatsApp. If our first call reached them (it went: {{nodes.call1.outcome}}; what they said: {{nodes.call1.summary}}), this is the follow-up they agreed to. If it never reached them, introduce yourself, say we made them a free website and sent the link, and ask whether they had a look. Check they got it; if not, send it again with sendLink. Ask what they would like changed. For each change, call change_requested with the change in their words: it is made while you talk, so carry on and do not wait for it. When they are happy, offer to put the site live; publishSite runs in the background and you will be told when it is done. If known, their Google rating is {{input.google_rating}} from {{input.review_count}} reviews and they have run for {{input.years_running}} years; mention it when it helps and skip anything blank. Before the call ends, record exactly one outcome with setOutcome: published (publishSite finished), happy (they like it but are not going live yet), later (they asked for another time: book it with scheduleCallback first), no (they do not want it).",
             "maxToolCallsPerTurn": 3
           },
           "position": {
@@ -1001,28 +978,28 @@
           "to": "wait_cb"
         },
         {
-          "id": "call1.no_answer>retry_wait",
+          "id": "call1.no_answer>build",
           "from": "call1",
           "fromPort": "no_answer",
-          "to": "retry_wait"
+          "to": "build"
         },
         {
-          "id": "call1.busy>retry_wait",
+          "id": "call1.busy>build",
           "from": "call1",
           "fromPort": "busy",
-          "to": "retry_wait"
+          "to": "build"
         },
         {
-          "id": "call1.voicemail>retry_wait",
+          "id": "call1.voicemail>build",
           "from": "call1",
           "fromPort": "voicemail",
-          "to": "retry_wait"
+          "to": "build"
         },
         {
-          "id": "call1.timeout>retry_wait",
+          "id": "call1.timeout>build",
           "from": "call1",
           "fromPort": "timeout",
-          "to": "retry_wait"
+          "to": "build"
         },
         {
           "id": "call1.no>declined",
@@ -1049,26 +1026,20 @@
           "to": "call_alert"
         },
         {
-          "id": "call_alert.ok>call_failed",
+          "id": "call_alert.ok>build",
           "from": "call_alert",
           "fromPort": "ok",
-          "to": "call_failed"
+          "to": "build"
         },
         {
-          "id": "call_alert.error>call_failed",
+          "id": "call_alert.error>build",
           "from": "call_alert",
           "fromPort": "error",
-          "to": "call_failed"
+          "to": "build"
         },
         {
           "id": "wait_cb.out>count",
           "from": "wait_cb",
-          "fromPort": "out",
-          "to": "count"
-        },
-        {
-          "id": "retry_wait.out>count",
-          "from": "retry_wait",
           "fromPort": "out",
           "to": "count"
         },

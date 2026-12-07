@@ -30,6 +30,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const outOf = (s: WorkflowStepRow | undefined) => (s?.output ?? {}) as Record<string, unknown>
 /** `not_test_number: +91… is not …` → `not_test_number`. */
 const codeOf = (reason: string) => reason.split(':')[0].trim()
+const detailOf = (reason: string) => reason.slice(reason.indexOf(':') + 1 || reason.length).trim()
 
 /** Why the run has not placed a call, or is not moving: a held or paused step, a dry run, a call node that gave up. Null when nothing needs saying. */
 export function runNotice(run: NoticeRun, steps: WorkflowStepRow[], now: number): RunNoticeInfo | null {
@@ -67,9 +68,11 @@ export default function RunNotice({ runId, run, steps, labelOf, onChanged }: { r
   if (!info) return null
 
   const words = tp as unknown as { (key: string, values?: Record<string, string>): string; has(key: string): boolean }
-  const why = (reason: string) => {
+  const why = (reason: string): string => {
+    // A hold the node gave up on reads as the hold itself.
+    if (codeOf(reason) === 'blocked_too_long' && detailOf(reason)) return why(detailOf(reason))
     const key = `why.${textKey(codeOf(reason))}`
-    return words.has(key) ? words(key) : tp('why.other', { reason: mask(reason) })
+    return words.has(key) ? words(key, { detail: mask(detailOf(reason)) }) : tp('why.other', { reason: mask(reason) })
   }
   const holder = (h: Record<string, unknown> | null) => {
     if (!h) return null

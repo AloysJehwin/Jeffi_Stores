@@ -7,8 +7,8 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
 vi.mock('@controller/lib/outreach/db', () => ({}))
 vi.mock('@controller/lib/outreach/prompt', () => ({}))
-const b = vi.hoisted(() => ({ mergeBrief: vi.fn(), sketchWillDo: vi.fn(), getContact: vi.fn(), readBuild: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, OutreachBuildError: class extends Error {} }))
+const b = vi.hoisted(() => ({ mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn() }))
+vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: b.readBuild, isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: b.getContact }))
 vi.mock('@controller/lib/outreach/state', () => ({ transition: vi.fn(), InvalidTransitionError: class extends Error {} }))
@@ -84,11 +84,19 @@ describe('wait nodes', () => {
 })
 
 describe('showcase.build resume', () => {
-  it('maps a finished build to ready, a failed or timed-out one to failed', () => {
+  it('maps a finished build to ready; a failed or timed-out one sends the sketch when there is a site, else fails', async () => {
     const ev = (data: Record<string, unknown>) => ({ kind: 'site.ready' as const, subjectType: 'contact' as const, subjectId: 'c', data })
-    expect(showcaseBuild.resume!({} as any, ev({ siteId: 's1', ok: true }))).toEqual({ port: 'ready', output: { siteId: 's1' } })
-    expect(showcaseBuild.resume!({} as any, ev({ ok: false }))).toMatchObject({ port: 'failed' })
-    expect(showcaseBuild.resume!({} as any, 'timeout')).toMatchObject({ port: 'failed' })
+    const ctx = { contact: { id: 'c' } } as any
+    expect(await showcaseBuild.resume!(ctx, ev({ siteId: 's1', ok: true }))).toMatchObject({ port: 'ready', output: { siteId: 's1' } })
+    // No pictures is a warning on the ready exit, not a failure.
+    b.sitePictures.mockResolvedValueOnce(0)
+    expect(await showcaseBuild.resume!(ctx, ev({ siteId: 's1', ok: true }))).toMatchObject({ port: 'ready', output: { siteId: 's1', pictures: 0, warning: 'no_pictures' } })
+    b.getContact.mockResolvedValue({ showcase_site_id: 's1' })
+    expect(await showcaseBuild.resume!(ctx, ev({ ok: false }))).toMatchObject({ port: 'ready', output: { siteId: 's1', design: 'sketch', warning: 'build_failed' } })
+    expect(await showcaseBuild.resume!(ctx, 'timeout')).toMatchObject({ port: 'ready', output: { design: 'sketch', warning: 'timeout' } })
+    b.getContact.mockResolvedValue({ showcase_site_id: null })
+    expect(await showcaseBuild.resume!(ctx, ev({ ok: false }))).toMatchObject({ port: 'failed', output: { error: 'build_failed' } })
+    expect(await showcaseBuild.resume!(ctx, 'timeout')).toMatchObject({ port: 'failed', output: { error: 'timeout' } })
   })
 
   it('takes the sketch as ready when no full design is coming, and fails when there is no site', async () => {
@@ -97,7 +105,7 @@ describe('showcase.build resume', () => {
     b.readBuild.mockReturnValue({ state: 'failed', builds: 3 })
     b.sketchWillDo.mockReturnValue(true)
     b.getContact.mockResolvedValue({ showcase_site_id: 's1' })
-    expect(await run()).toEqual({ kind: 'next', port: 'ready', output: { siteId: 's1', design: 'sketch' } })
+    expect(await run()).toMatchObject({ kind: 'next', port: 'ready', output: { siteId: 's1', design: 'sketch' } })
     b.getContact.mockResolvedValue({ showcase_site_id: null })
     expect(await run()).toMatchObject({ port: 'failed', output: { error: 'not_started' } })
   })

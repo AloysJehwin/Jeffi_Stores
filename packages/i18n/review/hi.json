@@ -31997,6 +31997,7 @@
   "controller.workflows.runPage.why.outsideWindow": "claude (session translation)",
   "controller.workflows.runPage.why.phoneBusy": "claude (session translation)",
   "controller.workflows.runPage.why.programDisabled": "claude (session translation)",
+  "controller.workflows.runPage.why.providerNotConfigured": "claude (session translation)",
   "controller.workflows.runPage.why.rateLimited": "claude (session translation)",
   "controller.workflows.runPage.why.suppressed": "claude (session translation)",
   "controller.workflows.runPage.why.timeout": "claude (session translation)",

@@ -49,12 +49,17 @@ Call 2 gets call 1's outcome and summary through its `context` (`{{nodes.call1.s
 ## 4. Template "Showcase, short calls" (`showcase-short-calls`)
 
 - Start (the v3 inputs) → once per lead → reachable → count (gives up after 4 calls) → **call 1**. Its agent only asks whether they would like a free website and gets the WhatsApp consent; outcomes `yes` / `later` / `no` / `wrong_number` / `no_consent`.
-- `later` or a call that ends with no outcome → `call.callback` at `{{nodes.call1.callbackAt}}` (else 2 h, inside calling hours) → count → call 1 again. No answer, busy, voicemail, timeout → `call.callback` 3 h → count.
-- `yes` → `showcase.build` → `showcase.preview` → `link.send` (preview) → delay 10 min (calling hours) → **Do at once**:
+- `later` or a call that ends with no outcome → `call.callback` at `{{nodes.call1.callbackAt}}` (else 2 h, inside calling hours) → count → call 1 again.
+- A call never blocks the WhatsApp side: no answer, busy, voicemail and timeout go straight to the build; `failed` (including a hold longer than the node's `maxBlockedMinutes`, 30, e.g. the phone provider not set up) tells the team and goes to the build too. Call 2 is the next try. The send still needs WhatsApp consent on the contact (`whatsapp.ts` refuses `no_consent`), so a lead the call never reached gets the link only when consent was given before.
+- `yes` (or not reached) → `showcase.build` → `showcase.preview` → `link.send` (preview) → delay 10 min (calling hours) → **Do at once**:
   - `call`: **call 2**, context `call1_outcome`, `call1_summary`, `preview_link`; its agent confirms the link, raises `change_requested` (`tool.event`, param `changes`) for each change, and runs `publishSite` in the background. Outcomes `published` / `happy` / `later` / `no`. Every exit goes to the Merge.
   - `live`: `wait.call_event` `change_requested` → `showcase.change` `{{nodes.on_change.data.changes}}` → back to the wait; `ended` / `timeout` → the Merge.
 - Merge (all) → Switch on `{{nodes.call2.outcome}}`: `published` ends as published; `happy`, `later` and anything else tell the team; `no` ends as not interested. A Merge (not two Ends) keeps the run outcome call 2's, whichever branch finishes last.
-- Build, link and call failures alert the team. Showcase-on-call v3 is unchanged.
+- Build and link failures alert the team. A failed or timed-out full design still exits `ready` with the sketch (`design: 'sketch'`, `warning`), and a site with no pictures exits `ready` with `warning: 'no_pictures'` and a run-log line: missing images never stop the link. Showcase-on-call v3 is unchanged.
+
+## 5. Honest holds
+
+- voice-service answers 503 with `missing` (the settings it lacks) when the phone provider is not set up. `dialFor` turns that into the hold reason `provider_not_configured: <missing>` (was `dial_failed`, "the phone provider refused the call"). The run log (`hold-text.ts`) and the run page (`runPage.why.providerNotConfigured`, with the list) name the settings; a call node that gave up after `maxBlockedMinutes` shows the same words.
 
 ## Checks
 

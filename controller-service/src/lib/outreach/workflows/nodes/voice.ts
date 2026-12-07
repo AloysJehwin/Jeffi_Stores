@@ -201,7 +201,7 @@ export const callPlace: NodeExecutor = {
         }
       }
       await release('dial_' + ('reschedule' in r ? r.reason : r.fail))
-      if ('reschedule' in r) return { kind: 'delay', until: r.reschedule.toISOString(), blocked: true, reason: r.reason }
+      if ('reschedule' in r) return { kind: 'delay', until: r.reschedule.toISOString(), blocked: true, reason: r.detail ? `${r.reason}: ${r.detail}` : r.reason }
       return { kind: 'next', port: 'failed', output: { error: r.fail } }
     } catch (e) {
       await release('error')
