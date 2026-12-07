@@ -726,5 +726,22 @@
     "startedBody": "Taking you to your order.",
     "waitingBody": "Your mandate has not been confirmed yet. If you approved it, the subscription will start on its own; you can check again or look under My subscriptions later.",
     "mySubscriptions": "My subscriptions"
+  },
+  "bankTransfer": {
+    "errors": {
+      "orderNotFound": "Order not found.",
+      "notBankTransfer": "This order is not paid by bank transfer.",
+      "alreadyPaid": "This order is already paid.",
+      "cancelled": "This order is cancelled.",
+      "underReview": "Your proof is already being checked.",
+      "tooMany": "Too many proofs for this order. Please contact the store.",
+      "utr": "Enter the UTR or reference number from your bank (8 to 35 letters and digits).",
+      "amount": "Enter the amount you transferred.",
+      "date": "Enter the date of the transfer; it cannot be in the future.",
+      "files": "Add between 1 and 5 files.",
+      "fileSize": "Each file can be up to 8 MB.",
+      "fileType": "Only JPG, PNG, WEBP images and PDF files are accepted.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }

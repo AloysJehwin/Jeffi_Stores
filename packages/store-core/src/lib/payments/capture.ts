@@ -111,13 +111,16 @@ function sendPaidNotifications(user: any, order: any, items: any[]) {
   sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
 }
 
-async function notifyOrderPaid(userId: string | null, orderId: string) {
+async function notifyOrderPaid(userId: string | null, orderId: string, announced?: boolean) {
   if (!userId) return
   const user = await queryOne('SELECT * FROM users WHERE id = $1', [userId])
   const order = await queryOne('SELECT * FROM orders WHERE id = $1', [orderId])
   const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [orderId])
   if (!user || !order) return
-  sendPaidNotifications(user, order, items || [])
+  if (announced) {
+    const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
+    sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
+  } else sendPaidNotifications(user, order, items || [])
   attributeConversion(userId, orderId).catch(() => {})
 }
 
@@ -170,6 +173,8 @@ export async function markOrderPaid(opts: {
   gw?: CaptureGateway
   /** Insert a completed row when no pending one exists (the Razorpay webhook never needs this). */
   insertIfMissing?: boolean
+  /** Confirmed to the customer when it was placed (bank transfer): only the payment mail, and their cart stays. */
+  announced?: boolean
 }): Promise<'paid'> {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
@@ -202,12 +207,12 @@ export async function markOrderPaid(opts: {
         [orderId, opts.gw?.method ?? gateway, gateway, paymentId, record.total_amount, JSON.stringify(opts.gatewayResponse), opts.gw?.vpa ?? null]
       )
     }
-    if (record.user_id) await client.query(CLEAR_CART, [record.user_id])
+    if (record.user_id && !opts.announced) await client.query(CLEAR_CART, [record.user_id])
     // With EVENT_OUTBOX on, what follows is committed with the order, so a crash after this loses nothing.
     // A gateway's own booking is a function, which a row can't hold: it stays inline.
     if (flipped && outboxEnabled()) {
       queued = await enqueueOutbox(client, orderEffectEvents({
-        orderId, ref: paymentId, userId: record.user_id, mails: 'paid', attribution: true, advance: true, chat: true,
+        orderId, ref: paymentId, userId: record.user_id, mails: opts.announced ? 'payment' : 'paid', attribution: true, advance: true, chat: true,
         settle: opts.gw?.book ? null : booking,
       }))
     }
@@ -221,7 +226,7 @@ export async function markOrderPaid(opts: {
     }
     return 'paid'
   }
-  await notifyOrderPaid(record.user_id, orderId)
+  await notifyOrderPaid(record.user_id, orderId, opts.announced)
 
   if (flipped) void afterOrderPlaced(orderId)
   if (flipped) notifyChatPaid(orderId)

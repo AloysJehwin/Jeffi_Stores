@@ -1937,6 +1937,10 @@ CREATE INDEX IF NOT EXISTS idx_payments_razorpay_order_id ON public.payments USI
 CREATE INDEX IF NOT EXISTS idx_payment_refunds_order ON public.payment_refunds USING btree (order_id);
 CREATE INDEX IF NOT EXISTS idx_payment_refunds_payment ON public.payment_refunds USING btree (razorpay_payment_id);
 CREATE INDEX IF NOT EXISTS idx_payment_refunds_pending ON public.payment_refunds USING btree (created_at) WHERE (status = 'pending'::text);
+-- Bank transfer proofs: an order's latest, the admin review queue, and one open proof per order.
+CREATE INDEX IF NOT EXISTS idx_bank_transfer_proofs_order ON public.bank_transfer_proofs USING btree (order_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_bank_transfer_proofs_status_created ON public.bank_transfer_proofs USING btree (status, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bank_transfer_proofs_open ON public.bank_transfer_proofs USING btree (order_id) WHERE ((status)::text = 'pending'::text);
 -- UPI intents: the sweep and the admin confirmations page read by status; an order's payments by its ref.
 CREATE INDEX IF NOT EXISTS idx_upi_payment_intents_status_created ON public.upi_payment_intents USING btree (status, created_at);
 CREATE INDEX IF NOT EXISTS idx_upi_payment_intents_order ON public.upi_payment_intents USING btree (((refs ->> 'orderId'::text)));

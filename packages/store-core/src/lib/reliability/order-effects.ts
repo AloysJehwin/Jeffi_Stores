@@ -17,8 +17,8 @@ export interface OrderEffects {
   /** The payment this is for: part of the dedupe key, so a later payment of the same order runs again. */
   ref: string
   userId?: string | null
-  /** paid: confirmation, admin notice and payment mails; placed: the first two. */
-  mails?: 'paid' | 'placed' | null
+  /** paid: confirmation, admin notice and payment mails; placed: the first two; payment: the last one. */
+  mails?: 'paid' | 'placed' | 'payment' | null
   attribution?: boolean
   /** Move on to processing when that is the store's default. */
   advance?: boolean
@@ -37,8 +37,8 @@ export function orderEffectEvents(e: OrderEffects): OutboxEvent[] {
   })
   const user = e.userId ? { userId: e.userId } : null
   return [
-    ...(user && e.mails ? [event('mail.confirmation', user), event('mail.admin', user)] : []),
-    ...(user && e.mails === 'paid' ? [event('mail.payment', user)] : []),
+    ...(user && e.mails && e.mails !== 'payment' ? [event('mail.confirmation', user), event('mail.admin', user)] : []),
+    ...(user && (e.mails === 'paid' || e.mails === 'payment') ? [event('mail.payment', user)] : []),
     ...(user && e.attribution ? [event('attribution', user)] : []),
     ...(user && e.accessGranted ? [event('access', { ...user, orderNumber: e.accessGranted })] : []),
     ...(e.advance ? [event('advance')] : []),

@@ -1884,6 +1884,11 @@ ALTER TABLE ONLY public.payment_refunds ADD CONSTRAINT payment_refunds_razorpay_
 ALTER TABLE ONLY public.payment_refunds ADD CONSTRAINT payment_refunds_status_check CHECK (status IN ('pending','processed','failed'));
 ALTER TABLE ONLY public.payment_refunds ADD CONSTRAINT payment_refunds_initiated_by_check CHECK (initiated_by IN ('app','dashboard','dispute','retry'));
 
+ALTER TABLE ONLY public.bank_transfer_proofs ADD CONSTRAINT bank_transfer_proofs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_transfer_proofs ADD CONSTRAINT bank_transfer_proofs_status_check CHECK (status IN ('pending','approved','rejected'));
+ALTER TABLE ONLY public.bank_transfer_proofs ADD CONSTRAINT bank_transfer_proofs_ocr_status_check CHECK (ocr_status IN ('pending','done','failed'));
+ALTER TABLE ONLY public.bank_transfer_proofs ADD CONSTRAINT bank_transfer_proofs_amount_check CHECK (amount > 0);
+
 ALTER TABLE ONLY public.upi_payment_intents ADD CONSTRAINT upi_payment_intents_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.upi_payment_intents ADD CONSTRAINT upi_payment_intents_merchant_order_id_key UNIQUE (merchant_order_id);
 ALTER TABLE ONLY public.upi_payment_intents ADD CONSTRAINT upi_payment_intents_provider_check CHECK (provider IN ('phonepe','upg'));

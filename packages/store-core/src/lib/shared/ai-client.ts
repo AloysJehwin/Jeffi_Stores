@@ -622,10 +622,14 @@ export interface AiOcrResult {
 }
 
 /** Text read by the gateway's PaddleOCR (`/v1/ocr`), with no model in between: an image or a PDF as base64 (no
- *  data: prefix). Never throws; `ok: false` when PaddleOCR is down or the gateway predates the route. */
-export async function aiOcr(data: string, mimeType: string): Promise<AiOcrResult> {
+ *  data: prefix). Never throws; `ok: false` when PaddleOCR is down or the gateway predates the route.
+ *  With `feature`, the read is billed to the store as one vision call (an empty wallet reads as not ok). */
+export async function aiOcr(data: string, mimeType: string, opts: { feature?: string } = {}): Promise<AiOcrResult> {
+  const started = Date.now()
   try {
+    if (opts.feature) await walletGate('vision', [{ type: 'call', qty: 1 }])
     const r = (await gatewayPost('/v1/ocr', { data, mime_type: mimeType }, 'ocr ', true)) as AiOcrResult
+    if (opts.feature && r?.ok) void logVisionUsage({ ok: true, text: '', model: 'paddleocr', provider: 'ollama' }, opts.feature, Date.now() - started)
     return r?.ok && typeof r.text === 'string' ? r : { ok: false, text: '', error: r?.error || 'OCR returned nothing' }
   } catch (err) {
     return { ok: false, text: '', error: err instanceof Error ? err.message : 'OCR request failed' }

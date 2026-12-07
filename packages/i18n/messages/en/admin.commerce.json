@@ -5214,6 +5214,18 @@
       "poStatus": "PO Status",
       "orderDate": "Order Date",
       "expected": "Expected"
+    },
+    "bankProofs": {
+      "errors": {
+        "proofNotFound": "Proof not found.",
+        "orderNotFound": "Order not found.",
+        "decided": "This proof was already decided.",
+        "reason": "Give the customer a reason for rejecting.",
+        "cancelled": "This order is cancelled.",
+        "alreadyPaid": "This order is already paid.",
+        "status": "Unknown status.",
+        "failed": "Something went wrong. Please try again."
+      }
     }
   },
   "gst": {

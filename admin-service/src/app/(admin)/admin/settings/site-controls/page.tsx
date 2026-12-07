@@ -379,15 +379,9 @@ export default async function SiteControlsPage() {
                       <FullSpan>
                         <div className="pt-2 border-t border-border-default" />
                       </FullSpan>
-                      <TextControl
-                        settingKey="bank_holder_name"
-                        label={t('siteControls.legal.accountHolder')}
-                        initial={inv.bank_holder_name || ''}
-                      />
-                      <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
-                      <TextControl settingKey="bank_account" label={t('siteControls.legal.accountNumber')} initial={inv.bank_account || ''} />
-                      <TextControl settingKey="bank_ifsc" label={t('siteControls.legal.ifsc')} initial={inv.bank_ifsc || ''} />
-                      <TextControl settingKey="bank_branch" label={t('siteControls.legal.branch')} initial={inv.bank_branch || ''} />
+                      <FullSpan>
+                        <p className="text-xs text-foreground-muted">{t('siteControls.legal.bankInPayments')}</p>
+                      </FullSpan>
                     </SectionCard>
                   </div>
                   <div>
@@ -413,6 +407,7 @@ export default async function SiteControlsPage() {
                           label={t('siteControls.payments.razorpay')}
                           hint={t('siteControls.payments.razorpayHint')}
                           initial={c.flags.razorpayEnabled}
+                          refreshOnSave
                         />
                       </FullSpan>
                       <FullSpan>
@@ -458,6 +453,50 @@ export default async function SiteControlsPage() {
                   </div>
                   <div>
                     <UpiCollectionCard />
+                  </div>
+                  <div>
+                    <SectionCard
+                      title={t('siteControls.bankTransfer.title')}
+                      description={t('siteControls.bankTransfer.description')}
+                      columns
+                    >
+                      <FullSpan>
+                        <ToggleControl
+                          settingKey="feature_bank_transfer_enabled"
+                          label={t('siteControls.bankTransfer.enabled')}
+                          hint={t('siteControls.bankTransfer.enabledHint')}
+                          initial={c.flags.bankTransferEnabled}
+                        />
+                      </FullSpan>
+                      <TextControl
+                        settingKey="bank_holder_name"
+                        label={t('siteControls.legal.accountHolder')}
+                        initial={inv.bank_holder_name || ''}
+                      />
+                      <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
+                      <TextControl settingKey="bank_account" label={t('siteControls.legal.accountNumber')} initial={inv.bank_account || ''} />
+                      <TextControl settingKey="bank_ifsc" label={t('siteControls.legal.ifsc')} initial={inv.bank_ifsc || ''} />
+                      <TextControl settingKey="bank_branch" label={t('siteControls.legal.branch')} initial={inv.bank_branch || ''} />
+                      <FullSpan>
+                        <TextAreaControl
+                          settingKey="bank_transfer_instructions"
+                          label={t('siteControls.bankTransfer.instructions')}
+                          hint={t('siteControls.bankTransfer.instructionsHint')}
+                          initial={inv.bank_transfer_instructions || ''}
+                          rows={3}
+                        />
+                      </FullSpan>
+                      <FullSpan>
+                        <ToggleControl
+                          settingKey="feature_razorpay_bank_transfer_enabled"
+                          label={t('siteControls.bankTransfer.razorpay')}
+                          hint={t('siteControls.bankTransfer.razorpayHint')}
+                          initial={c.flags.razorpayBankTransferEnabled}
+                          locked={!c.flags.razorpayEnabled}
+                          lockedHint={t('siteControls.bankTransfer.razorpayLock')}
+                        />
+                      </FullSpan>
+                    </SectionCard>
                   </div>
                 </>
               ),

@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 207 | 0 |
+| admin-service | 208 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 48 |
 | document-service | 27 | 0 |
@@ -98,6 +98,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
+| `bank_transfer_proofs` | `tables/payments.sql` | writes: admin 5 |
 | `brand_drafts` | `tables/catalog.sql` | no writes found; follows catalog.sql |
 | `brands` | `tables/catalog.sql` | writes: admin 6, storefront 2, controller 1 |
 | `bulk_image_jobs` | `tables/catalog.sql` | writes: admin 4 |

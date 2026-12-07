@@ -146,6 +146,12 @@
         "unknownStore": "Unknown store",
         "keyAndTenantOrNull": "A valid key and tenantId (or null) are required",
         "keyAndTenantOrNone": "A valid key and tenantId (or none) are required"
+      },
+      "bank": {
+        "owner": "Only the store owner can change the account that receives bank transfers.",
+        "incomplete": "Bank transfer needs the account holder name, account number and IFSC code.",
+        "ifsc": "Enter a valid 11-character IFSC code, e.g. HDFC0001234.",
+        "account": "Enter a valid bank account number (6 to 34 letters or digits)."
       }
     },
     "setupGuide": {
@@ -4326,7 +4332,8 @@
       "bankName": "Bank name",
       "accountNumber": "Account number",
       "ifsc": "IFSC code",
-      "branch": "Branch"
+      "branch": "Branch",
+      "bankInPayments": "The bank account printed on invoices is set under Payments → Bank transfer."
     },
     "payments": {
       "title": "Payments & Tax",
@@ -4810,6 +4817,17 @@
       "addon": "Add SMS & WhatsApp in the ecom portal (Billing) to enable this.",
       "number": "Waiting for your number to be assigned by Jeffi.",
       "app": "Add your store app's build ID above to turn this on."
+    },
+    "bankTransfer": {
+      "title": "Bank transfer",
+      "description": "Customers transfer to this account and upload proof; you approve it under Payment confirmations. The same account prints on invoices and quotations.",
+      "enabled": "Accept bank transfer",
+      "enabledHint": "Offered at checkout once the holder name, account number and IFSC are saved. Only the store owner can change them while this is on.",
+      "instructions": "Instructions for the customer (optional)",
+      "instructionsHint": "Shown under the bank details on the payment screen.",
+      "razorpay": "Bank transfer inside Razorpay checkout",
+      "razorpayHint": "Turn on only after Razorpay support has activated Smart Collect on Checkout for your account. Payments confirm by themselves, usually within a few hours.",
+      "razorpayLock": "Turn on online payments (Razorpay) first."
     }
   },
   "homepage": {

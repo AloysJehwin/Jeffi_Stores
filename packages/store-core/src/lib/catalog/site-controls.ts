@@ -32,6 +32,10 @@ export interface FeatureFlags {
   // Site-level Cash-on-Delivery gate. COD is offered only when this is on AND every cart
   // product's own is_cod_allowed is true (two-place validation).
   codEnabled: boolean
+  // Transfer to the store's own bank account, checked by an admin. On only with holder, account and IFSC saved.
+  bankTransferEnabled: boolean
+  // Razorpay Smart Collect on Checkout (Razorpay has to activate it on the account first).
+  razorpayBankTransferEnabled: boolean
   gstEnabled: boolean
   // When false, confirmed→processing order status change skips inventory validation.
   // Basic plan tenants have no inventory module so this defaults to false for them.
@@ -198,6 +202,8 @@ const DEFAULTS: SiteControls = {
     razorpayEnabled: envBool(process.env.ENABLE_RAZORPAY),
     upiEnabled: envBool(process.env.ENABLE_UPI),
     codEnabled: true,
+    bankTransferEnabled: false,
+    razorpayBankTransferEnabled: false,
     gstEnabled: envBool(process.env.ENABLE_GST),
     inventoryValidationEnabled: true,
     autoAwbEnabled: false,
@@ -326,6 +332,11 @@ const KEYS = [
   'feature_razorpay_enabled',
   'feature_upi_enabled',
   'feature_cod_enabled',
+  'feature_bank_transfer_enabled',
+  'feature_razorpay_bank_transfer_enabled',
+  'bank_holder_name',
+  'bank_account',
+  'bank_ifsc',
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
   'feature_auto_awb_enabled',
@@ -540,6 +551,12 @@ export async function getSiteControls(): Promise<SiteControls> {
         razorpayEnabled: bool('feature_razorpay_enabled', d.flags.razorpayEnabled),
         upiEnabled: bool('feature_upi_enabled', d.flags.upiEnabled),
         codEnabled: bool('feature_cod_enabled', d.flags.codEnabled),
+        bankTransferEnabled:
+          bool('feature_bank_transfer_enabled', d.flags.bankTransferEnabled) &&
+          ['bank_holder_name', 'bank_account', 'bank_ifsc'].every(k => str(k, '').trim() !== ''),
+        razorpayBankTransferEnabled:
+          bool('feature_razorpay_bank_transfer_enabled', d.flags.razorpayBankTransferEnabled) &&
+          bool('feature_razorpay_enabled', d.flags.razorpayEnabled),
         gstEnabled: bool('feature_gst_enabled', d.flags.gstEnabled),
         inventoryValidationEnabled: bool('feature_inventory_validation_enabled', d.flags.inventoryValidationEnabled),
         autoAwbEnabled: bool('feature_auto_awb_enabled', d.flags.autoAwbEnabled),

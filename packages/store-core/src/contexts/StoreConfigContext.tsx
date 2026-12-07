@@ -17,6 +17,8 @@ export interface StoreConfig {
     razorpayEnabled: boolean
     upiEnabled: boolean
     codEnabled: boolean
+    bankTransferEnabled?: boolean
+    razorpayBankTransferEnabled?: boolean
     gstEnabled: boolean
     ondeviceSummaryEnabled: boolean
     ondeviceFinetuneEnabled: boolean
@@ -63,6 +65,8 @@ const DEFAULT_CONFIG: StoreConfig = {
     razorpayEnabled: false,
     upiEnabled: false,
     codEnabled: true,
+    bankTransferEnabled: false,
+    razorpayBankTransferEnabled: false,
     gstEnabled: true,
     ondeviceSummaryEnabled: false,
     ondeviceFinetuneEnabled: false,
