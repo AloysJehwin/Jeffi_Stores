@@ -742,7 +742,7 @@
       "amount": "Enter the amount you transferred.",
       "date": "Enter the date of the transfer; it cannot be in the future.",
       "files": "Add between 1 and 5 files.",
-      "fileSize": "Each file can be up to 8 MB.",
+      "fileSize": "The files together can be up to 9 MB.",
       "fileType": "Only JPG, PNG, WEBP images and PDF files are accepted.",
       "failed": "Something went wrong. Please try again.",
       "unavailable": "Bank transfer is not available right now."
@@ -759,7 +759,7 @@
     "copied": "Copied",
     "unavailable": "Our bank details are not available right now. Please contact the store.",
     "proofTitle": "Send us the proof",
-    "filesHint": "Your bank’s receipt: JPG, PNG, WEBP or PDF, up to {max} files of {size} MB each.",
+    "filesHint": "Your bank’s receipt: JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
     "addFiles": "Add files",
     "removeFile": "Remove {name}",
     "utrLabel": "UTR / reference number",

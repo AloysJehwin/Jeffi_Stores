@@ -11,7 +11,8 @@ import { getBankDetails } from './settings'
 import { BankProofError, insertProof, latestProof, proofCount, type BankProof, type ProofFile } from './proofs'
 
 export const MAX_PROOF_FILES = 5
-export const MAX_PROOF_FILE_BYTES = 8 * 1024 * 1024
+// All files together: Next gives a route behind middleware only the first 10 MB of a body.
+export const MAX_PROOF_BYTES = 9 * 1024 * 1024
 const MAX_PROOFS_PER_ORDER = 10
 const UTR_RE = /^[A-Z0-9]{8,35}$/
 
@@ -54,8 +55,9 @@ export async function submitBankProof(input: ProofInput): Promise<BankProof> {
   if (!(input.amount > 0 && input.amount < 1e9)) throw new BankProofError('amount', 400)
   if (!validPaidOn(input.paidOn)) throw new BankProofError('date', 400)
   if (!input.files.length || input.files.length > MAX_PROOF_FILES) throw new BankProofError('files', 400)
+  if (input.files.reduce((n, f) => n + f.bytes.length, 0) > MAX_PROOF_BYTES) throw new BankProofError('fileSize', 400)
   const files = input.files.map(f => {
-    if (!f.bytes.length || f.bytes.length > MAX_PROOF_FILE_BYTES) throw new BankProofError('fileSize', 400)
+    if (!f.bytes.length) throw new BankProofError('files', 400)
     const type = TYPES.find(t => t.is(f.bytes))
     if (!type) throw new BankProofError('fileType', 400)
     return { bytes: f.bytes, name: f.name.slice(0, 120) || `proof.${type.ext}`, mime: type.mime, ext: type.ext }

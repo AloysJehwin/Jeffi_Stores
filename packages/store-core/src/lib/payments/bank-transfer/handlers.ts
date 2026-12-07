@@ -11,7 +11,7 @@ import { BankProofError, latestProof, listProofs, PROOF_STATUSES, type ProofStat
 import { placeRazorpayBankOrder } from './razorpay'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getBankDetails } from './settings'
-import { MAX_PROOF_FILE_BYTES, MAX_PROOF_FILES, submitBankProof } from './submit'
+import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitBankProof } from './submit'
 
 /** HTTP handlers for bank transfer proofs. Each service's route authenticates and passes who is asking. */
 
@@ -60,7 +60,7 @@ export async function handleBankTransferGet(orderId: string, userId: string): Pr
             }
           : null,
         canSubmit: !razorpay && open && proof?.status !== 'pending' && proof?.status !== 'approved',
-        limits: { files: MAX_PROOF_FILES, bytes: MAX_PROOF_FILE_BYTES },
+        limits: { files: MAX_PROOF_FILES, bytes: MAX_PROOF_BYTES },
       },
       { headers: { 'Cache-Control': 'private, no-store' } }
     )
@@ -73,7 +73,7 @@ export async function handleBankTransferGet(orderId: string, userId: string): Pr
 export async function handleBankTransferPost(request: NextRequest, orderId: string, userId: string): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
-    if (Number(request.headers.get('content-length')) > MAX_PROOF_FILES * MAX_PROOF_FILE_BYTES + 64 * 1024) throw new BankProofError('fileSize', 413)
+    if (Number(request.headers.get('content-length')) > MAX_PROOF_BYTES + 64 * 1024) throw new BankProofError('fileSize', 413)
     const form = await readForm(request, 'bank-proof')
     if (!form) throw new BankProofError('files', 400)
     const parts = form.getAll('files')

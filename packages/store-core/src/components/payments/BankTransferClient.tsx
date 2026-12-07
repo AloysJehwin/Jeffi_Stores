@@ -164,7 +164,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
   const addFiles = (list: FileList | null) => {
     if (!list?.length) return
     const next = [...files, ...Array.from(list)]
-    if (next.some(file => file.size > limits.bytes)) return setFormError(t('bankTransfer.errors.fileSize'))
+    if (next.reduce((n, file) => n + file.size, 0) > limits.bytes) return setFormError(t('bankTransfer.errors.fileSize'))
     if (next.length > limits.files) return setFormError(t('bankTransfer.errors.files'))
     setFormError(null)
     setFiles(next)
