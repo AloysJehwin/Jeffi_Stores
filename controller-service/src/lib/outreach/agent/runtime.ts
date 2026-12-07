@@ -380,9 +380,12 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     const call = c.rows[0] as { id: string; contact_id: string; answered_at: string | null } | undefined
     if (!call) return
     const contact = await freshContact(call.contact_id)
-    if (contact && isTaskContact(contact)) {
+    if (contact) {
       const open = await runs.getOpenRun(contact.id)
-      if (open?.job_id) return await onJobCallEnded(call, type, contact, open, now)
+      // A workflow's call: its node closes the job and the workflow decides what follows (retry, call-back, WhatsApp), so no
+      // second retry, follow-up task or queued job starts here.
+      if (open?.job_id && (await jobOfRun(open))?.source_ref?.startsWith('workflow:')) return
+      if (isTaskContact(contact) && open?.job_id) return await onJobCallEnded(call, type, contact, open, now)
     }
     if (!contact || !ENGAGED.has(contact.status) || contact.handoff_at || (await stopped(contact))) return
     const run = await runs.getOpenRun(contact.id)

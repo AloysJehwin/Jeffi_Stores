@@ -105,6 +105,7 @@ export async function callTrace(callId: string | null, data: Record<string, unkn
     if (used > TRANSCRIPT_BUDGET) break
   }
   const kept = turns.slice(first)
+  const background = await backgroundResults(callId)
   return {
     callId,
     duration: row.duration_s ?? null,
@@ -117,6 +118,17 @@ export async function callTrace(callId: string | null, data: Record<string, unkn
     error: row.error ? maskCallText(String(row.error)).slice(0, 300) : null,
     hasRecording: !!row.recording_key,
     callbackAt: row.callback_at ? new Date(row.callback_at).toISOString() : null,
+    ...(background.length ? { backgroundResults: background } : {}),
+  }
+}
+
+/** What the call's background tools reported (agent/background.ts records each); one that finished after the call ended is not in the node's output but is here for call.last. */
+async function backgroundResults(callId: string): Promise<Record<string, unknown>[]> {
+  try {
+    const r = await outreachPool().query(`SELECT data FROM outreach_events WHERE call_id = $1 AND kind = 'tool_background' ORDER BY id LIMIT 10`, [callId])
+    return (r?.rows ?? []).map((x: { data?: Record<string, unknown> }) => ({ tool: String(x.data?.tool ?? ''), ok: x.data?.ok === true, text: maskCallText(String(x.data?.text ?? '')).slice(0, 300), told: x.data?.told === true }))
+  } catch {
+    return []
   }
 }
 
@@ -179,6 +191,24 @@ async function rememberCall(ctx: NodeContext, summary: unknown) {
 }
 
 /**
+ * What the call row holds now. The call.ended event carries the row as it was when the call closed; the lead's own move
+ * (interested, published) is written just after, so the event alone misses it.
+ */
+async function callOutcomeOf(d: Record<string, unknown>): Promise<string> {
+  const given = typeof d.outcome === 'string' ? d.outcome : ''
+  if (typeof d.callId !== 'string') return given
+  try {
+    const r = await outreachPool().query(`SELECT outcome FROM outreach_calls WHERE id = $1`, [d.callId])
+    const v = r?.rows?.[0]?.outcome
+    return typeof v === 'string' && v ? v : given
+  } catch {
+    return given
+  }
+}
+
+const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['no_consent', 'not_interested'] }
+
+/**
  * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome), then the call's
  * own outcome (markOutcome, scheduleCallback) when it is declared, else "ended".
  */
@@ -188,8 +218,10 @@ async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: 
   const declared = callOutcomes(ctx.config)
   const recorded = jobId ? ((await getJobById(jobId).catch(() => null))?.outcome ?? '') : ''
   if (declared.includes(recorded)) return recorded
-  const fromEvent = typeof d.outcome === 'string' ? d.outcome : ''
-  return declared.includes(fromEvent) ? fromEvent : 'ended'
+  const fromEvent = await callOutcomeOf(d)
+  if (declared.includes(fromEvent)) return fromEvent
+  // The call row's own outcomes that no declared exit names: an opt-out is a no, never a reason to ring again.
+  return (OUTCOME_FALLBACKS[fromEvent] ?? []).find(o => declared.includes(o)) ?? 'ended'
 }
 
 /**
@@ -277,7 +309,7 @@ export const callPlace: NodeExecutor = {
       else await failJob(jobId, 'unreachable', 'call_unanswered').catch(() => {})
     }
     // With outcome exits, `outcome` is the exit taken, so later steps read the same thing the branch did.
-    const outcome = exit && callOutcomes(ctx.config).includes(exit) ? exit : (d.outcome ?? null)
+    const outcome = exit && callOutcomes(ctx.config).includes(exit) ? exit : ((await callOutcomeOf(d)) || null)
     const output = { callId: d.callId ?? null, answered, outcome, status: d.status ?? null, callbackAt: null, ...(await callTrace(typeof d.callId === 'string' ? d.callId : null, d)) }
     if (answered) await rememberCall(ctx, (output as { summary?: unknown }).summary)
     return { port: exit ?? (answered ? 'answered' : d.status === 'failed' ? 'failed' : 'no_answer'), output }
