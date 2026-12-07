@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Monitor, Smartphone } from 'lucide-react'
 import { Segmented } from '../../_ui'
+import { Zari } from '../../_ui/motion'
 import { previewSrc } from './api'
 
 // The site preview in the wizard: the studio's preview route in an iframe, laid out at a real desktop or phone width
@@ -129,13 +130,17 @@ export default function StudioPreview({
 
   return (
     <div ref={box} className="w-full">
-      <div className={phone ? 'mx-auto overflow-hidden rounded-[2.4rem] border-[10px] border-[#1b1714] bg-[#1b1714] shadow-xl' : 'overflow-hidden rounded-2xl border border-border-default bg-white shadow-sm'} style={phone ? { width: Math.round(w * scale) + 20 } : undefined}>
+      <div className={phone ? 'mx-auto overflow-hidden rounded-[2.4rem] border-[10px] border-[var(--org-band)] bg-[var(--org-band)] shadow-xl ring-1 ring-[var(--org-gold)]' : 'overflow-hidden rounded-[1.25rem] border border-border-default bg-white shadow-[0_24px_60px_-34px_rgb(42_16_22/0.45)]'} style={phone ? { width: Math.round(w * scale) + 20 } : undefined}>
         {!phone && (
-          <div className="flex items-center gap-1.5 border-b border-border-default bg-surface-secondary/60 px-3 py-2" aria-hidden>
-            <span className="h-2.5 w-2.5 rounded-full bg-[#e3dacb]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#e3dacb]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#e3dacb]" />
-          </div>
+          <>
+            <div className="org-chrome flex items-center gap-1.5 px-3 py-2" aria-hidden>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-burgundy)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-gold)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--org-sage-deep)]" />
+              <span className="ml-2 h-4 min-w-0 max-w-[16rem] flex-1 rounded-full bg-surface-elevated" />
+            </div>
+            <Zari />
+          </>
         )}
         <div className={`relative overflow-hidden bg-white [contain:paint] ${phone ? 'rounded-[1.8rem]' : ''}`} style={{ height: visibleH, ...(phone ? { width: Math.round(w * scale) } : {}) }}>
           {width > 0 && (

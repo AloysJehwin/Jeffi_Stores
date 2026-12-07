@@ -16,12 +16,24 @@ export const fieldRow = 'ecom-control'
 
 /** The console's in-page banner (as in the dashboard's review notice). */
 export const noteCls = 'rounded-2xl px-5 py-3 text-sm'
+/** Inline errors and error boxes fade in; callers set the text size and spacing. */
+export const errorCls = 'text-red-700 motion-safe:animate-fade-in'
+export const alertCls = 'bg-red-50 text-red-700 motion-safe:animate-fade-in'
 
 const TONE = {
   sage: 'org-sage org-sage-text',
   peach: 'org-peach org-brown',
-  red: 'bg-[#f2d4cd] text-[#8a2e1f]',
+  red: 'bg-red-50 text-red-700',
   muted: 'bg-surface-secondary text-foreground-muted',
+}
+
+/** A section that rises in as its step opens: CSS only, however tall, and it leaves no transform behind. */
+export function Rise({ i = 0, className = '', children }: { i?: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={`min-w-0 motion-safe:animate-fade-in-up ${className}`} style={{ animationDelay: `${i * 80}ms`, animationDuration: '450ms', animationFillMode: 'backwards' }}>
+      {children}
+    </div>
+  )
 }
 
 export function Badge({ tone = 'muted', children }: { tone?: keyof typeof TONE; children: ReactNode }) {

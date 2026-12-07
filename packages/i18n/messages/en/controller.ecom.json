@@ -2543,7 +2543,22 @@
       "yourStore": "Your store",
       "settingUpHost": "Your store <host>{domain}</host> is being set up.",
       "settingUp": "Your store is being set up.",
-      "notify": "You'll be notified when it's live."
+      "notify": "You'll be notified when it's live.",
+      "nextHeading": "What happens next",
+      "next": {
+        "build": {
+          "title": "Setting up",
+          "body": "Your storefront and admin are being set up. You can close this page."
+        },
+        "progress": {
+          "title": "Follow along",
+          "body": "Your dashboard shows each setup step as it finishes."
+        },
+        "products": {
+          "title": "Add your products",
+          "body": "Once your store is live, open its admin and add what you sell."
+        }
+      }
     },
     "goToDashboard": "Go to dashboard →",
     "page": {

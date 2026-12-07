@@ -8,7 +8,6 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { THEME_PALETTES, THEME_STYLES, themeIdOf, themeName, themeOfDirection, themeStyle, themeTokens, type ThemeAvailable, type ThemePalette, type ThemeStyleId } from '@/lib/site/themes/catalog'
-import { choiceCardCls } from '../../_ui'
 import { ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { StudioError, studioErrorText, studioPost, studioProduct, studioUrl, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
@@ -64,10 +63,13 @@ function StyleCard({
   current,
   palette,
   busy,
+  order,
   onPalette,
   onPreview,
   onApply,
 }: {
+  /** Its place in the gallery: cards arrive one after another. */
+  order: number
   style: ThemeStyleId
   name: string
   ready: boolean
@@ -94,12 +96,18 @@ function StyleCard({
   }
   const wearing = current === palette.id
   return (
-    <li className={`${choiceCardCls(!!current)} flex flex-col overflow-hidden bg-surface-elevated ${ready ? '' : 'opacity-70'}`}>
+    // Entrance is CSS so it leaves no transform behind; the tilt under the pointer takes over after it.
+    <li
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-burgundy)]' : 'border-border-default'} ${
+        ready ? 'motion-safe:hover:[transform:perspective(900px)_rotateX(2deg)_rotateY(-2deg)_translateY(-3px)] hover:shadow-[0_22px_44px_-26px_rgb(42_16_22/0.45)]' : 'opacity-70'
+      }`}
+      style={{ animationDelay: `${order * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards', transitionProperty: 'transform, box-shadow, border-color' }}
+    >
       <MiniUi look={lookOf(style, palette)} title={name} className="min-h-[8.5rem]" />
       <div className="flex-1 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h4 className="text-sm font-semibold text-foreground">{st.name}</h4>
+            <h4 className="text-sm font-semibold break-words text-foreground">{st.name}</h4>
             <p className="text-xs text-foreground-secondary">{styleBlurb(t, st)}</p>
           </div>
           {!ready ? (
@@ -136,10 +144,10 @@ function StyleCard({
         </p>
       </div>
       <div className="flex border-t border-border-default">
-        <button type="button" onClick={onPreview} disabled={!ready || busy} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 px-2 py-3 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onPreview} disabled={!ready || busy} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-3 text-center text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           <Eye className="h-3.5 w-3.5" /> {t('studio.themes.preview')}
         </button>
-        <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-3 text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-3 text-center text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} {t('studio.themes.use')}
         </button>
       </div>
@@ -257,14 +265,14 @@ export default function ThemeGallery({
       </div>
 
       {available && !anyReady && (
-        <p className={`${noteCls} bg-surface-secondary/60 text-foreground-secondary`}>{t('studio.themes.preparing')}</p>
+        <p className={`${noteCls} org-chrome text-foreground-secondary`}>{t('studio.themes.preparing')}</p>
       )}
 
       {preview && previewId && (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 sm:p-4">
+        <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 motion-safe:animate-fade-in sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-foreground">{themeName(preview.style, preview.palette)}</div>
+              <div className="text-sm font-semibold break-words text-foreground">{themeName(preview.style, preview.palette)}</div>
               <div className="text-xs text-foreground-secondary">{t('studio.themes.previewNote')}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -287,9 +295,10 @@ export default function ThemeGallery({
       )}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('studio.themes.listLabel')}>
-        {THEME_STYLES.map(style => (
+        {THEME_STYLES.map((style, order) => (
           <StyleCard
             key={style}
+            order={order}
             style={style}
             name={name}
             ready={ready(style)}

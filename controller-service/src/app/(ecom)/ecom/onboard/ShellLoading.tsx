@@ -26,14 +26,16 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
           <ol className="space-y-0.5">
             {steps
               ? steps.map((s, i) => (
-                  <li key={s.label} className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
-                    {i < done ? <Check className="w-4 h-4 flex-shrink-0 org-sage-text" /> : <span className="w-4 h-4 flex-shrink-0" />}
+                  <li key={s.label} className={`flex min-h-10 items-center gap-3 px-3 py-1.5 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
+                    {i < done
+                      ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full org-burgundy-bg"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                      : <span className="h-7 w-7 shrink-0 rounded-full border border-[var(--org-sand-deep)] bg-surface" />}
                     <span className="min-w-0 flex-1 truncate">{s.label}</span>
                   </li>
                 ))
               : Array.from({ length: WIZARD_STEPS.length }).map((_, i) => (
-                  <li key={i} className="flex items-center gap-3 px-3 py-2">
-                    <Sk className="h-4 w-4 rounded-full" />
+                  <li key={i} className="flex min-h-10 items-center gap-3 px-3 py-1.5">
+                    <Sk className="h-7 w-7 shrink-0 rounded-full" />
                     <Sk className={`h-3.5 ${i % 2 ? 'w-16' : 'w-24'}`} />
                   </li>
                 ))}

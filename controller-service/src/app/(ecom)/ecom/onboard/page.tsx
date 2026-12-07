@@ -14,7 +14,7 @@ import SetupProgress from '../dashboard/_components/SetupProgress'
 import StoreClosed, { outcomeHeading } from '../dashboard/_components/StoreClosed'
 import { loadSetupOutcome } from '@/lib/tenant-registry/provisioning'
 import { localizeSteps, statusSteps, REVIEW_STEP, FINAL_STEP } from './steps'
-import { Badge, primaryBtn, secondaryBtn } from './ui'
+import { Badge, Rise, primaryBtn, secondaryBtn } from './ui'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
 import { computeSpecEnabled } from '@controller/lib/compute/catalog'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -67,7 +67,7 @@ function StatusLayout({
       steps={localizeSteps(statusSteps(payment), t)}
       current={currentStep}
     >
-      <div className="w-full">{children}</div>
+      <Rise className="w-full">{children}</Rise>
     </OnboardShell>
   )
 }
@@ -151,7 +151,7 @@ export default async function OnboardPage({
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.settingUpTitle')} actions={<Badge tone="peach">{t('onboard.page.settingUpBadge')}</Badge>} />
           <Card>
             <div className="flex items-start gap-3 text-sm text-foreground-secondary">
-              <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full animate-spin" />
+              <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full motion-safe:animate-spin" />
               <p className="min-w-0 break-words">
                 {t.rich(paymentRequired(tenant) ? 'onboard.page.settingUpPaid' : 'onboard.page.settingUpApproved', {
                   host: `${tenant.slug}.jeffistores.in`,

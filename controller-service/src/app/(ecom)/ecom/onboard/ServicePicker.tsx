@@ -5,8 +5,9 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import { Store, MessageSquare, FileText, PanelsTopLeft } from 'lucide-react'
 import { SHOWCASE_OFFER } from '@/lib/showcase/offer'
-import { ChoiceCards } from '../_ui'
+import { Stagger, StaggerItem } from '../_ui/motion'
 import PageHeader from '../dashboard/_components/PageHeader'
+import { PopCheck } from './fx'
 import { primaryBtn } from './ui'
 
 export type ServiceChoice = 'store' | 'messaging' | 'documents' | 'showcase'
@@ -39,28 +40,36 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
   return (
     <div className="w-full">
       <PageHeader eyebrow={t('onboard.entry.getStarted')} title={t('onboard.picker.title')} description={t('onboard.picker.description')} />
-      <ChoiceCards multiple ariaLabel={t('onboard.picker.servicesAria')} className="gap-4" columns="grid-cols-1 md:grid-cols-2" cardClassName="rounded-2xl p-5 sm:p-6 bg-surface-elevated" value={picked} onChange={setPicked}
-        options={OPTIONS.map(o => {
-          const on = picked.includes(o.id)
-          const Icon = o.icon
-          const title = t(`onboard.picker.options.${o.id}.title`)
-          const tag = tagOf(o)
-          return {
-            value: o.id, label: title,
-            content: (
-              <div className="flex items-start gap-4 md:block">
-                <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full ${on ? 'ecom-sel' : 'org-sage org-sage-text'}`}>
-                  <Icon className="w-5 h-5" />
-                </span>
-                <div className="min-w-0 pr-6 md:pr-0">
-                  <h3 className="font-display font-black text-lg sm:text-xl md:mt-4">{title}</h3>
-                  <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.copy`)}</p>
-                  <span className="inline-flex items-center mt-3 px-2.5 py-0.5 rounded-full org-sand text-xs font-medium text-foreground-secondary">{tag}</span>
-                </div>
-              </div>
-            ),
-          }
-        })} />
+      <div role="group" aria-label={t('onboard.picker.servicesAria')}>
+        <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {OPTIONS.map(o => {
+            const on = picked.includes(o.id)
+            const Icon = o.icon
+            return (
+              <StaggerItem key={o.id} className="flex min-w-0">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPicked(on ? picked.filter(x => x !== o.id) : [...picked, o.id])}
+                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-left sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+                >
+                  <div className="flex w-full items-start gap-4 md:block">
+                    <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-burgundy-bg' : 'org-sage org-sage-text'}`}>
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0 pr-6 md:pr-0">
+                      <h3 className="font-display font-black text-lg break-words sm:text-xl md:mt-4">{t(`onboard.picker.options.${o.id}.title`)}</h3>
+                      <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.copy`)}</p>
+                      <span className="inline-flex max-w-full items-center mt-3 px-2.5 py-0.5 rounded-xl org-sand text-xs font-medium text-foreground-secondary">{tagOf(o)}</span>
+                    </div>
+                  </div>
+                  {on && <PopCheck className="absolute right-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                </button>
+              </StaggerItem>
+            )
+          })}
+        </Stagger>
+      </div>
       <div className="mt-6">
         <button type="button" onClick={() => onContinue(picked)} disabled={picked.length === 0} className={`${primaryBtn} w-full sm:w-auto px-6`}>
           {tc('actions.continue')}
