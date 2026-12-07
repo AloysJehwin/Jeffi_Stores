@@ -16,7 +16,7 @@ export default function EcomMain({ children, footer }: { children: React.ReactNo
   return (
     <>
       <main className={`flex-1 ${hideNav ? '' : 'pt-14'}`}>{children}</main>
-      {FOOTER_ON.includes(bare) && footer}
+      {(FOOTER_ON.includes(bare) || bare.startsWith('/apps/')) && footer}
     </>
   )
 }

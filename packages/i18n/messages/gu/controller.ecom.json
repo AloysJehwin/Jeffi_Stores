@@ -5319,7 +5319,7 @@
         "shipping": "શિપિંગ",
         "net": "ચોખ્ખું",
         "exportTitle": "તમારા એકાઉન્ટન્ટ માટે એક્સપોર્ટ કરો",
-        "exportCopy": "Tally માટે તૈયાર XML અથવા સાદું CSV, GST કૉલમ સાથે.",
+        "exportCopy": "સાદું CSV, GST કૉલમ સાથે.",
         "exportMonth": "{month} એક્સપોર્ટ કરો",
         "outstanding": "બાકી રકમ",
         "costs": "ખર્ચ"

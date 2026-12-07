@@ -5319,7 +5319,7 @@
         "shipping": "ஷிப்பிங்",
         "net": "நிகரம்",
         "exportTitle": "உங்கள் கணக்காளருக்கு ஏற்றுமதி செய்யுங்கள்",
-        "exportCopy": "Tally-க்குத் தயாரான XML அல்லது சாதாரண CSV, GST நெடுவரிசைகளுடன்.",
+        "exportCopy": "சாதாரண CSV, GST நெடுவரிசைகளுடன்.",
         "exportMonth": "{month} ஏற்றுமதி செய்",
         "outstanding": "நிலுவைத் தொகை",
         "costs": "செலவுகள்"

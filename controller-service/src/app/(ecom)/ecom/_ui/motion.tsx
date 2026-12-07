@@ -7,22 +7,23 @@ import { animate, motion, useInView, useReducedMotion, type Variants } from 'mot
 // under prefers-reduced-motion. CSS-only effects (zari thread, float, marquee, shimmer, live dot, lift, sheen) are in ecom.css.
 
 const EASE = [0.2, 0.7, 0.2, 1] as const
+const STILL = 'motion-reduce:!opacity-100 motion-reduce:!transform-none'
 
 type RevealProps = { children: ReactNode; className?: string; delay?: number; y?: number; as?: 'div' | 'section' | 'li' | 'span'; style?: CSSProperties }
 
-/** Fades and rises into view the first time it scrolls in. */
+/** Fades and rises into view the first time it scrolls in. Server and client render the same tree; under reduced motion
+ *  it appears at once (a CSS override also keeps it visible if the observer never fires). */
 export function Reveal({ children, className, delay = 0, y = 18, as = 'div', style }: RevealProps) {
   const reduce = useReducedMotion()
   const Tag = motion[as] as typeof motion.div
-  if (reduce) return <Tag className={className} style={style}>{children}</Tag>
   return (
     <Tag
-      className={className}
+      className={`${STILL} ${className ?? ''}`}
       style={style}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, delay, ease: EASE }}
+      transition={reduce ? { duration: 0 } : { duration: 0.6, delay, ease: EASE }}
     >
       {children}
     </Tag>
@@ -30,23 +31,25 @@ export function Reveal({ children, className, delay = 0, y = 18, as = 'div', sty
 }
 
 const list: Variants = { hidden: {}, shown: { transition: { staggerChildren: 0.07 } } }
+const listStill: Variants = { hidden: {}, shown: {} }
 const item: Variants = { hidden: { opacity: 0, y: 16 }, shown: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } }
+const itemStill: Variants = { hidden: { opacity: 0, y: 16 }, shown: { opacity: 1, y: 0, transition: { duration: 0 } } }
 
 /** A grid or list whose children arrive one after another. Wrap each child in StaggerItem. */
 export function Stagger({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'ul' | 'ol' }) {
   const reduce = useReducedMotion()
   const Tag = motion[as] as typeof motion.div
-  if (reduce) return <Tag className={className}>{children}</Tag>
   return (
-    <Tag className={className} variants={list} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.15 }}>
+    <Tag className={className} variants={reduce ? listStill : list} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.15 }}>
       {children}
     </Tag>
   )
 }
 
 export function StaggerItem({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'li' }) {
+  const reduce = useReducedMotion()
   const Tag = motion[as] as typeof motion.div
-  return <Tag className={className} variants={item}>{children}</Tag>
+  return <Tag className={`${STILL} ${className ?? ''}`} variants={reduce ? itemStill : item}>{children}</Tag>
 }
 
 type Format = 'inr' | 'number' | 'percent'
@@ -56,7 +59,7 @@ const fmt = (n: number, format: Format, decimals: number) => {
 }
 
 /** A number that counts up when it comes into view and glides to a new value when it changes (a price on a toggle).
- *  The server renders the final value, so it reads right without script. */
+ *  The server renders the final value, so it reads right without script; once hydrated it starts from 0. */
 export function CountUp({ value, format = 'number', decimals = 0, duration = 1.1, className }: { value: number; format?: Format; decimals?: number; duration?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true, amount: 0.6 })
@@ -65,9 +68,14 @@ export function CountUp({ value, format = 'number', decimals = 0, duration = 1.1
   const [shown, setShown] = useState(value)
 
   useEffect(() => {
-    if (reduce || !inView) {
+    if (reduce) {
       setShown(value)
       from.current = value
+      return
+    }
+    // Out of view it waits at its start, so the count runs when it scrolls in.
+    if (!inView) {
+      setShown(from.current)
       return
     }
     const controls = animate(from.current, value, { duration, ease: EASE, onUpdate: v => setShown(v) })

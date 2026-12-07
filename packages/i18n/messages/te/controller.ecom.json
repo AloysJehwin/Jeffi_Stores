@@ -5319,7 +5319,7 @@
         "shipping": "షిప్పింగ్",
         "net": "నికరం",
         "exportTitle": "మీ అకౌంటెంట్ కోసం ఎగుమతి చేయండి",
-        "exportCopy": "Tallyకి సిద్ధమైన XML లేదా సాధారణ CSV, GST కాలమ్‌లతో సహా.",
+        "exportCopy": "సాధారణ CSV, GST కాలమ్‌లతో సహా.",
         "exportMonth": "{month} ఎగుమతి చేయండి",
         "outstanding": "బకాయి మొత్తం",
         "costs": "ఖర్చులు"

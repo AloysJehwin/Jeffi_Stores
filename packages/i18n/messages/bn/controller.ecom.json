@@ -5319,7 +5319,7 @@
         "shipping": "শিপিং",
         "net": "নিট",
         "exportTitle": "আপনার অ্যাকাউন্ট্যান্টের জন্য এক্সপোর্ট করুন",
-        "exportCopy": "Tally-র উপযোগী XML বা সাধারণ CSV, GST কলাম-সহ।",
+        "exportCopy": "সাধারণ CSV, GST কলাম-সহ।",
         "exportMonth": "{month} এক্সপোর্ট করুন",
         "outstanding": "বকেয়া",
         "costs": "খরচ"

@@ -79,7 +79,7 @@ export default function FinancialDemo() {
           <h3 className="font-display text-xl font-black">{t('apps.demos.financial.exportTitle')}</h3>
           <p className="text-sm text-foreground-secondary">{t('apps.demos.financial.exportCopy')}</p>
           <Press pressed={b >= 1} done={b >= 2} label={t('apps.demos.financial.exportMonth', { month: october })} doneLabel={t('apps.words.exported')} onClick={film.finish} />
-          {['october-2024.csv', 'october-2024.xml'].map((file, i) => (
+          {['october-2024.csv'].map((file, i) => (
             <Rise key={file} show={b >= i + 3} x={-24} y={0} className={clsx(CARD, 'flex items-center gap-3')}>
               <FileSpreadsheet aria-hidden className="h-5 w-5 shrink-0 ecom-accent-text" />
               <span className="min-w-0 flex-1 truncate font-mono text-sm" title={file}>{file}</span>

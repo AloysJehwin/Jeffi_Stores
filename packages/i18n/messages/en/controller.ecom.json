@@ -5319,7 +5319,7 @@
         "shipping": "Shipping",
         "net": "Net",
         "exportTitle": "Export for your accountant",
-        "exportCopy": "Tally-ready XML or a plain CSV, with GST columns included.",
+        "exportCopy": "A plain CSV, with GST columns included.",
         "exportMonth": "Export {month}",
         "outstanding": "Outstanding",
         "costs": "Costs"
