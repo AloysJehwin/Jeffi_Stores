@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "5d9ee9547d2998478889a3e71b514897f639d9f46282e04e145533c4f6d749a9",
+ "manifestHash": "e58d4a7a35a718408b0592cc477c91adc9875b29269a28ec141054b2005b96dc",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -49196,6 +49196,9 @@
     "properties": {
      "lang": {
       "type": "string"
+     },
+     "autoTranslate": {
+      "type": "boolean"
      }
     }
    },
@@ -54013,6 +54016,96 @@
    "bodyContentType": "application/json",
    "summary": "Send an approved WhatsApp template into the chat (works outside the 24 h window).",
    "command": "whatsapp-chats template"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/translate",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/translate",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/translate",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/translate/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "lang": {
+      "type": "string"
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 40
+     }
+    },
+    "required": [
+     "lang",
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Translate several messages of the chat into the reader's language at once (reading, so read access is enough).",
+   "command": "whatsapp-chats translate"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/translate-reply",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/translate-reply",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/translate-reply",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/translate-reply/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A draft reply in the customer's language, for the composer's preview. Sends nothing, so read access is enough.",
+   "command": "whatsapp-chats translate-reply"
   },
   {
    "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/typing",
