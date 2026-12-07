@@ -2,21 +2,28 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { FileText, Layers, Palette } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ClipboardList, FileText, Layers, Package, Palette, Quote, Receipt, Tag, type LucideIcon } from 'lucide-react'
 import DesignsPanel from './DesignsPanel'
 import BulkDocuments, { type Seller } from './BulkDocuments'
 import { SandTableLoading } from '../_components/Skeleton'
-import { DOCUMENT_COLUMNS, isDocumentType } from './columns'
+import { DOCUMENT_COLUMNS, DOCUMENT_TYPES, isDocumentType } from './columns'
 import Pager, { useCursorPages } from '../_components/Pager'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate } from '../_components/finance'
 import { Segmented } from '../../_ui'
 import PageHeader from '../_components/PageHeader'
+import DocumentsHero from './DocumentsHero'
+import LivePrices from '../messaging/LivePrices'
+import CopyButton from '../api-keys/CopyButton'
+import PdfLink from './PdfLink'
 
 interface Doc { id: string; type: string; number: string; template: string; totals: { total: number }; pdf_url: string; view_url: string; price_inr: number; created_at: string }
 
 type Tab = 'documents' | 'designs' | 'bulk'
+
+const TYPE_ICON: Record<(typeof DOCUMENT_TYPES)[number], LucideIcon> = { invoice: FileText, quotation: Quote, receipt: Receipt, packing_slip: Package, label: Tag, purchase_order: ClipboardList }
 
 export default function DocumentsClient(props: { seller: Seller | null; prices: Record<string, number>; balance: number }) {
   const t = useTranslations('controller.ecom')
@@ -34,31 +41,59 @@ export default function DocumentsClient(props: { seller: Seller | null; prices: 
             options={[{ value: 'documents', label: t('documents.tabs.documents'), icon: FileText }, { value: 'designs', label: t('documents.tabs.designs'), icon: Palette }, { value: 'bulk', label: t('documents.tabs.bulk'), icon: Layers }]} />
         }
       />
-      {tab === 'documents' ? <DocumentList /> : tab === 'designs' ? <DesignsPanel seller={props.seller} prices={props.prices} /> : <BulkDocuments {...props} />}
+      {tab === 'documents' ? <DocumentList prices={props.prices} /> : tab === 'designs' ? <DesignsPanel seller={props.seller} prices={props.prices} /> : <BulkDocuments {...props} />}
     </div>
   )
 }
 
 // i18n-keys: controller.ecom.documents.columns.*, controller.ecom.documents.typeNames.*
-function DocumentList() {
+function DocumentList({ prices }: { prices: Record<string, number> }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const reduce = useReducedMotion()
   const { items: docs, page, hasNext, go } = useCursorPages<Doc>('/api/ecom/svc/documents/documents')
   const headers = DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
+  const link = 'inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold org-brown hover:underline ecom-focus'
   return (
     <>
-    <Card>
-      {docs === null ? <SandTableLoading columns={headers} edge="-m-6" minWidth="min-w-[720px]" /> : docs.length === 0 ? (
+    <DocumentsHero />
+    <div>
+    <Card title={t('documents.recent')}>
+      {docs === null ? <SandTableLoading columns={headers} edge="-mx-6 -mb-6" minWidth="min-w-[760px]" /> : docs.length === 0 ? (
         <EmptyState bare icon={FileText} title={t('documents.empty.title')} action={{ href: '/dashboard/api-keys', label: t('documents.empty.action') }}>
-          {t.rich('documents.empty.body', { code: chunks => <code>{chunks}</code> })}
+          {t.rich('documents.empty.body', { code: chunks => <code className="[overflow-wrap:anywhere]">{chunks}</code> })}
         </EmptyState>
       ) : (
-        <div className="-m-6 overflow-x-auto"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
-          <tbody className="divide-y divide-border-default">{docs.map(d => <tr key={d.id}><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(d.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{typeName(d.type)}</td><td className="px-6 py-2.5 font-mono text-xs">{d.number}</td><td className="px-6 py-2.5 text-xs">{d.template}</td><td className="px-6 py-2.5 tabular-nums">{fmt(d.totals.total)}</td><td className="px-6 py-2.5 tabular-nums">{fmt(d.price_inr)}</td><td className="px-6 py-2.5 text-right text-xs space-x-3"><a href={d.view_url} target="_blank" rel="noreferrer" className="org-brown font-semibold hover:underline">{t('documents.view')}</a><a href={d.pdf_url} target="_blank" rel="noreferrer" className="org-brown font-semibold hover:underline">PDF</a></td></tr>)}</tbody></table></div>
+        <div className="-mx-6 -mb-6 overflow-x-auto rounded-b-2xl"><table className="w-full text-sm min-w-[760px]"><thead className="org-sand text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
+          <tbody className="divide-y divide-border-default">{docs.map((d, i) => (
+            <motion.tr key={d.id} className="ecom-hover" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: Math.min(i, 10) * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
+              <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(d.created_at, locale)}</td>
+              <td className="px-6 py-2.5 capitalize">{typeName(d.type)}</td>
+              <td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[14rem] truncate" title={d.number}>{d.number}</span></td>
+              <td className="px-6 py-2.5 text-xs"><span className="block max-w-[10rem] truncate" title={d.template}>{d.template}</span></td>
+              <td className="px-6 py-2.5 tabular-nums">{fmt(d.totals.total)}</td>
+              <td className="px-6 py-2.5 tabular-nums">{fmt(d.price_inr)}</td>
+              <td className="px-4 py-1 text-xs">
+                <div className="flex items-center justify-end gap-1">
+                  <a href={d.view_url} target="_blank" rel="noreferrer" className={link}>{t('documents.view')}</a>
+                  <PdfLink href={d.pdf_url} className={link} />
+                  <CopyButton iconOnly value={d.view_url} label={t('documents.copyLink')} copiedLabel={t('apiKeys.copied')} className="org-brown ecom-hover" />
+                </div>
+              </td>
+            </motion.tr>
+          ))}</tbody></table></div>
       )}
     </Card>
     <Pager page={page} hasNext={hasNext} onPage={go} />
+    </div>
+    <LivePrices
+      title={t('documents.pricesTitle')}
+      columns="grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
+      items={DOCUMENT_TYPES.map(type => ({ key: type, label: t(`documents.typeNames.${type}`), price: prices[type], icon: TYPE_ICON[type] }))}
+      notes={[t('site.api.perDocumentNote')]}
+    />
     </>
   )
 }

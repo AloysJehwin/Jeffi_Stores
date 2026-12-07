@@ -322,7 +322,6 @@
     "name": "Name",
     "keys": "Keys",
     "columns": {
-      "name": "Name",
       "key": "Key",
       "scopes": "Scopes",
       "usage": "30-day use",
@@ -361,7 +360,27 @@
     "usageLine": "{requests} req · ₹{amount}",
     "revoked": "Revoked",
     "reference": "Full reference and quick-starts:",
-    "documentation": "API documentation"
+    "documentation": "API documentation",
+    "copied": "Copied",
+    "copyKey": "Copy key",
+    "copyPrefix": "Copy key prefix",
+    "copyCode": "Copy code",
+    "stats": {
+      "active": "Active keys",
+      "requests": "Requests, 30 days",
+      "spend": "Spend, 30 days"
+    },
+    "share": "{percent}% of your requests",
+    "rateLimit": "Up to {rate} requests a minute",
+    "code": {
+      "title": "Call the API",
+      "hint": "Set JEFFI_API_KEY to your key. These samples never hold a real one.",
+      "language": "Language",
+      "endpoint": "Endpoint",
+      "rate": "Each key has its own per-minute limit; the X-RateLimit headers say what is left.",
+      "idempotency": "Send an Idempotency-Key with a POST to retry it safely for 24 hours.",
+      "wallet": "A 402 response means the wallet needs a top-up."
+    }
   },
   "shared": {
     "reviewTime": "1–2 business days",
@@ -1019,6 +1038,11 @@
       "uploadAgain": "Upload again",
       "explain": "Explain and send for review",
       "checkAgain": "Check again"
+    },
+    "stats": {
+      "parts": "Parts complete",
+      "services": "Services ready",
+      "documents": "Documents verified"
     }
   },
   "documents": {
@@ -1128,7 +1152,12 @@
       "apiHint": "Leave out <code>template</code> and <code>branding</code> to use your saved default. Add <code>branding.logo_url</code> to use a different logo for one call.",
       "typeAria": "Document type",
       "sampleNote": "Sample data · your logo and the colour/font above. Previews are free."
-    }
+    },
+    "recent": "Recent documents",
+    "copyLink": "Copy view link",
+    "pricesTitle": "What each document costs",
+    "fanOut": "Fan out the sample documents",
+    "sample": "Sample invoice"
   },
   "messaging": {
     "title": "Messaging",
@@ -1221,7 +1250,30 @@
       "sendTo": "Send to {count}",
       "reference": "Reference",
       "delivery": "Delivery"
-    }
+    },
+    "hero": {
+      "smsText": "{code} is your login code for {store}. It is valid for 10 minutes.",
+      "previewAria": "Preview channel",
+      "sample": "Preview with sample data"
+    },
+    "stats": {
+      "sends": "Sends",
+      "delivered": "Delivered",
+      "spend": "Spend",
+      "basis": "{count, plural, =0 {These fill in with your first message.} one {Counted from the {count} message on this page of the log.} other {Counted from the {count} messages on this page of the log.}}"
+    },
+    "timeline": {
+      "title": "How a message travels",
+      "queued": "Queued",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed or skipped",
+      "queuedBody": "Accepted and waiting to go out.",
+      "sentBody": "Handed to the carrier or mail server.",
+      "deliveredBody": "Confirmed as reaching the recipient.",
+      "failedBody": "Point at the status in the log to see why."
+    },
+    "pricesTitle": "What each send costs"
   },
   "services": {
     "title": "Services",

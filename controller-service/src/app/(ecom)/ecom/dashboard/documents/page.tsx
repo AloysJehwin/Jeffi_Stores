@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { priceList } from '@jeffi/pricing'
+import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { serviceStates } from '@controller/lib/ecom/service-states'
 import { hasService, getKyc } from '@/lib/tenant-registry'
@@ -27,6 +28,7 @@ export default async function DocumentsPage() {
     phone: kyc.mobile ?? undefined,
   } : null
   if (enabled) {
+    await loadMessagePricing()
     return <DocumentsClient seller={seller} prices={priceList().documents} balance={Number(wallet?.balance ?? 0)} />
   }
   const { documents } = await serviceStates(tenant)
