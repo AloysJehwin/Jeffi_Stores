@@ -679,8 +679,8 @@ export default function CartPage() {
                                 try {
                                   await moveToCart(item.id)
                                   showToast(t('toast.moved'), 'success')
-                                } catch {
-                                  showToast(t('errors.move'), 'error')
+                                } catch (err) {
+                                  showToast(err instanceof Error && err.message ? err.message : t('errors.move'), 'error')
                                 } finally {
                                   setUpdatingItems(prev => {
                                     const next = new Set(prev)

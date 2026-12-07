@@ -151,5 +151,6 @@
   "failedToCreateDraft": "খসড়া তৈরি করা যায়নি",
   "autosaveFailed": "অটোসেভ ব্যর্থ হয়েছে",
   "failedToDiscardDraft": "খসড়া বাতিল করা যায়নি",
-  "failedToCreateDraftProduct": "খসড়া পণ্য তৈরি করা যায়নি"
+  "failedToCreateDraftProduct": "খসড়া পণ্য তৈরি করা যায়নি",
+  "tooManyCustomers": "একবারে সর্বাধিক {max} জন গ্রাহক নির্বাচন করুন।"
 }

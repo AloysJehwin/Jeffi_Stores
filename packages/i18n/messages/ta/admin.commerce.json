@@ -3708,6 +3708,8 @@
       "downloadPdf": "PDF பதிவிறக்கு",
       "downloadInvoicePdf": "இன்வாய்ஸ் PDF ஐப் பதிவிறக்கு",
       "orderItems": "ஆர்டர் பொருட்கள்",
+      "showAllItems": "அனைத்து {count} பொருட்களையும் காட்டு",
+      "showFewerItems": "குறைவான பொருட்களைக் காட்டு",
       "quantityLine": "அளவு: {qty} × Rs. {price}",
       "totalUnits": "மொத்தம் {total}",
       "noItemsInOrder": "இந்த ஆர்டரில் பொருட்கள் இல்லை",

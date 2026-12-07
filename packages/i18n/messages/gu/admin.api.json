@@ -151,5 +151,6 @@
   "failedToCreateDraft": "ડ્રાફ્ટ બનાવી શકાયો નથી",
   "autosaveFailed": "ઑટોસેવ નિષ્ફળ ગયું",
   "failedToDiscardDraft": "ડ્રાફ્ટ કાઢી નાખી શકાયો નથી",
-  "failedToCreateDraftProduct": "ડ્રાફ્ટ ઉત્પાદન બનાવી શકાયું નથી"
+  "failedToCreateDraftProduct": "ડ્રાફ્ટ ઉત્પાદન બનાવી શકાયું નથી",
+  "tooManyCustomers": "એક વખતે વધુમાં વધુ {max} ગ્રાહકો પસંદ કરો."
 }

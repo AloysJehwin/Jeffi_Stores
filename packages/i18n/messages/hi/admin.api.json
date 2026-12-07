@@ -151,5 +151,6 @@
   "failedToCreateDraft": "ड्राफ़्ट नहीं बन सका",
   "autosaveFailed": "ऑटोसेव विफल रहा",
   "failedToDiscardDraft": "ड्राफ़्ट हटाया नहीं जा सका",
-  "failedToCreateDraftProduct": "ड्राफ़्ट उत्पाद नहीं बन सका"
+  "failedToCreateDraftProduct": "ड्राफ़्ट उत्पाद नहीं बन सका",
+  "tooManyCustomers": "एक बार में अधिकतम {max} ग्राहक चुनें।"
 }

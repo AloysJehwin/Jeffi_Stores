@@ -10,6 +10,7 @@ import HoverCard from '@/components/ui/HoverCard'
 import { ap } from '@/lib/shared/admin-path'
 import { DataTable, Dialog, Field, Fields, badgeCls, type DataCol, type LoadPage } from '@/components/admin/kit'
 import CustomersMobileList from './CustomersMobileList'
+import { useCustomerBulk } from './CustomerBulk'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
 
 // i18n-keys: admin.customers.customers.churn.*
@@ -104,6 +105,7 @@ export default function CustomersTable({
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const [open, setOpen] = useState<any>(null)
+  const bulk = useCustomerBulk()
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
   const sp = useSearchParams()
   const pageHref = (p: number) => {
@@ -260,6 +262,8 @@ export default function CustomersTable({
         cols={cols}
         rowKey={c => c.id}
         exportKey="customers"
+        selectable
+        bulkActions={bulk.actions}
         total={total}
         page={page}
         pageSize={pageSize}
@@ -269,6 +273,7 @@ export default function CustomersTable({
         empty={{ title: t('customers.list.empty'), body: t('customers.list.emptyBody') }}
         rowActions={c => [{ key: 'view', kind: 'view', label: t('customers.list.view'), href: viewHref(c) }]}
       />
+      {bulk.dialog}
 
       <Dialog
         open={!!open}

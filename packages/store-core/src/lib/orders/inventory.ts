@@ -1,5 +1,7 @@
-import { query, queryOne, queryMany, getClient } from '@/lib/shared/db'
+import { query, queryOne, queryMany, getClient, withTransaction } from '@/lib/shared/db'
 import { PoolClient } from 'pg'
+import { logControlsOperation, snapshotColumns, type Actor } from '@/lib/catalog/controls-log'
+import { ALL_COMPUTED, FORCED_STOCK_SYNC, SYNC_COLUMNS, applyStockLevels } from '@/lib/catalog/stock-controls'
 import { orderByClause, parseSort, type FilterScope } from '@jeffi/list-filters'
 import { LEDGER_COUNT_CAP } from '@/lib/filters/fields/inventory'
 import { LEDGER_SORTS, VAL_SORTS } from '@/lib/filters/entities/inventory'
@@ -100,17 +102,21 @@ export async function countProductsWithoutStockSync(): Promise<number> {
   return r?.n ?? 0
 }
 
-/** Switch stock sync on for every physical product, then let each one's stock status follow its units
- *  (recomputeStockStatusForProduct). Used when orders go straight to processing with stock checks. */
-export async function enableStockSyncForAllProducts(): Promise<{ switched: number }> {
-  const r = await query<{ id: string }>(
-    `UPDATE products SET inventory_sync = TRUE WHERE inventory_sync = FALSE AND NOT COALESCE(is_digital, FALSE) RETURNING id`
-  )
-  const ids = (r?.rows ?? []).map(x => x.id)
-  for (let i = 0; i < ids.length; i += 8) {
-    await Promise.all(ids.slice(i, i + 8).map(id => recomputeStockStatusForProduct(null, id).catch(err => console.error('[stock-sync]', id, (err as Error)?.message))))
-  }
-  return { switched: ids.length }
+/** Switch stock sync on for every physical product and let each stock status follow its units, logged as a
+ *  Controls operation so it can be restored. Used when orders go straight to processing with stock checks. */
+export async function enableStockSyncForAllProducts(actor: Actor): Promise<{ switched: number }> {
+  return withTransaction(async client => {
+    const r = await client.query(
+      `SELECT id FROM products WHERE inventory_sync = FALSE AND NOT COALESCE(is_digital, FALSE) FOR UPDATE`
+    )
+    const ids: string[] = r.rows.map(x => x.id)
+    if (!ids.length) return { switched: 0 }
+    const snapshot = await snapshotColumns(client, ids, SYNC_COLUMNS)
+    await client.query(`UPDATE products SET inventory_sync = TRUE, updated_at = NOW() WHERE id = ANY($1::uuid[])`, [ids])
+    await applyStockLevels(client, ids, ALL_COMPUTED)
+    await logControlsOperation(client, { operation: FORCED_STOCK_SYNC, ids, value: { source: 'site_controls' }, snapshot, actor })
+    return { switched: ids.length }
+  })
 }
 
 export async function logStockMovement(

@@ -3708,6 +3708,8 @@
       "downloadPdf": "PDF డౌన్‌లోడ్ చేయండి",
       "downloadInvoicePdf": "ఇన్‌వాయిస్ PDF డౌన్‌లోడ్ చేయండి",
       "orderItems": "ఆర్డర్ వస్తువులు",
+      "showAllItems": "మొత్తం {count} ఐటెమ్‌లను చూపండి",
+      "showFewerItems": "తక్కువ ఐటెమ్‌లను చూపండి",
       "quantityLine": "పరిమాణం: {qty} × Rs. {price}",
       "totalUnits": "మొత్తం {total}",
       "noItemsInOrder": "ఈ ఆర్డర్‌లో వస్తువులు లేవు",

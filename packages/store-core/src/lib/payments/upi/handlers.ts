@@ -6,6 +6,7 @@ import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { verifyDraftToken, hashCartItems } from '@/lib/orders/order-draft'
 import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser } from '@/lib/orders/order-commit'
+import { cartLimitError } from '@/lib/orders/cart-limit'
 import { loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
 import { closeReplyContexts } from '@/lib/replies/context'
 import { topupAmounts, topupNotes } from '@/lib/billing/topup'
@@ -82,6 +83,8 @@ async function planDraft(token: string, userId: string): Promise<Plan> {
     if (cart.length === 0) return err('Cart is empty', 400)
     const hash = hashCartItems(cartItemsForHash(cart))
     if (draft.cartHash && draft.cartHash !== hash) return err('Cart changed since checkout was started. Please review and try again.', 409)
+    const limitError = await cartLimitError(cart)
+    if (limitError) return err(limitError, 409)
     subtotal = cartSubtotal(cart, gstEnabled)
   } else if (draft.mode === 'buyNow' && draft.buyNowItem) {
     subtotal = draft.buyNowItem.price * draft.buyNowItem.qty

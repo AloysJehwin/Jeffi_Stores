@@ -90,6 +90,7 @@ const EDITABLE_KEYS = [
   'shipping_min_charge',
   'shipping_max_charge',
   'order_auto_cancel_minutes',
+  'max_cart_products',
   'order_default_status',
   'return_standard_charge',
   'delhivery_origin_pincode',
@@ -145,6 +146,16 @@ const EDITABLE_KEYS = [
 const EDITABLE_SET = new Set(EDITABLE_KEYS)
 /** Keys whose change can start "orders go straight to processing with stock checks" (lib/orders/placement.ts). */
 const STOCK_SYNC_KEYS = new Set(['order_default_status', 'feature_inventory_validation_enabled'])
+
+// Different products per cart: a whole number of 1 or more, or blank for no limit.
+function badCartLimit(updates: Array<{ key: string; value: unknown }>): boolean {
+  return updates.some(u => u.key === 'max_cart_products' && !/^([1-9]\d{0,3})?$/.test(String(u.value ?? '')))
+}
+
+async function cartLimitRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.cartLimit') }, { status: 400 })
+}
 
 // Upsert a single key/value pair. site_settings has a UNIQUE(key) constraint.
 // NOTE: updated_by is intentionally NOT written — its FK references users(id),
@@ -348,6 +359,7 @@ export async function PATCH(request: NextRequest) {
         const t = await getTranslations('admin.core')
         return NextResponse.json({ error: t('api.settings.notEditable', { key: bad.key }) }, { status: 400 })
       }
+      if (badCartLimit(updates)) return cartLimitRefusal()
       if (enablesLockedProgram(updates, hasCampaigns)) return programRefusal()
       if (await referralNeedsLoyalty(updates)) return referralRefusal()
       const denied = await noAppDenial(updates)
@@ -365,7 +377,7 @@ export async function PATCH(request: NextRequest) {
       invalidateFor(updates.map(u => u.key))
       await translateStoreTexts(updates.map(u => u.key))
       const firstPass = await loyaltyFirstPass(updates)
-      const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
+      const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts(admin) : undefined
       return NextResponse.json({ success: true, count: updates.length, firstPass, ...(stockSync ? { stockSync } : {}) })
     }
 
@@ -376,6 +388,7 @@ export async function PATCH(request: NextRequest) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.settings.notEditableHere') }, { status: 400 })
     }
+    if (badCartLimit([{ key, value }])) return cartLimitRefusal()
     if (enablesLockedProgram([{ key, value }], hasCampaigns)) return programRefusal()
     if (await referralNeedsLoyalty([{ key, value }])) return referralRefusal()
     const deniedOne = await noAppDenial([{ key, value }])
@@ -410,7 +423,7 @@ export async function PATCH(request: NextRequest) {
     await translateStoreTexts([key])
     const firstPass = await loyaltyFirstPass([{ key, value }])
     // Orders now go straight to processing with stock checks: every product's storefront stock must follow its units.
-    const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
+    const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts(admin) : undefined
     return NextResponse.json({ success: true, firstPass, ...(stockSync ? { stockSync } : {}) })
   } catch {
     const t = await getTranslations('admin.core')

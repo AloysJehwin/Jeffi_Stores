@@ -22,6 +22,7 @@ import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import CustomShortcutsCard, { CustomShortcut } from '@/components/admin/site-controls/CustomShortcutsCard'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
+import { countRestorableStockSync } from '@/lib/catalog/stock-controls'
 import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
@@ -169,6 +170,7 @@ export default async function SiteControlsPage() {
   ])
   const delivery = await getDeliverySettings()
   const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
+  const restorable = await countRestorableStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
   const hasCrm = hasScope(admin.role, adminScopes, 'crm:read')
   const hasInventory = hasScope(admin.role, adminScopes, 'inventory:read')
@@ -484,6 +486,14 @@ export default async function SiteControlsPage() {
                         initial={c.values.orderAutoCancelMinutes}
                       />
                       <NumberControl
+                        settingKey="max_cart_products"
+                        label={t('siteControls.orders.maxCartProducts')}
+                        hint={t('siteControls.orders.maxCartProductsHint')}
+                        min={1}
+                        allowEmpty
+                        initial={c.values.maxCartProducts}
+                      />
+                      <NumberControl
                         settingKey="return_standard_charge"
                         label={t('siteControls.orders.returnCharge')}
                         hint={t('siteControls.orders.returnChargeHint')}
@@ -498,6 +508,7 @@ export default async function SiteControlsPage() {
                           validationLockedHint={t('siteControls.orders.validationLock')}
                           initialAutoAwb={c.flags.autoAwbEnabled}
                           withoutSync={withoutSync}
+                          restorable={restorable}
                         />
                       </FullSpan>
                     </SectionCard>
