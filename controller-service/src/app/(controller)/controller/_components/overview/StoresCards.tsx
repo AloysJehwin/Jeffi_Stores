@@ -6,6 +6,7 @@ import { numStr, pctStr } from '@/components/admin/kit/format'
 import { MiniStat } from '@/components/admin/kit/stats'
 import type { HomeInfra, HomeStores } from '@controller/lib/overviews/controller-home'
 import { asPct } from './palette'
+import { NowTag } from './ActivityCards'
 import { SectionLink } from './SectionLink'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 
@@ -71,7 +72,7 @@ export function InfraCard({ infra }: { infra: HomeInfra }) {
   const t = useTranslations('controller.console')
   const q = infra.queue
   return (
-    <DashCard className="h-full" title={t('overview.cards.infrastructure')} hint={t('overview.infra.hint')} action={<SectionLink href="/infrastructure" label={t('nav.infrastructure')} />}>
+    <DashCard className="h-full" title={<>{t('overview.cards.infrastructure')}<NowTag /></>} hint={t('overview.infra.hint')} action={<SectionLink href="/infrastructure" label={t('nav.infrastructure')} />}>
       {infra.regions.length ? (
         <RankedBars items={infra.regions.map(r => ({ name: r.region === 'Not provisioned' ? t('overview.infra.notProvisioned') : r.region, value: r.stores, sub: t('overview.infra.regionSub', { stores: numStr(r.stores), live: numStr(r.live) }) }))} />
       ) : (

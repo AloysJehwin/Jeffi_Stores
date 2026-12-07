@@ -96,8 +96,8 @@ export async function InfraSection() {
   return i ? <InfraCard infra={i} /> : <SectionError title={t('overview.cards.infrastructure')} />
 }
 
-export async function ActivitySection() {
-  const rows = await settle(getActivity(), 'activity')
+export async function ActivitySection({ period }: P) {
+  const rows = await settle(getActivity(period.from, period.to), 'activity')
   const t = await getTranslations('controller.console')
   return rows ? <ActivityCard rows={rows} /> : <SectionError title={t('overview.cards.recentActivity')} />
 }

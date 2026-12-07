@@ -219,6 +219,92 @@ const num = (v: unknown) => (v == null ? 0 : parseFloat(String(v)) || 0)
 const int = (v: unknown) => (v == null ? 0 : parseInt(String(v), 10) || 0)
 const pctDelta = (a: number, b: number): number | null => (b === 0 ? null : Math.round(((a - b) / b) * 100))
 
+/** The one window every dashboard card uses for a range: current start, plus the equal-length window before it. */
+export function dashboardWindow(range: AnalyticsRange): { startExpr: string; prevStartExpr: string; prevEndExpr: string } {
+  const { interval } = rangeConfig(range)
+  // For 'month'/'year' anchor to calendar boundaries; else rolling window.
+  const startExpr =
+    range === 'month'
+      ? `date_trunc('month', NOW())`
+      : range === 'year'
+        ? `date_trunc('month', NOW()) - INTERVAL '11 months'`
+        : `NOW() - INTERVAL '${interval}'`
+  const prevStartExpr =
+    range === 'month'
+      ? `date_trunc('month', NOW() - INTERVAL '1 month')`
+      : range === 'year'
+        ? `date_trunc('month', NOW()) - INTERVAL '23 months'`
+        : `NOW() - INTERVAL '${interval}' - INTERVAL '${interval}'`
+  const prevEndExpr = range === 'month' ? `date_trunc('month', NOW())` : `NOW() - INTERVAL '${interval}'`
+  return { startExpr, prevStartExpr, prevEndExpr }
+}
+
+export interface DashboardPeriodCards {
+  range: AnalyticsRange
+  funnel: { pending: number; processing: number; shipped: number; outForDelivery: number; delivered: number; cancelled: number }
+  topProducts: { id: string; name: string; qty: number; revenue: number }[]
+  recentOrders: any[]
+}
+
+/** Funnel, top products and recent orders for orders placed inside the range's window (same window as the analytics). */
+export async function getDashboardPeriod(range: AnalyticsRange = '30d'): Promise<DashboardPeriodCards> {
+  const { startExpr } = dashboardWindow(range)
+  const [orderFunnel, topProducts, recentOrders] = await Promise.all([
+    queryOne<Record<string, string>>(`
+      SELECT
+        COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending,
+        COUNT(CASE WHEN status IN ('confirmed','processing') THEN 1 END) AS processing,
+        COUNT(CASE WHEN status = 'shipped' THEN 1 END) AS shipped,
+        COUNT(CASE WHEN status = 'out_for_delivery' THEN 1 END) AS out_for_delivery,
+        COUNT(CASE WHEN ${fulfilledSql('')} THEN 1 END) AS delivered,
+        COUNT(CASE WHEN status = 'cancelled' THEN 1 END) AS cancelled
+      FROM orders WHERE created_at >= ${startExpr}
+    `),
+    queryMany<{ product_id: string; name: string; total_qty: string; total_revenue: string }>(`
+      SELECT oi.product_id, p.name, SUM(oi.quantity) AS total_qty, SUM(oi.total_price) AS total_revenue
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.id
+      JOIN orders o ON oi.order_id = o.id
+      WHERE o.created_at >= ${startExpr}
+      GROUP BY oi.product_id, p.name
+      ORDER BY total_qty DESC
+      LIMIT 5
+    `),
+    queryMany(`
+      SELECT
+        o.id, o.order_number, o.customer_name, o.total_amount,
+        o.status, o.payment_status, o.source, o.created_at,
+        json_build_object(
+          'id', u.id, 'email', u.email,
+          'first_name', u.first_name, 'last_name', u.last_name
+        ) AS users
+      FROM orders o
+      LEFT JOIN users u ON o.user_id = u.id
+      WHERE o.created_at >= ${startExpr}
+      ORDER BY o.created_at DESC
+      LIMIT 5
+    `),
+  ])
+  return {
+    range,
+    funnel: {
+      pending: int(orderFunnel?.pending),
+      processing: int(orderFunnel?.processing),
+      shipped: int(orderFunnel?.shipped),
+      outForDelivery: int(orderFunnel?.out_for_delivery),
+      delivered: int(orderFunnel?.delivered),
+      cancelled: int(orderFunnel?.cancelled),
+    },
+    topProducts: topProducts.map(p => ({
+      id: p.product_id,
+      name: p.name,
+      qty: int(p.total_qty),
+      revenue: num(p.total_revenue),
+    })),
+    recentOrders,
+  }
+}
+
 export interface DashboardAnalytics extends DashboardSeries {
   range: AnalyticsRange
   rangeLabel: string
@@ -263,21 +349,8 @@ export interface DashboardAnalytics extends DashboardSeries {
  * preceding equal-length window for deltas. All columns verified against schema.
  */
 export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Promise<DashboardAnalytics> {
-  const { interval, bucket, label } = rangeConfig(range)
-  // For 'month'/'year' anchor to calendar boundaries; else rolling window.
-  const startExpr =
-    range === 'month'
-      ? `date_trunc('month', NOW())`
-      : range === 'year'
-        ? `date_trunc('month', NOW()) - INTERVAL '11 months'`
-        : `NOW() - INTERVAL '${interval}'`
-  const prevStartExpr =
-    range === 'month'
-      ? `date_trunc('month', NOW() - INTERVAL '1 month')`
-      : range === 'year'
-        ? `date_trunc('month', NOW()) - INTERVAL '23 months'`
-        : `NOW() - INTERVAL '${interval}' - INTERVAL '${interval}'`
-  const prevEndExpr = range === 'month' ? `date_trunc('month', NOW())` : `NOW() - INTERVAL '${interval}'`
+  const { bucket, label } = rangeConfig(range)
+  const { startExpr, prevStartExpr, prevEndExpr } = dashboardWindow(range)
 
   const kpiPromise = queryOne<Record<string, string>>(`
       SELECT
