@@ -13,6 +13,8 @@ import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { Server } from 'lucide-react'
 import ComputeClient from './ComputeClient'
+import Meter from '../billing/Meter'
+import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -61,30 +63,31 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
   return (
     <>
       {header}
-      <ComputeClient
-        tenantId={tenant.id}
-        planSlug={tenant.plan ?? 'basic'}
-        billingInterval={tenant.billing_interval === 'yearly' ? 'yearly' : 'monthly'}
-        current={current}
-        change={
-          row && row.status !== 'applied' && row.status !== 'paused'
-            ? { desired: row.desired, status: row.status, error: row.last_error, applyMode: row.apply_mode }
-            : null
-        }
-        priceInrMonth={priceInrMonth}
-        paymentRequired={paymentRequired(tenant)}
-        paused={row?.status === 'paused'}
-        plans={plans.map(p => ({ slug: p.slug, name: p.name }))}
-        featureMatrix={featureMatrix}
-        comparisonRows={COMPARISON_ROWS}
-      />
-      {s3CapGb > 0 ? (
-        <Card title={t('compute.files.title')}>
-          <p className="text-sm text-foreground-secondary">
-            {t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })}
-          </p>
-        </Card>
-      ) : null}
+      <div className="space-y-6">
+        <ComputeClient
+          tenantId={tenant.id}
+          planSlug={tenant.plan ?? 'basic'}
+          billingInterval={tenant.billing_interval === 'yearly' ? 'yearly' : 'monthly'}
+          current={current}
+          change={
+            row && row.status !== 'applied' && row.status !== 'paused'
+              ? { desired: row.desired, status: row.status, error: row.last_error, applyMode: row.apply_mode }
+              : null
+          }
+          priceInrMonth={priceInrMonth}
+          paymentRequired={paymentRequired(tenant)}
+          paused={row?.status === 'paused'}
+          plans={plans.map(p => ({ slug: p.slug, name: p.name }))}
+          featureMatrix={featureMatrix}
+          comparisonRows={COMPARISON_ROWS}
+          yearlyMonths={YEARLY_MULTIPLIER}
+        />
+        {s3CapGb > 0 ? (
+          <Card>
+            <Meter label={t('compute.files.title')} detail={t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })} pct={s3Pct} />
+          </Card>
+        ) : null}
+      </div>
     </>
   )
 }

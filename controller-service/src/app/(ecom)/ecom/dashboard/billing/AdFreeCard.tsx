@@ -10,6 +10,8 @@ import type { AdFreeState } from '@controller/lib/ecom/ad-free-state'
 const fmtDate = (iso: string, locale: string) =>
   new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+// A button label carrying a price: one line on desktop, wraps on phones so the amount is never cut.
+const clip = (text: string) => <span className="block truncate max-sm:whitespace-normal">{text}</span>
 
 // Remove-ads add-on: stores show Google ads by default; ad-free is a line on the workspace's subscription.
 export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeState; tenantSlug: string }) {
@@ -51,13 +53,13 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     }
   }
 
-  const btn = 'inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const primary = `${btn} bg-accent-600 hover:bg-accent-700 text-white`
+  const btn = 'ecom-focus inline-block max-w-full shrink-0 text-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen`
   const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
   const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
 
   const removeControl = confirming ? (
-    <div className="ml-auto flex flex-wrap items-center gap-3">
+    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
       <span className="text-sm text-foreground">{t('billing.adFree.confirmRemove')}</span>
       <button onClick={() => act('remove')} disabled={busy} className={primary}>
         {busy ? t('billing.removing') : t('billing.remove')}
@@ -76,7 +78,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   if (s.lineStatus === 'awaiting_payment') {
     body = (
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="text-lg font-bold text-foreground">{t('billing.waiting')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">
             {s.checkoutUrl ? t('billing.adFree.pendingApprove', { price }) : t('billing.adFree.pendingWait', { price })}
@@ -93,19 +95,19 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   } else if (s.lineStatus === 'ending') {
     body = (
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="text-lg font-bold text-foreground">{s.endsAt ? t('billing.adFree.until', { date: fmtDate(s.endsAt, locale) }) : t('billing.adFree.ending')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.endingText')}</div>
         </div>
-        <button onClick={() => act('add')} disabled={busy} className={`${primary} ml-auto`}>
-          {t('billing.adFree.keep', { price })}
+        <button onClick={() => act('add')} disabled={busy} title={t('billing.adFree.keep', { price })} className={`${primary} ml-auto`}>
+          {clip(t('billing.adFree.keep', { price }))}
         </button>
       </div>
     )
   } else if (s.lineStatus === 'legacy_wallet') {
     body = (
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="text-lg font-bold text-foreground">{s.until ? t('billing.adFree.until', { date: fmtDate(s.until, locale) }) : t('billing.adFree.title')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.walletText')}</div>
         </div>
@@ -117,7 +119,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   } else if (s.lineStatus === 'active' || s.lineStatus === 'trial') {
     body = (
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="text-lg font-bold text-foreground">{t('billing.adFree.title')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.onSubscriptionPrice', { price })}</div>
         </div>
@@ -130,8 +132,8 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
       <div className="space-y-4">
         {s.requested && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-secondary px-4 py-3">
-            <p className="min-w-0 flex-1 text-sm text-foreground">{t('billing.chosenAtSignup')}</p>
-            <button onClick={() => act('decline_request')} disabled={busy} className="text-sm font-medium text-foreground-muted hover:text-foreground disabled:opacity-50">
+            <p className="min-w-0 flex-1 basis-48 text-sm text-foreground">{t('billing.chosenAtSignup')}</p>
+            <button onClick={() => act('decline_request')} disabled={busy} className="shrink-0 text-sm font-medium text-foreground-muted hover:text-foreground disabled:opacity-50">
               {t('billing.notNow')}
             </button>
           </div>
@@ -144,8 +146,8 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
             b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
           })}
         </p>
-        <button onClick={() => act('add')} disabled={busy} className={primary}>
-          {busy ? t('billing.adding') : t('billing.addToSubscription', { price })}
+        <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={primary}>
+          {clip(busy ? t('billing.adding') : t('billing.addToSubscription', { price }))}
         </button>
       </div>
     )
